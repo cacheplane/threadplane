@@ -1,11 +1,12 @@
-import type { PlainValue } from '@threadplane/core';
-import type { ToolExecutionResult } from '@threadplane/core/tools';
+import type { PlainValue } from '../contracts/tool.js';
+import type { ToolExecutionResult } from './execution-context.js';
 
-/* A copy of the LangGraph runtime's tool provenance helpers
- * (libs/langgraph/src/runtime/tool-provenance.ts and the ownership pieces they
- * use). One app execution store can serve both runtimes only when both write
- * the same invocation string and result encoding. tool-provenance.spec.ts pins
- * the two copies to identical output. Change them together. */
+/* How both runtimes identify a tool invocation and encode its result in a
+ * ToolExecutionStore. One store can serve LangGraph and AG-UI sessions only
+ * because both use these functions. The output is persisted by apps, so it is
+ * pinned by tool-provenance.spec.ts: changing it breaks existing stores.
+ * Internal: exported from `@threadplane/core/tools` with a `ɵ` prefix for the
+ * runtimes only. */
 
 const owned = new WeakSet<object>();
 

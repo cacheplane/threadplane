@@ -14,3 +14,10 @@ export type {
   FunctionToolDefinition,
   ToolContracts,
 } from './function-tool.js';
+export {
+  canonicalInvocation as ɵcanonicalToolInvocation,
+  captureAcquisition as ɵcaptureToolAcquisition,
+  captureSettlement as ɵcaptureToolSettlement,
+  decodeResult as ɵdecodeToolResult,
+  encodeResult as ɵencodeToolResult,
+} from './tool-provenance.js';

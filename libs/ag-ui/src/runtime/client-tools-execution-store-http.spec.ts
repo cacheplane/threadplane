@@ -5,7 +5,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
 import { createSession } from './create-session';
-import { canonicalInvocation } from './tool-provenance';
+import { ɵcanonicalToolInvocation as canonicalInvocation } from '@threadplane/core/tools';
 
 async function bounded<T>(promise: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;

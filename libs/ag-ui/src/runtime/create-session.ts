@@ -41,11 +41,11 @@ import {
   createClientToolLedger,
 } from './client-tool-ledger.js';
 import {
-  canonicalInvocation,
-  captureAcquisition,
-  captureSettlement,
-  encodeResult,
-} from './tool-provenance.js';
+  ɵcanonicalToolInvocation as canonicalInvocation,
+  ɵcaptureToolAcquisition as captureAcquisition,
+  ɵcaptureToolSettlement as captureSettlement,
+  ɵencodeToolResult as encodeResult,
+} from '@threadplane/core/tools';
 import {
   ownTranscript,
   requestMessages,
