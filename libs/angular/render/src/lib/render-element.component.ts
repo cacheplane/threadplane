@@ -389,11 +389,27 @@ export class RenderElementComponent implements OnInit {
     return Boolean(view.confirm(confirm.message));
   }
 
+  /** Follows a spec's `navigate` only to an http(s) or relative address. A
+   *  spec can come from a model, so `javascript:`, `data:` and other schemes
+   *  never reach `location.assign`. */
+  private navigate(target: string): void {
+    const location = this.document.defaultView?.location;
+    if (!location) return;
+    let url: URL;
+    try {
+      url = new URL(target, location.href);
+    } catch {
+      return;
+    }
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+    location.assign(url.href);
+  }
+
   /** Runs an `ActionBinding.onSuccess` follow-up. */
   private runOnSuccess(onSuccess: ActionOnSuccess | undefined): void {
     if (!onSuccess || this.destroyed) return;
     if ('navigate' in onSuccess) {
-      this.document.defaultView?.location.assign(onSuccess.navigate);
+      this.navigate(onSuccess.navigate);
       return;
     }
     if ('set' in onSuccess) {
