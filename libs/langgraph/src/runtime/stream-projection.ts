@@ -574,8 +574,11 @@ export function failureProjection(
   if (explicit || raw instanceof SyntaxError || status !== undefined) {
     return {
       kind: 'server',
+      // Only a failure the backend sent as a stream event speaks for itself.
+      // A thrown error's message is the SDK's, built from the response body
+      // (or, for a SyntaxError, quoting it), so it is never shown.
       message:
-        typeof object?.['message'] === 'string'
+        explicit && typeof object?.['message'] === 'string'
           ? object['message']
           : 'The LangGraph request failed.',
       status,

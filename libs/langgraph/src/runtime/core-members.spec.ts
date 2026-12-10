@@ -511,6 +511,43 @@ describe('error diagnostics', () => {
     expect(JSON.stringify(snapshot)).not.toContain('PRIVATE');
   });
 
+  it.each([
+    [
+      'an HTTP error',
+      () => Object.assign(new Error('HTTP 500: PRIVATE_BODY'), { status: 500 }),
+      { kind: 'server', message: 'The LangGraph request failed.', status: 500 },
+    ],
+    [
+      'an unparsable response',
+      () => new SyntaxError('Unexpected token \'P\', "PRIVATE_BODY" is not valid JSON'),
+      { kind: 'server', message: 'The LangGraph request failed.' },
+    ],
+    [
+      'a rejected credential',
+      () => Object.assign(new Error('HTTP 401: PRIVATE_BODY'), { status: 401 }),
+      { kind: 'auth', status: 401 },
+    ],
+  ])(
+    'never publishes the response body of %s from an app-supplied transport',
+    async (_name, failure, expected) => {
+      const stream = vi.fn<AgentTransport['stream']>(async function* () {
+        yield* [];
+        throw failure();
+      });
+      const session = createSession({
+        assistantId: 'agent',
+        threadId: 'thread',
+        transport: { stream },
+      });
+      cleanups.push(() => session.dispose());
+      expect(await session.submit('Go')).toBe('error');
+      const snapshot = session.getSnapshot();
+      expect(snapshot.error).toMatchObject(expected);
+      expect(snapshot.errorDiagnostic).toBeUndefined();
+      expect(JSON.stringify(snapshot)).not.toContain('PRIVATE_BODY');
+    }
+  );
+
   it('publishes an error when an explicit history load fails, and still rejects', async () => {
     const getHistory = vi
       .fn<NonNullable<AgentTransport['getHistory']>>()
