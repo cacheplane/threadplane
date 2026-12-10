@@ -1,6 +1,6 @@
 # Release Process
 
-The six publishable libraries (`@threadplane/angular/chat`, `@threadplane/langgraph`, `@threadplane/ag-ui`, `@threadplane/angular/render`, `@threadplane/a2ui`, `@threadplane/telemetry`) ship together at a synchronized version via Nx Release. A release with breaking changes bumps the **minor** (`0.2.0` → `0.3.0`); a release with only features and fixes bumps the **patch** (`0.3.0` → `0.3.1`). **Never cut `1.0.0` without explicit approval from the repository owner, every time.**
+The seven publishable libraries (`@threadplane/core`, `@threadplane/content`, `@threadplane/angular`, `@threadplane/langgraph`, `@threadplane/ag-ui`, `@threadplane/a2ui`, `@threadplane/telemetry`) ship together at a synchronized version via Nx Release. A release with breaking changes bumps the **minor** (`0.2.0` → `0.3.0`); a release with only features and fixes bumps the **patch** (`0.3.0` → `0.3.1`). **Never cut `1.0.0` without explicit approval from the repository owner, every time.**
 
 Nx updates internal dependency and peer ranges with the synchronized release. `preserveMatchingDependencyRanges` is disabled so a prior `^0.0.x` peer range cannot block the next patch or leave companion packages on incompatible versions. External dependency ranges remain unchanged.
 
@@ -33,7 +33,7 @@ git checkout -b release/X.Y.Z origin/main
 npm ci
 
 # 1. Version bump. Use --specifier=minor when the release has breaking
-#    changes, --specifier=patch otherwise (see Versioning policy). Runs preVersionCommand (builds all six projects), rewrites every
+#    changes, --specifier=patch otherwise (see Versioning policy). Runs preVersionCommand (builds all seven projects), rewrites every
 #    package.json and the internal peer ranges, updates package-lock.json, and stages the result.
 npx nx release version --specifier=minor
 
@@ -44,9 +44,22 @@ npm run generate-agent-context
 
 # 3. Bump the committed runtime version constants. The pre-build in step 1 runs
 #    BEFORE the manifests change, so it cannot do this for you.
-sed -i '' 's/"<old>"/"X.Y.Z"/' libs/{chat,langgraph,render,ag-ui}/src/lib/package-version.ts
+sed -i '' 's/"<old>"/"X.Y.Z"/' \
+  libs/{langgraph,ag-ui}/src/runtime/package-version.ts \
+  libs/angular/{chat,render}/src/lib/package-version.ts
 
-# 4. Preview the changelog. Do NOT run it for real: a real run tries to create a
+# 4. Bump the private React package's exact peers. `@threadplane/react` is not
+#    in the release group, so step 1 skips it, and it pins `@threadplane/core`
+#    and `@threadplane/content` at an exact version. Edit both pins in
+#    libs/react/package.json and the two matching lines under
+#    "libs/react" > "peerDependencies" in package-lock.json by hand (do not
+#    reinstall on macOS; see the lockfile check below). Left at the old
+#    version, `verify-packages.mjs` fails the Website example builds and the
+#    AG-UI e2e with "does not satisfy react peerDependencies range".
+rg -n '"@threadplane/(core|content)": "<old>"' libs/react/package.json package-lock.json
+# must print nothing once both files are edited
+
+# 5. Preview the changelog. Do NOT run it for real: a real run tries to create a
 #    GitHub Release for a tag that does not exist yet. Pass the BARE version.
 npx nx release changelog X.Y.Z --git-commit=false --git-tag=false --dry-run
 
@@ -64,8 +77,8 @@ Then, by hand, before committing:
   chat, langgraph, ag-ui and render (all under `apps/website/content/docs/angular`), the `@threadplane/angular@X.Y.Z` peer list, and the
   example range in `chat/guides/writing-an-adapter.mdx`:
   `rg -n '<old version>' apps/website/content/docs` should come back empty.
-- **Docs changelog.** In `apps/website/content/docs/chat/getting-started/changelog.mdx`,
-  rename `## Next` to the new version and update the "published package is at" line.
+- **Docs changelog.** In `apps/website/content/docs/angular/chat/getting-started/changelog.mdx`,
+  rename `## Unreleased` to the new version and update the "published package is at" line.
 - **Website suite.** Run it from the app directory. `npx nx test website` can fail
   without printing a vitest summary, which hides the real failure:
   `cd apps/website && npx vitest run --config vite.config.mts`
@@ -96,7 +109,7 @@ After the release PR merges:
    minutes and the packages appear one at a time, so poll:
 
    ```bash
-   for p in a2ui telemetry render chat ag-ui langgraph; do
+   for p in core content angular a2ui telemetry ag-ui langgraph; do
      curl -s -H 'Cache-Control: no-cache' "https://registry.npmjs.org/-/package/@threadplane%2F$p/dist-tags"; echo " $p"
    done
    ```
@@ -121,11 +134,14 @@ Each of these shipped and had to be fixed afterwards. The steps above now cover 
   so its breaking changes never appeared under 0.2.0 in CHANGELOG.md.
 - **0.3.0:** the React-parity inventory gate (`inventory.mjs --check`, added after 0.2.0) failed the
   release PR until `baseline.json` was regenerated.
+- **0.4.0:** the private `@threadplane/react` package still pinned `core` and `content` at
+  the old version, which failed four Website checks on the release PR (#1701). Changing
+  the lockfile for that fix also meant refreshing the `lockHash` literal and the baseline again.
 - **0.1.0:** the Python `threadplane-middleware` needed its own publish and pinned images
   (#1068). Check `git log v<previous>..origin/main -- packages/threadplane-middleware`; if it
   changed, publish it with `publish-middleware-python.yml` (dry run first).
 
-If publishing locally instead of from the tag, first rebuild all six packages
+If publishing locally instead of from the tag, first rebuild all seven packages
 and Growth, then run `telemetry:test-install-pack` and
 `telemetry:test-development-bundle` before `npx nx release publish --groups=publishable`.
 The version command's pre-build embeds the old runtime version; a rebuild after
@@ -158,7 +174,7 @@ its nonzero status before cleanup.
 
 Step 1 regenerates `package-lock.json`. On macOS that can drop the Linux
 `@next/swc-*` bindings and break CI. The diff should be **only** the version
-lines for the six libs:
+lines for the seven libs, plus the two React peer lines from step 4:
 
 ```bash
 git diff --cached package-lock.json | grep -E '^-' | grep -icE 'linux|darwin|musl|gnu'
@@ -169,7 +185,8 @@ If it prints anything else, revert the lockfile and re-apply the version lines b
 
 The native AG-UI A2UI application proof pins the root lockfile's exact SHA-256
 in `scripts/react-cockpit/ag-ui-a2ui-native-probe.mjs`. After reviewing the
-lockfile diff, refresh that fixed `lockHash` literal for the release. Keep the
+lockfile diff, refresh that fixed `lockHash` literal for the release. Do this after
+the React peer edit in step 4: any later lockfile change invalidates the hash. Keep the
 graph pin and both runtime hash assertions intact. The lightweight binding check
 must pass before the installed application proof runs:
 
