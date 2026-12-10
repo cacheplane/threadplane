@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baselineHead": "beaa704fb548c39aac5855995e730dbb624069be",
+  "baselineHead": "6f7973d6e6263ea3bc5d30a22adce01e2a269b87",
   "sourceState": {
     "modified": [],
     "untracked": []
@@ -891,7 +891,7 @@
       "id": "asset:libs/react/package.json",
       "kind": "asset",
       "path": "libs/react/package.json",
-      "sha256": "7873d55cd204fda7df2b26b0b018dd511cc8753d91c2acd832e02c9811376bed"
+      "sha256": "097ad4fce498d19af3096c2485c191c89f02e28ab55016f4a1b894b63cf2f0b3"
     },
     {
       "id": "asset:libs/react/project.json",
@@ -2397,7 +2397,7 @@
       "id": "config:package-lock.json",
       "kind": "config",
       "path": "package-lock.json",
-      "sha256": "29a04ac18b58e3a30d0983f3b382eca0846201db44d5d5ba59e42ecd232cb886"
+      "sha256": "60d26476feb1f028019e8be8a8f2736e56c3e6de695989d09571ea4cf18f64f5"
     },
     {
       "id": "config:package.json",
