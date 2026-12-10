@@ -1,3 +1,193 @@
+## 0.4.0 (2026-12-10)
+
+### ⚠️  Breaking Changes
+
+- **New package layout.** The Angular bindings, the chat UI and the render engine ship as one package, `@threadplane/angular`, with `@threadplane/angular/chat` and `@threadplane/angular/render` entry points. `@threadplane/chat` and `@threadplane/render` are retired at 0.3.7. `@threadplane/core` and `@threadplane/content` are new packages that `@threadplane/angular` depends on ([#1686](https://github.com/cacheplane/threadplane/pull/1686)).
+- **Angular agent on the session contract.** `provideAgent()` and `injectAgent()` move to `@threadplane/angular` and take a `createSession` factory; `@threadplane/langgraph` and `@threadplane/ag-ui` export `createSession()` and no Angular code. The injected agent is the session's snapshot fields as signals plus its commands ([#1685](https://github.com/cacheplane/threadplane/pull/1685)).
+- **Session factories are async.** `createSession` must return a Promise of the session. Write it with `import('@threadplane/langgraph')` and the backend loads on demand ([#1694](https://github.com/cacheplane/threadplane/pull/1694)).
+- **A2UI has its own entry point.** Every A2UI export moves from the chat entry to `@threadplane/angular/a2ui`, and `<chat>` renders A2UI through a new `[a2ui]` input ([#1691](https://github.com/cacheplane/threadplane/pull/1691)).
+- **Threads, citations and the select menu have their own entry points.** Their components move to `@threadplane/angular/chat/threads`, `/chat/citations`, `/chat/select` and `/chat/overlay` ([#1696](https://github.com/cacheplane/threadplane/pull/1696)).
+- **Math is opt in.** Chat no longer imports `katex`. Add `provideChatMath(() => import('katex'))` from `@threadplane/angular/chat/math` to render math ([#1686](https://github.com/cacheplane/threadplane/pull/1686)).
+
+The upgrade guide lists every moved import: `apps/website/content/docs/angular/chat/migrations/upgrading.mdx`.
+
+### ✨ Highlights
+
+- **Smaller initial load.** A minimal Angular chat application loads 451 kB of JavaScript up front, down from 1,556 kB. The backend, the generative UI renderer with json-render, A2UI, the thread list, the model picker and citations load when they are first used ([#1691](https://github.com/cacheplane/threadplane/pull/1691), [#1692](https://github.com/cacheplane/threadplane/pull/1692), [#1694](https://github.com/cacheplane/threadplane/pull/1694), [#1696](https://github.com/cacheplane/threadplane/pull/1696)).
+- **Initial-load size gate.** CI builds minimal Angular and React chat applications from the packed packages and fails when their initial JavaScript grows past a budget ([#1690](https://github.com/cacheplane/threadplane/pull/1690)).
+- **Framework-neutral sessions.** One `AgentSession` contract in `@threadplane/core` backs LangGraph and AG-UI, so the same session drives Angular and the React work in the repository ([#1685](https://github.com/cacheplane/threadplane/pull/1685)).
+
+### 🚀 Features
+
+- connected thread sidebar for React and Angular ([#1637](https://github.com/cacheplane/threadplane/pull/1637))
+- ⚠️  move Angular onto the framework-neutral AgentSession contract ([#1685](https://github.com/cacheplane/threadplane/pull/1685), [#1679](https://github.com/cachepla
+- **ag-ui:** publish finished child agents from earlier runs and accept them when restoring a session ([#1526](https://github.com/cacheplane/threadplane/pull/1526))
+- **ag-ui:** fill the session plan from the todos state key for React apps ([#1544](https://github.com/cacheplane/threadplane/pull/1544))
+- **ag-ui:** project the native transcript to core messages with timed reasoning ([#1591](https://github.com/cacheplane/threadplane/pull/1591))
+- **ag-ui:** project native tool calls and tool records to core tool calls ([#1592](https://github.com/cacheplane/threadplane/pull/1592))
+- **ag-ui:** export the core message and tool-call selectors from the candidate entry ([#1595](https://github.com/cacheplane/threadplane/pull/1595))
+- **ag-ui:** wrap the native session as a core AgentSession ([#1596](https://github.com/cacheplane/threadplane/pull/1596))
+- **ag-ui:** project sources listed in state as message citations ([#1598](https://github.com/cacheplane/threadplane/pull/1598))
+- **ag-ui:** read the pending decision and its phase for approval views ([#1599](https://github.com/cacheplane/threadplane/pull/1599))
+- **ag-ui:** keep the HTTP status of a failed request and name a rejected credential ([#1600](https://github.com/cacheplane/threadplane/pull/1600))
+- **ag-ui:** regenerate a response from the React AG-UI session ([#1645](https://github.com/cacheplane/threadplane/pull/1645))
+- **ag-ui:** type the session's state and publish it in the core view ([#1658](https://github.com/cacheplane/threadplane/pull/1658))
+- **ag-ui:** make the session a core AgentSession ([#1659](https://github.com/cacheplane/threadplane/pull/1659))
+- **ag-ui:** answer interrupts through the core resume command ([#1677](https://github.com/cacheplane/threadplane/pull/1677))
+- **ag-ui:** keep earlier child agents and continue a paused child ([#1681](https://github.com/cacheplane/threadplane/pull/1681), [#1679](https://github.com/cacheplane/th
+- ⚠️  **angular:** move the chat UI and render engine into @threadplane/angular ([#1686](https://github.com/cacheplane/threadplane/pull/1686), [#1679](https://github.
+- ⚠️  **angular:** move A2UI to @threadplane/angular/a2ui ([#1691](https://github.com/cacheplane/threadplane/pull/1691))
+- ⚠️  **angular:** async session factories, so the backend loads on demand ([#1694](https://github.com/cacheplane/threadplane/pull/1694))
+- **benchmark:** show the child agent card in the React consumer ([#1554](https://github.com/cacheplane/threadplane/pull/1554))
+- **blog:** Debugging an Angular Agent UI with AG-UI DevTools ([#1441](https://github.com/cacheplane/threadplane/pull/1441))
+- **chat:** show confirmed tool outcomes and unify recovery UX ([#1485](https://github.com/cacheplane/threadplane/pull/1485))
+- **chat:** tool labels, progress view and inline approvals ([#1515](https://github.com/cacheplane/threadplane/pull/1515))
+- **chat:** one-line record after an inline approval is answered ([#1536](https://github.com/cacheplane/threadplane/pull/1536))
+- **chat:** "Retrying …" lead while a declared retry runs, "Retry response" on run errors ([#1537](https://github.com/cacheplane/threadplane/pull/1537))
+- **chat:** show each call's sources under its row in an open tool group ([#1538](https://github.com/cacheplane/threadplane/pull/1538))
+- **chat:** chat-approval-card takes a request, so client-tool asks use the approval pattern ([#1559](https://github.com/cacheplane/threadplane/pull/1559))
+- **chat:** list the plan's pending steps after a browser view the turn waits on ([#1561](https://github.com/cacheplane/threadplane/pull/1561))
+- **chat:** list what a child agent read in the message's Sources panel ([#1568](https://github.com/cacheplane/threadplane/pull/1568))
+- **chat:** copy code blocks and replace Markdown node views ([#1601](https://github.com/cacheplane/threadplane/pull/1601))
+- **chat,react:** app-declared tool failures and a per-call result slot ([#1501](https://github.com/cacheplane/threadplane/pull/1501))
+- **chat,react:** outcome registry, declared retry, receipts and a status panel ([#1504](https://github.com/cacheplane/threadplane/pull/1504))
+- **chat,react:** list tool-declared sources in the message Sources panel ([#1513](https://github.com/cacheplane/threadplane/pull/1513))
+- **chat,react:** source snippets and icons, a React option for custom Sources panels, panel polish ([#1514](https://github.com/cacheplane/threadplane/pull/1514))
+- **cockpit:** the client-tools graph writes a plan for multi-tool turns ([#1557](https://github.com/cacheplane/threadplane/pull/1557))
+- **cockpit:** the AG-UI client-tools demo plans trips and asks through the approval card ([#1563](https://github.com/cacheplane/threadplane/pull/1563))
+- **cockpit:** the React AG-UI client-tools demo runs on Chat, plans trips and asks through the approval card ([#1565](https://github.com/cacheplane/threadplane/pull/1565
+- **cockpit,docs:** partial-failure recovery recipe for tool calls ([#1503](https://github.com/cacheplane/threadplane/pull/1503))
+- **content:** add citation display helpers for React cards ([#1455](https://github.com/cacheplane/threadplane/pull/1455))
+- **core:** expose runtime custom events on framework-neutral sessions ([#1631](https://github.com/cacheplane/threadplane/pull/1631))
+- **core:** add a fake agent session to @threadplane/core/testing ([#1632](https://github.com/cacheplane/threadplane/pull/1632))
+- **core:** add typed application state to the session contract ([#1654](https://github.com/cacheplane/threadplane/pull/1654))
+- **core,langgraph,react:** progress view for running tool groups, with the session plan ([#1529](https://github.com/cacheplane/threadplane/pull/1529))
+- **docs:** integrate resizable learning workbench with replay, live, and source ([#1467](https://github.com/cacheplane/threadplane/pull/1467))
+- **examples:** pass running to MessageList in the React examples ([#1587](https://github.com/cacheplane/threadplane/pull/1587))
+- **examples:** render the React deep-agents planning and subagents examples with Chat defaults ([#1589](https://github.com/cacheplane/threadplane/pull/1589))
+- **langgraph:** measure reasoning time in the framework-neutral session ([#1588](https://github.com/cacheplane/threadplane/pull/1588))
+- **langgraph:** add a framework-neutral thread directory to the runtime ([#1636](https://github.com/cacheplane/threadplane/pull/1636))
+- **langgraph:** create the thread on the first message in the React session ([#1646](https://github.com/cacheplane/threadplane/pull/1646))
+- **langgraph:** time reasoning in subgraph messages ([#1653](https://github.com/cacheplane/threadplane/pull/1653))
+- **langgraph:** record lifecycle timestamps on the runtime session ([#1651](https://github.com/cacheplane/threadplane/pull/1651))
+- **langgraph:** type the session's graph state and rename values to state ([#1657](https://github.com/cacheplane/threadplane/pull/1657))
+- **langgraph:** publish child graphs as core child agents ([#1678](https://github.com/cacheplane/threadplane/pull/1678), [#1679](https://github.com/cacheplane/threadplan
+- **react:** add default citation card visuals ([#1463](https://github.com/cacheplane/threadplane/pull/1463))
+- **react:** show current streaming message caret ([#1496](https://github.com/cacheplane/threadplane/pull/1496))
+- **react:** support previous message role context and spacing ([#1498](https://github.com/cacheplane/threadplane/pull/1498))
+- **react:** reveal assistant message controls on hover and focus ([#1499](https://github.com/cacheplane/threadplane/pull/1499))
+- **react:** support compact message action icons ([3127bf17f](https://github.com/cacheplane/threadplane/commit/3127bf17f))
+- **react:** add controlled Select and share the anchored-menu engine ([#1505](https://github.com/cacheplane/threadplane/pull/1505))
+- **react:** add controlled MessageRating for response feedback ([#1509](https://github.com/cacheplane/threadplane/pull/1509))
+- **react:** add app-owned leading, trailing and footer slots to ChatInput ([#1516](https://github.com/cacheplane/threadplane/pull/1516))
+- **react:** call-specific tool labels, quieter grouped rows, sources under their call ([#1527](https://github.com/cacheplane/threadplane/pull/1527))
+- **react:** "Retrying …" lead while a declared retry runs, "Retry response" on run errors ([#1528](https://github.com/cacheplane/threadplane/pull/1528))
+- **react:** add label typeahead to Select and OverflowMenu ([#1519](https://github.com/cacheplane/threadplane/pull/1519))
+- **react:** add app-owned banner and attachments slots to ChatInput ([#1521](https://github.com/cacheplane/threadplane/pull/1521))
+- **react:** let apps render one tool call themselves with renderToolCall ([#1524](https://github.com/cacheplane/threadplane/pull/1524))
+- **react:** add SubagentCard and place child agents in the tool call that started them ([#1525](https://github.com/cacheplane/threadplane/pull/1525))
+- **react:** Sources count pill, index badges and whole-card links to match Angular ([#1520](https://github.com/cacheplane/threadplane/pull/1520))
+- **react:** inline approval panel, Chat approval slot and an answered-approval record ([#1530](https://github.com/cacheplane/threadplane/pull/1530))
+- **react:** the client-tools booking follows the approval pattern ([#1546](https://github.com/cacheplane/threadplane/pull/1546))
+- **react:** render a read-only A2UI surface with the static basic catalog ([#1532](https://github.com/cacheplane/threadplane/pull/1532))
+- **react:** add Image, Icon, List, Video and AudioPlayer to the A2UI catalog ([#1534](https://github.com/cacheplane/threadplane/pull/1534))
+- **react:** add Tabs and Modal to the A2UI catalog ([#1535](https://github.com/cacheplane/threadplane/pull/1535))
+- **react:** write A2UI TextField, CheckBox and Slider edits to the surfaces store ([#1543](https://github.com/cacheplane/threadplane/pull/1543))
+- **react:** add the A2UI Button and hand its event action to onAction ([#1548](https://github.com/cacheplane/threadplane/pull/1548))
+- **react:** add A2UI ChoicePicker and DateTimeInput ([#1549](https://github.com/cacheplane/threadplane/pull/1549))
+- **react:** keep child agent cards across turns and reloads ([#1533](https://github.com/cacheplane/threadplane/pull/1533))
+- **react:** dogfood Chat's progress view and approval slot in the client-tools example ([#1547](https://github.com/cacheplane/threadplane/pull/1547))
+- **react:** gate A2UI actions on validation checks ([#1552](https://github.com/cacheplane/threadplane/pull/1552))
+- **react:** run A2UI function calls in props and Button actions ([#1555](https://github.com/cacheplane/threadplane/pull/1555))
+- **react:** stamp A2UI child templates per list item ([#1556](https://github.com/cacheplane/threadplane/pull/1556))
+- **react:** apply the A2UI surface theme ([#1558](https://github.com/cacheplane/threadplane/pull/1558))
+- **react:** add Replay and Fork requests to Timeline rows ([#1562](https://github.com/cacheplane/threadplane/pull/1562))
+- **react:** add a GenerativeUiSkeleton placeholder ([#1564](https://github.com/cacheplane/threadplane/pull/1564))
+- **react:** add a Trace disclosure for one step of work ([#1566](https://github.com/cacheplane/threadplane/pull/1566))
+- **react:** add LauncherButton and ChatWindow ([#1572](https://github.com/cacheplane/threadplane/pull/1572))
+- **react:** mark Markdown code blocks with their language class ([#1574](https://github.com/cacheplane/threadplane/pull/1574))
+- **react:** add a toggle shortcut to ChatPopup ([#1575](https://github.com/cacheplane/threadplane/pull/1575))
+- **react:** add replay and fork requests to the debug panel ([#1576](https://github.com/cacheplane/threadplane/pull/1576))
+- **react:** let Chat show a welcome greeting for an empty conversation ([#1577](https://github.com/cacheplane/threadplane/pull/1577))
+- **react:** let Chat say how a run ended and explain a blocked send ([#1579](https://github.com/cacheplane/threadplane/pull/1579))
+- **react:** add built-in copy and rating under assistant messages ([#1582](https://github.com/cacheplane/threadplane/pull/1582))
+- **react:** let Markdown typeset math with an app-supplied renderer ([#1584](https://github.com/cacheplane/threadplane/pull/1584))
+- **react:** show the typing indicator inside MessageList while running ([#1583](https://github.com/cacheplane/threadplane/pull/1583))
+- **react:** add built-in row actions to ThreadList and ProjectList ([#1585](https://github.com/cacheplane/threadplane/pull/1585))
+- **react:** show a multi-step turn's reasoning once with steps and duration ([#1586](https://github.com/cacheplane/threadplane/pull/1586))
+- **react:** skip tool rows whose call the transcript already shows ([#1593](https://github.com/cacheplane/threadplane/pull/1593), [#1589](https://github.com/cacheplane/t
+- **react:** render generated UI carried by a message in the transcript ([#1604](https://github.com/cacheplane/threadplane/pull/1604))
+- **react:** run spec actions and write state from RenderSpec ([#1605](https://github.com/cacheplane/threadplane/pull/1605))
+- **react:** accumulate a message's A2UI envelopes into rendered surfaces ([#1609](https://github.com/cacheplane/threadplane/pull/1609))
+- **react:** add a dialog presentation to ApprovalCard ([#1618](https://github.com/cacheplane/threadplane/pull/1618))
+- **react:** run actions and write state from spec surfaces in the transcript ([#1617](https://github.com/cacheplane/threadplane/pull/1617))
+- **react:** list conversations beside Chat with a threads prop ([#1622](https://github.com/cacheplane/threadplane/pull/1622))
+- **react:** regenerate an answer from the built-in message actions ([#1607](https://github.com/cacheplane/threadplane/pull/1607))
+- **react:** answer interactive client tools in the Chat transcript ([#1603](https://github.com/cacheplane/threadplane/pull/1603))
+- **react:** add composed sidebar sections for ChatSidenav ([#1621](https://github.com/cacheplane/threadplane/pull/1621))
+- **react:** drag pinned thread rows to reorder them ([#1619](https://github.com/cacheplane/threadplane/pull/1619))
+- **react:** report agent signals and render resolution to Threadplane DevTools ([#1633](https://github.com/cacheplane/threadplane/pull/1633))
+- **react:** add an opt-in source disclosure under transcript surfaces ([#1620](https://github.com/cacheplane/threadplane/pull/1620))
+- **react:** add a header slot to Chat ([#1613](https://github.com/cacheplane/threadplane/pull/1613))
+- **react:** add a per-message activity slot to Chat and MessageList ([#1616](https://github.com/cacheplane/threadplane/pull/1616))
+- **react:** seed a writable store from a spec's own state ([#1627](https://github.com/cacheplane/threadplane/pull/1627))
+- **react:** report render lifecycle events and record their timings ([#1628](https://github.com/cacheplane/threadplane/pull/1628))
+- **react:** read the Angular --tplane-chat-* theme tokens in React chat ([#1630](https://github.com/cacheplane/threadplane/pull/1630))
+- **react:** add an opt-in model picker to Chat ([#1611](https://github.com/cacheplane/threadplane/pull/1611))
+- **react:** add a2uiClientCapabilities for A2UI catalog negotiation ([#1629](https://github.com/cacheplane/threadplane/pull/1629))
+- **react:** add an opt-in Devtools button to ChatSidenav ([#1643](https://github.com/cacheplane/threadplane/pull/1643))
+- **react:** add a run-activity slot to Chat ([#1615](https://github.com/cacheplane/threadplane/pull/1615))
+- **react:** show A2UI actions by their label in the transcript ([#1641](https://github.com/cacheplane/threadplane/pull/1641))
+- **react:** hide generative UI dispatcher tool rows in Chat ([#1639](https://github.com/cacheplane/threadplane/pull/1639))
+- **react:** follow a data-theme ancestor in React chat ([#1640](https://github.com/cacheplane/threadplane/pull/1640))
+- **react:** stream generated UI elements as they arrive ([#1647](https://github.com/cacheplane/threadplane/pull/1647), [#1604](https://github.com/cacheplane/threadplane/
+- **react:** report the Chat lifecycle to content inside it and to the app ([#1642](https://github.com/cacheplane/threadplane/pull/1642))
+- **react:** keep the active thread in the URL with useThreadRouting ([#1649](https://github.com/cacheplane/threadplane/pull/1649))
+- **react:** show a placeholder while generated UI props are still undefined ([#1648](https://github.com/cacheplane/threadplane/pull/1648))
+- **react:** show the session's child agents as subagent cards in Chat ([#1682](https://github.com/cacheplane/threadplane/pull/1682), [#1679](https://github.com/cacheplan
+- **react:** answer session interrupts from Chat with renderInterrupt ([#1683](https://github.com/cacheplane/threadplane/pull/1683), [#1679](https://github.com/cacheplane
+- **react:** add AgentProvider for async, provider-owned sessions ([#1695](https://github.com/cacheplane/threadplane/pull/1695))
+- **react,angular:** add typed state observers for sessions ([#1660](https://github.com/cacheplane/threadplane/pull/1660))
+- **runtime:** retry a confirmed failed run and report AG-UI token usage ([#1634](https://github.com/cacheplane/threadplane/pull/1634))
+- **runtime:** configurable client-tool continuation limit ([#1688](https://github.com/cacheplane/threadplane/pull/1688))
+- **website:** make documentation framework-aware ([#1458](https://github.com/cacheplane/threadplane/pull/1458))
+
+### 🩹 Fixes
+
+- restore main changes reverted by the A2UI stack landing ([#1556](https://github.com/cacheplane/threadplane/pull/1556), [#1567](https://github.com/cacheplane/threadplane
+- **ag-ui:** follow snapshot order and keep reasoning time across a messages snapshot ([#1594](https://github.com/cacheplane/threadplane/pull/1594))
+- **ag-ui,chat:** keep settled subagent cards across runs and label their tool calls ([#1518](https://github.com/cacheplane/threadplane/pull/1518))
+- **chat:** keep mobile conversations and approvals usable ([bf10f3d6f](https://github.com/cacheplane/threadplane/commit/bf10f3d6f))
+- **chat:** preserve iOS Safari viewport and reading position ([#1460](https://github.com/cacheplane/threadplane/pull/1460))
+- **chat:** keep mobile Safari surfaces usable with the keyboard ([#1465](https://github.com/cacheplane/threadplane/pull/1465))
+- **chat:** bound long-thread reactive dependencies ([#1488](https://github.com/cacheplane/threadplane/pull/1488))
+- **chat:** consolidate chat tokens and enforce them with a style contract ([#1506](https://github.com/cacheplane/threadplane/pull/1506))
+- **chat:** show a browser client tool as running while the agent works ([#1551](https://github.com/cacheplane/threadplane/pull/1551), [#1547](https://github.com/cachepla
+- **chat:** give retry and Stop buttons their border, and separate the subagent name from its status ([#1570](https://github.com/cacheplane/threadplane/pull/1570))
+- **chat:** compact the hidden actions row under earlier answers ([#1580](https://github.com/cacheplane/threadplane/pull/1580))
+- **chat:** correct the A2UI theme presets and accent contrast, and add them to React ([#1606](https://github.com/cacheplane/threadplane/pull/1606))
+- **chat:** show only the generated surface, without its source ([#1626](https://github.com/cacheplane/threadplane/pull/1626))
+- **chat,react:** skip a run-error notice that only repeats a failed tool call ([#1510](https://github.com/cacheplane/threadplane/pull/1510))
+- **chat,react:** head unlabelled tool rows with the tool name as words ([#1581](https://github.com/cacheplane/threadplane/pull/1581))
+- **ci:** leave the runner's Ubuntu mirror list in place instead of forcing the public archive ([#1542](https://github.com/cacheplane/threadplane/pull/1542))
+- **ci:** read index.html tags case-insensitively in the size gate ([#1693](https://github.com/cacheplane/threadplane/pull/1693))
+- **deploy:** regenerate the ag-ui-dev deployment config after the client-tools graph change ([#1573](https://github.com/cacheplane/threadplane/pull/1573))
+- **examples:** raise the canonical demo's initial bundle budget to 1.85 MB ([#1679](https://github.com/cacheplane/threadplane/pull/1679), [#1637](https://github.com/cach
+- **parity:** drop the duplicate thread-directory disposition ([#1676](https://github.com/cacheplane/threadplane/pull/1676))
+- **react:** move focus to the next waiting ask when one of several is answered ([#1635](https://github.com/cacheplane/threadplane/pull/1635))
+- **react:** let useAgent render on the server ([#1644](https://github.com/cacheplane/threadplane/pull/1644))
+- **smoke:** check idle interrupts composer readiness ([#1459](https://github.com/cacheplane/threadplane/pull/1459))
+- **website:** upgrade Next to 16.4.6 to stop the dev server heap leak ([#1610](https://github.com/cacheplane/threadplane/pull/1610))
+- **website:** serve built Angular examples in the control-plane CI pool ([#1602](https://github.com/cacheplane/threadplane/pull/1602))
+- **workspace:** resize iframe hosts above the iOS keyboard ([#1468](https://github.com/cacheplane/threadplane/pull/1468))
+
+### 🔥 Performance
+
+- ⚠️  **angular:** load generative UI's renderer and json-render on demand ([#1692](https://github.com/cacheplane/threadplane/pull/1692))
+- ⚠️  **angular:** load the thread list, model picker and citations on demand ([#1696](https://github.com/cacheplane/threadplane/pull/1696))
+- **chat:** share transcript configuration reads ([#1475](https://github.com/cacheplane/threadplane/pull/1475))
+- **chat:** skip unchanged historical markdown views ([#1480](https://github.com/cacheplane/threadplane/pull/1480))
+
 ## 0.3.7 (2026-11-06)
 
 ### Features
