@@ -4,7 +4,10 @@ import { tmpdir } from 'node:os';
 
 import { describe, expect, it } from 'vitest';
 
-import { verifyReleaseVersions } from './verify-release-versions.mjs';
+import {
+  distTagForVersion,
+  verifyReleaseVersions,
+} from './verify-release-versions.mjs';
 
 async function writeJson(path, value) {
   await writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
@@ -135,5 +138,32 @@ describe('verifyReleaseVersions', () => {
     await expect(verifyReleaseVersions({ workspaceRoot })).rejects.toThrow(
       'Release project "telemetry" must publish from dist/{projectRoot}.'
     );
+  });
+});
+
+describe('distTagForVersion', () => {
+  it('publishes a full release under latest', () => {
+    expect(distTagForVersion('0.4.0')).toBe('latest');
+  });
+
+  it('publishes a prerelease under next', () => {
+    expect(distTagForVersion('0.4.0-rc.0')).toBe('next');
+    expect(distTagForVersion('1.0.0-beta.2')).toBe('next');
+  });
+
+  it('rejects a version it cannot classify', () => {
+    expect(() => distTagForVersion('v0.4.0')).toThrow(/dist-tag/);
+    expect(() => distTagForVersion('')).toThrow(/dist-tag/);
+  });
+
+  it('accepts a prerelease tag that matches the package version', async () => {
+    const workspaceRoot = await createWorkspace({
+      angular: '0.4.0-rc.0',
+      core: '0.4.0-rc.0',
+    });
+
+    await expect(
+      verifyReleaseVersions({ workspaceRoot, expectedTag: 'v0.4.0-rc.0' })
+    ).resolves.toMatchObject({ version: '0.4.0-rc.0' });
   });
 });

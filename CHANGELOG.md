@@ -1,4 +1,4 @@
-## 0.4.0 (2026-12-10)
+## 0.4.0-rc.0 (2026-12-10)
 
 ### ⚠️  Breaking Changes
 
@@ -21,6 +21,7 @@ The upgrade guide lists every moved import: `apps/website/content/docs/angular/c
 
 - connected thread sidebar for React and Angular ([#1637](https://github.com/cacheplane/threadplane/pull/1637))
 - ⚠️  move Angular onto the framework-neutral AgentSession contract ([#1685](https://github.com/cacheplane/threadplane/pull/1685), [#1679](https://github.com/cachepla
+- **ag-ui:** claim client tool calls in an execution store ([#1689](https://github.com/cacheplane/threadplane/pull/1689))
 - **ag-ui:** publish finished child agents from earlier runs and accept them when restoring a session ([#1526](https://github.com/cacheplane/threadplane/pull/1526))
 - **ag-ui:** fill the session plan from the todos state key for React apps ([#1544](https://github.com/cacheplane/threadplane/pull/1544))
 - **ag-ui:** project the native transcript to core messages with timed reasoning ([#1591](https://github.com/cacheplane/threadplane/pull/1591))
