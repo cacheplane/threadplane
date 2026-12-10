@@ -35,12 +35,14 @@ export interface RenderViewProps {
   readonly loading?: boolean;
   /**
    * Fires the element's `on[event]` bindings, such as `emit('press')` for a button. The payload is
-   * plain data merged over the binding's resolved params; call `event.preventDefault()` yourself.
+   * plain data merged over the binding's resolved params. Pass the native or React event as
+   * `source` so a binding with `preventDefault: true` can call its `preventDefault()`.
    * Undefined for a readiness fallback.
    */
   readonly emit?: (
     event: string,
-    payload?: Readonly<Record<string, RenderValue>>
+    payload?: Readonly<Record<string, RenderValue>>,
+    source?: { preventDefault(): void }
   ) => void;
   /**
    * Writes a value at a state path, usually one from `bindings`. Present only when `RenderSpec`

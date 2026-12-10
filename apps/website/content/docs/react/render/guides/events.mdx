@@ -36,15 +36,14 @@ Each binding is an `ActionBinding` from `@json-render/core`:
 |-------|--------------|
 | `action` | The name looked up in `handlers`. A name you did not supply does nothing. |
 | `params` | Values resolved like element props, in the element's own repeat row, then passed to the action. |
+| `preventDefault` | Calls `preventDefault()` on the event the view passed to `emit` as its third argument. It runs before `confirm`, so the default is prevented even when the user declines. |
 | `confirm` | Asks the user with the browser's confirmation dialog first; the action is skipped when they decline. |
 | `onSuccess` | After the action returns or its promise resolves: `set` values in the store, run another `action`, or `navigate` to an http, https or relative address. |
 | `onError` | After the action throws or rejects: `set` values (`'$error.message'` becomes the error's message) or run another `action`. Without `onError`, a thrown error reaches the view. |
 
-`preventDefault` is not applied for you. Event payloads are plain data, so a view that needs it calls `event.preventDefault()` itself.
-
 ## Emit from a registered view
 
-Every registered view receives `emit`. Call it with the event name, and optionally a plain-data payload that is merged over the resolved params:
+Every registered view receives `emit`. Call it with the event name, optionally a plain-data payload that is merged over the resolved params, and optionally the native or React event, so a binding with `preventDefault: true` can prevent its default:
 
 ```tsx
 import type { RenderViewProps } from '@threadplane/react/render';
@@ -58,7 +57,17 @@ export function Button({ props, emit }: RenderViewProps) {
 }
 ```
 
-`emit` is undefined for a readiness fallback, so a placeholder cannot act before the real view mounts. A payload that is not plain data, such as a DOM event or a function, is rejected with a `TypeError`.
+`emit` is undefined for a readiness fallback, so a placeholder cannot act before the real view mounts. A payload that is not plain data, such as a DOM event or a function, is rejected with a `TypeError`. Pass an event as the third argument instead:
+
+```tsx
+export function SubmitForm({ emit, children }: RenderViewProps) {
+  return (
+    <form onSubmit={(event) => emit?.('submit', undefined, event)}>
+      {children}
+    </form>
+  );
+}
+```
 
 ## Supply the actions
 

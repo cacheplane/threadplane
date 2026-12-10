@@ -34,7 +34,15 @@ const Text = ({ props }: RenderViewProps) => (
   <p>{String(props['text'] ?? '')}</p>
 );
 const Box = ({ children }: RenderViewProps) => <section>{children}</section>;
-const registry: ReactRenderRegistry = { Box, Button, Field, Text };
+const Form = ({ props, emit, children }: RenderViewProps) => (
+  <form
+    aria-label={String(props['label'] ?? '')}
+    onSubmit={(event) => emit?.('submit', undefined, event)}
+  >
+    {children}
+  </form>
+);
+const registry: ReactRenderRegistry = { Box, Button, Field, Form, Text };
 /** Collects what the tree did, leaving out mount notifications covered in lifecycle.spec.tsx. */
 const record = (events: RenderEvent[]) => (event: RenderEvent) => {
   if (event.type !== 'lifecycle') events.push(event);
@@ -177,6 +185,49 @@ describe('RenderSpec interaction', () => {
     );
     fireEvent.click(view.getByRole('button', { name: 'Go' }));
     expect(calls).toEqual(['first', 'second']);
+  });
+
+  it('prevents the native default when a binding asks, before confirm and handler lookup', () => {
+    const save = vi.fn();
+    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const form = (label: string, on: Record<string, unknown>) => ({
+      type: 'Form',
+      props: { label },
+      on,
+    });
+    const spec: RenderSpecData = {
+      root: 'box',
+      elements: {
+        box: {
+          type: 'Box',
+          props: {},
+          children: ['saved', 'declined', 'unknown', 'plain'],
+        },
+        saved: form('Saved', { submit: { action: 'save', preventDefault: true } }),
+        declined: form('Declined', {
+          submit: {
+            action: 'save',
+            preventDefault: true,
+            confirm: { title: 'Save', message: 'Save it?' },
+          },
+        }),
+        unknown: form('Unknown', {
+          submit: { action: 'missing', preventDefault: true },
+        }),
+        plain: form('Plain', { submit: { action: 'save' } }),
+      },
+    } as RenderSpecData;
+    const view = render(
+      <RenderSpec spec={spec} registry={registry} handlers={{ save }} />
+    );
+    const submit = (name: string) =>
+      fireEvent.submit(view.getByRole('form', { name }));
+    // fireEvent returns false when the default was prevented.
+    expect(submit('Saved')).toBe(false);
+    expect(submit('Declined')).toBe(false);
+    expect(submit('Unknown')).toBe(false);
+    expect(submit('Plain')).toBe(true);
+    expect(save).toHaveBeenCalledTimes(2);
   });
 
   it('asks before an action with confirm and skips it when the user declines', () => {
