@@ -65,6 +65,12 @@ jobs:
           npx nx run telemetry:test-install-pack --skip-nx-cache
           npx nx run telemetry:test-development-bundle --skip-nx-cache
 
+      # A prerelease version (0.4.0-rc.0) publishes under `next`, so `latest`
+      # stays on the last full release. npm rejects a prerelease with no tag.
+      - name: Resolve the npm dist-tag
+        id: dist-tag
+        run: echo "tag=$(node scripts/verify-release-versions.mjs --dist-tag)" >> "$GITHUB_OUTPUT"
+
       # Trusted publishing is configured per-package on npm; no NPM_TOKEN needed.
       # The OIDC token from id-token: write authenticates this workflow as a
       # trusted publisher for each @threadplane/* package. Provenance attestations are
@@ -72,10 +78,13 @@ jobs:
 
       - name: Publish to npm
         if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry-run == false)
-        run: npx nx release publish --groups=publishable
+        run: npx nx release publish --groups=publishable --tag "$NPM_DIST_TAG"
         env:
           NPM_CONFIG_PROVENANCE: 'true'
+          NPM_DIST_TAG: ${{ steps.dist-tag.outputs.tag }}
 
       - name: Publish to npm (dry run)
         if: github.event_name == 'workflow_dispatch' && inputs.dry-run == true
-        run: npx nx release publish --groups=publishable --dry-run
+        run: npx nx release publish --groups=publishable --tag "$NPM_DIST_TAG" --dry-run
+        env:
+          NPM_DIST_TAG: ${{ steps.dist-tag.outputs.tag }}

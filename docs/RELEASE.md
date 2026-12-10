@@ -177,6 +177,31 @@ must pass before the installed application proof runs:
 node --test scripts/react-cockpit/ag-ui-a2ui-native-probe.spec.mjs
 ```
 
+## Release candidates
+
+Cut a release candidate when a release needs testing from the registry before it
+becomes `latest`, for example a breaking minor or the first publish of a new package.
+The flow is the standard release with three differences:
+
+- **Version.** Pass the exact prerelease version in step 1:
+  `npx nx release version 0.4.0-rc.0`. Internal ranges become `0.4.0-rc.0` and
+  `^0.4.0-rc.0`, so the seven packages only resolve each other at the candidate.
+  Use the same version everywhere the steps say `X.Y.Z`, including the CHANGELOG heading.
+- **npm tag.** `publish.yml` asks `scripts/verify-release-versions.mjs --dist-tag` for the
+  tag: a version with a prerelease suffix publishes under `next`, anything else under
+  `latest`. A manual publish of a candidate must pass `--tag next` itself; npm refuses a
+  prerelease with no tag. Install a candidate with `npm install @threadplane/angular@next`.
+- **GitHub Release.** Create it with `--prerelease` so it is not shown as the latest release.
+
+Verify the registry by the `next` tag, and confirm `latest` did not move:
+
+```bash
+npm view @threadplane/angular dist-tags
+```
+
+The full release that follows is a normal release PR from the candidate version to
+`X.Y.Z`. Rename the candidate's CHANGELOG heading instead of adding a second section.
+
 ## First `@threadplane` release
 
 The first publish under the `@threadplane` npm org is manual. The packages must exist on npm before trusted publishing can be configured package-by-package. Run this from a clean, merged `main` branch.

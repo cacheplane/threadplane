@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/langgraph",
-  "version": "0.3.7",
+  "version": "0.4.0-rc.0",
   "description": "Framework-neutral LangGraph agent sessions: createSession() runs a LangGraph deployment behind the Threadplane AgentSession contract.",
   "keywords": [
     "langgraph",
@@ -11,7 +11,7 @@
   ],
   "type": "module",
   "peerDependencies": {
-    "@threadplane/core": "0.3.7",
+    "@threadplane/core": "0.4.0-rc.0",
     "@langchain/core": "^1.1.33",
     "@langchain/langgraph-sdk": "^1.7.4"
   },

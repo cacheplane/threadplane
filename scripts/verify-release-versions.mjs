@@ -69,6 +69,19 @@ function normalizeTag(tag) {
   return tag.replace(/^refs\/tags\//, '');
 }
 
+/**
+ * The npm dist-tag a version publishes under. A prerelease (`0.4.0-rc.0`) goes
+ * to `next` so `latest` keeps pointing at the last full release; npm also
+ * refuses to publish a prerelease without an explicit tag.
+ */
+export function distTagForVersion(version) {
+  if (!/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) {
+    throw new Error(`Cannot derive an npm dist-tag from version "${version}".`);
+  }
+
+  return version.includes('-') ? 'next' : 'latest';
+}
+
 export async function verifyReleaseVersions({
   workspaceRoot = process.cwd(),
   groupName = 'publishable',
@@ -220,6 +233,8 @@ function parseArgs(argv) {
     } else if (arg === '--tag') {
       options.expectedTag = argv[index + 1];
       index += 1;
+    } else if (arg === '--dist-tag') {
+      options.printDistTag = true;
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
@@ -230,14 +245,18 @@ function parseArgs(argv) {
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    const result = await verifyReleaseVersions(
-      parseArgs(process.argv.slice(2))
-    );
-    console.log(
-      `Release group "publishable" is atomic at ${
-        result.version
-      }: ${result.packages.join(', ')}`
-    );
+    const { printDistTag, ...options } = parseArgs(process.argv.slice(2));
+    const result = await verifyReleaseVersions(options);
+    if (printDistTag) {
+      // Only the tag, so a workflow step can capture stdout.
+      console.log(distTagForVersion(result.version));
+    } else {
+      console.log(
+        `Release group "publishable" is atomic at ${
+          result.version
+        }: ${result.packages.join(', ')}`
+      );
+    }
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;

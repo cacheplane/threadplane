@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/angular",
-  "version": "0.3.7",
+  "version": "0.4.0-rc.0",
   "description": "Angular for Threadplane agents: provideAgent() and injectAgent() with an Agent whose state is Angular Signals, plus the chat UI (/chat) and the generative UI renderer (/render).",
   "keywords": [
     "angular",
@@ -52,10 +52,10 @@
     "@angular/platform-browser": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "@angular/router": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "@json-render/core": "^0.16.0",
-    "@threadplane/a2ui": "0.3.7",
-    "@threadplane/content": "0.3.7",
-    "@threadplane/core": "0.3.7",
-    "@threadplane/telemetry": "^0.3.7",
+    "@threadplane/a2ui": "0.4.0-rc.0",
+    "@threadplane/content": "0.4.0-rc.0",
+    "@threadplane/core": "0.4.0-rc.0",
+    "@threadplane/telemetry": "^0.4.0-rc.0",
     "marked": "^15.0.0 || ^16.0.0",
     "rxjs": "~7.8.0",
     "zod": "^3.25.0 || ^4.0.0"
