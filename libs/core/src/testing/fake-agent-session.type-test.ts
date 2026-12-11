@@ -125,7 +125,15 @@ capable.setCheckpoints([{ id: 'c' }]);
 capable.emitCustomEvent('progress', { step: 1 });
 // @ts-expect-error event data is plain data
 capable.emitCustomEvent('progress', new Date());
-void [regenerated, sentState, resumedState];
+const edited: Promise<CompleteOutcome> | undefined =
+  capable.session.edit?.('m', 'text');
+const selected: Promise<void> | undefined =
+  capable.session.selectVersion?.('m', 0);
+// @ts-expect-error edit records are readonly
+capable.edits.push({ messageId: 'm', content: 'x' });
+// @ts-expect-error selection records are readonly
+capable.versionSelections.push({ messageId: 'm', index: 0 });
+void [regenerated, sentState, resumedState, edited, selected];
 
 // Conformance suites take any session and any runner with describe and it.
 declare const runner: {

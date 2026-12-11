@@ -462,6 +462,21 @@ const block: AgentInputBlock | undefined = snapshot.inputBlocked;
 const unexplained: AgentInputBlock = { message: 'Wait' };
 void [checkpointValue, checkpointOf, bare, mapped, block, unexplained];
 
+// Versions and the branch token are optional; edit and selectVersion are optional commands.
+const versionCount: number | undefined = snapshot.versions?.['x']?.count;
+const versionIndex: number | undefined = snapshot.versions?.['x']?.index;
+const branchToken: string | undefined = snapshot.branch;
+// @ts-expect-error versions are readonly
+snapshot.versions?.['x'] = { index: 0, count: 2 };
+const withoutVersions: AgentSession = {
+  getSnapshot: () => snapshot,
+  subscribe: () => () => undefined,
+  submit: async () => 'success',
+  stop: async () => undefined,
+  dispose: async () => undefined,
+};
+void [versionCount, versionIndex, branchToken, withoutVersions];
+
 // Client tools: commands on the session, pending calls in the snapshot.
 const clientTools: AgentClientTools | undefined = session.clientTools;
 const awaiting: readonly ToolCall[] | undefined = snapshot.pendingClientTools;
