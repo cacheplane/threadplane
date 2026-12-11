@@ -258,6 +258,9 @@ describe('checkpoint execution', () => {
       .mockImplementation(async (_thread, cp) =>
         f.states.get(cp.checkpoint_id)
       );
+    // The run is kept for `reconnect`, so stop must not cancel it.
+    const cancelRun = vi.fn(async () => undefined);
+    f.transport.cancelRun = cancelRun;
     const session = createSession({
       assistantId: 'agent',
       threadId: 'thread',
@@ -270,6 +273,7 @@ describe('checkpoint execution', () => {
     await session.stop();
     await session.stop();
     expect(await run).toBe('aborted');
+    expect(cancelRun).not.toHaveBeenCalled();
     await expect(session.submit('Wrong')).rejects.toThrow();
     await expect(session.checkStatus?.()).rejects.toThrow();
     expect(session.getSnapshot().retainedRun?.runId).toBe('run-result-1');
