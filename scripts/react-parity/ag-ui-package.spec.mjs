@@ -252,7 +252,7 @@ function fixture(t) {
 test('accepts an actual emitted graph in the published layout', (t) => {
   assert.deepEqual(candidateViolations(fixture(t).output), []);
 });
-test('accepts type-only core tools but rejects runtime and unrelated subpaths', (t) => {
+test('accepts core tools at runtime but rejects unrelated subpaths', (t) => {
   const { output } = fixture(t);
   const path = join(output, 'src/runtime/create-session.d.ts');
   writeFileSync(
@@ -260,14 +260,19 @@ test('accepts type-only core tools but rejects runtime and unrelated subpaths', 
     readFileSync(path, 'utf8') +
       "\nimport type { CheckedTools } from '@threadplane/core/tools';\n"
   );
+  const runtime = join(output, 'src/runtime/create-session.js');
+  writeFileSync(
+    runtime,
+    readFileSync(runtime, 'utf8') + "\nimport '@threadplane/core/tools';\n"
+  );
   assert.deepEqual(candidateViolations(output), []);
   writeFileSync(
-    join(output, 'src/runtime/create-session.js'),
-    "import '@threadplane/core/tools';\n"
+    runtime,
+    "import '@threadplane/core/unrelated';\n"
   );
   assert.ok(
     candidateViolations(output).some((error) =>
-      error.includes('Forbidden candidate import')
+      error.includes('core/unrelated')
     )
   );
   writeFileSync(

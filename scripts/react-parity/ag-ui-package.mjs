@@ -69,7 +69,6 @@ export const reviewedSources = [
     'text-transcript',
     'thread-store',
     'tool-messages',
-    'tool-provenance',
     'transcript',
   ].map((name) => 'libs/ag-ui/src/runtime/' + name),
 ]
@@ -80,8 +79,10 @@ const agUiPackage = Object.freeze({
   project: 'ag-ui',
   peers: ['@ag-ui/client', '@threadplane/core', 'rxjs'],
   // RxJS is the SDK's own stream type: the in-process fake agent returns one.
-  imports: ['@threadplane/core', '@ag-ui/client', 'rxjs'],
-  typeOnlyImports: ['@threadplane/core/tools'],
+  // `@threadplane/core/tools` supplies the execution store's invocation and
+  // result encoding, shared with the LangGraph runtime.
+  imports: ['@threadplane/core', '@threadplane/core/tools', '@ag-ui/client', 'rxjs'],
+  typeOnlyImports: [],
   libraries: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.esnext.disposable.d.ts'],
 });
 const seeds = ['@ag-ui/client'];
