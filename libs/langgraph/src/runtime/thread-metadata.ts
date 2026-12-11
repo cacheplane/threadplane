@@ -1,8 +1,7 @@
 import type { ProjectEntry, ThreadEntry } from '@threadplane/core';
 
 // The one copy of the thread metadata rules. `createLangGraphThreadDirectory`
-// and the Angular `LangGraphThreadsAdapter` both read and write threads
-// through these helpers.
+// reads and writes threads through these helpers.
 
 /** A projected thread plus the pin rank it was stored with. */
 export type ProjectedThread = ThreadEntry & { readonly pinnedOrder?: number };
@@ -54,7 +53,7 @@ export function projectThread(
 /**
  * Splits entries into active and archived lists. Active threads put pinned
  * ones first by `pinnedOrder` (missing order last); every other tie keeps the
- * order the server returned, as `LangGraphThreadsAdapter` does. Archived
+ * order the server returned. Archived
  * threads keep server order.
  */
 export function orderThreads<T extends ProjectedThread>(

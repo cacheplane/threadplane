@@ -9,8 +9,8 @@ import type { LangGraphClientOptions } from './transport.types.js';
  * `window.location.origin` when running in the browser.
  *
  * Single source of truth for the absolute-URL rewrite — the streaming
- * transport (`fetch-stream.transport.ts`) and the threads adapter
- * (`LangGraphThreadsAdapter`) both go through here.
+ * transport (`fetch-stream.transport.ts`) and the thread directory
+ * (`createLangGraphThreadDirectory`) both go through here.
  *
  * `clientOptions.maxRetries` maps to the SDK's `callerOptions.maxRetries`,
  * which governs how many times a failed request (including the initial

@@ -19285,8 +19285,8 @@
         "T29"
       ],
       "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Phase 1 Angular copy of the core ThreadDirectory contract; replaced by a re-export when the Angular packages export core. A type spec in libs/langgraph pins it to @threadplane/core."
+      "status": "complete",
+      "reason": "Re-export of the core ThreadDirectory contract from @threadplane/core; ThreadDirectoryError is a deprecated alias of AgentError."
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#ThreadDirectory",
@@ -19294,8 +19294,8 @@
         "T29"
       ],
       "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Phase 1 Angular copy of the core ThreadDirectory contract; replaced by a re-export when the Angular packages export core. A type spec in libs/langgraph pins it to @threadplane/core."
+      "status": "complete",
+      "reason": "Re-export of the core ThreadDirectory contract from @threadplane/core; ThreadDirectoryError is a deprecated alias of AgentError."
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#ThreadDirectoryError",
@@ -19303,8 +19303,8 @@
         "T29"
       ],
       "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Phase 1 Angular copy of the core ThreadDirectory contract; replaced by a re-export when the Angular packages export core. A type spec in libs/langgraph pins it to @threadplane/core."
+      "status": "complete",
+      "reason": "Re-export of the core ThreadDirectory contract from @threadplane/core; ThreadDirectoryError is a deprecated alias of AgentError."
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#ThreadDirectorySnapshot",
@@ -19312,8 +19312,8 @@
         "T29"
       ],
       "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Phase 1 Angular copy of the core ThreadDirectory contract; replaced by a re-export when the Angular packages export core. A type spec in libs/langgraph pins it to @threadplane/core."
+      "status": "complete",
+      "reason": "Re-export of the core ThreadDirectory contract from @threadplane/core; ThreadDirectoryError is a deprecated alias of AgentError."
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#ThreadDirectoryStatus",
@@ -19321,8 +19321,8 @@
         "T29"
       ],
       "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Phase 1 Angular copy of the core ThreadDirectory contract; replaced by a re-export when the Angular packages export core. A type spec in libs/langgraph pins it to @threadplane/core."
+      "status": "complete",
+      "reason": "Re-export of the core ThreadDirectory contract from @threadplane/core; ThreadDirectoryError is a deprecated alias of AgentError."
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#ThreadEntry",
@@ -19330,8 +19330,8 @@
         "T29"
       ],
       "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Phase 1 Angular copy of the core ThreadDirectory contract; replaced by a re-export when the Angular packages export core. A type spec in libs/langgraph pins it to @threadplane/core."
+      "status": "complete",
+      "reason": "Re-export of the core ThreadDirectory contract from @threadplane/core; ThreadDirectoryError is a deprecated alias of AgentError."
     },
     {
       "id": "source:libs/angular/chat/src/lib/thread-directory/thread-directory.ts",
@@ -19339,8 +19339,8 @@
         "T29"
       ],
       "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Phase 1 Angular copy of the core ThreadDirectory contract; replaced by a re-export when the Angular packages export core. A type spec in libs/langgraph pins it to @threadplane/core."
+      "status": "complete",
+      "reason": "Re-export of the core ThreadDirectory contract from @threadplane/core; ThreadDirectoryError is a deprecated alias of AgentError."
     },
     {
       "id": "source:libs/langgraph/src/runtime/project-store.ts",
