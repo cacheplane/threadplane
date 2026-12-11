@@ -185,7 +185,7 @@ if (target.exercise) {
       { provide: ɵINJECTOR_SCOPE, useValue: 'root' },
       provideZonelessChangeDetection() as any,
       provideAgent({
-        createSession: (context) =>
+        createSession: async (context) =>
           createSession({
             ...context,
             agent: new FakeAgent({ tokens: ['synthetic'], delayMs: 0 }),
