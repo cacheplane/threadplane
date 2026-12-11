@@ -14,7 +14,7 @@ interface PaletteState {
   appMode?: 'on' | 'off' | null;
 }
 
-type PaletteKey = keyof PaletteState;
+export type PaletteKey = keyof PaletteState;
 
 /**
  * Allowed value sets for enum-like palette fields. Kept here (local allowlist
@@ -34,6 +34,12 @@ const ALLOWED = {
 } as const satisfies Partial<Record<PaletteKey, ReadonlySet<string>>>;
 
 type EnumKey = keyof typeof ALLOWED;
+
+/** Whether a value is one the palette still offers for an enum-like field;
+ * any value passes for a field without an allowed set. */
+export function isOfferedPaletteValue(key: PaletteKey, value: string): boolean {
+  return !(key in ALLOWED) || (ALLOWED[key as EnumKey] as ReadonlySet<string>).has(value);
+}
 
 /**
  * Tiny localStorage-backed persistence for control-palette state. Single

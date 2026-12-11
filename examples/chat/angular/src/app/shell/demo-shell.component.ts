@@ -51,7 +51,7 @@ import {
 import {
   ChatSelectComponent,
 } from '@threadplane/angular/chat/select';
-import { PalettePersistence } from './palette-persistence.service';
+import { PalettePersistence, isOfferedPaletteValue, type PaletteKey } from './palette-persistence.service';
 import { ProjectsService } from './projects.service';
 import { MapCanvasComponent } from '../map-canvas.component';
 import { ItineraryPanelComponent } from '../itinerary-panel.component';
@@ -816,16 +816,23 @@ export class DemoShell {
   private hydrateFromQuery(): void {
     const params = new URL(this.router.url, 'http://x').searchParams;
 
-    const model = params.get('model');
+    // A link can name a value the pickers no longer offer, such as a retired
+    // model; it falls back to the current value, as a stored one does.
+    const offered = (key: PaletteKey, name: string) => {
+      const value = params.get(name);
+      return value !== null && isOfferedPaletteValue(key, value) ? value : null;
+    };
+
+    const model = offered('model', 'model');
     if (model !== null && model !== this.model()) this.model.set(model);
 
-    const effort = params.get('effort');
+    const effort = offered('effort', 'effort');
     if (effort !== null && effort !== this.effort()) this.effort.set(effort);
 
-    const genui = params.get('genui');
+    const genui = offered('genUiMode', 'genui');
     if (genui !== null && genui !== this.genUiMode()) this.genUiMode.set(genui);
 
-    const theme = params.get('theme');
+    const theme = offered('theme', 'theme');
     if (theme !== null && theme !== this.theme()) this.theme.set(theme);
 
     const color = params.get('color');

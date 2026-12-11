@@ -486,6 +486,24 @@ describe('DemoShell — URL knob hydration', () => {
     expect(cmp.theme()).toBe('material-dark');
   });
 
+  it('ignores URL knob values the pickers no longer offer', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/embed?model=gpt-5-nano&effort=minimal&genui=gone&theme=retired');
+    const fx = TestBed.createComponent(DemoShell);
+    fx.detectChanges();
+
+    const cmp = fx.componentInstance as unknown as {
+      model: () => string;
+      effort: () => string;
+      genUiMode: () => string;
+      theme: () => string;
+    };
+    expect(cmp.model()).toBe('gpt-5.4-mini');
+    expect(cmp.effort()).toBe('default');
+    expect(cmp.genUiMode()).not.toBe('gone');
+    expect(cmp.theme()).not.toBe('retired');
+  });
+
   it('does NOT write to localStorage when hydrating from URL (ephemeral semantics)', async () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/embed?theme=material-dark');
