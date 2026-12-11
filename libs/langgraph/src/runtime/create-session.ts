@@ -1860,6 +1860,13 @@ export function createSession(
         ? { attempt: previousOwner, run }
         : undefined;
     retained = undefined;
+    // A run this session keeps for `reconnect` goes on; any other run it was
+    // following is the one the caller asked to stop, so the backend is told.
+    // Without that a resumable run outlives its closed connection.
+    const stopped =
+      run && !retainBranch && !run.confirmed && !run.evidence.unsafe
+        ? run.evidence.runId
+        : undefined;
     const reading = detachLoad();
     const checking = invalidateCheck();
     const attempt = detach('aborted');
@@ -1870,6 +1877,7 @@ export function createSession(
     else if (dropped.length || (autoLoad && reading)) republish();
     for (const entry of dropped) entry.resolve('aborted');
     if (dropped.length) void cancelRuns(dropped);
+    if (stopped) void cancelRuns([{ id: stopped }]);
     checking?.abort();
     if (attempt) close(attempt, true);
     closeLoad(reading);
@@ -1877,7 +1885,9 @@ export function createSession(
   }
 
   /** Asks the backend to cancel runs the session no longer waits for. */
-  async function cancelRuns(entries: readonly QueuedRun[]): Promise<boolean> {
+  async function cancelRuns(
+    entries: readonly Pick<QueuedRun, 'id'>[]
+  ): Promise<boolean> {
     if (!cancelRun || threadId === undefined) return false;
     const id = threadId;
     const results = await Promise.all(
