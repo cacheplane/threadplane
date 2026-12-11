@@ -1662,24 +1662,34 @@ export function createSession(
     );
   }
   /** Reads the history page again after a run, for the checkpoint views only.
-   * The transcript is the stream's; a failed or superseded read changes nothing. */
+   * The transcript is the stream's; a failed or superseded read changes nothing.
+   * On a checkpoint branch only the views change: the page is read with an
+   * explicit limit, so the fork the branch made is in it, and the branch keeps
+   * its own transcript, history and position. */
   async function refreshHistoryPage() {
-    if (!getHistory || threadId === undefined || branch || disposed) return;
+    if (!getHistory || threadId === undefined || disposed) return;
     pageRefresh?.abort();
     const controller = new AbortController();
     pageRefresh = controller;
+    const capturedBranch = branch;
     const current = () =>
       pageRefresh === controller &&
       !disposed &&
       !owner &&
       !loading &&
       !preparing &&
-      !branch;
+      branch === capturedBranch;
     try {
-      const history = await getHistory(thread(), controller.signal);
+      const history = await getHistory(
+        thread(),
+        controller.signal,
+        ...(capturedBranch ? [{ limit: HISTORY_PAGE_SIZE }] : [])
+      );
       await publication.command(() => {
         if (!current()) return;
-        const page = projectCheckpointHistory(historyPage, history);
+        const page = capturedBranch
+          ? historyPage
+          : projectCheckpointHistory(historyPage, history);
         const views = checkpointViews(history);
         if (!current()) return;
         pageRefresh = undefined;
@@ -2966,6 +2976,44 @@ export function createSession(
     }
   }
 
+  /** Checks a saved checkpoint as a branch's starting point and projects its
+   * transcript. The returned commit shows that transcript and makes the
+   * checkpoint the branch the session's next run starts from. A fork commits
+   * it just before its run; a completed checkpoint can be entered with no run. */
+  function branchAt(
+    raw: unknown,
+    position: OwnedCheckpointPosition,
+    pendingInput: boolean
+  ): () => void {
+    const source = captureCompletedCheckpoint(raw, position, pendingInput);
+    let projected = projectHistory(state, [source.state], {
+      interrupts: [],
+      ...(typedTools ? { registeredTools: new Set(definitions.keys()) } : {}),
+      ...(rawMessages ? { extras: true } : {}),
+    });
+    let invocations = projected.invocations;
+    for (const call of source.calls)
+      invocations = observeInvocation(invocations, call, true);
+    projected = Object.freeze({ ...projected, invocations });
+    if (hasInvocationConflict(invocations))
+      throw new Error(invocationConflictError().message);
+    const projectedValues = projectHistoryValues(values, [source.state]);
+    return () => {
+      state = projected;
+      values = projectedValues;
+      authoredTools.clear();
+      for (const call of source.calls) resolvedTools.add(call.id);
+      branch = {
+        state: {
+          kind: 'ready',
+          confirmed: { position, state: source.state, paused: false },
+        },
+        baselineCallIds: source.calls.map((call) => call.id),
+        settledToolIds: new Set(),
+      };
+    };
+  }
+
   function fork(
     checkpoint: CheckpointReference,
     input: LangGraphSubmitInput,
@@ -3010,34 +3058,9 @@ export function createSession(
       if (!current()) return;
       admitBranchCommand();
       preparation = prepare(position, external, (raw) => {
-        const source = captureCompletedCheckpoint(raw, position, pendingInput);
-        let projected = projectHistory(state, [source.state], {
-          interrupts: [],
-          ...(typedTools
-            ? { registeredTools: new Set(definitions.keys()) }
-            : {}),
-          ...(rawMessages ? { extras: true } : {}),
-        });
-        let invocations = projected.invocations;
-        for (const call of source.calls)
-          invocations = observeInvocation(invocations, call, true);
-        projected = Object.freeze({ ...projected, invocations });
-        if (hasInvocationConflict(invocations))
-          throw new Error(invocationConflictError().message);
-        const projectedValues = projectHistoryValues(values, [source.state]);
+        const enter = branchAt(raw, position, pendingInput);
         return () => {
-          state = projected;
-          values = projectedValues;
-          authoredTools.clear();
-          for (const call of source.calls) resolvedTools.add(call.id);
-          branch = {
-            state: {
-              kind: 'ready',
-              confirmed: { position, state: source.state, paused: false },
-            },
-            baselineCallIds: source.calls.map((call) => call.id),
-            settledToolIds: new Set(),
-          };
+          enter();
           return beginAttempt(submission(captured), external, runOptions);
         };
       });
@@ -4026,7 +4049,10 @@ export function createSession(
 
   /**
    * The newest saved checkpoint that does not yet hold the prompt `promptId`:
-   * the point `regenerate` and `edit` fork from. Reads the thread's history
+   * the point `regenerate` and `edit` fork from. Only the checkpoints behind
+   * the transcript on screen count: from the thread head, or the branch's own
+   * checkpoint, back through each one's parent; a checkpoint with no recorded
+   * parent is followed by the next older one. Reads the thread's history
    * newest first, one page at a time, each page older than the last, for at
    * most `EDIT_SEARCH_PAGES` pages.
    */
@@ -4046,16 +4072,23 @@ export function createSession(
         )
       );
     };
+    // Checkpoints of other branches sit between these in the history.
+    let expected =
+      branch?.state.kind === 'ready'
+        ? branch.state.confirmed.position.checkpoint_id
+        : undefined;
     let before: CheckpointReference | undefined;
     for (let page = 0; page < EDIT_SEARCH_PAGES; page++) {
       const history = await getHistory!(thread(), signal, {
         limit: HISTORY_PAGE_SIZE,
         ...(before ? { before } : {}),
       });
-      const source = history.find(
-        (saved) => !!saved.checkpoint?.checkpoint_id && !holds(saved)
-      );
-      if (source) return source.checkpoint as CheckpointReference;
+      for (const saved of history) {
+        const id = saved.checkpoint?.checkpoint_id;
+        if (!id || (expected !== undefined && id !== expected)) continue;
+        if (!holds(saved)) return saved.checkpoint as CheckpointReference;
+        expected = saved.parent_checkpoint?.checkpoint_id ?? undefined;
+      }
       // A short page is the end of the thread.
       if (history.length < HISTORY_PAGE_SIZE) break;
       const oldest = history[history.length - 1].checkpoint as
