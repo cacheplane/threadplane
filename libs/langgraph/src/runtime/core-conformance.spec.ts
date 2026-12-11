@@ -12,8 +12,16 @@ import {
   type InterruptConformanceHarness,
   type InterruptConformanceRequest,
 } from '@threadplane/core/testing';
-import { describe, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createSession } from './create-session';
+import {
+  ai,
+  checkpointThread,
+  child,
+  human,
+  turn1,
+  twoTurns,
+} from './testing/checkpoint-thread';
 import type {
   AgentTransport,
   LangGraphSubmitOptions,
@@ -131,6 +139,72 @@ runAgentSessionHistoryConformance(
   },
   runner
 );
+
+/** A loaded thread whose second turn has two versions: the newest edited. */
+async function versionedThread() {
+  const t = checkpointThread([
+    child('e2', 't1-done', [
+      ...turn1,
+      human('e', 'Edited question'),
+      ai('ea', 'Edited answer'),
+    ]),
+    ...twoTurns(),
+  ]);
+  await t.session.load?.();
+  return t;
+}
+
+runAgentSessionConformance(
+  'LangGraph session with message versions',
+  async () => (await versionedThread()).session,
+  runner
+);
+
+describe('LangGraph session versions against the core contract', () => {
+  it('has selectVersion exactly when it can publish versions', async () => {
+    const t = await versionedThread();
+    expect(typeof t.session.selectVersion).toBe('function');
+    expect(t.session.getSnapshot().versions).toBeDefined();
+    const plain = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport: answering(),
+      historyState: true,
+    });
+    expect(plain.selectVersion).toBeUndefined();
+    expect(plain.getSnapshot().versions).toBeUndefined();
+  });
+
+  it('keys each entry by a user message on screen, with a 0-based index below a count of at least 2', async () => {
+    const t = await versionedThread();
+    const { versions, messages } = t.session.getSnapshot();
+    expect(Object.keys(versions ?? {})).not.toHaveLength(0);
+    for (const [id, { index, count }] of Object.entries(versions ?? {})) {
+      expect(messages.find((message) => message.id === id)?.role).toBe('user');
+      expect(Number.isInteger(index) && index >= 0 && index < count).toBe(true);
+      expect(count).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('selects a version without starting a run, and rejects an index outside [0, count)', async () => {
+    const t = await versionedThread();
+    const [[id, { count }]] = Object.entries(
+      t.session.getSnapshot().versions ?? {}
+    );
+    await expect(t.session.selectVersion?.(id, count)).rejects.toThrow();
+    await expect(t.session.selectVersion?.(id, -1)).rejects.toThrow();
+    await expect(t.session.selectVersion?.('absent', 0)).rejects.toThrow();
+    await t.session.selectVersion?.(id, 0);
+    expect(vi.mocked(t.transport.stream)).not.toHaveBeenCalled();
+    const after = t.session.getSnapshot();
+    expect(after.status).toBe('idle');
+    expect(after.branch).toEqual(expect.any(String));
+    expect(Object.values(after.versions ?? {})).toContainEqual({
+      index: 0,
+      count,
+    });
+  });
+});
 
 const wireBatch = () =>
   interruptConformanceBatch().map(({ id, value }) => ({ id, value }));

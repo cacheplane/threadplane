@@ -387,6 +387,7 @@ const plainExtras = [
   'checkpoints',
   'messageCheckpoints',
   'branchTree',
+  'versions',
   'branch',
   'queue',
   'loading',

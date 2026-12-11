@@ -1,0 +1,288 @@
+import { describe, expect, it, vi } from 'vitest';
+import { checkpointEvent } from './testing/checkpoint-fixture';
+import {
+  ai,
+  checkpointThread,
+  child,
+  contents,
+  human,
+  turn1,
+  turn2,
+  twoTurns,
+} from './testing/checkpoint-thread';
+import { controlledTransport } from './testing/controlled-transport';
+import type { StreamEvent } from './transport.types';
+
+const original = [
+  'First question',
+  'First answer',
+  'Second question',
+  'Second answer',
+];
+const edited = [
+  'First question',
+  'First answer',
+  'Changed question',
+  'Answer 1',
+];
+
+/** A loaded two-turn thread whose second prompt was edited once. Resolves
+ * once the views show the edit as the newest of two versions. */
+async function editedThread(
+  options: Parameters<typeof checkpointThread>[1] = {}
+) {
+  const t = checkpointThread(twoTurns(), options);
+  await t.session.load?.();
+  expect(await t.session.edit?.('u2', 'Changed question')).toBe('success');
+  const editedId = t.session.getSnapshot().messages[2].id;
+  await vi.waitFor(() =>
+    expect(t.session.getSnapshot().versions).toEqual({
+      [editedId]: { index: 1, count: 2 },
+    })
+  );
+  return { ...t, editedId };
+}
+
+describe('LangGraph message versions', () => {
+  it('publishes the edited turn as the newest of two versions, with no branch', async () => {
+    const t = await editedThread();
+    expect(contents(t.session)).toEqual(edited);
+    expect(t.session.getSnapshot().branch).toBeUndefined();
+  });
+
+  it('shows an older version without starting a run', async () => {
+    const t = await editedThread();
+    const streams = vi.mocked(t.transport.stream).mock.calls.length;
+    await t.session.selectVersion?.(t.editedId, 0);
+    const snapshot = t.session.getSnapshot();
+    expect(contents(t.session)).toEqual(original);
+    expect(snapshot.branch).toBe('t2-input');
+    expect(snapshot.versions).toEqual({ u2: { index: 0, count: 2 } });
+    expect(snapshot.status).toBe('idle');
+    expect(snapshot.inputBlocked).toBeUndefined();
+    expect(vi.mocked(t.transport.stream).mock.calls.length).toBe(streams);
+  });
+
+  it('submit after selectVersion forks from the selected leaf', async () => {
+    const t = await editedThread();
+    await t.session.selectVersion?.(t.editedId, 0);
+    expect(await t.session.submit('Third question')).toBe('success');
+    expect(t.runs.map((run) => run.from)).toEqual(['t1-done', 't2-done']);
+    expect(contents(t.session)).toEqual([
+      ...original,
+      'Third question',
+      'Answer 2',
+    ]);
+    await vi.waitFor(() =>
+      expect(t.getHistory.mock.calls.at(-1)?.[2]).toEqual({ limit: 50 })
+    );
+    await vi.waitFor(() =>
+      expect(t.session.getSnapshot().branchTree).toMatchObject({
+        items: expect.arrayContaining([
+          expect.objectContaining({ type: 'fork' }),
+        ]),
+      })
+    );
+    await vi.waitFor(() =>
+      expect(t.session.getSnapshot().messageCheckpoints?.['answer-run-2']).toBe(
+        'run-2'
+      )
+    );
+    const snapshot = t.session.getSnapshot();
+    expect(snapshot.versions).toEqual({ u2: { index: 0, count: 2 } });
+    expect(snapshot.branch).toBe('t2-input');
+  });
+
+  it('selecting the newest index shows the head transcript and the next submit continues from the head leaf', async () => {
+    const t = await editedThread();
+    await t.session.selectVersion?.(t.editedId, 0);
+    await t.session.selectVersion?.('u2', 1);
+    const snapshot = t.session.getSnapshot();
+    expect(contents(t.session)).toEqual(edited);
+    expect(snapshot.branch).toBeUndefined();
+    expect(snapshot.versions).toEqual({ [t.editedId]: { index: 1, count: 2 } });
+    expect(await t.session.submit('Third question')).toBe('success');
+    expect(t.runs.map((run) => run.from)).toEqual(['t1-done', 'run-1']);
+  });
+
+  it('versions follow a second edit made from an older version', async () => {
+    const t = await editedThread();
+    await t.session.selectVersion?.(t.editedId, 0);
+    expect(await t.session.edit?.('u2', 'Changed again')).toBe('success');
+    const again = t.session.getSnapshot().messages[2].id;
+    await vi.waitFor(() =>
+      expect(t.session.getSnapshot().versions).toEqual({
+        [again]: { index: 2, count: 3 },
+      })
+    );
+    expect(t.session.getSnapshot().branch).toBeUndefined();
+  });
+
+  describe('rejects without changing the transcript or starting a run', () => {
+    it.each([
+      ['an unknown id', 'nope', 0, 'No versions are known for that message.'],
+      ['a negative index', 'edited', -1, 'That version does not exist.'],
+      ['an index of count', 'edited', 2, 'That version does not exist.'],
+      ['a fractional index', 'edited', 0.5, 'That version does not exist.'],
+    ])('for %s', async (_, id, index, message) => {
+      const t = await editedThread();
+      const before = t.session.getSnapshot();
+      const streams = vi.mocked(t.transport.stream).mock.calls.length;
+      await expect(
+        t.session.selectVersion?.(id === 'edited' ? t.editedId : id, index)
+      ).rejects.toThrow(message);
+      expect(t.session.getSnapshot()).toBe(before);
+      expect(vi.mocked(t.transport.stream).mock.calls.length).toBe(streams);
+    });
+
+    it('during a run', async () => {
+      const t = await editedThread();
+      const held = controlledTransport<StreamEvent>();
+      t.transport.stream = vi.fn((_a, _t, _i, _s, options) => {
+        options?.onRunCreated?.({ run_id: 'run-held', thread_id: 'thread' });
+        return held.stream;
+      });
+      const running = t.session.submit('Third question');
+      await vi.waitFor(() =>
+        expect(t.session.getSnapshot().status).toBe('running')
+      );
+      const shown = contents(t.session);
+      await expect(t.session.selectVersion?.(t.editedId, 0)).rejects.toThrow(
+        'Cannot select a version while a response is running.'
+      );
+      expect(contents(t.session)).toEqual(shown);
+      await t.session.stop();
+      await running;
+    });
+
+    it('while a decision is waiting', async () => {
+      const paused = {
+        next: ['approval'],
+        tasks: [
+          {
+            id: 'task',
+            name: 'approval',
+            error: null,
+            checkpoint: null,
+            state: null,
+            interrupts: [{ id: 'approve', value: 'Approve?' }],
+          },
+        ],
+      };
+      const rest = twoTurns().slice(1);
+      const t = checkpointThread([
+        child('t2-done', 't2-input', turn2, paused),
+        ...rest.slice(0, 1),
+        child('e2', 't1-done', [
+          ...turn1,
+          human('e', 'Edited question'),
+          ai('ea', 'Edited answer'),
+        ]),
+        ...rest.slice(1),
+      ]);
+      await t.session.load?.();
+      expect(t.session.getSnapshot().interrupts).toHaveLength(1);
+      expect(t.session.getSnapshot().versions).toEqual({
+        u2: { index: 1, count: 2 },
+      });
+      await expect(t.session.selectVersion?.('u2', 0)).rejects.toThrow(
+        'Cannot select a version while a decision is waiting.'
+      );
+      expect(contents(t.session)).toEqual(original);
+    });
+  });
+
+  it('rejects edit before searching when the branch position is uncertain', async () => {
+    const t = checkpointThread();
+    await t.session.load?.();
+    t.transport.stream = vi.fn(async function* (_a, _t, input, _s, options) {
+      options?.onRunCreated?.({ run_id: 'run-run-1', thread_id: 'thread' });
+      t.runs.push({ from: options?.checkpoint?.checkpoint_id, input });
+      yield checkpointEvent(
+        child('run-1', 't1-done', [
+          ...turn1,
+          ...(input as { messages: unknown[] }).messages,
+        ])
+      );
+      yield { type: 'error' as const, data: { message: 'connection failed' } };
+    });
+    expect(await t.session.edit?.('u2', 'Changed question')).toBe('error');
+    const reads = t.getHistory.mock.calls.length;
+    const prompt = t.session.getSnapshot().messages[2];
+    await expect(t.session.edit?.(prompt.id, 'Again')).rejects.toThrow(
+      'Checkpoint execution authority is unavailable.'
+    );
+    expect(t.getHistory.mock.calls.length).toBe(reads);
+  });
+
+  describe('branch option', () => {
+    /** A thread whose second turn was edited before this session loaded it. */
+    const forked = () => [
+      child('e2', 't1-done', [
+        ...turn1,
+        human('e', 'Edited question'),
+        ai('ea', 'Edited answer'),
+      ]),
+      ...twoTurns(),
+    ];
+
+    it('shows the branch it names after the first load', async () => {
+      const t = checkpointThread(forked(), { branch: 't2-input' });
+      await t.session.load?.();
+      const snapshot = t.session.getSnapshot();
+      expect(contents(t.session)).toEqual(original);
+      expect(snapshot.branch).toBe('t2-input');
+      expect(snapshot.versions).toEqual({ u2: { index: 0, count: 2 } });
+      expect(await t.session.submit('Third question')).toBe('success');
+      expect(t.runs.map((run) => run.from)).toEqual(['t2-done']);
+    });
+
+    it('unresolvable branch falls back to head', async () => {
+      const t = checkpointThread(forked(), { branch: 'missing' });
+      await t.session.load?.();
+      const snapshot = t.session.getSnapshot();
+      expect(contents(t.session)).toEqual([
+        'First question',
+        'First answer',
+        'Edited question',
+        'Edited answer',
+      ]);
+      expect(snapshot.branch).toBeUndefined();
+      expect(snapshot.versions).toEqual({ e: { index: 1, count: 2 } });
+      expect(await t.session.submit('Third question')).toBe('success');
+      expect(t.runs.map((run) => run.from)).toEqual([undefined]);
+    });
+  });
+
+  it('reads 50 checkpoints per history page by default, and versionWindow of them when given', async () => {
+    const t = checkpointThread();
+    await t.session.load?.();
+    expect(t.getHistory.mock.calls.at(-1)?.[2]).toEqual({ limit: 50 });
+    const small = checkpointThread(twoTurns(), { versionWindow: 20 });
+    await small.session.load?.();
+    expect(small.getHistory.mock.calls.at(-1)?.[2]).toEqual({ limit: 20 });
+    expect(await small.session.edit?.('u2', 'Changed question')).toBe(
+      'success'
+    );
+    await vi.waitFor(() =>
+      expect(small.session.getSnapshot().versions).toBeDefined()
+    );
+    for (const call of small.getHistory.mock.calls)
+      expect(call[2]).toMatchObject({ limit: 20 });
+  });
+
+  it('rejects a versionWindow that is not a positive integer', () => {
+    for (const versionWindow of [0, -1, 1.5, Number.NaN])
+      expect(() => checkpointThread(twoTurns(), { versionWindow })).toThrow(
+        'versionWindow must be a positive integer.'
+      );
+  });
+
+  it('without historyState, selectVersion and versions are absent', async () => {
+    const t = checkpointThread(twoTurns(), { historyState: false });
+    await t.session.load?.();
+    expect(await t.session.edit?.('u2', 'Changed question')).toBe('success');
+    expect(t.session.selectVersion).toBeUndefined();
+    expect(t.session.getSnapshot().versions).toBeUndefined();
+  });
+});

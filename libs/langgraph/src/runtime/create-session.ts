@@ -10,6 +10,7 @@ import {
   type AgentErrorDiagnostic,
   type AgentInputBlock,
   type AgentInterruptResponse,
+  type AgentMessageVersions,
   type AgentSession,
   type AgentSessionCustomEvent,
   type ClientToolResult,
@@ -97,9 +98,16 @@ import {
   projectBranchTree,
   projectCheckpoints,
   projectMessageCheckpoints,
+  selectBranch as selectBranchCheckpoints,
   type LangGraphBranchTree,
   type LangGraphCheckpoint,
 } from './checkpoint-tree.js';
+import {
+  branchOf,
+  projectMessageVersions,
+  resolveBranch,
+  versionPath,
+} from './message-versions.js';
 export {
   selectBranch,
   type LangGraphBranchFork,
@@ -299,6 +307,23 @@ export interface SessionOptions {
    */
   readonly historyState?: boolean;
   /**
+   * How many checkpoints a history page holds when `historyState` is true:
+   * the page `load` and the read after each run ask for, so the window
+   * `snapshot.versions` can count versions in. A turn whose fork lies outside
+   * it shows no versions. `regenerate` and `edit` read further pages of this
+   * size when the checkpoint they need is older. A positive integer; 50 when
+   * omitted.
+   */
+  readonly versionWindow?: number;
+  /**
+   * A branch to show after the first `load`, as `snapshot.branch` named it:
+   * the session shows it as `selectVersion` would, and the next submission
+   * continues from its last checkpoint. When the loaded page does not hold
+   * that branch, the session shows the thread head and publishes no `branch`.
+   * Read only with `historyState: true`.
+   */
+  readonly branch?: string;
+  /**
    * The state `snapshot.state` holds until the backend reports one. It is
    * published as given, without the `stateType` check, and never sent.
    */
@@ -402,6 +427,7 @@ export type LangGraphSession<
   | 'runWithoutMessage'
   | 'regenerate'
   | 'edit'
+  | 'selectVersion'
 > & {
   getSnapshot(): LangGraphSnapshot<TTools, TState>;
   /**
@@ -430,6 +456,17 @@ export type LangGraphSession<
     content: string,
     options?: LangGraphRunOptions
   ): Promise<CompleteOutcome>;
+  /**
+   * The core contract's optional version selection: shows version `index` of
+   * the turn that starts at the user message `messageId`, as
+   * `snapshot.versions` lists it. The transcript becomes that version's, with
+   * the newest continuation below it, read from the loaded page; no request is
+   * made and no run starts. `snapshot.branch` names the selection, and the
+   * next submission continues from the selection's last checkpoint. Present
+   * exactly when `snapshot.versions` can be: on a session created with
+   * `historyState: true` that offers `regenerate`.
+   */
+  selectVersion?(messageId: string, index: number): Promise<void>;
   /**
    * The core contract's command for a run that adds no user message: the
    * graph continues from the thread's saved state, after merging `state` when
@@ -630,9 +667,9 @@ function captureCatalog(specs: unknown): readonly ClientToolSpec[] {
   ) as unknown as readonly ClientToolSpec[];
 }
 
-/** Checkpoints read per history page when `regenerate` or `edit` looks for
- * the checkpoint before a prompt. */
-const HISTORY_PAGE_SIZE = 50;
+/** Checkpoints per history page when the session keeps history state, and
+ * when `regenerate` or `edit` looks for the checkpoint before a prompt. */
+const DEFAULT_VERSION_WINDOW = 50;
 /** History pages `regenerate` and `edit` read before giving up. */
 const EDIT_SEARCH_PAGES = 5;
 const noCatalog: readonly ClientToolSpec[] = Object.freeze([]);
@@ -774,6 +811,16 @@ export function createSession(
     throw new TypeError('onThreadId must be a function.');
   const { definitions, catalog } = captureTools(options.tools);
   const continuation = captureContinuationPolicy(options.continuationPolicy);
+  const versionWindow = options.versionWindow ?? DEFAULT_VERSION_WINDOW;
+  if (!Number.isInteger(versionWindow) || versionWindow < 1)
+    throw new TypeError('versionWindow must be a positive integer.');
+  /** The branch `options.branch` names, until the first load has shown it. */
+  let restoring =
+    options.historyState === true &&
+    typeof options.branch === 'string' &&
+    options.branch
+      ? options.branch
+      : undefined;
   const typedTools = options.tools !== undefined;
   const suppliedStore = options.executionStore;
   const acquire = suppliedStore?.acquire;
@@ -1063,6 +1110,18 @@ export function createSession(
   });
   let historyPage: LangGraphSnapshot['history'];
   const historyState = options.historyState === true;
+  // A fork needs exact checkpoints and runs; a version selection enters the
+  // same branch mode, so it is offered exactly where `regenerate` is.
+  const canRegenerate =
+    !!getHistory &&
+    !!getState &&
+    !!getRunStatus &&
+    !!joinStream &&
+    (!!suppliedTransport || ownedRetries === 0);
+  /** `snapshot.versions` and `selectVersion` come together. */
+  const versioned = historyState && canRegenerate;
+  /** The history page options of every read that feeds the checkpoint views. */
+  const viewPage = historyState ? [{ limit: versionWindow }] : [];
   /**
    * What `snapshot.checkpoints` holds before a page is read: the session keeps
    * checkpoint state, and has none yet. A view tells that apart from a session
@@ -1094,6 +1153,34 @@ export function createSession(
         };
   }
   let branchName = '';
+  let versionsView:
+    | {
+        readonly tree: LangGraphBranchTree;
+        readonly branch: string;
+        readonly versions: Readonly<Record<string, AgentMessageVersions>>;
+      }
+    | undefined;
+  /** The turns with versions on the branch `snapshot.branch` names, read
+   * from the loaded page; undefined when there are none. */
+  function currentVersions() {
+    if (!versioned || !checkpointPage) return undefined;
+    const tree = checkpointPage.branchTree;
+    if (versionsView?.tree !== tree || versionsView.branch !== branchName)
+      versionsView = {
+        tree,
+        branch: branchName,
+        versions: projectMessageVersions(tree, branchName),
+      };
+    return Object.keys(versionsView.versions).length
+      ? versionsView.versions
+      : undefined;
+  }
+  /** Names the branch that ends at a checkpoint as `snapshot.branch`; the
+   * default branch when the loaded page does not hold the checkpoint. */
+  function followBranch(checkpointId: string) {
+    if (!versioned || !checkpointPage) return;
+    branchName = branchOf(checkpointPage.branchTree, checkpointId) ?? '';
+  }
   let pageRefresh: AbortController | undefined;
   let subgraphs = initialSubgraphs(publication.getSnapshot().subgraphs);
   let state = initialMessageState();
@@ -1422,6 +1509,7 @@ export function createSession(
     } else if (!diagnosed || !sameError(diagnosed.error, error))
       diagnosed = undefined;
     const inputBlocked = submissionBlock();
+    const versions = currentVersions();
     const plan = agentPlanFromState(values);
     lifecycle.observe({
       error,
@@ -1454,6 +1542,7 @@ export function createSession(
       ...(inputBlocked ? { inputBlocked } : {}),
       ...(diagnosed ? { errorDiagnostic: diagnosed.diagnostic } : {}),
       ...(branchName ? { branch: branchName } : {}),
+      ...(versions ? { versions } : {}),
       ...(autoLoad && loading ? { loading: true as const } : {}),
       ...(toolProgress.size
         ? { toolProgress: [...toolProgress.values()] }
@@ -1663,9 +1752,8 @@ export function createSession(
   }
   /** Reads the history page again after a run, for the checkpoint views only.
    * The transcript is the stream's; a failed or superseded read changes nothing.
-   * On a checkpoint branch only the views change: the page is read with an
-   * explicit limit, so the fork the branch made is in it, and the branch keeps
-   * its own transcript, history and position. */
+   * On a checkpoint branch only the views change: the branch keeps its own
+   * transcript, history and position. */
   async function refreshHistoryPage() {
     if (!getHistory || threadId === undefined || disposed) return;
     pageRefresh?.abort();
@@ -1683,7 +1771,7 @@ export function createSession(
       const history = await getHistory(
         thread(),
         controller.signal,
-        ...(capturedBranch ? [{ limit: HISTORY_PAGE_SIZE }] : [])
+        ...viewPage
       );
       await publication.command(() => {
         if (!current()) return;
@@ -3011,7 +3099,75 @@ export function createSession(
         baselineCallIds: source.calls.map((call) => call.id),
         settledToolIds: new Set(),
       };
+      followBranch(position.checkpoint_id);
     };
+  }
+
+  /**
+   * Shows a completed checkpoint of the loaded page, with no run, and makes
+   * it the branch the next submission continues from. Call inside a command,
+   * with no pending decision; it throws before changing anything when the
+   * checkpoint cannot be continued from. Returns the child executions whose
+   * transcripts the caller restores once it has published.
+   */
+  function enterBranch(leaf: LangGraphCheckpoint) {
+    const saved = leaf.saved as unknown as ThreadState;
+    const enter = branchAt(
+      saved,
+      captureCheckpoint(saved.checkpoint, thread()),
+      false
+    );
+    enter();
+    toolProgress = new Map();
+    if (rawMessages) wire = observeHistoryWireMessages([saved]);
+    const children = restoreChildren(state.toolCalls, [saved]);
+    subgraphs = initialSubgraphs(children.subgraphs);
+    for (const [segment, toolCallId] of children.bindings)
+      if (!delegationBindings.has(segment))
+        delegationBindings.set(segment, toolCallId);
+    return children.executions;
+  }
+
+  /** Shows another version of a turn: see `LangGraphSession.selectVersion`. */
+  function selectVersion(messageId: string, index: number): Promise<void> {
+    let executions: ReturnType<typeof enterBranch> | undefined;
+    return publication
+      .command(() => {
+        if (disposed) throw new Error('The session is disposed.');
+        const snapshot = publication.getSnapshot();
+        if (snapshot.status === 'running')
+          throw new Error(
+            'Cannot select a version while a response is running.'
+          );
+        if (snapshot.interrupts.length > 0)
+          throw new Error(
+            'Cannot select a version while a decision is waiting.'
+          );
+        const known =
+          typeof messageId === 'string' &&
+          snapshot.versions &&
+          Object.hasOwn(snapshot.versions, messageId)
+            ? snapshot.versions[messageId]
+            : undefined;
+        const tree = checkpointPage?.branchTree;
+        if (!known || !tree)
+          throw new Error('No versions are known for that message.');
+        if (!Number.isInteger(index) || index < 0 || index >= known.count)
+          throw new RangeError('That version does not exist.');
+        const path = versionPath(tree, branchName, messageId, index);
+        const leaf =
+          path === undefined
+            ? undefined
+            : selectBranchCheckpoints(tree, path).at(-1);
+        if (!leaf) throw new Error('No versions are known for that message.');
+        admitBranchCommand();
+        executions = enterBranch(leaf);
+        writeLabel = { label: 'branch' };
+        publish('idle');
+      })
+      .then(() => {
+        if (executions) void restoreChildTranscripts(executions);
+      });
   }
 
   function fork(
@@ -3612,7 +3768,7 @@ export function createSession(
                 confirmed.position
               ),
             ]
-          : await getHistory!(thread(), read.controller.signal);
+          : await getHistory!(thread(), read.controller.signal, ...viewPage);
       await publication.command(() => {
         if (!ownsLoad(read)) return;
         const previousState = state;
@@ -3665,6 +3821,26 @@ export function createSession(
             delegationBindings.set(segment, toolCallId);
         authoredTools.clear();
         loading = undefined;
+        let executions = restoredChildren.executions;
+        // The first page read shows the branch the session was created with,
+        // when the page holds it and it could be selected now.
+        const named = restoring;
+        restoring = undefined;
+        const restored =
+          named !== undefined &&
+          projectedCheckpoints &&
+          versioned &&
+          !interrupts.length &&
+          !unsettledTools.size
+            ? resolveBranch(projectedCheckpoints.branchTree, named)
+            : undefined;
+        if (restored) {
+          try {
+            executions = enterBranch(restored.leaf);
+          } catch {
+            /* The thread head stays on screen. */
+          }
+        }
         read.resolve();
         if (history.length > 0) lifecycle.mark('threadPersistedAt');
         if (developmentRuntime && projected.messages.length > 0)
@@ -3675,7 +3851,7 @@ export function createSession(
           unsettledTools.size ? unsettledToolError() : undefined
         );
         closeLoad(read, false);
-        void restoreChildTranscripts(restoredChildren.executions);
+        void restoreChildTranscripts(executions);
       });
     } catch {
       await publication.command(() => {
@@ -4072,15 +4248,15 @@ export function createSession(
         )
       );
     };
-    // Checkpoints of other branches sit between these in the history.
-    let expected =
-      branch?.state.kind === 'ready'
-        ? branch.state.confirmed.position.checkpoint_id
-        : undefined;
+    // Checkpoints of other branches sit between these in the history. A
+    // branch whose position is not known has no transcript to search behind.
+    let expected = branch
+      ? readyCheckpoint(branch.state).position.checkpoint_id
+      : undefined;
     let before: CheckpointReference | undefined;
     for (let page = 0; page < EDIT_SEARCH_PAGES; page++) {
       const history = await getHistory!(thread(), signal, {
-        limit: HISTORY_PAGE_SIZE,
+        limit: versionWindow,
         ...(before ? { before } : {}),
       });
       for (const saved of history) {
@@ -4090,7 +4266,7 @@ export function createSession(
         expected = saved.parent_checkpoint?.checkpoint_id ?? undefined;
       }
       // A short page is the end of the thread.
-      if (history.length < HISTORY_PAGE_SIZE) break;
+      if (history.length < versionWindow) break;
       const oldest = history[history.length - 1].checkpoint as
         | CheckpointReference
         | undefined;
@@ -4253,13 +4429,6 @@ export function createSession(
   const throttles = new Set<{ cancel(): void }>();
   if (developmentRuntime) safely(() => developmentRuntime.touch());
   report('tplane:runtime_instance_created');
-  const canRegenerate =
-    !!getHistory &&
-    !!getState &&
-    !!getRunStatus &&
-    !!joinStream &&
-    (!!suppliedTransport || ownedRetries === 0);
-
   if (autoLoad && threadId !== undefined && getHistory)
     void Promise.resolve().then(() => {
       // Anything the application did first, or a dispose, takes precedence.
@@ -4324,6 +4493,7 @@ export function createSession(
         republish();
       }),
     ...(canRegenerate ? { regenerate, edit } : {}),
+    ...(versioned ? { selectVersion } : {}),
     resume,
     reconnect,
     joinStream: joinRun,
