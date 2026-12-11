@@ -200,25 +200,130 @@ export function reduceMessages(
       : state;
   }
 
+  const batch = createMessageBatch(state, 1);
+  batch.apply(event);
+  return batch.finish();
+}
+
+type TextEvent = Extract<MessageEvent, { type: 'message' }>;
+
+/** A values frame and its canonical replay each own one short-lived draft.
+ * Later entries see earlier changes, but only frozen arrays leave the batch.
+ * Single deltas avoid building a transcript-sized index. */
+export function createMessageBatch(state: MessageState, size: number) {
+  let messages: Message[] | undefined;
+  let canonical: MessageState['canonical'][number][] | undefined;
+  const positions = size > 1 ? new Map<string, number>() : undefined;
+  const generations = size > 1 ? new Map<string, Set<string>>() : undefined;
+
+  function remember(id: string, generation: string) {
+    if (!generations) return;
+    const known = generations.get(id);
+    if (known) known.add(generation);
+    else generations.set(id, new Set([generation]));
+  }
+
+  function indexState() {
+    if (!positions || !generations) return;
+    positions.clear();
+    generations.clear();
+    state.messages.forEach(({ id }, index) => {
+      if (!positions.has(id)) positions.set(id, index);
+    });
+    for (const entry of state.canonical) remember(entry.id, entry.generation);
+  }
+  indexState();
+
+  function position(id: string) {
+    return positions
+      ? positions.get(id) ?? -1
+      : (messages ?? state.messages).findIndex((message) => message.id === id);
+  }
+
+  function finish(): MessageState {
+    if (messages || canonical) {
+      state = Object.freeze({
+        ...state,
+        messages: messages ? Object.freeze(messages) : state.messages,
+        canonical: canonical ? Object.freeze(canonical) : state.canonical,
+      });
+      messages = undefined;
+      canonical = undefined;
+    }
+    return state;
+  }
+
+  function apply(event: MessageEvent) {
+    if (event.type !== 'message') {
+      // Tool events and identity reconciliation keep their existing ordering.
+      // A reconciliation can remove a row and invalidate every later offset.
+      const before = finish();
+      state = reduceMessages(before, event);
+      if (
+        state.messages !== before.messages ||
+        state.canonical !== before.canonical
+      )
+        indexState();
+      return;
+    }
+    const incoming = event.message;
+    const generation = incoming.delivery.generation;
+    const alias = state.aliases.find(
+      (entry) => entry.from === incoming.id && entry.generation === generation
+    );
+    const id = event.existingId ?? alias?.to ?? incoming.id;
+    const index = position(id);
+    const previous = (messages ?? state.messages)[index];
+    const locked = generations
+      ? generations.get(id)?.has(generation) ?? false
+      : (canonical ?? state.canonical).some(
+          (entry) => entry.id === id && entry.generation === generation
+        );
+    if (
+      event.mode === 'delta' &&
+      previous?.delivery.generation === generation &&
+      (locked || previous.delivery.phase === 'complete')
+    )
+      return;
+    const next = mergeMessage(event, id, previous, locked);
+    if (next !== previous) {
+      messages ??= [...state.messages];
+      if (index < 0) {
+        positions?.set(id, messages.length);
+        messages.push(next);
+      } else messages[index] = next;
+    }
+    if (incoming.id !== id && !alias && previous) {
+      const binding = Object.freeze({ from: incoming.id, to: id, generation });
+      state = Object.freeze({
+        ...state,
+        aliases: Object.freeze([...state.aliases, binding]),
+      });
+    }
+    if (event.mode === 'canonical' && !locked) {
+      canonical ??= [...state.canonical];
+      canonical.push(Object.freeze({ id, generation }));
+      remember(id, generation);
+    }
+  }
+
+  return {
+    get: (id: string): Message | undefined =>
+      (messages ?? state.messages)[position(id)],
+    apply,
+    finish,
+  };
+}
+
+function mergeMessage(
+  event: TextEvent,
+  id: string,
+  previous: Message | undefined,
+  canonical: boolean
+): Message {
   const incoming = event.message;
   const generation = incoming.delivery.generation;
-  const alias = state.aliases.find(
-    (entry) => entry.from === incoming.id && entry.generation === generation
-  );
-  const id = event.existingId ?? alias?.to ?? incoming.id;
-  const index = state.messages.findIndex((message) => message.id === id);
-  const previous = state.messages[index];
   const sameGeneration = previous?.delivery.generation === generation;
-  const canonical = state.canonical.some(
-    (entry) => entry.id === id && entry.generation === generation
-  );
-  if (
-    sameGeneration &&
-    event.mode === 'delta' &&
-    (canonical || previous.delivery.phase === 'complete')
-  )
-    return state;
-
   let content = incoming.content;
   if (sameGeneration) {
     if (event.mode === 'delta') content = previous.content + incoming.content;
@@ -271,27 +376,7 @@ export function reduceMessages(
     toolCallId: incoming.toolCallId ?? previous?.toolCallId,
     name: incoming.name ?? previous?.name,
   };
-  let messages = state.messages;
-  if (!previous || !sameMessage(previous, candidate)) {
-    const next = [...messages];
-    if (index < 0) next.push(ownMessage(candidate));
-    else next[index] = ownMessage(candidate, previous);
-    messages = Object.freeze(next);
-  }
-  const aliases =
-    incoming.id !== id && !alias && previous
-      ? Object.freeze([
-          ...state.aliases,
-          Object.freeze({ from: incoming.id, to: id, generation }),
-        ])
-      : state.aliases;
-  const canonicalIds =
-    event.mode === 'canonical' && !canonical
-      ? Object.freeze([...state.canonical, Object.freeze({ id, generation })])
-      : state.canonical;
-  return messages === state.messages &&
-    aliases === state.aliases &&
-    canonicalIds === state.canonical
-    ? state
-    : Object.freeze({ ...state, messages, aliases, canonical: canonicalIds });
+  return previous && sameMessage(previous, candidate)
+    ? previous
+    : ownMessage(candidate, previous);
 }

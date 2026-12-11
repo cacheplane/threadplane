@@ -7,6 +7,7 @@ import {
   type PlainValue,
 } from '@threadplane/core';
 import {
+  createMessageBatch,
   reduceMessages,
   type MessageEvent,
   type MessageState,
@@ -203,7 +204,11 @@ export function projectStream(
       ),
     };
   }
-  for (const raw of incoming) {
+  const batch = createMessageBatch(state, incoming.length);
+  const baselineIds =
+    incoming.length > 1 ? new Set(projection.baselineIds) : undefined;
+  const firstCandidate = new Map<string, CanonicalMessage>();
+  for (const [position, raw] of incoming.entries()) {
     const role = roleOf(raw);
     if (!role) continue;
     const wireId =
@@ -212,8 +217,10 @@ export function projectStream(
     // output items, or a model run's placeholder id bound to the response
     // that run opened. Equal text, node names and adjacency never do.
     const id = projectedId(raw, wireId);
-    const previous = state.messages.find((m) => m.id === id);
-    const baseline = projection.baselineIds.includes(id);
+    const previous = batch.get(id);
+    const baseline = baselineIds
+      ? baselineIds.has(id)
+      : projection.baselineIds.includes(id);
     const calls = Array.isArray(raw['tool_calls'])
       ? raw['tool_calls']
           .map(record)
@@ -224,7 +231,6 @@ export function projectStream(
       role === 'assistant' &&
       raw['type'] !== 'AIMessageChunk' &&
       Array.isArray(raw['tool_calls']);
-    const position = incoming.indexOf(raw);
     const reading = readContent(raw['content'], role === 'tool');
     const content = reading.text;
     // Chunks carry fragments; only a full message states its whole content.
@@ -264,7 +270,7 @@ export function projectStream(
           typeof call['id'] === 'string' &&
           projection.baselineCallIds?.includes(call['id'])
         )
-          state = reduceMessages(state, {
+          batch.apply({
             type: 'tool-conflict',
             id: call['id'],
           });
@@ -323,17 +329,14 @@ export function projectStream(
         // projected candidates take precedence over candidates from prior events.
         const completedStep =
           (terminal
-            ? candidates.find(
-                (candidate) =>
-                  candidate.message.id === projection.currentAssistantId
-              )
+            ? firstCandidate.get(projection.currentAssistantId)
             : undefined) ??
           projection.canonical.find(
             (candidate) =>
               candidate.message.id === projection.currentAssistantId
           );
         if (completedStep)
-          state = reduceMessages(state, {
+          batch.apply({
             ...completedStep,
             message: {
               ...completedStep.message,
@@ -356,22 +359,24 @@ export function projectStream(
       };
     }
     const binding = identity.merges.find(
-      (entry) =>
-        entry.to === id &&
-        state.messages.some((message) => message.id === entry.from)
+      (entry) => entry.to === id && batch.get(entry.from)
     );
-    state = binding
-      ? reduceMessages(state, {
-          type: 'reconcile-message',
-          provisionalId: binding.from,
-          message,
-        })
-      : reduceMessages(state, { type: 'message', mode, message });
-    candidates.push({
+    if (binding) {
+      batch.apply({
+        type: 'reconcile-message',
+        provisionalId: binding.from,
+        message,
+      });
+    } else {
+      batch.apply({ type: 'message', mode, message });
+    }
+    const candidate: CanonicalMessage = {
       type: 'message',
       mode: 'canonical',
       message: ownMessage(message),
-    });
+    };
+    candidates.push(candidate);
+    if (terminal && !firstCandidate.has(id)) firstCandidate.set(id, candidate);
     // Only full messages from terminal state carry finalized arguments here.
     // AIMessageChunk/tool_call_chunks remain private until that final state.
     if (finalizedCalls) {
@@ -381,7 +386,7 @@ export function projectStream(
         // Final tool arguments belong to this call, independently of a later
         // text step. Execution belongs to successful command closure, never
         // projection; finalized primitive strings are already authored data.
-        state = reduceMessages(state, {
+        batch.apply({
           type: 'tool',
           toolCall: ownToolCall({
             id: call['id'],
@@ -400,6 +405,7 @@ export function projectStream(
         };
     }
   }
+  state = batch.finish();
   // A ToolMessage is conclusive execution evidence, even when it precedes its
   // matching AI message in a batch. Its string content remains wire text.
   for (const message of state.messages) {
@@ -444,10 +450,7 @@ export function projectStream(
       terminal: projection.sawAssistant || payload,
       canonical: [
         ...projection.canonical.filter(
-          (previous) =>
-            !candidates.some(
-              (candidate) => candidate.message.id === previous.message.id
-            )
+          (previous) => !firstCandidate.has(previous.message.id)
         ),
         ...candidates,
       ],
@@ -481,9 +484,9 @@ export function finalizeProjection(
   state: MessageState,
   projection: StreamProjection
 ) {
-  for (const event of projection.canonical)
-    state = reduceMessages(state, event);
-  return state;
+  const batch = createMessageBatch(state, projection.canonical.length);
+  for (const event of projection.canonical) batch.apply(event);
+  return batch.finish();
 }
 
 /** The shared interruption vocabulary, keyed by recovery value. The neutral

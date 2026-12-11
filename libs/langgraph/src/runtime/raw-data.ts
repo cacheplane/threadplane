@@ -271,14 +271,16 @@ export function observeUsage(
   if (!isRoot(event)) return previous;
   const metadata = record(event.messageMetadata);
   let next: Map<string, UsageRecord> | undefined;
-  for (const value of eventMessages(event)) {
+  const incoming = eventMessages(event);
+  const baseline = incoming.length > 1 ? new Set(baselineIds) : undefined;
+  for (const value of incoming) {
     const raw = record(value);
     const id = raw?.['id'];
     if (
       !raw ||
       typeof id !== 'string' ||
       roleOf(raw) !== 'assistant' ||
-      baselineIds.includes(id)
+      (baseline ? baseline.has(id) : baselineIds.includes(id))
     )
       continue;
     const usage = readUsage(raw, metadata);
