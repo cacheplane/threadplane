@@ -341,6 +341,7 @@ export function isPinned(
                   <chat-message-editor
                     [content]="messageContent(message)"
                     [notice]="editDropsLaterTurns(currentAgent, currentMessages, message.id) ? 'Later messages will be removed' : undefined"
+                    [disabled]="running() || inputBlocked()"
                     (send)="onEditSend(message.id, $event)"
                     (cancel)="onEditCancel(message.id)"
                   />
@@ -1176,7 +1177,11 @@ export class ChatComponent {
       const editing = this.editingMessageId();
       if (editing === null) return;
       if (!this.agent().messages().some((message) => message.id === editing)) {
-        untracked(() => this.editingMessageId.set(null));
+        untracked(() => {
+          this.editingMessageId.set(null);
+          // Focus inside the removed editor fell to <body>; continue in the composer.
+          this.continueInComposer();
+        });
       }
     });
     // Each change of the selected branch after the first read, per agent.
@@ -1957,19 +1962,30 @@ export class ChatComponent {
    * Sends an edited user message through `agent.edit(messageId, content)` and
    * moves focus to the edited message. A session may give the new message a
    * new id, so focus follows the row's position among the user messages.
+   * Refused while the agent runs or input is blocked, with the editor (and
+   * its text) left open. `edit` is emitted once the session has taken the
+   * edit, not for one it rejected.
    */
   onEditSend(messageId: string, content: string): void {
     const agent = this.agent();
-    if (!agent.edit) return;
+    if (!agent.edit || isAgentRunning(agent) || isAgentInputBlocked(agent)) return;
+    const userId = (index: number) =>
+      this.agent().messages().filter((message) => message.role === 'user')[index]?.id;
     const position = agent.messages()
       .filter((message) => message.role === 'user')
       .findIndex((message) => message.id === messageId);
     this.editingMessageId.set(null);
     this.upwardWheel = undefined;
     this.pinned.set(true);
-    // A rejected edit (during a run, say) is not an unhandled failure.
-    agent.edit(messageId, content).catch(() => undefined);
-    this.edit.emit({ messageId, content });
+    agent.edit(messageId, content).then(() => {
+      this.edit.emit({ messageId, content });
+      // An edited turn kept as a version starts with a new user message, so a
+      // new switcher mounts and announces nothing: the chat announces it.
+      const editedId = userId(position);
+      const entry = editedId !== undefined && editedId !== messageId ? this.agent().versions()?.[editedId] : undefined;
+      if (entry) this.announce(`Showing version ${entry.index + 1} of ${entry.count}`);
+      // A rejected edit (during a run, say) is not an unhandled failure.
+    }, () => undefined);
     this.focusAfterRender(() => this.userRows()[position]);
   }
 
@@ -1983,10 +1999,19 @@ export class ChatComponent {
       // version on screen begins with a user message of another id, a new
       // switcher takes its place and announces nothing, so the chat does.
       if (count !== undefined && !this.agent().versions()?.[messageId]) {
-        this.runAnnouncement.set(`Showing version ${index + 1} of ${count}`);
+        this.announce(`Showing version ${index + 1} of ${count}`);
       }
       // A rejected selection (during a run, say) is not an unhandled failure.
     }, () => undefined);
+  }
+
+  /**
+   * Puts text in the polite status region. Cleared first and set a task later,
+   * so the same text announced twice in a row is read twice.
+   */
+  private announce(text: string): void {
+    this.runAnnouncement.set('');
+    setTimeout(() => this.runAnnouncement.set(text), 0);
   }
 
   /** The rendered user message rows, in transcript order. */

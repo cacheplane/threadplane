@@ -7,6 +7,11 @@ import { ChatComponent } from './chat.component';
 import { mockAgent, type MockAgent, type MockAgentOptions } from '../../testing/mock-agent';
 import type { FakeMessageInput } from '@threadplane/core/testing';
 
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+const frame = () => new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+const announcements = (root: HTMLElement) =>
+  Array.from(root.querySelectorAll('.chat-sr-only[role="status"]')).map((el) => el.textContent!.trim());
+
 const conversation = (): FakeMessageInput[] => [
   { id: 'u1', role: 'user', content: 'First question' },
   { id: 'a1', role: 'assistant', content: 'First answer' },
@@ -107,7 +112,7 @@ describe('ChatComponent — editing a sent message', () => {
     expect(textarea().value).toBe('Second question');
   });
 
-  it('sends through agent.edit, emits edit, and moves focus to the edited message', () => {
+  it('sends through agent.edit, emits edit, and moves focus to the edited message', async () => {
     const { agent, fixture, editButton, editorButton, type, editors, root, render } = setup();
     const emitted: { messageId: string; content: string }[] = [];
     fixture.componentInstance.edit.subscribe((event) => emitted.push(event));
@@ -119,12 +124,78 @@ describe('ChatComponent — editing a sent message', () => {
     render();
 
     expect(agent.fake.edits).toEqual([{ messageId: 'u2', content: 'Better question' }]);
+    await settle();
     expect(emitted).toEqual([{ messageId: 'u2', content: 'Better question' }]);
     expect(editors()).toHaveLength(0);
     // The session gave the new user message a new id: focus follows the row, not the id.
     const rows = Array.from(root.querySelectorAll<HTMLElement>('chat-message[data-role="user"]'));
     expect(rows[1].textContent).toContain('Better question');
     expect(document.activeElement).toBe(rows[1]);
+  });
+
+  it('disables Send while the agent runs, keeping the editor and its text', () => {
+    const { agent, fixture, editButton, editorButton, type, editors, textarea, render } = setup();
+    editButton('u1')!.click();
+    render();
+    type('Kept text');
+    agent.status.set('running');
+    render();
+    expect(editorButton('Send').disabled).toBe(true);
+
+    // The programmatic path refuses too, and leaves the editor open.
+    fixture.componentInstance.onEditSend('u1', 'Kept text');
+    render();
+    expect(agent.fake.edits).toEqual([]);
+    expect(editors()).toHaveLength(1);
+    expect(textarea().value).toBe('Kept text');
+  });
+
+  it('emits edit only for an edit the session took', async () => {
+    const { agent, fixture, editButton, editorButton, type, render } = setup({
+      onEdit: () => { throw new Error('refused'); },
+    });
+    const emitted: unknown[] = [];
+    fixture.componentInstance.edit.subscribe((event) => emitted.push(event));
+    editButton('u1')!.click();
+    render();
+    type('Edited');
+    editorButton('Send').click();
+    render();
+    await settle();
+    expect(agent.fake.edits).toHaveLength(1);
+    expect(emitted).toEqual([]);
+  });
+
+  it('announces the version on screen after an edit on a session that keeps versions', async () => {
+    const { root, editButton, editorButton, type, render } = setup({
+      commands: ['edit', 'selectVersion'],
+      onEdit: (fake) => {
+        const users = fake.session.getSnapshot().messages.filter((m) => m.role === 'user');
+        fake.setVersions({ [users[users.length - 1].id]: { index: 1, count: 2 } });
+      },
+    });
+    editButton('u2')!.click();
+    render();
+    type('Better question');
+    editorButton('Send').click();
+    render();
+    await settle();
+    await settle();
+    render();
+    expect(announcements(root)).toContain('Showing version 2 of 2');
+  });
+
+  it('announces nothing extra after an edit on a session without versions', async () => {
+    const { root, editButton, editorButton, type, render } = setup();
+    editButton('u2')!.click();
+    render();
+    type('Better question');
+    editorButton('Send').click();
+    render();
+    await settle();
+    await settle();
+    render();
+    expect(announcements(root).some((text) => text.startsWith('Showing version'))).toBe(false);
   });
 
   it('cancels without editing and returns focus to the Edit button', () => {
@@ -161,15 +232,19 @@ describe('ChatComponent — editing a sent message', () => {
     expect(root.querySelector('chat-message-editor')!.textContent).not.toContain('Later messages will be removed');
   });
 
-  it('editor closes when its message leaves the transcript', () => {
-    const { agent, editButton, editors, render } = setup();
+  it('editor closes when its message leaves the transcript', async () => {
+    const { agent, root, editButton, editors, textarea, render } = setup();
     editButton('u1')!.click();
     render();
     expect(editors()).toHaveLength(1);
+    expect(document.activeElement).toBe(textarea());
 
     agent.messages.set([{ id: 'u9', role: 'user', content: 'Another thread' }]);
     render();
     expect(editors()).toHaveLength(0);
+    // Focus was in the removed editor: it continues in the composer.
+    await frame();
+    expect(document.activeElement).toBe(root.querySelector('chat-input textarea'));
 
     // The message coming back does not reopen a stale editor.
     agent.messages.set(conversation());
@@ -229,12 +304,41 @@ describe('ChatComponent — switching versions', () => {
       fake.setVersions({ 'u2-v1': { index: 0, count: 3 } });
     });
     userRow('u2')!.querySelector<HTMLButtonElement>('button[aria-label="Previous version"]')!.click();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settle();
+    await settle();
     render();
 
     expect(userRow('u2-v1')!.querySelector('chat-message-versions')!.textContent).toContain('1 of 3');
-    const announcements = Array.from(root.querySelectorAll('[role="status"]')).map((el) => el.textContent!.trim());
-    expect(announcements).toContain('Showing version 1 of 3');
+    expect(announcements(root)).toContain('Showing version 1 of 3');
+  });
+
+  it('announces the same remounted version again when it is selected twice', async () => {
+    let n = 0;
+    const { fixture, root, render } = setup({
+      commands: ['edit', 'selectVersion'],
+      versions: { u2: { index: 1, count: 3 } },
+      onSelectVersion: (fake) => {
+        // Each selection shows a user message with a fresh id.
+        const id = `u2-v${++n}`;
+        fake.set({ messages: [...conversation().slice(0, 2), { id, role: 'user', content: `Version ${n}` }] });
+        fake.setVersions({ [id]: { index: 0, count: 3 } });
+      },
+    });
+    fixture.componentInstance.onSelectVersion('u2', 0);
+    await settle();
+    await settle();
+    render();
+    expect(announcements(root)).toContain('Showing version 1 of 3');
+
+    fixture.componentInstance.onSelectVersion('u2-v1', 0);
+    await Promise.resolve();
+    await Promise.resolve();
+    render();
+    // Cleared first, so a live region reads the repeated text again.
+    expect(announcements(root)).not.toContain('Showing version 1 of 3');
+    await settle();
+    render();
+    expect(announcements(root)).toContain('Showing version 1 of 3');
   });
 
   it('emits branchChange with the agent branch when it changes, not on mount', async () => {

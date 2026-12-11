@@ -78,12 +78,36 @@ describe('ChatMessageEditorComponent', () => {
     expect(button('Send').disabled).toBe(false);
   });
 
-  it('shows the notice when given, and nothing when not', () => {
+  it('shows the notice when given, linked to the textarea as its description, and nothing when not', () => {
     const without = render('Original');
     expect(without.root.textContent).not.toContain('Later messages will be removed');
+    expect(without.textarea().hasAttribute('aria-describedby')).toBe(false);
     document.body.replaceChildren();
 
     const withNotice = render('Original', 'Later messages will be removed');
-    expect(withNotice.root.textContent).toContain('Later messages will be removed');
+    const describedBy = withNotice.textarea().getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy!)!.textContent!.trim()).toBe('Later messages will be removed');
+  });
+
+  it('names the textarea "Message text"', () => {
+    const { textarea } = render('Original');
+    expect(textarea().getAttribute('aria-label')).toBe('Message text');
+  });
+
+  it('disables Send and Ctrl+Enter while disabled, keeping the text', () => {
+    const { fixture, type, key, button, sent, textarea } = render('Original');
+    type('Edited');
+    fixture.componentRef.setInput('disabled', true);
+    fixture.detectChanges();
+    expect(button('Send').disabled).toBe(true);
+    key({ key: 'Enter', ctrlKey: true });
+    expect(sent).toEqual([]);
+    expect(textarea().value).toBe('Edited');
+
+    fixture.componentRef.setInput('disabled', false);
+    fixture.detectChanges();
+    button('Send').click();
+    expect(sent).toEqual(['Edited']);
   });
 });
