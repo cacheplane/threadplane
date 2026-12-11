@@ -179,7 +179,7 @@ describe('checkpoint branch mode', () => {
     );
   });
 
-  it('reads no page after a forked run is stopped', async () => {
+  it('reads the branch again after a forked run is stopped', async () => {
     const t = thread();
     await t.session.load?.();
     const stream = controlledTransport<StreamEvent>();
@@ -189,11 +189,20 @@ describe('checkpoint branch mode', () => {
     });
     const running = t.session.edit?.('u2', 'Changed question');
     await vi.waitFor(() => expect(t.transport.stream).toHaveBeenCalled());
+    const reads = t.getHistory.mock.calls.length;
     await t.session.stop();
     expect(await running).toBe('aborted');
-    const reads = t.getHistory.mock.calls.length;
-    expect(t.session.getSnapshot().inputBlocked?.reason).toBe('checkpoint');
-    await Promise.resolve();
-    expect(t.getHistory.mock.calls.length).toBe(reads);
+    // The stopped edit saved nothing: once the page is read again, the turn
+    // it would have replaced is on screen and a message is accepted.
+    await vi.waitFor(() =>
+      expect(t.session.getSnapshot().inputBlocked).toBeUndefined()
+    );
+    expect(t.getHistory.mock.calls.length).toBe(reads + 1);
+    expect(contents(t.session)).toEqual([
+      'First question',
+      'First answer',
+      'Second question',
+      'Second answer',
+    ]);
   });
 });

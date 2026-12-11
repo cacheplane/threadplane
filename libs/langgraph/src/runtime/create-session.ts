@@ -1983,7 +1983,11 @@ export function createSession(
     const previousRetained = retained;
     const previousOwner = owner;
     const run = previousOwner?.physical;
+    // A run on a checkpoint branch leaves the branch's position unknown. With
+    // history the branch is read again once the backend has stopped the run;
+    // without it the session keeps the run for `reconnect`, which goes on.
     const retainBranch =
+      !getHistory &&
       previousOwner?.branch &&
       run &&
       !run.positionConfirmed &&
@@ -1994,9 +1998,9 @@ export function createSession(
         ? { attempt: previousOwner, run }
         : undefined;
     retained = undefined;
-    // A run this session keeps for `reconnect` goes on; any other run it was
-    // following is the one the caller asked to stop, so the backend is told.
-    // Without that a resumable run outlives its closed connection.
+    // Any other run it was following is the one the caller asked to stop, so
+    // the backend is told. Without that a resumable run outlives its closed
+    // connection.
     const stopped =
       run && !retainBranch && !run.confirmed && !run.evidence.unsafe
         ? run.evidence.runId
@@ -2004,18 +2008,60 @@ export function createSession(
     const reading = detachLoad();
     const checking = invalidateCheck();
     const attempt = detach('aborted');
-    if (attempt?.branch)
-      attempt.branch.state = uncertainCheckpoint(attempt.branch.state);
+    const stoppedFork = attempt?.branch;
+    if (stoppedFork)
+      stoppedFork.state = uncertainCheckpoint(stoppedFork.state);
     retained = retainBranch ?? (branch ? previousRetained : undefined);
     if (attempt || hadRetained) publish('idle');
     else if (dropped.length || (autoLoad && reading)) republish();
     for (const entry of dropped) entry.resolve('aborted');
     if (dropped.length) void cancelRuns(dropped);
-    if (stopped) void cancelStopped(stopped);
+    const cancelling = stopped ? cancelStopped(stopped) : undefined;
+    // A run whose identity is unknown may still be saving checkpoints, so its
+    // branch stays uncertain.
+    if (
+      stoppedFork &&
+      getHistory &&
+      (!run || (run.evidence.runId && !run.evidence.unsafe))
+    )
+      void settleStoppedFork(stoppedFork, cancelling ?? Promise.resolve());
     checking?.abort();
     if (attempt) close(attempt, true);
     closeLoad(reading);
     closePreparation(preparation);
+  }
+
+  /**
+   * Shows the branch again after a run on it was stopped. The stopped run may
+   * have saved checkpoints, so where a new message continues from is read from
+   * the thread once the backend has stopped the run: the session leaves the
+   * branch and reads the history page, which shows the branch by its name, as
+   * a session created with that `branch` would. Anything the session started
+   * in the meantime wins, and no read is made.
+   */
+  async function settleStoppedFork(
+    stoppedBranch: CheckpointOwner,
+    cancelling: Promise<void>
+  ): Promise<void> {
+    await cancelling.catch(() => undefined);
+    let read = false;
+    await publication.command(() => {
+      if (
+        disposed ||
+        branch !== stoppedBranch ||
+        stoppedBranch.state.kind === 'ready' ||
+        owner ||
+        loading ||
+        preparing ||
+        retained ||
+        checkController
+      )
+        return;
+      restoring = branchName;
+      branch = undefined;
+      read = true;
+    });
+    if (read) await load().catch(() => undefined);
   }
 
   /**

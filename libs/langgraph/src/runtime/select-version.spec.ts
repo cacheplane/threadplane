@@ -368,3 +368,97 @@ describe('LangGraph message versions', () => {
     expect(t.session.getSnapshot().versions).toBeUndefined();
   });
 });
+
+describe('LangGraph stop during a fork', () => {
+  it('cancels the run, then accepts a message on the version on screen', async () => {
+    const t = await editedThread();
+    await t.session.selectVersion?.(t.editedId, 0);
+    const stream = t.transport.stream;
+    t.transport.stream = vi.fn(async function* (_a, _t, _i, signal, options) {
+      options?.onRunCreated?.({ run_id: 'run-held', thread_id: 'thread' });
+      await new Promise<void>((resolve) =>
+        signal.addEventListener('abort', () => resolve())
+      );
+      yield* [];
+    });
+    vi.mocked(t.transport.getRunStatus!).mockResolvedValue('running');
+    const running = t.session.submit('Third question');
+    await vi.waitFor(() =>
+      expect(t.session.getSnapshot().status).toBe('running')
+    );
+    await t.session.stop();
+    expect(await running).toBe('aborted');
+    await vi.waitFor(() =>
+      expect(t.cancelRun).toHaveBeenCalledWith(
+        'thread',
+        'run-held',
+        expect.anything()
+      )
+    );
+    // The stopped run saved nothing: the version on screen is the one it
+    // started from, and a new message continues it.
+    await vi.waitFor(() =>
+      expect(t.session.getSnapshot().inputBlocked).toBeUndefined()
+    );
+    expect(contents(t.session)).toEqual(original);
+    expect(t.session.getSnapshot().versions).toEqual({
+      u2: { index: 0, count: 2 },
+    });
+    t.transport.stream = stream;
+    vi.mocked(t.transport.getRunStatus!).mockResolvedValue('success');
+    expect(await t.session.submit('Third question')).toBe('success');
+    expect(t.runs.at(-1)?.from).toBe('t2-done');
+  });
+
+  it('shows what a stopped regenerate saved, and continues from it', async () => {
+    const t = checkpointThread(twoTurns());
+    await t.session.load?.();
+    t.transport.stream = vi.fn(async function* (_a, _t, input, signal, options) {
+      const from = String(options?.checkpoint?.checkpoint_id);
+      options?.onRunCreated?.({ run_id: 'run-held', thread_id: 'thread' });
+      const base = (t.states.get(from)?.values as { messages: unknown[] })
+        .messages;
+      // The run saves a finished answer, then is stopped before it ends.
+      const partial = child('partial', from, [
+        ...base,
+        ...((input as { messages?: unknown[] } | null)?.messages ?? []),
+        ai('answer-partial', 'Partial answer'),
+      ]);
+      t.states.set('partial', partial);
+      t.history.unshift(partial);
+      yield checkpointEvent(partial);
+      await new Promise<void>((resolve) =>
+        signal.addEventListener('abort', () => resolve())
+      );
+    });
+    vi.mocked(t.transport.getRunStatus!).mockResolvedValue('running');
+    const running = t.session.regenerate?.('a2');
+    await vi.waitFor(() =>
+      expect(contents(t.session).at(-1)).toBe('Partial answer')
+    );
+    await t.session.stop();
+    expect(await running).toBe('aborted');
+    await vi.waitFor(() =>
+      expect(t.session.getSnapshot().inputBlocked).toBeUndefined()
+    );
+    expect(contents(t.session)).toEqual([...original.slice(0, 3), 'Partial answer']);
+    vi.mocked(t.transport.getRunStatus!).mockResolvedValue('success');
+    t.transport.stream = vi.fn(async function* (_a, _t, input, _s, options) {
+      const from = String(options?.checkpoint?.checkpoint_id ?? 'head');
+      t.runs.push({ from, input });
+      options?.onRunCreated?.({ run_id: 'run-next', thread_id: 'thread' });
+      const base = (t.states.get(from)?.values as { messages: unknown[] })
+        .messages;
+      const next = child('next', from, [
+        ...base,
+        ...((input as { messages?: unknown[] } | null)?.messages ?? []),
+        ai('answer-next', 'Next answer'),
+      ]);
+      t.states.set('next', next);
+      t.history.unshift(next);
+      yield checkpointEvent(next);
+    });
+    expect(await t.session.submit('Third question')).toBe('success');
+    expect(t.runs.at(-1)?.from).toBe('partial');
+  });
+});

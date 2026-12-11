@@ -92,6 +92,8 @@ export function checkpointThread(
     history.unshift(result);
     yield checkpointEvent(result);
   });
+  const cancelRun = vi.fn(async () => undefined);
+  f.transport.cancelRun = cancelRun;
   const session = createSession({
     assistantId: 'agent',
     threadId: 'thread',
@@ -99,7 +101,7 @@ export function checkpointThread(
     historyState: true,
     ...options,
   });
-  return { ...f, history, getHistory, runs, session };
+  return { ...f, history, getHistory, runs, session, cancelRun };
 }
 
 export const contents = (
