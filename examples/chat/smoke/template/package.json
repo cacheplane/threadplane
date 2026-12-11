@@ -37,7 +37,7 @@
     "posthog-js": "^1.372.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "zod": "^3.25.0"
+    "zod": "^4.2.0"
   },
   "devDependencies": {
     "@angular/build": "^21.2.9",

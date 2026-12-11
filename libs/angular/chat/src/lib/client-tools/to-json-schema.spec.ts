@@ -1,7 +1,4 @@
-import { describe, it, expect } from 'vitest';
-// Must use zod/v4 z — the root 'zod' package exports a v3 runtime that lacks
-// _zod.def internals required by toJSONSchema. All schema construction goes
-// through the v4 sub-path to keep parity with the declaration API's converter.
+import { describe, it, expect, vi } from 'vitest';
 import { z } from 'zod/v4';
 import { deriveJsonSchema } from './to-json-schema';
 import type { StandardSchemaV1 } from '@threadplane/angular/render';
@@ -33,22 +30,67 @@ describe('deriveJsonSchema()', () => {
     expect(result).not.toBe(schema);
   });
 
-  it('throws an Error containing the tool name when the schema is not a Zod schema', () => {
-    // Construct a minimal Standard Schema-compatible object that is NOT a Zod schema.
-    // toJSONSchema requires the Zod internals (_zod.def) which this fake lacks,
-    // so it throws "Cannot read properties of undefined (reading 'def')".
-    const fakeSchema = {
-      '~standard': { version: 1, vendor: 'x', validate: (v: unknown) => ({ value: v }) },
-    } as unknown as StandardSchemaV1;
+  it('matches zod\'s own converter for the same schema', async () => {
+    const { toJSONSchema } = await import('zod/v4');
+    const schema = z.object({
+      city: z.string().describe('City name'),
+      days: z.number().int().min(1).optional(),
+      units: z.enum(['metric', 'imperial']),
+    });
 
-    expect(() => deriveJsonSchema('bad', fakeSchema)).toThrowError(/bad/);
+    expect(deriveJsonSchema('get_weather', schema)).toEqual(toJSONSchema(schema));
   });
 
-  it('the thrown error message mentions how to fix it (Zod recommendation)', () => {
+  it('converts a validator that implements Standard JSON Schema and is not Zod', () => {
+    const jsonSchema = { type: 'object', properties: { city: { type: 'string' } } };
+    const input = vi.fn(() => jsonSchema);
+    const schema = {
+      '~standard': {
+        version: 1,
+        vendor: 'x',
+        validate: (v: unknown) => ({ value: v }),
+        jsonSchema: { input },
+      },
+    } as unknown as StandardSchemaV1;
+
+    expect(deriveJsonSchema('get_weather', schema)).toBe(jsonSchema);
+    expect(input).toHaveBeenCalledWith({ target: 'draft-2020-12' });
+  });
+
+  it('throws an Error containing the tool name when the schema cannot describe itself', () => {
+    // A Standard Schema validator with neither a toJSONSchema() method nor
+    // Standard JSON Schema: what a zod 3.25 / 4.0 / 4.1 schema looks like.
     const fakeSchema = {
       '~standard': { version: 1, vendor: 'x', validate: (v: unknown) => ({ value: v }) },
     } as unknown as StandardSchemaV1;
 
-    expect(() => deriveJsonSchema('my_tool', fakeSchema)).toThrowError(/Zod/);
+    expect(() => deriveJsonSchema('bad', fakeSchema)).toThrowError(/client tool "bad"/);
+  });
+
+  it('the thrown error message says which validators work', () => {
+    const fakeSchema = {
+      '~standard': { version: 1, vendor: 'x', validate: (v: unknown) => ({ value: v }) },
+    } as unknown as StandardSchemaV1;
+
+    expect(() => deriveJsonSchema('my_tool', fakeSchema)).toThrowError(/zod 4\.2 or later/);
+    expect(() => deriveJsonSchema('my_tool', fakeSchema)).toThrowError(/Standard JSON Schema/);
+  });
+
+  it('names the tool and keeps the cause when the schema\'s own converter throws', () => {
+    const schema = {
+      toJSONSchema: () => {
+        throw new Error('unrepresentable type');
+      },
+    } as unknown as StandardSchemaV1;
+
+    expect(() => deriveJsonSchema('broken', schema)).toThrowError(
+      /client tool "broken".*unrepresentable type/,
+    );
+  });
+
+  it('rejects a converter that returns something other than an object', () => {
+    const schema = { toJSONSchema: () => 'nope' } as unknown as StandardSchemaV1;
+
+    expect(() => deriveJsonSchema('odd', schema)).toThrowError(/client tool "odd"/);
   });
 });

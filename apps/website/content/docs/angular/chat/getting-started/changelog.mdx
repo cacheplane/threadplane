@@ -8,6 +8,14 @@ description: Highlight releases of @threadplane/chat since 0.0.19, from client t
 This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.0`. The entries below cover the notable changes since `0.0.19`.
 </Callout>
 
+## Unreleased
+
+### zod 4.2 or later
+
+- Breaking change for applications on zod 3.25, 4.0 or 4.1: the `zod` peer range is now `^4.2.0`. Client tool schemas describe themselves as JSON Schema through zod's own `toJSONSchema()` method, so chat no longer imports zod. A schema from an older zod throws an error that names the tool.
+- A minimal chat application with zod 4 and an AG-UI backend loads about 450 kB less JavaScript up front.
+- Client tools accept any validator that implements Standard JSON Schema.
+
 ## 0.4.0-rc.0
 
 ### Angular agent on the session contract
