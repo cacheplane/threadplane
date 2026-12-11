@@ -51,7 +51,8 @@ jobs:
       - name: Pack tarballs
         run: |
           mkdir -p release-artifacts
-          for p in core content angular chat langgraph ag-ui render a2ui telemetry; do
+          # The projects built above, so the two lists cannot drift apart.
+          for p in ${NPM_PUBLISHABLE_PROJECTS//,/ }; do
             npm pack "dist/libs/$p" --pack-destination release-artifacts
           done
       - name: Generate subject hashes
