@@ -464,7 +464,6 @@ describe('private HTTP request owner', () => {
     const server = await serve();
     const received = deferred<void>();
     let signal: AbortSignal | null | undefined;
-    const cancelObserved = deferred<void>();
     let readFailure: unknown;
     const factory = createHttpRequest({
       url: server.url,
@@ -483,11 +482,6 @@ describe('private HTTP request owner', () => {
               throw error;
             })
           );
-          const cancel = reader.cancel.bind(reader);
-          vi.spyOn(reader, 'cancel').mockImplementation((reason) => {
-            cancelObserved.resolve();
-            return cancel(reason);
-          });
           return reader;
         });
         return response;
@@ -507,10 +501,10 @@ describe('private HTTP request owner', () => {
         expect(outcome.error).toBeInstanceOf(TypeError);
         expect(outcome.error).toBe(readFailure);
       }
-      // The 1.0.1 client cancels the reader in its own failure teardown,
-      // before the error reaches this owner, so the source signal is aborted
-      // after (not before) that cancel; the cancel's rejection is contained.
-      await bounded(cancelObserved.promise);
+      // Whether the client cancels the reader in its own failure teardown
+      // depends on its version: 1.0.1 does, 1.0.5 leaves the errored reader
+      // alone. Either way the source signal ends up aborted, and a cancel
+      // that does happen must not reject unhandled (asserted below).
       expect(signal?.aborted).toBe(true);
       await bounded(exchange.closed);
       // Let any stray reader-cleanup rejection surface before asserting.

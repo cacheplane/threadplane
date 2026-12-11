@@ -302,6 +302,14 @@ import { ChatThreadSidebarComponent } from '@threadplane/angular/chat/threads';
 - [ ] Search the application for each name in the table and import it from its new entry point. The TypeScript compiler reports each one that is still imported from `@threadplane/angular/chat`.
 - [ ] Keep `CitationsResolverService` on `@threadplane/angular/chat`.
 
+## Upgrade zod to 4.2 or later
+
+`@threadplane/angular` now peers on `zod ^4.2.0`. Chat no longer imports zod: a client tool's schema describes itself as JSON Schema through the `toJSONSchema()` method zod added in 4.2. That keeps zod out of the JavaScript an application loads up front, where one import used to bring in about 450 kB once a backend or the generative UI renderer also used zod.
+
+Upgrade with `npm install zod@^4.2.0`. Schemas written against `zod/v4` need no change. Schemas written against the zod 3 API imported from `zod` follow the zod 4 migration guide. An application that registers no client tools is unaffected beyond the peer range.
+
+A schema from zod 3.25, 4.0 or 4.1 passed to `tools()` throws an error that names the tool and says which validators work.
+
 ## Keep package peers aligned
 
 Read the installed package manifests and the [changelog](/docs/angular/chat/getting-started/changelog) before updating. The current Angular packages declare support for Angular 20, 21, and 22; select a supported major and compatible Node version for your application.
