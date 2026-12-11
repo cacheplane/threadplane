@@ -2734,10 +2734,10 @@ export function createSession(
         attempt,
         error.kind === 'interrupted' ? 'interrupted' : 'error',
         error,
-        true,
-        // A failure the session could not read is reported in its own words
-        // only; what was thrown may hold anything and stays out.
-        error.kind === 'interrupted' ? undefined : raw
+        true
+        // What was thrown is never described: an SDK error's message and
+        // fields hold the response body. Only a failure the backend sent as a
+        // stream event (above) gets a diagnostic.
       );
     }
   }
