@@ -396,7 +396,12 @@ export type LangGraphSession<
   TState = unknown
 > = Omit<
   AgentSession<TTools, TState>,
-  'getSnapshot' | 'submit' | 'resume' | 'runWithoutMessage' | 'regenerate'
+  | 'getSnapshot'
+  | 'submit'
+  | 'resume'
+  | 'runWithoutMessage'
+  | 'regenerate'
+  | 'edit'
 > & {
   getSnapshot(): LangGraphSnapshot<TTools, TState>;
   /**
@@ -410,6 +415,19 @@ export type LangGraphSession<
    */
   regenerate?(
     messageId: string,
+    options?: LangGraphRunOptions
+  ): Promise<CompleteOutcome>;
+  /**
+   * The core contract's optional edit command: replaces a user message with
+   * `content` and runs the agent from the checkpoint saved before that
+   * message, the same checkpoint `regenerate` uses for it. The earlier
+   * message and what followed it stay on the thread's old branch. Takes the
+   * same run options as `submit`; `run.checkpoint` and `run.checkpointId` are
+   * not used. Offered exactly when `regenerate` is.
+   */
+  edit?(
+    messageId: string,
+    content: string,
     options?: LangGraphRunOptions
   ): Promise<CompleteOutcome>;
   /**
@@ -612,6 +630,11 @@ function captureCatalog(specs: unknown): readonly ClientToolSpec[] {
   ) as unknown as readonly ClientToolSpec[];
 }
 
+/** Checkpoints read per history page when `regenerate` or `edit` looks for
+ * the checkpoint before a prompt. */
+const HISTORY_PAGE_SIZE = 50;
+/** History pages `regenerate` and `edit` read before giving up. */
+const EDIT_SEARCH_PAGES = 5;
 const noCatalog: readonly ClientToolSpec[] = Object.freeze([]);
 const noTools: readonly ToolCall[] = Object.freeze([]);
 
@@ -992,8 +1015,8 @@ export function createSession(
       : undefined;
   const getHistory: typeof readHistoryPage =
     readHistoryPage && toMessage
-      ? async (id, signal) =>
-          (await readHistoryPage(id, signal)).map((saved) =>
+      ? async (id, signal, page) =>
+          (await readHistoryPage(id, signal, page)).map((saved) =>
             convertSavedMessages(saved, toMessage)
           )
       : readHistoryPage;
@@ -2952,8 +2975,8 @@ export function createSession(
   }
 
   /** `fork`, optionally from the checkpoint a run saved when it accepted its
-   * input. Only `regenerate` asks for that: the new input replaces the one
-   * still waiting there. */
+   * input. Only `regenerate` and `edit` ask for that: the new input replaces
+   * the one still waiting there. */
   function forkFrom(
     checkpoint: CheckpointReference,
     input: LangGraphSubmitInput,
@@ -4002,21 +4025,73 @@ export function createSession(
   }
 
   /**
+   * The newest saved checkpoint that does not yet hold the prompt `promptId`:
+   * the point `regenerate` and `edit` fork from. Reads the thread's history
+   * newest first, one page at a time, each page older than the last, for at
+   * most `EDIT_SEARCH_PAGES` pages.
+   */
+  async function findPromptCheckpoint(
+    promptId: string,
+    signal: AbortSignal
+  ): Promise<CheckpointReference> {
+    const holds = (saved: ThreadState) => {
+      const values = saved.values as { messages?: unknown } | null | undefined;
+      return (
+        Array.isArray(values?.messages) &&
+        values.messages.some(
+          (message) =>
+            typeof message === 'object' &&
+            message !== null &&
+            (message as { id?: unknown }).id === promptId
+        )
+      );
+    };
+    let before: CheckpointReference | undefined;
+    for (let page = 0; page < EDIT_SEARCH_PAGES; page++) {
+      const history = await getHistory!(thread(), signal, {
+        limit: HISTORY_PAGE_SIZE,
+        ...(before ? { before } : {}),
+      });
+      const source = history.find(
+        (saved) => !!saved.checkpoint?.checkpoint_id && !holds(saved)
+      );
+      if (source) return source.checkpoint as CheckpointReference;
+      // A short page is the end of the thread.
+      if (history.length < HISTORY_PAGE_SIZE) break;
+      const oldest = history[history.length - 1].checkpoint as
+        | CheckpointReference
+        | undefined;
+      // A transport that ignores paging returns the same page again.
+      if (
+        !oldest?.checkpoint_id ||
+        oldest.checkpoint_id === before?.checkpoint_id
+      )
+        break;
+      before = oldest;
+    }
+    throw new Error(
+      'The checkpoint before that prompt is not in the loaded history.'
+    );
+  }
+
+  /**
    * Answers the prompt behind one assistant message again: forks from the
    * newest saved checkpoint that does not yet hold that prompt, and submits the
    * prompt's text there. The thread keeps the earlier answer on its old branch.
-   * Only the history page the transport returns is searched, so a prompt older
-   * than that page cannot be regenerated. Only the prompt's text is resent.
+   * History is searched `EDIT_SEARCH_PAGES` pages back, so a prompt older than
+   * that cannot be regenerated. Only the prompt's text is resent.
    */
   async function regenerate(
     messageId: string,
     options?: LangGraphRunOptions
   ): Promise<CompleteOutcome> {
     const select = () => {
-      const { status, messages } = publication.getSnapshot();
+      const { status, messages, interrupts } = publication.getSnapshot();
       if (disposed) throw new Error('The session is disposed.');
       if (status === 'running')
         throw new Error('Cannot regenerate while a response is running.');
+      if (interrupts.length > 0)
+        throw new Error('Cannot regenerate while a decision is waiting.');
       const at = messages.findIndex((message) => message.id === messageId);
       if (at < 0 || messages[at].role !== 'assistant')
         throw new Error('Regenerate needs the id of an assistant message.');
@@ -4027,8 +4102,8 @@ export function createSession(
     const prompt = select();
     if (threadId === undefined)
       throw new Error('Regenerate requires the session thread to exist.');
-    const history = await getHistory!(
-      thread(),
+    const checkpoint = await findPromptCheckpoint(
+      prompt.id,
       options?.signal ?? new AbortController().signal
     );
     // The transcript may have moved on while history was read.
@@ -4036,33 +4111,45 @@ export function createSession(
       throw new Error(
         'The conversation changed before it could be regenerated.'
       );
-    const holds = (saved: ThreadState) => {
-      const values = saved.values as { messages?: unknown } | null | undefined;
-      return (
-        Array.isArray(values?.messages) &&
-        values.messages.some(
-          (message) =>
-            typeof message === 'object' &&
-            message !== null &&
-            (message as { id?: unknown }).id === prompt.id
-        )
-      );
-    };
-    const source = history.find(
-      (saved) => !!saved.checkpoint?.checkpoint_id && !holds(saved)
-    );
-    if (!source)
-      throw new Error(
-        'The checkpoint before that prompt is not in the loaded history.'
-      );
     // On a real backend that checkpoint is the one the prompt's own run saved
     // when it accepted its input: its only remaining work is that input.
-    return forkFrom(
-      source.checkpoint as CheckpointReference,
-      prompt.content,
-      options,
-      true
+    return forkFrom(checkpoint, prompt.content, options, true);
+  }
+
+  /**
+   * Replaces one user message with new text: forks from the same checkpoint
+   * `regenerate` would for that prompt, and submits `content` there. The
+   * thread keeps the earlier prompt and what followed it on the old branch.
+   */
+  async function edit(
+    messageId: string,
+    content: string,
+    options?: LangGraphRunOptions
+  ): Promise<CompleteOutcome> {
+    const select = () => {
+      const { status, messages, interrupts } = publication.getSnapshot();
+      if (disposed) throw new Error('The session is disposed.');
+      if (status === 'running')
+        throw new Error('Cannot edit while a response is running.');
+      if (interrupts.length > 0)
+        throw new Error('Cannot edit while a decision is waiting.');
+      const prompt = messages.find((message) => message.id === messageId);
+      if (!prompt || prompt.role !== 'user')
+        throw new Error('Edit needs the id of a user message.');
+      return prompt;
+    };
+    const prompt = select();
+    if (typeof content !== 'string' || content.trim() === '')
+      throw new Error('Edit needs text that is not empty.');
+    if (threadId === undefined)
+      throw new Error('Edit requires the session thread to exist.');
+    const checkpoint = await findPromptCheckpoint(
+      prompt.id,
+      options?.signal ?? new AbortController().signal
     );
+    // The transcript may have moved on while history was read.
+    select();
+    return forkFrom(checkpoint, content, options, true);
   }
   /** Records one client tool result: the call shows it at once, and its
    * tool message is staged for the next run or an explicit flush. */
@@ -4203,7 +4290,7 @@ export function createSession(
         writeLabel = { label: 'branch' };
         republish();
       }),
-    ...(canRegenerate ? { regenerate } : {}),
+    ...(canRegenerate ? { regenerate, edit } : {}),
     resume,
     reconnect,
     joinStream: joinRun,
