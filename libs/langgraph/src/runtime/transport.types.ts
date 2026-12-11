@@ -7,7 +7,10 @@ import type {
   StreamMode,
   ThreadState,
 } from '@langchain/langgraph-sdk';
-import type { OwnedCheckpointPosition } from './checkpoint-position.js';
+import type {
+  CheckpointReference,
+  OwnedCheckpointPosition,
+} from './checkpoint-position.js';
 export type { OwnedCheckpointPosition } from './checkpoint-position.js';
 
 /** An event emitted by a LangGraph stream. */
@@ -62,6 +65,14 @@ export type LangGraphOnCompletion = 'complete' | 'continue';
 export type LangGraphOnDisconnect = 'cancel' | 'continue';
 
 /** Options accepted by LangGraph-backed submit calls. */
+/** How one `getHistory` call pages a thread's checkpoint history. */
+export interface LangGraphHistoryOptions {
+  /** The most checkpoints to return. */
+  readonly limit?: number;
+  /** Return only checkpoints older than this one. */
+  readonly before?: CheckpointReference;
+}
+
 export interface LangGraphSubmitOptions {
   signal?: AbortSignal;
   config?: Config;
@@ -166,8 +177,16 @@ export interface AgentTransport {
     signal: AbortSignal
   ): Promise<void>;
 
-  /** Optional: load persisted checkpoint history for a thread. */
-  getHistory?(threadId: string, signal: AbortSignal): Promise<ThreadState[]>;
+  /**
+   * Optional: load persisted checkpoint history for a thread, newest first.
+   * `options` pages it: `limit` caps the page and `before` starts it after a
+   * checkpoint. Without options the transport returns its default page.
+   */
+  getHistory?(
+    threadId: string,
+    signal: AbortSignal,
+    options?: LangGraphHistoryOptions
+  ): Promise<ThreadState[]>;
 
   /**
    * Optional: read the newest checkpoint a child graph saved under one
