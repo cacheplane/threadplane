@@ -7,6 +7,8 @@ description: "Edit a sent message, switch between versions of a turn, and restor
 
 A person who notices a typo in a question, or wants to ask it another way, should not have to start a new conversation. `Chat` offers Edit under a finished user message. The person changes the text, sends it, and the agent answers the new text. What happens to the old turn depends on the backend, and this guide covers both cases, the version switcher, and how to bring the same versions back after a reload.
 
+The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+
 ## What Edit does
 
 Edit appears when `messageActions` is on, the session has an `edit` command, the message has finished, and its content is text alone. A message with an image or file part shows no Edit button. With `messageActions` off, `Chat` shows no Edit, even when the session could edit.
