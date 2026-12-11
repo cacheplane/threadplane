@@ -137,6 +137,9 @@ Each of these shipped and had to be fixed afterwards. The steps above now cover 
 - **0.4.0:** the private `@threadplane/react` package still pinned `core` and `content` at
   the old version, which failed four Website checks on the release PR (#1701). Changing
   the lockfile for that fix also meant refreshing the `lockHash` literal and the baseline again.
+- **0.4.0-rc.1:** `core`, `content` and `angular`, first published by hand for rc.0, had no
+  trusted publisher. The tag's publish run put `a2ui` and `telemetry` on npm and failed at
+  `core`. See [Adding a package to the release group](#adding-a-package-to-the-release-group).
 - **0.1.0:** the Python `threadplane-middleware` needed its own publish and pinned images
   (#1068). Check `git log v<previous>..origin/main -- packages/threadplane-middleware`; if it
   changed, publish it with `publish-middleware-python.yml` (dry run first).
@@ -252,6 +255,43 @@ npm view @threadplane/langgraph version
 ```
 
 After the first `@threadplane` release, configure npm trusted publishing for all seven packages against `.github/workflows/publish.yml`. Subsequent patch bumps use the one-shot flow above.
+
+## Adding a package to the release group
+
+A package that npm has never seen cannot publish from CI: trusted publishing is configured
+per package, and only after the package exists. Do both steps before the next tag.
+
+1. **First publish, by hand.** From the release tag, after `npm ci` and a fresh build of all
+   seven projects: `npm publish dist/libs/<name> --access public` (add `--tag next` for a
+   release candidate). Run `npm whoami` first. An expired login makes `npm publish` fail
+   with `E404 Not Found - PUT https://registry.npmjs.org/@threadplane%2f<name>`, the same
+   message a missing permission gives; `npm login` fixes it.
+2. **Trusted publisher, straight after.** On npmjs.com open the package, then
+   **Settings → Trusted Publisher → GitHub Actions**, and enter:
+
+   | Field | Value |
+   | --- | --- |
+   | Organization or user | `cacheplane` |
+   | Repository | `threadplane` |
+   | Workflow filename | `publish.yml` |
+   | Environment name | leave empty |
+   | Allowed actions | tick **Allow `npm publish`**; leave `npm dist-tag` unticked |
+
+   `publish.yml` runs `npm publish` directly, so the publisher needs that action; npm's
+   staged-publishing default alone is not enough. Saving asks for a one-time code. The
+   publisher shows **Pending validation** until the first publish from CI, which must
+   happen within two days.
+
+Check every package before tagging: each package's Settings page should list
+`cacheplane/threadplane`, `publish.yml`, with permissions `npm publish` and `npm stage publish`.
+
+**If a tag is already pushed and the publish run failed** with
+`Not Found - PUT https://registry.npmjs.org/@threadplane%2f<name>`, the package has no
+trusted publisher. The run publishes in dependency order and stops at the first failure, so
+packages before it are already on npm and the rest never ran, which leaves the dist-tag
+split across two versions. Configure the publisher, then rerun the same run:
+`gh run rerun <run-id> --failed`. Versions already on npm are skipped. Do not move or
+re-push the tag.
 
 ## Dry run
 
