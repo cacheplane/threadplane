@@ -10,7 +10,7 @@ A person who notices a typo in a question, or wants to ask it another way, shoul
 
 Edit appears under a user message when three things hold: the agent has an `edit` command, the message has finished streaming, and its content is text alone. A message with an image or file part, and a message that is only a serialized A2UI action, shows no Edit button.
 
-Selecting Edit opens an inline editor in place of the message. Escape cancels it, Ctrl or Cmd with Enter sends it, and plain Enter inserts a newline. Send stays disabled while the text is empty or while a run is active, and the typed text is kept. Only one editor is open at a time.
+Selecting Edit opens an inline editor in place of the message. Escape cancels it, Ctrl or Cmd with Enter sends it, and plain Enter inserts a newline. Send stays disabled while the text is empty or while a run is active, and the typed text is kept. Only one editor is open at a time. After Send, the message shows the edited text until the session replaces the transcript, and focus stays on it. When the session refuses the edit, the editor opens again with the text kept.
 
 What the command does is up to the session:
 
@@ -27,7 +27,7 @@ Both commands send a new run, so tools run again. Neither one undoes what the ea
 
 ## The version switcher
 
-A LangGraph session with `historyState: true` also publishes `versions`. When an edit or a regenerate has created a second path from the same point, the user message shows a switcher with the text "2 of 3" between "Previous version" and "Next version" buttons. The buttons are disabled, not hidden, at the ends of the list and while a run is active. Choosing one calls `agent.selectVersion(messageId, index)`, and the transcript shows that version of the turn along with the answers that followed it. Nothing is deleted and no run starts.
+A LangGraph session with `historyState: true` also publishes `versions`. When an edit or a regenerate has created a second path from the same point, the user message shows a switcher with the text "2 of 3" between "Previous version" and "Next version" buttons. The buttons are disabled, not hidden, at the ends of the list and while a run is active. Choosing one calls `agent.selectVersion(messageId, index)`, and the transcript shows that version of the turn along with the answers that followed it. Nothing is deleted and no run starts. The session refuses a selection while other work is still active, such as a run, a decision that is waiting, or a turn that has not finished saving, and leaves the transcript as it was.
 
 The version `index` is 0-based in `snapshot.versions`, and the switcher shows it as `index + 1`. A polite status announces "Showing version 2 of 3" each time the version changes.
 
@@ -41,7 +41,7 @@ const session = createSession({
 });
 ```
 
-Without `historyState: true` the session has `edit` but no `selectVersion` and no `versions`, so Edit works and the switcher never appears.
+Without `historyState: true` the session has `edit` but no `selectVersion` and no `versions`, so Edit works and the switcher never appears. The editor then shows the notice "Later messages will be removed" when a later user message exists: the earlier turns stay on the server, but the chat has no way to reach them.
 
 ### The versionWindow trade-off
 
@@ -64,7 +64,7 @@ Once a session forks, it continues from the exact checkpoint of the version on s
 
 ## Bring the versions back after a reload
 
-`snapshot.branch` is an opaque token that names the version on screen. `<chat>`, `<chat-popup>` and `<chat-sidebar>` emit it through `branchChange` each time it changes, and not for the initial value. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
+`snapshot.branch` is an opaque token that names the version on screen. `<chat>`, `<chat-popup>` and `<chat-sidebar>` emit it through `branchChange` each time it changes, and not for the initial value. Switching to another thread emits `undefined` when a branch was shown. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
 
 ```typescript
 import { Component, inject } from '@angular/core';
@@ -106,7 +106,7 @@ Treat the token as opaque: do not parse it and do not build one by hand. A token
 
 ## Listening for edits
 
-`<chat>` calls `agent.edit(messageId, content)` itself and then emits `edit` with `{ messageId, content }`, which is useful for analytics. It does not need a handler for the feature to work.
+`<chat>` calls `agent.edit(messageId, content)` itself and emits `edit` with `{ messageId, content }` when the edited run finishes, whatever its outcome; not for an edit the session refused. This is useful for analytics. It does not need a handler for the feature to work.
 
 ```html
 <chat [agent]="agent" (edit)="onEdit($event)" (branchChange)="saveBranch($event)" />

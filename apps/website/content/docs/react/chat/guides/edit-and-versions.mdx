@@ -13,7 +13,7 @@ The native React APIs on this page are experimental, private source-build packag
 
 Edit appears when `messageActions` is on, the session has an `edit` command, the message has finished, and its content is text alone. A message with an image or file part shows no Edit button. With `messageActions` off, `Chat` shows no Edit, even when the session could edit.
 
-Selecting Edit opens an inline editor in place of the message. Escape cancels it, Ctrl or Cmd with Enter sends it, and plain Enter inserts a newline. Send stays disabled while the text is empty or while a run is active, and the typed text is kept.
+Selecting Edit opens an inline editor in place of the message. Escape cancels it, Ctrl or Cmd with Enter sends it, and plain Enter inserts a newline. Send stays disabled while the text is empty or while a run is active, and the typed text is kept. After Send, the message shows the edited text until the session replaces the transcript, and focus stays on it. When the session refuses the edit, the editor opens again with the text kept.
 
 What the command does is up to the session:
 
@@ -28,22 +28,20 @@ On AG-UI the earlier turns are replaced, not kept. The server receives the short
 Both commands send a new run, so tools run again. Neither one undoes what the earlier run already did: an email that was sent, a record that was written, or a payment that was charged stays that way. If a tool has side effects that matter, make it safe to run twice or confirm it with an approval step.
 </Callout>
 
-`Chat` wires the command for you. To handle the action yourself, pass `onEdit` in the `messageActions` object. An app-supplied `onEdit` replaces the built-in one, the same way `onRegenerate` does.
+`Chat` wires the command for you. To handle the action yourself, pass `onEdit` in the `messageActions` object. An app-supplied `onEdit` replaces the built-in one, the same way `onRegenerate` does. Return the promise from `session.edit`: the message shows the edited text until it settles, and a rejection opens the editor again with the text kept.
 
 ```tsx
 <Chat
   session={session}
   messageActions={{
-    onEdit: (messageId, content) => {
-      void session.edit?.(messageId, content);
-    },
+    onEdit: (messageId, content) => session.edit?.(messageId, content),
   }}
 />
 ```
 
 ## The version switcher
 
-A LangGraph session with `historyState: true` also publishes `versions`. When an edit or a regenerate has created a second path from the same point, the user message shows a switcher with the text "2 of 3" between "Previous version" and "Next version" buttons. The buttons are disabled, not hidden, at the ends of the list and while a run is active. Choosing one calls `session.selectVersion(messageId, index)`, and the transcript shows that version of the turn along with the answers that followed it. Nothing is deleted and no run starts.
+A LangGraph session with `historyState: true` also publishes `versions`. When an edit or a regenerate has created a second path from the same point, the user message shows a switcher with the text "2 of 3" between "Previous version" and "Next version" buttons. The buttons are disabled, not hidden, at the ends of the list and while a run is active. Choosing one calls `session.selectVersion(messageId, index)`, and the transcript shows that version of the turn along with the answers that followed it. Nothing is deleted and no run starts. The session refuses a selection while other work is still active, such as a run, a decision that is waiting, or a turn that has not finished saving, and leaves the transcript as it was.
 
 The version `index` in `snapshot.versions` is 0-based, and the switcher shows it as `index + 1`.
 
@@ -57,7 +55,7 @@ const session = createSession({
 });
 ```
 
-Without `historyState: true` the session has `edit` but no `selectVersion` and no `versions`, so Edit works and the switcher never appears.
+Without `historyState: true` the session has `edit` but no `selectVersion` and no `versions`, so Edit works and the switcher never appears. The editor then shows the notice "Later messages will be removed" when a later user message exists: the earlier turns stay on the server, but the chat has no way to reach them.
 
 ### The versionWindow trade-off
 
@@ -71,7 +69,7 @@ Once a session forks, it continues from the exact checkpoint of the version on s
 
 ## Bring the versions back after a reload
 
-`snapshot.branch` is an opaque token that names the version on screen. `Chat` calls `onBranchChange` with it each time it changes, and not for the initial value. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
+`snapshot.branch` is an opaque token that names the version on screen. `Chat` calls `onBranchChange` with it each time it changes, and not for the initial value. When the session is replaced while a branch was shown, `Chat` calls it with the new session's branch, `undefined` on its default path. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
 
 ```tsx
 import { useMemo } from 'react';
@@ -86,7 +84,12 @@ export function VersionedChat({ threadId }: { threadId: string }) {
         assistantId: 'chat',
         historyState: true,
         threadId,
-        branch: new URLSearchParams(location.search).get('branch') ?? undefined,
+        // Read during render: guard the server render, which has no window.
+        branch:
+          typeof window === 'undefined'
+            ? undefined
+            : new URLSearchParams(window.location.search).get('branch') ??
+              undefined,
       }),
     [threadId],
   );
@@ -95,10 +98,10 @@ export function VersionedChat({ threadId }: { threadId: string }) {
       session={session}
       messageActions
       onBranchChange={(branch) => {
-        const url = new URL(location.href);
+        const url = new URL(window.location.href);
         if (branch) url.searchParams.set('branch', branch);
         else url.searchParams.delete('branch');
-        history.replaceState(null, '', url);
+        window.history.replaceState(null, '', url);
       }}
     />
   );

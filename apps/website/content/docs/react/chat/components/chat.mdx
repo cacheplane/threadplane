@@ -40,7 +40,7 @@ export function Conversation({ session }: { readonly session: AgentSession }) {
 | `onRetry`                                       | Optional application-owned zero-argument retry intent. |
 | `typingIndicator`                               | The waiting indicator in the transcript: `false` hides it, `{ label, announce }` changes its words or silences its announcement. |
 | `messageActions`                                | Built-in Copy and rating under assistant messages. A session with `regenerate` adds Regenerate, and a session with `edit` adds Edit under finished text-only user messages; `onRegenerate` and `onEdit` in the object replace the built-ins. See [Edit and Versions](/docs/react/chat/guides/edit-and-versions). |
-| `onBranchChange`                                | Called with `snapshot.branch` each time it changes, as after switching versions of a turn. Save it and pass it back as the LangGraph session's `branch` option. |
+| `onBranchChange`                                | Called with `snapshot.branch` each time it changes, as after switching versions of a turn. When the session is replaced while a branch was shown, it is called with the new session's branch, `undefined` on its default path. Save it and pass it back as the LangGraph session's `branch` option. |
 
 ### Let a provider own the session
 
