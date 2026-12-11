@@ -66,7 +66,7 @@ function fixture(
     },
   });
   sessions.push(session);
-  return { session, active, stream, joinStream, cancelRun };
+  return { session, active, stream, joinStream, getRunStatus, cancelRun };
 }
 
 async function streaming(f: ReturnType<typeof fixture>) {
@@ -119,6 +119,39 @@ describe('stop cancels the active run on the backend', () => {
     expect(await run).toBe('aborted');
     await vi.waitFor(() => expect(cancelRun).toHaveBeenCalledTimes(1));
     expect(f.session.getSnapshot().status).toBe('idle');
+    expect(f.session.getSnapshot().error).toBeUndefined();
+  });
+
+  it.each(['success', 'error', 'interrupted', 'timeout'] as const)(
+    'sends no cancel when the backend already ended the run as %s',
+    async (status) => {
+      const f = fixture({ status });
+      const { run } = await streaming(f);
+      await f.session.stop();
+      expect(await run).toBe('aborted');
+      await vi.waitFor(() =>
+        expect(f.getRunStatus).toHaveBeenCalledWith(
+          'thread',
+          'run-1',
+          expect.any(AbortSignal)
+        )
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(f.cancelRun).not.toHaveBeenCalled();
+    }
+  );
+
+  it('sends no cancel when the status read fails', async () => {
+    const f = fixture();
+    const { run } = await streaming(f);
+    f.getRunStatus.mockRejectedValue(new Error('offline'));
+    await f.session.stop();
+    expect(await run).toBe('aborted');
+    await vi.waitFor(() => expect(f.getRunStatus).toHaveBeenCalled());
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(f.cancelRun).not.toHaveBeenCalled();
     expect(f.session.getSnapshot().error).toBeUndefined();
   });
 

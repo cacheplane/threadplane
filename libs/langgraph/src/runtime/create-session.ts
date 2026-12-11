@@ -1877,11 +1877,32 @@ export function createSession(
     else if (dropped.length || (autoLoad && reading)) republish();
     for (const entry of dropped) entry.resolve('aborted');
     if (dropped.length) void cancelRuns(dropped);
-    if (stopped) void cancelRuns([{ id: stopped }]);
+    if (stopped) void cancelStopped(stopped);
     checking?.abort();
     if (attempt) close(attempt, true);
     closeLoad(reading);
     closePreparation(preparation);
+  }
+
+  /**
+   * Asks the backend to cancel the run a stop left behind, when it is still
+   * going. The backend may have finished a run whose stream this session was
+   * still reading; it answers a cancel for such a run with an error the
+   * browser reports, so the run's status is read first.
+   */
+  async function cancelStopped(runId: string): Promise<void> {
+    if (!cancelRun || !getRunStatus || threadId === undefined) return;
+    try {
+      const status = await getRunStatus(
+        threadId,
+        runId,
+        new AbortController().signal
+      );
+      if (status !== 'pending' && status !== 'running') return;
+    } catch {
+      return;
+    }
+    await cancelRuns([{ id: runId }]);
   }
 
   /** Asks the backend to cancel runs the session no longer waits for. */
