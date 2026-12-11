@@ -93,6 +93,14 @@ The original path is left intact, so the earlier checkpoints stay in the history
 
 Two commands build on the same idea. `fork(checkpoint, input)` is the guarded form: pass the full reference, `checkpoint.saved.checkpoint`, and the session verifies that the checkpoint is a completed one, with no remaining graph work, interrupts, or unanswered tool calls, before it submits. `regenerate(messageId)` takes the `id` of an assistant message, finds the prompt before it, and forks from the newest saved checkpoint that does not hold that prompt yet; the earlier answer stays on its old branch in the thread.
 
+`edit(messageId, content)` is offered with `regenerate`. It takes the `id` of a user message and forks from the checkpoint before it, then runs the edited text; the original turn stays on its old branch. Both commands run the graph again, so tools run again, and neither undoes the side effects of the earlier run.
+
+## Versions of a turn
+
+With `historyState: true` the session also offers `selectVersion(messageId, index)` and publishes `snapshot.versions`, which maps a user message id to `{ index, count }`, where `index` is 0-based. Selecting a version shows that path of the thread without starting a run, and the next submission continues from the exact checkpoint of the version on screen. `snapshot.branch` is an opaque token naming the selection.
+
+Two session options control this. `versionWindow` is the number of checkpoints in a history page, 50 when omitted; versions are counted inside that page, so a turn whose fork lies outside it shows no switcher. `edit` and `regenerate` read up to five further pages of that size when the checkpoint they need is older. `branch` takes a token saved from `snapshot.branch` and shows that branch after the first load; a token the loaded page cannot resolve falls back to the thread head. The [Edit and Versions guide](/docs/angular/chat/guides/edit-and-versions) shows how to save the token in the URL and restore it.
+
 ## Navigating branches
 
 `branch()` holds the value the application last set, and `setBranch()` writes it. `branchTree()` arranges the loaded page as a tree by linking each checkpoint to its parent, so a checkpoint with two children becomes a fork with one sequence per alternate path. `selectBranch()` reads one path out of that tree.
