@@ -104,7 +104,7 @@ export function assertCore(
   const snapshot: AgentSnapshot<FixtureTools> = session.getSnapshot();
   assertSnapshot(snapshot);
   void session.submit('Hello', { signal });
-  void session.submit({ message: 'Hello', state: { model: 'gpt-5-mini' } });
+  void session.submit({ message: 'Hello', state: { model: 'gpt-5.4-mini' } });
   // @ts-expect-error The neutral session takes plain data as state.
   void session.submit({ message: 'Hello', state: { at: new Date() } });
   const tool: FunctionTool<{ values: readonly string[] }, number> = {
