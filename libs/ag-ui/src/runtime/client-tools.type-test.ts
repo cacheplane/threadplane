@@ -65,6 +65,11 @@ void owner.regenerate?.('assistant-id', {
 });
 // @ts-expect-error regenerate takes a message id, not an index
 void owner.regenerate?.(3);
+void owner.edit?.('user-id', 'new text', {
+  signal: new AbortController().signal,
+});
+// @ts-expect-error edit takes the new text as a string
+void owner.edit?.('user-id', 3);
 // An answer may name the pause its control was rendered for.
 void owner.resume([], {
   pause: 'pause-id',

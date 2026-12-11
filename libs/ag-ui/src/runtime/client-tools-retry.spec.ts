@@ -292,3 +292,74 @@ describe('regenerate with client tools', () => {
     await session.dispose();
   });
 });
+
+describe('edit with client tools', () => {
+  it('drops the edited turn with its client-tool calls and runs the handler again', async () => {
+    const fixture = owner();
+    const { wire, session, handler } = fixture;
+    const { first } = await answered(fixture);
+    expect(session.getSnapshot().clientTools.calls).toHaveLength(1);
+    const userId = first.input.messages[0].id;
+
+    const edited = session.edit?.(userId, 'changed');
+    const third = await wire.next(2);
+    expect(third.input.messages).toHaveLength(1);
+    expect(third.input.messages[0]).toMatchObject({
+      role: 'user',
+      content: 'changed',
+    });
+    expect(third.input.messages[0].id).not.toBe(userId);
+    expect(session.getSnapshot().clientTools.calls).toEqual([]);
+    expect(session.getSnapshot().transcript).toHaveLength(1);
+    third.send(started(third.input), calling(third.input), finished(third.input));
+    const fourth = await wire.next(3);
+    fourth.send(started(fourth.input), finished(fourth.input));
+    expect(await edited).toBe('success');
+    expect(handler).toHaveBeenCalledTimes(2);
+    expect(session.getSnapshot().clientTools.blocker).toBeUndefined();
+    await session.dispose();
+  });
+
+  it('rejects without sending for a wrong id, an active run, a blocker and after disposal', async () => {
+    const fixture = owner();
+    const { wire, session } = fixture;
+    const { first } = await answered(fixture);
+    const userId = first.input.messages[0].id;
+    await expect(session.edit?.('missing', 'x')).rejects.toThrow(
+      'Edit needs the id of a user message.'
+    );
+    const failed = session.submit('second');
+    const third = await wire.next(2);
+    await expect(session.edit?.(userId, 'x')).rejects.toThrow(
+      'Cannot edit while a response is running.'
+    );
+    third.send(started(third.input));
+    third.end();
+    expect(await failed).toBe('interrupted');
+    await expect(session.edit?.(userId, 'x')).rejects.toThrow(
+      'Cannot edit while client tool calls are unresolved.'
+    );
+    expect(wire.requests).toHaveLength(3);
+    await session.dispose();
+    await expect(session.edit?.(userId, 'x')).rejects.toThrow(
+      'The session is disposed.'
+    );
+  });
+
+  it('retry repeats a failed edit', async () => {
+    const fixture = owner();
+    const { wire, session } = fixture;
+    const { first } = await answered(fixture);
+    const edited = session.edit?.(first.input.messages[0].id, 'changed');
+    const third = await wire.next(2);
+    third.send(started(third.input), { type: 'RUN_ERROR', message: 'Busy' });
+    expect(await edited).toBe('error');
+    const retried = session.retry?.();
+    const fourth = await wire.next(3);
+    expect(fourth.input.messages).toEqual(third.input.messages);
+    fourth.send(started(fourth.input), finished(fourth.input));
+    expect(await retried).toBe('success');
+    expect(wire.requests).toHaveLength(4);
+    await session.dispose();
+  });
+});

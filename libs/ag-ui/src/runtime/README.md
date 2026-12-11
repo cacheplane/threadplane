@@ -504,6 +504,26 @@ added again. Regenerating an earlier answer drops every later turn.
   installed, except the blocker a backend `RUN_ERROR` left, which it lifts as
   `retry` does.
 
+### Edit
+
+Every session has `edit(messageId, content, options?)`, with the same
+semantics as the Angular adapter's `edit` except that it keeps no versions. It
+takes the `id` of a root user record and the new text. It keeps every record
+before that one with its original `id`, drops that record and everything after
+it, appends a user record with the new text and a fresh `id`, and sends a run
+with that history and the current state. Attachments and other non-text parts of
+the original are not carried over. There is no `versions` or `selectVersion`:
+the replaced records are gone.
+
+- It rejects without sending after disposal, while a run is active, while a
+  decision is waiting, for an id that is not a root user record, and for text
+  that is empty after trimming.
+- An edit that fails with a backend `RUN_ERROR` can be sent again with `retry`,
+  without adding a second user message.
+- With a client-tool catalog, `edit` also forgets the client-tool calls of the
+  dropped records and rejects while a blocker is installed, as `regenerate`
+  does.
+
 ### Approvals
 
 `decisionState(snapshot)` reads the snapshot's pending decision and how far it
