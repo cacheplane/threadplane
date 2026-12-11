@@ -347,7 +347,7 @@
     {
       "match": {
         "userMessage": "Plan a trip from LAX to JFK",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 0,
         "hasToolResult": false
       },
@@ -368,7 +368,7 @@
     {
       "match": {
         "userMessage": "Gather destination intelligence for LAX (Los Angeles International Airport) and JFK (John F. Kennedy International Airport). For each airport, provide: major terminals and airlines serving them, typical ground-transport options (ride-shares, public transit, shuttles, parking), typical weather/conditions in June (current month), busiest times or common delays, TSA/security tips, and any local travel advisories. Keep notes concise and practical for a traveler planning a flight between LAX and JFK.",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 0,
         "hasToolResult": false
       },
@@ -382,7 +382,7 @@
     {
       "match": {
         "userMessage": "Plan a trip from LAX to JFK",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 1,
         "hasToolResult": true
       },
@@ -403,7 +403,7 @@
     {
       "match": {
         "userMessage": "Find nonstop flight options from LAX to JFK for travel on a typical June day (June 15). Provide 3 representative nonstop flights across different carriers (e.g., American, Delta, JetBlue, United, Southwest), each with departure time, arrival time, flight duration, typical fare estimate (economy basic/main), and any notable seat/amenity features (Wi\u2011Fi, seatback screens, extra legroom options). Assume one adult, economy cabin. Use typical schedules \u2014 exact flight numbers not required, but indicate carrier and approximate times.",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 0,
         "hasToolResult": false
       },
@@ -417,7 +417,7 @@
     {
       "match": {
         "userMessage": "Plan a trip from LAX to JFK",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 2,
         "hasToolResult": true
       },
@@ -438,7 +438,7 @@
     {
       "match": {
         "userMessage": "Using the research (LAX & JFK intel) and the representative nonstop flight options for June 15, synthesize a concise final trip plan for one adult flying LAX\u2192JFK on June 15. Include: chosen flight option (pick one of the representative flights), suggested arrival time at LAX before departure, recommended ground transport at both airports (to depart LAX and from arrival at JFK to Manhattan), packing/airport tips specific to June, and one-sentence overall summary. Keep it concise (about 6\u20138 short bullets + one-sentence summary).",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 0,
         "hasToolResult": false
       },
@@ -452,7 +452,7 @@
     {
       "match": {
         "userMessage": "Plan a trip from LAX to JFK",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 3,
         "hasToolResult": true
       },

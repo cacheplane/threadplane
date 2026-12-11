@@ -3,7 +3,7 @@
     {
       "match": {
         "userMessage": "What is a jet bridge?",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 0,
         "hasToolResult": false
       },
@@ -304,7 +304,7 @@
     {
       "match": {
         "userMessage": "What is a jet bridge?",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 2,
         "hasToolResult": false
       },
