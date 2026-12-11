@@ -18,8 +18,8 @@ describe('PalettePersistence', () => {
 
   it('round-trips a string value', () => {
     const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
-    svc.write('model', 'gpt-5-mini');
-    expect(svc.read('model')).toBe('gpt-5-mini');
+    svc.write('model', 'gpt-5.4-mini');
+    expect(svc.read('model')).toBe('gpt-5.4-mini');
   });
 
   it('round-trips effort', () => {
@@ -59,9 +59,9 @@ describe('PalettePersistence', () => {
   });
 
   it('returns a valid model value unchanged', () => {
-    localStorage.setItem(KEY, JSON.stringify({ model: 'gpt-5' }));
+    localStorage.setItem(KEY, JSON.stringify({ model: 'gpt-5.4' }));
     const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
-    expect(svc.read('model')).toBe('gpt-5');
+    expect(svc.read('model')).toBe('gpt-5.4');
   });
 
   it('returns null for a stale effort value not in the allowed set', () => {

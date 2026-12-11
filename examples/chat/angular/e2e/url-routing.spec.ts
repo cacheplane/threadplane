@@ -27,12 +27,12 @@ test('url routing: deep-link with thread id loads that thread', async ({ page })
 });
 
 test('url routing: deep-link with knob param sets the picker', async ({ page }) => {
-  await openDemo(page, '/embed?model=gpt-5-nano');
+  await openDemo(page, '/embed?model=gpt-5.4-nano');
 
   // The model toolbar trigger surfaces the current model. Confirm the URL
   // value won, not the default.
   const modelTrigger = page.locator('.demo-shell__field[data-field="model"] .chat-select__trigger');
-  await expect(modelTrigger).toContainText('gpt-5-nano');
+  await expect(modelTrigger).toContainText('gpt-5.4-nano');
 });
 
 test('url routing: mode switch preserves thread + knob params', async ({ page }) => {
@@ -47,14 +47,14 @@ test('url routing: mode switch preserves thread + knob params', async ({ page })
   // Set a non-default model via the toolbar.
   const modelTrigger = page.locator('.demo-shell__field[data-field="model"] .chat-select__trigger');
   await modelTrigger.click();
-  await page.locator('.chat-select__option', { hasText: 'gpt-5-nano' }).first().click();
-  await expect(page).toHaveURL(/[?&]model=gpt-5-nano/);
+  await page.locator('.chat-select__option', { hasText: 'gpt-5.4-nano' }).first().click();
+  await expect(page).toHaveURL(/[?&]model=gpt-5.4-nano/);
 
   // Click Popup mode in the segmented control.
   await page.locator('.demo-shell__segmented-button', { hasText: 'Popup' }).click();
 
   // URL holds both thread + knob param.
-  await expect(page).toHaveURL(new RegExp(`/popup/${threadId}(\\?|\\?.*&)model=gpt-5-nano`));
+  await expect(page).toHaveURL(new RegExp(`/popup/${threadId}(\\?|\\?.*&)model=gpt-5.4-nano`));
 });
 
 test('url routing: ephemeral hydration does not write to localStorage', async ({ page }) => {

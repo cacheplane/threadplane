@@ -33,7 +33,7 @@ describe('createCanonicalDemoRuntimeTelemetrySink', () => {
     const capture = vi.fn().mockResolvedValue(undefined);
     const sink = createCanonicalDemoRuntimeTelemetrySink(
       { capture },
-      () => 'gpt-5-mini',
+      () => 'gpt-5.4-mini',
     );
 
     await sink({
@@ -49,7 +49,7 @@ describe('createCanonicalDemoRuntimeTelemetrySink', () => {
       transport: 'langgraph',
       surface: 'canonical_demo',
       requestType: 'submit',
-      model: 'gpt-5-mini',
+      model: 'gpt-5.4-mini',
     });
   });
 
@@ -57,7 +57,7 @@ describe('createCanonicalDemoRuntimeTelemetrySink', () => {
     const capture = vi.fn().mockResolvedValue(undefined);
     const sink = createCanonicalDemoRuntimeTelemetrySink(
       { capture },
-      () => 'gpt-5-mini',
+      () => 'gpt-5.4-mini',
     );
 
     const propertiesWithUnexpectedContent = {

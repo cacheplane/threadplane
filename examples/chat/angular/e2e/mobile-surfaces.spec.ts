@@ -8,11 +8,11 @@ test('mobile embed keeps a useful composer width and selects its model through t
   await expect(input).toBeVisible();
   await expect.poll(async () => (await input.boundingBox())?.width ?? 0).toBeGreaterThanOrEqual(140);
   await input.fill('Keep this draft while resizing');
-  await selectToolbarOption(page, 'Model', 'gpt-5-nano');
-  await expect(toolbarSelect(page, 'Model')).toContainText('gpt-5-nano');
+  await selectToolbarOption(page, 'Model', 'gpt-5.4-nano');
+  await expect(toolbarSelect(page, 'Model')).toContainText('gpt-5.4-nano');
   await page.setViewportSize({ width: 1200, height: 800 });
   await expect(page.locator('embed-mode chat-input chat-select .chat-select__trigger')).toBeVisible();
-  await expect(page.locator('embed-mode chat-input chat-select .chat-select__trigger')).toContainText('gpt-5-nano');
+  await expect(page.locator('embed-mode chat-input chat-select .chat-select__trigger')).toContainText('gpt-5.4-nano');
   await expect(input).toHaveValue('Keep this draft while resizing');
   await page.setViewportSize({ width: 320, height: 640 });
   await expect(page.locator('embed-mode chat-input chat-select')).toHaveCount(0);

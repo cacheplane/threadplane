@@ -51,7 +51,7 @@ import {
 import {
   ChatSelectComponent,
 } from '@threadplane/angular/chat/select';
-import { PalettePersistence } from './palette-persistence.service';
+import { PalettePersistence, isOfferedPaletteValue, type PaletteKey } from './palette-persistence.service';
 import { ProjectsService } from './projects.service';
 import { MapCanvasComponent } from '../map-canvas.component';
 import { ItineraryPanelComponent } from '../itinerary-panel.component';
@@ -504,7 +504,7 @@ export class DemoShell {
    * Source of truth for the model picker. The shell owns it; the
    * patched submit injects it into state on every send.
    */
-  readonly model = signal<string>(this.persistence.read('model') ?? 'gpt-5-mini');
+  readonly model = signal<string>(this.persistence.read('model') ?? 'gpt-5.4-mini');
 
   /**
    * Reasoning effort for the next submit. Persisted across reloads.
@@ -609,14 +609,14 @@ export class DemoShell {
   ] as const;
 
   readonly modelOptions = signal<readonly { value: string; label: string }[]>([
-    { value: 'gpt-5', label: 'gpt-5' },
-    { value: 'gpt-5-mini', label: 'gpt-5-mini' },
-    { value: 'gpt-5-nano', label: 'gpt-5-nano' },
+    { value: 'gpt-5.4', label: 'gpt-5.4' },
+    { value: 'gpt-5.4-mini', label: 'gpt-5.4-mini' },
+    { value: 'gpt-5.4-nano', label: 'gpt-5.4-nano' },
   ]);
 
   protected readonly effortOptions = signal<readonly { value: string; label: string }[]>([
     { value: 'default', label: 'model default' },
-    { value: 'minimal', label: 'minimal (fast)' },
+    { value: 'none',    label: 'none (fast)' },
     { value: 'low',     label: 'low' },
     { value: 'medium',  label: 'medium' },
     { value: 'high',    label: 'high (visible reasoning)' },
@@ -783,7 +783,7 @@ export class DemoShell {
    *  used with queryParamsHandling: 'merge'. */
   private buildQueryParams(): Record<string, string | null> {
     return {
-      model:   this.model()             === 'gpt-5-mini'    ? null : this.model(),
+      model:   this.model()             === 'gpt-5.4-mini'    ? null : this.model(),
       effort:  this.effort()            === 'default'       ? null : this.effort(),
       genui:   this.genUiMode()         === 'a2ui'          ? null : this.genUiMode(),
       theme:   this.theme()             === 'default-dark'  ? null : this.theme(),
@@ -816,16 +816,23 @@ export class DemoShell {
   private hydrateFromQuery(): void {
     const params = new URL(this.router.url, 'http://x').searchParams;
 
-    const model = params.get('model');
+    // A link can name a value the pickers no longer offer, such as a retired
+    // model; it falls back to the current value, as a stored one does.
+    const offered = (key: PaletteKey, name: string) => {
+      const value = params.get(name);
+      return value !== null && isOfferedPaletteValue(key, value) ? value : null;
+    };
+
+    const model = offered('model', 'model');
     if (model !== null && model !== this.model()) this.model.set(model);
 
-    const effort = params.get('effort');
+    const effort = offered('effort', 'effort');
     if (effort !== null && effort !== this.effort()) this.effort.set(effort);
 
-    const genui = params.get('genui');
+    const genui = offered('genUiMode', 'genui');
     if (genui !== null && genui !== this.genUiMode()) this.genUiMode.set(genui);
 
-    const theme = params.get('theme');
+    const theme = offered('theme', 'theme');
     if (theme !== null && theme !== this.theme()) this.theme.set(theme);
 
     const color = params.get('color');

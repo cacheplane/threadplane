@@ -14,7 +14,7 @@ interface PaletteState {
   appMode?: 'on' | 'off' | null;
 }
 
-type PaletteKey = keyof PaletteState;
+export type PaletteKey = keyof PaletteState;
 
 /**
  * Allowed value sets for enum-like palette fields. Kept here (local allowlist
@@ -24,8 +24,8 @@ type PaletteKey = keyof PaletteState;
  * change.
  */
 const ALLOWED = {
-  model:       new Set(['gpt-5', 'gpt-5-mini', 'gpt-5-nano']),
-  effort:      new Set(['default', 'minimal', 'low', 'medium', 'high']),
+  model:       new Set(['gpt-5.4', 'gpt-5.4-mini', 'gpt-5.4-nano']),
+  effort:      new Set(['default', 'none', 'low', 'medium', 'high']),
   genUiMode:   new Set(['a2ui', 'json-render']),
   theme:       new Set(['default-dark', 'default-light', 'material-dark', 'material-light']),
   colorScheme: new Set<string>(['light', 'dark']),
@@ -34,6 +34,12 @@ const ALLOWED = {
 } as const satisfies Partial<Record<PaletteKey, ReadonlySet<string>>>;
 
 type EnumKey = keyof typeof ALLOWED;
+
+/** Whether a value is one the palette still offers for an enum-like field;
+ * any value passes for a field without an allowed set. */
+export function isOfferedPaletteValue(key: PaletteKey, value: string): boolean {
+  return !(key in ALLOWED) || (ALLOWED[key as EnumKey] as ReadonlySet<string>).has(value);
+}
 
 /**
  * Tiny localStorage-backed persistence for control-palette state. Single
