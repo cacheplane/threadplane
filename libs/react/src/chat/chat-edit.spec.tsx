@@ -9,6 +9,7 @@ import {
   type FakeMessageInput,
 } from '@threadplane/core/testing';
 import { Chat, type ChatProps } from './index';
+import { AgentProvider } from '../agent-provider';
 
 afterEach(cleanup);
 
@@ -586,5 +587,30 @@ describe('Chat — switching versions', () => {
       <Chat session={third.session} onBranchChange={onBranchChange} />
     );
     expect(onBranchChange.mock.calls).toEqual([[undefined]]);
+  });
+});
+
+describe('Chat — a session that loads after the chat mounts', () => {
+  it('offers Edit, Regenerate and the version switcher once it arrives', async () => {
+    const fake = createFakeAgentSession({
+      messages: conversation(),
+      commands: ['edit', 'regenerate', 'selectVersion'],
+      versions: { u2: { index: 1, count: 2 } },
+    });
+    let resolve!: (session: typeof fake.session) => void;
+    const loaded = new Promise<typeof fake.session>((r) => (resolve = r));
+    const view = render(
+      <AgentProvider createSession={() => loaded}>
+        <Chat messageActions />
+      </AgentProvider>
+    );
+    await settle();
+    resolve(fake.session);
+    await settle();
+    await settle();
+    const root = view.container;
+    expect(root.querySelectorAll('button[aria-label="Edit message"]').length).toBeGreaterThan(0);
+    expect(root.querySelector('button[title="Regenerate"]')).not.toBeNull();
+    expect(root.querySelector('.tp-message-versions')).not.toBeNull();
   });
 });

@@ -356,13 +356,18 @@ export function Chat({
     },
     []
   );
+  // A provider's session can gain its optional commands after the chat mounts,
+  // when its backend loads on demand: these flags make the memos below follow.
+  const canRegenerate = session.regenerate !== undefined;
+  const canEdit = session.edit !== undefined;
+  const canSelectVersion = session.selectVersion !== undefined;
   // A session that can regenerate or edit gets the built-in action, unless the
   // app handles it itself. Built-in actions stay off until `messageActions` is set.
   const actions = useMemo(() => {
     if (!messageActions) return messageActions;
     const own = messageActions === true ? {} : messageActions;
-    const regenerate = session.regenerate !== undefined && !own.onRegenerate;
-    const edit = session.edit !== undefined && !own.onEdit;
+    const regenerate = canRegenerate && !own.onRegenerate;
+    const edit = canEdit && !own.onEdit;
     if (!regenerate && !edit) return messageActions;
     return {
       ...own,
@@ -396,11 +401,11 @@ export function Chat({
         },
       }),
     };
-  }, [messageActions, session, announceVersion]);
+  }, [messageActions, canRegenerate, canEdit, session, announceVersion]);
   // Shows another version of a turn through `session.selectVersion`.
   const selectVersion = useMemo(
     () =>
-      session.selectVersion
+      canSelectVersion
         ? (messageId: string, index: number) => {
             const count = session.getSnapshot().versions?.[messageId]?.count;
             session.selectVersion?.(messageId, index).then(() => {
@@ -416,7 +421,7 @@ export function Chat({
             }, ignore);
           }
         : undefined,
-    [session, announceVersion]
+    [canSelectVersion, session, announceVersion]
   );
   // Each change of the selected branch after the first read, per session.
   const branchChanged = useRef(onBranchChange);
