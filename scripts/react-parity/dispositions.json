@@ -3475,6 +3475,15 @@
       "status": "planned"
     },
     {
+      "id": "doc:apps/website/content/docs/angular/chat/guides/edit-and-versions.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
       "id": "doc:apps/website/content/docs/angular/chat/guides/thread-routing.mdx",
       "taskIds": [
         "T34",
@@ -17691,6 +17700,16 @@
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/theming.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "in-progress",
+      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/edit-and-versions.mdx",
       "taskIds": [
         "T34",
         "T35"
