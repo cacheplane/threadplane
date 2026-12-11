@@ -105,6 +105,7 @@ import {
 import {
   branchOf,
   projectMessageVersions,
+  publishedBranch,
   resolveBranch,
   versionPath,
 } from './message-versions.js';
@@ -1183,6 +1184,16 @@ export function createSession(
     if (!versioned || !checkpointPage) return;
     branchName = branchOf(checkpointPage.branchTree, checkpointId) ?? '';
   }
+  /** `snapshot.branch`: what a new session needs to show the branch again. */
+  function publishedBranchField(): { branch?: string } {
+    if (!checkpointPage) return branchName ? { branch: branchName } : {};
+    const published = publishedBranch(
+      checkpointPage.branchTree,
+      branchName,
+      checkpointPage.page[0]?.id
+    );
+    return published === undefined ? {} : { branch: published };
+  }
   let pageRefresh: AbortController | undefined;
   let subgraphs = initialSubgraphs(publication.getSnapshot().subgraphs);
   let state = initialMessageState();
@@ -1543,7 +1554,7 @@ export function createSession(
         : {}),
       ...(inputBlocked ? { inputBlocked } : {}),
       ...(diagnosed ? { errorDiagnostic: diagnosed.diagnostic } : {}),
-      ...(branchName ? { branch: branchName } : {}),
+      ...publishedBranchField(),
       ...(versions ? { versions } : {}),
       ...(autoLoad && loading ? { loading: true as const } : {}),
       ...(toolProgress.size
@@ -3872,13 +3883,20 @@ export function createSession(
           !unsettledTools.size
             ? resolveBranch(projectedCheckpoints.branchTree, named)
             : undefined;
+        let entered = false;
         if (restored) {
           try {
             executions = enterBranch(restored.leaf);
+            entered = true;
           } catch {
             /* The thread head stays on screen. */
           }
         }
+        // The head on screen can sit on an older version of a turn; name its
+        // branch, so `versions` and the next selection follow what is shown.
+        const head = history[0]?.checkpoint?.checkpoint_id;
+        if (!entered && projectedCheckpoints && typeof head === 'string')
+          followBranch(head);
         read.resolve();
         if (history.length > 0) lifecycle.mark('threadPersistedAt');
         if (developmentRuntime && projected.messages.length > 0)

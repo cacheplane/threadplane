@@ -129,7 +129,8 @@ export type AgentSnapshot<
       readonly versions?: Readonly<Record<string, AgentMessageVersions>>;
       /**
        * The version path the view shows, as an opaque token a session can
-       * restore; absent for the default (newest) path and on sessions without
+       * restore; absent when the view shows the thread's latest checkpoint,
+       * as a session started without a branch does, and on sessions without
        * versions.
        */
       readonly branch?: string;

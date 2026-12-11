@@ -91,7 +91,9 @@ describe('LangGraph message versions', () => {
     );
     const snapshot = t.session.getSnapshot();
     expect(snapshot.versions).toEqual({ u2: { index: 0, count: 2 } });
-    expect(snapshot.branch).toBe('t2-input');
+    // The run made the older version's continuation the thread head, which
+    // a session with no branch shows.
+    expect(snapshot.branch).toBeUndefined();
   });
 
   it('selecting the newest index shows the head transcript and the next submit continues from the head leaf', async () => {
@@ -262,6 +264,59 @@ describe('LangGraph message versions', () => {
       expect(snapshot.versions).toEqual({ u2: { index: 0, count: 2 } });
       expect(await t.session.submit('Third question')).toBe('success');
       expect(t.runs.map((run) => run.from)).toEqual(['t2-done']);
+    });
+
+    /** The same thread after a later run continued the older version: the
+     * head is on the first alternative, not the newest. */
+    const continuedOlder = () => [
+      child('t3', 't2-done', [
+        ...turn2,
+        human('u3', 'Third question'),
+        ai('a3', 'Third answer'),
+      ]),
+      ...forked(),
+    ];
+
+    it('without a branch, follows the versions of the head it shows', async () => {
+      const t = checkpointThread(continuedOlder());
+      await t.session.load?.();
+      const snapshot = t.session.getSnapshot();
+      expect(contents(t.session)).toEqual([
+        ...original,
+        'Third question',
+        'Third answer',
+      ]);
+      expect(snapshot.branch).toBeUndefined();
+      expect(snapshot.versions).toEqual({ u2: { index: 0, count: 2 } });
+    });
+
+    it('names the newest version when the head is on another, and a new session restores it', async () => {
+      const t = checkpointThread(continuedOlder());
+      await t.session.load?.();
+      await t.session.selectVersion?.('u2', 1);
+      const branch = t.session.getSnapshot().branch;
+      expect(branch).toBe('e2');
+      expect(contents(t.session)).toEqual([
+        'First question',
+        'First answer',
+        'Edited question',
+        'Edited answer',
+      ]);
+      const next = checkpointThread(continuedOlder(), { branch });
+      await next.session.load?.();
+      expect(contents(next.session)).toEqual(contents(t.session));
+      expect(next.session.getSnapshot().branch).toBe('e2');
+      expect(next.session.getSnapshot().versions).toEqual({
+        e: { index: 1, count: 2 },
+      });
+    });
+
+    it('an unresolvable branch follows the versions of the head it falls back to', async () => {
+      const t = checkpointThread(continuedOlder(), { branch: 'missing' });
+      await t.session.load?.();
+      const snapshot = t.session.getSnapshot();
+      expect(snapshot.branch).toBeUndefined();
+      expect(snapshot.versions).toEqual({ u2: { index: 0, count: 2 } });
     });
 
     it('unresolvable branch falls back to head', async () => {

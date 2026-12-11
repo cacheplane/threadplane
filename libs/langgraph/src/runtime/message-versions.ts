@@ -232,6 +232,36 @@ function branchToken(
   return resolved.map(({ id }) => id ?? '').join('>');
 }
 
+/**
+ * The branch to publish as `snapshot.branch` for `branch`, where the empty
+ * branch follows the newest version of every turn. Undefined when it is the
+ * branch of the head (`headId`), which a session without a branch shows. The
+ * newest versions, when the head is on another, are named in full: an empty
+ * name would restore the head instead.
+ */
+export function publishedBranch(
+  tree: LangGraphBranchTree,
+  branch: string,
+  headId: string | undefined
+): string | undefined {
+  const head = headId === undefined ? '' : branchOf(tree, headId) ?? '';
+  if (branch === head) return undefined;
+  if (branch) return branch;
+  const ids: string[] = [];
+  let sequence: LangGraphBranchTree | undefined = tree;
+  while (sequence) {
+    let next: LangGraphBranchTree | undefined;
+    for (const item of sequence.items) {
+      if (item.type === 'node') continue;
+      next = item.items[item.items.length - 1];
+      ids.push(next ? firstId(next) ?? '' : '');
+      break;
+    }
+    sequence = next;
+  }
+  return ids.length ? ids.join('>') : undefined;
+}
+
 /** The branch whose path ends at the checkpoint `checkpointId`; undefined
  * when the tree does not hold it. */
 export function branchOf(

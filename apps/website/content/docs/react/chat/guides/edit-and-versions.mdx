@@ -69,7 +69,7 @@ Once a session forks, it continues from the exact checkpoint of the version on s
 
 ## Bring the versions back after a reload
 
-`snapshot.branch` is an opaque token that names the version on screen. `Chat` calls `onBranchChange` with it each time it changes, and not for the initial value. When the session is replaced while a branch was shown, `Chat` calls it with the new session's branch, `undefined` on its default path. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
+`snapshot.branch` is an opaque token that names the version on screen. It is `undefined` when the screen shows the latest checkpoint of the thread, which is what a session started without a `branch` shows. `Chat` calls `onBranchChange` with it each time it changes, and not for the initial value. When the session is replaced while a branch was shown, `Chat` calls it with the new session's branch, `undefined` on its default path. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
 
 ```tsx
 import { useMemo } from 'react';

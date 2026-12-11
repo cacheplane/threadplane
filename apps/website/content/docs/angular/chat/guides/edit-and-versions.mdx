@@ -64,7 +64,7 @@ Once a session forks, it continues from the exact checkpoint of the version on s
 
 ## Bring the versions back after a reload
 
-`snapshot.branch` is an opaque token that names the version on screen. `<chat>`, `<chat-popup>` and `<chat-sidebar>` emit it through `branchChange` each time it changes, and not for the initial value. Switching to another thread emits `undefined` when a branch was shown. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
+`snapshot.branch` is an opaque token that names the version on screen. It is `undefined` when the screen shows the latest checkpoint of the thread, which is what a session started without a `branch` shows. `<chat>`, `<chat-popup>` and `<chat-sidebar>` emit it through `branchChange` each time it changes, and not for the initial value. Switching to another thread emits `undefined` when a branch was shown. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
 
 ```typescript
 import { Component, inject } from '@angular/core';
