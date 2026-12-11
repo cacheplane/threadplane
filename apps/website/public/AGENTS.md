@@ -1,4 +1,4 @@
-# Threadplane v0.4.0-rc.0
+# Threadplane v0.4.0-rc.1
 
 Production-ready chat, thread/history/branch UI, interrupts, subagents, planning, memory, and generative UI for Angular agent apps.
 
