@@ -1,5 +1,5 @@
 ---
-description: How the chat edits a sent message, how a LangGraph session keeps each edit as a version the person can switch between, and how to restore the same versions after a reload
+description: Edit a sent message in chat, switch between versions of a turn, and restore the same versions after a reload.
 ---
 
 # Edit and Versions
@@ -77,12 +77,12 @@ import { createSession } from '@threadplane/langgraph';
   imports: [ChatComponent],
   providers: [
     provideAgent({
-      createSession: (context) =>
+      createSession: async (context) =>
         createSession({
           apiUrl: 'https://my-agent.example.com',
           assistantId: 'chat',
           historyState: true,
-          threadId: context.threadId,
+          ...context,
           branch: inject(ActivatedRoute).snapshot.queryParamMap.get('branch') ?? undefined,
         }),
     }),
