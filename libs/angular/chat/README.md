@@ -43,7 +43,7 @@ npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langc
 @threadplane/core          same version as @threadplane/angular
 @threadplane/content       same version as @threadplane/angular
 @threadplane/a2ui          same version as @threadplane/angular
-@threadplane/telemetry     ^0.4.0-rc.0
+@threadplane/telemetry     ^0.4.0-rc.1
 @json-render/core          ^0.16.0
 rxjs                       ~7.8.0
 marked                     ^15.0.0 || ^16.0.0
