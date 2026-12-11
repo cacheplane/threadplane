@@ -74,8 +74,8 @@ export const confirmBookingSchema = z.object({ summary: z.string() });
 
 The `view` and `ask` overloads are typed against the paired component: every field the schema produces must be a declared `input()` on that component, so a schema change is a compile error rather than a silent runtime gap.
 
-<Callout type="warning" title="Author schemas with zod/v4">
-The catalog the model sees is derived by `deriveJsonSchema`, which calls `toJSONSchema` from `zod/v4`. A validator it cannot convert throws with the tool name in the message.
+<Callout type="warning" title="Client tools need zod 4.2 or later">
+The catalog the model sees is derived by `deriveJsonSchema`, which asks each schema to describe itself as JSON Schema. A zod schema does that through its own `toJSONSchema()` method, which zod added in 4.2, so a schema from an older zod throws with the tool name in the message. A validator other than zod works when it implements Standard JSON Schema.
 </Callout>
 
 ### Passing the registry to chat

@@ -131,6 +131,18 @@ for (const name of ['chat', 'render']) {
   }
 }
 
+// No entry point a chat app loads up front imports zod. Client tool schemas
+// describe themselves as JSON Schema, so chat needs no converter. Backends and
+// json-render use zod's whole API from chunks that load later; one static zod
+// import here makes those shared modules, locales included, part of every chat
+// app's initial load (about 450 kB with zod 4).
+for (const entry of ['angular', 'angular-chat', 'angular-chat-shared', 'angular-render-registry', 'angular-markdown']) {
+  const source = readFileSync(dist(`angular/fesm2022/threadplane-${entry}.mjs`), 'utf8');
+  const { code } = await transform(source, { loader: 'js', format: 'esm', minifyWhitespace: true, legalComments: 'none' });
+  assert.match(code, /export\{/, `${entry} positive control: no exports`);
+  assert.doesNotMatch(code, /(?:import\(|from|import)\s*"zod(?:\/[^"]*)?"/, `${entry} imports zod, which then loads with every chat app`);
+}
+
 // The entry points chat loads on demand share @threadplane/angular/chat/shared
 // with chat. A deferred import keeps every export of its target, so whatever the
 // shared entry reaches loads with every chat app, through a chunk the startup

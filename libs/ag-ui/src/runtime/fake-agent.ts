@@ -66,7 +66,11 @@ export class FakeAgent extends AbstractAgent {
     this.script = opts.script ?? [];
   }
 
-  run(input: RunAgentInput): Observable<BaseEvent> {
+  // The return type is the client's own, never `Observable` from this file's
+  // rxjs import. The client pins its rxjs version exactly, so an application
+  // can hold two copies, and the declaration must name the one the client and
+  // `SessionAgent` use or `new FakeAgent()` fails to type-check there.
+  run(input: RunAgentInput): ReturnType<AbstractAgent['run']> {
     const scripted = this.scriptedSequence(input);
     if (scripted) return this.emitSequence(scripted, 30);
 
@@ -110,7 +114,7 @@ export class FakeAgent extends AbstractAgent {
     ];
   }
 
-  private emitSequence(sequence: readonly BaseEvent[], initialDelayMs: number): Observable<BaseEvent> {
+  private emitSequence(sequence: readonly BaseEvent[], initialDelayMs: number): ReturnType<AbstractAgent['run']> {
     const delayMs = this.delayMs;
     return new Observable<BaseEvent>((observer) => {
       let cancelled = false;

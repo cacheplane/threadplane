@@ -1407,9 +1407,9 @@ test('selected Angular uses the repository-locked Angular toolchain and SDK clos
     );
   assert.equal(
     Object.keys(selectPresentationLock(root, angularSeeds)).length,
-    659
+    658
   );
-  assert.equal(canonicalVendorGraph(root, angularSeeds).length, 435);
+  assert.equal(canonicalVendorGraph(root, angularSeeds).length, 434);
   assert.ok(
     Object.keys(derived.lock.packages).some((path) =>
       path.includes('/node_modules/', 'node_modules/'.length)

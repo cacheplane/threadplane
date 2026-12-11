@@ -1,3 +1,18 @@
+## Unreleased
+
+### ⚠️  Breaking Changes
+
+- **zod 4.2 or later.** The `zod` peer range of `@threadplane/angular` is now `^4.2.0`. Client tool schemas describe themselves as JSON Schema through zod's own `toJSONSchema()` method, and chat no longer imports zod. A schema from zod 3.25, 4.0 or 4.1 passed to `tools()` throws an error that names the tool.
+
+### ✨ Highlights
+
+- **zod is out of the initial load.** With zod 4 and a backend or renderer that also uses zod, one import in chat put about 450 kB of zod in the JavaScript a chat application loads up front. That import is gone, a build check keeps it out, and the size gate now measures against zod 4.
+- **Client tools accept any Standard JSON Schema validator**, not only zod.
+
+### 🩹 Fixes
+
+- **`FakeAgent` type-checks beside a second RxJS copy.** `@ag-ui/client` pins RxJS `7.8.1` exactly, so an application on another `7.8.x` holds two copies, and `new FakeAgent()` failed to compile there. Its `run()` is now declared with the client's own stream type. The AG-UI installation page shows the override that keeps one copy.
+
 ## 0.4.0-rc.0 (2026-12-10)
 
 ### ⚠️  Breaking Changes

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { toArray, lastValueFrom } from 'rxjs';
 import { EventType, type RunAgentInput, type BaseEvent } from '@ag-ui/client';
 import { FakeAgent } from './fake-agent';
@@ -274,5 +275,18 @@ describe('FakeAgent — scripted streams', () => {
     expect(seen).toHaveLength(1);
     expect(seen[0].type).toBe(EventType.RUN_STARTED);
     vi.useRealTimers();
+  });
+});
+
+describe('FakeAgent declarations', () => {
+  // The AG-UI client pins its rxjs version exactly, so an application can hold
+  // two rxjs copies. A signature typed with this package's `Observable` then
+  // names a different class from the one `AbstractAgent` and `SessionAgent`
+  // use, and `new FakeAgent()` fails to type-check in that application. One
+  // copy is installed here, so only the source text can show the difference.
+  it('types its streams with the client run type, never its own rxjs import', () => {
+    const source = readFileSync(new URL('./fake-agent.ts', import.meta.url), 'utf8');
+    expect(source).toMatch(/run\(input: RunAgentInput\): ReturnType<AbstractAgent\['run'\]>/);
+    expect(source).not.toMatch(/\)\s*:\s*Observable</);
   });
 });
