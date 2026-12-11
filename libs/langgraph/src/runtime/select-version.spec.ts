@@ -5,6 +5,7 @@ import {
   checkpointThread,
   child,
   contents,
+  forkIds,
   human,
   turn1,
   turn2,
@@ -116,6 +117,32 @@ describe('LangGraph message versions', () => {
       })
     );
     expect(t.session.getSnapshot().branch).toBeUndefined();
+  });
+
+  it('keeps the views current when a version is selected while the page is read after a run', async () => {
+    const t = await editedThread();
+    const read = t.getHistory.getMockImplementation();
+    let release = () => undefined as void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    // Hold only the read that follows the second edit's run.
+    t.getHistory.mockImplementation(async (...args) => {
+      if (t.runs.length >= 2) await held;
+      return read!(...args);
+    });
+    expect(await t.session.edit?.(t.editedId, 'Changed again')).toBe('success');
+    await t.session.selectVersion?.(t.editedId, 0);
+    expect(contents(t.session)).toEqual(original);
+    release();
+    await vi.waitFor(() =>
+      expect(forkIds(t.session.getSnapshot().branchTree)).toEqual([
+        ['t2-input', 't2-done'],
+        ['run-1'],
+        ['run-2'],
+      ])
+    );
+    expect(t.session.getSnapshot().versions).toEqual({
+      u2: { index: 0, count: 3 },
+    });
   });
 
   describe('rejects without changing the transcript or starting a run', () => {

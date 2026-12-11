@@ -320,7 +320,9 @@ export interface SessionOptions {
    * the session shows it as `selectVersion` would, and the next submission
    * continues from its last checkpoint. When the loaded page does not hold
    * that branch, the session shows the thread head and publishes no `branch`.
-   * Read only with `historyState: true`.
+   * Read only with `historyState: true` on a session that offers
+   * `regenerate`, which needs exact checkpoint and run support from the
+   * transport; ignored otherwise.
    */
   readonly branch?: string;
   /**
@@ -3131,6 +3133,7 @@ export function createSession(
   /** Shows another version of a turn: see `LangGraphSession.selectVersion`. */
   function selectVersion(messageId: string, index: number): Promise<void> {
     let executions: ReturnType<typeof enterBranch> | undefined;
+    let refreshing = false;
     return publication
       .command(() => {
         if (disposed) throw new Error('The session is disposed.');
@@ -3161,11 +3164,15 @@ export function createSession(
             : selectBranchCheckpoints(tree, path).at(-1);
         if (!leaf) throw new Error('No versions are known for that message.');
         admitBranchCommand();
+        // A read of the page after a run belongs to the branch it started
+        // on, and is dropped once this one is entered: read it again.
+        refreshing = pageRefresh !== undefined;
         executions = enterBranch(leaf);
         writeLabel = { label: 'branch' };
         publish('idle');
       })
       .then(() => {
+        if (refreshing) void refreshHistoryPage();
         if (executions) void restoreChildTranscripts(executions);
       });
   }
