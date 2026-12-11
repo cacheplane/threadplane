@@ -6,7 +6,9 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
 
 /**
  * Default action buttons that appear under each assistant message:
- * regenerate, copy-to-clipboard, thumbs up, thumbs down.
+ * regenerate, copy-to-clipboard, thumbs up, thumbs down. With
+ * `variant="user"` the row sits under a user message and offers Edit alone,
+ * when `canEdit` is true.
  *
  * Hidden by default, fades in on `:hover`/`:focus-within` of the parent
  * `chat-message`, and stays visible on the current/last assistant message
@@ -22,6 +24,24 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     '[attr.aria-label]': '"Message actions"',
   },
   template: `
+    @if (variant() === 'user') {
+    @if (canEdit()) {
+    <button
+      type="button"
+      class="chat-message-actions__btn"
+      aria-label="Edit message"
+      title="Edit"
+      [disabled]="disabled()"
+      [attr.aria-disabled]="disabled() || null"
+      (click)="edit.emit()"
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
+      </svg>
+    </button>
+    }
+    } @else {
     @if (canRegenerate()) {
     <button
       type="button"
@@ -85,13 +105,19 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
         <path d="M17 13l-4 7a2 2 0 0 1-2 2h0a2 2 0 0 1-2-2v-4H4a2 2 0 0 1-2-2l2-7A2 2 0 0 1 6 5h11" />
       </svg>
     </button>
+    }
   `,
 })
 export class ChatMessageActionsComponent {
   protected readonly chatRuntime = injectChatRuntime();
   /** Plain text content to copy. Required for the copy button to function. */
   readonly content = input<string>('');
-  /** When true, the regenerate button is disabled (e.g. while the agent is streaming). */
+  /**
+   * Which message the row sits under. `'assistant'` (the default) offers
+   * Regenerate, Copy and the ratings; `'user'` offers Edit alone.
+   */
+  readonly variant = input<'assistant' | 'user'>('assistant');
+  /** When true, the regenerate and edit buttons are disabled (e.g. while the agent is streaming). */
   readonly disabled = input<boolean>(false);
 
   /**
@@ -101,6 +127,15 @@ export class ChatMessageActionsComponent {
    */
   readonly canRegenerate = input<boolean>(true);
 
+  /**
+   * Whether to offer Edit under a user message (`variant="user"`). `edit` is
+   * an optional agent command: bind `!!agent.edit`, and false for a message
+   * with non-text content. Defaults to false.
+   */
+  readonly canEdit = input<boolean>(false);
+
+  /** Emitted when the user clicks Edit. Open an editor for the message. */
+  readonly edit = output<void>();
   /** Emitted when the user clicks regenerate. Wire this to `agent.regenerate(message.id)`. */
   readonly regenerate = output<void>();
   /** Emitted with 'up' or 'down' when the user rates the response. */

@@ -248,7 +248,7 @@ describe('checkpoint execution', () => {
       preference: { color: 'blue' },
     });
   });
-  it('retains physical run evidence when stopped between terminal status and exact confirmation', async () => {
+  it('without history, retains physical run evidence when stopped between terminal status and exact confirmation', async () => {
     const f = fixture();
     const waiting = deferred<ThreadState>();
     f.transport.getState = vi
@@ -258,7 +258,9 @@ describe('checkpoint execution', () => {
       .mockImplementation(async (_thread, cp) =>
         f.states.get(cp.checkpoint_id)
       );
-    // The run is kept for `reconnect`, so stop must not cancel it.
+    // With no history to read the branch's position again, the run is kept
+    // for `reconnect`, so stop must not cancel it.
+    delete f.transport.getHistory;
     const cancelRun = vi.fn(async () => undefined);
     f.transport.cancelRun = cancelRun;
     const session = createSession({

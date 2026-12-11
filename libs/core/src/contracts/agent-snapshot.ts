@@ -32,6 +32,14 @@ export interface AgentUsage {
   readonly entries: readonly AgentUsageEntry[];
 }
 
+/** Which version of a turn is on screen, and how many versions are known. */
+export interface AgentMessageVersions {
+  /** 0-based index of the version on screen. */
+  readonly index: number;
+  /** Versions known for this turn, at least 2. */
+  readonly count: number;
+}
+
 /**
  * Why a session refuses an ordinary submission for now, such as a pause that
  * must be answered or a recovery that must finish first. Commands that resolve
@@ -113,6 +121,19 @@ export type AgentSnapshot<
        * held it. Absent when the session does not relate the two.
        */
       readonly messageCheckpoints?: Readonly<Record<string, string>>;
+      /**
+       * For each user message `id` that starts a turn with more than one
+       * version, which version is on screen and how many are known. Absent
+       * when no turn has versions and on sessions that cannot list them.
+       */
+      readonly versions?: Readonly<Record<string, AgentMessageVersions>>;
+      /**
+       * The version path the view shows, as an opaque token a session can
+       * restore; absent when the view shows the thread's latest checkpoint,
+       * as a session started without a branch does, and on sessions without
+       * versions.
+       */
+      readonly branch?: string;
       /**
        * Present while the session refuses ordinary submissions; a view
        * disables its composer and may show why. Absent when `submit` is

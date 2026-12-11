@@ -114,6 +114,8 @@ Every input, output, and projection slot below is declared on `ChatComponent` it
 | `renderEvent` | `ChatRenderEvent` | Emits render lifecycle events from generative UI and A2UI surfaces. |
 | `clientToolContinuationLimit` | `ClientToolContinuationLimitEvent` | Emits when the continuation policy stops a client-tool group. Payload carries `maxTurns`, `attemptedTurn`, `toolCallIds`, and `toolNames`. |
 | `regenerate` | `void` | Emits when the user clicks the regenerate button on an assistant message, after `<chat>` has called `agent.regenerate(message.id)`. The button is shown only while the agent has a `regenerate` command. |
+| `edit` | `{ messageId: string; content: string }` | Emits when the edited run finishes, whatever its outcome; not for an edit the session refused. A refused edit opens the editor again with the text kept. Edit is shown only while the agent has an `edit` command. See [Edit and Versions](/docs/angular/chat/guides/edit-and-versions). |
+| `branchChange` | `string \| undefined` | Emits `agent.branch()` each time it changes, as after the user switches to another version of a turn. Not emitted for the initial value. Save it and pass it back as the LangGraph session's `branch` option to restore the same versions after a reload. |
 | `rate` | `{ messageIndex: number; rating: 'up' \| 'down' }` | Emits when the user rates an assistant message. |
 | `messageCopy` | `{ messageIndex: number; content: string }` | Emits when the user copies an assistant message. |
 | `toolRetry` | `ToolActivityInfo` | Emits the failed activity when a retry declared by `toolOutcome` is activated. The application owns what a retry does. |

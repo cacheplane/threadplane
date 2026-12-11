@@ -44,3 +44,45 @@ describe('ChatMessageActionsComponent — Regenerate', () => {
     expect(regenerate()).not.toBeNull();
   });
 });
+
+describe('ChatMessageActionsComponent — Edit (user-message variant)', () => {
+  function render(canEdit: boolean) {
+    const fixture = TestBed.createComponent(ChatMessageActionsComponent);
+    fixture.componentRef.setInput('variant', 'user');
+    fixture.componentRef.setInput('canEdit', canEdit);
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    const edit = () => root.querySelector<HTMLButtonElement>('button[aria-label="Edit message"]');
+    const labels = () => Array.from(root.querySelectorAll('button')).map((button) => button.getAttribute('aria-label'));
+    return { fixture, edit, labels };
+  }
+
+  it('offers only Edit under a user message, titled "Edit", and emits when it is activated', () => {
+    const { fixture, edit, labels } = render(true);
+    let emitted = 0;
+    fixture.componentInstance.edit.subscribe(() => emitted++);
+    expect(labels()).toEqual(['Edit message']);
+    expect(edit()!.getAttribute('title')).toBe('Edit');
+    edit()!.click();
+    expect(emitted).toBe(1);
+  });
+
+  it('offers no Edit control when canEdit is false', () => {
+    const { labels } = render(false);
+    expect(labels()).toEqual([]);
+  });
+
+  it('disables Edit while disabled', () => {
+    const { fixture, edit } = render(true);
+    fixture.componentRef.setInput('disabled', true);
+    fixture.detectChanges();
+    expect(edit()!.disabled).toBe(true);
+  });
+
+  it('never offers Edit under an assistant message', () => {
+    const fixture = TestBed.createComponent(ChatMessageActionsComponent);
+    fixture.componentRef.setInput('canEdit', true);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('button[aria-label="Edit message"]')).toBeNull();
+  });
+});

@@ -3,6 +3,7 @@ import {
   Fragment,
   memo,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useRef,
@@ -10,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { MessageRow } from '@threadplane/content/messages';
-import type { AgentPlanStep } from '@threadplane/core';
+import type { AgentMessageVersions, AgentPlanStep, Message } from '@threadplane/core';
 import { Markdown, type MarkdownProps } from '../markdown/markdown.js';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
 import {
@@ -30,8 +31,12 @@ import { a2uiActionLabel } from './internal/a2ui-action-label.js';
 import { isTyping, TypingIndicator } from './typing-indicator.js';
 import {
   BuiltInActions,
+  BuiltInUserActions,
   type BuiltInMessageActions,
 } from './message-actions.js';
+import { MessageEditor } from './message-editor.js';
+import { MessageVersions } from './message-versions.js';
+import { TranscriptHostContext } from './internal/transcript-host.js';
 import { Citations } from './citations.js';
 import { SubagentCard, type SubagentInfo } from './subagent-card.js';
 import { ChatMessage, type ChatMessageRole } from './chat-message.js';
@@ -198,6 +203,19 @@ export interface MessageListProps<TRow extends MessageRow = MessageRow> {
    * ownership. Off unless set.
    */
   readonly messageActions?: BuiltInMessageActions;
+  /**
+   * Which version of each turn is on screen, keyed by user message id, as in
+   * `snapshot.versions`. With `onSelectVersion`, a user message with an entry
+   * shows a `MessageVersions` switcher under it. Custom renderMessage retains
+   * full ownership.
+   */
+  readonly versions?: Readonly<Record<string, AgentMessageVersions>>;
+  /**
+   * Called with a user message id and the 0-based version the person asked
+   * for. Without it no switcher shows, and editing a user message that has
+   * later user messages warns "Later messages will be removed". Keep stable.
+   */
+  readonly onSelectVersion?: (messageId: string, index: number) => void;
   /**
    * Shows the reasoning of a multi-step turn once, on its first step, with the
    * step count and total duration. Defaults to true; false shows each step's
@@ -446,7 +464,28 @@ function RowView<TRow extends MessageRow>({
   mergeReasoning,
   a2uiActionLabels,
   renderMessageActivity,
+  userControls,
+  editing = false,
+  editNotice,
+  editDraft,
+  pendingText,
+  versions,
+  locked = false,
 }: {
+  /** Edit and version handlers shared by every user row; stable. */
+  readonly userControls?: UserRowControls;
+  /** This user row's inline editor is open. */
+  readonly editing?: boolean;
+  /** The notice under this row's open editor. */
+  readonly editNotice?: string;
+  /** Text this row's editor opens with in place of the message: the draft of a refused edit. */
+  readonly editDraft?: string;
+  /** The text of an edit sent from this row and not yet settled, shown in place of the message. */
+  readonly pendingText?: string;
+  /** This user row's versions entry. */
+  readonly versions?: AgentMessageVersions;
+  /** A user row's edit and switcher are disabled: a run is active or input is blocked. */
+  readonly locked?: boolean;
   readonly a2uiActionLabels?: boolean;
   readonly renderMessageActivity?: (
     context: MessageActivityContext<TRow>
@@ -584,6 +623,27 @@ function RowView<TRow extends MessageRow>({
   // A child that names no call follows the message's own calls.
   for (const child of subagents)
     if (child.toolCallId === undefined) runs.push({ child });
+  const onEdit =
+    typeof messageActions === 'object' ? messageActions.onEdit : undefined;
+  if (editing && userControls && row.role === 'user') {
+    // One editor at a time, in place of the message.
+    return (
+      <MessageEditor
+        content={editDraft ?? row.message.content}
+        notice={editNotice}
+        disabled={locked}
+        onSend={(text) => userControls.send(row.message.id, text)}
+        onCancel={() => userControls.cancel(row.message.id)}
+      />
+    );
+  }
+  const editable =
+    row.role === 'user' &&
+    onEdit !== undefined &&
+    userControls !== undefined &&
+    canEditMessage(row.message);
+  const switcher =
+    row.role === 'user' && versions && userControls?.select ? versions : undefined;
   // The plan and Stop belong to the row's last built-in group, the one the turn is still running.
   const planGroup = [...runs].reverse().find((run) => 'activities' in run);
   const actionLabel =
@@ -591,7 +651,11 @@ function RowView<TRow extends MessageRow>({
       ? a2uiActionLabel(row.message.content)
       : null;
   const text =
-    actionLabel !== null ? (
+    pendingText !== undefined ? (
+      <div className="tp-markdown" data-pending-edit="">
+        <p style={{ whiteSpace: 'pre-wrap' }}>{pendingText}</p>
+      </div>
+    ) : actionLabel !== null ? (
       <div className="tp-markdown" data-a2ui-action="">
         <p>{actionLabel}</p>
       </div>
@@ -603,7 +667,7 @@ function RowView<TRow extends MessageRow>({
         components={markdownComponents}
       />
     );
-  return (
+  const message = (
     <ChatMessage
       role={row.role}
       prevRole={prevRole}
@@ -725,6 +789,89 @@ function RowView<TRow extends MessageRow>({
       )}
     </ChatMessage>
   );
+  if (!editable && !switcher) return message;
+  // Below the bubble, not inside it: the switcher stays visible, and Edit
+  // shows on hover and focus.
+  return (
+    <>
+      {message}
+      <div
+        className="tp-chat-message-controls tp-chat-message-controls--user"
+        data-message-id={row.message.id}
+      >
+        {switcher && (
+          <MessageVersions
+            index={switcher.index}
+            count={switcher.count}
+            disabled={locked}
+            onSelect={(index) => userControls?.select?.(row.message.id, index)}
+          />
+        )}
+        {editable && (
+          <BuiltInUserActions
+            disabled={locked}
+            onEdit={() => userControls?.open(row.message.id)}
+          />
+        )}
+      </div>
+    </>
+  );
+}
+
+/** Edit and version handlers a user row calls with its message id. */
+interface UserRowControls {
+  readonly open: (messageId: string) => void;
+  readonly cancel: (messageId: string) => void;
+  readonly send: (messageId: string, content: string) => void;
+  readonly select?: (messageId: string, index: number) => void;
+}
+
+/**
+ * True when a user message can be edited: it is finished and its content is
+ * text alone, with no image or other non-text part and no A2UI action shown
+ * as a label.
+ */
+function canEditMessage(message: Message): boolean {
+  if (message.delivery.phase === 'streaming') return false;
+  if (typeof message.content !== 'string') return false;
+  if (message.blocks?.some((block) => block.type !== 'text')) return false;
+  return a2uiActionLabel(message.content) === null;
+}
+
+/** The rendered user message at a position among the user messages. */
+function userRowAt(
+  rows: HTMLElement | null,
+  position: number
+): HTMLElement | undefined {
+  return Array.from(rows?.children ?? []).filter((element) =>
+    element.classList.contains('tp-chat-message--user')
+  )[position] as HTMLElement | undefined;
+}
+
+/** Which version of which user message a position shows, to tell when a switch lands. */
+function versionKey(
+  id: string | undefined,
+  versions: Readonly<Record<string, AgentMessageVersions>> | undefined
+): string {
+  return `${id ?? ''}:${id === undefined ? '' : versions?.[id]?.index ?? ''}`;
+}
+
+/** Focuses a transcript element that is not focusable by itself, such as a message. */
+function focusElement(element: HTMLElement | null | undefined): void {
+  if (!element) return;
+  if (!element.hasAttribute('tabindex')) element.tabIndex = -1;
+  element.focus();
+}
+
+const LATER_MESSAGES_REMOVED = 'Later messages will be removed';
+
+/** True for a value with a `then` method, such as the promise an `onEdit` returns. */
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { then?: unknown }).then === 'function'
+  );
 }
 
 // memo erases generic component signatures; restore the unchanged row contract.
@@ -758,6 +905,8 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
   mergeReasoning,
   a2uiActionLabels,
   renderMessageActivity,
+  versions,
+  onSelectVersion,
   children,
   renderScrollControl,
 }: MessageListProps<TRow>) {
@@ -830,6 +979,209 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     () => ({ pinned: isPinned, scrollToLatest, focus }),
     [isPinned, scrollToLatest, focus]
   );
+  // Editing a sent user message: one editor at a time, by message id.
+  const host = useContext(TranscriptHostContext);
+  const onEdit =
+    typeof messageActions === 'object' ? messageActions.onEdit : undefined;
+  const locked = running || host?.inputBlocked === true;
+  const [editing, setEditing] = useState<string | null>(null);
+  const userIds = useMemo(
+    () =>
+      rows.filter((row) => row.role === 'user').map((row) => row.message.id),
+    [rows]
+  );
+  const editingShown =
+    editing !== null && userIds.includes(editing) ? editing : null;
+  // The draft of a refused edit, for the editor opened again on its message.
+  const [draft, setDraft] = useState<{
+    readonly messageId: string;
+    readonly content: string;
+  } | null>(null);
+  // An edit sent and not yet settled: its row shows the edited text until the
+  // session replaces the transcript.
+  const [pendingEdit, setPendingEdit] = useState<{
+    readonly messageId: string;
+    readonly content: string;
+  } | null>(null);
+  // Focus follows the user message at the edited position while the edit is
+  // pending: a session may replace the transcript well after Send (LangGraph
+  // reads its history first), and the focused row goes away with it.
+  const editFollow = useRef<{
+    readonly position: number;
+    rowId: string | undefined;
+    settled: boolean;
+  } | null>(null);
+  // A version switch can replace the switcher it was made from (the version
+  // starts with another user message) or disable the button that made it (the
+  // last version), and focus falls to the page; it follows the switch.
+  const versionFollow = useRef<{
+    readonly position: number;
+    readonly key: string;
+    readonly direction: 'previous' | 'next';
+    readonly button: Element | null;
+  } | null>(null);
+  const latest = useRef({
+    editing: editingShown,
+    userIds,
+    onEdit,
+    locked,
+    host,
+    focus,
+    versions,
+  });
+  latest.current = {
+    editing: editingShown,
+    userIds,
+    onEdit,
+    locked,
+    host,
+    focus,
+    versions,
+  };
+  const pendingFocus = useRef<(() => void) | null>(null);
+  const userControls = useMemo<UserRowControls | undefined>(() => {
+    if (!onEdit && !onSelectVersion) return undefined;
+    return {
+      open: (messageId) => {
+        setDraft(null);
+        setEditing(messageId);
+      },
+      cancel: (messageId) => {
+        if (latest.current.editing !== messageId) return;
+        setEditing(null);
+        setDraft(null);
+        // Back to the Edit button the editor was opened from.
+        pendingFocus.current = () =>
+          focusElement(
+            Array.from(
+              content.current?.querySelectorAll<HTMLElement>(
+                '.tp-chat-message-controls--user'
+              ) ?? []
+            )
+              .find((element) => element.dataset['messageId'] === messageId)
+              ?.querySelector<HTMLElement>('button[aria-label="Edit message"]')
+          );
+      },
+      send: (messageId, text) => {
+        const { onEdit, locked, userIds } = latest.current;
+        // Refused while a run is active or input is blocked; the editor stays.
+        if (!onEdit || locked) return;
+        // A session may give the new message a new id, so focus follows the
+        // row's position among the user messages.
+        const position = userIds.indexOf(messageId);
+        setEditing(null);
+        setDraft(null);
+        setPinned(true);
+        pendingFocus.current = () =>
+          focusElement(userRowAt(content.current, position));
+        const result = onEdit(messageId, text);
+        if (!isPromiseLike(result)) return;
+        const pending = { messageId, content: text };
+        const follow = {
+          position,
+          rowId: messageId as string | undefined,
+          settled: false,
+        };
+        editFollow.current = follow;
+        setPendingEdit(pending);
+        const settle = () => {
+          // Kept to the next commit, which may still bring the new row.
+          follow.settled = true;
+          setPendingEdit((current) => (current === pending ? null : current));
+        };
+        result.then(settle, () => {
+          settle();
+          // A refused edit opens the editor again on the message, holding
+          // the text, so nothing typed is lost.
+          const { editing, userIds } = latest.current;
+          if (editing !== null || !userIds.includes(messageId)) return;
+          setDraft({ messageId, content: text });
+          setEditing(messageId);
+        });
+      },
+      select: onSelectVersion
+        ? (messageId, index) => {
+            const { userIds, versions } = latest.current;
+            const current = versions?.[messageId]?.index ?? index;
+            versionFollow.current = {
+              position: userIds.indexOf(messageId),
+              key: versionKey(messageId, versions),
+              direction: index < current ? 'previous' : 'next',
+              button: document.activeElement,
+            };
+            onSelectVersion(messageId, index);
+          }
+        : undefined,
+    };
+  }, [onEdit, onSelectVersion, setPinned]);
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target) return;
+    pendingFocus.current = null;
+    target();
+  });
+  useEffect(() => {
+    const follow = editFollow.current;
+    if (!follow) return;
+    if (follow.settled) editFollow.current = null;
+    const id = userIds[follow.position];
+    if (id === undefined || id === follow.rowId) return;
+    follow.rowId = id;
+    // Focus the person moved elsewhere stays there.
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    focusElement(userRowAt(content.current, follow.position));
+  });
+  useEffect(() => {
+    const follow = versionFollow.current;
+    if (!follow) return;
+    const id = userIds[follow.position];
+    const active = document.activeElement;
+    const lost =
+      !active ||
+      active === document.body ||
+      !active.isConnected ||
+      (active as HTMLButtonElement).disabled === true;
+    if (versionKey(id, versions) === follow.key) {
+      // Still waiting for the switch, unless the person moved focus elsewhere.
+      if (!lost && active !== follow.button) versionFollow.current = null;
+      return;
+    }
+    versionFollow.current = null;
+    if (!lost || id === undefined) return;
+    const group = Array.from(
+      content.current?.querySelectorAll<HTMLElement>(
+        '.tp-chat-message-controls--user'
+      ) ?? []
+    )
+      .find((element) => element.dataset['messageId'] === id)
+      ?.querySelector<HTMLElement>('.tp-message-versions');
+    if (!group) {
+      focusElement(userRowAt(content.current, follow.position));
+      return;
+    }
+    const button = (name: string) =>
+      group.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+    const [first, second] =
+      follow.direction === 'previous'
+        ? [button('Previous version'), button('Next version')]
+        : [button('Next version'), button('Previous version')];
+    focusElement(
+      first && !first.disabled ? first : second && !second.disabled ? second : group
+    );
+  });
+  // An open editor closes when its message leaves the transcript (another
+  // thread, another version), so it never reopens when the id comes back.
+  useEffect(() => {
+    if (editing === null || editingShown !== null) return;
+    setEditing(null);
+    // Focus inside the removed editor fell to the page; continue in the composer.
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    const { host, focus } = latest.current;
+    if (host) host.focusComposer();
+    else focus();
+  }, [editing, editingShown]);
   useIsomorphicLayoutEffect(() => {
     active.current = true;
     return () => {
@@ -934,6 +1286,29 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
                   mergeReasoning={mergeReasoning !== false}
                   a2uiActionLabels={a2uiActionLabels}
                   renderMessageActivity={renderMessageActivity}
+                  {...(row.role === 'user' &&
+                    userControls && {
+                      userControls,
+                      editing: row.message.id === editingShown,
+                      editDraft:
+                        row.message.id === editingShown &&
+                        draft?.messageId === row.message.id
+                          ? draft.content
+                          : undefined,
+                      pendingText:
+                        pendingEdit?.messageId === row.message.id
+                          ? pendingEdit.content
+                          : undefined,
+                      editNotice:
+                        row.message.id === editingShown &&
+                        onEdit &&
+                        !onSelectVersion &&
+                        userIds.indexOf(row.message.id) < userIds.length - 1
+                          ? LATER_MESSAGES_REMOVED
+                          : undefined,
+                      versions: versions?.[row.message.id],
+                      locked,
+                    })}
                 />
                 {renderApprovalRecords(recordsAfter, row.id)}
               </Fragment>

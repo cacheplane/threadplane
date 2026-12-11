@@ -418,6 +418,25 @@ export interface Session<TState = unknown> {
     options?: { readonly signal?: AbortSignal }
   ): Promise<CompleteOutcome>;
   /**
+   * Replaces a sent message with new text and runs again from there, as the
+   * Angular adapter's `edit` does. Takes the `id` of a root user record and
+   * the new text. Keeps every record before it with its original id, drops
+   * that record and everything after it, appends a user record with the new
+   * text and a fresh id, and sends a run with that history and the current
+   * state. Attachments and other non-text parts of the original are not
+   * carried over. Rejects without sending while a run is active, while a
+   * decision is waiting, after disposal, for an id that is not a root user
+   * record, and for text that is empty after trimming. `retry` can send a
+   * failed edit again. With a client-tool catalog it also forgets the
+   * client-tool calls of the dropped records, and rejects while a blocker is
+   * installed. There are no versions of a turn: the replaced records are gone.
+   */
+  edit?(
+    messageId: string,
+    content: string,
+    options?: { readonly signal?: AbortSignal }
+  ): Promise<CompleteOutcome>;
+  /**
    * Listens for `CUSTOM` events other than `on_interrupt` while runs stream.
    * The factory always supplies it; it is optional so hand-written sessions
    * need not. Returns an idempotent release. Nothing is replayed to a later
@@ -490,6 +509,7 @@ function durableSession<S extends Session>(
     ...(session.regenerate && {
       regenerate: gated(durability, session.regenerate, reject),
     }),
+    ...(session.edit && { edit: gated(durability, session.edit, reject) }),
     ...(session.runWithoutMessage && {
       runWithoutMessage: gated(durability, session.runWithoutMessage, () =>
         Promise.resolve('error')
@@ -694,6 +714,20 @@ function regeneratePrompt(transcript: Transcript, messageId: string): number {
   for (let index = at - 1; index >= 0; index--)
     if (transcript[index].role === 'user' && root(index)) return index;
   throw new Error('No prompt precedes that message.');
+}
+/**
+ * The index of the root user record `messageId` names, where an edit cuts the
+ * history. Throws the reason when there is no such record.
+ */
+function editTarget(transcript: Transcript, messageId: string): number {
+  const at = transcript.findIndex(
+    (record) =>
+      record.id === messageId &&
+      record.role === 'user' &&
+      typeof record.subagentRunId !== 'string'
+  );
+  if (at < 0) throw new Error('Edit needs the id of a user message.');
+  return at;
 }
 /**
  * What a request carries for the answer it sends, when `runId` is the run
@@ -1600,6 +1634,53 @@ export function createSession(
             signal,
             resolve,
             'regenerate'
+          );
+        });
+      }),
+    edit: (messageId, content, options) =>
+      new Promise<CompleteOutcome>((resolve, reject) => {
+        const signal = options?.signal;
+        publication.command(() => {
+          const previous = publication.getObservation();
+          let at = -1;
+          try {
+            if (disposed) throw new Error('The session is disposed.');
+            if (active)
+              throw new Error('Cannot edit while a response is running.');
+            if (previous.decision)
+              throw new Error('Cannot edit while a decision is waiting.');
+            at = editTarget(previous.transcript, messageId);
+            if (content.trim() === '')
+              throw new Error('Edit needs text to send.');
+          } catch (error) {
+            reject(error);
+            return;
+          }
+          if (signal?.aborted) {
+            resolve('aborted');
+            return;
+          }
+          const id = crypto.randomUUID();
+          const kept = previous.transcript.slice(0, at);
+          // The new user record is the next run's input and ends the history.
+          const transcript = Object.freeze([
+            ...kept,
+            userRecord(kept, content),
+          ]);
+          saved = { runId: id, transcript, state: previous.state };
+          answered = undefined;
+          admit(
+            id,
+            Object.freeze({
+              ...previous,
+              status: 'running',
+              transcript,
+              ...nextInvocationSubagents(previous, transcript),
+              run: Object.freeze({ id }),
+            }),
+            signal,
+            resolve,
+            'edit'
           );
         });
       }),
@@ -2919,6 +3000,60 @@ function createToolsOwner(
             signal,
             resolve,
             'regenerate'
+          );
+        });
+      }),
+    edit: (messageId, content, options) =>
+      new Promise<CompleteOutcome>((resolve, reject) => {
+        const signal = options?.signal;
+        publication.command(() => {
+          const previous = publication.getObservation();
+          let at: number;
+          try {
+            if (disposed) throw new Error('The session is disposed.');
+            if (active)
+              throw new Error('Cannot edit while a response is running.');
+            if (previous.decision)
+              throw new Error('Cannot edit while a decision is waiting.');
+            if (ledger.snapshot().blocker && !retryable(previous))
+              throw new Error(
+                'Cannot edit while client tool calls are unresolved.'
+              );
+            at = editTarget(previous.transcript, messageId);
+            if (content.trim() === '')
+              throw new Error('Edit needs text to send.');
+          } catch (error) {
+            reject(error);
+            return;
+          }
+          if (signal?.aborted) {
+            resolve('aborted');
+            return;
+          }
+          if (saved) ledger.releaseUncertain(saved.runId);
+          answered = undefined;
+          const kept = previous.transcript.slice(0, at);
+          // The new user record is the next run's input and ends the history.
+          const transcript = Object.freeze([
+            ...kept,
+            userRecord(kept, content),
+          ]);
+          // The calls of the dropped records are dropped with them. A new
+          // answer that calls a tool runs its handler again.
+          ledger.forgetDropped(transcript);
+          const id = crypto.randomUUID();
+          admit(
+            Object.freeze({
+              ...previous,
+              status: 'running',
+              transcript,
+              ...nextInvocationSubagents(previous, transcript),
+              run: Object.freeze({ id }),
+            }),
+            id,
+            signal,
+            resolve,
+            'edit'
           );
         });
       }),

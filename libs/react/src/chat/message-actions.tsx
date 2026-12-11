@@ -87,6 +87,19 @@ export type BuiltInMessageActions =
        * the action yourself.
        */
       readonly onRegenerate?: (messageId: string) => void;
+      /**
+       * Adds Edit under each finished user message whose content is text alone;
+       * Edit opens an inline editor, and Send calls this with the message and
+       * the edited text. When it returns a promise, the message shows the
+       * edited text until the promise settles, and a rejection (an edit the
+       * session refused) opens the editor again with the text kept. `Chat`
+       * fills this in from a session that has `edit`, so set it only to handle
+       * the action yourself.
+       */
+      readonly onEdit?: (
+        messageId: string,
+        content: string
+      ) => void | PromiseLike<unknown>;
     };
 
 /** Built-in Copy, and rating when asked, under one finished assistant message. Not part of the public entry. */
@@ -200,6 +213,53 @@ export function BuiltInActions({
           }}
         />
       )}
+    </div>
+  );
+}
+
+/** Built-in Edit under one finished user message. Not part of the public entry. */
+export function BuiltInUserActions({
+  onEdit,
+  disabled = false,
+}: {
+  readonly onEdit: () => void;
+  /** A run is active or input is blocked, so an edit cannot be sent. */
+  readonly disabled?: boolean;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Message actions"
+      className="tp-message-actions tp-message-actions--built-in tp-message-actions--user"
+    >
+      <button
+        type="button"
+        className="tp-message-actions__action tp-message-actions__action--icon-only"
+        aria-label="Edit message"
+        title="Edit"
+        disabled={disabled}
+        onClick={() => {
+          if (!disabled) onEdit();
+        }}
+      >
+        <span className="tp-message-actions__icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            focusable="false"
+          >
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
+          </svg>
+        </span>
+        <span className="tp-message-actions__label">Edit</span>
+      </button>
     </div>
   );
 }

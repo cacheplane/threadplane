@@ -45,7 +45,7 @@ Required snapshot fields:
 | `messages` | `readonly Message[]` | The conversation so far. Each message has an `id`, a `role`, text `content` and a `delivery` |
 | `toolCalls` | `readonly ToolCall[]` | Tool invocations with finalized arguments, and their results |
 
-Optional snapshot fields, each absent on a session that has nothing to report: `error` (an `AgentError`, only while `status` is `'error'`), `errorDiagnostic`, `state`, `interrupts`, `subagents`, `plan`, `usage`, `streamingToolCalls`, `pendingClientTools`, `checkpoints`, `messageCheckpoints` and `inputBlocked`.
+Optional snapshot fields, each absent on a session that has nothing to report: `error` (an `AgentError`, only while `status` is `'error'`), `errorDiagnostic`, `state`, `interrupts`, `subagents`, `plan`, `usage`, `streamingToolCalls`, `pendingClientTools`, `checkpoints`, `messageCheckpoints`, `inputBlocked`, `versions` and `branch`.
 
 Optional commands:
 
@@ -54,6 +54,8 @@ Optional commands:
 | `resume?` | `(responses, options?) => Promise<CompleteOutcome>` | Answer the interrupts the snapshot lists and continue the paused work |
 | `retry?` | `() => Promise<CompleteOutcome>` | Send the last failed submission again, appending no second user message |
 | `regenerate?` | `(messageId, options?) => Promise<CompleteOutcome>` | Answer the prompt behind one assistant message again. Takes the message `id` |
+| `edit?` | `(messageId, content, options?) => Promise<CompleteOutcome>` | Replace a sent root user message with new text and run the agent from there. Reject without sending during a run, while a decision is waiting, or for empty text |
+| `selectVersion?` | `(messageId, index) => Promise<void>` | Show another version of the turn that starts at a user message. Starts no run. Supply it together with the `versions` snapshot field, and set `branch` to name the version on screen |
 | `runWithoutMessage?` | `(input?, options?) => Promise<CompleteOutcome>` | Run the agent on the conversation as it stands, appending no user message |
 | `checkStatus?` | `() => Promise<void>` | Read-only reconciliation of an uncertain run outcome — see [Interruption Recovery](#interruption-recovery-optional) below |
 | `onCustomEvent?` | `(listener) => () => void` | Deliver application events while runs stream, and return an idempotent release |

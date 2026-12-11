@@ -1,0 +1,121 @@
+---
+description: Edit a sent message in chat, switch between versions of a turn, and restore the same versions after a reload.
+---
+
+# Edit and Versions
+
+A person who notices a typo in a question, or wants to ask it another way, should not have to start a new conversation. `<chat>` offers Edit under a finished user message. The person changes the text, sends it, and the agent answers the new text. What happens to the old turn depends on the backend, and this guide covers both cases, the version switcher, and how to bring the same versions back after a reload.
+
+## What Edit does
+
+Edit appears under a user message when three things hold: the agent has an `edit` command, the message has finished streaming, and its content is text alone. A message with an image or file part, and a message that is only a serialized A2UI action, shows no Edit button.
+
+Selecting Edit opens an inline editor in place of the message. Escape cancels it, Ctrl or Cmd with Enter sends it, and plain Enter inserts a newline. Send stays disabled while the text is empty or while a run is active, and the typed text is kept. Only one editor is open at a time. After Send, the message shows the edited text until the session replaces the transcript, and focus stays on it. When the session refuses the edit, the editor opens again with the text kept.
+
+What the command does is up to the session:
+
+| Backend | What `edit` does | Versions |
+|---------|------------------|----------|
+| LangGraph session | Forks the thread from the checkpoint before the message, then runs the edited text. The original turn stays on its old branch. | Yes, with `historyState: true` |
+| AG-UI session | Truncates the transcript at the message and resends it with the edited text. Earlier messages keep their ids. | No |
+
+On AG-UI the earlier turns are replaced, not kept. The server receives the shorter history and decides what to do with it, so a server that holds its own state may still remember the dropped turns. When a later user message exists, the editor shows the notice "Later messages will be removed" so the person knows before sending. `retry` resends a failed edit.
+
+<Callout type="warning" title="Edit and regenerate run the agent again">
+Both commands send a new run, so tools run again. Neither one undoes what the earlier run already did: an email that was sent, a record that was written, or a payment that was charged stays that way. If a tool has side effects that matter, make it safe to run twice or confirm it with an approval step.
+</Callout>
+
+## The version switcher
+
+A LangGraph session with `historyState: true` also publishes `versions`. When an edit or a regenerate has created a second path from the same point, the user message shows a switcher with the text "2 of 3" between "Previous version" and "Next version" buttons. The buttons are disabled, not hidden, at the ends of the list and while a run is active. Choosing one calls `agent.selectVersion(messageId, index)`, and the transcript shows that version of the turn along with the answers that followed it. Nothing is deleted and no run starts. The session refuses a selection while other work is still active, such as a run, a decision that is waiting, or a turn that has not finished saving, and leaves the transcript as it was.
+
+The version `index` is 0-based in `snapshot.versions`, and the switcher shows it as `index + 1`. A polite status announces "Showing version 2 of 3" each time the version changes.
+
+```typescript
+import { createSession } from '@threadplane/langgraph';
+
+const session = createSession({
+  apiUrl: 'https://my-agent.example.com',
+  assistantId: 'chat',
+  historyState: true,
+});
+```
+
+Without `historyState: true` the session has `edit` but no `selectVersion` and no `versions`, so Edit works and the switcher never appears. The editor then shows the notice "Later messages will be removed" when a later user message exists: the earlier turns stay on the server, but the chat has no way to reach them.
+
+### The versionWindow trade-off
+
+Versions are counted from the loaded page of checkpoint history, so a turn whose fork lies outside that page shows no switcher. `versionWindow` sets the page size. It is a positive integer and defaults to 50.
+
+```typescript
+const session = createSession({
+  apiUrl: 'https://my-agent.example.com',
+  assistantId: 'chat',
+  historyState: true,
+  versionWindow: 100,
+});
+```
+
+A larger window finds versions in longer conversations, at the cost of a bigger read after every run, because each checkpoint carries its state. Edit and regenerate do not depend on the window alone: when the checkpoint they need is older than the first page, they read further pages of the same size, up to five pages.
+
+### Continuing a branch
+
+Once a session forks, it continues from the exact checkpoint of the version on screen. A message sent after switching to version 1 extends version 1, not whatever branch is newest on the server. This is why the session needs a transport that supports exact checkpoint runs.
+
+Stopping a response on a fork cancels its run on the server. The session then reads the thread again: whatever the run saved before it stopped stays on screen, and the next message continues from there, as it would after a reload.
+
+## Bring the versions back after a reload
+
+`snapshot.branch` is an opaque token that names the version on screen. It is `undefined` when the screen shows the latest checkpoint of the thread, which is what a session started without a `branch` shows. `<chat>`, `<chat-popup>` and `<chat-sidebar>` emit it through `branchChange` each time it changes, and not for the initial value. Switching to another thread emits `undefined` when a branch was shown. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
+
+```typescript
+import { Component, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { injectAgent, provideAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { createSession } from '@threadplane/langgraph';
+
+@Component({
+  imports: [ChatComponent],
+  providers: [
+    provideAgent({
+      createSession: async (context) =>
+        createSession({
+          apiUrl: 'https://my-agent.example.com',
+          assistantId: 'chat',
+          historyState: true,
+          ...context,
+          branch: inject(ActivatedRoute).snapshot.queryParamMap.get('branch') ?? undefined,
+        }),
+    }),
+  ],
+  template: `<chat [agent]="agent" (branchChange)="saveBranch($event)" />`,
+})
+export class VersionedChatComponent {
+  protected readonly agent = injectAgent();
+  private readonly router = inject(Router);
+
+  protected saveBranch(branch: string | undefined): void {
+    void this.router.navigate([], {
+      queryParams: { branch: branch ?? null },
+      queryParamsHandling: 'merge',
+    });
+  }
+}
+```
+
+Treat the token as opaque: do not parse it and do not build one by hand. A token that the loaded page cannot resolve, such as one from another thread or one older than the window, is not an error. The session shows the thread head and publishes no `branch`.
+
+## Listening for edits
+
+`<chat>` calls `agent.edit(messageId, content)` itself and emits `edit` with `{ messageId, content }` when the edited run finishes, whatever its outcome; not for an edit the session refused. This is useful for analytics. It does not need a handler for the feature to work.
+
+```html
+<chat [agent]="agent" (edit)="onEdit($event)" (branchChange)="saveBranch($event)" />
+```
+
+## Building your own editor
+
+The two pieces are public primitives. `chat-message-editor` takes `content`, `notice` and `disabled` inputs and emits `send` with the text and `cancel`. `chat-message-versions` takes `index`, `count` and `disabled` inputs and emits `select` with the 0-based index of the version chosen. `chat-message-actions` takes `variant="user"` to draw an Edit-only row under a user message, with `canEdit` to show the button and an `edit` output.
+
+For the commands and the snapshot fields behind them, see [Agent contract](/docs/angular/langgraph/concepts/agent-contract) and [Time travel](/docs/angular/langgraph/guides/time-travel).

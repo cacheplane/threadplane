@@ -300,6 +300,11 @@ export const docsConfig: DocsLibrary[] = [
             slug: 'thread-routing',
             section: 'guides',
           },
+          {
+            title: 'Edit and Versions',
+            slug: 'edit-and-versions',
+            section: 'guides',
+          },
           { title: 'Lifecycle Signals', slug: 'lifecycle', section: 'guides' },
         ],
       },

@@ -39,6 +39,10 @@ import {
 } from './session-interrupts.js';
 import { sessionSubagents } from './session-subagents.js';
 import { useOptionalAgentSession } from '../agent-provider.js';
+import {
+  TranscriptHostContext,
+  type TranscriptHost,
+} from './internal/transcript-host.js';
 import { Select, type SelectOption } from './select.js';
 import { ThreadList, type ThreadListItem } from './thread-list.js';
 
@@ -133,8 +137,20 @@ export interface ChatProps
   readonly onInterruptError?: (error: unknown) => void;
   /** Answered approvals as one-line records in the transcript; see `MessageListProps.approvalRecords`. */
   readonly approvalRecords?: MessageListProps['approvalRecords'];
-  /** Built-in Copy and rating under finished assistant messages; see `MessageListProps.messageActions`. Keep stable. */
+  /**
+   * Built-in Copy and rating under finished assistant messages; see `MessageListProps.messageActions`.
+   * A session with `regenerate` adds Regenerate, and one with `edit` adds Edit under user messages,
+   * unless the object supplies `onRegenerate` or `onEdit` to handle them itself. Keep stable.
+   */
   readonly messageActions?: MessageListProps['messageActions'];
+  /**
+   * Called with `snapshot.branch` each time it changes, as after the person
+   * switches to another version of a turn. Not called for the initial value.
+   * When the session is replaced while a branch was shown, called with the
+   * new session's branch, `undefined` on its default path. Save it to restore
+   * the same versions later.
+   */
+  readonly onBranchChange?: (branch: string | undefined) => void;
   /** Typesets math in message text; see `MessageListProps.math`. Keep stable. */
   readonly math?: MessageListProps['math'];
   /** Generated UI rendered from assistant messages in the transcript; see `MessageListProps.generativeUi`. Keep stable. Off unless set. */
@@ -290,6 +306,7 @@ export function Chat({
   welcome,
   runStatus = false,
   onLifecycleChange,
+  onBranchChange,
   ...input
 }: ChatProps) {
   // Always read, so the hook order is the same with or without a session.
@@ -313,19 +330,114 @@ export function Chat({
       inputSubmittedAt: null,
     });
   }, [lifecycle, session]);
-  // A session that can regenerate gets the built-in action, unless the app
-  // handles it itself. Built-in actions stay off until `messageActions` is set.
+  // A polite status for versions a switcher cannot announce itself: one that
+  // mounts with a new user message after a selection or an edit. Cleared first
+  // and set a task later, so the same text twice in a row is read twice.
+  const [versionStatus, setVersionStatus] = useState<{
+    readonly session: AgentSession;
+    readonly text: string;
+  } | null>(null);
+  const versionStatusTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
+  useEffect(() => () => clearTimeout(versionStatusTimer.current), []);
+  const announceVersion = useCallback(
+    (owner: AgentSession, entry: { index: number; count: number }) => {
+      setVersionStatus(null);
+      clearTimeout(versionStatusTimer.current);
+      versionStatusTimer.current = setTimeout(
+        () =>
+          setVersionStatus({
+            session: owner,
+            text: `Showing version ${entry.index + 1} of ${entry.count}`,
+          }),
+        0
+      );
+    },
+    []
+  );
+  // A provider's session can gain its optional commands after the chat mounts,
+  // when its backend loads on demand: these flags make the memos below follow.
+  const canRegenerate = session.regenerate !== undefined;
+  const canEdit = session.edit !== undefined;
+  const canSelectVersion = session.selectVersion !== undefined;
+  // A session that can regenerate or edit gets the built-in action, unless the
+  // app handles it itself. Built-in actions stay off until `messageActions` is set.
   const actions = useMemo(() => {
-    if (!messageActions || !session.regenerate) return messageActions;
-    if (messageActions !== true && messageActions.onRegenerate)
-      return messageActions;
+    if (!messageActions) return messageActions;
+    const own = messageActions === true ? {} : messageActions;
+    const regenerate = canRegenerate && !own.onRegenerate;
+    const edit = canEdit && !own.onEdit;
+    if (!regenerate && !edit) return messageActions;
     return {
-      ...(messageActions === true ? {} : messageActions),
-      onRegenerate: (messageId: string) => {
-        session.regenerate?.(messageId).catch(ignore);
-      },
+      ...own,
+      ...(regenerate && {
+        onRegenerate: (messageId: string) => {
+          session.regenerate?.(messageId).catch(ignore);
+        },
+      }),
+      ...(edit && {
+        onEdit: (messageId: string, text: string) => {
+          const current = session.getSnapshot();
+          if (current.status === 'running' || current.inputBlocked) return;
+          const userId = (index: number) =>
+            session
+              .getSnapshot()
+              .messages.filter((message) => message.role === 'user')[index]?.id;
+          const position = current.messages
+            .filter((message) => message.role === 'user')
+            .findIndex((message) => message.id === messageId);
+          // A refused edit rejects to the list, which opens the editor again.
+          return session.edit?.(messageId, text).then(() => {
+            // An edited turn kept as a version starts with a new user message,
+            // so a new switcher mounts and announces nothing: the chat does.
+            const editedId = userId(position);
+            const entry =
+              editedId !== undefined && editedId !== messageId
+                ? session.getSnapshot().versions?.[editedId]
+                : undefined;
+            if (entry) announceVersion(session, entry);
+          });
+        },
+      }),
     };
-  }, [messageActions, session]);
+  }, [messageActions, canRegenerate, canEdit, session, announceVersion]);
+  // Shows another version of a turn through `session.selectVersion`.
+  const selectVersion = useMemo(
+    () =>
+      canSelectVersion
+        ? (messageId: string, index: number) => {
+            const count = session.getSnapshot().versions?.[messageId]?.count;
+            session.selectVersion?.(messageId, index).then(() => {
+              // The switcher announces a change of version it sees itself. When
+              // the version on screen begins with a user message of another id,
+              // a new switcher takes its place and announces nothing, so the chat does.
+              if (
+                count !== undefined &&
+                !session.getSnapshot().versions?.[messageId]
+              )
+                announceVersion(session, { index, count });
+              // A rejected selection (during a run, say) is not an unhandled failure.
+            }, ignore);
+          }
+        : undefined,
+    [canSelectVersion, session, announceVersion]
+  );
+  // Each change of the selected branch after the first read, per session.
+  const branchChanged = useRef(onBranchChange);
+  branchChanged.current = onBranchChange;
+  const branch = snapshot.branch;
+  const seenBranch = useRef({ session, branch });
+  useEffect(() => {
+    const seen = seenBranch.current;
+    seenBranch.current = { session, branch };
+    if (seen.session === session) {
+      if (seen.branch !== branch) branchChanged.current?.(branch);
+    } else if (seen.branch !== undefined && seen.branch !== branch) {
+      // Another session: the branch shown before is gone.
+      branchChanged.current?.(branch);
+    }
+  }, [session, branch]);
   // Stable so the current transcript row keeps its memo while work runs.
   const tracksStop = useRef(runStatus);
   tracksStop.current = runStatus;
@@ -397,6 +509,11 @@ export function Chat({
       ?.focus();
   }, [waiting]);
   const rows = useMessageContent(snapshot, session, content);
+  const inputBlocked = snapshot.inputBlocked !== undefined;
+  const transcriptHost = useMemo<TranscriptHost>(
+    () => ({ focusComposer: () => composer.current?.focus(), inputBlocked }),
+    [inputBlocked]
+  );
   // A failed call already shows these words, and the notice would add no action or detail of its own.
   // A custom renderMessage owns that display, so the notice stays whenever one is in use.
   const error = snapshot.error;
@@ -502,76 +619,80 @@ export function Chat({
           )}
         </div>
       )}
-      <MessageList
-        rows={rows}
-        renderMessage={renderMessage}
-        groupRelatedTools={groupRelatedTools}
-        genuiToolNames={genuiToolNames}
-        toolLabel={toolLabel}
-        toolOutcome={toolOutcome}
-        renderToolCall={renderToolCall}
-        renderToolCallPrompt={renderPrompt}
-        renderToolResult={renderToolResult}
-        subagents={subagents ?? reported}
-        // A session child may name no tool call, as a LangGraph child graph does not.
-        placeUnanchoredSubagents={subagents === undefined}
-        onToolRetry={onToolRetry}
-        plan={snapshot.plan}
-        onStop={snapshot.status === 'running' ? stop : undefined}
-        running={snapshot.status === 'running'}
-        approvalRecords={approvalRecords}
-        messageActions={actions}
-        math={math}
-        generativeUi={generativeUi}
-        markdownComponents={markdownComponents}
-        mergeReasoning={mergeReasoning}
-        a2uiActionLabels={a2uiActionLabels}
-        renderMessageActivity={renderMessageActivity}
-        typingIndicator={runActivity === null ? typingIndicator : false}
-        renderScrollControl={(controls) =>
-          controls.pinned ? null : (
-            <ScrollBubble
-              mode={snapshot.status === 'running' ? 'streaming' : 'idle'}
-              onClick={() => {
-                controls.scrollToLatest();
-                controls.focus();
-              }}
-            />
-          )
-        }
-      >
-        {runActivity === null ? null : (
-          <div
-            className="tp-chat__run-activity"
-            role="status"
-            aria-atomic="false"
-          >
-            {runActivity}
-          </div>
-        )}
-        {pending ? approval : null}
-        {showStopped ? (
-          <p className="tp-chat__stopped">
-            <svg
-              viewBox="0 0 24 24"
-              width="12"
-              height="12"
-              aria-hidden="true"
-              focusable="false"
+      <TranscriptHostContext.Provider value={transcriptHost}>
+        <MessageList
+          rows={rows}
+          renderMessage={renderMessage}
+          groupRelatedTools={groupRelatedTools}
+          genuiToolNames={genuiToolNames}
+          toolLabel={toolLabel}
+          toolOutcome={toolOutcome}
+          renderToolCall={renderToolCall}
+          renderToolCallPrompt={renderPrompt}
+          renderToolResult={renderToolResult}
+          subagents={subagents ?? reported}
+          // A session child may name no tool call, as a LangGraph child graph does not.
+          placeUnanchoredSubagents={subagents === undefined}
+          onToolRetry={onToolRetry}
+          plan={snapshot.plan}
+          onStop={snapshot.status === 'running' ? stop : undefined}
+          running={snapshot.status === 'running'}
+          approvalRecords={approvalRecords}
+          messageActions={actions}
+          versions={snapshot.versions}
+          onSelectVersion={selectVersion}
+          math={math}
+          generativeUi={generativeUi}
+          markdownComponents={markdownComponents}
+          mergeReasoning={mergeReasoning}
+          a2uiActionLabels={a2uiActionLabels}
+          renderMessageActivity={renderMessageActivity}
+          typingIndicator={runActivity === null ? typingIndicator : false}
+          renderScrollControl={(controls) =>
+            controls.pinned ? null : (
+              <ScrollBubble
+                mode={snapshot.status === 'running' ? 'streaming' : 'idle'}
+                onClick={() => {
+                  controls.scrollToLatest();
+                  controls.focus();
+                }}
+              />
+            )
+          }
+        >
+          {runActivity === null ? null : (
+            <div
+              className="tp-chat__run-activity"
+              role="status"
+              aria-atomic="false"
             >
-              <rect
-                x="6"
-                y="6"
+              {runActivity}
+            </div>
+          )}
+          {pending ? approval : null}
+          {showStopped ? (
+            <p className="tp-chat__stopped">
+              <svg
+                viewBox="0 0 24 24"
                 width="12"
                 height="12"
-                rx="2"
-                fill="currentColor"
-              />
-            </svg>
-            Response stopped
-          </p>
-        ) : null}
-      </MessageList>
+                aria-hidden="true"
+                focusable="false"
+              >
+                <rect
+                  x="6"
+                  y="6"
+                  width="12"
+                  height="12"
+                  rx="2"
+                  fill="currentColor"
+                />
+              </svg>
+              Response stopped
+            </p>
+          ) : null}
+        </MessageList>
+      </TranscriptHostContext.Provider>
       <ChatError
         error={repeated ? undefined : snapshot.error}
         className="tp-chat__error"
@@ -591,6 +712,11 @@ export function Chat({
           })
         }
       />
+      {session.selectVersion ? (
+        <div className="tp-chat-sr-only" role="status">
+          {versionStatus?.session === session ? versionStatus.text : ''}
+        </div>
+      ) : null}
       {runStatus ? (
         <div className="tp-chat-sr-only" role="status">
           {announcement?.session === session ? announcement.text : ''}

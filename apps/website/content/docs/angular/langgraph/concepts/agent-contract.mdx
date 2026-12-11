@@ -44,6 +44,8 @@ interface Agent {
   plan: Signal<readonly AgentPlanStep[] | undefined>;
   checkpoints: Signal<readonly AgentCheckpoint[] | undefined>;
   inputBlocked: Signal<AgentInputBlock | undefined>;
+  versions: Signal<Readonly<Record<string, AgentMessageVersions>> | undefined>;
+  branch: Signal<string | undefined>;
 
   // Commands
   submit(input: AgentSubmitInput, options?: AgentSubmitOptions): Promise<CompleteOutcome>;
@@ -51,6 +53,8 @@ interface Agent {
   resume?(responses: readonly AgentInterruptResponse[]): Promise<CompleteOutcome>;
   retry?(): Promise<CompleteOutcome>;
   regenerate?(messageId: string): Promise<CompleteOutcome>;
+  edit?(messageId: string, content: string): Promise<CompleteOutcome>;
+  selectVersion?(messageId: string, index: number): Promise<void>;
   checkStatus?(): Promise<void>;
   onCustomEvent?(listener: (event: AgentSessionCustomEvent) => void): () => void;
 
@@ -119,6 +123,8 @@ Signals are the stable read model.
 | `plan()` | The steps the agent declared for its work, each with a label and a `pending`, `in_progress` or `completed` status. |
 | `checkpoints()` | The saved history the session last loaded, oldest first. |
 | `inputBlocked()` | Present while the session refuses an ordinary submission, with a `reason`. |
+| `versions()` | Which version of each turn is on screen, keyed by user message id: a 0-based `index` and a `count` of at least 2. Published by a session that has `selectVersion`. |
+| `branch()` | An opaque token naming the versions on screen, `undefined` on the default path. Pass it back to a session that can restore it. |
 
 `checkStatus?()` sits alongside them as an optional command: a read-only reconciliation of an uncertain run outcome, offered when `error().recovery` is `check`. It never resubmits the request and never appends a message, and a session exposes it only when its transport can answer.
 
@@ -188,6 +194,8 @@ The UI lifecycle is intentionally boring, and boring is the goal.
 4. Chat components re-render from signals.
 5. `stop()` stops the active run and asks the backend to cancel it, so the graph does not keep working after the user stops it. `dispose()` sends no cancel, which lets a reloaded page rejoin a run that is still going. `retry()` is available for a failure whose `recovery` is `'retry'`. An uncertain outcome requires reconciliation when supported, not automatic resubmission.
 6. `regenerate(messageId)` answers the prompt behind one assistant message again. It takes that message's `id`.
+7. `edit(messageId, content)` replaces a sent user message with new text and runs the agent from there. It resolves with the new run's outcome, and rejects without sending during a run, while a decision is waiting, or for empty text. Tools run again, and their side effects are not undone.
+8. `selectVersion(messageId, index)` shows another version of the turn that starts at that user message, as `versions()` lists it. It starts no run, and the next submission continues from the version on screen.
 
 The agent also adds deeper lifecycle surfaces. `@threadplane/angular` exposes `injectAgent().lifecycle`, provides the `AGENT_LIFECYCLE` token from every `provideAgent()` call, and ships a root-provided `AgentLifecycleRegistry` that collects the lifecycle of every live agent. Those are useful for telemetry, debugging, and persistence. They are not required by `@threadplane/angular/chat`. See [Agent lifecycle signals](/docs/angular/langgraph/guides/lifecycle).
 

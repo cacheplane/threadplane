@@ -244,6 +244,7 @@ describe('persistence', () => {
         error: { message: STORAGE_COPY },
       });
       expect(await fixture.session.submit('Go')).toBe('error');
+      await expect(fixture.session.edit?.('u1', 'Go')).rejects.toThrow();
       expect(fixture.exchanges).toHaveLength(0);
       broken = false;
       await fixture.session.reconcileInterrupt?.();

@@ -1,7 +1,7 @@
 import type { Client, Run, StreamMode, ThreadState } from '@langchain/langgraph-sdk';
 import { captureCheckpoint } from './checkpoint-position.js';
 import type { OwnedCheckpointPosition } from './checkpoint-position.js';
-import type { AgentQueueEntry, AgentTransport, LangGraphClientOptions, LangGraphSubmitOptions, StreamEvent } from './transport.types.js';
+import type { AgentQueueEntry, AgentTransport, LangGraphClientOptions, LangGraphHistoryOptions, LangGraphSubmitOptions, StreamEvent } from './transport.types.js';
 import { ɵcreateProtectedLangGraphClient } from './create-langgraph-client.js';
 import {
   beginRunCreation,
@@ -217,9 +217,20 @@ export class FetchStreamTransport implements AgentTransport {
   }
 
   /** Load persisted checkpoint history for a thread. */
-  async getHistory(threadId: string, signal: AbortSignal): Promise<ThreadState[]> {
+  async getHistory(
+    threadId: string,
+    signal: AbortSignal,
+    options?: LangGraphHistoryOptions
+  ): Promise<ThreadState[]> {
     try {
-      return await this.client.threads.getHistory(threadId, { signal });
+      return await this.client.threads.getHistory(threadId, {
+        signal,
+        ...(options?.limit !== undefined ? { limit: options.limit } : {}),
+        // The SDK reads `before` as a run config, so the checkpoint id nests.
+        ...(options?.before?.checkpoint_id
+          ? { before: { configurable: { checkpoint_id: options.before.checkpoint_id } } }
+          : {}),
+      });
     } catch (error) {
       return this.rethrowOperationError(error, signal);
     }

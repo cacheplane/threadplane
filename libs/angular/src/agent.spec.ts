@@ -215,6 +215,39 @@ describe('Agent signal view', () => {
     expect(withCommand.current.calls).toEqual([['regenerate', 'm1']]);
   });
 
+  it('forwards edit and selectVersion when the session has them', async () => {
+    const without = scripted();
+    expect(without.agent.edit).toBeUndefined();
+    expect(without.agent.selectVersion).toBeUndefined();
+    expect('edit' in without.agent).toBe(false);
+    expect('selectVersion' in without.agent).toBe(false);
+
+    const withCommands = scripted({}, { edit: true, selectVersion: true });
+    expect(withCommands.agent.edit).toBeTypeOf('function');
+    expect(withCommands.agent.selectVersion).toBeTypeOf('function');
+    await withCommands.agent.edit?.('m1', 'Hi again');
+    await withCommands.agent.selectVersion?.('m1', 1);
+    expect(withCommands.current.calls).toEqual([
+      ['edit', 'm1', 'Hi again'],
+      ['selectVersion', 'm1', 1],
+    ]);
+  });
+
+  it('reads versions and branch as signals, undefined until published', () => {
+    const { agent, current } = scripted();
+    expect(isSignal(agent['versions'])).toBe(true);
+    expect(isSignal(agent['branch'])).toBe(true);
+    expect((agent['versions'] as () => unknown)()).toBeUndefined();
+    expect((agent['branch'] as () => unknown)()).toBeUndefined();
+
+    const versions = {
+      m1: { count: 2, index: 1 },
+    };
+    current.publish({ versions, branch: 'b1' } as never);
+    expect((agent['versions'] as () => unknown)()).toEqual(versions);
+    expect((agent['branch'] as () => unknown)()).toBe('b1');
+  });
+
   it('reads every optional member and backend command as undefined on a session without it', () => {
     const injector = context();
     // The least a session can be: none of the optional members.
@@ -233,6 +266,8 @@ describe('Agent signal view', () => {
       'onCustomEvent',
       'runWithoutMessage',
       'regenerate',
+      'edit',
+      'selectVersion',
       'resume',
       'clientTools',
       'checkStatus',

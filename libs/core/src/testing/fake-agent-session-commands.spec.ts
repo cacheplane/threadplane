@@ -14,6 +14,8 @@ describe('createFakeAgentSession optional members', () => {
     const { session } = createFakeAgentSession();
     expect(session.runWithoutMessage).toBeUndefined();
     expect(session.regenerate).toBeUndefined();
+    expect(session.edit).toBeUndefined();
+    expect(session.selectVersion).toBeUndefined();
     expect(session.retry).toBeUndefined();
     expect(session.checkStatus).toBeUndefined();
     expect(session.onCustomEvent).toBeUndefined();
@@ -406,5 +408,130 @@ describe('createFakeAgentSession optional members', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('carries edit only when listed or handled', () => {
+    expect(createFakeAgentSession({ commands: ['edit'] }).session.edit)
+      .toBeTypeOf('function');
+    expect(createFakeAgentSession({ onEdit: () => undefined }).session.edit)
+      .toBeTypeOf('function');
+  });
+
+  it('edits by replacing the message and everything after it', async () => {
+    const onEdit = vi.fn();
+    const fake = createFakeAgentSession({
+      onEdit,
+      messages: [
+        { id: 'u1', role: 'user', content: 'Hi' },
+        { id: 'a1', role: 'assistant', content: 'Hello' },
+        { id: 'u2', role: 'user', content: 'More' },
+      ],
+    });
+    await expect(fake.session.edit?.('u1', '   ')).rejects.toThrow('empty');
+    await expect(fake.session.edit?.('a1', 'x')).rejects.toThrow('No user message');
+    await expect(fake.session.edit?.('missing', 'x')).rejects.toThrow('No user message');
+    fake.setStatus('running');
+    await expect(fake.session.edit?.('u1', 'x')).rejects.toThrow('during a run');
+    fake.setStatus('idle');
+    expect(onEdit).not.toHaveBeenCalled();
+    expect(fake.session.getSnapshot().messages).toHaveLength(3);
+
+    const options = { signal: new AbortController().signal };
+    await expect(fake.session.edit?.('u1', 'new', options)).resolves.toBe('success');
+    const messages = fake.session.getSnapshot().messages;
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ role: 'user', content: 'new' });
+    expect(messages[0].id).not.toBe('u1');
+    expect(onEdit).toHaveBeenCalledTimes(1);
+    expect(fake.edits.map(({ messageId, content }) => [messageId, content])).toEqual([
+      ['u1', '   '],
+      ['a1', 'x'],
+      ['missing', 'x'],
+      ['u1', 'x'],
+      ['u1', 'new'],
+    ]);
+    expect(fake.edits.map(({ rejected }) => rejected instanceof Error)).toEqual([
+      true, true, true, true, false,
+    ]);
+    expect(fake.edits[4].options).toBe(options);
+  });
+
+  it('rejects an edit while a decision waits and uses the handler outcome', async () => {
+    const fake = createFakeAgentSession({
+      onEdit: () => 'paused',
+      messages: [{ id: 'u1', role: 'user', content: 'Hi' }],
+    });
+    fake.setInterrupts([{ id: 'i1', kind: 'approval', value: {} } as never]);
+    await expect(fake.session.edit?.('u1', 'x')).rejects.toThrow('decision');
+    fake.setInterrupts(undefined);
+    await expect(fake.session.edit?.('u1', 'x')).resolves.toBe('paused');
+  });
+
+  it('waits for beforeEdit before replacing the transcript', async () => {
+    let release!: () => void;
+    const fake = createFakeAgentSession({
+      beforeEdit: () => new Promise<void>((resolve) => (release = resolve)),
+      messages: [
+        { id: 'u1', role: 'user', content: 'Hi' },
+        { id: 'a1', role: 'assistant', content: 'Hello' },
+      ],
+    });
+    const edited = fake.session.edit?.('u1', 'new');
+    await Promise.resolve();
+    // Still the old transcript while the session reads its history.
+    expect(fake.session.getSnapshot().messages.map(({ id }) => id)).toEqual(['u1', 'a1']);
+    release();
+    await expect(edited).resolves.toBe('success');
+    const messages = fake.session.getSnapshot().messages;
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ role: 'user', content: 'new' });
+    expect(fake.edits).toEqual([{ messageId: 'u1', content: 'new' }]);
+  });
+
+  it('refuses an edit when beforeEdit throws, keeping the transcript', async () => {
+    const fake = createFakeAgentSession({
+      beforeEdit: () => Promise.reject(new Error('No prompt checkpoint')),
+      messages: [{ id: 'u1', role: 'user', content: 'Hi' }],
+    });
+    await expect(fake.session.edit?.('u1', 'new')).rejects.toThrow('No prompt checkpoint');
+    expect(fake.session.getSnapshot().messages.map(({ id }) => id)).toEqual(['u1']);
+    expect(fake.edits[0].rejected).toBeInstanceOf(Error);
+  });
+
+  it('carries selectVersion and versions only when given', async () => {
+    expect(createFakeAgentSession().session.getSnapshot()).not.toHaveProperty('versions');
+    expect(createFakeAgentSession().session.getSnapshot()).not.toHaveProperty('branch');
+    const onSelectVersion = vi.fn();
+    const fake = createFakeAgentSession({
+      versions: { u1: { index: 1, count: 2 } },
+      branch: 'p1',
+      onSelectVersion,
+      messages: [{ id: 'u1', role: 'user', content: 'Hi' }],
+    });
+    expect(fake.session.getSnapshot().versions).toEqual({ u1: { index: 1, count: 2 } });
+    expect(fake.session.getSnapshot().branch).toBe('p1');
+    await expect(fake.session.selectVersion?.('u1', 5)).rejects.toThrow('outside');
+    await expect(fake.session.selectVersion?.('u1', -1)).rejects.toThrow('outside');
+    await expect(fake.session.selectVersion?.('u2', 0)).rejects.toThrow('has versions');
+    fake.setStatus('running');
+    await expect(fake.session.selectVersion?.('u1', 0)).rejects.toThrow('during a run');
+    fake.setStatus('idle');
+    expect(onSelectVersion).not.toHaveBeenCalled();
+    await fake.session.selectVersion?.('u1', 0);
+    expect(onSelectVersion).toHaveBeenCalledTimes(1);
+    expect(fake.versionSelections).toEqual([{ messageId: 'u1', index: 0 }]);
+
+    fake.setVersions({ u1: { index: 0, count: 3 } });
+    fake.set({ branch: 'p2' });
+    expect(fake.session.getSnapshot().versions?.['u1']).toEqual({ index: 0, count: 3 });
+    expect(fake.session.getSnapshot().branch).toBe('p2');
+    fake.setVersions(undefined);
+    expect(fake.session.getSnapshot()).not.toHaveProperty('versions');
+  });
+
+  it('carries selectVersion when versions are given alone', () => {
+    expect(
+      createFakeAgentSession({ versions: {} }).session.selectVersion
+    ).toBeTypeOf('function');
   });
 });

@@ -7,6 +7,7 @@ import type {
 } from '../contracts/agent-session.js';
 import type {
   AgentInputBlock,
+  AgentMessageVersions,
   AgentStatus,
   AgentUsage,
 } from '../contracts/agent-snapshot.js';
@@ -95,6 +96,8 @@ export interface FakeAgentSnapshotPatch<
   readonly checkpoints?: readonly AgentCheckpoint[];
   readonly messageCheckpoints?: Readonly<Record<string, string>>;
   readonly inputBlocked?: AgentInputBlock;
+  readonly versions?: Readonly<Record<string, AgentMessageVersions>>;
+  readonly branch?: string;
 }
 
 /** One recorded call to `session.resume`. */
@@ -115,6 +118,20 @@ export interface FakeRegenerateCall {
   readonly options?: AgentSubmitOptions;
 }
 
+/** One recorded call to `session.edit`; `rejected` is set when the fake refused it. */
+export interface FakeEditCall {
+  readonly messageId: string;
+  readonly content: string;
+  readonly options?: AgentSubmitOptions;
+  readonly rejected?: Error;
+}
+
+/** One recorded call to `session.selectVersion` that the fake accepted. */
+export interface FakeVersionSelection {
+  readonly messageId: string;
+  readonly index: number;
+}
+
 /** One result a caller gave through `session.clientTools`. */
 export interface FakeClientToolSettlement {
   /** `settle` records the result; `resolve` also continues the run. */
@@ -131,6 +148,8 @@ export interface FakeClientToolSettlement {
 export type FakeCommand =
   | 'runWithoutMessage'
   | 'regenerate'
+  | 'edit'
+  | 'selectVersion'
   | 'retry'
   | 'checkStatus'
   | 'onCustomEvent'
@@ -216,6 +235,28 @@ export interface FakeAgentSessionInit<
   /** Makes `regenerate` present and runs after it removes the old answer. */
   readonly onRegenerate?: FakeCommandHandler<TTools, TState>;
   /**
+   * Makes `edit` present and runs after it removes the edited message and
+   * everything after it and appends the new user message.
+   */
+  readonly onEdit?: FakeCommandHandler<TTools, TState>;
+  /**
+   * Makes `edit` present and runs once `edit` has checked its arguments,
+   * before the fake replaces the edited message, as a session that reads its
+   * history first does. `edit` waits for it; throwing rejects `edit` with
+   * that error and leaves the transcript as it was, as a refused edit does.
+   */
+  readonly beforeEdit?: (
+    fake: FakeAgentSession<TTools, TState>
+  ) => void | PromiseLike<void>;
+  /**
+   * Makes `selectVersion` present, as does giving `versions`. Runs after the
+   * fake records the selection; it does not change the published `versions`.
+   * Call `setVersions` or `set({ branch })` there to show the chosen version.
+   */
+  readonly onSelectVersion?: (
+    fake: FakeAgentSession<TTools, TState>
+  ) => void | PromiseLike<void>;
+  /**
    * Makes `retry` present and runs in place of the failed call. Without it,
    * `retry` calls the handler of the submission, resume, run or regeneration
    * that last failed again, with the same arguments.
@@ -260,6 +301,10 @@ export interface FakeAgentSession<
   readonly runs: readonly FakeRunCall<TState>[];
   /** Calls to `regenerate` in order, including rejected ones. */
   readonly regenerates: readonly FakeRegenerateCall[];
+  /** Calls to `edit` in order, including rejected ones. */
+  readonly edits: readonly FakeEditCall[];
+  /** Accepted calls to `selectVersion` in order. */
+  readonly versionSelections: readonly FakeVersionSelection[];
   readonly retryCount: number;
   readonly checkStatusCount: number;
   /** Every catalog given to `clientTools.setCatalog`, in order; the last is current. */
@@ -296,6 +341,10 @@ export interface FakeAgentSession<
     checkpoints: readonly AgentCheckpoint[] | undefined,
     messageCheckpoints?: Readonly<Record<string, string>>
   ): void;
+  /** Replaces the published versions; `undefined` removes the field. */
+  setVersions(
+    versions: Readonly<Record<string, AgentMessageVersions>> | undefined
+  ): void;
   /**
    * Delivers one custom event to `onCustomEvent` listeners. A listener that
    * throws affects neither the others nor the caller. Nothing is delivered
@@ -320,6 +369,8 @@ const plainFields = [
   'checkpoints',
   'messageCheckpoints',
   'inputBlocked',
+  'versions',
+  'branch',
 ] as const;
 
 const owned = new WeakSet<object>();
@@ -434,6 +485,8 @@ export function createFakeAgentSession<
     readonly checkpoints?: readonly AgentCheckpoint[];
     readonly messageCheckpoints?: Readonly<Record<string, string>>;
     readonly inputBlocked?: AgentInputBlock;
+    readonly versions?: Readonly<Record<string, AgentMessageVersions>>;
+    readonly branch?: string;
   };
   const checkState = (value: unknown): DeepReadonly<TState> => {
     const reading = readState(init.stateType as StateDeclaration, value);
@@ -522,6 +575,8 @@ export function createFakeAgentSession<
   const resumes: FakeResumeCall<TState>[] = [];
   const runs: FakeRunCall<TState>[] = [];
   const regenerates: FakeRegenerateCall[] = [];
+  const edits: FakeEditCall[] = [];
+  const versionSelections: FakeVersionSelection[] = [];
   const catalogs: (readonly ClientToolSpec[])[] = [];
   const clientToolResults: FakeClientToolSettlement[] = [];
   const eventListeners = new Set<(event: AgentSessionCustomEvent) => void>();
@@ -685,6 +740,81 @@ export function createFakeAgentSession<
         );
       },
     }),
+    ...(has('edit', init.onEdit ?? init.beforeEdit) && {
+      async edit(
+        messageId: string,
+        content: string,
+        options?: AgentSubmitOptions
+      ): Promise<CompleteOutcome> {
+        const refuse = (error: Error): never => {
+          edits.push(
+            Object.freeze({
+              messageId,
+              content,
+              ...(options && { options }),
+              rejected: error,
+            })
+          );
+          throw error;
+        };
+        if (disposed) refuse(new Error('The fake agent session is disposed.'));
+        if (snapshot.status === 'running')
+          refuse(new Error('A message cannot be edited during a run.'));
+        if (snapshot.interrupts?.length)
+          refuse(new Error('A message cannot be edited while a decision is waiting.'));
+        const index = snapshot.messages.findIndex(
+          (message) => message.id === messageId
+        );
+        if (index < 0 || snapshot.messages[index].role !== 'user')
+          refuse(new TypeError(`No user message has the id "${messageId}".`));
+        if (content.trim() === '')
+          refuse(new TypeError('An edited message cannot be empty.'));
+        if (init.beforeEdit) {
+          try {
+            await init.beforeEdit(fake);
+          } catch (error) {
+            refuse(error as Error);
+          }
+          alive();
+        }
+        edits.push(
+          Object.freeze({
+            messageId,
+            content,
+            ...(options && { options }),
+          })
+        );
+        publish({
+          messages: [
+            ...snapshot.messages.slice(0, index),
+            ownMessage({ role: 'user', content }),
+          ],
+        });
+        return attempt(
+          async () => outcomeOr(await init.onEdit?.(fake), 'success')
+        );
+      },
+    }),
+    ...(has('selectVersion', init.versions ?? init.onSelectVersion) && {
+      async selectVersion(messageId: string, index: number): Promise<void> {
+        alive();
+        if (snapshot.status === 'running')
+          throw new Error('A version cannot be selected during a run.');
+        if (snapshot.interrupts?.length)
+          throw new Error(
+            'A version cannot be selected while a decision is waiting.'
+          );
+        const entry = snapshot.versions?.[messageId];
+        if (!entry)
+          throw new TypeError(`No message "${messageId}" has versions.`);
+        if (!Number.isInteger(index) || index < 0 || index >= entry.count)
+          throw new RangeError(
+            `Version ${index} is outside 0 to ${entry.count - 1} for "${messageId}".`
+          );
+        versionSelections.push(Object.freeze({ messageId, index }));
+        await init.onSelectVersion?.(fake);
+      },
+    }),
     ...(has('retry', init.onRetry) && {
       async retry(): Promise<CompleteOutcome> {
         retryCount++;
@@ -810,6 +940,8 @@ export function createFakeAgentSession<
     resumes,
     runs,
     regenerates,
+    edits,
+    versionSelections,
     catalogs,
     clientToolResults,
     get retryCount() {
@@ -854,6 +986,7 @@ export function createFakeAgentSession<
     setInterrupts: (interrupts) => publish({ interrupts }),
     setSubagents: (subagents) => publish({ subagents }),
     setUsage: (usage) => publish({ usage }),
+    setVersions: (versions) => publish({ versions }),
     setCheckpoints: (checkpoints, messageCheckpoints) =>
       publish({
         checkpoints,

@@ -100,6 +100,33 @@ export type AgentSession<
         options?: AgentSubmitOptions
       ): Promise<CompleteOutcome>;
       /**
+       * Optional: replaces a sent message with new text and runs the agent from
+       * there. Takes the `id` of a root user message in the snapshot and the new
+       * text; everything after that message is replaced once the run starts.
+       * Resolves with the new run's outcome. Rejects without sending during a
+       * run, while a decision is waiting, after disposal, for an id that is not
+       * a root user message, and for content that is empty after trimming.
+       * Attachments and other non-text parts of the original are not carried
+       * over. A session that cannot do this leaves the command undefined, and
+       * callers offer no control for it. Tools the run calls again run again;
+       * their side effects are not undone.
+       */
+      edit?(
+        messageId: string,
+        content: string,
+        options?: AgentSubmitOptions
+      ): Promise<CompleteOutcome>;
+      /**
+       * Optional: shows another version of the turn that starts at the user
+       * message `messageId`. The transcript below it is replaced by that
+       * version's continuation and the next submission continues from it.
+       * Starts no run. Rejects during a run, while a decision is waiting, for an
+       * id with no entry in the snapshot's `versions`, and for an `index`
+       * outside `[0, count)`. A session has this command exactly when it
+       * publishes `versions`.
+       */
+      selectVersion?(messageId: string, index: number): Promise<void>;
+      /**
        * Optional: answers interrupts the snapshot lists and continues the
        * paused work, resolving with the continued run's outcome. Each response
        * names one pending interrupt by `id`. Rejects without sending when a

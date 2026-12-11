@@ -12,6 +12,7 @@ const sink: SessionTelemetrySink = async ({ event, properties }) => {
     | 'resume'
     | 'retry'
     | 'regenerate'
+    | 'edit'
     | 'client-tool-continuation'
     | undefined = properties.requestType;
   void [event, transport, requestType];

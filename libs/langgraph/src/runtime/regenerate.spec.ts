@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createSession } from './create-session';
 import { checkpointEvent, fixture, position, saved } from './testing/checkpoint-fixture';
 import { deferred } from './testing/deferred';
+import type { AgentTransport, LangGraphHistoryOptions } from './transport.types';
 
 const human = (id: string, content: string) => ({ id, type: 'human', content });
 const ai = (id: string, content: string) => ({ id, type: 'ai', content });
@@ -65,13 +66,14 @@ function thread(
     saved('t1-done', turn1),
     saved('t1-input', turn1.slice(0, 1)),
     saved('start', []),
-  ]
+  ],
+  read: AgentTransport['getHistory'] = async () => history
 ) {
   const f = fixture();
   f.states.clear();
   for (const state of history)
     f.states.set(String(state.checkpoint.checkpoint_id), state);
-  f.transport.getHistory = vi.fn(async () => history);
+  f.transport.getHistory = vi.fn(read);
   const forks: { from: string; input: unknown }[] = [];
   f.transport.stream = vi.fn(async function* (_a, _t, input, _s, options) {
     const from = String(
@@ -247,6 +249,58 @@ describe('regenerate', () => {
     await expect(session.regenerate?.('a2')).rejects.toThrow(/not in the loaded history/);
     expect(t.forks).toHaveLength(0);
     expect(contents(session)).toHaveLength(4);
+  });
+
+  it('answers a prompt whose checkpoint is on an older history page', async () => {
+    // Fifty steps that each hold the first turn fill the first page. Like a
+    // server, the history returns ten checkpoints when no limit is given.
+    const steps = Array.from({ length: 50 }, (_, index) =>
+      saved(`step-${index}`, turn1)
+    );
+    const history = [...steps, saved('start', [])];
+    const t = thread(
+      history,
+      async (_thread: string, _signal: AbortSignal, options?: LangGraphHistoryOptions) => {
+        const before = options?.before?.checkpoint_id;
+        const start = before
+          ? history.findIndex((s) => s.checkpoint.checkpoint_id === before) + 1
+          : 0;
+        return history.slice(
+          start,
+          start + (options?.limit ?? 10)
+        );
+      }
+    );
+    await t.session.load?.();
+    expect(await t.session.regenerate?.('a1')).toBe('success');
+    expect(t.forks[0].from).toBe('start');
+    expect(contents(t.session)).toEqual(['First question', 'Answer 1']);
+  });
+
+  it('rejects while a decision is waiting', async () => {
+    const t = thread([
+      saved('t2-paused', turn2, {
+        next: ['ask'],
+        tasks: [
+          {
+            id: 'task-ask',
+            name: 'ask',
+            path: ['__pregel_pull', 'ask'],
+            error: null,
+            interrupts: [{ id: 'interrupt-ask', value: 'Continue?' }],
+            checkpoint: null,
+            state: null,
+            result: null,
+          },
+        ],
+      }),
+      saved('t1-done', turn1),
+      saved('start', []),
+    ]);
+    await t.session.load?.();
+    expect(t.session.getSnapshot().interrupts).not.toHaveLength(0);
+    await expect(t.session.regenerate?.('a2')).rejects.toThrow(/decision/);
+    expect(t.forks).toHaveLength(0);
   });
 
   it('rejects while a response is running', async () => {

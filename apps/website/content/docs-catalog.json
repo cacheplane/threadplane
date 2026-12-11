@@ -1131,6 +1131,30 @@
     }
   },
   {
+    "id": "chat/guides/edit-and-versions",
+    "title": "Edit and Versions",
+    "library": "chat",
+    "section": "guides",
+    "slug": "edit-and-versions",
+    "order": 47,
+    "variants": {
+      "angular": {
+        "source": "angular/chat/guides/edit-and-versions.mdx",
+        "description": "Edit a sent message in chat, switch between versions of a turn, and restore the same versions after a reload.",
+        "apiEntrypointIds": [
+          "angular/chat"
+        ]
+      },
+      "react": {
+        "source": "react/chat/guides/edit-and-versions.mdx",
+        "description": "Edit a sent message, switch between versions of a turn, and restore the same versions after a reload.",
+        "apiEntrypointIds": [
+          "react/chat"
+        ]
+      }
+    }
+  },
+  {
     "id": "chat/guides/lifecycle",
     "title": "Lifecycle Signals",
     "library": "chat",

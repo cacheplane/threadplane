@@ -1,4 +1,4 @@
-import type { AgentQueueEntry, AgentTransport, LangGraphSubmitOptions, StreamEvent } from './transport.types.js';
+import type { AgentQueueEntry, AgentTransport, LangGraphHistoryOptions, LangGraphSubmitOptions, StreamEvent } from './transport.types.js';
 import type { Run, ThreadState } from '@langchain/langgraph-sdk';
 
 /** One run a {@link MockAgentTransport} started, and the status its backend would report. */
@@ -71,6 +71,8 @@ export class MockAgentTransport implements AgentTransport {
   childStates = new Map<string, ThreadState>();
   readonly childStateCalls: Array<{ threadId: string; checkpointNs: string }> = [];
   readonly historyCalls: string[] = [];
+  /** The paging options of each `getHistory` call, parallel to `historyCalls`. */
+  readonly historyOptions: Array<LangGraphHistoryOptions | undefined> = [];
   readonly streams: Array<{ threadId: string | null; payload: unknown; options?: LangGraphSubmitOptions }> = [];
   /** Every run `stream()` started, oldest first, with the status `getRunStatus` reports. */
   readonly runs: MockAgentRun[] = [];
@@ -297,10 +299,21 @@ export class MockAgentTransport implements AgentTransport {
     return run.status;
   }
 
-  async getHistory(threadId: string, signal: AbortSignal): Promise<ThreadState[]> {
+  async getHistory(
+    threadId: string,
+    signal: AbortSignal,
+    options?: LangGraphHistoryOptions,
+  ): Promise<ThreadState[]> {
     void signal;
     this.historyCalls.push(threadId);
-    return this.history;
+    this.historyOptions.push(options);
+    // `history` is newest first. `before` drops it and everything newer.
+    const beforeId = options?.before?.checkpoint_id;
+    const start = beforeId
+      ? this.history.findIndex((s) => s.checkpoint?.checkpoint_id === beforeId) + 1
+      : 0;
+    const older = beforeId && start === 0 ? [] : this.history.slice(start);
+    return options?.limit !== undefined ? older.slice(0, options.limit) : older;
   }
 
   async getChildState(threadId: string, checkpointNs: string, signal: AbortSignal): Promise<ThreadState | undefined> {

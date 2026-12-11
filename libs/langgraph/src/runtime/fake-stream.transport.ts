@@ -1,6 +1,7 @@
 import type {
   AgentQueueEntry,
   AgentTransport,
+  LangGraphHistoryOptions,
   LangGraphSubmitOptions,
   StreamEvent,
 } from './transport.types.js';
@@ -137,7 +138,11 @@ export class FakeStreamTransport implements AgentTransport {
     return;
   }
 
-  async getHistory(_threadId: string, _signal: AbortSignal): Promise<ThreadState[]> {
+  async getHistory(
+    _threadId: string,
+    _signal: AbortSignal,
+    _options?: LangGraphHistoryOptions,
+  ): Promise<ThreadState[]> {
     return [];
   }
 

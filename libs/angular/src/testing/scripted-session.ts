@@ -1,4 +1,5 @@
 import type {
+  AgentMessageVersions,
   AgentSessionCustomEvent,
   CompleteOutcome,
 } from '@threadplane/core';
@@ -10,6 +11,8 @@ export interface ScriptedSnapshot {
   readonly messages: readonly string[];
   readonly thread: string | null;
   readonly note?: string;
+  readonly versions?: Readonly<Record<string, AgentMessageVersions>>;
+  readonly branch?: string;
 }
 
 export interface ScriptedLifecycle {
@@ -29,6 +32,14 @@ export interface ScriptedOptions {
   readonly bare?: boolean;
   /** Offer the optional `regenerate` command. */
   readonly regenerate?: boolean;
+  /** Offer the optional `edit` command. */
+  readonly edit?: boolean;
+  /** Offer the optional `selectVersion` command. */
+  readonly selectVersion?: boolean;
+  /** Start with these versions of a turn in the snapshot. */
+  readonly versions?: Record<string, AgentMessageVersions>;
+  /** Start on this branch token. */
+  readonly branch?: string;
 }
 
 /** Test-only session whose every publication the spec decides. */
@@ -40,6 +51,8 @@ export function scriptedSession(
     status: 'idle',
     messages: Object.freeze([]),
     thread: context.threadId,
+    ...(options.versions && { versions: options.versions }),
+    ...(options.branch !== undefined && { branch: options.branch }),
   });
   let lifecycle: ScriptedLifecycle = Object.freeze({
     streamStartedAt: null,
@@ -126,6 +139,18 @@ export function scriptedSession(
       regenerate(messageId: string): Promise<CompleteOutcome> {
         calls.push(['regenerate', messageId]);
         return Promise.resolve('success');
+      },
+    }),
+    ...(options.edit && {
+      edit(messageId: string, content: string): Promise<CompleteOutcome> {
+        calls.push(['edit', messageId, content]);
+        return Promise.resolve('success');
+      },
+    }),
+    ...(options.selectVersion && {
+      selectVersion(messageId: string, index: number): Promise<void> {
+        calls.push(['selectVersion', messageId, index]);
+        return Promise.resolve();
       },
     }),
     ...(options.load !== false && {

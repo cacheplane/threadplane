@@ -251,6 +251,20 @@ describe('withAgentOverrides', () => {
     expect(Object.keys(agent)).toContain('regenerate');
   });
 
+  it('hides edit and selectVersion overridden with undefined', () => {
+    const { agent } = scripted({ edit: true, selectVersion: true });
+    const derived = withAgentOverrides(agent, {
+      edit: undefined,
+      selectVersion: undefined,
+    });
+    expect(agent.edit).toBeTypeOf('function');
+    expect(agent.selectVersion).toBeTypeOf('function');
+    expect(derived.edit).toBeUndefined();
+    expect(derived.selectVersion).toBeUndefined();
+    expect('edit' in derived).toBe(false);
+    expect('selectVersion' in derived).toBe(false);
+  });
+
   it('enumerates like the original, with the overrides in place', () => {
     const { agent, current } = scripted();
     const submit = () => Promise.resolve<CompleteOutcome>('aborted');

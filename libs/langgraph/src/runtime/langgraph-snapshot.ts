@@ -156,7 +156,11 @@ export type LangGraphSnapshot<
   readonly messageCheckpoints?: Readonly<Record<string, string>>;
   /** `checkpoints` arranged by parent, splitting at each fork. With `checkpoints`. */
   readonly branchTree?: LangGraphBranchTree;
-  /** The branch `setBranch` last selected; absent for the default branch. */
+  /**
+   * The branch on screen, as the fork choices joined with `>`: the one
+   * `setBranch` or `selectVersion` last selected, or the one a run from a
+   * checkpoint continues. Absent for the default branch.
+   */
   readonly branch?: string;
   /** Progress of the tools running in the current run; absent when none reported. */
   readonly toolProgress?: readonly LangGraphToolProgress[];

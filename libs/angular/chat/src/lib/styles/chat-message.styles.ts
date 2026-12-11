@@ -88,6 +88,16 @@ export const CHAT_MESSAGE_STYLES = `
   :host([data-role="assistant"]) .chat-message__controls {
     display: flex;
   }
+  /* Under a user message the wrapper stays visible: the version switcher is
+     always shown, and the Edit row reveals itself on hover and focus. */
+  :host([data-role="user"]) .chat-message__controls {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+    opacity: 1;
+    pointer-events: auto;
+  }
   :host([data-role="assistant"]:hover) .chat-message__controls,
   :host([data-role="assistant"]:focus-within) .chat-message__controls,
   :host([data-current="true"]) .chat-message__controls {

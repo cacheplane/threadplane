@@ -19,6 +19,7 @@ export { contentBlocksText } from './contracts/content-block.js';
 export type { ContentBlock } from './contracts/content-block.js';
 export type {
   AgentInputBlock,
+  AgentMessageVersions,
   AgentSnapshot,
   AgentStatus,
   AgentUsage,

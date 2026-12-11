@@ -3,6 +3,23 @@ import { createSession } from './create-session';
 import { MockAgentTransport } from './mock-stream.transport';
 
 describe('MockAgentTransport', () => {
+  it('pages its newest-first history by limit and before', async () => {
+    const t = new MockAgentTransport();
+    const state = (id: string) => ({ checkpoint: { checkpoint_id: id } }) as never;
+    t.history = [state('c3'), state('c2'), state('c1')];
+    const signal = new AbortController().signal;
+    const ids = (page: Array<{ checkpoint: { checkpoint_id?: string | null } }>) =>
+      page.map((s) => s.checkpoint.checkpoint_id);
+    const ref = (id: string) => ({ thread_id: 't', checkpoint_ns: '', checkpoint_id: id });
+
+    expect(ids(await t.getHistory('t', signal))).toEqual(['c3', 'c2', 'c1']);
+    expect(ids(await t.getHistory('t', signal, { limit: 2 }))).toEqual(['c3', 'c2']);
+    expect(ids(await t.getHistory('t', signal, { before: ref('c3') }))).toEqual(['c2', 'c1']);
+    expect(ids(await t.getHistory('t', signal, { limit: 1, before: ref('c3') }))).toEqual(['c2']);
+    expect(await t.getHistory('t', signal, { before: ref('unknown') })).toEqual([]);
+    expect(t.historyOptions[1]).toEqual({ limit: 2 });
+  });
+
   it('returns empty batch when no script provided', () => {
     const t = new MockAgentTransport();
     expect(t.nextBatch()).toEqual([]);

@@ -199,6 +199,8 @@ const OPTIONAL_MEMBERS: readonly string[] = [
   'onCustomEvent',
   'runWithoutMessage',
   'regenerate',
+  'edit',
+  'selectVersion',
   'resume',
   'clientTools',
   'checkStatus',

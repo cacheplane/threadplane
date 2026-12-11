@@ -206,6 +206,33 @@ describe('FetchStreamTransport', () => {
     vi.unstubAllGlobals();
   });
 
+  it('passes limit and before through to the SDK as a configurable checkpoint config', async () => {
+    mocks.threadsGetHistory.mockResolvedValue([]);
+    const transport = new FetchStreamTransport('https://runtime.example/api');
+    const signal = new AbortController().signal;
+
+    await transport.getHistory('t', signal, {
+      limit: 50,
+      before: { thread_id: 't', checkpoint_ns: '', checkpoint_id: 'c9' },
+    });
+
+    expect(mocks.threadsGetHistory).toHaveBeenCalledWith('t', {
+      signal,
+      limit: 50,
+      before: { configurable: { checkpoint_id: 'c9' } },
+    });
+  });
+
+  it('calls the SDK with only the signal when no history options are given', async () => {
+    mocks.threadsGetHistory.mockResolvedValue([]);
+    const transport = new FetchStreamTransport('https://runtime.example/api');
+    const signal = new AbortController().signal;
+
+    await transport.getHistory('t', signal);
+
+    expect(mocks.threadsGetHistory).toHaveBeenCalledWith('t', { signal });
+  });
+
   it('fails closed when a trusted SDK operation rejects with hostile property getters', async () => {
     const reportOperationFailure = vi.fn();
     const hostile = new Proxy({}, {

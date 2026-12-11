@@ -93,6 +93,7 @@ export type {
   AgentTransport,
   LangGraphClientOptions,
   LangGraphDurability,
+  LangGraphHistoryOptions,
   LangGraphMultitaskStrategy,
   LangGraphOnCompletion,
   LangGraphOnDisconnect,

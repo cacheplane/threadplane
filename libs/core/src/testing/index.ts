@@ -7,6 +7,7 @@ export type {
   FakeClientToolSettlement,
   FakeCommand,
   FakeCommandHandler,
+  FakeEditCall,
   FakeMessageInput,
   FakeRegenerateCall,
   FakeResumeCall,
@@ -15,6 +16,7 @@ export type {
   FakeSubagentInput,
   FakeSubmitCall,
   FakeSubmitHandler,
+  FakeVersionSelection,
 } from './fake-agent-session.js';
 export {
   agentSessionConformanceScenarios,

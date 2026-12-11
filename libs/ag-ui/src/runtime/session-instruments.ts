@@ -13,6 +13,7 @@ export type SessionRequestType =
   | 'resume'
   | 'retry'
   | 'regenerate'
+  | 'edit'
   | 'client-tool-continuation';
 
 /** The lifecycle moments a session reports to a telemetry sink. */
