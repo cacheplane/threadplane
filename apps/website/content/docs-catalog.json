@@ -1136,7 +1136,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "edit-and-versions",
-    "order": 48,
+    "order": 47,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/edit-and-versions.mdx",
@@ -1160,7 +1160,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "lifecycle",
-    "order": 49,
+    "order": 48,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/lifecycle.mdx",
@@ -1184,7 +1184,7 @@
     "library": "chat",
     "section": "concepts",
     "slug": "primitives-vs-compositions",
-    "order": 50,
+    "order": 49,
     "variants": {
       "angular": {
         "source": "angular/chat/concepts/primitives-vs-compositions.mdx",
@@ -1204,7 +1204,7 @@
     "library": "chat",
     "section": "concepts",
     "slug": "message-model",
-    "order": 51,
+    "order": 50,
     "variants": {
       "angular": {
         "source": "angular/chat/concepts/message-model.mdx",
@@ -1235,7 +1235,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat",
-    "order": 52,
+    "order": 51,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat.mdx",
@@ -1259,7 +1259,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-popup",
-    "order": 53,
+    "order": 52,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-popup.mdx",
@@ -1283,7 +1283,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-sidebar",
-    "order": 54,
+    "order": 53,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-sidebar.mdx",
@@ -1307,7 +1307,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-sidenav",
-    "order": 55,
+    "order": 54,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-sidenav.mdx",
@@ -1331,7 +1331,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-message-list",
-    "order": 56,
+    "order": 55,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-message-list.mdx",
@@ -1355,7 +1355,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-trace",
-    "order": 57,
+    "order": 56,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-trace.mdx",
@@ -1386,7 +1386,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-input",
-    "order": 58,
+    "order": 57,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-input.mdx",
@@ -1417,7 +1417,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-reasoning",
-    "order": 59,
+    "order": 58,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-reasoning.mdx",
@@ -1441,7 +1441,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-message",
-    "order": 59,
+    "order": 58,
     "variants": {
       "react": {
         "source": "react/chat/components/chat-message.mdx",
@@ -1456,7 +1456,7 @@
     "library": "chat",
     "section": "components",
     "slug": "scroll-bubble",
-    "order": 59,
+    "order": 58,
     "variants": {
       "react": {
         "source": "react/chat/components/scroll-bubble.mdx",
@@ -1471,7 +1471,7 @@
     "library": "chat",
     "section": "components",
     "slug": "typing-indicator",
-    "order": 59,
+    "order": 58,
     "variants": {
       "react": {
         "source": "react/chat/components/typing-indicator.mdx",
@@ -1486,7 +1486,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-error",
-    "order": 59,
+    "order": 58,
     "variants": {
       "react": {
         "source": "react/chat/components/chat-error.mdx",
@@ -1501,7 +1501,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-interrupt-panel",
-    "order": 60,
+    "order": 59,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-interrupt-panel.mdx",
@@ -1532,7 +1532,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-tool-calls",
-    "order": 61,
+    "order": 60,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-calls.mdx",
@@ -1563,7 +1563,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-tool-call-template",
-    "order": 62,
+    "order": 61,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-call-template.mdx",
@@ -1583,7 +1583,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-activity-template",
-    "order": 63,
+    "order": 62,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-activity-template.mdx",
@@ -1603,7 +1603,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-run-activity-template",
-    "order": 64,
+    "order": 63,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-run-activity-template.mdx",
@@ -1623,7 +1623,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-interrupt-template",
-    "order": 65,
+    "order": 64,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-interrupt-template.mdx",
@@ -1643,7 +1643,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-tool-call-card",
-    "order": 66,
+    "order": 65,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-call-card.mdx",
@@ -1663,7 +1663,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-subagent-card",
-    "order": 67,
+    "order": 66,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-subagent-card.mdx",
@@ -1694,7 +1694,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-debug",
-    "order": 68,
+    "order": 67,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-debug.mdx",
@@ -1725,7 +1725,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-select",
-    "order": 69,
+    "order": 68,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-select.mdx",
@@ -1752,7 +1752,7 @@
     "library": "chat",
     "section": "a2ui",
     "slug": "overview",
-    "order": 70,
+    "order": 69,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/overview.mdx",
@@ -1783,7 +1783,7 @@
     "library": "chat",
     "section": "a2ui",
     "slug": "surface-component",
-    "order": 71,
+    "order": 70,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/surface-component.mdx",
@@ -1811,7 +1811,7 @@
     "library": "chat",
     "section": "a2ui",
     "slug": "surface-store",
-    "order": 72,
+    "order": 71,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/surface-store.mdx",
@@ -1831,7 +1831,7 @@
     "library": "chat",
     "section": "a2ui",
     "slug": "catalog",
-    "order": 73,
+    "order": 72,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/catalog.mdx",
@@ -1851,7 +1851,7 @@
     "library": "chat",
     "section": "migrations",
     "slug": "upgrading",
-    "order": 74,
+    "order": 73,
     "variants": {
       "angular": {
         "source": "angular/chat/migrations/upgrading.mdx",
@@ -1871,7 +1871,7 @@
     "library": "ag-ui",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 75,
+    "order": 74,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/getting-started/introduction.mdx",
@@ -1894,7 +1894,7 @@
     "library": "ag-ui",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 76,
+    "order": 75,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/getting-started/quickstart.mdx",
@@ -1917,7 +1917,7 @@
     "library": "ag-ui",
     "section": "getting-started",
     "slug": "installation",
-    "order": 77,
+    "order": 76,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/getting-started/installation.mdx",
@@ -1936,7 +1936,7 @@
     "library": "ag-ui",
     "section": "concepts",
     "slug": "architecture",
-    "order": 78,
+    "order": 77,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/concepts/architecture.mdx",
@@ -1959,7 +1959,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "fake-agent",
-    "order": 79,
+    "order": 78,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/fake-agent.mdx",
@@ -1978,7 +1978,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "citations",
-    "order": 80,
+    "order": 79,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/citations.mdx",
@@ -1997,7 +1997,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "custom-events",
-    "order": 81,
+    "order": 80,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/custom-events.mdx",
@@ -2016,7 +2016,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "interrupts",
-    "order": 82,
+    "order": 81,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/interrupts.mdx",
@@ -2041,7 +2041,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "client-tools",
-    "order": 83,
+    "order": 82,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/client-tools.mdx",
@@ -2066,7 +2066,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "tool-views",
-    "order": 84,
+    "order": 83,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/tool-views.mdx",
@@ -2091,7 +2091,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "json-render",
-    "order": 85,
+    "order": 84,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/json-render.mdx",
@@ -2116,7 +2116,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "subagents",
-    "order": 86,
+    "order": 85,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/subagents.mdx",
@@ -2141,7 +2141,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "testing",
-    "order": 87,
+    "order": 86,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/testing.mdx",
@@ -2160,7 +2160,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "deployment",
-    "order": 88,
+    "order": 87,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/deployment.mdx",
@@ -2179,7 +2179,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "troubleshooting",
-    "order": 89,
+    "order": 88,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/troubleshooting.mdx",
@@ -2198,7 +2198,7 @@
     "library": "ag-ui",
     "section": "reference",
     "slug": "event-mapping",
-    "order": 90,
+    "order": 89,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/reference/event-mapping.mdx",
@@ -2223,7 +2223,7 @@
     "library": "a2ui",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 91,
+    "order": 90,
     "variants": {
       "angular": {
         "source": "angular/a2ui/getting-started/introduction.mdx",
@@ -2249,7 +2249,7 @@
     "library": "a2ui",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 92,
+    "order": 91,
     "variants": {
       "angular": {
         "source": "angular/a2ui/getting-started/quickstart.mdx",
@@ -2266,7 +2266,7 @@
     "library": "a2ui",
     "section": "guides",
     "slug": "message-protocol",
-    "order": 93,
+    "order": 92,
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/message-protocol.mdx",
@@ -2283,7 +2283,7 @@
     "library": "a2ui",
     "section": "guides",
     "slug": "data-model",
-    "order": 94,
+    "order": 93,
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/data-model.mdx",
@@ -2300,7 +2300,7 @@
     "library": "a2ui",
     "section": "guides",
     "slug": "adapters-and-validation",
-    "order": 95,
+    "order": 94,
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/adapters-and-validation.mdx",
@@ -2317,7 +2317,7 @@
     "library": "a2ui",
     "section": "reference",
     "slug": "schema",
-    "order": 96,
+    "order": 95,
     "variants": {
       "angular": {
         "source": "angular/a2ui/reference/schema.mdx",
@@ -2334,7 +2334,7 @@
     "library": "a2ui",
     "section": "reference",
     "slug": "parser-resolver-guards",
-    "order": 97,
+    "order": 96,
     "variants": {
       "angular": {
         "source": "angular/a2ui/reference/parser-resolver-guards.mdx",
@@ -2351,7 +2351,7 @@
     "library": "middleware",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 98,
+    "order": 97,
     "variants": {
       "shared": {
         "source": "shared/middleware/getting-started/introduction.mdx",
@@ -2365,7 +2365,7 @@
     "library": "middleware",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 99,
+    "order": 98,
     "variants": {
       "shared": {
         "source": "shared/middleware/getting-started/quickstart.mdx",
@@ -2379,7 +2379,7 @@
     "library": "middleware",
     "section": "guides",
     "slug": "langgraph-client-tools",
-    "order": 100,
+    "order": 99,
     "variants": {
       "shared": {
         "source": "shared/middleware/guides/langgraph-client-tools.mdx",
@@ -2393,7 +2393,7 @@
     "library": "middleware",
     "section": "guides",
     "slug": "python-langgraph",
-    "order": 101,
+    "order": 100,
     "variants": {
       "shared": {
         "source": "shared/middleware/guides/python-langgraph.mdx",
@@ -2407,7 +2407,7 @@
     "library": "runtimes",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 102,
+    "order": 101,
     "variants": {
       "angular": {
         "source": "angular/runtimes/getting-started/introduction.mdx",
@@ -2421,7 +2421,7 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "overview",
-    "order": 103,
+    "order": 102,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/overview.mdx",
@@ -2441,7 +2441,7 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "quickstart",
-    "order": 104,
+    "order": 103,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/quickstart.mdx",
@@ -2455,7 +2455,7 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "how-it-connects",
-    "order": 105,
+    "order": 104,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/how-it-connects.mdx",
@@ -2469,7 +2469,7 @@
     "library": "runtimes",
     "section": "microsoft-agent-framework",
     "slug": "overview",
-    "order": 106,
+    "order": 105,
     "variants": {
       "angular": {
         "source": "angular/runtimes/microsoft-agent-framework/overview.mdx",
@@ -2489,7 +2489,7 @@
     "library": "runtimes",
     "section": "microsoft-agent-framework",
     "slug": "quickstart",
-    "order": 107,
+    "order": 106,
     "variants": {
       "angular": {
         "source": "angular/runtimes/microsoft-agent-framework/quickstart.mdx",
@@ -2503,7 +2503,7 @@
     "library": "runtimes",
     "section": "microsoft-agent-framework",
     "slug": "how-it-connects",
-    "order": 108,
+    "order": 107,
     "variants": {
       "angular": {
         "source": "angular/runtimes/microsoft-agent-framework/how-it-connects.mdx",
@@ -2517,7 +2517,7 @@
     "library": "runtimes",
     "section": "mastra",
     "slug": "overview",
-    "order": 109,
+    "order": 108,
     "variants": {
       "angular": {
         "source": "angular/runtimes/mastra/overview.mdx",
@@ -2537,7 +2537,7 @@
     "library": "runtimes",
     "section": "mastra",
     "slug": "quickstart",
-    "order": 110,
+    "order": 109,
     "variants": {
       "angular": {
         "source": "angular/runtimes/mastra/quickstart.mdx",
@@ -2551,7 +2551,7 @@
     "library": "runtimes",
     "section": "mastra",
     "slug": "how-it-connects",
-    "order": 111,
+    "order": 110,
     "variants": {
       "angular": {
         "source": "angular/runtimes/mastra/how-it-connects.mdx",
@@ -2565,7 +2565,7 @@
     "library": "deep-agents",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 112,
+    "order": 111,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/getting-started/introduction.mdx",
@@ -2579,7 +2579,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "planning",
-    "order": 113,
+    "order": 112,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/planning.mdx",
@@ -2599,7 +2599,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "filesystem",
-    "order": 114,
+    "order": 113,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/filesystem.mdx",
@@ -2619,7 +2619,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "subagents",
-    "order": 115,
+    "order": 114,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/subagents.mdx",
@@ -2639,7 +2639,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "memory",
-    "order": 116,
+    "order": 115,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/memory.mdx",
@@ -2659,7 +2659,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "skills",
-    "order": 117,
+    "order": 116,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/skills.mdx",
