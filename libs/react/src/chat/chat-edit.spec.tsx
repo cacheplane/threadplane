@@ -614,3 +614,78 @@ describe('Chat — a session that loads after the chat mounts', () => {
     expect(root.querySelector('.tp-message-versions')).not.toBeNull();
   });
 });
+
+describe('Chat — focus after switching versions', () => {
+  const focused = () => document.activeElement as HTMLElement | null;
+
+  it('moves focus to the new switcher when the version shows another user message', async () => {
+    const { switcher } = setup({
+      commands: ['edit', 'selectVersion'],
+      versions: { u2: { index: 1, count: 3 } },
+      onSelectVersion: (fake) => {
+        fake.set({
+          messages: [
+            ...conversation().slice(0, 2),
+            { id: 'u2-v1', role: 'user', content: 'Original second question' },
+            { id: 'a2-v1', role: 'assistant', content: 'Original answer' },
+          ],
+        });
+        fake.setVersions({ 'u2-v1': { index: 0, count: 3 } });
+      },
+    });
+    const previous = switcher('Second question')!.querySelector<HTMLButtonElement>(
+      'button[aria-label="Previous version"]'
+    )!;
+    previous.focus();
+    fireEvent.click(previous);
+    await settle();
+    await settle();
+    // The first version has no previous one, so focus takes the other button.
+    const next = switcher('Original second question')!.querySelector(
+      'button[aria-label="Next version"]'
+    );
+    expect(focused()).toBe(next);
+  });
+
+  it('keeps focus in the switcher when the clicked button reaches the end', async () => {
+    const { switcher } = setup({
+      commands: ['edit', 'selectVersion'],
+      versions: { u2: { index: 1, count: 3 } },
+      onSelectVersion: (fake) =>
+        fake.setVersions({
+          u2: { index: fake.versionSelections.at(-1)!.index, count: 3 },
+        }),
+    });
+    const next = switcher('Second question')!.querySelector<HTMLButtonElement>(
+      'button[aria-label="Next version"]'
+    )!;
+    next.focus();
+    fireEvent.click(next);
+    await settle();
+    await settle();
+    expect(next.disabled).toBe(true);
+    expect(focused()).toBe(
+      switcher('Second question')!.querySelector('button[aria-label="Previous version"]')
+    );
+  });
+
+  it('keeps focus on the clicked button while it can still be used', async () => {
+    const { switcher } = setup({
+      commands: ['edit', 'selectVersion'],
+      versions: { u2: { index: 2, count: 3 } },
+      onSelectVersion: (fake) =>
+        fake.setVersions({
+          u2: { index: fake.versionSelections.at(-1)!.index, count: 3 },
+        }),
+    });
+    const previous = switcher('Second question')!.querySelector<HTMLButtonElement>(
+      'button[aria-label="Previous version"]'
+    )!;
+    previous.focus();
+    fireEvent.click(previous);
+    await settle();
+    await settle();
+    expect(switcher('Second question')!.textContent).toContain('2 of 3');
+    expect(focused()).toBe(previous);
+  });
+});

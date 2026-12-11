@@ -848,6 +848,14 @@ function userRowAt(
   )[position] as HTMLElement | undefined;
 }
 
+/** Which version of which user message a position shows, to tell when a switch lands. */
+function versionKey(
+  id: string | undefined,
+  versions: Readonly<Record<string, AgentMessageVersions>> | undefined
+): string {
+  return `${id ?? ''}:${id === undefined ? '' : versions?.[id]?.index ?? ''}`;
+}
+
 /** Focuses a transcript element that is not focusable by itself, such as a message. */
 function focusElement(element: HTMLElement | null | undefined): void {
   if (!element) return;
@@ -1003,6 +1011,15 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     rowId: string | undefined;
     settled: boolean;
   } | null>(null);
+  // A version switch can replace the switcher it was made from (the version
+  // starts with another user message) or disable the button that made it (the
+  // last version), and focus falls to the page; it follows the switch.
+  const versionFollow = useRef<{
+    readonly position: number;
+    readonly key: string;
+    readonly direction: 'previous' | 'next';
+    readonly button: Element | null;
+  } | null>(null);
   const latest = useRef({
     editing: editingShown,
     userIds,
@@ -1010,8 +1027,17 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     locked,
     host,
     focus,
+    versions,
   });
-  latest.current = { editing: editingShown, userIds, onEdit, locked, host, focus };
+  latest.current = {
+    editing: editingShown,
+    userIds,
+    onEdit,
+    locked,
+    host,
+    focus,
+    versions,
+  };
   const pendingFocus = useRef<(() => void) | null>(null);
   const userControls = useMemo<UserRowControls | undefined>(() => {
     if (!onEdit && !onSelectVersion) return undefined;
@@ -1073,7 +1099,19 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
           setEditing(messageId);
         });
       },
-      select: onSelectVersion,
+      select: onSelectVersion
+        ? (messageId, index) => {
+            const { userIds, versions } = latest.current;
+            const current = versions?.[messageId]?.index ?? index;
+            versionFollow.current = {
+              position: userIds.indexOf(messageId),
+              key: versionKey(messageId, versions),
+              direction: index < current ? 'previous' : 'next',
+              button: document.activeElement,
+            };
+            onSelectVersion(messageId, index);
+          }
+        : undefined,
     };
   }, [onEdit, onSelectVersion, setPinned]);
   useEffect(() => {
@@ -1093,6 +1131,44 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     const active = document.activeElement;
     if (active && active !== document.body && active.isConnected) return;
     focusElement(userRowAt(content.current, follow.position));
+  });
+  useEffect(() => {
+    const follow = versionFollow.current;
+    if (!follow) return;
+    const id = userIds[follow.position];
+    const active = document.activeElement;
+    const lost =
+      !active ||
+      active === document.body ||
+      !active.isConnected ||
+      (active as HTMLButtonElement).disabled === true;
+    if (versionKey(id, versions) === follow.key) {
+      // Still waiting for the switch, unless the person moved focus elsewhere.
+      if (!lost && active !== follow.button) versionFollow.current = null;
+      return;
+    }
+    versionFollow.current = null;
+    if (!lost || id === undefined) return;
+    const group = Array.from(
+      content.current?.querySelectorAll<HTMLElement>(
+        '.tp-chat-message-controls--user'
+      ) ?? []
+    )
+      .find((element) => element.dataset['messageId'] === id)
+      ?.querySelector<HTMLElement>('.tp-message-versions');
+    if (!group) {
+      focusElement(userRowAt(content.current, follow.position));
+      return;
+    }
+    const button = (name: string) =>
+      group.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+    const [first, second] =
+      follow.direction === 'previous'
+        ? [button('Previous version'), button('Next version')]
+        : [button('Next version'), button('Previous version')];
+    focusElement(
+      first && !first.disabled ? first : second && !second.disabled ? second : group
+    );
   });
   // An open editor closes when its message leaves the transcript (another
   // thread, another version), so it never reopens when the id comes back.

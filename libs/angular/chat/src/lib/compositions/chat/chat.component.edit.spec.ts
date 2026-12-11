@@ -449,3 +449,70 @@ describe('ChatComponent — switching versions', () => {
     expect(branches).toEqual(['branch-2', undefined]);
   });
 });
+
+describe('ChatComponent — focus after switching versions', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [ChatComponent] }));
+  afterEach(() => document.body.replaceChildren());
+
+  const button = (row: HTMLElement | null, name: string) =>
+    row!.querySelector<HTMLButtonElement>(`chat-message-versions button[aria-label="${name}"]`)!;
+  const sameMessage = (fake: { versionSelections: readonly { index: number }[]; setVersions: (v: never) => void }) =>
+    fake.setVersions({ u2: { index: fake.versionSelections.at(-1)!.index, count: 3 } } as never);
+
+  it('moves focus to the new switcher when the version shows another user message', async () => {
+    const { userRow, render } = setup({
+      commands: ['edit', 'selectVersion'],
+      versions: { u2: { index: 1, count: 3 } },
+      onSelectVersion: (fake) => {
+        fake.set({
+          messages: [
+            ...conversation().slice(0, 2),
+            { id: 'u2-v1', role: 'user', content: 'Original second question' },
+            { id: 'a2-v1', role: 'assistant', content: 'Original answer' },
+          ],
+        });
+        fake.setVersions({ 'u2-v1': { index: 0, count: 3 } });
+      },
+    });
+    const previous = button(userRow('u2'), 'Previous version');
+    previous.focus();
+    previous.click();
+    await settle();
+    render();
+    await settle();
+    // The first version has no previous one, so focus takes the other button.
+    expect(document.activeElement).toBe(button(userRow('u2-v1'), 'Next version'));
+  });
+
+  it('keeps focus in the switcher when the clicked button reaches the end', async () => {
+    const { userRow, render } = setup({
+      commands: ['edit', 'selectVersion'],
+      versions: { u2: { index: 1, count: 3 } },
+      onSelectVersion: (fake) => sameMessage(fake as never),
+    });
+    const next = button(userRow('u2'), 'Next version');
+    next.focus();
+    next.click();
+    await settle();
+    render();
+    await settle();
+    expect(next.disabled).toBe(true);
+    expect(document.activeElement).toBe(button(userRow('u2'), 'Previous version'));
+  });
+
+  it('keeps focus on the clicked button while it can still be used', async () => {
+    const { userRow, render } = setup({
+      commands: ['edit', 'selectVersion'],
+      versions: { u2: { index: 2, count: 3 } },
+      onSelectVersion: (fake) => sameMessage(fake as never),
+    });
+    const previous = button(userRow('u2'), 'Previous version');
+    previous.focus();
+    previous.click();
+    await settle();
+    render();
+    await settle();
+    expect(userRow('u2')!.textContent).toContain('2 of 3');
+    expect(document.activeElement).toBe(previous);
+  });
+});

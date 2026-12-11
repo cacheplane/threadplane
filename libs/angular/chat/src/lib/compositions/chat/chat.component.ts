@@ -2054,7 +2054,13 @@ export class ChatComponent {
     const agent = this.agent();
     if (!agent.selectVersion) return;
     const count = agent.versions()?.[messageId]?.count;
+    const current = agent.versions()?.[messageId]?.index ?? index;
+    const direction = index < current ? 'previous' : 'next';
+    const position = agent.messages()
+      .filter((message) => message.role === 'user')
+      .findIndex((message) => message.id === messageId);
     agent.selectVersion(messageId, index).then(() => {
+      this.followVersionSwitch(position, direction);
       // The switcher announces a change of version it sees itself. When the
       // version on screen begins with a user message of another id, a new
       // switcher takes its place and announces nothing, so the chat does.
@@ -2063,6 +2069,31 @@ export class ChatComponent {
       }
       // A rejected selection (during a run, say) is not an unhandled failure.
     }, () => undefined);
+  }
+
+  /**
+   * Keeps focus in the switcher after a switch. The switch can replace the
+   * switcher it was made from (the version starts with another user message)
+   * or disable the button that made it (the last version), and focus falls to
+   * the page: it moves to the switcher at the same position, on the button in
+   * the same direction when it can be used, else the other one. Focus the
+   * person moved elsewhere stays there.
+   */
+  private followVersionSwitch(position: number, direction: 'previous' | 'next'): void {
+    this.focusAfterRender(() => {
+      const active = this.composerDocument.activeElement;
+      const lost = !active || active === this.composerDocument.body || !active.isConnected
+        || (active as HTMLButtonElement).disabled === true;
+      if (!lost) return null;
+      const row = this.userRows()[position];
+      const group = row?.querySelector<HTMLElement>('chat-message-versions');
+      if (!group) return row;
+      const button = (name: string) => group.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+      const [first, second] = direction === 'previous'
+        ? [button('Previous version'), button('Next version')]
+        : [button('Next version'), button('Previous version')];
+      return first && !first.disabled ? first : second && !second.disabled ? second : row;
+    });
   }
 
   /**
