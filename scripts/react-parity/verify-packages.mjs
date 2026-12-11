@@ -515,6 +515,8 @@ const SUPPORTED_EXPORTS = {
     'MessageList',
     'MessageActions',
     'MessageRating',
+    'MessageEditor',
+    'MessageVersions',
     'OverflowMenu',
     'Reasoning',
     'Trace',

@@ -1,0 +1,14 @@
+import { createContext } from 'react';
+
+/**
+ * What `Chat` tells the `MessageList` inside it that the list cannot see for
+ * itself. Not part of the public entry; a standalone list works without it.
+ */
+export interface TranscriptHost {
+  /** Moves focus to the composer, as when an open editor's message leaves. */
+  readonly focusComposer: () => void;
+  /** The session refuses ordinary submissions for now, so no edit can be sent. */
+  readonly inputBlocked: boolean;
+}
+
+export const TranscriptHostContext = createContext<TranscriptHost | null>(null);

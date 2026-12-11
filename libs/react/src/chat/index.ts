@@ -155,6 +155,11 @@ export {
   type MessageAction,
   type MessageActionsProps,
 } from './message-actions.js';
+export { MessageEditor, type MessageEditorProps } from './message-editor.js';
+export {
+  MessageVersions,
+  type MessageVersionsProps,
+} from './message-versions.js';
 export {
   MessageRating,
   type MessageRatingProps,
