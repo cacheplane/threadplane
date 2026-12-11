@@ -6,6 +6,7 @@ import type {
   AgentErrorDiagnostic,
   AgentInputBlock,
   AgentInterrupt,
+  AgentMessageVersions,
   AgentPlanStep,
   AgentSessionCustomEvent,
   AgentStatus,
@@ -57,6 +58,8 @@ interface MockAgentMembers {
   readonly checkpoints: MockAgentField<readonly AgentCheckpoint[] | undefined>;
   readonly messageCheckpoints: MockAgentField<Readonly<Record<string, string>> | undefined>;
   readonly inputBlocked: MockAgentField<AgentInputBlock | undefined>;
+  readonly versions: MockAgentField<Readonly<Record<string, AgentMessageVersions>> | undefined>;
+  readonly branch: MockAgentField<string | undefined>;
   readonly threadId: WritableSignal<string | null>;
   readonly isThreadLoading: WritableSignal<boolean>;
   readonly customEvents: WritableSignal<readonly AgentSessionCustomEvent[]>;
@@ -88,7 +91,8 @@ export interface MockAgentOptions extends Omit<FakeAgentSessionInit, 'commands' 
   /**
    * The optional commands the agent carries. Defaults to `regenerate`, `retry`
    * and `onCustomEvent`; `resume` is always present. Pass a list to add
-   * `checkStatus`, `runWithoutMessage` or `clientTools`, or to leave some out
+   * `checkStatus`, `runWithoutMessage`, `clientTools`, `edit` or
+   * `selectVersion` (also present when `versions` is given), or to leave some out
    * so a view under test offers no control for them.
    */
   readonly commands?: readonly FakeCommand[];
@@ -172,6 +176,8 @@ export function mockAgent(opts: MockAgentOptions = {}): MockAgent {
     checkpoints: patch('checkpoints'),
     messageCheckpoints: patch('messageCheckpoints'),
     inputBlocked: patch('inputBlocked'),
+    versions: field('versions', (versions: Readonly<Record<string, AgentMessageVersions>> | undefined) => fake.setVersions(versions)),
+    branch: patch('branch'),
     threadId,
     isThreadLoading,
     customEvents,
@@ -202,6 +208,8 @@ export function mockAgent(opts: MockAgentOptions = {}): MockAgent {
     },
     resume: bind('resume'),
     regenerate: bind('regenerate'),
+    edit: bind('edit'),
+    selectVersion: bind('selectVersion'),
     retry: bind('retry'),
     checkStatus: bind('checkStatus'),
     runWithoutMessage: bind('runWithoutMessage'),

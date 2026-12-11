@@ -1,6 +1,7 @@
 // libs/angular/chat/src/lib/styles/chat-message-actions.styles.ts
 //
-// Action-button row underneath assistant messages. Hidden by default, fades
+// Action-button row underneath assistant messages, and the Edit row under
+// user messages. Hidden by default, fades
 // in on hover/focus of the parent chat-message, always visible on narrow or
 // hover-less (touch) devices.
 export const CHAT_MESSAGE_ACTIONS_STYLES = `
@@ -18,6 +19,12 @@ export const CHAT_MESSAGE_ACTIONS_STYLES = `
   :host-context(chat-message[data-role="assistant"]:not([data-current="true"])) {
     padding: 4px 0 0 0;
   }
+  /* Under a user message the row holds Edit alone, beside any version switcher. */
+  :host-context(chat-message[data-role="user"]) {
+    padding: 4px 0 0 0;
+  }
+  :host-context(chat-message[data-role="user"]:hover),
+  :host-context(chat-message[data-role="user"]:focus-within),
   :host-context(chat-message[data-role="assistant"]:hover),
   :host-context(chat-message[data-role="assistant"]:focus-within),
   :host-context(chat-message[data-role="assistant"][data-current="true"]) {
@@ -31,7 +38,8 @@ export const CHAT_MESSAGE_ACTIONS_STYLES = `
   }
   /* Touch-first devices of any width have no hover to reveal the row. */
   @media (max-width: 768px), (hover: none) {
-    :host-context(chat-message[data-role="assistant"]) {
+    :host-context(chat-message[data-role="assistant"]),
+    :host-context(chat-message[data-role="user"]) {
       opacity: 1;
       pointer-events: auto;
     }

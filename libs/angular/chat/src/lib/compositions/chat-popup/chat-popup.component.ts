@@ -87,6 +87,8 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
         [selectedModel]="selectedModel()"
         (selectedModelChange)="selectedModel.set($event)"
         (regenerate)="regenerate.emit()"
+        (edit)="edit.emit($event)"
+        (branchChange)="branchChange.emit($event)"
         (rate)="rate.emit($event)"
         (messageCopy)="messageCopy.emit($event)"
       >
@@ -136,6 +138,10 @@ export class ChatPopupComponent {
   readonly closeOnEscape = input<boolean>(true);
   /** Emitted when the user clicks the regenerate button on an assistant message. */
   readonly regenerate = output<void>();
+  /** Emitted when the user sends an edited user message; see `ChatComponent.edit`. */
+  readonly edit = output<{ messageId: string; content: string }>();
+  /** Emitted with the agent's branch each time it changes; see `ChatComponent.branchChange`. */
+  readonly branchChange = output<string | undefined>();
   /** Emitted when the user rates an assistant message. */
   readonly rate = output<{ messageIndex: number; rating: 'up' | 'down' }>();
   /** Emitted when the user copies an assistant message. */

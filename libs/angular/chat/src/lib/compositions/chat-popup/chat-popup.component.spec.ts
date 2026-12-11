@@ -23,6 +23,8 @@ class PopupTestChatComponent {
   readonly selectedModel = input<unknown>();
   readonly rate = output<{ messageIndex: number; rating: 'up' | 'down' }>();
   readonly regenerate = output<void>();
+  readonly edit = output<{ messageId: string; content: string }>();
+  readonly branchChange = output<string | undefined>();
   readonly messageCopy = output<{ messageIndex: number; content: string }>();
   readonly selectedModelChange = output<string>();
 }
@@ -137,6 +139,21 @@ describe('ChatPopupComponent', () => {
     innerChat.regenerate.emit();
 
     expect(regenerateCount).toBe(1);
+  });
+
+  it('forwards edit and branchChange events from the inner chat unchanged', () => {
+    const { fixture, innerChat } = createPopupFixture();
+    const edits: Array<{ messageId: string; content: string }> = [];
+    const branches: Array<string | undefined> = [];
+    fixture.componentInstance.edit.subscribe((event) => edits.push(event));
+    fixture.componentInstance.branchChange.subscribe((branch) => branches.push(branch));
+
+    innerChat.edit.emit({ messageId: 'u1', content: 'Edited' });
+    innerChat.branchChange.emit('b2');
+    innerChat.branchChange.emit(undefined);
+
+    expect(edits).toEqual([{ messageId: 'u1', content: 'Edited' }]);
+    expect(branches).toEqual(['b2', undefined]);
   });
 
   it('forwards message copy events from the inner chat unchanged', () => {

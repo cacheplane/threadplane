@@ -1,0 +1,262 @@
+// Editing a sent user message and switching between versions of a turn, as
+// <chat> offers them from the agent's optional `edit`, `selectVersion` and
+// `versions`. Each test drives a mock agent the way a session would.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { ChatComponent } from './chat.component';
+import { mockAgent, type MockAgent, type MockAgentOptions } from '../../testing/mock-agent';
+import type { FakeMessageInput } from '@threadplane/core/testing';
+
+const conversation = (): FakeMessageInput[] => [
+  { id: 'u1', role: 'user', content: 'First question' },
+  { id: 'a1', role: 'assistant', content: 'First answer' },
+  { id: 'u2', role: 'user', content: 'Second question' },
+  { id: 'a2', role: 'assistant', content: 'Second answer' },
+];
+
+function mount(agent: MockAgent): ComponentFixture<ChatComponent> {
+  const fixture = TestBed.createComponent(ChatComponent);
+  document.body.appendChild(fixture.nativeElement);
+  fixture.componentRef.setInput('agent', agent);
+  fixture.detectChanges();
+  return fixture;
+}
+
+function setup(options: MockAgentOptions = {}) {
+  const agent = mockAgent({ messages: conversation(), commands: ['edit'], ...options });
+  const fixture = mount(agent);
+  const root = fixture.nativeElement as HTMLElement;
+  const userRow = (id: string) => root.querySelector<HTMLElement>(`chat-message[data-message-id="${id}"]`);
+  const editButton = (id: string) => userRow(id)?.querySelector<HTMLButtonElement>('button[aria-label="Edit message"]') ?? null;
+  const editors = () => Array.from(root.querySelectorAll('chat-message-editor'));
+  const editorButton = (name: string) =>
+    Array.from(root.querySelectorAll<HTMLButtonElement>('chat-message-editor button')).find((b) => b.textContent!.trim() === name)!;
+  const textarea = () => root.querySelector<HTMLTextAreaElement>('chat-message-editor textarea')!;
+  const type = (value: string) => {
+    textarea().value = value;
+    textarea().dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  };
+  const render = () => fixture.detectChanges();
+  return { agent, fixture, root, userRow, editButton, editors, editorButton, textarea, type, render };
+}
+
+describe('ChatComponent — editing a sent message', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [ChatComponent] }));
+  afterEach(() => document.body.replaceChildren());
+
+  it('offers Edit under each finished user message when the agent has edit', () => {
+    const { editButton, root } = setup();
+    expect(editButton('u1')).not.toBeNull();
+    expect(editButton('u2')).not.toBeNull();
+    // Assistant rows keep their own actions and gain no Edit.
+    expect(root.querySelectorAll('button[aria-label="Edit message"]')).toHaveLength(2);
+  });
+
+  it('offers no Edit for an agent without the command', () => {
+    const { editButton, agent } = setup({ commands: [] });
+    expect(agent.edit).toBeUndefined();
+    expect(editButton('u1')).toBeNull();
+  });
+
+  it('offers no Edit for a message with non-text content', () => {
+    const { editButton } = setup({
+      messages: [
+        {
+          id: 'u1',
+          role: 'user',
+          content: 'Look at this',
+          blocks: [
+            { type: 'text', text: 'Look at this' },
+            { type: 'image', url: 'https://example.test/cat.png' },
+          ],
+        },
+        { id: 'a1', role: 'assistant', content: 'A cat' },
+        { id: 'u2', role: 'user', content: 'Plain', blocks: [{ type: 'text', text: 'Plain' }] },
+      ],
+    });
+    expect(editButton('u1')).toBeNull();
+    expect(editButton('u2')).not.toBeNull();
+  });
+
+  it('disables Edit during a run', () => {
+    const { agent, editButton, render } = setup();
+    expect(editButton('u1')!.disabled).toBe(false);
+    agent.status.set('running');
+    render();
+    expect(editButton('u1')!.disabled).toBe(true);
+  });
+
+  it('opens an editor holding the text, focused, in place of the message', () => {
+    const { editButton, editors, textarea, userRow, render } = setup();
+    editButton('u2')!.click();
+    render();
+    expect(editors()).toHaveLength(1);
+    expect(userRow('u2')).toBeNull();
+    expect(textarea().value).toBe('Second question');
+    expect(document.activeElement).toBe(textarea());
+  });
+
+  it('keeps one editor open at a time', () => {
+    const { editButton, editors, textarea, render } = setup();
+    editButton('u1')!.click();
+    render();
+    editButton('u2')!.click();
+    render();
+    expect(editors()).toHaveLength(1);
+    expect(textarea().value).toBe('Second question');
+  });
+
+  it('sends through agent.edit, emits edit, and moves focus to the edited message', () => {
+    const { agent, fixture, editButton, editorButton, type, editors, root, render } = setup();
+    const emitted: { messageId: string; content: string }[] = [];
+    fixture.componentInstance.edit.subscribe((event) => emitted.push(event));
+
+    editButton('u2')!.click();
+    render();
+    type('Better question');
+    editorButton('Send').click();
+    render();
+
+    expect(agent.fake.edits).toEqual([{ messageId: 'u2', content: 'Better question' }]);
+    expect(emitted).toEqual([{ messageId: 'u2', content: 'Better question' }]);
+    expect(editors()).toHaveLength(0);
+    // The session gave the new user message a new id: focus follows the row, not the id.
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('chat-message[data-role="user"]'));
+    expect(rows[1].textContent).toContain('Better question');
+    expect(document.activeElement).toBe(rows[1]);
+  });
+
+  it('cancels without editing and returns focus to the Edit button', () => {
+    const { agent, editButton, editorButton, editors, userRow, render } = setup();
+    editButton('u1')!.click();
+    render();
+    editorButton('Cancel').click();
+    render();
+
+    expect(agent.fake.edits).toEqual([]);
+    expect(editors()).toHaveLength(0);
+    expect(userRow('u1')!.textContent).toContain('First question');
+    expect(document.activeElement).toBe(editButton('u1'));
+  });
+
+  it('warns that later messages will be removed on a session without versions', () => {
+    const { editButton, root, render } = setup();
+    editButton('u1')!.click();
+    render();
+    expect(root.querySelector('chat-message-editor')!.textContent).toContain('Later messages will be removed');
+  });
+
+  it('does not warn when editing the last user message', () => {
+    const { editButton, root, render } = setup();
+    editButton('u2')!.click();
+    render();
+    expect(root.querySelector('chat-message-editor')!.textContent).not.toContain('Later messages will be removed');
+  });
+
+  it('does not warn on a session that keeps versions', () => {
+    const { editButton, root, render } = setup({ commands: ['edit', 'selectVersion'] });
+    editButton('u1')!.click();
+    render();
+    expect(root.querySelector('chat-message-editor')!.textContent).not.toContain('Later messages will be removed');
+  });
+
+  it('editor closes when its message leaves the transcript', () => {
+    const { agent, editButton, editors, render } = setup();
+    editButton('u1')!.click();
+    render();
+    expect(editors()).toHaveLength(1);
+
+    agent.messages.set([{ id: 'u9', role: 'user', content: 'Another thread' }]);
+    render();
+    expect(editors()).toHaveLength(0);
+
+    // The message coming back does not reopen a stale editor.
+    agent.messages.set(conversation());
+    render();
+    expect(editors()).toHaveLength(0);
+  });
+});
+
+describe('ChatComponent — switching versions', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [ChatComponent] }));
+  afterEach(() => document.body.replaceChildren());
+
+  const versioned = (onSelectVersion?: MockAgentOptions['onSelectVersion']) =>
+    setup({
+      commands: ['edit', 'selectVersion'],
+      versions: { u2: { index: 1, count: 3 } },
+      ...(onSelectVersion && { onSelectVersion }),
+    });
+
+  it('shows the switcher under a user message with a versions entry only', () => {
+    const { userRow } = versioned();
+    expect(userRow('u1')!.querySelector('chat-message-versions')).toBeNull();
+    const switcher = userRow('u2')!.querySelector('chat-message-versions')!;
+    expect(switcher.textContent).toContain('2 of 3');
+  });
+
+  it('selects a version through agent.selectVersion', async () => {
+    const { agent, userRow } = versioned();
+    userRow('u2')!.querySelector<HTMLButtonElement>('button[aria-label="Next version"]')!.click();
+    userRow('u2')!.querySelector<HTMLButtonElement>('button[aria-label="Previous version"]')!.click();
+    await Promise.resolve();
+    expect(agent.fake.versionSelections).toEqual([
+      { messageId: 'u2', index: 2 },
+      { messageId: 'u2', index: 0 },
+    ]);
+  });
+
+  it('disables the switcher during a run', () => {
+    const { agent, userRow, render } = versioned();
+    agent.status.set('running');
+    render();
+    const buttons = Array.from(userRow('u2')!.querySelectorAll<HTMLButtonElement>('chat-message-versions button'));
+    expect(buttons).toHaveLength(2);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+  });
+
+  it('announces the version when the selected version shows a user message with another id', async () => {
+    const { root, userRow, render } = versioned((fake) => {
+      // The earlier version's prompt is another message: its row and switcher are new.
+      fake.set({
+        messages: [
+          ...conversation().slice(0, 2),
+          { id: 'u2-v1', role: 'user', content: 'Original second question' },
+          { id: 'a2-v1', role: 'assistant', content: 'Original answer' },
+        ],
+      });
+      fake.setVersions({ 'u2-v1': { index: 0, count: 3 } });
+    });
+    userRow('u2')!.querySelector<HTMLButtonElement>('button[aria-label="Previous version"]')!.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    render();
+
+    expect(userRow('u2-v1')!.querySelector('chat-message-versions')!.textContent).toContain('1 of 3');
+    const announcements = Array.from(root.querySelectorAll('[role="status"]')).map((el) => el.textContent!.trim());
+    expect(announcements).toContain('Showing version 1 of 3');
+  });
+
+  it('emits branchChange with the agent branch when it changes, not on mount', async () => {
+    const { agent, fixture, userRow, render } = versioned((fake) => {
+      fake.set({ branch: 'branch-2' });
+      fake.setVersions({ u2: { index: 2, count: 3 } });
+    });
+    const branches: (string | undefined)[] = [];
+    fixture.componentInstance.branchChange.subscribe((branch) => branches.push(branch));
+    render();
+    expect(branches).toEqual([]);
+
+    userRow('u2')!.querySelector<HTMLButtonElement>('button[aria-label="Next version"]')!.click();
+    await Promise.resolve();
+    await Promise.resolve();
+    render();
+    expect(agent.branch()).toBe('branch-2');
+    expect(branches).toEqual(['branch-2']);
+    expect(userRow('u2')!.querySelector('chat-message-versions')!.textContent).toContain('3 of 3');
+
+    agent.branch.set(undefined);
+    render();
+    expect(branches).toEqual(['branch-2', undefined]);
+  });
+});

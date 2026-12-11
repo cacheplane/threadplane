@@ -59,6 +59,8 @@ export { MessageTemplateDirective } from './lib/primitives/chat-message-list/mes
 export { ChatMessageComponent } from './lib/primitives/chat-message/chat-message.component';
 export type { ChatMessageRole } from './lib/primitives/chat-message/chat-message.component';
 export { ChatMessageActionsComponent } from './lib/primitives/chat-message-actions/chat-message-actions.component';
+export { ChatMessageEditorComponent } from './lib/primitives/chat-message-editor/chat-message-editor.component';
+export { ChatMessageVersionsComponent } from './lib/primitives/chat-message-versions/chat-message-versions.component';
 export { ChatWindowComponent } from './lib/primitives/chat-window/chat-window.component';
 export { ChatTraceComponent } from './lib/primitives/chat-trace/chat-trace.component';
 export type { TraceState } from './lib/primitives/chat-trace/chat-trace.component';
