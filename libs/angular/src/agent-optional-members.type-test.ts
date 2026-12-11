@@ -30,6 +30,8 @@ export type CoreOptional = Expect<
     | 'onCustomEvent'
     | 'runWithoutMessage'
     | 'regenerate'
+    | 'edit'
+    | 'selectVersion'
     | 'resume'
     | 'clientTools'
     | 'checkStatus'
@@ -39,7 +41,13 @@ export type CoreOptional = Expect<
 export type LangGraphOptional = Expect<
   Same<
     OptionalKeys<LangGraphSession>,
-    'regenerate' | 'clientTools' | 'checkStatus' | 'retry' | 'load'
+    | 'regenerate'
+    | 'edit'
+    | 'selectVersion'
+    | 'clientTools'
+    | 'checkStatus'
+    | 'retry'
+    | 'load'
   >
 >;
 export type AgUiOptional = Expect<
@@ -48,6 +56,7 @@ export type AgUiOptional = Expect<
     | 'onCustomEvent'
     | 'runWithoutMessage'
     | 'regenerate'
+    | 'edit'
     | 'clientTools'
     | 'checkStatus'
     | 'retry'
