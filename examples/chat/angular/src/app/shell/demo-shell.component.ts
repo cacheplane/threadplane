@@ -504,7 +504,7 @@ export class DemoShell {
    * Source of truth for the model picker. The shell owns it; the
    * patched submit injects it into state on every send.
    */
-  readonly model = signal<string>(this.persistence.read('model') ?? 'gpt-5-mini');
+  readonly model = signal<string>(this.persistence.read('model') ?? 'gpt-5.4-mini');
 
   /**
    * Reasoning effort for the next submit. Persisted across reloads.
@@ -609,14 +609,14 @@ export class DemoShell {
   ] as const;
 
   readonly modelOptions = signal<readonly { value: string; label: string }[]>([
-    { value: 'gpt-5', label: 'gpt-5' },
-    { value: 'gpt-5-mini', label: 'gpt-5-mini' },
-    { value: 'gpt-5-nano', label: 'gpt-5-nano' },
+    { value: 'gpt-5.4', label: 'gpt-5.4' },
+    { value: 'gpt-5.4-mini', label: 'gpt-5.4-mini' },
+    { value: 'gpt-5.4-nano', label: 'gpt-5.4-nano' },
   ]);
 
   protected readonly effortOptions = signal<readonly { value: string; label: string }[]>([
     { value: 'default', label: 'model default' },
-    { value: 'minimal', label: 'minimal (fast)' },
+    { value: 'none',    label: 'none (fast)' },
     { value: 'low',     label: 'low' },
     { value: 'medium',  label: 'medium' },
     { value: 'high',    label: 'high (visible reasoning)' },
@@ -783,7 +783,7 @@ export class DemoShell {
    *  used with queryParamsHandling: 'merge'. */
   private buildQueryParams(): Record<string, string | null> {
     return {
-      model:   this.model()             === 'gpt-5-mini'    ? null : this.model(),
+      model:   this.model()             === 'gpt-5.4-mini'    ? null : this.model(),
       effort:  this.effort()            === 'default'       ? null : this.effort(),
       genui:   this.genUiMode()         === 'a2ui'          ? null : this.genUiMode(),
       theme:   this.theme()             === 'default-dark'  ? null : this.theme(),

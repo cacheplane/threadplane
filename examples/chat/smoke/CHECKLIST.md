@@ -221,7 +221,7 @@ renders correctly both during streaming and after completion.
 - [ ] Default value is `model default` on first load, and the submitted
       state carries `reasoning_effort: null` (the model's own default applies)
 - [ ] Effort selection persists across reload
-- [ ] With model = gpt-5-mini and effort = high, send the puzzle prompt
+- [ ] With model = gpt-5.4-mini and effort = high, send the puzzle prompt
       ("Solve a multi-step puzzle (try Effort = high)" welcome suggestion):
   - [ ] `<chat-reasoning>` pill appears with "Thinking…" + pulsing dot during streaming
   - [ ] Reasoning body auto-expands during streaming (markdown rendered)
