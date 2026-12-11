@@ -167,8 +167,8 @@ function Element({
     elementKey,
     loading,
     children,
-    emit: (event, payload) =>
-      dispatchElementEvent(interaction, on, event, context, payload),
+    emit: (event, payload, source) =>
+      dispatchElementEvent(interaction, on, event, context, payload, source),
     set: writable
       ? (path, value) => {
           if (interaction.alive())

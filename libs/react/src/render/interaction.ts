@@ -63,6 +63,12 @@ function bindingsFor(on: unknown, event: string): readonly ActionBinding[] {
   );
 }
 
+function preventDefault(source: unknown): void {
+  const call = (source as { preventDefault?: unknown } | null | undefined)
+    ?.preventDefault;
+  if (typeof call === 'function') call.call(source);
+}
+
 function confirmed(message: string): boolean {
   const view = globalThis.window;
   if (typeof view?.confirm !== 'function') return true;
@@ -182,7 +188,8 @@ export function dispatchElementEvent(
   on: unknown,
   event: string,
   context: PropResolutionContext,
-  payload: Readonly<Record<string, RenderValue>> | undefined
+  payload: Readonly<Record<string, RenderValue>> | undefined,
+  source?: { preventDefault(): void }
 ): void {
   if (!interaction.alive()) return;
   const supplied =
@@ -196,6 +203,9 @@ export function dispatchElementEvent(
   )
     throw new TypeError('A render event payload must be a plain record.');
   for (const binding of bindingsFor(on, event)) {
+    // As in Angular: the default is prevented even when the user then
+    // declines the confirm or the application supplied no handler.
+    if (binding.preventDefault) preventDefault(source);
     if (binding.confirm && !confirmed(binding.confirm.message)) continue;
     const handler = interaction.handler(binding.action);
     if (!handler) continue;
