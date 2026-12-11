@@ -64,7 +64,6 @@ export type LangGraphOnCompletion = 'complete' | 'continue';
 /** What the backend does with a run whose client disconnects: LangGraph's `on_disconnect` run setting. */
 export type LangGraphOnDisconnect = 'cancel' | 'continue';
 
-/** Options accepted by LangGraph-backed submit calls. */
 /** How one `getHistory` call pages a thread's checkpoint history. */
 export interface LangGraphHistoryOptions {
   /** The most checkpoints to return. */
@@ -73,6 +72,7 @@ export interface LangGraphHistoryOptions {
   readonly before?: CheckpointReference;
 }
 
+/** Options accepted by LangGraph-backed submit calls. */
 export interface LangGraphSubmitOptions {
   signal?: AbortSignal;
   config?: Config;
