@@ -217,21 +217,43 @@ describe('RenderElementComponent — ActionBinding.onSuccess', () => {
     expect(h.calls.map((c) => c.action)).toEqual(['save', 'toast']);
   });
 
-  it('navigates through the document default view', () => {
+  function navigateTo(target: string) {
     const h = mount(
-      clickSpec({ click: { action: 'save', params: {}, onSuccess: { navigate: '/done' } } }),
+      clickSpec({ click: { action: 'save', params: {}, onSuccess: { navigate: target } } }),
       { handlers: { save: () => undefined } },
     );
     const view = TestBed.inject(DOCUMENT).defaultView!;
     const original = Object.getOwnPropertyDescriptor(view, 'location')!;
     const assign = vi.fn();
-    Object.defineProperty(view, 'location', { configurable: true, value: { assign } });
+    Object.defineProperty(view, 'location', {
+      configurable: true,
+      value: { href: 'https://app.test/start', assign },
+    });
     try {
       h.click();
     } finally {
       Object.defineProperty(view, 'location', original);
     }
-    expect(assign).toHaveBeenCalledWith('/done');
+    return assign.mock.calls;
+  }
+
+  it('navigates to a relative address through the document default view', () => {
+    expect(navigateTo('/done')).toEqual([['https://app.test/done']]);
+  });
+
+  it('navigates to an absolute web address', () => {
+    expect(navigateTo('https://other.test/x')).toEqual([['https://other.test/x']]);
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    ' JavaScript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'vbscript:msgbox(1)',
+    'file:///etc/passwd',
+    'http://[::1',
+  ])('does not navigate to %s', (target) => {
+    expect(navigateTo(target)).toEqual([]);
   });
 });
 
