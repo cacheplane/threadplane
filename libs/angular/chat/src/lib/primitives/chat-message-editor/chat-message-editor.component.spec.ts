@@ -68,6 +68,17 @@ describe('ChatMessageEditorComponent', () => {
     expect(cancelled()).toBe(0);
   });
 
+  it('ignores keys while an input method is composing', () => {
+    const { key, sent, cancelled } = render('Original');
+    key({ key: 'Escape', isComposing: true });
+    key({ key: 'Enter', ctrlKey: true, isComposing: true });
+    // Some browsers report composition only through keyCode 229.
+    key({ key: 'Escape', keyCode: 229 } as KeyboardEventInit);
+    key({ key: 'Enter', ctrlKey: true, keyCode: 229 } as KeyboardEventInit);
+    expect(cancelled()).toBe(0);
+    expect(sent).toEqual([]);
+  });
+
   it('disables Send, and ignores Ctrl+Enter, for whitespace-only text', () => {
     const { type, key, button, sent } = render('Original');
     type('   \n ');

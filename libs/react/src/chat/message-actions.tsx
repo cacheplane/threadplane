@@ -90,10 +90,16 @@ export type BuiltInMessageActions =
       /**
        * Adds Edit under each finished user message whose content is text alone;
        * Edit opens an inline editor, and Send calls this with the message and
-       * the edited text. `Chat` fills this in from a session that has `edit`,
-       * so set it only to handle the action yourself.
+       * the edited text. When it returns a promise, the message shows the
+       * edited text until the promise settles, and a rejection (an edit the
+       * session refused) opens the editor again with the text kept. `Chat`
+       * fills this in from a session that has `edit`, so set it only to handle
+       * the action yourself.
        */
-      readonly onEdit?: (messageId: string, content: string) => void;
+      readonly onEdit?: (
+        messageId: string,
+        content: string
+      ) => void | PromiseLike<unknown>;
     };
 
 /** Built-in Copy, and rating when asked, under one finished assistant message. Not part of the public entry. */

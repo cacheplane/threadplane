@@ -240,6 +240,15 @@ export interface FakeAgentSessionInit<
    */
   readonly onEdit?: FakeCommandHandler<TTools, TState>;
   /**
+   * Makes `edit` present and runs once `edit` has checked its arguments,
+   * before the fake replaces the edited message, as a session that reads its
+   * history first does. `edit` waits for it; throwing rejects `edit` with
+   * that error and leaves the transcript as it was, as a refused edit does.
+   */
+  readonly beforeEdit?: (
+    fake: FakeAgentSession<TTools, TState>
+  ) => void | PromiseLike<void>;
+  /**
    * Makes `selectVersion` present, as does giving `versions`. Runs after the
    * fake records the selection; it does not change the published `versions`.
    * Call `setVersions` or `set({ branch })` there to show the chosen version.
@@ -731,7 +740,7 @@ export function createFakeAgentSession<
         );
       },
     }),
-    ...(has('edit', init.onEdit) && {
+    ...(has('edit', init.onEdit ?? init.beforeEdit) && {
       async edit(
         messageId: string,
         content: string,
@@ -760,6 +769,14 @@ export function createFakeAgentSession<
           refuse(new TypeError(`No user message has the id "${messageId}".`));
         if (content.trim() === '')
           refuse(new TypeError('An edited message cannot be empty.'));
+        if (init.beforeEdit) {
+          try {
+            await init.beforeEdit(fake);
+          } catch (error) {
+            refuse(error as Error);
+          }
+          alive();
+        }
         edits.push(
           Object.freeze({
             messageId,

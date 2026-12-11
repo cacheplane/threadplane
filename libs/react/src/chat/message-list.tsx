@@ -467,6 +467,8 @@ function RowView<TRow extends MessageRow>({
   userControls,
   editing = false,
   editNotice,
+  editDraft,
+  pendingText,
   versions,
   locked = false,
 }: {
@@ -476,6 +478,10 @@ function RowView<TRow extends MessageRow>({
   readonly editing?: boolean;
   /** The notice under this row's open editor. */
   readonly editNotice?: string;
+  /** Text this row's editor opens with in place of the message: the draft of a refused edit. */
+  readonly editDraft?: string;
+  /** The text of an edit sent from this row and not yet settled, shown in place of the message. */
+  readonly pendingText?: string;
   /** This user row's versions entry. */
   readonly versions?: AgentMessageVersions;
   /** A user row's edit and switcher are disabled: a run is active or input is blocked. */
@@ -623,7 +629,7 @@ function RowView<TRow extends MessageRow>({
     // One editor at a time, in place of the message.
     return (
       <MessageEditor
-        content={row.message.content}
+        content={editDraft ?? row.message.content}
         notice={editNotice}
         disabled={locked}
         onSend={(text) => userControls.send(row.message.id, text)}
@@ -645,7 +651,11 @@ function RowView<TRow extends MessageRow>({
       ? a2uiActionLabel(row.message.content)
       : null;
   const text =
-    actionLabel !== null ? (
+    pendingText !== undefined ? (
+      <div className="tp-markdown" data-pending-edit="">
+        <p style={{ whiteSpace: 'pre-wrap' }}>{pendingText}</p>
+      </div>
+    ) : actionLabel !== null ? (
       <div className="tp-markdown" data-a2ui-action="">
         <p>{actionLabel}</p>
       </div>
@@ -828,6 +838,16 @@ function canEditMessage(message: Message): boolean {
   return a2uiActionLabel(message.content) === null;
 }
 
+/** The rendered user message at a position among the user messages. */
+function userRowAt(
+  rows: HTMLElement | null,
+  position: number
+): HTMLElement | undefined {
+  return Array.from(rows?.children ?? []).filter((element) =>
+    element.classList.contains('tp-chat-message--user')
+  )[position] as HTMLElement | undefined;
+}
+
 /** Focuses a transcript element that is not focusable by itself, such as a message. */
 function focusElement(element: HTMLElement | null | undefined): void {
   if (!element) return;
@@ -836,6 +856,15 @@ function focusElement(element: HTMLElement | null | undefined): void {
 }
 
 const LATER_MESSAGES_REMOVED = 'Later messages will be removed';
+
+/** True for a value with a `then` method, such as the promise an `onEdit` returns. */
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { then?: unknown }).then === 'function'
+  );
+}
 
 // memo erases generic component signatures; restore the unchanged row contract.
 const Row = memo(RowView) as typeof RowView;
@@ -955,6 +984,25 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
   );
   const editingShown =
     editing !== null && userIds.includes(editing) ? editing : null;
+  // The draft of a refused edit, for the editor opened again on its message.
+  const [draft, setDraft] = useState<{
+    readonly messageId: string;
+    readonly content: string;
+  } | null>(null);
+  // An edit sent and not yet settled: its row shows the edited text until the
+  // session replaces the transcript.
+  const [pendingEdit, setPendingEdit] = useState<{
+    readonly messageId: string;
+    readonly content: string;
+  } | null>(null);
+  // Focus follows the user message at the edited position while the edit is
+  // pending: a session may replace the transcript well after Send (LangGraph
+  // reads its history first), and the focused row goes away with it.
+  const editFollow = useRef<{
+    readonly position: number;
+    rowId: string | undefined;
+    settled: boolean;
+  } | null>(null);
   const latest = useRef({
     editing: editingShown,
     userIds,
@@ -967,16 +1015,15 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
   const pendingFocus = useRef<(() => void) | null>(null);
   const userControls = useMemo<UserRowControls | undefined>(() => {
     if (!onEdit && !onSelectVersion) return undefined;
-    /** The rendered user message at a position among the user messages. */
-    const userRow = (position: number) =>
-      Array.from(content.current?.children ?? []).filter((element) =>
-        element.classList.contains('tp-chat-message--user')
-      )[position] as HTMLElement | undefined;
     return {
-      open: (messageId) => setEditing(messageId),
+      open: (messageId) => {
+        setDraft(null);
+        setEditing(messageId);
+      },
       cancel: (messageId) => {
         if (latest.current.editing !== messageId) return;
         setEditing(null);
+        setDraft(null);
         // Back to the Edit button the editor was opened from.
         pendingFocus.current = () =>
           focusElement(
@@ -997,9 +1044,34 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
         // row's position among the user messages.
         const position = userIds.indexOf(messageId);
         setEditing(null);
+        setDraft(null);
         setPinned(true);
-        pendingFocus.current = () => focusElement(userRow(position));
-        onEdit(messageId, text);
+        pendingFocus.current = () =>
+          focusElement(userRowAt(content.current, position));
+        const result = onEdit(messageId, text);
+        if (!isPromiseLike(result)) return;
+        const pending = { messageId, content: text };
+        const follow = {
+          position,
+          rowId: messageId as string | undefined,
+          settled: false,
+        };
+        editFollow.current = follow;
+        setPendingEdit(pending);
+        const settle = () => {
+          // Kept to the next commit, which may still bring the new row.
+          follow.settled = true;
+          setPendingEdit((current) => (current === pending ? null : current));
+        };
+        result.then(settle, () => {
+          settle();
+          // A refused edit opens the editor again on the message, holding
+          // the text, so nothing typed is lost.
+          const { editing, userIds } = latest.current;
+          if (editing !== null || !userIds.includes(messageId)) return;
+          setDraft({ messageId, content: text });
+          setEditing(messageId);
+        });
       },
       select: onSelectVersion,
     };
@@ -1009,6 +1081,18 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
     if (!target) return;
     pendingFocus.current = null;
     target();
+  });
+  useEffect(() => {
+    const follow = editFollow.current;
+    if (!follow) return;
+    if (follow.settled) editFollow.current = null;
+    const id = userIds[follow.position];
+    if (id === undefined || id === follow.rowId) return;
+    follow.rowId = id;
+    // Focus the person moved elsewhere stays there.
+    const active = document.activeElement;
+    if (active && active !== document.body && active.isConnected) return;
+    focusElement(userRowAt(content.current, follow.position));
   });
   // An open editor closes when its message leaves the transcript (another
   // thread, another version), so it never reopens when the id comes back.
@@ -1130,6 +1214,15 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
                     userControls && {
                       userControls,
                       editing: row.message.id === editingShown,
+                      editDraft:
+                        row.message.id === editingShown &&
+                        draft?.messageId === row.message.id
+                          ? draft.content
+                          : undefined,
+                      pendingText:
+                        pendingEdit?.messageId === row.message.id
+                          ? pendingEdit.content
+                          : undefined,
                       editNotice:
                         row.message.id === editingShown &&
                         onEdit &&

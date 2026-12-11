@@ -133,6 +133,91 @@ describe('ChatComponent — editing a sent message', () => {
     expect(document.activeElement).toBe(rows[1]);
   });
 
+  it('shows the edited text and keeps focus on the edited row when the session replaces the transcript later', async () => {
+    let replace!: () => void;
+    let finish!: () => void;
+    const { agent, fixture, root, editButton, editorButton, type, userRow, render } = setup({
+      // A session that reads its history before it replaces the transcript,
+      // then runs until the test finishes the run.
+      beforeEdit: () => new Promise<void>((resolve) => (replace = resolve)),
+      onEdit: () => new Promise<void>((resolve) => (finish = resolve)),
+    });
+    const emitted: unknown[] = [];
+    fixture.componentInstance.edit.subscribe((event) => emitted.push(event));
+    editButton('u2')!.click();
+    render();
+    type('Better question');
+    editorButton('Send').click();
+    render();
+    await settle();
+    render();
+
+    // The old row stays until the session replaces it, showing the edited text.
+    expect(userRow('u2')!.textContent).toContain('Better question');
+    expect(userRow('u2')!.textContent).not.toContain('Second question');
+    expect(document.activeElement).toBe(userRow('u2'));
+
+    replace();
+    await settle();
+    render();
+    await settle();
+    // The run is still going: focus moved to the new row at the same position.
+    expect(agent.fake.edits).toEqual([{ messageId: 'u2', content: 'Better question' }]);
+    expect(userRow('u2')).toBeNull();
+    const rows = () => Array.from(root.querySelectorAll<HTMLElement>('chat-message[data-role="user"]'));
+    expect(rows()[1].textContent).toContain('Better question');
+    expect(document.activeElement).toBe(rows()[1]);
+    expect(emitted).toEqual([]);
+
+    finish();
+    await settle();
+    render();
+    expect(emitted).toEqual([{ messageId: 'u2', content: 'Better question' }]);
+    expect(document.activeElement).toBe(rows()[1]);
+  });
+
+  it('moves focus to the new row when the edited run ends before the next render', async () => {
+    let replace!: () => void;
+    const { root, editButton, editorButton, type, render } = setup({
+      beforeEdit: () => new Promise<void>((resolve) => (replace = resolve)),
+    });
+    editButton('u2')!.click();
+    render();
+    type('Better question');
+    editorButton('Send').click();
+    render();
+    await settle();
+    render();
+
+    replace();
+    await settle();
+    render();
+    await settle();
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('chat-message[data-role="user"]'));
+    expect(rows[1].textContent).toContain('Better question');
+    expect(document.activeElement).toBe(rows[1]);
+  });
+
+  it('reopens the editor with the text kept when the session refuses the edit', async () => {
+    const { agent, editButton, editorButton, type, editors, textarea, userRow, render } = setup({
+      beforeEdit: () => Promise.reject(new Error('No prompt checkpoint')),
+    });
+    editButton('u1')!.click();
+    render();
+    type('Kept draft');
+    editorButton('Send').click();
+    render();
+    await settle();
+    render();
+    await settle();
+
+    expect(agent.fake.edits).toHaveLength(1);
+    expect(editors()).toHaveLength(1);
+    expect(userRow('u1')).toBeNull();
+    expect(textarea().value).toBe('Kept draft');
+    expect(document.activeElement).toBe(textarea());
+  });
+
   it('disables Send while the agent runs, keeping the editor and its text', () => {
     const { agent, fixture, editButton, editorButton, type, editors, textarea, render } = setup();
     editButton('u1')!.click();

@@ -83,6 +83,9 @@ describe('MessageEditor', () => {
     const { key, sent, cancelled } = setup();
     key({ key: 'Escape', isComposing: true });
     key({ key: 'Enter', ctrlKey: true, isComposing: true });
+    // Some browsers report composition only through keyCode 229.
+    key({ key: 'Escape', keyCode: 229 } as KeyboardEventInit);
+    key({ key: 'Enter', ctrlKey: true, keyCode: 229 } as KeyboardEventInit);
     expect(cancelled()).toBe(0);
     expect(sent).toEqual([]);
   });

@@ -183,7 +183,7 @@ export class ChatSidebarComponent {
   readonly pushContent = input<boolean>(false);
   /** Emitted when the user clicks the regenerate button on an assistant message. */
   readonly regenerate = output<void>();
-  /** Emitted when the user sends an edited user message; see `ChatComponent.edit`. */
+  /** Emitted when the edited run finishes, whatever its outcome; not for an edit the session refused. See `ChatComponent.edit`. */
   readonly edit = output<{ messageId: string; content: string }>();
   /** Emitted with the agent's branch each time it changes; see `ChatComponent.branchChange`. */
   readonly branchChange = output<string | undefined>();

@@ -77,7 +77,8 @@ export class ChatMessageEditorComponent {
   }
 
   protected onKeydown(event: KeyboardEvent): void {
-    if (event.isComposing) return;
+    // Some browsers report composition only through keyCode 229.
+    if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       // The edit, not an enclosing popup or drawer, is what Escape closes.

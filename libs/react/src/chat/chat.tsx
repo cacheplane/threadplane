@@ -145,8 +145,10 @@ export interface ChatProps
   readonly messageActions?: MessageListProps['messageActions'];
   /**
    * Called with `snapshot.branch` each time it changes, as after the person
-   * switches to another version of a turn. Not called for the initial value or
-   * when the session is replaced. Save it to restore the same versions later.
+   * switches to another version of a turn. Not called for the initial value.
+   * When the session is replaced while a branch was shown, called with the
+   * new session's branch, `undefined` on its default path. Save it to restore
+   * the same versions later.
    */
   readonly onBranchChange?: (branch: string | undefined) => void;
   /** Typesets math in message text; see `MessageListProps.math`. Keep stable. */
@@ -380,7 +382,8 @@ export function Chat({
           const position = current.messages
             .filter((message) => message.role === 'user')
             .findIndex((message) => message.id === messageId);
-          session.edit?.(messageId, text).then(() => {
+          // A refused edit rejects to the list, which opens the editor again.
+          return session.edit?.(messageId, text).then(() => {
             // An edited turn kept as a version starts with a new user message,
             // so a new switcher mounts and announces nothing: the chat does.
             const editedId = userId(position);
@@ -389,8 +392,7 @@ export function Chat({
                 ? session.getSnapshot().versions?.[editedId]
                 : undefined;
             if (entry) announceVersion(session, entry);
-            // A rejected edit (during a run, say) is not an unhandled failure.
-          }, ignore);
+          });
         },
       }),
     };
@@ -424,8 +426,12 @@ export function Chat({
   useEffect(() => {
     const seen = seenBranch.current;
     seenBranch.current = { session, branch };
-    if (seen.session === session && seen.branch !== branch)
+    if (seen.session === session) {
+      if (seen.branch !== branch) branchChanged.current?.(branch);
+    } else if (seen.branch !== undefined && seen.branch !== branch) {
+      // Another session: the branch shown before is gone.
       branchChanged.current?.(branch);
+    }
   }, [session, branch]);
   // Stable so the current transcript row keeps its memo while work runs.
   const tracksStop = useRef(runStatus);

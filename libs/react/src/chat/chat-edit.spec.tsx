@@ -177,6 +177,76 @@ describe('Chat — editing a sent message', () => {
     expect(document.activeElement).toBe(rows[1]);
   });
 
+  it('shows the edited text and keeps focus on the edited row when the session replaces the transcript later', async () => {
+    let replace!: () => void;
+    let finish!: () => void;
+    const { fake, editButtons, editorButton, type, userRows, root } = setup({
+      // A session that reads its history before it replaces the transcript,
+      // then runs until the test finishes the run.
+      beforeEdit: () => new Promise<void>((resolve) => (replace = resolve)),
+      onEdit: () => new Promise<void>((resolve) => (finish = resolve)),
+    });
+    fireEvent.click(editButtons()[1]);
+    type('Better question');
+    fireEvent.click(editorButton('Send'));
+    await settle();
+
+    // The old row stays until the session replaces it, showing the edited text.
+    const old = userRows()[1];
+    expect(old.textContent).toContain('Better question');
+    expect(old.textContent).not.toContain('Second question');
+    expect(document.activeElement).toBe(old);
+
+    await act(async () => replace());
+    await settle();
+    // The run is still going: focus moved to the new row at the same position.
+    expect(fake.edits).toEqual([
+      { messageId: 'u2', content: 'Better question' },
+    ]);
+    expect(old.isConnected).toBe(false);
+    expect(userRows()[1].textContent).toContain('Better question');
+    expect(document.activeElement).toBe(userRows()[1]);
+    expect(root.contains(document.activeElement)).toBe(true);
+
+    await act(async () => finish());
+    await settle();
+    expect(document.activeElement).toBe(userRows()[1]);
+  });
+
+  it('moves focus to the new row when the edited run ends before the next render', async () => {
+    let replace!: () => void;
+    const { editButtons, editorButton, type, userRows } = setup({
+      beforeEdit: () => new Promise<void>((resolve) => (replace = resolve)),
+    });
+    fireEvent.click(editButtons()[1]);
+    type('Better question');
+    fireEvent.click(editorButton('Send'));
+    await settle();
+
+    await act(async () => replace());
+    await settle();
+    expect(userRows()[1].textContent).toContain('Better question');
+    expect(document.activeElement).toBe(userRows()[1]);
+  });
+
+  it('reopens the editor with the text kept when the session refuses the edit', async () => {
+    const { fake, editButtons, editorButton, type, editors, textarea, userRow } =
+      setup({
+        beforeEdit: () => Promise.reject(new Error('No prompt checkpoint')),
+      });
+    fireEvent.click(editButtons()[0]);
+    type('Kept draft');
+    fireEvent.click(editorButton('Send'));
+    await settle();
+    await settle();
+
+    expect(fake.edits).toHaveLength(1);
+    expect(editors()).toHaveLength(1);
+    expect(userRow('First question')).toBeNull();
+    expect(textarea().value).toBe('Kept draft');
+    expect(document.activeElement).toBe(textarea());
+  });
+
   it('disables Send while the session runs, keeping the editor and its text', () => {
     const { fake, editButtons, editorButton, type, editors, textarea } =
       setup();
@@ -491,5 +561,30 @@ describe('Chat — switching versions', () => {
 
     act(() => fake.set({ branch: undefined }));
     expect(onBranchChange.mock.calls).toEqual([['branch-2'], [undefined]]);
+  });
+
+  it('calls onBranchChange with undefined when the session is replaced while a branch was shown', () => {
+    const onBranchChange = vi.fn();
+    const first = createFakeAgentSession({
+      messages: conversation(),
+      branch: 'branch-2',
+    });
+    const view = render(
+      <Chat session={first.session} onBranchChange={onBranchChange} />
+    );
+    expect(onBranchChange).not.toHaveBeenCalled();
+
+    const second = createFakeAgentSession({ messages: conversation() });
+    view.rerender(
+      <Chat session={second.session} onBranchChange={onBranchChange} />
+    );
+    expect(onBranchChange.mock.calls).toEqual([[undefined]]);
+
+    // From the default path to another session's default path: nothing.
+    const third = createFakeAgentSession({ messages: conversation() });
+    view.rerender(
+      <Chat session={third.session} onBranchChange={onBranchChange} />
+    );
+    expect(onBranchChange.mock.calls).toEqual([[undefined]]);
   });
 });

@@ -467,6 +467,37 @@ describe('createFakeAgentSession optional members', () => {
     await expect(fake.session.edit?.('u1', 'x')).resolves.toBe('paused');
   });
 
+  it('waits for beforeEdit before replacing the transcript', async () => {
+    let release!: () => void;
+    const fake = createFakeAgentSession({
+      beforeEdit: () => new Promise<void>((resolve) => (release = resolve)),
+      messages: [
+        { id: 'u1', role: 'user', content: 'Hi' },
+        { id: 'a1', role: 'assistant', content: 'Hello' },
+      ],
+    });
+    const edited = fake.session.edit?.('u1', 'new');
+    await Promise.resolve();
+    // Still the old transcript while the session reads its history.
+    expect(fake.session.getSnapshot().messages.map(({ id }) => id)).toEqual(['u1', 'a1']);
+    release();
+    await expect(edited).resolves.toBe('success');
+    const messages = fake.session.getSnapshot().messages;
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toMatchObject({ role: 'user', content: 'new' });
+    expect(fake.edits).toEqual([{ messageId: 'u1', content: 'new' }]);
+  });
+
+  it('refuses an edit when beforeEdit throws, keeping the transcript', async () => {
+    const fake = createFakeAgentSession({
+      beforeEdit: () => Promise.reject(new Error('No prompt checkpoint')),
+      messages: [{ id: 'u1', role: 'user', content: 'Hi' }],
+    });
+    await expect(fake.session.edit?.('u1', 'new')).rejects.toThrow('No prompt checkpoint');
+    expect(fake.session.getSnapshot().messages.map(({ id }) => id)).toEqual(['u1']);
+    expect(fake.edits[0].rejected).toBeInstanceOf(Error);
+  });
+
   it('carries selectVersion and versions only when given', async () => {
     expect(createFakeAgentSession().session.getSnapshot()).not.toHaveProperty('versions');
     expect(createFakeAgentSession().session.getSnapshot()).not.toHaveProperty('branch');

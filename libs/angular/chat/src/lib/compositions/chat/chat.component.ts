@@ -339,7 +339,7 @@ export function isPinned(
                 @if (editingMessageId() === message.id) {
                   <!-- One editor at a time, in place of the message. -->
                   <chat-message-editor
-                    [content]="messageContent(message)"
+                    [content]="editDraft() ?? messageContent(message)"
                     [notice]="editDropsLaterTurns(currentAgent, currentMessages, message.id) ? 'Later messages will be removed' : undefined"
                     [disabled]="running() || inputBlocked()"
                     (send)="onEditSend(message.id, $event)"
@@ -353,7 +353,7 @@ export function isPinned(
                     [prevRole]="previousRole(currentMessages, i)"
                     [attr.data-message-id]="message.id"
                     [attr.tabindex]="currentAgent.edit ? -1 : null"
-                  >{{ humanContent(message) }}@if (messageVersions) {<chat-message-versions
+                  >{{ pendingEdit()?.messageId === message.id ? pendingEdit()!.content : humanContent(message) }}@if (messageVersions) {<chat-message-versions
                       chatMessageControls
                       [index]="messageVersions.index"
                       [count]="messageVersions.count"
@@ -678,7 +678,10 @@ export class ChatComponent {
   readonly rate = output<{ messageIndex: number; rating: 'up' | 'down' }>();
   /** Emitted when the user copies an assistant message. */
   readonly messageCopy = output<{ messageIndex: number; content: string }>();
-  /** Emitted when the user sends an edited user message, after `agent.edit` is called. */
+  /**
+   * Emitted for an edited user message when the edited run finishes, whatever
+   * its outcome; not for an edit the session refused.
+   */
   readonly edit = output<{ messageId: string; content: string }>();
   /**
    * Emitted with `agent.branch()` each time it changes, as after the user
@@ -687,6 +690,16 @@ export class ChatComponent {
   readonly branchChange = output<string | undefined>();
   /** The user message whose inline editor is open; one at a time. */
   protected readonly editingMessageId = signal<string | null>(null);
+  /** Text the open editor starts with in place of the message: the draft of a refused edit. */
+  protected readonly editDraft = signal<string | null>(null);
+  /**
+   * An edit sent and not yet settled. Its row shows the edited text until the
+   * session replaces the transcript, and focus follows the user message at
+   * `position` when the session puts a new message there.
+   */
+  protected readonly pendingEdit = signal<{ messageId: string; content: string; position: number } | null>(null);
+  /** The id of the user message at the pending edit's position when focus last went there. */
+  private pendingEditRowId: string | undefined;
   private readonly _internalStore = signalStateStore({});
   readonly resolvedStore = computed(() => {
     const explicit = this.store();
@@ -1183,6 +1196,15 @@ export class ChatComponent {
           this.continueInComposer();
         });
       }
+    });
+    // A session may replace the transcript well after Send (LangGraph reads its
+    // history first). The edited row then goes away with focus inside it, so
+    // focus moves to the user message now at that position.
+    effect(() => {
+      const pending = this.pendingEdit();
+      if (!pending) return;
+      this.agent().messages();
+      untracked(() => this.followEditedRow(pending.position));
     });
     // Each change of the selected branch after the first read, per agent.
     let branchAgent: Agent | undefined;
@@ -1945,6 +1967,7 @@ export class ChatComponent {
 
   /** Opens the inline editor for a user message, closing any other. */
   onEditOpen(messageId: string): void {
+    this.editDraft.set(null);
     this.editingMessageId.set(messageId);
   }
 
@@ -1952,6 +1975,7 @@ export class ChatComponent {
   onEditCancel(messageId: string): void {
     if (this.editingMessageId() !== messageId) return;
     this.editingMessageId.set(null);
+    this.editDraft.set(null);
     this.focusAfterRender(() =>
       this.userRows().find((row) => row.dataset['messageId'] === messageId)
         ?.querySelector<HTMLElement>('button[aria-label="Edit message"]'),
@@ -1961,10 +1985,12 @@ export class ChatComponent {
   /**
    * Sends an edited user message through `agent.edit(messageId, content)` and
    * moves focus to the edited message. A session may give the new message a
-   * new id, so focus follows the row's position among the user messages.
-   * Refused while the agent runs or input is blocked, with the editor (and
-   * its text) left open. `edit` is emitted once the session has taken the
-   * edit, not for one it rejected.
+   * new id, so focus follows the row's position among the user messages, and
+   * the row shows the edited text until the session replaces it. Refused
+   * while the agent runs or input is blocked, with the editor (and its text)
+   * left open. When the session refuses the edit, the editor opens again on
+   * the message with the text kept. `edit` is emitted when the edited run
+   * finishes, whatever its outcome; not for an edit the session refused.
    */
   onEditSend(messageId: string, content: string): void {
     const agent = this.agent();
@@ -1975,18 +2001,52 @@ export class ChatComponent {
       .filter((message) => message.role === 'user')
       .findIndex((message) => message.id === messageId);
     this.editingMessageId.set(null);
+    this.editDraft.set(null);
     this.upwardWheel = undefined;
     this.pinned.set(true);
+    const pending = { messageId, content, position };
+    this.pendingEditRowId = messageId;
+    this.pendingEdit.set(pending);
+    const settled = () => {
+      if (this.pendingEdit() !== pending) return;
+      // The run may end before the next render: follow a replaced row first.
+      this.followEditedRow(position);
+      this.pendingEdit.set(null);
+    };
     agent.edit(messageId, content).then(() => {
+      settled();
       this.edit.emit({ messageId, content });
       // An edited turn kept as a version starts with a new user message, so a
       // new switcher mounts and announces nothing: the chat announces it.
       const editedId = userId(position);
       const entry = editedId !== undefined && editedId !== messageId ? this.agent().versions()?.[editedId] : undefined;
       if (entry) this.announce(`Showing version ${entry.index + 1} of ${entry.count}`);
-      // A rejected edit (during a run, say) is not an unhandled failure.
-    }, () => undefined);
+    }, () => {
+      settled();
+      // A refused edit is not an unhandled failure: the editor opens again
+      // on the message, holding the text, so nothing typed is lost.
+      if (this.editingMessageId() !== null) return;
+      if (!this.agent().messages().some((message) => message.id === messageId)) return;
+      this.editDraft.set(content);
+      this.editingMessageId.set(messageId);
+    });
     this.focusAfterRender(() => this.userRows()[position]);
+  }
+
+  /**
+   * Moves focus to the user message at `position` of a pending edit when the
+   * session has put a new message there since focus last went to it, unless
+   * the person has moved focus elsewhere.
+   */
+  private followEditedRow(position: number): void {
+    const id = this.agent().messages().filter((message) => message.role === 'user')[position]?.id;
+    if (id === undefined || id === this.pendingEditRowId) return;
+    this.pendingEditRowId = id;
+    this.focusAfterRender(() => {
+      const active = this.composerDocument.activeElement;
+      if (active && active !== this.composerDocument.body && active.isConnected) return null;
+      return this.userRows()[position];
+    });
   }
 
   /** Shows another version of a turn through `agent.selectVersion(messageId, index)`. */
