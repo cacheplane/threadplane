@@ -27,7 +27,7 @@ def build_streaming_graph():
     Returns:
         A compiled StateGraph ready for invocation
     """
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
     async def generate(state: MessagesState) -> dict:
         """

@@ -23,7 +23,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5-mini"
+_TITLE_MODEL = "gpt-5.4-mini"
 
 
 async def generate_title(state: MessagesState, config) -> dict:
@@ -87,7 +87,7 @@ def build_debug_graph():
     Constructs a multi-step graph with generate, process, and summarize
     nodes to produce rich state transitions for debug inspection.
     """
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
     # region pipeline-nodes
     async def generate(state: DebugState) -> dict:

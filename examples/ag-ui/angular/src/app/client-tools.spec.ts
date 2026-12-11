@@ -20,27 +20,27 @@ function capturingSession() {
 describe('withRunState', () => {
   it('sends the knobs as they are when each request is sent', async () => {
     const { session, states } = capturingSession();
-    let knobs: ItineraryState = { model: 'gpt-5-mini', reasoning_effort: null, gen_ui_mode: 'a2ui' };
+    let knobs: ItineraryState = { model: 'gpt-5.4-mini', reasoning_effort: null, gen_ui_mode: 'a2ui' };
     const wrapped = withRunState(session, () => knobs);
 
     await wrapped.submit('plan a day in Paris');
-    knobs = { model: 'gpt-5-nano', reasoning_effort: 'high', gen_ui_mode: 'json-render' };
+    knobs = { model: 'gpt-5.4-nano', reasoning_effort: 'high', gen_ui_mode: 'json-render' };
     await wrapped.submit({ message: 'and another' });
 
     expect(states).toEqual([
-      { model: 'gpt-5-mini', reasoning_effort: null, gen_ui_mode: 'a2ui' },
-      { model: 'gpt-5-nano', reasoning_effort: 'high', gen_ui_mode: 'json-render' },
+      { model: 'gpt-5.4-mini', reasoning_effort: null, gen_ui_mode: 'a2ui' },
+      { model: 'gpt-5.4-nano', reasoning_effort: 'high', gen_ui_mode: 'json-render' },
     ]);
     await session.dispose();
   });
 
   it('lets the knobs win over a state patch the caller supplied', async () => {
     const { session, states } = capturingSession();
-    const wrapped = withRunState(session, () => ({ model: 'gpt-5-mini' }));
+    const wrapped = withRunState(session, () => ({ model: 'gpt-5.4-mini' }));
 
     await wrapped.submit({ message: 'hi', state: { model: 'other', gen_ui_mode: 'a2ui' } });
 
-    expect(states).toEqual([{ model: 'gpt-5-mini', gen_ui_mode: 'a2ui' }]);
+    expect(states).toEqual([{ model: 'gpt-5.4-mini', gen_ui_mode: 'a2ui' }]);
     await session.dispose();
   });
 });

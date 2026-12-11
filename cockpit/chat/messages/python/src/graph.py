@@ -22,7 +22,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5-mini"
+_TITLE_MODEL = "gpt-5.4-mini"
 
 
 async def generate_title(state: MessagesState, config) -> dict:
@@ -74,7 +74,7 @@ def build_messages_graph():
     ChatMessageListComponent, ChatInputComponent, and ChatTypingIndicatorComponent.
     """
     # region generate-node
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
     async def generate(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "messages.md").read_text()

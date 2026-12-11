@@ -20,7 +20,7 @@ def build_registry_graph():
     The agent responds with guidance on creating and using component
     registries for render spec type resolution.
     """
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
     async def generate(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "registry.md").read_text()

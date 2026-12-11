@@ -80,7 +80,7 @@ class RefundDraft(BaseModel):
     amount: float = Field(description="Refund amount in USD.")
     reason: str = Field(description="One sentence: why it's justified.")
 
-extractor = ChatOpenAI(model="gpt-5-mini").with_structured_output(RefundDraft)
+extractor = ChatOpenAI(model="gpt-5.4-mini").with_structured_output(RefundDraft)
 
 async def draft_refund(state: RefundState) -> dict:
     draft = await extractor.ainvoke(

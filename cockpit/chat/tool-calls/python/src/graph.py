@@ -25,7 +25,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5-mini"
+_TITLE_MODEL = "gpt-5.4-mini"
 
 
 async def generate_title(state: MessagesState, config) -> dict:
@@ -72,7 +72,7 @@ async def generate_title(state: MessagesState, config) -> dict:
 def build_tool_calls_graph():
     """Canonical agent ↔ ToolNode loop with aviation tools bound."""
     # region bind-tools
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True).bind_tools(AVIATION_TOOLS)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True).bind_tools(AVIATION_TOOLS)
 
     async def agent(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "tool-calls.md").read_text()

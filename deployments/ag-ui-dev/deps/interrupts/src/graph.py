@@ -42,8 +42,8 @@ class RefundState(TypedDict):
 
 
 def build_interrupts_graph():
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
-    extractor = ChatOpenAI(model="gpt-5-mini").with_structured_output(RefundDraft)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
+    extractor = ChatOpenAI(model="gpt-5.4-mini").with_structured_output(RefundDraft)
 
     # region draft
     async def draft_refund(state: RefundState) -> dict:

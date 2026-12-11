@@ -61,7 +61,7 @@ def actual_graph():
     module = importlib.util.module_from_spec(spec)
     with patch('langchain_openai.ChatOpenAI', return_value=FrozenWeatherModel()) as provider:
         spec.loader.exec_module(module)
-    if provider.call_args.kwargs != {'model': 'gpt-5-mini', 'streaming': True}:
+    if provider.call_args.kwargs != {'model': 'gpt-5.4-mini', 'streaming': True}:
         raise AssertionError('Provider replacement must retain the graph configuration')
     return module.graph
 

@@ -20,7 +20,7 @@ def build_computed_functions_graph():
     The agent responds with guidance on defining custom functions for
     prop resolution, expressions, and data transformation in render specs.
     """
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
     async def generate(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "computed-functions.md").read_text()

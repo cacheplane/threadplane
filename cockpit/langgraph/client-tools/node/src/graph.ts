@@ -45,7 +45,7 @@ three client tools — call the right one and do not answer in prose first:
 
 Keep replies to one short sentence; the components carry the detail.`;
 
-const baseLlm = new ChatOpenAI({ model: 'gpt-5-mini', streaming: true });
+const baseLlm = new ChatOpenAI({ model: 'gpt-5.4-mini', streaming: true });
 
 function buildClientToolsGraph() {
   const agent = async (state: typeof State.State) => {

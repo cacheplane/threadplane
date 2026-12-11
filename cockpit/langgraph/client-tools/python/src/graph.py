@@ -69,7 +69,7 @@ def next_todos(messages: list, response: AIMessage, todos: list | None) -> list 
     return None
 
 
-_base_llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+_base_llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
 
 def build_client_tools_graph():
