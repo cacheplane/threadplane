@@ -308,29 +308,20 @@ export function isPinned(
           <div chatBody class="chat-scroll" #scrollContainer (scroll)="onScroll($event)"
                role="region" aria-label="Conversation" tabindex="0">
             @let currentActivityTemplate = activityTemplate();
-            @let currentExcludedToolNames = currentActivityTemplate ? [] : excludedToolNames();
-            @let currentToolCallTemplates = currentActivityTemplate ? [] : toolCallTemplates();
-            @let currentToolResultTemplates = currentActivityTemplate ? [] : toolResultTemplates();
-            @let currentGroupRelatedTools = groupRelatedTools();
-            @let currentToolLabel = toolLabel();
-            @let currentToolOutcome = toolOutcome();
-            @let currentViews = effectiveViews();
-            @let currentStore = resolvedStore();
-            @let currentHandlers = handlers();
             @if (currentMessages.length === 0) {
               <ng-container [ngTemplateOutlet]="welcomeSuggestions" />
             }
             <chat-message-list chatTranscript [chat]="transcriptContext" [settings]="{
-              currentActivityTemplate: currentActivityTemplate,
-              currentExcludedToolNames: currentExcludedToolNames,
-              currentToolCallTemplates: currentToolCallTemplates,
-              currentToolResultTemplates: currentToolResultTemplates,
-              currentGroupRelatedTools: currentGroupRelatedTools,
-              currentToolLabel: currentToolLabel,
-              currentToolOutcome: currentToolOutcome,
-              currentViews: currentViews,
-              currentStore: currentStore,
-              currentHandlers: currentHandlers,
+              activityTemplate: currentActivityTemplate,
+              excludedToolNames: currentActivityTemplate ? [] : excludedToolNames(),
+              toolCallTemplates: currentActivityTemplate ? [] : toolCallTemplates(),
+              toolResultTemplates: currentActivityTemplate ? [] : toolResultTemplates(),
+              groupRelatedTools: groupRelatedTools(),
+              toolLabel: toolLabel(),
+              toolOutcome: toolOutcome(),
+              views: effectiveViews(),
+              store: resolvedStore(),
+              handlers: handlers(),
             }">
               <ng-template #responseRow />
             </chat-message-list>

@@ -76,16 +76,7 @@ interface Row {
     <ng-template #row let-message let-i="index">
       @let ctx = chat();
       @let currentAgent = ctx.host.agent();
-      @let currentActivityTemplate = settings().currentActivityTemplate;
-      @let currentExcludedToolNames = settings().currentExcludedToolNames;
-      @let currentToolCallTemplates = settings().currentToolCallTemplates;
-      @let currentToolResultTemplates = settings().currentToolResultTemplates;
-      @let currentGroupRelatedTools = settings().currentGroupRelatedTools;
-      @let currentToolLabel = settings().currentToolLabel;
-      @let currentToolOutcome = settings().currentToolOutcome;
-      @let currentViews = settings().currentViews;
-      @let currentStore = settings().currentStore;
-      @let currentHandlers = settings().currentHandlers;
+      @let config = settings();
       @switch (message.role) {
         @case ('user') {
           @if (ctx.editingMessageId() === message.id) {
@@ -142,7 +133,7 @@ interface Row {
             <!-- A projected chatActivityTemplate owns the reasoning +
                  tool-call region for this message. It renders at
                  message level (never inside a clipped trace body). -->
-            @if (currentActivityTemplate; as activity) {
+            @if (config.activityTemplate; as activity) {
               <ng-container
                 [ngTemplateOutlet]="activity.templateRef"
                 [ngTemplateOutletContext]="ctx.activityContextFor(message, i)"
@@ -170,21 +161,21 @@ interface Row {
               <chat-tool-calls
                 [agent]="currentAgent"
                 [message]="message"
-                [excludeToolNames]="currentExcludedToolNames"
-                [toolCallTemplates]="currentToolCallTemplates"
-                [toolResultTemplates]="currentToolResultTemplates"
-                [groupRelated]="currentGroupRelatedTools"
-                [toolLabel]="currentToolLabel"
-                [toolOutcome]="currentToolOutcome"
+                [excludeToolNames]="config.excludedToolNames"
+                [toolCallTemplates]="config.toolCallTemplates"
+                [toolResultTemplates]="config.toolResultTemplates"
+                [groupRelated]="config.groupRelatedTools"
+                [toolLabel]="config.toolLabel"
+                [toolOutcome]="config.toolOutcome"
                 (toolRetry)="ctx.host.toolRetry.emit($event)"
               />
             }
             <chat-tool-views
               [agent]="currentAgent"
               [message]="message"
-              [views]="currentViews"
-              [store]="currentStore"
-              [handlers]="currentHandlers"
+              [views]="config.views"
+              [store]="config.store"
+              [handlers]="config.handlers"
               (events)="ctx.onClientToolEvent($event)"
             />
             @if (ctx.trailingPlan(); as tail) { @if (tail.messageId === message.id) {
@@ -208,7 +199,7 @@ interface Row {
                 [spec]="spec"
                 [registry]="ctx.host.renderRegistry()"
                 [store]="ctx.host.store()"
-                [handlers]="currentHandlers"
+                [handlers]="config.handlers"
                 [loading]="ctx.running()"
                 (events)="ctx.host.onSpecEvent($event, i)"
               />
@@ -222,7 +213,7 @@ interface Row {
                 *ngComponentOutlet="renderer.component; inputs: {
                   source: presentation.a2uiSource,
                   options: renderer.options,
-                  handlers: currentHandlers,
+                  handlers: config.handlers,
                   messageIndex: i,
                   submitAction: ctx.submitA2uiAction,
                   emitEvent: ctx.emitA2uiEvent,
@@ -268,16 +259,16 @@ export class ChatTranscriptComponent {
   protected readonly chatRuntime = injectChatRuntime();
   readonly chat: InputSignal<ChatComponent['transcriptContext']> = input.required<ChatComponent['transcriptContext']>();
   readonly settings = input.required<{
-    currentActivityTemplate: ReturnType<ChatComponent['activityTemplate']>;
-    currentExcludedToolNames: ReturnType<ChatComponent['excludedToolNames']>;
-    currentToolCallTemplates: ReturnType<ChatComponent['toolCallTemplates']>;
-    currentToolResultTemplates: ReturnType<ChatComponent['toolResultTemplates']>;
-    currentGroupRelatedTools: ReturnType<ChatComponent['groupRelatedTools']>;
-    currentToolLabel: ReturnType<ChatComponent['toolLabel']>;
-    currentToolOutcome: ReturnType<ChatComponent['toolOutcome']>;
-    currentViews: ReturnType<ChatComponent['effectiveViews']>;
-    currentStore: ReturnType<ChatComponent['resolvedStore']>;
-    currentHandlers: ReturnType<ChatComponent['handlers']>;
+    activityTemplate: ReturnType<ChatComponent['activityTemplate']>;
+    excludedToolNames: ReturnType<ChatComponent['excludedToolNames']>;
+    toolCallTemplates: ReturnType<ChatComponent['toolCallTemplates']>;
+    toolResultTemplates: ReturnType<ChatComponent['toolResultTemplates']>;
+    groupRelatedTools: ReturnType<ChatComponent['groupRelatedTools']>;
+    toolLabel: ReturnType<ChatComponent['toolLabel']>;
+    toolOutcome: ReturnType<ChatComponent['toolOutcome']>;
+    views: ReturnType<ChatComponent['effectiveViews']>;
+    store: ReturnType<ChatComponent['resolvedStore']>;
+    handlers: ReturnType<ChatComponent['handlers']>;
   }>();
   private readonly template =
     viewChild.required<TemplateRef<RowContext>>('row');

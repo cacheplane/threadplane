@@ -18,12 +18,11 @@ function declared(css: string): Map<string, string> {
 }
 /** The A2UI tokens the chat itself declares for one scheme. */
 function canonical(scheme: 'light' | 'dark'): Map<string, string> {
-  const start = ROOT_TOKEN_STYLES.indexOf(`/* --a2ui-* ${scheme} variant`);
+  const start = ROOT_TOKEN_STYLES.indexOf(`[data-threadplane-chat-theme="${scheme}"] {`);
   expect(start).toBeGreaterThan(-1);
-  // The scheme's A2UI tokens run to the next comment or the end of the rule.
-  const rest = ROOT_TOKEN_STYLES.slice(start + 4);
-  const end = Math.min(...['/*', '}'].map((mark) => rest.indexOf(mark)).filter((at) => at > -1));
-  const tokens = declared(rest.slice(0, end));
+  const end = ROOT_TOKEN_STYLES.indexOf('}', start);
+  expect(end).toBeGreaterThan(start);
+  const tokens = declared(ROOT_TOKEN_STYLES.slice(start, end));
   expect(tokens.size).toBeGreaterThan(15);
   return tokens;
 }
