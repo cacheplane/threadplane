@@ -6,7 +6,7 @@
 // model is a scripted OpenAI responses-API mock (the endpoint Mastra's model
 // router actually calls), so text differs from the live captures but the
 // event grammar must match. The interrupt→resume round trip is additionally
-// driven through the REAL @ag-ui/client 1.0.1 HttpAgent — the same client
+// driven through the REAL @ag-ui/client 1.0.5 HttpAgent — the same client
 // the Angular adapter uses — so every frame must parse and verify.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -171,7 +171,7 @@ test('resume: command.interruptEvent{toolCallId,runId} completes the run (spike 
   assert.equal(events.at(-1).outcome, undefined);
 });
 
-// ── the REAL client: every frame must parse + verify on @ag-ui/client 1.0.1 ─
+// ── the REAL client: every frame must parse + verify on @ag-ui/client 1.0.5 ─
 test('interrupt → resume round trip through @ag-ui/client HttpAgent', async () => {
   const { HttpAgent } = await import('@ag-ui/client');
   const agent = new HttpAgent({
@@ -197,7 +197,7 @@ test('interrupt → resume round trip through @ag-ui/client HttpAgent', async ()
   assert.deepEqual(seen, ['RUN_STARTED', 'CUSTOM', 'RUN_FINISHED']);
 
   seen.length = 0;
-  // @ag-ui/client 1.0.1 records the RUN_FINISHED interrupt outcome on
+  // @ag-ui/client 1.0.5 records the RUN_FINISHED interrupt outcome on
   // `pendingInterrupts` and refuses runAgent() unless a top-level `resume`
   // addresses it. Mastra's measured wire shape carries the resume in
   // forwardedProps instead, so the Threadplane adapter clears the ledger

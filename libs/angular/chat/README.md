@@ -47,7 +47,7 @@ npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langc
 @json-render/core          ^0.16.0
 rxjs                       ~7.8.0
 marked                     ^15.0.0 || ^16.0.0
-zod                        ^4.2.0
+zod                        ^4.2.0   (optional; needed for client tools written with zod)
 ```
 
 ---
