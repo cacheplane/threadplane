@@ -31,6 +31,68 @@ function start(messages: unknown[] = [assistant('step', ['c1'])]) {
   });
 }
 
+describe('terminal message batches', () => {
+  it('bounds history lookups while committing the final response and corrections', () => {
+    const history = Array.from({ length: 256 }, (_, i) =>
+      assistant(String(i), undefined, 'history')
+    );
+    let reads = 0;
+    const messages = history.map(({ id, content }) => ({
+      get id() {
+        reads++;
+        return id;
+      },
+      role: 'assistant' as const,
+      content,
+      delivery: {
+        generation: id,
+        phase: 'complete',
+        outcome: 'success',
+      } as const,
+    }));
+    const before = {
+      ...initialMessageState(),
+      messages: Object.freeze(messages),
+    };
+    const running = projectStream(
+      before,
+      {
+        ...projection(),
+        baselineIds: history.map((message) => message.id),
+      },
+      {
+        type: 'messages',
+        messageMetadata: {},
+        messages: [{ type: 'AIMessageChunk', id: 'tail', content: 'draft' }],
+      }
+    );
+    reads = 0;
+    const terminal = projectStream(running.state, running.projection, {
+      type: 'values',
+      data: {
+        messages: [
+          ...history,
+          assistant('1', undefined, 'corrected'),
+          assistant('tail', undefined, 'final'),
+        ],
+      },
+    });
+    const final = finalizeProjection(terminal.state, terminal.projection);
+    expect(reads).toBeLessThan(history.length * 16);
+    expect(final.messages[0]).toBe(messages[0]);
+    expect(final.messages[1].content).toBe('corrected');
+    expect(final.messages.at(-1)?.content).toBe('final');
+    expect(running.state.messages.at(-1)?.content).toBe('draft');
+    expect(messages[1].content).toBe('history');
+    expect(final.canonical).toHaveLength(history.length + 1);
+    expect(Object.isFrozen(final.messages)).toBe(true);
+    expect(Object.isFrozen(final.canonical)).toBe(true);
+    expect(finalizeProjection(final, terminal.projection).messages.at(-1)).toBe(
+      final.messages.at(-1)
+    );
+  });
+});
+
 describe('authoritative tool ownership', () => {
   it.each(['Short', ''])(
     'commits mixed canonical text %j exactly and bars late text',
