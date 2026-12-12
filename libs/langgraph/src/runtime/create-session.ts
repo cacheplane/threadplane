@@ -3556,6 +3556,9 @@ export function createSession(
     const { input } = request;
     let run: RunEvidence;
     let created: { run_id: string; thread_id?: string };
+    // The run ahead of this one may be waiting for a stop to write the answer
+    // it interrupted. It waits first, so it is created first.
+    while (keeping) await keeping;
     await activeRunCreated();
     if (disposed) return 'aborted';
     try {

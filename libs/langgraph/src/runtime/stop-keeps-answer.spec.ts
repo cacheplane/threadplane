@@ -76,6 +76,14 @@ function fixture(
   const updateState = vi.fn<NonNullable<AgentTransport['updateState']>>(
     async () => undefined
   );
+  const createQueuedRun = vi.fn<NonNullable<AgentTransport['createQueuedRun']>>(
+    async () => ({
+      id: 'queued-1',
+      threadId: 'thread',
+      values: undefined,
+      createdAt: new Date(),
+    })
+  );
   const session = createSession({
     assistantId: 'agent',
     threadId: 'thread',
@@ -84,6 +92,7 @@ function fixture(
       joinStream,
       getRunStatus,
       cancelRun,
+      createQueuedRun,
       ...(options.getHistory === null ? {} : { getHistory }),
       ...(options.updateState === null
         ? {}
@@ -98,6 +107,7 @@ function fixture(
     getRunStatus,
     getHistory,
     cancelRun,
+    createQueuedRun,
     updateState,
   };
 }
@@ -245,6 +255,32 @@ describe('stop keeps the answer it interrupted', () => {
     await vi.waitFor(() => expect(f.stream).toHaveBeenCalledTimes(2));
     f.streams[1].finish();
     await next;
+  });
+
+  it('creates a queued run only after the write and the run ahead of it', async () => {
+    const writing = deferred<void>();
+    const updateState = vi.fn<NonNullable<AgentTransport['updateState']>>(
+      () => writing.promise
+    );
+    const f = fixture({ updateState });
+    await streaming(f);
+    await f.session.stop();
+    const next = f.session.submit('Again');
+    const queued = f.session.submit('And then', {
+      run: { multitaskStrategy: 'enqueue' },
+    });
+    await vi.waitFor(() => expect(updateState).toHaveBeenCalledTimes(1));
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+    expect(f.stream).toHaveBeenCalledTimes(1);
+    expect(f.createQueuedRun).not.toHaveBeenCalled();
+    writing.resolve();
+    await vi.waitFor(() => expect(f.createQueuedRun).toHaveBeenCalledTimes(1));
+    expect(f.stream).toHaveBeenCalledTimes(2);
+    expect(f.stream.mock.invocationCallOrder[1]).toBeLessThan(
+      f.createQueuedRun.mock.invocationCallOrder[0]
+    );
+    await f.session.dispose();
+    await Promise.all([next, queued]);
   });
 
   it('writes nothing on dispose', async () => {
