@@ -46,6 +46,59 @@ class SharedReadProjectionHost {
 describe('Chat shared transcript reads', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  it.each([['a', 'ab'], ['**bold** a', '**bold** ab']])('checks only the changed response row for %s', async (initial, updated) => {
+    const history: Message[] = Array.from({ length: 8 }, (_, i) => ({
+      id: String(i), role: i % 2 ? 'user' : 'assistant', content: 'unchanged',
+      delivery: staticDelivery(String(i)),
+    }));
+    const tail: Message = { id: 'tail', role: 'assistant', content: initial, delivery: streamingDelivery('tail') };
+    const agent = rawMessagesAgent({ messages: [...history, tail], status: 'running' });
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', agent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const rows = Array.from(fixture.nativeElement.querySelectorAll('chat-message-list > chat-message'));
+    expect(rows).toHaveLength(9);
+    const checked = vi.spyOn(fixture.componentInstance as unknown as { previousRole(messages: readonly Message[], index: number): unknown }, 'previousRole');
+    agent.messages.set([...history, { ...tail, content: updated }]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(new Set(checked.mock.calls.map(([, index]) => index))).toEqual(new Set([8]));
+    const after = fixture.nativeElement.querySelectorAll('chat-message-list > chat-message');
+    expect(after).toHaveLength(rows.length);
+    rows.forEach((node, index) => expect(after[index]).toBe(node));
+    expect((rows[8] as HTMLElement).textContent).toContain('ab');
+  });
+
+  it('keeps row nodes in order when a response moves into history and back', async () => {
+    const user: Message = { id: 'u', role: 'user', content: 'question', delivery: staticDelivery('u') };
+    const answer: Message = { id: 'a', role: 'assistant', content: 'answer', delivery: staticDelivery('a') };
+    const next: Message = { id: 'b', role: 'assistant', content: 'next', delivery: streamingDelivery('b') };
+    const agent = rawMessagesAgent({ messages: [user, answer] });
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', agent);
+    const rows = async (messages: Message[]) => {
+      agent.messages.set(messages);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      return Array.from(fixture.nativeElement.querySelectorAll('chat-message-list > chat-message')) as HTMLElement[];
+    };
+    const [question, first] = await rows([user, answer]);
+    const extended = await rows([user, answer, next]);
+    expect(extended).toHaveLength(3);
+    expect(extended[0]).toBe(question);
+    expect(extended[1]).toBe(first);
+    expect(extended[2].textContent).toContain('next');
+    const reordered = await rows([next, user, answer]);
+    expect(reordered[0]).toBe(extended[2]);
+    expect(reordered[1]).toBe(question);
+    expect(reordered[2]).toBe(first);
+    const remaining = await rows([answer]);
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0]).toBe(first);
+    expect(remaining[0].getAttribute('data-prev-role')).not.toBe('user');
+  });
+
   it.each([[20, 'stable'], [20, 'fresh'], [1000, 'stable'], [1000, 'fresh']] as const)(
     'bounds shared configuration reads for H%i %s message wrappers', async (historyCount, wrappers) => {
       const initial: Message[] = [

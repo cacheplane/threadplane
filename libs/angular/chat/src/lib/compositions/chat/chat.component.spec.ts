@@ -740,8 +740,8 @@ describe('ChatComponent — json-render surface store binding (composition isola
     const start = src.indexOf('<chat-generative-ui');
     expect(start).toBeGreaterThan(-1);
     const element = src.slice(start, src.indexOf('/>', start));
-    const match = /\[store\]="([A-Za-z_$][\w$]*)\(\)"/.exec(element);
-    if (!match) throw new Error('no [store]="fn()" binding found on <chat-generative-ui>');
+    const match = /\[store\]="ctx\.host\.([A-Za-z_$][\w$]*)\(\)"/.exec(element);
+    if (!match) throw new Error('no [store]="ctx.host.fn()" binding found on <chat-generative-ui>');
     return match[1];
   }
 
@@ -750,7 +750,7 @@ describe('ChatComponent — json-render surface store binding (composition isola
     const path = await import('node:path');
     const url = await import('node:url');
     const here = path.dirname(url.fileURLToPath(import.meta.url));
-    const src = fs.readFileSync(path.join(here, 'chat.component.ts'), 'utf8');
+    const src = fs.readFileSync(path.join(here, 'chat-transcript.component.ts'), 'utf8');
     const bindingFn = extractSurfaceStoreBinding(src);
 
     TestBed.configureTestingModule({ imports: [ChatGenerativeUiComponent] });
