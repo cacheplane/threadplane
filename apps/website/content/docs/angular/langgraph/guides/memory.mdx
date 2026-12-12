@@ -178,7 +178,7 @@ from langgraph.graph import END, START, StateGraph, MessagesState
 from langgraph.store.base import BaseStore
 from langchain_openai import ChatOpenAI
 
-llm = ChatOpenAI(model="gpt-5.4-mini")
+llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
 
 
 def recall_memories(state: MessagesState, *, store: BaseStore, config) -> dict:

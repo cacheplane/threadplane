@@ -21,7 +21,7 @@ def build_element_rendering_graph():
     The agent responds with guidance on using RenderElementComponent to
     recursively render nested element trees with visibility conditions.
     """
-    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
 
     async def generate(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "element-rendering.md").read_text()

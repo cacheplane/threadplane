@@ -224,7 +224,11 @@ def build_model() -> OpenAIModel:
     base_url = os.environ.get("OPENAI_BASE_URL")
     if base_url:
         client_args["base_url"] = base_url
-    return OpenAIModel(client_args=client_args, model_id=os.environ.get("OPENAI_CHAT_MODEL", "gpt-4o-mini"))
+    model_id = os.environ.get("OPENAI_CHAT_MODEL", "gpt-6-luna")
+    # gpt-5/gpt-6 accept function tools on Chat Completions only with
+    # reasoning effort "none"; older models reject the parameter.
+    params = {"reasoning_effort": "none"} if model_id.startswith(("gpt-5", "gpt-6")) else {}
+    return OpenAIModel(client_args=client_args, model_id=model_id, params=params)
 # endregion
 
 

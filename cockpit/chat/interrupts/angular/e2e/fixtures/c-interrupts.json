@@ -24,7 +24,7 @@
     {
       "match": {
         "userMessage": "Book me on UA123.",
-        "model": "gpt-5.4-mini",
+        "model": "gpt-6.1-terra",
         "turnIndex": 0,
         "hasToolResult": false
       },
@@ -45,7 +45,7 @@
     {
       "match": {
         "userMessage": "Book me on UA123.",
-        "model": "gpt-5.4-mini",
+        "model": "gpt-6.1-terra",
         "turnIndex": 1,
         "hasToolResult": true
       },
@@ -60,7 +60,7 @@
     {
       "match": {
         "userMessage": "Book me on AA404.",
-        "model": "gpt-5.4-mini",
+        "model": "gpt-6.1-terra",
         "turnIndex": 0,
         "hasToolResult": false
       },
@@ -81,7 +81,7 @@
     {
       "match": {
         "userMessage": "Book me on AA404.",
-        "model": "gpt-5.4-mini",
+        "model": "gpt-6.1-terra",
         "turnIndex": 1,
         "hasToolResult": true
       },

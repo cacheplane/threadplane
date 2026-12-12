@@ -19,7 +19,7 @@ def build_memory_agent():
     """Bind a thread once and refresh actual store contents at each phase."""
     backend = StoreBackend(namespace=memory_namespace)
     return create_deep_agent(
-        model=ChatOpenAI(model="gpt-4.1", temperature=0),
+        model=ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none"),
         system_prompt=(PROMPTS_DIR / "memory.md").read_text(),
         backend=backend,
         memory=[MEMORY_FILE],

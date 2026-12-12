@@ -128,7 +128,7 @@ def get_weather(city: str) -> str:
 tools = [search_docs, query_database, get_weather]
 
 # --- LLM with tools bound ---
-llm = ChatOpenAI(model="gpt-5.4-mini")
+llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
 
 def call_model(state: AgentState) -> dict:
     response = llm.bind_tools(tools).invoke(state["messages"])
@@ -355,7 +355,7 @@ class OrchestratorState(TypedDict):
     research_output: str
     analysis_output: str
 
-llm = ChatOpenAI(model="gpt-5.4-mini")
+llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
 
 # --- Supervisor ---
 def supervisor(state: OrchestratorState) -> dict:

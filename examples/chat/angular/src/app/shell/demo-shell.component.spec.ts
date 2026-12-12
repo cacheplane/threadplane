@@ -472,7 +472,7 @@ describe('DemoShell — URL knob hydration', () => {
 
   it('hydrates knob signals from URL query params', async () => {
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/embed?model=gpt-5.4-nano&effort=high&theme=material-dark');
+    await router.navigateByUrl('/embed?model=gpt-6-luna&effort=high&theme=material-dark');
     const fx = TestBed.createComponent(DemoShell);
     fx.detectChanges();
 
@@ -481,7 +481,7 @@ describe('DemoShell — URL knob hydration', () => {
       effort: () => string;
       theme: () => string;
     };
-    expect(cmp.model()).toBe('gpt-5.4-nano');
+    expect(cmp.model()).toBe('gpt-6-luna');
     expect(cmp.effort()).toBe('high');
     expect(cmp.theme()).toBe('material-dark');
   });
@@ -498,7 +498,7 @@ describe('DemoShell — URL knob hydration', () => {
       genUiMode: () => string;
       theme: () => string;
     };
-    expect(cmp.model()).toBe('gpt-5.4-mini');
+    expect(cmp.model()).toBe('gpt-6.1-terra');
     expect(cmp.effort()).toBe('default');
     expect(cmp.genUiMode()).not.toBe('gone');
     expect(cmp.theme()).not.toBe('retired');
@@ -522,7 +522,7 @@ describe('DemoShell — URL knob hydration', () => {
     ['theme=default-light&color=dark', 'default-dark', 'dark'],
     ['theme=material-light', 'material-light', 'dark'],
   ])('pairs URL %s without persisting either theme or scheme', async (query, theme, scheme) => {
-    const stored = JSON.stringify({ theme: 'default-dark', colorScheme: 'dark', model: 'gpt-5.4-nano' });
+    const stored = JSON.stringify({ theme: 'default-dark', colorScheme: 'dark', model: 'gpt-6-luna' });
     localStorage.setItem('threadplane-chat-demo:palette', stored);
     await TestBed.inject(Router).navigateByUrl(`/embed?${query}`);
     const fixture = TestBed.createComponent(DemoShell);
@@ -534,14 +534,14 @@ describe('DemoShell — URL knob hydration', () => {
 
   it('drops default knob values from URL on change-to-default', async () => {
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/embed?model=gpt-5.4-nano');
+    await router.navigateByUrl('/embed?model=gpt-6-luna');
     const fx = TestBed.createComponent(DemoShell);
     fx.detectChanges();
 
     const cmp = fx.componentInstance as unknown as {
       onModelChange(v: string): void;
     };
-    cmp.onModelChange('gpt-5.4-mini'); // default
+    cmp.onModelChange('gpt-6.1-terra'); // default
     fx.detectChanges();
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -557,11 +557,11 @@ describe('DemoShell — URL knob hydration', () => {
     const cmp = fx.componentInstance as unknown as {
       onModelChange(v: string): void;
     };
-    cmp.onModelChange('gpt-5.4-nano');
+    cmp.onModelChange('gpt-6-luna');
     fx.detectChanges();
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-    expect(router.url).toContain('model=gpt-5.4-nano');
+    expect(router.url).toContain('model=gpt-6-luna');
   });
 
   it('user knob action persists to localStorage (regression guard)', async () => {
@@ -581,7 +581,7 @@ describe('DemoShell — URL knob hydration', () => {
 
   it('preserves query params on mode change', async () => {
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/embed?model=gpt-5.4-nano');
+    await router.navigateByUrl('/embed?model=gpt-6-luna');
     const fx = TestBed.createComponent(DemoShell);
     fx.detectChanges();
 
@@ -592,7 +592,7 @@ describe('DemoShell — URL knob hydration', () => {
     fx.detectChanges();
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-    expect(router.url).toContain('model=gpt-5.4-nano');
+    expect(router.url).toContain('model=gpt-6-luna');
   });
 
   it('preserves query params on thread switch (signal→URL effect)', async () => {
@@ -601,7 +601,7 @@ describe('DemoShell — URL knob hydration', () => {
       id: 'xyz123', title: 'Existing thread', pinned: false, archived: false, projectId: null,
     });
     const router = TestBed.inject(Router);
-    await router.navigateByUrl('/embed?model=gpt-5.4-nano');
+    await router.navigateByUrl('/embed?model=gpt-6-luna');
     const fx = TestBed.createComponent(DemoShell);
     fx.detectChanges();
 
@@ -613,7 +613,7 @@ describe('DemoShell — URL knob hydration', () => {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
 
     expect(router.url).toContain('/embed/xyz123');
-    expect(router.url).toContain('model=gpt-5.4-nano');
+    expect(router.url).toContain('model=gpt-6-luna');
   });
 });
 

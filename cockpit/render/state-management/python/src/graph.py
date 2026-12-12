@@ -20,7 +20,7 @@ def build_state_management_graph():
     The agent responds with guidance on using signalStateStore for
     reactive state management with JSON Pointer paths.
     """
-    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
 
     async def generate(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "state-management.md").read_text()

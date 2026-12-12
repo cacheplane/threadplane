@@ -20,19 +20,19 @@ test('control palette: toolbar renders defaults and persists selected controls',
     })
   ).toBeVisible();
   // chat-select trigger displays the option's label as text, not the value.
-  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-5.4-mini/);
+  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-6.1-terra/);
   await expect(toolbarSelect(page, 'Effort')).toHaveText(/model default/);
   await expect(toolbarSelect(page, 'Gen UI')).toHaveText(/A2UI/);
   await expect(toolbarSelect(page, 'Theme')).toHaveText(/Default dark/);
 
-  await selectToolbarOption(page, 'Model', 'gpt-5.4-nano');
+  await selectToolbarOption(page, 'Model', 'gpt-6-luna');
   await selectToolbarOption(page, 'Effort', 'low');
   await selectToolbarOption(page, 'Gen UI', 'json-render');
   await selectToolbarOption(page, 'Theme', 'Material dark');
 
   await page.reload();
-  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-5.4-nano/);
-  // 'low' could substring-match 'gpt-5.4-mini' etc., so anchor the trigger text.
+  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-6-luna/);
+  // 'low' could substring-match 'gpt-6.1-terra' etc., so anchor the trigger text.
   await expect(toolbarSelect(page, 'Effort')).toContainText('low');
   await expect(toolbarSelect(page, 'Gen UI')).toHaveText(/json-render/);
   await expect(toolbarSelect(page, 'Theme')).toHaveText(/Material dark/);

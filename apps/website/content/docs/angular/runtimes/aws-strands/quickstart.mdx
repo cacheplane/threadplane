@@ -33,7 +33,7 @@ cp cockpit/runtimes/aws-strands/python/.env.example \
 | Variable | Required | Purpose |
 |---|---|---|
 | `OPENAI_API_KEY` | Yes | Strands' native OpenAI provider. |
-| `OPENAI_CHAT_MODEL` | No | Model name. Defaults to `gpt-4o-mini`. |
+| `OPENAI_CHAT_MODEL` | No | Model name. Defaults to `gpt-6-luna`. |
 | `OPENAI_BASE_URL` | No | Redirects the OpenAI client. The end-to-end fixture harness sets this to replay recorded calls. |
 | `OTEL_SDK_DISABLED` | No | Already set to `true` in `src/agent.py`. Strands wires OpenTelemetry unconditionally and logs exporter noise without a collector. |
 | `OTEL_PYTHON_DISABLED_INSTRUMENTATIONS` | No | Same reason, set to `all` by default. |

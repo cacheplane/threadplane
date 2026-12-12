@@ -87,7 +87,7 @@ def build_planning_agent():
     install it on its own.
     """
     return create_deep_agent(
-        model=ChatOpenAI(model="gpt-4.1", temperature=0),
+        model=ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none"),
         tools=[lookup_field_elevation, lookup_runway_length, lookup_weather],
         system_prompt=(PROMPTS_DIR / "planning.md").read_text(),
         middleware=[TodoListMiddleware()],

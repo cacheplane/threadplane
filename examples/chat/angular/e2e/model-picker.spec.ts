@@ -21,26 +21,26 @@ test('model picker: configured models render, persist, and reach backend state',
   await modelTrigger.click();
   const modelMenu = page.locator('.chat-overlay-container .chat-select__menu');
   await expect(modelMenu.locator('.chat-select__option')).toHaveText([
-    'gpt-5.4',
-    'gpt-5.4-mini',
-    'gpt-5.4-nano',
+    'gpt-6.2-sol',
+    'gpt-6.1-terra',
+    'gpt-6-luna',
   ]);
   // Close the menu (click trigger again) before continuing.
   await modelTrigger.click();
 
-  await selectToolbarOption(page, 'Model', 'gpt-5.4-nano');
-  await expect(modelTrigger).toHaveText(/gpt-5.4-nano/);
+  await selectToolbarOption(page, 'Model', 'gpt-6-luna');
+  await expect(modelTrigger).toHaveText(/gpt-6-luna/);
 
   await page.reload();
-  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-5.4-nano/);
+  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-6-luna/);
 
   await page
     .locator('.demo-shell__segmented-button', { hasText: 'Popup' })
     .click();
   // Mode switch now preserves the non-default model knob in the URL
   // via queryParamsHandling: 'preserve' (knob round-trip work).
-  await expect(page).toHaveURL(/\/popup\?.*model=gpt-5.4-nano/);
-  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-5.4-nano/);
+  await expect(page).toHaveURL(/\/popup\?.*model=gpt-6-luna/);
+  await expect(toolbarSelect(page, 'Model')).toHaveText(/gpt-6-luna/);
 
   await page.goto('/embed');
   await messageInput(page).fill('say hi briefly');
@@ -52,5 +52,5 @@ test('model picker: configured models render, persist, and reach backend state',
   const state = await fetch(
     `http://localhost:2024/threads/${threadId}/state`
   ).then((r) => r.json() as Promise<{ values?: { model?: string } }>);
-  expect(state.values?.model).toBe('gpt-5.4-nano');
+  expect(state.values?.model).toBe('gpt-6-luna');
 });

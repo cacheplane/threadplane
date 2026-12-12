@@ -49,7 +49,7 @@ The parent agent collects everything: the instructions, the two tools, the child
 
 <ExampleCode file="agents.mjs" region="trip-agent" title="agents.mjs — the trip agent" />
 
-`MODEL` is the plain string `openai/gpt-4o-mini`, which Mastra's model router resolves from the standard `OPENAI_API_KEY` and `OPENAI_BASE_URL` variables with no provider SDK wiring.
+`MODEL` is the plain string `openai/gpt-6-luna`, which Mastra's model router resolves from the standard `OPENAI_API_KEY` and `OPENAI_BASE_URL` variables with no provider SDK wiring.
 
 <Callout type="info" title="Working memory is the state channel">
 Mastra has no separate state object to publish. The packing list is working memory. The bridge streams it as a `STATE_SNAPSHOT` plus real JSON-Patch `STATE_DELTA` events while the agent edits the list, and the session applies those patches to the state the component reads as a signal.

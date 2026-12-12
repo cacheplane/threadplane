@@ -23,7 +23,7 @@ from src.aviation_tools import (
 )
 
 PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
-MODEL = "gpt-5.4-mini"
+MODEL = "gpt-6.1-terra"
 
 # ── generate_title node (inline; matches Pattern D from spec
 #     2026-05-19-llm-generated-labels-design.md) ──────────────────────────────
@@ -32,7 +32,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5.4-mini"
+_TITLE_MODEL = "gpt-6-luna"
 
 
 async def generate_title(state: MessagesState, config) -> dict:
@@ -59,7 +59,7 @@ async def generate_title(state: MessagesState, config) -> dict:
             return {}
         if first_user.content.lstrip().startswith("{"):
             return {}
-        llm = ChatOpenAI(model=_TITLE_MODEL, temperature=0, tags=[TAG_NOSTREAM])
+        llm = ChatOpenAI(model=_TITLE_MODEL, tags=[TAG_NOSTREAM], reasoning_effort="none")
         response = await llm.ainvoke([
             SystemMessage(content=_TITLE_PROMPT),
             HumanMessage(content=first_user.content),
@@ -122,7 +122,7 @@ async def book_flight(flight_number: str) -> str:
 def build_interrupts_graph():
     """Agent ↔ ToolNode loop with aviation read tools + book_flight (interrupt)."""
     tools = [book_flight, find_routes, lookup_flight, get_airport_info]
-    llm = ChatOpenAI(model=MODEL, streaming=True).bind_tools(tools)
+    llm = ChatOpenAI(model=MODEL, streaming=True, reasoning_effort="none").bind_tools(tools)
 
     async def agent(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "interrupts.md").read_text()

@@ -3,7 +3,7 @@
 Build a Mastra agent exposed over AG-UI:
 
 - Resolve the model through Mastra's model router with the plain string
-  `openai/gpt-4o-mini` (honors `OPENAI_API_KEY` and `OPENAI_BASE_URL`) — no
+  `openai/gpt-6-luna` (honors `OPENAI_API_KEY` and `OPENAI_BASE_URL`) — no
   provider SDK wiring.
 - Add a plain backend tool (`check_conditions`, via `createTool`) that
   executes server-side without pausing. Keep it deterministic so e2e

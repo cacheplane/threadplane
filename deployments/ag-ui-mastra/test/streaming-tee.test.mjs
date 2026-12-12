@@ -12,7 +12,7 @@ function realAgent() {
     id: 'tee-probe',
     name: 'tee-probe',
     instructions: 'probe',
-    model: 'openai/gpt-4o-mini',
+    model: 'openai/gpt-6-luna',
   });
 }
 
@@ -122,7 +122,7 @@ test('other members forward with `this` bound to the real agent (#private fields
       return this.#secret;
     }
   }
-  const agent = new Probe({ id: 'p', name: 'p', instructions: 'p', model: 'openai/gpt-4o-mini' });
+  const agent = new Probe({ id: 'p', name: 'p', instructions: 'p', model: 'openai/gpt-6-luna' });
   const proxy = withDelegationTee(agent, () => {});
   // Calling through the proxy must not throw "Cannot read private member".
   assert.equal(proxy.readSecret(), 'hidden');

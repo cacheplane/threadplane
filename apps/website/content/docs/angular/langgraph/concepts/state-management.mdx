@@ -438,7 +438,7 @@ from operator import add
 from langgraph.graph import MessagesState
 from langchain_openai import ChatOpenAI
 
-llm = ChatOpenAI(model="gpt-5.4-mini")
+llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
 
 class ResearchState(MessagesState):
     # Accumulating lists — each node can append
@@ -465,7 +465,7 @@ def planner_node(state: ResearchState) -> dict:
     return {
         "plan": plan_items,       # Appended via reducer
         "progress": 10,
-        "model_used": "gpt-5.4-mini",
+        "model_used": "gpt-6.1-terra",
     }
 
 def researcher_node(state: ResearchState) -> dict:

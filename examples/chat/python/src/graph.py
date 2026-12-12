@@ -2,7 +2,7 @@
 
 State the client may send via the LangGraph ``submit``'s ``state`` field:
 
-  - ``model`` — OpenAI model name. Default: ``gpt-5.4-mini``.
+  - ``model`` — OpenAI model name. Default: ``gpt-6.1-terra``.
   - ``reasoning_effort`` — 'none' | 'low' | 'medium' | 'high'.
                            Default: unset, so the model's own default
                            effort applies. Demos surface this as a palette
@@ -57,7 +57,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5.4-mini"
+_TITLE_MODEL = "gpt-6-luna"
 
 
 @traceable(name="generate_title", run_type="tool")
@@ -109,7 +109,7 @@ async def generate_title(state: "State", config: RunnableConfig) -> dict:
             return {}
 
         # This model produces metadata, not a conversation message.
-        llm = ChatOpenAI(model=_TITLE_MODEL, temperature=0, tags=[TAG_NOSTREAM])
+        llm = ChatOpenAI(model=_TITLE_MODEL, tags=[TAG_NOSTREAM], reasoning_effort="none")
         response = await llm.ainvoke([
             SystemMessage(content=_TITLE_PROMPT),
             HumanMessage(content=first_user),
@@ -225,6 +225,11 @@ def _is_reasoning_model(name: str) -> bool:
     return any(name.startswith(p) for p in REASONING_PREFIXES)
 
 
+def _rejects_no_effort(name: str) -> bool:
+    """gpt-6 sol and astra reject effort 'none'; their lowest is 'low'."""
+    return name.startswith("gpt-6") and ("-sol" in name or "-astra" in name)
+
+
 def _reasoning_param(model_name: str, effort: Optional[str]) -> Optional[dict]:
     """Build the OpenAI ``reasoning`` parameter, or None for non-reasoning models.
 
@@ -242,6 +247,8 @@ def _reasoning_param(model_name: str, effort: Optional[str]) -> Optional[dict]:
     if not _is_reasoning_model(model_name):
         return None
     reasoning: dict = {"summary": "auto"}
+    if effort == "none" and _rejects_no_effort(model_name):
+        effort = "low"
     if effort:
         reasoning["effort"] = effort
     return reasoning
@@ -348,11 +355,11 @@ class ResearchState(TypedDict):
 async def research_node(state: ResearchState) -> dict:
     """Single-node child graph: focus on the topic, return a short brief.
 
-    Uses gpt-5.4-mini directly (the parent's model selection does not
+    Uses gpt-6.1-terra directly (the parent's model selection does not
     propagate into the subagent — the subagent is a focused contractor).
     """
     topic = state.get("topic") or ""
-    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
     system = SystemMessage(content=(
         "You are a focused research subagent. Given a topic, return a "
         "concise factual summary (3-6 bullets). Do not ask the user "
@@ -437,7 +444,7 @@ async def generate_json_render_spec(request: str) -> str:
     user asks for UI/forms/cards and state.gen_ui_mode is 'json-render'.
     Pass the user's request verbatim as the `request` argument."""
     from src.schemas.json_render import JSON_RENDER_SCHEMA_PROMPT
-    llm = ChatOpenAI(model="gpt-5.4-mini", temperature=0)
+    llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
     response = await llm.ainvoke([
         SystemMessage(content=JSON_RENDER_SCHEMA_PROMPT),
         HumanMessage(content=request),
@@ -553,7 +560,7 @@ def _close_unanswered_tool_calls(messages: list) -> list:
 
 
 async def generate(state: State, config: RunnableConfig) -> dict:
-    model_name = state.get("model") or "gpt-5.4-mini"
+    model_name = state.get("model") or "gpt-6.1-terra"
     kwargs = {"model": model_name, "streaming": True}
     reasoning = _reasoning_param(model_name, state.get("reasoning_effort"))
     if reasoning is not None:

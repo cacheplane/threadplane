@@ -22,8 +22,8 @@ describe('PalettePersistence (AG-UI)', () => {
 
   it('round-trips a valid model value', () => {
     const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
-    svc.write('model', 'gpt-5.4-mini');
-    expect(svc.read('model')).toBe('gpt-5.4-mini');
+    svc.write('model', 'gpt-6.1-terra');
+    expect(svc.read('model')).toBe('gpt-6.1-terra');
   });
 
   it('round-trips a valid effort value', () => {
@@ -40,8 +40,8 @@ describe('PalettePersistence (AG-UI)', () => {
 
   it('clearing a key with null removes it from storage', () => {
     const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
-    svc.write('model', 'gpt-5.4-mini');
-    expect(svc.read('model')).toBe('gpt-5.4-mini');
+    svc.write('model', 'gpt-6.1-terra');
+    expect(svc.read('model')).toBe('gpt-6.1-terra');
     svc.write('model', null);
     expect(svc.read('model')).toBeNull();
   });
@@ -54,10 +54,10 @@ describe('PalettePersistence (AG-UI)', () => {
     expect(svc.read('model')).toBeNull();
   });
 
-  it('returns a valid model value (gpt-5.4-nano) unchanged', () => {
-    localStorage.setItem(KEY, JSON.stringify({ model: 'gpt-5.4-nano' }));
+  it('returns a valid model value (gpt-6-luna) unchanged', () => {
+    localStorage.setItem(KEY, JSON.stringify({ model: 'gpt-6-luna' }));
     const svc = TestBed.runInInjectionContext(() => new PalettePersistence());
-    expect(svc.read('model')).toBe('gpt-5.4-nano');
+    expect(svc.read('model')).toBe('gpt-6-luna');
   });
 
   it('returns null for a retired model and the retired minimal effort', () => {
