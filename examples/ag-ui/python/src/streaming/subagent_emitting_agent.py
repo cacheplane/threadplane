@@ -71,7 +71,8 @@ from ag_ui.core import (
     ToolCallResultEvent,
     ToolCallStartEvent,
 )
-from ag_ui_langgraph import LangGraphAgent
+
+from .edit_forking_agent import EditForkingAgent
 
 CUSTOM_NAME = "subagent_activity"
 
@@ -143,10 +144,13 @@ def _payload(event: BaseEvent) -> dict[str, Any] | None:
     return value
 
 
-class SubagentEmittingAgent(LangGraphAgent):
+class SubagentEmittingAgent(EditForkingAgent):
     """LangGraphAgent whose ``run`` expands the graph's `subagent_activity`
     CUSTOM events into standard SUBAGENT_* + attributed TEXT_MESSAGE_* /
     TOOL_CALL_* events. Everything else passes through untouched.
+
+    Extends ``EditForkingAgent`` so an edited message replaces its turn (see
+    edit_forking_agent.py).
 
     Keeps the bridge's ``__init__`` signature so ``clone()`` (called by the
     FastAPI endpoint per request) reconstructs this subclass.
