@@ -181,6 +181,11 @@ jobs:
         run: node --test --test-name-pattern='^debug ' scripts/react-cockpit/chat-debug-configuration.spec.mjs
       - name: Validate CI workflow guards
         run: node --test scripts/ci-workflow.spec.mjs
+      # These specs read event names and telemetry types from the website,
+      # the cockpit and the libraries, so no path scope covers them: a change
+      # in any of those can break them. They take under a second.
+      - name: Test PostHog taxonomy and telemetry contracts
+        run: npx nx run posthog-tools:test
 
   scripts-tests:
     name: Scripts — generator / proxy vitest suites
@@ -2445,7 +2450,7 @@ jobs:
           fi
           changed_files="$(git diff --name-only "$base_sha" "$head_sha")"
           posthog_relevant=false
-          if printf '%s\n' "$changed_files" | grep -E '^(tools/posthog/|package(-lock)?\.json|nx\.json|tsconfig\.base\.json|\.github/workflows/ci\.yml)$' >/dev/null; then
+          if printf '%s\n' "$changed_files" | grep -E '^(tools/posthog/.*|docs/gtm/taxonomy\.md|package(-lock)?\.json|nx\.json|tsconfig\.base\.json|\.github/workflows/ci\.yml)$' >/dev/null; then
             posthog_relevant=true
           fi
 
