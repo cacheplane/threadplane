@@ -25,7 +25,7 @@ npm install @threadplane/ag-ui @threadplane/core @ag-ui/client rxjs
 
 ```
 @threadplane/core   same version as this package
-@ag-ui/client       ^1.0.1
+@ag-ui/client       ^1.0.4
 rxjs                ~7.8.0
 ```
 

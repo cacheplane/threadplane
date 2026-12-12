@@ -70,8 +70,8 @@ marked                     ^15.0.0 || ^16.0.0              # @threadplane/angula
 rxjs                       ~7.8.0                          # @threadplane/angular/chat and both adapters
 @langchain/core            ^1.1.33                         # @threadplane/langgraph
 @langchain/langgraph-sdk   ^1.7.4                          # @threadplane/langgraph
-@ag-ui/client              ^1.0.1                          # @threadplane/ag-ui
-@ag-ui/core                ^1.0.1                          # @threadplane/ag-ui
+@ag-ui/client              ^1.0.4                          # @threadplane/ag-ui
+@ag-ui/core                ^1.0.4                          # @threadplane/ag-ui
 ```
 
 Each package README lists that package's full peer set.

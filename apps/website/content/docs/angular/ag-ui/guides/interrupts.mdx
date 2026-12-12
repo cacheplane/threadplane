@@ -509,7 +509,7 @@ The provider disposes the agent's session with its injector. If you create a ses
 
 ### Migration note
 
-Install `@ag-ui/client` at `1.0.1` or later. The 1.0 client translates streams from older servers itself, so the backend does not have to move at the same time.
+Install `@ag-ui/client` at `1.0.4` or later. The 1.0 client translates streams from older servers itself, so the backend does not have to move at the same time.
 
 `interruptTransport` now defaults to `'protocol'`, where it used to default to `'auto'`. A backend that announces a pause only with a `CUSTOM on_interrupt` notice, as the `ag-ui-langgraph` wrapper does, needs `'auto'` or `'legacy-command'`, and Mastra needs `'mastra-command'`. Without one, the notice produces no approval.
 

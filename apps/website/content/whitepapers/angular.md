@@ -198,7 +198,7 @@ Checked on 7 November 2026. The examples illustrate real repository profiles rat
 | --- | --- | --- |
 | Angular | 22 active | Native test baseline 21.1.6; peer range includes 20–22 |
 | React | 19.3 | Native runtime baseline 19.2.4 |
-| AG-UI | Specification 1.0 | Client/core dependency range ^1.0.1 |
+| AG-UI | Specification 1.0 | Client/core dependency range ^1.0.4 |
 | A2UI | Published specification v1.0 | Local wire constant v0.9 |
 | json-render | Changelog 0.22.0 | Local dependency 0.16.0 |
 | MCP / A2A | MCP 2026-07-28; A2A 1.0.0 | Protocol discussion is not a blanket implementation claim |
