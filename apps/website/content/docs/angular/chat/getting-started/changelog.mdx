@@ -14,6 +14,10 @@ This changelog tracks selected highlight releases, not every release. The publis
 
 - A user message has an Edit button. Editing resends the turn from that message, and with a LangGraph session that sets `historyState: true` a switcher steps between the versions of the turn. See the edit and versions guide.
 
+### A stopped answer survives a reload
+
+- On a LangGraph session, the text streamed before Stop is written to the thread, so a reload keeps it and the next run knows what was said.
+
 ### zod is an optional peer
 
 - `zod` is now an optional peer of `@threadplane/angular`. An application without client tools does not need it installed. An application that declares client tools with zod lists `zod` at `4.2` or later in its own dependencies.
