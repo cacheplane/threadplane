@@ -1,7 +1,7 @@
-from ag_ui_langgraph import LangGraphAgent
+from .edit_forking_agent import EditForkingAgent
 
 
-class NativeRefundAgent(LangGraphAgent):
+class NativeRefundAgent(EditForkingAgent):
     """Serve native decisions while the ordinary endpoint keeps its legacy contract."""
 
     def __init__(self, *, name, graph, description=None, config=None, **kwargs):

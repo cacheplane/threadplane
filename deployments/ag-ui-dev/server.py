@@ -10,15 +10,21 @@ from ag_ui_langgraph import add_langgraph_fastapi_endpoint, LangGraphAgent
 from ag_ui_strands import add_strands_fastapi_endpoint
 
 from deps.a2ui.src.graph import graph as a2ui_graph
+from deps.a2ui.src.edit_forking_agent import EditForkingAgent as a2ui_EditForkingAgent
 from deps.aws_strands.src.agent import agent as aws_strands_agent
 from deps.client_tools.src.graph import graph as client_tools_graph
+from deps.client_tools.src.edit_forking_agent import EditForkingAgent as client_tools_EditForkingAgent
 from deps.interrupts.src.graph import graph as interrupts_graph
+from deps.interrupts.src.edit_forking_agent import EditForkingAgent as interrupts_EditForkingAgent
 from deps.interrupts.src.native_agent import NativeRefundAgent
 from deps.json_render.src.graph import graph as json_render_graph
+from deps.json_render.src.edit_forking_agent import EditForkingAgent as json_render_EditForkingAgent
 from deps.streaming.src.graph import graph as streaming_graph
+from deps.streaming.src.edit_forking_agent import EditForkingAgent as streaming_EditForkingAgent
 from deps.subagents.src.graph import graph as subagents_graph
 from deps.subagents.src.streaming.subagent_emitting_agent import SubagentEmittingAgent
 from deps.tool_views.src.graph import graph as tool_views_graph
+from deps.tool_views.src.edit_forking_agent import EditForkingAgent as tool_views_EditForkingAgent
 
 AG_UI_INTERNAL_TOKEN = os.environ["AG_UI_INTERNAL_TOKEN"]
 
@@ -44,7 +50,7 @@ def ok() -> dict:
 
 add_langgraph_fastapi_endpoint(
     app,
-    LangGraphAgent(name="a2ui", graph=a2ui_graph),
+    a2ui_EditForkingAgent(name="a2ui", graph=a2ui_graph),
     path="/agent/a2ui",
 )
 add_strands_fastapi_endpoint(
@@ -54,12 +60,12 @@ add_strands_fastapi_endpoint(
 )
 add_langgraph_fastapi_endpoint(
     app,
-    LangGraphAgent(name="client-tools", graph=client_tools_graph),
+    client_tools_EditForkingAgent(name="client-tools", graph=client_tools_graph),
     path="/agent/client-tools",
 )
 add_langgraph_fastapi_endpoint(
     app,
-    LangGraphAgent(name="interrupts", graph=interrupts_graph),
+    interrupts_EditForkingAgent(name="interrupts", graph=interrupts_graph),
     path="/agent/interrupts",
 )
 
@@ -70,12 +76,12 @@ add_langgraph_fastapi_endpoint(
 )
 add_langgraph_fastapi_endpoint(
     app,
-    LangGraphAgent(name="json-render", graph=json_render_graph),
+    json_render_EditForkingAgent(name="json-render", graph=json_render_graph),
     path="/agent/json-render",
 )
 add_langgraph_fastapi_endpoint(
     app,
-    LangGraphAgent(name="streaming", graph=streaming_graph),
+    streaming_EditForkingAgent(name="streaming", graph=streaming_graph),
     path="/agent/streaming",
 )
 add_langgraph_fastapi_endpoint(
@@ -85,6 +91,6 @@ add_langgraph_fastapi_endpoint(
 )
 add_langgraph_fastapi_endpoint(
     app,
-    LangGraphAgent(name="tool-views", graph=tool_views_graph),
+    tool_views_EditForkingAgent(name="tool-views", graph=tool_views_graph),
     path="/agent/tool-views",
 )
