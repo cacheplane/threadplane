@@ -99,6 +99,30 @@ describe('projectMessages', () => {
     ).toEqual([undefined, undefined, undefined, undefined, 900]);
   });
 
+  it('keeps a finished answer complete when a run resumes without a new user message', () => {
+    const records: Records = [
+      { id: 'u', role: 'user', content: 'Refund the order' },
+      { id: 'a', role: 'assistant', content: 'Pausing for approval.' },
+    ];
+    const paused = projectMessages(observed(records));
+    expect(paused[1].delivery.phase).toBe('complete');
+    // Resuming a paused run starts it again with the answer still last.
+    const resumed = projectMessages(
+      observed(records, { status: 'running' }),
+      paused
+    );
+    expect(resumed).toBe(paused);
+    const next = projectMessages(
+      observed(
+        [...records, { id: 'b', role: 'assistant', content: 'Refund' }],
+        { status: 'running' }
+      ),
+      resumed
+    );
+    expect(next[1]).toBe(paused[1]);
+    expect(next[2].delivery).toEqual({ generation: 'b', phase: 'streaming' });
+  });
+
   it('shows reasoning that has no answer record yet under its own identifier', () => {
     const thinking = projectMessages(
       observed(
