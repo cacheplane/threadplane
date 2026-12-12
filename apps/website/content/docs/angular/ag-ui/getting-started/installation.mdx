@@ -28,11 +28,11 @@ npm install @threadplane/angular @threadplane/core @threadplane/ag-ui @ag-ui/cli
 
 | Package             | Version   |
 | ------------------- | --------- |
-| `@threadplane/core` | `0.4.0-rc.1`   |
+| `@threadplane/core` | `0.4.0-rc.2`   |
 | `@ag-ui/client`     | `^1.0.4`  |
 | `rxjs`              | `~7.8.0`  |
 
-`@threadplane/angular` declares `@angular/core` at `^20.0.0 || ^21.0.0 || ^22.0.0` and `@threadplane/core` and `@threadplane/content` at `0.4.0-rc.1`. RxJS is the stream type of the AG-UI client itself; `@threadplane/ag-ui` uses it only for `FakeAgent`.
+`@threadplane/angular` declares `@angular/core` at `^20.0.0 || ^21.0.0 || ^22.0.0` and `@threadplane/core` and `@threadplane/content` at `0.4.0-rc.2`. RxJS is the stream type of the AG-UI client itself; `@threadplane/ag-ui` uses it only for `FakeAgent`.
 
 <Callout type="warning" title="Keep one copy of RxJS">
 `@ag-ui/client` depends on one exact RxJS version, `7.8.1`. When your application resolves a different `7.8.x`, npm installs a second copy inside `@ag-ui/client`. `FakeAgent` and `createSession()` work with both copies. A class of your own that extends `AbstractAgent` and declares `run()` with `Observable` from `rxjs` does not compile, because its `Observable` is not the one the client declares.

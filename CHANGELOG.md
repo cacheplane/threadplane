@@ -1,9 +1,20 @@
-## Unreleased
+## 0.4.0-rc.2 (2026-12-11)
+
+### ✨ Highlights
+
+- **Edit a sent message and switch between versions.** The session contract gains optional `edit(messageId, content)` and `selectVersion(messageId, index)`, with `versions` and `branch` on the snapshot. LangGraph forks from the checkpoint before the edited message and, with `historyState: true`, publishes versions; AG-UI resends from the edited message and has no versions. The Angular and React chat UIs add a message editor, a version switcher and an Edit button on user messages ([#1710](https://github.com/cacheplane/threadplane/pull/1710)).
+- **A stopped answer survives a reload.** On LangGraph, the text streamed before Stop is written to the thread instead of being lost ([#1718](https://github.com/cacheplane/threadplane/pull/1718)).
+- **`zod` is an optional peer of `@threadplane/angular`.** The package imports no validator, so an application without client tools no longer gets a missing-peer warning, and one on zod 3 for its own code no longer gets a conflict. Applications that declare client tools with zod keep `zod ^4.2.0` in their own dependencies ([#1721](https://github.com/cacheplane/threadplane/pull/1721)).
+
+### 🚀 Features
+
+- **chat:** edit a sent message and switch between versions ([#1710](https://github.com/cacheplane/threadplane/pull/1710))
 
 ### 🩹 Fixes
 
-- **angular:** `zod` is now an optional peer of `@threadplane/angular`. The package imports no validator, so an application without client tools no longer gets a missing-peer warning, and one on zod 3 for its own code no longer gets a conflict. Applications that declare client tools with zod keep `zod ^4.2.0` in their own dependencies.
-- **ag-ui:** the peer range on `@ag-ui/client` rises from `^1.0.1` to `^1.0.4`. Client releases before 1.0.4 depend on zod 3, which puts a second copy of zod in an application that uses zod 4. Applications on `@ag-ui/client` 1.0.1 to 1.0.3 should update it.
+- **langgraph:** keep the answer a stop interrupted. After Stop, once the backend reports the run interrupted, the session writes the stopped answer's text to the thread, so a reload keeps it and the next run knows what was said. A queued run waits for that write ([#1718](https://github.com/cacheplane/threadplane/pull/1718))
+- **angular:** make zod an optional peer ([#1721](https://github.com/cacheplane/threadplane/pull/1721))
+- **ag-ui:** the peer range on `@ag-ui/client` rises from `^1.0.1` to `^1.0.4`. Client releases before 1.0.4 depend on zod 3, which puts a second copy of zod in an application that uses zod 4. Applications on `@ag-ui/client` 1.0.1 to 1.0.3 should update it ([#1720](https://github.com/cacheplane/threadplane/pull/1720))
 
 ## 0.4.0-rc.1 (2026-12-11)
 
