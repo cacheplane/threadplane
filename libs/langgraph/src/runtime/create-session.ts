@@ -2026,8 +2026,7 @@ export function createSession(
     const stoppedFork = attempt?.branch;
     // The backend drops what a cancelled run had not saved. The answer text
     // the session showed is written to the thread, so a reload still has it.
-    const answers =
-      stopped && attempt && !stoppedFork ? unsavedAnswers(attempt) : [];
+    const answers = stopped && attempt ? unsavedAnswers(attempt) : [];
     if (stoppedFork)
       stoppedFork.state = uncertainCheckpoint(stoppedFork.state);
     retained = retainBranch ?? (branch ? previousRetained : undefined);
@@ -2037,7 +2036,12 @@ export function createSession(
     if (dropped.length) void cancelRuns(dropped);
     const cancelling = stopped ? cancelStopped(stopped) : undefined;
     if (stopped && cancelling && answers.length)
-      keepStoppedAnswers(stopped, cancelling, answers);
+      keepStoppedAnswers(
+        stopped,
+        cancelling,
+        answers,
+        attempt?.projection.userId
+      );
     // A run whose identity is unknown may still be saving checkpoints, so its
     // branch stays uncertain.
     if (
@@ -2065,6 +2069,9 @@ export function createSession(
     cancelling: Promise<unknown>
   ): Promise<void> {
     await cancelling.catch(() => undefined);
+    // The read below shows what the thread holds, so the answer the stop
+    // interrupted is written first.
+    await keeping;
     let read = false;
     await publication.command(() => {
       if (
@@ -2127,12 +2134,16 @@ export function createSession(
    * run does not know what was said. Only text is written: a tool call cut
    * short has no result to go with it. A message the thread already holds is
    * left alone, and so is a run that ended any other way than by the cancel.
+   * The write goes on top of the newest checkpoint, which is the stopped
+   * run's own, also on a branch; it is skipped when that checkpoint does not
+   * hold the turn's prompt.
    * The write is best effort; the next run waits for it, see `execute`.
    */
   function keepStoppedAnswers(
     runId: string,
     cancelling: Promise<boolean>,
-    answers: readonly StoppedAnswer[]
+    answers: readonly StoppedAnswer[],
+    promptId: string | undefined
   ) {
     const updateState = transport.updateState?.bind(transport);
     if (
@@ -2162,6 +2173,7 @@ export function createSession(
       const ids = new Set(
         held.map((message: { id?: unknown } | null) => message?.id)
       );
+      if (promptId !== undefined && !ids.has(promptId)) return;
       const messages = answers
         .filter((answer) => !ids.has(answer.id))
         .map((answer) => ({

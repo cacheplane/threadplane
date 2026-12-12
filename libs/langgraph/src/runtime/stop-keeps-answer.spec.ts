@@ -4,6 +4,14 @@ import { createSession } from './create-session';
 import type { AgentTransport, StreamEvent } from './transport.types';
 import { controlledTransport } from './testing/controlled-transport';
 import { deferred } from './testing/deferred';
+import { checkpointEvent } from './testing/checkpoint-fixture';
+import {
+  ai,
+  checkpointThread,
+  child,
+  contents,
+  twoTurns,
+} from './testing/checkpoint-thread';
 
 const sessions: { dispose(): Promise<void> }[] = [];
 afterEach(async () => {
@@ -32,7 +40,8 @@ const saved = (...ids: string[]): ThreadState[] => [
 function fixture(
   options: {
     afterCancel?: readonly Run['status'][];
-    history?: () => Promise<ThreadState[]>;
+    /** What the thread saved, given the id of the question it was sent. */
+    history?: (question: string) => Promise<ThreadState[]>;
     updateState?: AgentTransport['updateState'] | null;
     getHistory?: null;
   } = {}
@@ -65,8 +74,10 @@ function fixture(
       return after.length > 1 ? (after.shift() as Run['status']) : after[0];
     }
   );
+  const question = (): string => session.getSnapshot().messages[0]?.id ?? '';
   const getHistory = vi.fn<NonNullable<AgentTransport['getHistory']>>(
-    options.history ?? (async () => saved('question'))
+    async (): Promise<ThreadState[]> =>
+      options.history ? options.history(question()) : saved(question())
   );
   const cancelRun = vi.fn<NonNullable<AgentTransport['cancelRun']>>(
     async () => {
@@ -183,7 +194,9 @@ describe('stop keeps the answer it interrupted', () => {
   );
 
   it('writes nothing when the thread already holds the answer', async () => {
-    const f = fixture({ history: async () => saved('question', 'answer') });
+    const f = fixture({
+      history: async (question) => saved(question, 'answer'),
+    });
     await streaming(f);
     await f.session.stop();
     await settled(f);
@@ -196,6 +209,15 @@ describe('stop keeps the answer it interrupted', () => {
     await streaming(f);
     await f.session.stop();
     await settled(f);
+    expect(f.updateState).not.toHaveBeenCalled();
+  });
+
+  it('writes nothing when the thread does not hold the question', async () => {
+    const f = fixture({ history: async () => saved('another-question') });
+    await streaming(f);
+    await f.session.stop();
+    await settled(f);
+    expect(f.getHistory).toHaveBeenCalled();
     expect(f.updateState).not.toHaveBeenCalled();
   });
 
@@ -290,5 +312,84 @@ describe('stop keeps the answer it interrupted', () => {
     for (let turn = 0; turn < 20; turn++) await Promise.resolve();
     expect(f.cancelRun).not.toHaveBeenCalled();
     expect(f.updateState).not.toHaveBeenCalled();
+  });
+});
+
+describe('stop keeps the answer it interrupted on a checkpoint branch', () => {
+  it('writes the stopped regenerate before it reads the branch again', async () => {
+    const t = checkpointThread(twoTurns());
+    sessions.push(t.session);
+    await t.session.load?.();
+    let cancelled = false;
+    vi.mocked(t.cancelRun).mockImplementation(async () => {
+      cancelled = true;
+      return undefined;
+    });
+    vi.mocked(t.transport.getRunStatus!).mockImplementation(async () =>
+      cancelled ? 'interrupted' : 'running'
+    );
+    const writing = deferred<void>();
+    const updateState = vi.fn<NonNullable<AgentTransport['updateState']>>(
+      async (_thread, values) => {
+        await writing.promise;
+        const head = t.history[0];
+        const written = child(
+          'kept',
+          String(head.checkpoint.checkpoint_id),
+          [
+            ...(head.values as { messages: unknown[] }).messages,
+            ...(values as { messages: unknown[] }).messages,
+          ]
+        );
+        t.states.set('kept', written);
+        t.history.unshift(written);
+        return undefined;
+      }
+    );
+    t.transport.updateState = updateState;
+    t.transport.stream = vi.fn(async function* (_a, _t, input, signal, options) {
+      const from = String(options?.checkpoint?.checkpoint_id);
+      options?.onRunCreated?.({ run_id: 'run-held', thread_id: 'thread' });
+      const base = (t.states.get(from)?.values as { messages: unknown[] })
+        .messages;
+      // The run saves its input, streams part of an answer and is stopped.
+      const accepted = child('accepted', from, [
+        ...base,
+        ...((input as { messages?: unknown[] } | null)?.messages ?? []),
+      ]);
+      t.states.set('accepted', accepted);
+      t.history.unshift(accepted);
+      yield checkpointEvent(accepted);
+      yield chunk('Partial answer', '2');
+      await new Promise<void>((resolve) =>
+        signal.addEventListener('abort', () => resolve())
+      );
+    });
+    const running = t.session.regenerate?.('a2');
+    await vi.waitFor(() =>
+      expect(contents(t.session).at(-1)).toBe('Partial answer')
+    );
+    const reads = t.getHistory.mock.calls.length;
+    await t.session.stop();
+    expect(await running).toBe('aborted');
+    await vi.waitFor(() => expect(updateState).toHaveBeenCalledTimes(1));
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+    // Only the stop's own look at the newest checkpoint has read the thread.
+    expect(
+      t.getHistory.mock.calls.slice(reads).map((call) => call[2])
+    ).toEqual([{ limit: 1 }]);
+    writing.resolve();
+    expect(updateState.mock.calls[0][1]).toEqual({
+      messages: [ai('answer', 'Partial answer')],
+    });
+    await vi.waitFor(() =>
+      expect(t.session.getSnapshot().inputBlocked).toBeUndefined()
+    );
+    expect(contents(t.session)).toEqual([
+      'First question',
+      'First answer',
+      'Second question',
+      'Partial answer',
+    ]);
   });
 });
