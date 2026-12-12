@@ -262,10 +262,14 @@ def _get_llm() -> ChatOpenAI:
     """Lazy-initialize the LLM so imports succeed without OPENAI_API_KEY set."""
     global _llm
     if _llm is None:
+        # gpt-5.4 accepts function tools with a reasoning effort other than
+        # "none" only on the Responses API, and structured output below binds
+        # the spec as a function tool.
         _llm = ChatOpenAI(
             model="gpt-5.4",
             streaming=True,
             reasoning_effort="low",
+            use_responses_api=True,
         )
     return _llm
 
