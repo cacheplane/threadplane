@@ -73,7 +73,7 @@ async def main():
         module._llm = model
 
         def title_model(**kwargs):
-            assert kwargs == {"model": module._TITLE_MODEL, "temperature": 0}, "Unexpected title settings"
+            assert kwargs == {"model": module._TITLE_MODEL, "reasoning_effort": "none"}, "Unexpected title settings"
             return title
 
         module.ChatOpenAI = title_model
