@@ -84,7 +84,7 @@ describe('generateAgUiDeployment', () => {
     );
     expect(server).toContain('path="/agent/json-render"');
     expect(server).toContain('path="/agent/tool-views"');
-    expect(server).toContain('LangGraphAgent(name="json-render"');
+    expect(server).toContain('json_render_EditForkingAgent(name="json-render"');
     // No hyphen may ever appear inside a `from deps.<module>` import path.
     for (const line of server
       .split('\n')
@@ -119,10 +119,10 @@ describe('generateAgUiDeployment', () => {
       'SubagentEmittingAgent(name="subagents", graph=subagents_graph)'
     );
     expect(server).not.toContain('LangGraphAgent(name="subagents"');
-    // Topics without a subclass keep the plain bridge wrapper.
-    expect(server).toContain(
-      'LangGraphAgent(name="interrupts", graph=interrupts_graph)'
-    );
+    // Every LangGraph topic in the repo mounts a subclass now (each owns a
+    // copy of EditForkingAgent), so no stock wrapper is constructed. The
+    // stock path stays covered by the buildServerPy cases below.
+    expect(server).not.toMatch(/^\s+LangGraphAgent\(name=/m);
     // The subclass module must be staged so the import resolves from the deployment root.
     expect(
       statSync(
@@ -152,8 +152,10 @@ describe('generateAgUiDeployment', () => {
       frameworks: DEV_FRAMEWORKS,
     });
     const server = readFileSync(join(outDir, 'server.py'), 'utf8');
+    // The ordinary endpoint mounts the topic's own copy of EditForkingAgent,
+    // aliased because every LangGraph topic owns a class of that name.
     expect(server).toContain(
-      'LangGraphAgent(name="interrupts", graph=interrupts_graph)'
+      'interrupts_EditForkingAgent(name="interrupts", graph=interrupts_graph)'
     );
     expect(server).toContain('path="/agent/interrupts"');
     expect(server).toContain(
@@ -383,6 +385,39 @@ describe('buildServerPy framework adapters', () => {
     // No LangGraph machinery when no langgraph topic is present.
     expect(server).not.toContain('ag_ui_langgraph');
     expect(server).not.toContain('LangGraphAgent');
+  });
+
+  it('aliases a bridge class that more than one topic mounts', () => {
+    // Every topic owns a copy of the class, so plain imports would shadow.
+    const agent = { module: 'edit_forking_agent', cls: 'EditForkingAgent' };
+    const server = buildServerPy([
+      { ...lg('streaming'), bridgeAgent: agent },
+      { ...lg('tool-views'), bridgeAgent: agent },
+      {
+        ...lg('subagents'),
+        bridgeAgent: {
+          module: 'streaming.subagent_emitting_agent',
+          cls: 'SubagentEmittingAgent',
+        },
+      },
+    ]);
+    expect(server).toContain(
+      'from deps.streaming.src.edit_forking_agent import EditForkingAgent as streaming_EditForkingAgent'
+    );
+    expect(server).toContain(
+      'from deps.tool_views.src.edit_forking_agent import EditForkingAgent as tool_views_EditForkingAgent'
+    );
+    expect(server).toContain(
+      'streaming_EditForkingAgent(name="streaming", graph=streaming_graph)'
+    );
+    expect(server).toContain(
+      'tool_views_EditForkingAgent(name="tool-views", graph=tool_views_graph)'
+    );
+    // A name one topic uses keeps its plain import.
+    expect(server).toContain('import SubagentEmittingAgent\n');
+    expect(server).toContain(
+      '    SubagentEmittingAgent(name="subagents", graph=subagents_graph)'
+    );
   });
 
   it('langgraph topics with a bridgeAgent import the subclass and construct it with name/graph', () => {
