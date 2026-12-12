@@ -138,29 +138,33 @@ test('runtime dashboard covers every runtime event exactly once', async () => {
   assert.deepEqual(actualCoverage, expectedCoverage);
 });
 
-test('public AgentRuntimeTelemetryEvent union matches the runtime event contract', async () => {
-  const runtimeTelemetrySource = await readFile(
-    join(
-      REPO_ROOT,
-      'libs',
-      'chat',
-      'src',
-      'lib',
-      'agent',
-      'runtime-telemetry.ts'
-    ),
-    'utf8'
-  );
-  const match = runtimeTelemetrySource.match(
-    /export type AgentRuntimeTelemetryEvent =([\s\S]*?);/
-  );
-  assert(match, 'AgentRuntimeTelemetryEvent type not found');
+// Each adapter's session declares the events it reports to a telemetry sink.
+// The two unions are separate public types, so each is held to the contract.
+const SESSION_TELEMETRY_EVENT_UNIONS = [
+  {
+    type: 'LangGraphTelemetryEvent',
+    file: ['libs', 'langgraph', 'src', 'runtime', 'session-hooks.ts'],
+  },
+  {
+    type: 'SessionTelemetryEvent',
+    file: ['libs', 'ag-ui', 'src', 'runtime', 'session-instruments.ts'],
+  },
+] as const;
 
-  const exportedEvents = [...match[1].matchAll(/'([^']+)'/g)]
-    .map((m) => m[1])
-    .sort();
-  assert.deepEqual(exportedEvents, [...THREADPLANE_RUNTIME_EVENTS].sort());
-});
+for (const { type, file } of SESSION_TELEMETRY_EVENT_UNIONS) {
+  test(`public ${type} union matches the runtime event contract`, async () => {
+    const source = await readFile(join(REPO_ROOT, ...file), 'utf8');
+    const match = source.match(
+      new RegExp(`export type ${type} =([\\s\\S]*?);`)
+    );
+    assert(match, `${type} type not found in ${file.join('/')}`);
+
+    const exportedEvents = [...match[1].matchAll(/'([^']+)'/g)]
+      .map((m) => m[1])
+      .sort();
+    assert.deepEqual(exportedEvents, [...THREADPLANE_RUNTIME_EVENTS].sort());
+  });
+}
 
 test('sensitive runtime fields are forbidden and never allowed by any event contract', () => {
   assert.deepEqual(
