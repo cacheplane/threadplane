@@ -47,6 +47,7 @@ export type {
 export type { AgentPlanStep } from './contracts/plan.js';
 export { agentPlanFromState } from './contracts/plan.js';
 export type { Message, Role } from './contracts/message.js';
+export { ɵrecordMessageHistory, ɵsameMessageHistory } from './contracts/message-history.js';
 export type { Citation } from './contracts/citation.js';
 export {
   completeDelivery,

@@ -1,5 +1,12 @@
 // libs/angular/chat/shared/src/chat-tokens.ts
 
+function citationColors(type: string, fg: string, bg: string, border: string): string {
+  const prefix = `--tplane-chat-citation-type-${type}`;
+  return `${prefix}-fg: ${fg};
+  ${prefix}-bg: ${bg};
+  ${prefix}-border: ${border};`;
+}
+
 // Keep design notes outside the stylesheet shipped to every chat.
 // On the light error background #dc2626 measured 4.41:1 for 14px alert text.
 // #b91c1c reaches 5.9:1 there and 6.4:1 on white. White text on a destructive
@@ -57,21 +64,11 @@ const LIGHT_TOKENS = `
   --tplane-chat-citation-accent: #1d4ed8;
   --tplane-chat-citation-accent-soft: #eaf1fd;
   --tplane-chat-citation-accent-border: #c9def8;
-  --tplane-chat-citation-type-web-fg: var(--tplane-chat-citation-accent);
-  --tplane-chat-citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
-  --tplane-chat-citation-type-web-border: var(--tplane-chat-citation-accent-border);
-  --tplane-chat-citation-type-file-fg: #2f684c;
-  --tplane-chat-citation-type-file-bg: #edf7f1;
-  --tplane-chat-citation-type-file-border: #c8e4d2;
-  --tplane-chat-citation-type-app-fg: #7a4d12;
-  --tplane-chat-citation-type-app-bg: #fff5e3;
-  --tplane-chat-citation-type-app-border: #f0d69f;
-  --tplane-chat-citation-type-memory-fg: #67508f;
-  --tplane-chat-citation-type-memory-bg: #f3effb;
-  --tplane-chat-citation-type-memory-border: #ddd2f1;
-  --tplane-chat-citation-type-generic-fg: #526071;
-  --tplane-chat-citation-type-generic-bg: #f4f6f8;
-  --tplane-chat-citation-type-generic-border: #dfe5ec;
+  ${citationColors('web', 'var(--tplane-chat-citation-accent)', 'var(--tplane-chat-citation-accent-soft)', 'var(--tplane-chat-citation-accent-border)')}
+  ${citationColors('file', '#2f684c', '#edf7f1', '#c8e4d2')}
+  ${citationColors('app', '#7a4d12', '#fff5e3', '#f0d69f')}
+  ${citationColors('memory', '#67508f', '#f3effb', '#ddd2f1')}
+  ${citationColors('generic', '#526071', '#f4f6f8', '#dfe5ec')}
   --tplane-chat-citation-marker-bg: #f1f2f4;
   --tplane-chat-citation-marker-border: var(--tplane-chat-separator);
   --tplane-chat-citation-marker-fg: #4b5563;
@@ -129,21 +126,11 @@ const DARK_TOKENS = `
   --tplane-chat-citation-accent: #6ea8ff;
   --tplane-chat-citation-accent-soft: rgba(79, 141, 245, 0.16);
   --tplane-chat-citation-accent-border: rgba(79, 141, 245, 0.38);
-  --tplane-chat-citation-type-web-fg: var(--tplane-chat-citation-accent);
-  --tplane-chat-citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
-  --tplane-chat-citation-type-web-border: var(--tplane-chat-citation-accent-border);
-  --tplane-chat-citation-type-file-fg: #8bd3a9;
-  --tplane-chat-citation-type-file-bg: rgba(47, 104, 76, 0.20);
-  --tplane-chat-citation-type-file-border: rgba(139, 211, 169, 0.32);
-  --tplane-chat-citation-type-app-fg: #f2c36f;
-  --tplane-chat-citation-type-app-bg: rgba(122, 77, 18, 0.22);
-  --tplane-chat-citation-type-app-border: rgba(242, 195, 111, 0.34);
-  --tplane-chat-citation-type-memory-fg: #c4b5fd;
-  --tplane-chat-citation-type-memory-bg: rgba(103, 80, 143, 0.26);
-  --tplane-chat-citation-type-memory-border: rgba(196, 181, 253, 0.32);
-  --tplane-chat-citation-type-generic-fg: #c9ccd1;
-  --tplane-chat-citation-type-generic-bg: rgba(255,255,255,0.08);
-  --tplane-chat-citation-type-generic-border: rgba(255,255,255,0.14);
+  ${citationColors('web', 'var(--tplane-chat-citation-accent)', 'var(--tplane-chat-citation-accent-soft)', 'var(--tplane-chat-citation-accent-border)')}
+  ${citationColors('file', '#8bd3a9', 'rgba(47, 104, 76, 0.20)', 'rgba(139, 211, 169, 0.32)')}
+  ${citationColors('app', '#f2c36f', 'rgba(122, 77, 18, 0.22)', 'rgba(242, 195, 111, 0.34)')}
+  ${citationColors('memory', '#c4b5fd', 'rgba(103, 80, 143, 0.26)', 'rgba(196, 181, 253, 0.32)')}
+  ${citationColors('generic', '#c9ccd1', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.14)')}
   --tplane-chat-citation-marker-bg: rgba(255, 255, 255, 0.08);
   --tplane-chat-citation-marker-border: var(--tplane-chat-separator);
   --tplane-chat-citation-marker-fg: #c9ccd1;
