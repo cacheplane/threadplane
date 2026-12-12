@@ -10,6 +10,10 @@ This changelog tracks selected highlight releases, not every release. The publis
 
 ## Unreleased
 
+### zod is an optional peer
+
+- `zod` is now an optional peer of `@threadplane/angular`. An application without client tools does not need it installed. An application that declares client tools with zod lists `zod` at `4.2` or later in its own dependencies.
+
 ### AG-UI client 1.0.4 or later
 
 - Action required for `@threadplane/ag-ui` consumers on `@ag-ui/client` 1.0.1 to 1.0.3: the peer range is now `^1.0.4`, so update the client. Earlier client releases depend on zod 3, which puts a second copy of zod in an application that uses zod 4.

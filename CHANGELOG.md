@@ -2,6 +2,7 @@
 
 ### 🩹 Fixes
 
+- **angular:** `zod` is now an optional peer of `@threadplane/angular`. The package imports no validator, so an application without client tools no longer gets a missing-peer warning, and one on zod 3 for its own code no longer gets a conflict. Applications that declare client tools with zod keep `zod ^4.2.0` in their own dependencies.
 - **ag-ui:** the peer range on `@ag-ui/client` rises from `^1.0.1` to `^1.0.4`. Client releases before 1.0.4 depend on zod 3, which puts a second copy of zod in an application that uses zod 4. Applications on `@ag-ui/client` 1.0.1 to 1.0.3 should update it.
 
 ## 0.4.0-rc.1 (2026-12-11)
