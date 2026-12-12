@@ -98,13 +98,13 @@ async def render_spec(elements: dict, root: str, tool_call_id: Annotated[str, In
 _ALL_TOOLS = [render_spec, *_DATA_TOOLS]
 
 _llm_with_tools = ChatOpenAI(
-    model="gpt-5.4",
-    temperature=0,
+    model="gpt-6.2-sol",
     streaming=True,
-    reasoning_effort="none",
+    reasoning_effort="low",
+    use_responses_api=True,
 ).bind_tools(_ALL_TOOLS)
 
-_respond_llm = ChatOpenAI(model="gpt-5.4-mini", temperature=0, streaming=True)
+_respond_llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
 
 # ── generate_title node (inline; matches Pattern D from spec
 #     2026-05-19-llm-generated-labels-design.md) ──────────────────────────────
@@ -113,7 +113,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5.4-mini"
+_TITLE_MODEL = "gpt-6-luna"
 
 
 async def generate_title(state: DashboardState, config) -> dict:
@@ -140,7 +140,7 @@ async def generate_title(state: DashboardState, config) -> dict:
             return {}
         if first_user.content.lstrip().startswith("{"):
             return {}
-        llm = ChatOpenAI(model=_TITLE_MODEL, temperature=0)
+        llm = ChatOpenAI(model=_TITLE_MODEL, reasoning_effort="none")
         response = await llm.ainvoke([
             SystemMessage(content=_TITLE_PROMPT),
             HumanMessage(content=first_user.content),

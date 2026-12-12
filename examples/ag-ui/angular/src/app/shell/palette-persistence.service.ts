@@ -21,7 +21,7 @@ export type PaletteKey = keyof PaletteState;
  * change.
  */
 const ALLOWED: Record<PaletteKey, ReadonlySet<string>> = {
-  model:       new Set(['gpt-5.4-mini', 'gpt-5.4-nano']),
+  model:       new Set(['gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']),
   effort:      new Set(['default', 'none', 'low', 'medium', 'high']),
   genUiMode:   new Set(['a2ui', 'json-render']),
   theme:       new Set(['default-dark', 'default-light', 'material-dark', 'material-light']),

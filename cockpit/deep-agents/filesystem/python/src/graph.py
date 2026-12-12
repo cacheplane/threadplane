@@ -75,7 +75,7 @@ def build_filesystem_agent():
     an unanchored pattern over-fires on every listing.
     """
     return create_deep_agent(
-        model=ChatOpenAI(model="gpt-4.1", temperature=0),
+        model=ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none"),
         tools=[lookup_field_elevation, lookup_runway_length],
         system_prompt=(PROMPTS_DIR / "filesystem.md").read_text(),
         backend=StateBackend(),

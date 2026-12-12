@@ -185,7 +185,7 @@ def build_skills_agent():
     notes the agent writes stay on the thread and never touch the skill mount.
     """
     return create_deep_agent(
-        model=ChatOpenAI(model="gpt-4.1", temperature=0),
+        model=ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none"),
         tools=[lookup_field_elevation, lookup_runway_length, lookup_weather],
         system_prompt=(PROMPTS_DIR / "skills.md").read_text(),
         backend=CompositeBackend(

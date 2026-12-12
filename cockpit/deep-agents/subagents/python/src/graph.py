@@ -117,7 +117,7 @@ def build_subagents_agent():
     way to answer without delegating.
     """
     return create_deep_agent(
-        model=ChatOpenAI(model="gpt-4.1", temperature=0),
+        model=ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none"),
         system_prompt=(PROMPTS_DIR / "subagents.md").read_text(),
         subagents=[FIELD_RESEARCHER, WEATHER_ANALYST],
     )

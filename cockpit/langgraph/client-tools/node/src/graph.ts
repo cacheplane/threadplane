@@ -45,7 +45,13 @@ three client tools — call the right one and do not answer in prose first:
 
 Keep replies to one short sentence; the components carry the detail.`;
 
-const baseLlm = new ChatOpenAI({ model: 'gpt-5.4-mini', streaming: true });
+// gpt-6 accepts function tools on Chat Completions only with reasoning
+// effort "none"; LangChain JS drops `reasoning: { effort: 'none' }`.
+const baseLlm = new ChatOpenAI({
+  model: 'gpt-6.1-terra',
+  streaming: true,
+  modelKwargs: { reasoning_effort: 'none' },
+});
 
 function buildClientToolsGraph() {
   const agent = async (state: typeof State.State) => {

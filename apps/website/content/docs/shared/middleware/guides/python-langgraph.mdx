@@ -26,7 +26,7 @@ from langchain_openai import ChatOpenAI
 from threadplane.middleware.langgraph import bind_client_tools
 
 SERVER_TOOLS = []  # your server-side LangChain tools
-base_llm = ChatOpenAI(model="gpt-4o-mini")
+base_llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
 
 def agent_node(state):
     llm = bind_client_tools(base_llm, SERVER_TOOLS, state)

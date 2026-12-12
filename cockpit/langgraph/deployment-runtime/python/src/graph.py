@@ -35,7 +35,7 @@ def build_deployment_runtime_graph():
     LangGraph Cloud. The assistantId in the Angular component must match
     the graph key in langgraph.json.
     """
-    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
 
     async def generate(state: DeploymentRuntimeState) -> dict:
         """Generate a response using the full message history."""

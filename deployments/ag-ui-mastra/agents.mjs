@@ -21,8 +21,10 @@ import { z } from 'zod';
 
 /** Model string resolved by Mastra's model router. It honors the standard
  *  OPENAI_API_KEY and OPENAI_BASE_URL env vars, which is what lets the
- *  aimock e2e harness intercept calls without any code fork. */
-const MODEL = 'openai/gpt-4o-mini';
+ *  aimock e2e harness intercept calls without any code fork. The router
+ *  calls gpt-6 through the Responses API, so tools work at the model's
+ *  default reasoning effort. */
+const MODEL = 'openai/gpt-6-luna';
 
 const NIGHTLY_RATE_USD = 45;
 

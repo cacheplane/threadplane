@@ -20,7 +20,7 @@ def build_repeat_loops_graph():
     The agent responds with guidance on using RepeatScope injection token,
     repeatItem, repeatIndex, and repeatBasePath for iterating arrays.
     """
-    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
 
     async def generate(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "repeat-loops.md").read_text()

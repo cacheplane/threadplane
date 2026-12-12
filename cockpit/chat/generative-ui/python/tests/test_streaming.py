@@ -80,7 +80,7 @@ class StreamingTests(unittest.IsolatedAsyncioTestCase):
         self.agent_model = LocalModel(tags=["nostream"])
         self.respond_model = LocalModel()
         self.enterContext(patch("langchain_openai.ChatOpenAI", side_effect=lambda **kw:
-            (self.agent_model if kw["model"] == "gpt-5.4" else self.respond_model) if kw.get("streaming") else
+            (self.agent_model if kw["model"] == "gpt-6.2-sol" else self.respond_model) if kw.get("streaming") else
             LocalModel(responses=[AIMessage(id="title", content="Local dashboard title")], tags=kw.get("tags", []), fail=fail_title)))
         spec = importlib.util.spec_from_file_location("local_dashboard", Path(__file__).parents[1] / "src/graph.py")
         self.module = importlib.util.module_from_spec(spec)

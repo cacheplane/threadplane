@@ -99,9 +99,9 @@ class OrchestratorState(TypedDict):
 
 def build_subgraphs_graph():
     """Constructs a parent graph that conditionally enters a child subgraph."""
-    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
-    router = ChatOpenAI(model="gpt-5.4-mini", tags=["nostream"]).with_structured_output(DelegationDecision)
-    researcher = ChatOpenAI(model="gpt-5.4-mini")
+    llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
+    router = ChatOpenAI(model="gpt-6.1-terra", tags=["nostream"], reasoning_effort="none").with_structured_output(DelegationDecision)
+    researcher = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
 
     # region research-subgraph
     # ── Child: research subgraph ──────────────────────────────────────────────

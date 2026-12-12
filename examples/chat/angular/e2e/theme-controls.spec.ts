@@ -32,7 +32,7 @@ test('default theme picker pairs the page scheme and survives reload and the sun
 test('theme and color URL overrides leave stored preferences untouched', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 800 });
   await openDemo(page);
-  const stored = JSON.stringify({ theme: 'default-dark', colorScheme: 'dark', model: 'gpt-5.4-nano' });
+  const stored = JSON.stringify({ theme: 'default-dark', colorScheme: 'dark', model: 'gpt-6-luna' });
   await page.evaluate(value => localStorage.setItem('threadplane-chat-demo:palette', value), stored);
   for (const query of ['theme=default-light', 'color=light']) {
     await page.goto(`/embed?${query}`);

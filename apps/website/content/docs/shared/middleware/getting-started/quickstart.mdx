@@ -39,7 +39,7 @@ Call `bindClientTools()` inside the graph node, not once at module load. The bro
 import type { StructuredToolInterface } from '@langchain/core/tools';
 import { ChatOpenAI } from '@langchain/openai';
 
-const baseLlm = new ChatOpenAI({ model: 'gpt-4o-mini' });
+const baseLlm = new ChatOpenAI({ model: 'gpt-6.1-terra', modelKwargs: { reasoning_effort: 'none' } });
 const serverTools: StructuredToolInterface[] = [];
 
 async function agent(state: typeof State.State) {
@@ -97,7 +97,7 @@ const State = Annotation.Root({
   ...clientToolsChannel(),
 });
 
-const baseLlm = new ChatOpenAI({ model: 'gpt-4o-mini' });
+const baseLlm = new ChatOpenAI({ model: 'gpt-6.1-terra', modelKwargs: { reasoning_effort: 'none' } });
 const serverTools: StructuredToolInterface[] = [];
 const serverToolNames = serverTools.map((tool) => tool.name);
 

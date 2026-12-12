@@ -2,7 +2,7 @@
 A2UI Aviation Booking Form Graph
 
 LLM-authored A2UI surfaces:
-- build_form: emits a flight-booking form via gpt-5.4 with structured output
+- build_form: emits a flight-booking form via gpt-6.2-sol with structured output
 - search_flights: post-submit, calls find_routes() and emits a results surface
 
 Both surfaces are constrained by Pydantic schemas (A2uiComponent +
@@ -261,10 +261,14 @@ def _get_llm() -> ChatOpenAI:
     """Lazy-initialize the LLM so imports succeed without OPENAI_API_KEY set."""
     global _llm
     if _llm is None:
+        # gpt-6 accepts function tools with a reasoning effort other than
+        # "none" only on the Responses API (and gpt-6.2-sol rejects "none"),
+        # and structured output below binds the spec as a function tool.
         _llm = ChatOpenAI(
-            model="gpt-5.4",
+            model="gpt-6.2-sol",
             streaming=True,
             reasoning_effort="low",
+            use_responses_api=True,
         )
     return _llm
 
@@ -846,7 +850,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5.4-mini"
+_TITLE_MODEL = "gpt-6-luna"
 
 
 async def generate_title(state: MessagesState, config) -> dict:
@@ -882,7 +886,7 @@ async def generate_title(state: MessagesState, config) -> dict:
         # Skip action-message JSON (those flow as human-role too)
         if first_user.content.lstrip().startswith("{"):
             return {}
-        llm = ChatOpenAI(model=_TITLE_MODEL, temperature=0)
+        llm = ChatOpenAI(model=_TITLE_MODEL, reasoning_effort="none")
         response = await llm.ainvoke([
             SystemMessage(content=_TITLE_PROMPT),
             HumanMessage(content=first_user.content),

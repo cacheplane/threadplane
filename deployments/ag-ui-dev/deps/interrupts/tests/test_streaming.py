@@ -104,8 +104,8 @@ class RefundStreamTests(unittest.IsolatedAsyncioTestCase):
     async def assert_native_extraction_hidden(self, mode):
         graph, calls = actual_graph(mode)
         self.assertEqual(calls, [
-            {'model': 'gpt-5.4-mini', 'streaming': True},
-            {'model': 'gpt-5.4-mini'},
+            {'model': 'gpt-6.1-terra', 'streaming': True, 'reasoning_effort': 'none'},
+            {'model': 'gpt-6.1-terra', 'reasoning_effort': 'none'},
         ])
         agent = LangGraphAgent(
             name='interrupts', graph=graph,

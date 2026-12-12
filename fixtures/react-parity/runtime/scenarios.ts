@@ -33,7 +33,7 @@ export function reviewInput(label: string): FixtureSubmitInput {
   return {
     message: label,
     state: {
-      model: 'gpt-5.4-mini',
+      model: 'gpt-6.1-terra',
       reasoning_effort: 'none',
       gen_ui_mode: 'a2ui',
       itinerary: [

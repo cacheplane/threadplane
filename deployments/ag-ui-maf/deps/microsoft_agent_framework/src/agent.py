@@ -129,6 +129,22 @@ policy tool.
 
 
 # region model-client
+def _chat_model() -> str:
+    return os.environ.get("OPENAI_CHAT_MODEL", "gpt-6-luna")
+
+
+def chat_options() -> dict | None:
+    """gpt-5/gpt-6 accept function tools on Chat Completions only with
+    reasoning effort "none"; older models reject the parameter."""
+    if os.environ.get("AZURE_OPENAI_ENDPOINT"):
+        model = os.environ.get("AZURE_OPENAI_MODEL") or ""
+    else:
+        model = _chat_model()
+    if model.startswith(("gpt-5", "gpt-6")):
+        return {"reasoning_effort": "none"}
+    return None
+
+
 def build_chat_client() -> OpenAIChatCompletionClient:
     """Azure OpenAI by default; plain OpenAI when Azure env is absent.
 
@@ -148,7 +164,7 @@ def build_chat_client() -> OpenAIChatCompletionClient:
     # Azure env resolution and raises at import time. A placeholder key fails
     # properly at request time (401) instead of at module import.
     return OpenAIChatCompletionClient(
-        model=os.environ.get("OPENAI_CHAT_MODEL", "gpt-4o-mini"),
+        model=_chat_model(),
         api_key=os.environ.get("OPENAI_API_KEY", "unset-openai-api-key"),
     )
 # endregion
@@ -162,6 +178,7 @@ policy_researcher = Agent(
         "amount, summarize the applicable policy rules in 3 short bullets."
     ),
     client=build_chat_client(),
+    default_options=chat_options(),
 )
 
 
@@ -213,6 +230,7 @@ agent = HistoricalToolSnapshotAgent(
         name="expense_approval_copilot",
         instructions=_INSTRUCTIONS,
         client=build_chat_client(),
+        default_options=chat_options(),
         tools=[lookup_expense_policy, research_policy, submit_expense],
     ),
     name="ExpenseApprovalCopilot",

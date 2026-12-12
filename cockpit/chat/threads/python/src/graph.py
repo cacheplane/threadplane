@@ -31,7 +31,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5.4-mini"
+_TITLE_MODEL = "gpt-6-luna"
 
 
 async def generate_title(state: MessagesState, config) -> dict:
@@ -72,7 +72,7 @@ async def generate_title(state: MessagesState, config) -> dict:
         # Skip action-message JSON (those flow as human-role too)
         if first_user.content.lstrip().startswith("{"):
             return {}
-        llm = ChatOpenAI(model=_TITLE_MODEL, temperature=0, tags=[TAG_NOSTREAM])
+        llm = ChatOpenAI(model=_TITLE_MODEL, tags=[TAG_NOSTREAM], reasoning_effort="none")
         response = await llm.ainvoke([
             SystemMessage(content=_TITLE_PROMPT),
             HumanMessage(content=first_user.content),
@@ -97,7 +97,7 @@ async def generate_title(state: MessagesState, config) -> dict:
 
 def build_threads_graph():
     """Standard conversational agent + inline title gen on first turn."""
-    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
 
     async def generate(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "threads.md").read_text()

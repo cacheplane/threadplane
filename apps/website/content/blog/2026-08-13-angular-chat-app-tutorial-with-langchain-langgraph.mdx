@@ -82,7 +82,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph_sdk import get_client
 
-llm = ChatOpenAI(model="gpt-5.4-mini")
+llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
 
 SYSTEM = SystemMessage(
     content="You are a concise assistant for an Angular chat app. Keep answers short."

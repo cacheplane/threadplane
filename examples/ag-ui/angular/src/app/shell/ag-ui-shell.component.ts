@@ -30,7 +30,7 @@ const MODES: readonly DemoMode[] = ['embed', 'popup', 'sidebar'] as const;
  * effort sends no `reasoning_effort`, so the model's own default applies.
  */
 const DEFAULTS = {
-  model: 'gpt-5.4-mini',
+  model: 'gpt-6.1-terra',
   effort: 'default',
   genui: 'a2ui',
   theme: 'default-dark',
@@ -118,8 +118,9 @@ export class AgUiShell {
 
   // ── Select options (canonical lists) ─────────────────────────────────────
   readonly modelOptions = signal<readonly { value: string; label: string }[]>([
-    { value: 'gpt-5.4-mini', label: 'gpt-5.4-mini' },
-    { value: 'gpt-5.4-nano', label: 'gpt-5.4-nano' },
+    { value: 'gpt-6.2-sol', label: 'gpt-6.2-sol' },
+    { value: 'gpt-6.1-terra', label: 'gpt-6.1-terra' },
+    { value: 'gpt-6-luna', label: 'gpt-6-luna' },
   ]);
   protected readonly effortOptions = signal<readonly { value: string; label: string }[]>([
     { value: 'default', label: 'model default' },

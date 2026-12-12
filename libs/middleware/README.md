@@ -41,7 +41,7 @@ import {
 const State = Annotation.Root({ ...MessagesAnnotation.spec, ...clientToolsChannel() });
 
 const SERVER_TOOLS: unknown[] = []; // your server-owned tools (if any)
-const baseLlm = new ChatOpenAI({ model: 'gpt-4o-mini' });
+const baseLlm = new ChatOpenAI({ model: 'gpt-6.1-terra', modelKwargs: { reasoning_effort: 'none' } });
 
 async function agent(state: typeof State.State) {
   // Call bindClientTools per-run inside the node — the client catalog arrives

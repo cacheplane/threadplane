@@ -54,11 +54,11 @@ async def render_spec(elements: dict, root: str) -> str:
 # endregion
 
 _ALL_TOOLS = [render_spec, *_DATA_TOOLS]
-_llm_with_tools = ChatOpenAI(model="gpt-5.4", temperature=0, streaming=True, reasoning_effort="none", tags=[TAG_NOSTREAM]).bind_tools(
+_llm_with_tools = ChatOpenAI(model="gpt-6.2-sol", streaming=True, reasoning_effort="low", tags=[TAG_NOSTREAM], use_responses_api=True).bind_tools(
     [plan_dashboard_operation], tool_choice=plan_dashboard_operation.name, parallel_tool_calls=False, strict=False)
-_respond_llm = ChatOpenAI(model="gpt-5.4-mini", temperature=0, streaming=True)
+_respond_llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
 _TITLE_PROMPT = "In 3-5 words, summarize what the user is asking about. Output ONLY the title — no quotes, no period, no prefix."
-_TITLE_MODEL = "gpt-5.4-mini"
+_TITLE_MODEL = "gpt-6-luna"
 
 async def generate_title(state: DashboardState, config) -> dict:
     """Best-effort metadata title; never a blocking or streamed action."""
@@ -73,7 +73,7 @@ async def generate_title(state: DashboardState, config) -> dict:
         first_user = next((m for m in state["messages"] if isinstance(m, HumanMessage)), None)
         if not first_user or not isinstance(first_user.content, str) or first_user.content.lstrip().startswith("{"):
             return {}
-        llm = ChatOpenAI(model=_TITLE_MODEL, temperature=0, tags=[TAG_NOSTREAM])
+        llm = ChatOpenAI(model=_TITLE_MODEL, tags=[TAG_NOSTREAM], reasoning_effort="none")
         response = await llm.ainvoke([SystemMessage(content=_TITLE_PROMPT), HumanMessage(content=first_user.content)])
         title = (response.content or "").strip().strip('"').strip("'")[:80]
         if title:

@@ -91,7 +91,7 @@ def actual_modules():
     )) as provider, patch('langgraph_sdk.get_client', return_value=client):
         module = load('.graph', source / 'graph.py')
         emitter = load('.streaming.subagent_emitting_agent', source / 'streaming/subagent_emitting_agent.py')
-    assert provider.call_args_list[0].kwargs == {'model': 'gpt-5.4-mini', 'streaming': True}
+    assert provider.call_args_list[0].kwargs == {'model': 'gpt-6.1-terra', 'streaming': True, 'reasoning_effort': 'none'}
     return module, emitter, name
 
 
@@ -194,7 +194,7 @@ async def test_actual_nonstreaming_child_still_has_lifecycle_and_full_parent_res
     # deliberately returns a nonstreaming completion.
     with patch.object(module, 'ChatOpenAI', side_effect=lambda **kw: FrozenSubagentModel(disable_streaming=True)) as provider:
         events = await run_actual(agent, request(str(uuid4()), str(uuid4()), [{'id': 'silent-human', 'role': 'user', 'content': 'sequential'}]))
-    assert all(call.kwargs == {'model': 'gpt-5.4-mini', 'streaming': True} for call in provider.call_args_list)
+    assert all(call.kwargs == {'model': 'gpt-6.1-terra', 'streaming': True, 'reasoning_effort': 'none'} for call in provider.call_args_list)
     assert len([event for event in events if event['type'] == 'SUBAGENT_FINISHED']) == 3
     assert not any(event['type'] == 'TEXT_MESSAGE_CONTENT' and event.get('subagentRunId') for event in events)
     results = [message for message in final_messages(events) if message['role'] == 'tool']
