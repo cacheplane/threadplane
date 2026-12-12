@@ -102,7 +102,8 @@ After the release PR merges:
 3. Tag the release commit itself, not a later one: `git tag -s vX.Y.Z -m vX.Y.Z <release-commit-sha>`.
 4. `git push origin vX.Y.Z`. The tag push fires `publish.yml`, which publishes to npm with
    provenance via OIDC trusted publishing. This is the irreversible step.
-5. `gh release create vX.Y.Z --title vX.Y.Z --notes-file <the CHANGELOG section>`.
+5. `gh release create vX.Y.Z --title vX.Y.Z --notes-file <the CHANGELOG section>`
+   (add `--prerelease` for a release candidate).
    Creating the release fires `release-provenance.yml`, which attaches the signed SLSA
    attestation and tarballs that OpenSSF Scorecard checks.
 6. Verify the registry, not the workflow. npm serves the old version for about two
@@ -114,7 +115,9 @@ After the release PR merges:
    done
    ```
 
-   Every package should report `"latest":"X.Y.Z"`.
+   Every package should report `"latest":"X.Y.Z"`. A release candidate reports
+   `"next":"X.Y.Z"` instead and leaves `latest` where it was; see
+   [Release candidates](#release-candidates).
 7. Merge the announcement post, if there is one, only after step 6.
 
 > [!WARNING]
@@ -213,11 +216,14 @@ The flow is the standard release with three differences:
   prerelease with no tag. Install a candidate with `npm install @threadplane/angular@next`.
 - **GitHub Release.** Create it with `--prerelease` so it is not shown as the latest release.
 
-Verify the registry by the `next` tag, and confirm `latest` did not move:
+Verify the registry by the `next` tag for all seven packages with the loop in step 6 of
+Phase 2, and confirm `latest` did not move.
 
-```bash
-npm view @threadplane/angular dist-tags
-```
+A package whose first ever publish is a candidate is the exception: the registry gives a
+new package a `latest` tag whatever `--tag` says. `core`, `content` and `angular` were
+first published at `0.4.0-rc.0`, so their `latest` is that candidate until `0.4.0` ships,
+while the other four stay on the last stable release. The first stable release moves all
+seven to the same `latest`.
 
 The full release that follows is a normal release PR from the candidate version to
 `X.Y.Z`. Rename the candidate's CHANGELOG heading instead of adding a second section.
