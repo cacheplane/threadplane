@@ -82,6 +82,23 @@ export const CHAT_MARKDOWN_STYLES = `
   }
   chat-streaming-md pre code { background: transparent; padding: 0; border-radius: 0; font-size: inherit; }
   chat-streaming-md .chat-md-code { position: relative; }
+  chat-streaming-md .chat-md-code__title {
+    background: var(--tplane-chat-surface-alt);
+    color: var(--tplane-chat-text-muted);
+    border-bottom: 1px solid var(--tplane-chat-separator);
+    border-radius: var(--tplane-chat-radius-card) var(--tplane-chat-radius-card) 0 0;
+    /* Clears the Copy button, which sits in this row. */
+    padding: var(--tplane-chat-space-2) 2.75rem var(--tplane-chat-space-2) var(--tplane-chat-space-4);
+    min-height: 2.75rem;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    font-family: var(--tplane-chat-font-mono);
+    font-size: var(--tplane-chat-font-size-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  chat-streaming-md .chat-md-code__title + pre { border-top-left-radius: 0; border-top-right-radius: 0; }
   chat-streaming-md .chat-md-code__copy {
     position: absolute;
     top: 0.375rem;

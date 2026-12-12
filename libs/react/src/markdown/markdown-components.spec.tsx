@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createMarkdown } from '@threadplane/content/markdown';
+import { codeBlockTitle, createMarkdown } from '@threadplane/content/markdown';
 import {
   Markdown,
   MarkdownComponentsProvider,
@@ -87,6 +87,68 @@ describe('Markdown code block copy', () => {
     fireEvent.click(view.getByRole('button', { name: 'Copy code' }));
     await settle();
     expect(view.queryByRole('button', { name: 'Copied' })).toBeNull();
+  });
+});
+
+describe('Markdown code block title', () => {
+  const titles = (root: HTMLElement) =>
+    [...root.querySelectorAll('.tp-markdown__code > .tp-markdown__code-title')].map((node) => node.textContent);
+
+  it('heads the block with the title its info string names', () => {
+    const view = render(<Markdown snapshot={snapshot('```ts {1} title="src/a.ts" showLineNumbers\nconst a = 1;\n```')} />);
+    const header = view.container.querySelector('.tp-markdown__code-title')!;
+    expect(header.textContent).toBe('src/a.ts');
+    expect(header.getAttribute('dir')).toBe('auto');
+    expect(header.nextElementSibling?.tagName).toBe('PRE');
+    expect(view.getByRole('button', { name: 'Copy code' })).not.toBeNull();
+  });
+
+  it('shows no header, and no other meta, without a title', () => {
+    for (const content of ['```ts\na\n```', '```ts {1,3} showLineNumbers\na\n```', '```ts title=a.ts\na\n```', '    indented\n']) {
+      const view = render(<Markdown snapshot={snapshot(content)} />);
+      expect(titles(view.container), content).toEqual([]);
+      expect(view.container.textContent).not.toContain('showLineNumbers');
+      cleanup();
+    }
+  });
+
+  it('escapes the title as text', () => {
+    const view = render(<Markdown snapshot={snapshot('```ts title="<b>x</b>"\na\n```')} />);
+    expect(titles(view.container)).toEqual(['<b>x</b>']);
+    expect(view.container.querySelector('.tp-markdown__code-title b')).toBeNull();
+  });
+
+  const source = 'Here:\n\n```ts title="src/a.ts" {1}\nconst a = 1;\n```\n\nDone.\n';
+  for (const size of [1, 2, 3, 5, 8]) {
+    it(`never shows a partial title when the opener arrives in chunks of ${size}`, () => {
+      const owner = createMarkdown({ generation: 'a', phase: 'streaming', content: '' });
+      const view = render(<Markdown snapshot={owner.getSnapshot()} />);
+      let pre: Element | null = null;
+      for (let end = size; end < source.length + size; end += size) {
+        owner.update({ generation: 'a', phase: 'streaming', content: source.slice(0, end) });
+        view.rerender(<Markdown snapshot={owner.getSnapshot()} />);
+        const seen = titles(view.container);
+        expect(seen.length, source.slice(0, end)).toBeLessThanOrEqual(1);
+        if (seen.length) expect(seen[0], source.slice(0, end)).toBe('src/a.ts');
+        if (view.container.querySelector('pre code')?.textContent) {
+          pre ??= view.container.querySelector('pre');
+          expect(view.container.querySelector('pre')).toBe(pre);
+        }
+      }
+      owner.update({ generation: 'a', phase: 'complete', content: source });
+      view.rerender(<Markdown snapshot={owner.getSnapshot()} />);
+      expect(titles(view.container)).toEqual(['src/a.ts']);
+      expect(view.container.querySelector('.tp-markdown__code-title + pre code')?.textContent).toBe('const a = 1;');
+      expect(view.getByRole('button', { name: 'Copy code' })).not.toBeNull();
+    });
+  }
+
+  it('lets a replacement read the same title', () => {
+    function Own({ node }: MarkdownComponentProps<'code-block'>) {
+      return <figure><figcaption>{codeBlockTitle(node.meta)}</figcaption><pre>{node.text}</pre></figure>;
+    }
+    const view = render(<Markdown snapshot={snapshot('```ts title="a.ts"\nx\n```')} components={{ 'code-block': Own }} />);
+    expect(view.container.querySelector('figcaption')?.textContent).toBe('a.ts');
   });
 });
 

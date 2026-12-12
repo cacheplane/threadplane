@@ -1121,6 +1121,28 @@
 .tp-markdown__code {
   position: relative;
 }
+.tp-markdown__code-title {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-block-size: 2.75rem;
+  /* Clears the Copy button, which sits in this row. */
+  padding-block: var(--tplane-chat-space-2, 0.5rem);
+  padding-inline: var(--tplane-chat-space-4, 1rem) 2.75rem;
+  border-block-end: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  border-start-start-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  border-start-end-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  overflow-wrap: anywhere;
+  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas));
+  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, var(--ds-text-muted, var(--ds-text-secondary, light-dark(#737373, #a0a0a0)))));
+  font-family: var(--ds-font-mono, ui-monospace, monospace);
+  font-size: var(--tp-chat-font-size-sm, var(--tplane-chat-font-size-sm, 0.875rem));
+  line-height: var(--tp-chat-line-height-tight, var(--tplane-chat-line-height-tight, 1.5));
+}
+.tp-markdown__code-title + pre {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
 .tp-markdown__code-copy {
   position: absolute;
   inset-block-start: 0.375rem;
