@@ -26,7 +26,13 @@ PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
 class RefundDraft(BaseModel):
     """Structured fields the agent extracts from the refund request."""
 
-    customer_id: str = Field(description="The customer identifier, e.g. cus_a8x2k. Use 'unknown' if not stated.")
+    customer_id: str = Field(
+        description=(
+            "The customer the refund is for, exactly as the request names them: "
+            "an identifier such as cus_a8x2k or a name such as Alice. "
+            "Use 'unknown' only when the request names no customer."
+        )
+    )
     amount: float = Field(description="The refund amount in USD. Use 0 if not stated.")
     reason: str = Field(description="One sentence describing why the refund is justified.")
 
@@ -39,6 +45,17 @@ class RefundState(TypedDict):
     decision_approved: Optional[bool]
     refund_id: Optional[str]
 # endregion
+
+
+def refund_receipt(customer_id: Optional[str], amount: float) -> tuple[str, str]:
+    """The fake refund ID and the transcript line for an issued refund."""
+    named = customer_id if customer_id and customer_id != "unknown" else None
+    suffix = "".join(ch for ch in named or "" if ch.isalnum() or ch == "_")[-6:]
+    refund_id = "re_demo_" + (suffix or "anon")
+    # Wrap identifiers in backticks so markdown doesn't treat the
+    # underscores in cus_*/re_* as emphasis delimiters.
+    recipient = f" to `{named}`" if named else ""
+    return refund_id, f"Refund of ${amount:.2f} issued{recipient}. Refund ID: `{refund_id}`."
 
 
 def build_interrupts_graph():
@@ -103,11 +120,7 @@ def build_interrupts_graph():
     # region graph
     def issue_refund(state: RefundState) -> dict:
         """Stand-in for the real Stripe call. Logs a fake refund ID."""
-        customer_id = state.get("customer_id") or "anon"
-        refund_id = "re_demo_" + customer_id[-6:]
-        # Wrap identifiers in backticks so markdown doesn't treat the
-        # underscores in cus_*/re_* as emphasis delimiters.
-        msg = f"Refund of ${state['amount']:.2f} issued to `{customer_id}`. Refund ID: `{refund_id}`."
+        refund_id, msg = refund_receipt(state.get("customer_id"), state["amount"])
         return {"refund_id": refund_id, "messages": [AIMessage(content=msg)]}
 
     def route_after_approval(state: RefundState) -> str:
