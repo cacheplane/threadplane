@@ -22,7 +22,7 @@ What the command does is up to the session:
 | LangGraph session | Forks the thread from the checkpoint before the message, then runs the edited text. The original turn stays on its old branch. | Yes, with `historyState: true` |
 | AG-UI session | Truncates the transcript at the message and resends it with the edited text. Earlier messages keep their ids. | No |
 
-On AG-UI the earlier turns are replaced, not kept. The server receives the shorter history and decides what to do with it, so a server that holds its own state may still remember the dropped turns. When a later user message exists, the editor shows the notice "Later messages will be removed". `retry` resends a failed edit.
+On AG-UI the earlier turns are replaced, not kept. The server receives the shorter history and decides what to do with it, so a server that holds its own state may still remember the dropped turns. A LangGraph graph served through `ag-ui-langgraph` with a checkpointer is one: it appends the edited message after the turn it was meant to replace. The AG-UI example server forks the thread from the checkpoint before the dropped message instead, in `examples/ag-ui/python/src/streaming/edit_forking_agent.py`. When a later user message exists, the editor shows the notice "Later messages will be removed". `retry` resends a failed edit.
 
 <Callout type="warning" title="Edit and regenerate run the agent again">
 Both commands send a new run, so tools run again. Neither one undoes what the earlier run already did: an email that was sent, a record that was written, or a payment that was charged stays that way. If a tool has side effects that matter, make it safe to run twice or confirm it with an approval step.
