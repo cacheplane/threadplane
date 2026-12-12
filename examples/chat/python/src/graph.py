@@ -512,6 +512,46 @@ def build_system_prompt(gen_ui_mode: str, client_tools: list, itinerary: list) -
     return system
 
 
+def _close_unanswered_tool_calls(messages: list) -> list:
+    """Return the messages with a stand-in result for every tool call that
+    has none.
+
+    A run stopped while a tool was running saves the model's call without
+    its result. The model API rejects a conversation with an unanswered
+    call, so every later message on that thread would fail. Only the prompt
+    is patched; the thread's saved messages stay as they are. A client tool
+    result the browser sends in the next run arrives before this runs, so
+    those calls are answered here.
+    """
+    answered = {
+        m.tool_call_id for m in messages if isinstance(m, ToolMessage)
+    }
+    out: list = []
+    pending: list[dict] = []
+
+    def close_pending() -> None:
+        for call in pending:
+            out.append(
+                ToolMessage(
+                    content="This tool call was stopped before it returned a result.",
+                    tool_call_id=call["id"],
+                    name=call.get("name"),
+                )
+            )
+        pending.clear()
+
+    for m in messages:
+        if not isinstance(m, ToolMessage):
+            close_pending()
+        out.append(m)
+        if isinstance(m, AIMessage) and m.tool_calls:
+            pending.extend(
+                call for call in m.tool_calls if call.get("id") not in answered
+            )
+    close_pending()
+    return out
+
+
 async def generate(state: State, config: RunnableConfig) -> dict:
     model_name = state.get("model") or "gpt-5.4-mini"
     kwargs = {"model": model_name, "streaming": True}
@@ -556,7 +596,9 @@ async def generate(state: State, config: RunnableConfig) -> dict:
         client_tools=state.get("client_tools") or [],
         itinerary=state.get("itinerary") or [],
     )
-    messages = [SystemMessage(content=system)] + state["messages"]
+    messages = [SystemMessage(content=system)] + _close_unanswered_tool_calls(
+        state["messages"]
+    )
     # When in a2ui mode, attach the partial-envelope sideband handler so
     # the parent LLM's tool_call_chunks for render_a2ui_surface are
     # dispatched as a2ui-partial custom events (consumed by the frontend
