@@ -3,7 +3,7 @@
     {
       "match": {
         "userMessage": "Ask the cabin crew specialist to brief the passengers.",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 0,
         "hasToolResult": false
       },
@@ -19,7 +19,7 @@
     {
       "match": {
         "userMessage": "Ask the cabin crew specialist to brief the passengers.",
-        "model": "gpt-5-mini",
+        "model": "gpt-5.4-mini",
         "turnIndex": 1,
         "hasToolResult": true
       },

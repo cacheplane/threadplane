@@ -31,7 +31,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5-mini"
+_TITLE_MODEL = "gpt-5.4-mini"
 
 
 async def generate_title(state: MessagesState, config) -> dict:
@@ -97,7 +97,7 @@ async def generate_title(state: MessagesState, config) -> dict:
 
 def build_threads_graph():
     """Standard conversational agent + inline title gen on first turn."""
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
     async def generate(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "threads.md").read_text()

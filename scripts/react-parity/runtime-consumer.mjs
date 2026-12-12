@@ -95,7 +95,7 @@ export function runtimeResponse(body) {
   assert.equal(body.input.messages.length, 1);
   const message = body.input.messages[0];
   const initialState = message.type === 'human' && ['Tool', 'Drop'].includes(message.content)
-    ? { model: 'gpt-5-mini', reasoning_effort: 'minimal', gen_ui_mode: 'a2ui', itinerary: [{ id: 'paris', day: 1, place: 'Paris', note: 'Check the weather' }] }
+    ? { model: 'gpt-5.4-mini', reasoning_effort: 'none', gen_ui_mode: 'a2ui', itinerary: [{ id: 'paris', day: 1, place: 'Paris', note: 'Check the weather' }] }
     : {};
   const execution = message.type === 'tool' || ['Tool', 'Drop'].includes(message.content) ? configuredRunFields : {};
   assert.deepEqual(body, { assistant_id: 'fixture-assistant', input: { ...initialState, messages: [message], client_tools: catalog }, stream_mode: ['values', 'messages-tuple', 'updates', 'custom', 'checkpoints'], stream_subgraphs: true, ...resumableRunFields, ...execution }, 'unexpected run fields');
@@ -183,7 +183,7 @@ export function assertTextTranscript(messages: readonly Message[]) {
   const submitted: Promise<CompleteOutcome> = session.submit('Hello');
   void submitted;
   void session.submit({ message: '' });
-  void session.submit({ message: 'Hello', state: { model: 'gpt-5-mini', itinerary: [{ day: 1, place: 'Paris' }] } } as const, { signal: new AbortController().signal });
+  void session.submit({ message: 'Hello', state: { model: 'gpt-5.4-mini', itinerary: [{ day: 1, place: 'Paris' }] } } as const, { signal: new AbortController().signal });
   interface ItineraryStop { day: number; place: string }
   const stops: readonly ItineraryStop[] = [{ day: 1, place: 'Paris' }];
   // @ts-expect-error Interface records require projection into plain object data.
@@ -201,7 +201,7 @@ export function assertTextTranscript(messages: readonly Message[]) {
   // @ts-expect-error Metadata cannot contain callbacks.
   void session.resume([{ interruptId: 'final-approval', status: 'resolved', value: true }], { metadata: { callback: () => true } });
   // @ts-expect-error Object input still requires a message.
-  void session.submit({ state: { model: 'gpt-5-mini' } });
+  void session.submit({ state: { model: 'gpt-5.4-mini' } });
   // @ts-expect-error Message text must be a string.
   void session.submit({ message: 42 });
   // @ts-expect-error State contains only plain data.
@@ -219,7 +219,7 @@ export function assertTextTranscript(messages: readonly Message[]) {
   // @ts-expect-error Input does not expose transport overrides.
   void session.submit({ message: 'Hello', config: { configurable: { thread_id: 'other' } } });
   // @ts-expect-error Transport options do not contain application state.
-  void session.submit('Hello', { state: { model: 'gpt-5-mini' } });
+  void session.submit('Hello', { state: { model: 'gpt-5.4-mini' } });
   // @ts-expect-error Submit does not expose transport command overrides.
   void session.submit({ message: 'Hello' }, { command: { goto: 'other' } });
   void session.resume([{ interruptId: 'final-approval', status: 'resolved' }]);

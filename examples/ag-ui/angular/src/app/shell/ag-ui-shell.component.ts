@@ -16,7 +16,7 @@ import {
 import {
   ChatSelectComponent,
 } from '@threadplane/angular/chat/select';
-import { PalettePersistence } from './palette-persistence.service';
+import { PalettePersistence, isOfferedPaletteValue, type PaletteKey } from './palette-persistence.service';
 import { ItineraryPanelComponent } from '../itinerary-panel.component';
 import { MapCanvasComponent } from '../map-canvas.component';
 import { itineraryClientTools, ITINERARY_AGENT, ItineraryRunState } from '../client-tools';
@@ -30,7 +30,7 @@ const MODES: readonly DemoMode[] = ['embed', 'popup', 'sidebar'] as const;
  * effort sends no `reasoning_effort`, so the model's own default applies.
  */
 const DEFAULTS = {
-  model: 'gpt-5-mini',
+  model: 'gpt-5.4-mini',
   effort: 'default',
   genui: 'a2ui',
   theme: 'default-dark',
@@ -62,10 +62,19 @@ export class AgUiShell {
     return v && v.length > 0 ? v : null;
   }
 
-  readonly model = signal<string>(this.urlKnob('model') ?? this.persistence.read('model') ?? DEFAULTS.model);
-  readonly effort = signal<string>(this.urlKnob('effort') ?? this.persistence.read('effort') ?? DEFAULTS.effort);
-  readonly genUiMode = signal<string>(this.urlKnob('genui') ?? this.persistence.read('genUiMode') ?? DEFAULTS.genui);
-  readonly theme = signal<string>(this.urlKnob('theme') ?? this.persistence.read('theme') ?? DEFAULTS.theme);
+  /**
+   * A URL knob the pickers no longer offer (a retired model, say) falls back
+   * to the stored or default value, as a stale stored value does.
+   */
+  private offeredUrlKnob(key: PaletteKey, name: string): string | null {
+    const v = this.urlKnob(name);
+    return v !== null && isOfferedPaletteValue(key, v) ? v : null;
+  }
+
+  readonly model = signal<string>(this.offeredUrlKnob('model', 'model') ?? this.persistence.read('model') ?? DEFAULTS.model);
+  readonly effort = signal<string>(this.offeredUrlKnob('effort', 'effort') ?? this.persistence.read('effort') ?? DEFAULTS.effort);
+  readonly genUiMode = signal<string>(this.offeredUrlKnob('genUiMode', 'genui') ?? this.persistence.read('genUiMode') ?? DEFAULTS.genui);
+  readonly theme = signal<string>(this.offeredUrlKnob('theme', 'theme') ?? this.persistence.read('theme') ?? DEFAULTS.theme);
   readonly colorScheme = signal<'light' | 'dark'>(
     ((this.urlKnob('scheme') ?? this.persistence.read('colorScheme')) as 'light' | 'dark' | null) ?? DEFAULTS.scheme,
   );
@@ -109,12 +118,12 @@ export class AgUiShell {
 
   // ── Select options (canonical lists) ─────────────────────────────────────
   readonly modelOptions = signal<readonly { value: string; label: string }[]>([
-    { value: 'gpt-5-mini', label: 'gpt-5-mini' },
-    { value: 'gpt-5-nano', label: 'gpt-5-nano' },
+    { value: 'gpt-5.4-mini', label: 'gpt-5.4-mini' },
+    { value: 'gpt-5.4-nano', label: 'gpt-5.4-nano' },
   ]);
   protected readonly effortOptions = signal<readonly { value: string; label: string }[]>([
     { value: 'default', label: 'model default' },
-    { value: 'minimal', label: 'minimal (fast)' },
+    { value: 'none', label: 'none (fast)' },
     { value: 'low', label: 'low' },
     { value: 'medium', label: 'medium' },
     { value: 'high', label: 'high (visible reasoning)' },

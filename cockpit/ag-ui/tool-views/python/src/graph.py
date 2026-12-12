@@ -62,7 +62,7 @@ _TOOLS = [weather_card]
 
 # region graph
 def build_tool_views_graph():
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True).bind_tools(_TOOLS)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True).bind_tools(_TOOLS)
 
     async def agent(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "tool-views.md").read_text()

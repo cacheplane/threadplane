@@ -23,7 +23,7 @@ from src.aviation_tools import (
 )
 
 PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
-MODEL = "gpt-5-mini"
+MODEL = "gpt-5.4-mini"
 
 # ── generate_title node (inline; matches Pattern D from spec
 #     2026-05-19-llm-generated-labels-design.md) ──────────────────────────────
@@ -32,7 +32,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5-mini"
+_TITLE_MODEL = "gpt-5.4-mini"
 
 
 async def generate_title(state: MessagesState, config) -> dict:

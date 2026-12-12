@@ -108,12 +108,12 @@ def actual_graph():
     module = importlib.util.module_from_spec(spec)
     client = types.SimpleNamespace(threads=FrozenThreads())
     with patch('langchain_openai.ChatOpenAI', side_effect=lambda **kw: FrozenDashboardModel(
-        kind='agent' if kw['model'] == 'gpt-5' else 'summary',
+        kind='agent' if kw['model'] == 'gpt-5.4' else 'summary',
     )) as provider, patch('langgraph_sdk.get_client', return_value=client):
         spec.loader.exec_module(module)
     if [call.kwargs for call in provider.call_args_list] != [
-        {'model': 'gpt-5', 'temperature': 0, 'streaming': True, 'reasoning_effort': 'minimal'},
-        {'model': 'gpt-5-mini', 'temperature': 0, 'streaming': True},
+        {'model': 'gpt-5.4', 'temperature': 0, 'streaming': True, 'reasoning_effort': 'none'},
+        {'model': 'gpt-5.4-mini', 'temperature': 0, 'streaming': True},
     ]:
         raise AssertionError('Provider replacement must retain the actual graph configuration')
     return module.graph

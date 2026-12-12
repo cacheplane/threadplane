@@ -54,11 +54,11 @@ async def render_spec(elements: dict, root: str) -> str:
 # endregion
 
 _ALL_TOOLS = [render_spec, *_DATA_TOOLS]
-_llm_with_tools = ChatOpenAI(model="gpt-5", temperature=0, streaming=True, reasoning_effort="minimal", tags=[TAG_NOSTREAM]).bind_tools(
+_llm_with_tools = ChatOpenAI(model="gpt-5.4", temperature=0, streaming=True, reasoning_effort="none", tags=[TAG_NOSTREAM]).bind_tools(
     [plan_dashboard_operation], tool_choice=plan_dashboard_operation.name, parallel_tool_calls=False, strict=False)
-_respond_llm = ChatOpenAI(model="gpt-5-mini", temperature=0, streaming=True)
+_respond_llm = ChatOpenAI(model="gpt-5.4-mini", temperature=0, streaming=True)
 _TITLE_PROMPT = "In 3-5 words, summarize what the user is asking about. Output ONLY the title — no quotes, no period, no prefix."
-_TITLE_MODEL = "gpt-5-mini"
+_TITLE_MODEL = "gpt-5.4-mini"
 
 async def generate_title(state: DashboardState, config) -> dict:
     """Best-effort metadata title; never a blocking or streamed action."""

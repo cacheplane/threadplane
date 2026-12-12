@@ -31,7 +31,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5-mini"
+_TITLE_MODEL = "gpt-5.4-mini"
 
 
 async def generate_title(state: MessagesState, config) -> dict:
@@ -129,7 +129,7 @@ async def _subagent_node(state: SubagentState) -> dict:
     task_description = state["task_description"]
     system_prompt = _SUBAGENT_PROMPTS.get(subagent_type, _ITINERARY_PROMPT)
 
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
     response = await llm.ainvoke([
         SystemMessage(content=system_prompt),
         HumanMessage(content=task_description),
@@ -230,7 +230,7 @@ async def task(
 # region orchestrator
 def build_subagents_graph():
     """Orchestrator LLM with a single `task` tool that dispatches to subagent functions."""
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True).bind_tools([task])
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True).bind_tools([task])
 
     async def orchestrator(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "subagents.md").read_text()

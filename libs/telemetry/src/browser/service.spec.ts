@@ -55,7 +55,7 @@ describe('ThreadplaneTelemetryService', () => {
     await svc.captureRuntimeInstanceCreated({
       transport: 'langgraph',
       surface: 'canonical_demo',
-      model: 'gpt-5-mini',
+      model: 'gpt-5.4-mini',
     });
 
     expect(sink).toHaveBeenCalledWith({
@@ -63,7 +63,7 @@ describe('ThreadplaneTelemetryService', () => {
       properties: {
         transport: 'langgraph',
         surface: 'canonical_demo',
-        model: 'gpt-5-mini',
+        model: 'gpt-5.4-mini',
         sample_weight: 1,
       },
     });

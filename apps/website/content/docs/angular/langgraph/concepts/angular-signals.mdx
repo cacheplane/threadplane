@@ -425,7 +425,7 @@ from langgraph.prebuilt import ToolNode
 from langchain_openai import ChatOpenAI
 from langchain_core.tools import tool
 
-llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
 @tool
 def get_weather(city: str) -> str:

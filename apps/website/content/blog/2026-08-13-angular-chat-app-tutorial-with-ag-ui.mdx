@@ -83,7 +83,7 @@ from typing_extensions import TypedDict
 
 from threadplane.middleware.langgraph import bind_client_tools
 
-llm = ChatOpenAI(model="gpt-5-mini")
+llm = ChatOpenAI(model="gpt-5.4-mini")
 
 SYSTEM = SystemMessage(
     content=(

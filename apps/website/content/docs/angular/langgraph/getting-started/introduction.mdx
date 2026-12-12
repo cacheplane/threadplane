@@ -67,7 +67,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langchain_openai import ChatOpenAI
 
-llm = ChatOpenAI(model="gpt-5-mini")
+llm = ChatOpenAI(model="gpt-5.4-mini")
 
 def call_model(state: MessagesState, config: RunnableConfig) -> dict:
     """Invoke the LLM with the current message history."""

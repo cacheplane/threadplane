@@ -20,7 +20,7 @@ def build_persistence_graph():
     The LangGraph API server provides checkpointing automatically,
     allowing conversations to be resumed with the same thread_id.
     """
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
     async def generate(state: MessagesState) -> dict:
         """Generate a response with conversation history preserved."""

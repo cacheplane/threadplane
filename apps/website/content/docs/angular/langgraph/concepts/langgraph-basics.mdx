@@ -82,7 +82,7 @@ The simplest possible agent — a chat model that takes messages and responds:
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langchain_openai import ChatOpenAI
 
-llm = ChatOpenAI(model="gpt-5-mini")
+llm = ChatOpenAI(model="gpt-5.4-mini")
 
 def call_model(state: MessagesState) -> dict:
     response = llm.invoke(state["messages"])

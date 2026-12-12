@@ -2,7 +2,7 @@
 A2UI Aviation Booking Form Graph
 
 LLM-authored A2UI surfaces:
-- build_form: emits a flight-booking form via gpt-5 with structured output
+- build_form: emits a flight-booking form via gpt-5.4 with structured output
 - search_flights: post-submit, calls find_routes() and emits a results surface
 
 Both surfaces are constrained by Pydantic schemas (A2uiComponent +
@@ -263,7 +263,7 @@ def _get_llm() -> ChatOpenAI:
     global _llm
     if _llm is None:
         _llm = ChatOpenAI(
-            model="gpt-5",
+            model="gpt-5.4",
             streaming=True,
             reasoning_effort="low",
         )
@@ -847,7 +847,7 @@ _TITLE_PROMPT = (
     "In 3-5 words, summarize what the user is asking about. "
     "Output ONLY the title — no quotes, no period, no prefix."
 )
-_TITLE_MODEL = "gpt-5-mini"
+_TITLE_MODEL = "gpt-5.4-mini"
 
 
 async def generate_title(state: MessagesState, config) -> dict:

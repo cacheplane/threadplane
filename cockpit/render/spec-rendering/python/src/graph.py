@@ -21,7 +21,7 @@ def build_spec_rendering_graph():
     The agent responds with JSON UI specifications that the Angular frontend
     renders using RenderSpecComponent from @threadplane/angular/render.
     """
-    llm = ChatOpenAI(model="gpt-5-mini", streaming=True)
+    llm = ChatOpenAI(model="gpt-5.4-mini", streaming=True)
 
     async def generate(state: MessagesState) -> dict:
         system_prompt = (PROMPTS_DIR / "spec-rendering.md").read_text()
