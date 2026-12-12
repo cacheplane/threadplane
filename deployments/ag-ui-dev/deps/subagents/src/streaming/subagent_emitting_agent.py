@@ -51,7 +51,8 @@ from ag_ui.core import (
     TextMessageEndEvent,
     TextMessageStartEvent,
 )
-from ag_ui_langgraph import LangGraphAgent
+
+from .edit_forking_agent import EditForkingAgent
 
 CUSTOM_NAME = "subagent_activity"
 
@@ -105,7 +106,7 @@ def _payload(event: BaseEvent) -> dict[str, Any] | None:
     return value
 
 
-class SubagentEmittingAgent(LangGraphAgent):
+class SubagentEmittingAgent(EditForkingAgent):
     """LangGraphAgent whose ``run`` expands the graph's `subagent_activity`
     CUSTOM events into standard SUBAGENT_* + attributed TEXT_MESSAGE_* events.
 

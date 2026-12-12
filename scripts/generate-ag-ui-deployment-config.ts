@@ -67,6 +67,12 @@ export interface GenerateOptions {
 export interface BridgeAgent {
   module: string;
   cls: string;
+  /**
+   * The name the aggregated server binds the class to. Set by `buildServerPy`
+   * only when more than one topic mounts a class of this name: every topic
+   * owns its own copy, so the imports would otherwise shadow one another.
+   */
+  alias?: string;
 }
 
 export interface AgUiTopic {
@@ -181,7 +187,9 @@ const FRAMEWORK_ADAPTERS: Record<PythonHostedFramework, FrameworkAdapter> = {
       return [
         graphImport,
         ...agents.map(
-          (agent) => `from deps.${mod}.src.${agent.module} import ${agent.cls}`
+          (agent) =>
+            `from deps.${mod}.src.${agent.module} import ${agent.cls}` +
+            (agent.alias ? ` as ${agent.alias}` : '')
         ),
       ].join('\n');
     },
@@ -190,7 +198,7 @@ const FRAMEWORK_ADAPTERS: Record<PythonHostedFramework, FrameworkAdapter> = {
         `add_langgraph_fastapi_endpoint(\n` +
         `    app,\n` +
         `    ${
-          t.bridgeAgent?.cls ?? STOCK_LANGGRAPH_AGENT
+          t.bridgeAgent ? boundName(t.bridgeAgent) : STOCK_LANGGRAPH_AGENT
         }(name="${topic}", graph=${mod}_graph),\n` +
         `    path="/agent/${topic}",\n` +
         `)`;
@@ -200,7 +208,9 @@ const FRAMEWORK_ADAPTERS: Record<PythonHostedFramework, FrameworkAdapter> = {
         '\n\n' +
         `add_langgraph_fastapi_endpoint(\n` +
         `    app,\n` +
-        `    ${t.nativeBridgeAgent.cls}(name="${topic}", graph=${mod}_graph),\n` +
+        `    ${boundName(
+          t.nativeBridgeAgent
+        )}(name="${topic}", graph=${mod}_graph),\n` +
         `    path="/agent/${topic}/native",\n` +
         `)`
       );
@@ -239,6 +249,32 @@ const FRAMEWORK_ADAPTERS: Record<PythonHostedFramework, FrameworkAdapter> = {
  * form. The `/agent/<topic>` route and the LangGraphAgent `name` keep the
  * original hyphenated slug.
  */
+function boundName(agent: BridgeAgent): string {
+  return agent.alias ?? agent.cls;
+}
+
+/**
+ * Alias every bridge class whose name more than one topic mounts, as
+ * `<mod>_<Cls>`. A name only one topic uses is imported as it is.
+ */
+function aliasSharedBridgeAgents(topics: AgUiTopic[]): AgUiTopic[] {
+  const uses = new Map<string, number>();
+  for (const t of topics)
+    for (const agent of [t.bridgeAgent, t.nativeBridgeAgent])
+      if (agent) uses.set(agent.cls, (uses.get(agent.cls) ?? 0) + 1);
+  const alias = (t: AgUiTopic, agent: BridgeAgent): BridgeAgent =>
+    (uses.get(agent.cls) ?? 0) > 1
+      ? { ...agent, alias: `${pyModule(t.topic)}_${agent.cls}` }
+      : agent;
+  return topics.map((t) => ({
+    ...t,
+    ...(t.bridgeAgent ? { bridgeAgent: alias(t, t.bridgeAgent) } : {}),
+    ...(t.nativeBridgeAgent
+      ? { nativeBridgeAgent: alias(t, t.nativeBridgeAgent) }
+      : {}),
+  }));
+}
+
 function pyModule(topic: string): string {
   return topic.replace(/-/g, '_');
 }
@@ -323,9 +359,10 @@ function stageDeps(
 }
 
 export function buildServerPy(
-  topics: AgUiTopic[],
+  sourceTopics: AgUiTopic[],
   options: { title?: string } = {}
 ): string {
+  const topics = aliasSharedBridgeAgents(sourceTopics);
   const title = options.title ?? 'ag-ui-dev';
   const usedFrameworks = (
     Object.keys(FRAMEWORK_ADAPTERS) as CapabilityFramework[]

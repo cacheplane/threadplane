@@ -15,7 +15,9 @@ from test_streaming import actual_graph, request
 def actual_server():
     name = f'dashboard_server_{uuid4().hex}'
     package = types.ModuleType(name)
-    package.__path__ = []
+    # The package resolves the server's own sibling modules (its bridge agent)
+    # from src/; only the graph is replaced.
+    package.__path__ = [str(Path(__file__).resolve().parents[1] / 'src')]
     graph_module = types.ModuleType(name + '.graph')
     graph_module.graph = actual_graph()
     spec = importlib.util.spec_from_file_location(name + '.server', Path(__file__).resolve().parents[1] / 'src/server.py')

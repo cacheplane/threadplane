@@ -1,8 +1,11 @@
 from fastapi import FastAPI
-from ag_ui_langgraph import LangGraphAgent, add_langgraph_fastapi_endpoint
+from ag_ui_langgraph import add_langgraph_fastapi_endpoint
+from .edit_forking_agent import EditForkingAgent
 from .graph import graph
 
-agent = LangGraphAgent(name="a2ui", graph=graph)
+# EditForkingAgent is the ag-ui-langgraph bridge plus one behaviour: an edited
+# message replaces its turn instead of being appended after it.
+agent = EditForkingAgent(name="a2ui", graph=graph)
 app = FastAPI(title="cockpit-ag-ui-a2ui")
 add_langgraph_fastapi_endpoint(app, agent, path="/agent")
 

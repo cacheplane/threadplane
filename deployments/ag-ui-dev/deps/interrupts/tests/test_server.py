@@ -11,6 +11,7 @@ import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from ag_ui_langgraph import LangGraphAgent, add_langgraph_fastapi_endpoint
+from src.edit_forking_agent import EditForkingAgent
 from src.native_agent import NativeRefundAgent
 
 from test_streaming import FIELDS, actual_graph, final_messages, request
@@ -52,6 +53,8 @@ def generated_refund_app():
     namespace = {
         'FastAPI': FastAPI, 'Request': Request, 'JSONResponse': JSONResponse,
         'LangGraphAgent': LangGraphAgent, 'NativeRefundAgent': NativeRefundAgent,
+        # The generated server imports each topic's own copy under an alias.
+        'interrupts_EditForkingAgent': EditForkingAgent,
         'add_langgraph_fastapi_endpoint': add_langgraph_fastapi_endpoint,
         'interrupts_graph': graph, 'AG_UI_INTERNAL_TOKEN': 'frozen-internal-token',
     }
