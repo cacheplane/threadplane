@@ -36,7 +36,7 @@ A core-compatible `AgentSession` adds these operations:
 | Operation | Meaning |
 | --- | --- |
 | `submit(text, { signal })` | Request a response and return its `CompleteOutcome`. |
-| `stop()` | Ask the owned session to stop current work. A LangGraph session also asks the backend to cancel the active run. |
+| `stop()` | Ask the owned session to stop current work. A LangGraph session also asks the backend to cancel the active run, and writes the answer text it had shown to the thread so a reload keeps it. |
 | Optional `checkStatus()` | Reconcile observed status without replaying an uncertain submission. |
 | `dispose()` | Release the session when its application owner retires it. |
 

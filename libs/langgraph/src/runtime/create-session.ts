@@ -678,6 +678,19 @@ const EDIT_SEARCH_PAGES = 5;
 const noCatalog: readonly ClientToolSpec[] = Object.freeze([]);
 const noTools: readonly ToolCall[] = Object.freeze([]);
 
+/**
+ * How long a stop waits between reads of a cancelled run's status. A cancel
+ * takes effect at the run's next step, so the backend may report the run as
+ * going for a moment; after about three seconds the answer is not written.
+ */
+const STOP_SETTLE_DELAYS_MS = [50, 100, 200, 400, 800, 1500] as const;
+
+/** The text of an assistant message a stopped run left unsaved. */
+interface StoppedAnswer {
+  readonly id: string;
+  readonly content: string;
+}
+
 interface QueuedRun {
   readonly id: string;
   readonly message?: string;
@@ -1077,6 +1090,8 @@ export function createSession(
   const restoreSubagents = options.restoreSubagents === true;
   const rawMessages = options.rawMessages === true;
   let wire: WireMessages = new Map();
+  /** The write of a stopped answer that has not finished. Never rejects. */
+  let keeping: Promise<void> | undefined;
   let messageMetadata: Readonly<Record<string, LangGraphMessageMetadata>> = {};
   let hasMessageMetadata = false;
   let toolProgress: ReadonlyMap<string, LangGraphToolProgress> = new Map();
@@ -2009,6 +2024,10 @@ export function createSession(
     const checking = invalidateCheck();
     const attempt = detach('aborted');
     const stoppedFork = attempt?.branch;
+    // The backend drops what a cancelled run had not saved. The answer text
+    // the session showed is written to the thread, so a reload still has it.
+    const answers =
+      stopped && attempt && !stoppedFork ? unsavedAnswers(attempt) : [];
     if (stoppedFork)
       stoppedFork.state = uncertainCheckpoint(stoppedFork.state);
     retained = retainBranch ?? (branch ? previousRetained : undefined);
@@ -2017,6 +2036,8 @@ export function createSession(
     for (const entry of dropped) entry.resolve('aborted');
     if (dropped.length) void cancelRuns(dropped);
     const cancelling = stopped ? cancelStopped(stopped) : undefined;
+    if (stopped && cancelling && answers.length)
+      keepStoppedAnswers(stopped, cancelling, answers);
     // A run whose identity is unknown may still be saving checkpoints, so its
     // branch stays uncertain.
     if (
@@ -2041,7 +2062,7 @@ export function createSession(
    */
   async function settleStoppedFork(
     stoppedBranch: CheckpointOwner,
-    cancelling: Promise<void>
+    cancelling: Promise<unknown>
   ): Promise<void> {
     await cancelling.catch(() => undefined);
     let read = false;
@@ -2068,21 +2089,93 @@ export function createSession(
    * Asks the backend to cancel the run a stop left behind, when it is still
    * going. The backend may have finished a run whose stream this session was
    * still reading; it answers a cancel for such a run with an error the
-   * browser reports, so the run's status is read first.
+   * browser reports, so the run's status is read first. Resolves `true` when
+   * the backend accepted the cancel.
    */
-  async function cancelStopped(runId: string): Promise<void> {
-    if (!cancelRun || !getRunStatus || threadId === undefined) return;
+  async function cancelStopped(runId: string): Promise<boolean> {
+    if (!cancelRun || !getRunStatus || threadId === undefined) return false;
     try {
       const status = await getRunStatus(
         threadId,
         runId,
         new AbortController().signal
       );
-      if (status !== 'pending' && status !== 'running') return;
+      if (status !== 'pending' && status !== 'running') return false;
     } catch {
-      return;
+      return false;
     }
-    await cancelRuns([{ id: runId }]);
+    return cancelRuns([{ id: runId }]);
+  }
+
+  /** The assistant text of a stopped attempt, by the ids the session shows. */
+  function unsavedAnswers(attempt: Attempt): readonly StoppedAnswer[] {
+    const before = new Set(attempt.projection.baselineIds);
+    return state.messages
+      .filter(
+        (message) =>
+          message.role === 'assistant' &&
+          !before.has(message.id) &&
+          message.content.trim() !== ''
+      )
+      .map((message) => ({ id: message.id, content: message.content }));
+  }
+
+  /**
+   * Writes the text of a stopped answer to the thread once the backend has
+   * stopped the run. A cancelled run saves nothing of the step it was in, so
+   * without the write a reload shows the question with no answer and the next
+   * run does not know what was said. Only text is written: a tool call cut
+   * short has no result to go with it. A message the thread already holds is
+   * left alone, and so is a run that ended any other way than by the cancel.
+   * The write is best effort; the next run waits for it, see `execute`.
+   */
+  function keepStoppedAnswers(
+    runId: string,
+    cancelling: Promise<boolean>,
+    answers: readonly StoppedAnswer[]
+  ) {
+    const updateState = transport.updateState?.bind(transport);
+    if (
+      !updateState ||
+      !readHistoryPage ||
+      !getRunStatus ||
+      threadId === undefined
+    )
+      return;
+    const id = threadId;
+    const previous = keeping;
+    const current: Promise<void> = (async () => {
+      await previous;
+      if (!(await cancelling)) return;
+      const signal = new AbortController().signal;
+      let status = await getRunStatus(id, runId, signal);
+      for (const delay of STOP_SETTLE_DELAYS_MS) {
+        if (status !== 'pending' && status !== 'running') break;
+        await new Promise((resolve) => setTimeout(resolve, delay));
+        status = await getRunStatus(id, runId, signal);
+      }
+      if (status !== 'interrupted') return;
+      const [latest] = await readHistoryPage(id, signal, { limit: 1 });
+      const held = (latest?.values as { messages?: unknown } | undefined)
+        ?.messages;
+      if (!Array.isArray(held)) return;
+      const ids = new Set(
+        held.map((message: { id?: unknown } | null) => message?.id)
+      );
+      const messages = answers
+        .filter((answer) => !ids.has(answer.id))
+        .map((answer) => ({
+          type: 'ai',
+          id: answer.id,
+          content: answer.content,
+        }));
+      if (messages.length) await updateState(id, { messages }, signal);
+    })()
+      .catch(() => undefined)
+      .finally(() => {
+        if (keeping === current) keeping = undefined;
+      });
+    keeping = current;
   }
 
   /** Asks the backend to cancel runs the session no longer waits for. */
@@ -2355,6 +2448,12 @@ export function createSession(
 
   async function execute(attempt: Attempt): Promise<void> {
     if (!owns(attempt)) return;
+    // A stop may still be writing the answer it interrupted. The thread takes
+    // no state write while a run is going, so the run waits its turn.
+    if (keeping) {
+      await keeping;
+      if (!owns(attempt)) return;
+    }
     // A captured run id does not bar the read-only history check: the check
     // correlates by this turn's own user message, not by run identity, and it
     // is the only portable recovery the core contract can surface. Exact-run
@@ -3457,6 +3556,9 @@ export function createSession(
     const { input } = request;
     let run: RunEvidence;
     let created: { run_id: string; thread_id?: string };
+    // The run ahead of this one may be waiting for a stop to write the answer
+    // it interrupted. It waits first, so it is created first.
+    while (keeping) await keeping;
     await activeRunCreated();
     if (disposed) return 'aborted';
     try {
