@@ -463,6 +463,33 @@ it('bounds Angular startup only in Website control-plane CI and exercises lifecy
   assert.match(step, /WEBSITE_ANGULAR_STARTUP: \$\{\{ matrix\.suite == 'control-plane' && '2' \|\| '' \}\}/);
 });
 
+it('runs the PostHog tool specs on every CI run and treats their own files as PostHog changes', async () => {
+  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+  // The specs read the website, the cockpit and the libraries, so they run
+  // in the job no scope can skip.
+  const guards = readJobBlock(workflow, 'ci-guards');
+  assert.doesNotMatch(guards, /^    if:/m);
+  assert.match(
+    readNamedStep(guards, 'Test PostHog taxonomy and telemetry contracts'),
+    /npx nx run posthog-tools:test/
+  );
+  const filter = readNamedStep(
+    readJobBlock(workflow, 'posthog-sync-plan'),
+    'Detect PostHog-relevant changes'
+  ).match(/grep -E '([^']+)'/)?.[1];
+  assert.ok(filter);
+  const relevant = new RegExp(filter);
+  for (const file of [
+    'tools/posthog/sync.ts',
+    'tools/posthog/dashboards/activation.json',
+    'docs/gtm/taxonomy.md',
+    'package.json',
+  ])
+    assert.match(file, relevant);
+  for (const file of ['libs/x/tools/posthog/sync.ts', 'apps/website/package.json'])
+    assert.doesNotMatch(file, relevant);
+});
+
 it('bounds Agents startup in its own CI lane with explicit Node test registration and runner capacity', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   assert.match(readNamedStep(readJobBlock(workflow, 'ci-guards'), 'Test CI scope classifier'), /scripts\/website-agents-startup\.spec\.mjs/);
