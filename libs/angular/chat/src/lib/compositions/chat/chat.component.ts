@@ -5,12 +5,11 @@ import {
 } from '@angular/core';
 import { onAgentStateUpdate } from '@threadplane/core';
 import { DEVELOPMENT_COLLECTION_POLICY, isDevelopmentRuntimeEnabled } from '@threadplane/telemetry/browser/development';
-import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   isAgentInputBlocked, isAgentRunning,
   type Agent, type AgentPlanStep, type AgentSubagent, type Message, type MessageDelivery,
 } from '../../agent';
-import { ChatReasoningComponent } from '../../primitives/chat-reasoning/chat-reasoning.component';
 import type { ViewRegistry, RenderEvent } from '@threadplane/angular/render';
 import type { StateStore } from '@json-render/core';
 import { toRenderRegistry, signalStateStore, withViews } from '@threadplane/angular/render/registry';
@@ -22,29 +21,23 @@ import type {
 import type { ClientToolExecutionGuard } from '../../client-tools/client-tool-execution-guard';
 import { createClientToolsCoordinator } from '../../client-tools/client-tools-coordinator';
 import { ChatWindowComponent } from '../../primitives/chat-window/chat-window.component';
-import { ChatMessageListComponent, getMessageType } from '../../primitives/chat-message-list/chat-message-list.component';
-import { MessageTemplateDirective } from '../../primitives/chat-message-list/message-template.directive';
-import { ChatMessageComponent, type ChatMessageRole } from '../../primitives/chat-message/chat-message.component';
-import { OwnedMarkdownContextDirective, type OwnedMarkdownContext } from '../../primitives/chat-message/owned-markdown-context';
+import { getMessageType } from '../../primitives/chat-message-list/chat-message-list.component';
+import { ChatTranscriptComponent } from './chat-transcript.component';
+import { type ChatMessageRole } from '../../primitives/chat-message/chat-message.component';
+import { type OwnedMarkdownContext } from '../../primitives/chat-message/owned-markdown-context';
 import { ChatInputComponent } from '../../primitives/chat-input/chat-input.component';
 import { ChatTypingIndicatorComponent } from '../../primitives/chat-typing-indicator/chat-typing-indicator.component';
 import { ChatErrorComponent } from '../../primitives/chat-error/chat-error.component';
 import { ChatThreadListComponent, type Thread } from '@threadplane/angular/chat/threads';
-import { ChatGenerativeUiComponent } from '../../primitives/chat-generative-ui/chat-generative-ui.component';
-import { ChatToolViewsComponent } from '../../primitives/chat-tool-views/chat-tool-views.component';
 import {
   markdownDocument,
   type StreamingMarkdownDocument,
 } from '../../streaming/streaming-markdown.component';
-import { ChatToolCallsComponent } from '../../primitives/chat-tool-calls/chat-tool-calls.component';
 import type { ToolActivityInfo, ToolActivityOutcome } from '../../primitives/chat-tool-activity/chat-tool-activity.component';
 import { ChatToolResultTemplateDirective } from '../../primitives/chat-tool-calls/chat-tool-result-template.directive';
 import { ChatToolCallTemplateDirective } from '../../primitives/chat-tool-calls/chat-tool-call-template.directive';
 import { resolveMessageToolCalls } from '../../primitives/chat-tool-calls/resolve-message-tool-calls';
 import { offersToolRetry, repeatsToolFailure } from '../../primitives/chat-tool-calls/tool-retry-offer';
-import { ChatMessageActionsComponent } from '../../primitives/chat-message-actions/chat-message-actions.component';
-import { ChatMessageEditorComponent } from '../../primitives/chat-message-editor/chat-message-editor.component';
-import { ChatMessageVersionsComponent } from '../../primitives/chat-message-versions/chat-message-versions.component';
 import { ChatWelcomeComponent } from '../../primitives/chat-welcome/chat-welcome.component';
 import { ChatSelectComponent, type ChatSelectOption } from '@threadplane/angular/chat/select';
 import { ChatScrollBubbleComponent } from '../../primitives/chat-scroll-bubble/chat-scroll-bubble.component';
@@ -143,13 +136,9 @@ export function isPinned(
   selector: 'chat',
   standalone: true,
   imports: [
-    NgComponentOutlet, NgTemplateOutlet,
-    ChatWindowComponent, ChatMessageListComponent, MessageTemplateDirective, ChatMessageComponent,
+    NgTemplateOutlet, ChatWindowComponent, ChatTranscriptComponent,
     ChatInputComponent, ChatTypingIndicatorComponent, ChatErrorComponent,
-    ChatThreadListComponent, ChatGenerativeUiComponent,
-    OwnedMarkdownContextDirective, ChatToolCallsComponent, ChatToolViewsComponent,
-    ChatMessageActionsComponent, ChatMessageEditorComponent, ChatMessageVersionsComponent, ChatWelcomeComponent, ChatSelectComponent, ChatReasoningComponent,
-    ChatScrollBubbleComponent,
+    ChatThreadListComponent, ChatWelcomeComponent, ChatSelectComponent, ChatScrollBubbleComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
@@ -181,7 +170,6 @@ export function isPinned(
       width: 100%;
     }
     .chat-shell { display: flex; flex: 1; min-height: 0; overflow: hidden; }
-    .chat-a2ui-source { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--tplane-chat-font-mono, monospace); font-size: 13px; }
     .chat-shell__sidebar {
       width: 240px;
       flex-shrink: 0;
@@ -223,8 +211,6 @@ export function isPinned(
       margin: 0 auto;
       padding: 0 var(--tplane-chat-space-6);
     }
-    .chat-plan-steps { margin: 0 0 20px; }
-    .chat-plan-steps__step { margin: 12px 0 0; font-weight: 500; color: var(--tplane-chat-text-muted); }
     .chat-scroll:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -2px; }
     .chat-stopped-notice {
       display: flex;
@@ -334,182 +320,19 @@ export function isPinned(
             @if (currentMessages.length === 0) {
               <ng-container [ngTemplateOutlet]="welcomeSuggestions" />
             }
-            <chat-message-list [agent]="currentAgent">
-              <ng-template chatMessageTemplate="human" let-message let-i="index">
-                @if (editingMessageId() === message.id) {
-                  <!-- One editor at a time, in place of the message. -->
-                  <chat-message-editor
-                    [content]="editDraft() ?? messageContent(message)"
-                    [notice]="editDropsLaterTurns(currentAgent, currentMessages, message.id) ? 'Later messages will be removed' : undefined"
-                    [disabled]="running() || inputBlocked()"
-                    (send)="onEditSend(message.id, $event)"
-                    (cancel)="onEditCancel(message.id)"
-                  />
-                } @else {
-                  @let editable = canEditMessage(currentAgent, message);
-                  @let messageVersions = currentAgent.versions()?.[message.id];
-                  <chat-message
-                    [role]="'user'"
-                    [prevRole]="previousRole(currentMessages, i)"
-                    [attr.data-message-id]="message.id"
-                    [attr.tabindex]="currentAgent.edit ? -1 : null"
-                  >{{ pendingEdit()?.messageId === message.id ? pendingEdit()!.content : humanContent(message) }}@if (messageVersions) {<chat-message-versions
-                      chatMessageControls
-                      [index]="messageVersions.index"
-                      [count]="messageVersions.count"
-                      [disabled]="running() || inputBlocked()"
-                      (select)="onSelectVersion(message.id, $event)"
-                    />}@if (editable) {<chat-message-actions
-                      chatMessageControls
-                      variant="user"
-                      [canEdit]="true"
-                      [disabled]="running() || inputBlocked()"
-                      (edit)="onEditOpen(message.id)"
-                    />}</chat-message>
-                }
-              </ng-template>
-
-              <ng-template chatMessageTemplate="ai" let-message let-i="index">
-                @let body = ownedMarkdownBodyFor(message.id);
-                @let presentation = ownedMarkdownPresentationFor(message.id);
-                @let content = presentation.content;
-                <chat-message
-                  [chatOwnedMarkdownContext]="body"
-                  [role]="'assistant'"
-                  [message]="message"
-                  [prevRole]="previousRole(currentMessages, i)"
-                  [streaming]="message.delivery.phase === 'streaming'"
-                  [current]="i === currentMessages.length - 1"
-                >
-                  <ng-container ngProjectAs="[chatBeforeMarkdown]">
-                  <!-- A projected chatActivityTemplate owns the reasoning +
-                       tool-call region for this message. It renders at
-                       message level (never inside a clipped trace body). -->
-                  @if (currentActivityTemplate; as activity) {
-                    <ng-container
-                      [ngTemplateOutlet]="activity.templateRef"
-                      [ngTemplateOutletContext]="activityContextFor(message, i)"
-                    />
-                  } @else {
-                    <!-- Reasoning is merged across a run of consecutive (tool-
-                         separated) reasoning steps and rendered ONCE at the run's
-                         first step as "Thought for {total} · {N} steps", so a
-                         multi-step agent shows one compact pill instead of a
-                         stack of "Thought for 1s" chips. Single-step turns render
-                         a normal "Thought for {duration}" pill. -->
-                    @if (message.reasoning && reasoningRunStart(i)) {
-                      @let run = reasoningRun(i);
-                      <chat-reasoning
-                        [content]="run.content"
-                        [delivery]="run.delivery"
-                        [durationMs]="run.durationMs"
-                        [label]="run.label"
-                      />
-                    }
-                    <!-- Per-tool templates projected into <chat> are collected
-                         here and handed down as an input: a content query on
-                         <chat-tool-calls> cannot see templates re-projected
-                         through <chat>'s own ng-content. -->
-                    <chat-tool-calls
-                      [agent]="currentAgent"
-                      [message]="message"
-                      [excludeToolNames]="currentExcludedToolNames"
-                      [toolCallTemplates]="currentToolCallTemplates"
-                      [toolResultTemplates]="currentToolResultTemplates"
-                      [groupRelated]="currentGroupRelatedTools"
-                      [toolLabel]="currentToolLabel"
-                      [toolOutcome]="currentToolOutcome"
-                      (toolRetry)="toolRetry.emit($event)"
-                    />
-                  }
-                  <chat-tool-views
-                    [agent]="currentAgent"
-                    [message]="message"
-                    [views]="currentViews"
-                    [store]="currentStore"
-                    [handlers]="currentHandlers"
-                    (events)="onClientToolEvent($event)"
-                  />
-                  @if (trailingPlan(); as tail) { @if (tail.messageId === message.id) {
-                    <!-- Upcoming steps come only from a plan the agent declared. -->
-                    <div class="chat-plan-steps">
-                      @for (step of tail.steps; track $index) {
-                        <p class="chat-plan-steps__step">{{ step.label }}</p>
-                      }
-                    </div>
-                  } }
-                  </ng-container>
-                  <ng-container ngProjectAs="[chatAfterMarkdown]">
-                  @if (presentation.spec; as spec) {
-                    <!-- Pass ONLY the explicit consumer store (may be
-                         undefined) — never the conversation-wide internal
-                         fallback. Without a consumer store, render-spec
-                         self-seeds a per-instance store from spec.state so
-                         same-key dashboards across messages stay isolated
-                         (a2ui parity). -->
-                    <chat-generative-ui
-                      [spec]="spec"
-                      [registry]="renderRegistry()"
-                      [store]="store()"
-                      [handlers]="currentHandlers"
-                      [loading]="running()"
-                      (events)="onSpecEvent($event, i)"
-                    />
-                  }
-                  @if (presentation.type === 'a2ui' && !a2ui()) {
-                    <!-- No [a2ui] renderer: the A2UI content as text. -->
-                    <div class="chat-a2ui-source">{{ presentation.content }}</div>
-                  }
-                  @if (presentation.type === 'a2ui' && a2ui(); as renderer) {
-                    <ng-container
-                      *ngComponentOutlet="renderer.component; inputs: {
-                        source: presentation.a2uiSource,
-                        options: renderer.options,
-                        handlers: currentHandlers,
-                        messageIndex: i,
-                        submitAction: submitA2uiAction,
-                        emitEvent: emitA2uiEvent,
-                      }"
-                    />
-                  }
-                  </ng-container>
-                  <!-- Only show message actions when there is copyable assistant
-                       text. Content-less messages (a bare tool call or a subagent
-                       delegation card) have nothing to copy/regenerate/rate, so the
-                       actions panel is pure whitespace there — suppress it to keep
-                       the stream compact. -->
-                  @if (content.trim()) {
-                    <chat-message-actions
-                      chatMessageControls
-                      [content]="content"
-                      [disabled]="running() || inputBlocked()"
-                      [canRegenerate]="!!currentAgent.regenerate"
-                      (regenerate)="onRegenerate(i)"
-                      (rate)="onRate(message, $event)"
-                      (contentCopied)="onCopy(message, $event)"
-                    />
-                  }
-                  <!-- Answered approvals render inside the row, after its controls. As
-                       siblings of every row they made a long transcript far slower to
-                       build, and most chats never answer one: a single boolean read
-                       keeps the repeater out of every message until one does. -->
-                  <ng-container ngProjectAs="[chatAfterMessage]">
-                    @if (hasApprovalRecords()) {
-                      @for (record of approvalRecordsAfter(message.id); track record.id) {
-                        <p class="chat-approval-record" [attr.data-verdict]="record.verdict">{{ recordText(record) }}</p>
-                      }
-                    }
-                  </ng-container>
-                </chat-message>
-              </ng-template>
-
-              <ng-template chatMessageTemplate="tool" let-message>
-                <!-- Tool messages route through chat-trace; hidden from main flow. -->
-              </ng-template>
-
-              <ng-template chatMessageTemplate="system" let-message>
-                <chat-message [role]="'system'">{{ messageContent(message) }}</chat-message>
-              </ng-template>
+            <chat-message-list chatTranscript [chat]="transcriptContext" [settings]="{
+              currentActivityTemplate: currentActivityTemplate,
+              currentExcludedToolNames: currentExcludedToolNames,
+              currentToolCallTemplates: currentToolCallTemplates,
+              currentToolResultTemplates: currentToolResultTemplates,
+              currentGroupRelatedTools: currentGroupRelatedTools,
+              currentToolLabel: currentToolLabel,
+              currentToolOutcome: currentToolOutcome,
+              currentViews: currentViews,
+              currentStore: currentStore,
+              currentHandlers: currentHandlers,
+            }">
+              <ng-template #responseRow />
             </chat-message-list>
 
             <!-- A projected chatRunActivityTemplate renders the run while
@@ -1753,6 +1576,8 @@ export class ChatComponent {
     return messages;
   }
 
+  private readonly transcript = viewChild(ChatTranscriptComponent);
+
   private reconcileOwnedMarkdownRows(agent: Agent, messages: readonly Message[]): void {
     if (this.ownedMarkdownAgent !== agent) {
       this.clearClassifiers();
@@ -1784,12 +1609,14 @@ export class ChatComponent {
           classifier, content: contentSignal, delivery, generation, classifiedContent: content,
         };
         this.ownedMarkdownBodies.set(message.id, entry);
+        this.transcript()?.invalidate(message.id);
         const row = entry;
         // Embedded row views share their ancestor's reactive consumer. Keep
         // per-row signal dependencies here instead of enrolling every row in
         // that consumer. The body component still tracks its own document.
         entry.bridge = effect(() => {
           if (this.refreshOwnedMarkdownPresentation(row.context, row.content(), row.classifier())) {
+            this.transcript()?.invalidate(message.id);
             this.changeDetector?.markForCheck();
           }
         }, { injector: this.injector, manualCleanup: true });
@@ -1805,10 +1632,13 @@ export class ChatComponent {
         const prior = entry.delivery();
         if (prior.delivery.generation !== generation || prior.delivery.phase !== message.delivery.phase) {
           entry.delivery.set({ id: message.id, delivery: { ...message.delivery } });
+          this.transcript()?.invalidate(message.id);
         }
         // Normal message updates already check this template. Commit first so
         // the scheduled bridge does not mark it again for the same snapshot.
-        this.refreshOwnedMarkdownPresentation(entry.context, content, entry.classifier());
+        if (this.refreshOwnedMarkdownPresentation(entry.context, content, entry.classifier())) {
+          this.transcript()?.invalidate(message.id);
+        }
       }
     }
     for (const key of this.ownedMarkdownBodies.keys()) {
@@ -2125,4 +1955,29 @@ export class ChatComponent {
     this.messageCopy.emit({ messageIndex: idx, content });
   }
 
+  // Keep the composition's protected helpers private to its own row template.
+  protected readonly transcriptContext = {
+    host: this as ChatComponent,
+    running: this.running,
+    inputBlocked: this.inputBlocked,
+    trailingPlan: this.trailingPlan,
+    submitA2uiAction: this.submitA2uiAction,
+    emitA2uiEvent: this.emitA2uiEvent,
+    hasApprovalRecords: this.hasApprovalRecords,
+    recordText: this.recordText,
+    editingMessageId: this.editingMessageId,
+    editDraft: this.editDraft,
+    pendingEdit: this.pendingEdit,
+    humanContent: this.humanContent.bind(this),
+    previousRole: (messages: readonly Message[], index: number) => this.previousRole(messages, index),
+    ownedMarkdownBodyFor: (id: string) => this.ownedMarkdownBodyFor(id),
+    ownedMarkdownPresentationFor: this.ownedMarkdownPresentationFor.bind(this),
+    activityContextFor: this.activityContextFor.bind(this),
+    reasoningRunStart: this.reasoningRunStart.bind(this),
+    reasoningRun: this.reasoningRun.bind(this),
+    onClientToolEvent: this.onClientToolEvent.bind(this),
+    approvalRecordsAfter: this.approvalRecordsAfter.bind(this),
+    canEditMessage: this.canEditMessage.bind(this),
+    editDropsLaterTurns: this.editDropsLaterTurns.bind(this),
+  };
 }
