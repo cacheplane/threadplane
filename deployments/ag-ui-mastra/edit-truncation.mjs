@@ -30,11 +30,27 @@ export function droppedByEdit(incoming, stored) {
   return from === -1 ? [] : stored.slice(from).map((message) => message.id);
 }
 
+/**
+ * Whether the request is a run the bridge can start. Forgetting is permanent,
+ * so a request that would fail anyway must not reach it.
+ */
+export function isRunnable(input) {
+  const text = (value) => typeof value === 'string' && value !== '';
+  if (!text(input?.threadId) || !text(input?.runId)) return false;
+  if (!Array.isArray(input.messages) || input.messages.length === 0)
+    return false;
+  if (
+    !input.messages.every((message) => text(message?.id) && text(message?.role))
+  )
+    return false;
+  const { content } = input.messages.at(-1);
+  return Array.isArray(content) ? content.length > 0 : text(content);
+}
+
 /** Deletes from the thread's memory the turns the request's edit dropped. */
 export async function forgetEditedTurns(agent, input) {
-  const threadId = input?.threadId;
-  const incoming = input?.messages;
-  if (typeof threadId !== 'string' || !Array.isArray(incoming)) return [];
+  if (!isRunnable(input)) return [];
+  const { threadId, messages: incoming } = input;
   // A resume continues a suspended run; it never edits.
   if (input.resume !== undefined || input.forwardedProps?.command !== undefined)
     return [];

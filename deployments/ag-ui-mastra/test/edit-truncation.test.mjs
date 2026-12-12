@@ -1,7 +1,7 @@
 // An edit replaces its turn in Mastra memory.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { droppedByEdit } from '../edit-truncation.mjs';
+import { droppedByEdit, isRunnable } from '../edit-truncation.mjs';
 import { startScriptedService } from './scripted-service.mjs';
 
 const user = (id) => ({ id, role: 'user' });
@@ -43,6 +43,24 @@ test('a request that ends in a stored or non-user message is not an edit', () =>
   assert.deepEqual(droppedByEdit([user('u1')], thread), []);
   assert.deepEqual(droppedByEdit([user('u1'), answer('a1')], thread), []);
   assert.deepEqual(droppedByEdit([], thread), []);
+});
+
+test('only a request the bridge can run may forget anything', () => {
+  const edited = { id: 'e1', role: 'user', content: 'hello' };
+  const input = { threadId: 't', runId: 'r', messages: [edited] };
+  assert.equal(isRunnable(input), true);
+  assert.equal(isRunnable({ ...input, runId: undefined }), false);
+  assert.equal(isRunnable({ ...input, threadId: '' }), false);
+  assert.equal(isRunnable({ ...input, messages: [] }), false);
+  assert.equal(
+    isRunnable({ ...input, messages: [{ id: 'e1', role: 'user' }] }),
+    false
+  );
+  assert.equal(
+    isRunnable({ ...input, messages: [{ role: 'user', content: 'x' }] }),
+    false
+  );
+  assert.equal(isRunnable(null), false);
 });
 
 let service;
@@ -118,6 +136,25 @@ test('the service forgets the turns an edit dropped', async () => {
   const e1 = { id: 'edit-e1', role: 'user', content: 'hello again' };
   const a4 = await run('edit-thread', 'r4', [e1]);
   assert.deepEqual(await stored('edit-thread'), ['edit-e1', a4.id]);
+});
+
+test('a malformed request leaves the thread alone', async () => {
+  const u1 = { id: 'bad-u1', role: 'user', content: 'hello one' };
+  const a1 = await run('bad-thread', 'r1', [u1]);
+  // No run id and no content: it reads as an edit of the first message.
+  await fetch(`${service.baseUrl}/agent/mastra`, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-internal-token': service.token,
+    },
+    body: JSON.stringify({
+      threadId: 'bad-thread',
+      messages: [{ id: 'bad-new', role: 'user' }],
+    }),
+  }).then((res) => res.text());
+  const kept = await stored('bad-thread');
+  assert.deepEqual(kept.slice(0, 2), ['bad-u1', a1.id]);
 });
 
 test('an ordinary send keeps the thread', async () => {
