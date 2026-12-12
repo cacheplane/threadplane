@@ -1,3 +1,9 @@
+## Unreleased
+
+### 🩹 Fixes
+
+- **ag-ui:** the peer range on `@ag-ui/client` rises from `^1.0.1` to `^1.0.4`. Client releases before 1.0.4 depend on zod 3, which puts a second copy of zod in an application that uses zod 4. Applications on `@ag-ui/client` 1.0.1 to 1.0.3 should update it.
+
 ## 0.4.0-rc.1 (2026-12-11)
 
 ### ⚠️  Breaking Changes

@@ -11,7 +11,7 @@
   "type": "module",
   "peerDependencies": {
     "@threadplane/core": "0.4.0-rc.1",
-    "@ag-ui/client": "^1.0.1",
+    "@ag-ui/client": "^1.0.4",
     "rxjs": "~7.8.0"
   },
   "license": "MIT",
