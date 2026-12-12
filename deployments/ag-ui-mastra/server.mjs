@@ -23,6 +23,7 @@ import { MastraAgent } from '@ag-ui/mastra';
 import { createMastra } from './agents.mjs';
 import { createSubagentInjector, createBridgeCapability } from './subagent-emitter.mjs';
 import { withDelegationTee } from './streaming-tee.mjs';
+import { forgetEditedTurns } from './edit-truncation.mjs';
 
 // Process-wide, so the stand-down latch survives across runs: once the
 // installed @ag-ui/mastra is seen emitting SUBAGENT_* itself, every later run
@@ -100,6 +101,14 @@ export function createAgUiServer() {
       input = JSON.parse(body);
     } catch {
       json(res, 400, { detail: 'invalid JSON body' });
+      return;
+    }
+
+    // An edit replaces its turn: drop from memory what the edit dropped.
+    try {
+      await forgetEditedTurns(agent, input);
+    } catch (err) {
+      json(res, 500, { detail: `memory: ${String(err?.message ?? err)}` });
       return;
     }
 
