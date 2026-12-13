@@ -4098,7 +4098,16 @@ export function createSession(
         let entered = false;
         if (restored) {
           try {
-            executions = enterBranch(restored.leaf);
+            // As `selectVersion` enters it: a version whose stop left a tool
+            // call with no result shows the checkpoints before that one.
+            const tree = projectedCheckpoints?.branchTree;
+            const path =
+              tree && named !== undefined
+                ? selectBranchCheckpoints(tree, named)
+                : [];
+            executions = enterVersion(
+              path.at(-1) === restored.leaf ? path : [restored.leaf]
+            );
             entered = true;
           } catch {
             /* The thread head stays on screen. */

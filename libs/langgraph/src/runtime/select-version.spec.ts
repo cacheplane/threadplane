@@ -239,15 +239,22 @@ describe('LangGraph message versions', () => {
     const asked = [...turn1, human('e', 'Edited question')];
     /** Turn two as the newest of two versions; the older one was stopped and
      * ends at `leaf`. */
-    async function stoppedVersion(leaf: Parameters<typeof child>) {
+    async function stoppedVersion(
+      leaf: Parameters<typeof child>,
+      options: Parameters<typeof checkpointThread>[1] = {}
+    ) {
       const rest = twoTurns();
-      const t = checkpointThread([
-        ...rest.slice(0, 2),
-        child(...leaf),
-        child('e-input', 't1-done', asked, left('generate')),
-        ...rest.slice(2),
-      ]);
+      const t = checkpointThread(
+        [
+          ...rest.slice(0, 2),
+          child(...leaf),
+          child('e-input', 't1-done', asked, left('generate')),
+          ...rest.slice(2),
+        ],
+        options
+      );
       await t.session.load?.();
+      if (options.branch) return t;
       expect(t.session.getSnapshot().versions).toEqual({
         u2: { index: 1, count: 2 },
       });
@@ -294,6 +301,37 @@ describe('LangGraph message versions', () => {
         'First answer',
         'Edited question',
       ]);
+      expect(t.session.getSnapshot().versions).toEqual({
+        e: { index: 0, count: 2 },
+      });
+      expect(await t.session.submit('Third question')).toBe('success');
+      expect(t.runs.map((run) => run.from)).toEqual(['e-input']);
+    });
+
+    it('a session created with that version\'s branch shows it again', async () => {
+      const leaf: Parameters<typeof child> = [
+        'e-tool',
+        'e-input',
+        [
+          ...asked,
+          {
+            ...ai('ea', 'Looking that up.'),
+            tool_calls: [{ id: 'call', name: 'search', args: {} }],
+          },
+        ],
+        left('tools'),
+      ];
+      const first = await stoppedVersion(leaf);
+      await first.session.selectVersion?.('u2', 0);
+      const branch = first.session.getSnapshot().branch;
+      expect(branch).toBeTruthy();
+      const t = await stoppedVersion(leaf, { branch });
+      expect(contents(t.session)).toEqual([
+        'First question',
+        'First answer',
+        'Edited question',
+      ]);
+      expect(t.session.getSnapshot().branch).toBe(branch);
       expect(t.session.getSnapshot().versions).toEqual({
         e: { index: 0, count: 2 },
       });
