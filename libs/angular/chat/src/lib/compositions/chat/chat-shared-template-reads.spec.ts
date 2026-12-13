@@ -285,17 +285,18 @@ describe('Chat shared transcript reads', () => {
     const messages = agent.messages();
     const actions = fixture.debugElement.queryAll(By.directive(ChatMessageActionsComponent));
     expect(actions).toHaveLength(1);
-    expect(actions[0].componentInstance.disabled()).toBe(false);
+    const regenerate = actions[0].nativeElement.querySelector('button[aria-label="Regenerate response"]') as HTMLButtonElement;
+    expect(regenerate.disabled).toBe(false);
     blocked.set({ reason: 'interrupt' });
     await fixture.whenStable();
-    expect(actions[0].componentInstance.disabled()).toBe(true);
+    expect(regenerate.disabled).toBe(true);
     agent.status.set('running');
     blocked.set(undefined);
     await fixture.whenStable();
-    expect(actions[0].componentInstance.disabled()).toBe(true);
+    expect(regenerate.disabled).toBe(true);
     agent.status.set('idle');
     await fixture.whenStable();
-    expect(actions[0].componentInstance.disabled()).toBe(false);
+    expect(regenerate.disabled).toBe(false);
     expect(agent.messages()).toBe(messages);
 
     const replacement = rawMessagesAgent({ messages });
@@ -303,7 +304,7 @@ describe('Chat shared transcript reads', () => {
     fixture.componentRef.setInput('agent', replacement);
     await fixture.whenStable();
     expect(fixture.debugElement.query(By.directive(ChatMessageActionsComponent)).componentInstance).toBe(actions[0].componentInstance);
-    expect(actions[0].componentInstance.disabled()).toBe(false);
+    expect(regenerate.disabled).toBe(false);
     const toolViews = fixture.debugElement.queryAll(By.directive(ChatToolViewsComponent));
     expect(toolViews.every(child => child.componentInstance.agent() === replacement)).toBe(true);
   });

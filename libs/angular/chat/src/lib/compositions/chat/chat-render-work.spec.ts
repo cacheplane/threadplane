@@ -47,6 +47,43 @@ describe('ChatComponent historical render work', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [ChatComponent] }));
   afterEach(() => vi.restoreAllMocks());
 
+  it('updates action availability without checking historical row templates', async () => {
+    const agent = rawMessagesAgent({
+      messages: conversation().slice(0, 4),
+      commands: ['edit', 'regenerate', 'selectVersion'],
+      versions: { 'history-1': { index: 0, count: 2 } },
+      status: 'running',
+    });
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', agent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const projected = vi.spyOn(fixture.componentInstance as unknown as {
+      previousRole: ChatComponent['previousRole'];
+    }, 'previousRole');
+    const button = (label: string): HTMLButtonElement =>
+      fixture.nativeElement.querySelector(`button[aria-label="${label}"]`);
+    const assertControls = (disabled: boolean) => {
+      for (const label of ['Edit message', 'Regenerate response', 'Next version']) {
+        expect(button(label).disabled, label).toBe(disabled);
+      }
+      expect(button('Previous version').disabled).toBe(true);
+      expect(button('Copy to clipboard').disabled).toBe(false);
+      expect(button('Thumbs up').disabled).toBe(false);
+    };
+    assertControls(true);
+    agent.status.set('idle');
+    await fixture.whenStable();
+    assertControls(false);
+    agent.inputBlocked.set({ reason: 'interrupt' });
+    await fixture.whenStable();
+    assertControls(true);
+    agent.inputBlocked.set(undefined);
+    await fixture.whenStable();
+    assertControls(false);
+    expect(projected).not.toHaveBeenCalled();
+  });
+
   it('skips history reads for certified deltas and falls back on a middle edit', async () => {
     let reads = 0;
     const history = Array.from({ length: 20 }, (_, i) => Object.freeze({

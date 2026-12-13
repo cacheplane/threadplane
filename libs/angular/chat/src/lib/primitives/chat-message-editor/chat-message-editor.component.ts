@@ -2,6 +2,7 @@
 import {
   Component, ChangeDetectionStrategy, ElementRef, afterNextRender, computed, input, linkedSignal, output, viewChild,
 } from '@angular/core';
+import { controlDisabled } from '../message-control-state';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import { CHAT_MESSAGE_EDITOR_STYLES } from '../../styles/chat-message-editor.styles';
 import { injectChatRuntime } from '../../styles/chat-runtime';
@@ -53,6 +54,7 @@ export class ChatMessageEditorComponent {
   readonly notice = input<string | undefined>(undefined);
   /** Disables Send (and Ctrl/Cmd+Enter), as while the agent runs; the text is kept. */
   readonly disabled = input<boolean>(false);
+  protected readonly isDisabled = controlDisabled(this.disabled);
   /** Emitted with the edited text when the person sends it. */
   readonly send = output<string>();
   /** Emitted when the person cancels the edit. */
@@ -62,7 +64,7 @@ export class ChatMessageEditorComponent {
   readonly cancel = output<void>();
 
   protected readonly draft = linkedSignal(() => this.content());
-  protected readonly canSend = computed(() => !this.disabled() && this.draft().trim() !== '');
+  protected readonly canSend = computed(() => !this.isDisabled() && this.draft().trim() !== '');
   /** Links the notice to the textarea, so it is read when focus enters. */
   protected readonly noticeId = `chat-message-editor-notice-${nextEditorId++}`;
   private readonly field = viewChild.required<ElementRef<HTMLTextAreaElement>>('field');
