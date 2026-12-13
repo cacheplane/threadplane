@@ -237,6 +237,53 @@ describe('application with actual native owner and synthetic SDK SSE', () => {
     f.finish(1);
     await next;
   });
+  it('edit replaces its turn: the next request carries only the edited message', async () => {
+    const f = fixture();
+    const first = f.app.submit('First');
+    await f.next();
+    f.finish(0);
+    await first;
+    const second = f.app.submit('Second');
+    await f.next(1);
+    f.finish(1);
+    await second;
+    expect(f.app.agent.getSnapshot().messages).toHaveLength(4);
+    const firstId = f.app.agent.getSnapshot().messages[0].id;
+    const edited = f.app.agent.edit?.(firstId, 'Edited');
+    await f.next(2);
+    expect(f.app.getSnapshot()).toMatchObject({ busy: true, canSubmit: false });
+    expect(
+      f.requests[2].body.messages.map((m) => [m.role, m.content])
+    ).toEqual([['user', 'Edited']]);
+    expect(f.requests[2].body.threadId).toBe(f.requests[0].body.threadId);
+    f.finish(2);
+    await expect(edited).resolves.toBe('success');
+    expect(
+      f.app.agent.getSnapshot().messages.map((m) => [m.role, m.content])
+    ).toEqual([
+      ['user', 'Edited'],
+      ['assistant', 'Literal answer'],
+    ]);
+    expect(f.app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+    expect(f.factory).toHaveBeenCalledOnce();
+  });
+  it('edit is refused without sending when there is no conversation or a command is running', async () => {
+    const f = fixture();
+    await expect(f.app.agent.edit?.('missing', 'Edited')).rejects.toThrow(
+      'This message cannot be edited now.'
+    );
+    expect(f.factory).not.toHaveBeenCalled();
+    expect(f.app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+    const first = f.app.submit('First');
+    await f.next();
+    const id = f.app.agent.getSnapshot().messages[0].id;
+    await expect(f.app.agent.edit?.(id, 'Edited')).rejects.toThrow(
+      'This message cannot be edited now.'
+    );
+    f.finish(0);
+    await first;
+    expect(f.requests).toHaveLength(1);
+  });
   it.each(['get_weather', 'weather_card'])(
     'projects completed local %s and leaves continuation entirely native',
     async (name) => {

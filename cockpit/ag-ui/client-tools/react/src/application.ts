@@ -261,7 +261,14 @@ export function createClientToolsApplication(options: {
     );
     return valid() && !child;
   }
-  async function submit(text: string) {
+  function submit(text: string) {
+    return command(text);
+  }
+  /**
+   * One admitted command: a new message, or with `editId` new text for the sent
+   * user message of that id. `started` is called once the native owner has it.
+   */
+  async function command(text: string, editId?: string, started?: () => void) {
     if (
       disposed ||
       snapshot.busy ||
@@ -271,6 +278,8 @@ export function createClientToolsApplication(options: {
     )
       return;
     const before = primary;
+    // An edit replaces a turn of the conversation that already exists.
+    if (editId !== undefined && !before?.session?.edit) return;
     const initialValid = () =>
       !disposed &&
       !snapshot.busy &&
@@ -322,11 +331,18 @@ export function createClientToolsApplication(options: {
       const owner = before ?? install(admitted);
       if (!owner || !current(owner, admitted) || !owner.session) return;
       const session = owner.session;
-      const execute = session.submit;
-      if (!current(owner, admitted)) return;
-      const pending = execute.call(session, text, {
-        signal: admitted.controller.signal,
-      });
+      const signal = admitted.controller.signal;
+      let pending: Promise<CompleteOutcome>;
+      if (editId === undefined) {
+        const execute = session.submit;
+        if (!current(owner, admitted)) return;
+        pending = execute.call(session, text, { signal });
+      } else {
+        const execute = session.edit;
+        if (!execute || !current(owner, admitted)) return;
+        pending = execute.call(session, editId, text, { signal });
+      }
+      started?.();
       // Adoption observes late rejection even if callbacks detach the owner immediately.
       void Promise.resolve(pending).catch(() => undefined);
       if (!current(owner, admitted)) return;
@@ -437,6 +453,15 @@ export function createClientToolsApplication(options: {
       return snapshot.outcome ?? 'aborted';
     },
     stop,
+    // The native owner replaces the turn; `Chat` offers Edit because this exists.
+    async edit(messageId: string, content: string) {
+      let started = false;
+      await command(content, messageId, () => {
+        started = true;
+      });
+      if (!started) throw new Error('This message cannot be edited now.');
+      return snapshot.outcome ?? 'aborted';
+    },
     dispose: () => Promise.resolve(),
   });
   return Object.freeze({
