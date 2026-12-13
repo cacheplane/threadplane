@@ -1,4 +1,5 @@
 export { TextTranscriptComponent } from './text-transcript.component';
+export { ɵprovideMeasuredHistory } from './lib/compositions/chat/measured-history';
 export { ToolObservationComponent } from './tool-observation.component';
 
 // Shared types

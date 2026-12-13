@@ -14,6 +14,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { MEASURED_HISTORY } from './measured-history';
 import { ɵsameMessageHistory } from '@threadplane/core';
 import type { ChatComponent } from './chat.component';
 import type { Message } from '../../agent';
@@ -300,6 +301,7 @@ export class ChatTranscriptComponent {
   }
 
   constructor() {
+    inject(MEASURED_HISTORY, { optional: true })?.(() => this.chat().followIfPinned());
     effect(() => {
       this.revision();
       const messages = this.chat().host.agent().messages();

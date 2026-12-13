@@ -10191,6 +10191,13 @@
       "reason": "Private Angular embedded views and response anchor used by ChatComponent."
     },
     {
+      "id": "source:libs/angular/chat/src/lib/compositions/chat/measured-history.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private browser layout observation for the Angular transcript."
+    },
+    {
       "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-activity-template.directive.ts",
       "taskIds": [
         "T23"
@@ -21507,6 +21514,11 @@
       "id": "source:libs/angular/chat/src/lib/styles/chat-runtime.ts",
       "taskIds": ["T17", "T22"], "treatment": "internal", "status": "planned",
       "reason": "Once-per-application chat setup (root style tokens and development collector registration) that chat components inject; it replaces load-time side effects so the chat entry point tree-shakes."
+    },
+    {
+      "id": "export:libs/angular/chat/src/public-api.ts#ɵprovideMeasuredHistory",
+      "taskIds": ["T23"], "treatment": "internal", "status": "planned",
+      "reason": "Experimental Angular opt-in for measuring history in the built-in transcript."
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#ɵCHAT_RUNTIME",

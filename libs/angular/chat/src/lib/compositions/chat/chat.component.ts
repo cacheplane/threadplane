@@ -1962,6 +1962,7 @@ export class ChatComponent {
   // Keep the composition's protected helpers private to its own row template.
   protected readonly transcriptContext = {
     host: this as ChatComponent,
+    followIfPinned: () => this.followIfPinned(),
     running: this.running,
     // Only the controls subscribe. A run transition must not refresh every row.
     actionsDisabled: computed(() => this.running() || this.inputBlocked()),
