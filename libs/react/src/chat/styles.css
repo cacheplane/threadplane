@@ -1120,25 +1120,32 @@
 }
 /* The code block is one framed card. Its fill leans toward the separator: on a light page that
    gives a visible grey card with an outline, while in dark themes, where the separator already
-   matches surface-alt, it stays as it was. */
+   matches surface-alt, it stays as it was. The frame is an inset outline, so it takes no layout
+   space and paints over the pre and title fills, which follow a user bubble's palette. */
 .tp-markdown__code {
-  position: relative;
-  margin-block: 0 0.75rem;
-  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
-  background: color-mix(
+  --tp-markdown-code-fill: color-mix(
     in srgb,
     var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas)) 55%,
     var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)))
   );
+  position: relative;
+  margin-block: 0 0.75rem;
+  outline: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  outline-offset: -1px;
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
   overflow: hidden;
 }
 .tp-markdown .tp-markdown__code > pre {
   margin: 0;
-  background: transparent;
+  background: var(--tp-markdown-code-fill);
+}
+.tp-markdown .tp-markdown__code-title + pre {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
 }
 .tp-markdown__code-title {
   /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
+  background: var(--tp-markdown-code-fill);
   padding-block: 0.5rem;
   padding-inline: 1rem 2.75rem;
   /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */

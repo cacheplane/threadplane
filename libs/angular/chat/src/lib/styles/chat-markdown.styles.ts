@@ -83,18 +83,22 @@ export const CHAT_MARKDOWN_STYLES = `
   chat-streaming-md pre code { background: transparent; padding: 0; border-radius: 0; font-size: inherit; }
   /* The code block is one framed card. Its fill leans toward the separator: on a light page
      that gives a visible grey card with an outline, while in dark themes, where the separator
-     already matches surface-alt, it stays as it was. */
+     already matches surface-alt, it stays as it was. The frame is an inset outline, so it takes
+     no layout space and paints over the pre and title fills. */
   chat-streaming-md .chat-md-code {
+    --chat-md-code-fill: color-mix(in srgb, var(--tplane-chat-surface-alt) 55%, var(--tplane-chat-separator));
     position: relative;
     margin: 0 0 0.75rem;
-    border: 1px solid var(--tplane-chat-separator);
+    outline: 1px solid var(--tplane-chat-separator);
+    outline-offset: -1px;
     border-radius: var(--tplane-chat-radius-card);
-    background: color-mix(in srgb, var(--tplane-chat-surface-alt) 55%, var(--tplane-chat-separator));
     overflow: hidden;
   }
-  chat-streaming-md .chat-md-code > pre { margin: 0; background: transparent; }
+  chat-streaming-md .chat-md-code > pre { margin: 0; background: var(--chat-md-code-fill); }
+  chat-streaming-md .chat-md-code__title + pre { border-top-left-radius: 0; border-top-right-radius: 0; }
   /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
   chat-streaming-md .chat-md-code__title {
+    background: var(--chat-md-code-fill);
     color: var(--tplane-chat-text-muted);
     /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
     border-bottom: 1px solid color-mix(in srgb, var(--tplane-chat-text-muted) 22%, transparent);
