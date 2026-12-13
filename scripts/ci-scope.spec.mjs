@@ -16,6 +16,13 @@ import {
   SCOPE_KEYS,
 } from './ci-scope.mjs';
 
+// A Node test process exits only once its event loop is empty. On a developer
+// machine createProjectGraphAsync() asks the Nx daemon for the graph and the
+// daemon connection stays open afterwards, so this spec passes and then never
+// exits. CI never sees that because CI=true already disables the daemon: build
+// the graph in-process here too. Nx reads this lazily, on the first graph call.
+process.env.NX_DAEMON = 'false';
+
 describe('reviewed Scripts test-only changes', () => {
   const reviewed = 'scripts/generate-shared-deployment-config.spec.ts';
   const consumers = SCOPE_KEYS.map(name => ({ name, tags: [`scope:${name.replaceAll('_', '-')}`] }));

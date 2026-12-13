@@ -5,6 +5,40 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
 
+/**
+ * The plain declaration proofs below compile hundreds of mutated fixtures.
+ * Each fixture's own declarations are checked strictly (skipLibCheck: false),
+ * but TypeScript's bundled lib files never change between compiles: parse them
+ * once and skip re-checking them, or a single proof spends minutes re-reading
+ * lib.dom.d.ts.
+ */
+const plainDeclarationOptions = {
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.NodeNext,
+  moduleResolution: ts.ModuleResolutionKind.NodeNext,
+  strict: true,
+  skipLibCheck: false,
+  skipDefaultLibCheck: true,
+  noEmit: true,
+  types: [],
+};
+const plainDeclarationHost = ts.createCompilerHost(plainDeclarationOptions);
+const defaultLibDirectory = plainDeclarationHost.getDefaultLibLocation();
+const defaultLibFiles = new Map();
+const readSourceFile = plainDeclarationHost.getSourceFile.bind(plainDeclarationHost);
+plainDeclarationHost.getSourceFile = (fileName, ...rest) => {
+  if (!fileName.startsWith(defaultLibDirectory)) return readSourceFile(fileName, ...rest);
+  if (!defaultLibFiles.has(fileName)) defaultLibFiles.set(fileName, readSourceFile(fileName, ...rest));
+  return defaultLibFiles.get(fileName);
+};
+function plainDeclarationDiagnostics(source) {
+  const program = ts.createProgram([source], plainDeclarationOptions, plainDeclarationHost);
+  return ts
+    .getPreEmitDiagnostics(program)
+    .map((error) => ts.flattenDiagnosticMessageText(error.messageText, '\n'))
+    .join('\n');
+}
+
 test('plain declaration proof checks exact public citation display contracts before React chat', (t) => {
   const consumer = mkdtempSync(
     join(tmpdir(), 'threadplane-citation-display-types-')
@@ -60,19 +94,7 @@ export declare function citationSourceVisual(citation: Citation): CitationSource
   writeFileSync(source, probe);
   const compile = (text) => {
     writeFileSync(join(content, 'index.d.ts'), text);
-    const program = ts.createProgram([source], {
-      target: ts.ScriptTarget.ES2022,
-      module: ts.ModuleKind.NodeNext,
-      moduleResolution: ts.ModuleResolutionKind.NodeNext,
-      strict: true,
-      skipLibCheck: false,
-      noEmit: true,
-      types: [],
-    });
-    return ts
-      .getPreEmitDiagnostics(program)
-      .map((error) => ts.flattenDiagnosticMessageText(error.messageText, '\n'))
-      .join('\n');
+    return plainDeclarationDiagnostics(source);
   };
   assert.equal(compile(declaration), '');
   for (const [before, after] of [
@@ -173,8 +195,7 @@ test('plain declaration proof checks exact opt-in Markdown preview contract', t 
   const declaration = readFileSync(declarationPath, 'utf8');
   const compile = text => {
     writeFileSync(declarationPath, text);
-    const program = ts.createProgram([source], { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true, skipLibCheck: false, noEmit: true, types: [] });
-    return ts.getPreEmitDiagnostics(program).map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n');
+    return plainDeclarationDiagnostics(source);
   };
   assert.equal(compile(declaration), '');
   for (const replacement of ['', 'citationPreview?: boolean;', 'readonly citationPreview: boolean;', 'readonly citationPreview?: any;', 'readonly citationPreview?: string;'])
@@ -197,8 +218,7 @@ export declare function StateDiff(props: StateDiffProps): unknown;`;
   writeFileSync(source, packageVerifier.plainExportTypes(['@threadplane/react/debug']));
   const compile = text => {
     writeFileSync(join(directory, 'debug.d.ts'), text);
-    const program = ts.createProgram([source], { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true, skipLibCheck: false, noEmit: true, types: [] });
-    return ts.getPreEmitDiagnostics(program).map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n');
+    return plainDeclarationDiagnostics(source);
   };
   assert.equal(compile(declaration), '');
   for (const [before, after] of [
@@ -312,8 +332,7 @@ export interface ChatProps { readonly onRetry?: () => void; readonly renderMessa
   writeFileSync(source, packageVerifier.plainExportTypes(['@threadplane/react/chat']));
   const compile = text => {
     writeFileSync(join(directory, 'chat.d.ts'), text);
-    const program = ts.createProgram([source], { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, strict: true, skipLibCheck: false, noEmit: true, types: [] });
-    return ts.getPreEmitDiagnostics(program).map(error => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('\n');
+    return plainDeclarationDiagnostics(source);
   };
   assert.equal(compile(declaration), '');
   for (const [before, after] of [
