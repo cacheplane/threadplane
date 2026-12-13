@@ -4,6 +4,7 @@ import {
   contentChild,
   effect,
   EmbeddedViewRef,
+  inject,
   input,
   type InputSignal,
   signal,
@@ -27,6 +28,7 @@ import { ChatGenerativeUiComponent } from '../../primitives/chat-generative-ui/c
 import { ChatMessageActionsComponent } from '../../primitives/chat-message-actions/chat-message-actions.component';
 import { ChatReasoningComponent } from '../../primitives/chat-reasoning/chat-reasoning.component';
 import { ChatMessageEditorComponent } from '../../primitives/chat-message-editor/chat-message-editor.component';
+import { MESSAGE_CONTROLS_DISABLED } from '../../primitives/message-control-state';
 import { ChatMessageVersionsComponent } from '../../primitives/chat-message-versions/chat-message-versions.component';
 
 interface RowContext {
@@ -46,6 +48,10 @@ interface Row {
 // from ChatComponent would mark every outlet for refresh on each publication.
 @Component({
   selector: 'chat-message-list[chatTranscript]',
+  viewProviders: [{
+    provide: MESSAGE_CONTROLS_DISABLED,
+    useFactory: () => inject(ChatTranscriptComponent).chat().actionsDisabled,
+  }],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     NgTemplateOutlet, NgComponentOutlet,
@@ -85,7 +91,6 @@ interface Row {
             <chat-message-editor
               [content]="ctx.editDraft() ?? ctx.host.messageContent(message)"
               [notice]="ctx.editDropsLaterTurns(currentAgent, currentMessages, message.id) ? 'Later messages will be removed' : undefined"
-              [disabled]="ctx.running() || ctx.inputBlocked()"
               (send)="ctx.host.onEditSend(message.id, $event)"
               (cancel)="ctx.host.onEditCancel(message.id)"
             />
@@ -101,13 +106,11 @@ interface Row {
                 chatMessageControls
                 [index]="messageVersions.index"
                 [count]="messageVersions.count"
-                [disabled]="ctx.running() || ctx.inputBlocked()"
                 (select)="ctx.host.onSelectVersion(message.id, $event)"
               />}@if (editable) {<chat-message-actions
                 chatMessageControls
                 variant="user"
                 [canEdit]="true"
-                [disabled]="ctx.running() || ctx.inputBlocked()"
                 (edit)="ctx.host.onEditOpen(message.id)"
               />}</chat-message>
           }
@@ -231,7 +234,6 @@ interface Row {
               <chat-message-actions
                 chatMessageControls
                 [content]="content"
-                [disabled]="ctx.running() || ctx.inputBlocked()"
                 [canRegenerate]="!!currentAgent.regenerate"
                 (regenerate)="ctx.host.onRegenerate(i)"
                 (rate)="ctx.host.onRate(message, $event)"

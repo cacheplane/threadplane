@@ -310,12 +310,13 @@ describe('Chat owned markdown compatibility', () => {
     replacement.messages.set([latest]);
     await view.settle();
     const actions = view.row().query(By.directive(ChatMessageActionsComponent)).componentInstance as ChatMessageActionsComponent;
+    const regenerate = view.row().nativeElement.querySelector('button[aria-label="Regenerate response"]') as HTMLButtonElement;
     const onCopy = vi.spyOn(view.fixture.componentInstance, 'onCopy');
     actions.contentCopied.emit('copied');
     expect(onCopy).toHaveBeenCalledWith(latest, 'copied');
-    blocked.set({ reason: 'interrupt' }); await view.settle(); expect(actions.disabled()).toBe(true);
-    blocked.set(undefined); replacement.status.set('running'); await view.settle(); expect(actions.disabled()).toBe(true);
-    replacement.status.set('idle'); await view.settle(); expect(actions.disabled()).toBe(false);
+    blocked.set({ reason: 'interrupt' }); await view.settle(); expect(regenerate.disabled).toBe(true);
+    blocked.set(undefined); replacement.status.set('running'); await view.settle(); expect(regenerate.disabled).toBe(true);
+    replacement.status.set('idle'); await view.settle(); expect(regenerate.disabled).toBe(false);
     expect(view.md()).toBe(markdown); expect(view.body()).toBe(body);
     // Agent swap intentionally rebinds an equal document; within the new agent
     // guards and configuration retain the same document.

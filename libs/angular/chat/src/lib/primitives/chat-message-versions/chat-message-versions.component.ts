@@ -1,5 +1,6 @@
 // libs/angular/chat/src/lib/primitives/chat-message-versions/chat-message-versions.component.ts
 import { Component, ChangeDetectionStrategy, input, output, signal, effect, untracked } from '@angular/core';
+import { controlDisabled } from '../message-control-state';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import { CHAT_MESSAGE_VERSIONS_STYLES } from '../../styles/chat-message-versions.styles';
 import { injectChatRuntime } from '../../styles/chat-runtime';
@@ -29,7 +30,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       class="chat-message-versions__btn"
       aria-label="Previous version"
       title="Previous version"
-      [disabled]="disabled() || index() <= 0"
+      [disabled]="isDisabled() || index() <= 0"
       (click)="select.emit(index() - 1)"
     >
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -42,7 +43,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       class="chat-message-versions__btn"
       aria-label="Next version"
       title="Next version"
-      [disabled]="disabled() || index() >= count() - 1"
+      [disabled]="isDisabled() || index() >= count() - 1"
       (click)="select.emit(index() + 1)"
     >
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -60,6 +61,7 @@ export class ChatMessageVersionsComponent {
   readonly count = input.required<number>();
   /** Disables both buttons, as during a run. */
   readonly disabled = input<boolean>(false);
+  protected readonly isDisabled = controlDisabled(this.disabled);
   /** Emitted with the 0-based index of the version the person asked for. */
   // The name is the documented API. The native `select` event comes from text
   // fields, and the switcher holds none, so no DOM event can reach this binding.

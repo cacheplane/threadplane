@@ -1,6 +1,6 @@
 // eslint-disable-next-line @nx/enforce-module-boundaries -- The isolated consumer copies this internal example layout.
 import { ExampleLayout } from '../../../../shared/react-example';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAgent } from '@threadplane/react';
 import {
   Chat,
@@ -73,6 +73,17 @@ export function ClientToolsDemo({
       ]);
     },
     [application]
+  );
+  // An edit replaces its turn: a booking answered in a replaced turn has no row left.
+  const { messages } = useAgent(application.agent);
+  const shownRecords = useMemo(
+    () =>
+      records.filter(
+        (record) =>
+          record.afterId === undefined ||
+          messages.some((message) => message.id === record.afterId)
+      ),
+    [records, messages]
   );
   // Local execution evidence and a validated weather reading under each call.
   const { views } = snapshot;
@@ -157,7 +168,9 @@ export function ClientToolsDemo({
         placeholder={asked ? 'Answer the booking to continue' : 'Try an example prompt…'}
         disabled={!snapshot.canSubmit}
         renderToolResult={renderToolResult}
-        approvalRecords={records}
+        approvalRecords={shownRecords}
+        // Copy under answers; Edit under sent messages, through `agent.edit`.
+        messageActions
         inputFooter={
           <>
             {snapshot.error && <p role="alert">{snapshot.error}</p>}

@@ -159,6 +159,39 @@ test('plain text is an actual canonical answer without tools', async ({page,requ
   await expect(page.getByRole('region',{name:'Conversation'})).toContainText('Canonical plain answer: Hello canonical');
   await expect(page.locator('[data-native-call]')).toHaveCount(0);
 });
+test('editing the first of two messages replaces its turn and sends only the edited message', async ({page,request}) => {
+  await page.goto(base);
+  const conversation = page.getByRole('region',{name:'Conversation'});
+  const answers = conversation.getByRole('article',{name:'assistant message'});
+  await send(page,'First question'); await complete(page);
+  await send(page,'Second question'); await complete(page);
+  await expect(answers).toHaveCount(2);
+  await expect(answers.locator('p')).toHaveText(['Canonical plain answer.','Canonical plain answer.']);
+  const edits = page.getByRole('button',{name:'Edit message',exact:true});
+  await expect(edits).toHaveCount(2);
+  // A sent message's Edit is revealed on hover.
+  await conversation.getByRole('article',{name:'user message'}).first().hover();
+  await edits.first().click();
+  const editor = page.locator('.tp-message-editor');
+  await expect(editor.getByLabel('Message text')).toHaveValue('First question');
+  await editor.getByLabel('Message text').fill('Hello canonical');
+  await editor.getByRole('button',{name:'Send',exact:true}).click();
+  await expect(conversation).toContainText('Canonical plain answer: Hello canonical');
+  await complete(page);
+  // Only the edited turn remains: an appended edit would keep the two turns above it.
+  await expect(conversation.getByRole('article')).toHaveCount(2);
+  await expect(conversation).not.toContainText('First question');
+  await expect(conversation).not.toContainText('Second question');
+  await expect(edits).toHaveCount(1);
+  await expect(editor).toHaveCount(0);
+  const wire = await records(request); causal(wire,3);
+  expect(wire[1].body.messages.filter(message => message.role === 'user').map(message => message.content)).toEqual(['First question','Second question']);
+  expect(wire[2].body.messages.map(message => [message.role,message.content])).toEqual([['user','Hello canonical']]);
+  // The server replaced the turn too: the model was asked about the edited message alone.
+  expect(wire[2].modelMessages.at(-1)?.filter(message => message.role !== 'system').map(message => [message.role,message.content])).toEqual([['user','Hello canonical']]);
+  const snapshot = wire[2].events.filter(event => event.type === 'MESSAGES_SNAPSHOT').at(-1)?.messages ?? [];
+  expect(snapshot.map(message => [message.role,message.content])).toEqual([['user','Hello canonical'],['assistant','Canonical plain answer: Hello canonical']]);
+});
 for (const text of ['Unknown','Malformed']) {
   test(`${text} canonical calls never project a local weather or booking panel`, async ({page,request}) => {
     await page.goto(base); await send(page,text);

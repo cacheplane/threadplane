@@ -1,5 +1,6 @@
 // libs/angular/chat/src/lib/primitives/chat-message-actions/chat-message-actions.component.ts
 import { Component, ChangeDetectionStrategy, input, output, signal, inject, DOCUMENT } from '@angular/core';
+import { controlDisabled } from '../message-control-state';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import { CHAT_MESSAGE_ACTIONS_STYLES } from '../../styles/chat-message-actions.styles';
 import { injectChatRuntime } from '../../styles/chat-runtime';
@@ -31,8 +32,8 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       class="chat-message-actions__btn"
       aria-label="Edit message"
       title="Edit"
-      [disabled]="disabled()"
-      [attr.aria-disabled]="disabled() || null"
+      [disabled]="isDisabled()"
+      [attr.aria-disabled]="isDisabled() || null"
       (click)="edit.emit()"
     >
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -48,8 +49,8 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       class="chat-message-actions__btn"
       aria-label="Regenerate response"
       title="Regenerate"
-      [disabled]="disabled()"
-      [attr.aria-disabled]="disabled() || null"
+      [disabled]="isDisabled()"
+      [attr.aria-disabled]="isDisabled() || null"
       (click)="regenerate.emit()"
     >
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -119,6 +120,7 @@ export class ChatMessageActionsComponent {
   readonly variant = input<'assistant' | 'user'>('assistant');
   /** When true, the regenerate and edit buttons are disabled (e.g. while the agent is streaming). */
   readonly disabled = input<boolean>(false);
+  protected readonly isDisabled = controlDisabled(this.disabled);
 
   /**
    * Whether to offer Regenerate at all. `regenerate` is an optional agent

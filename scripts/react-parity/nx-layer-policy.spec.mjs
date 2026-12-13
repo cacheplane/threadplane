@@ -3,6 +3,13 @@ import test from 'node:test';
 import { createProjectGraphAsync } from '@nx/devkit';
 import { ESLint } from 'eslint';
 
+// A Node test process exits only once its event loop is empty. On a developer
+// machine createProjectGraphAsync() asks the Nx daemon for the graph and the
+// daemon connection stays open afterwards, so this spec passes and then never
+// exits. CI never sees that because CI=true already disables the daemon: build
+// the graph in-process here too. Nx reads this lazily, on the first graph call.
+process.env.NX_DAEMON = 'false';
+
 test('actual Nx rule admits content A2UI types and rejects unrelated layers and framework/backend imports', async () => {
   const graph = await createProjectGraphAsync();
   assert.ok(graph.nodes.content.data.tags.includes('layer:content'));

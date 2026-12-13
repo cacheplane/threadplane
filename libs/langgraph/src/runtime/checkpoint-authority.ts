@@ -80,21 +80,43 @@ function awaitsOnlyInput(state: CapturedCheckpointState) {
 }
 
 /**
+ * True for a checkpoint whose remaining graph work no task is paused on: no
+ * task holds an interrupt or an error. A stopped run leaves such a
+ * checkpoint, as does the write of the answer the stop interrupted.
+ */
+function leftByStop(state: CapturedCheckpointState) {
+  return state.tasks.every((raw) => {
+    const task = record(raw);
+    const interrupts = task?.['interrupts'];
+    return (
+      !!task &&
+      task['error'] == null &&
+      (interrupts === undefined ||
+        (Array.isArray(interrupts) && !interrupts.length))
+    );
+  });
+}
+
+/**
  * Captures a checkpoint new input may be submitted from. It must hold no
  * remaining graph work, interrupts or unanswered tool calls. With
  * `pendingInput`, a checkpoint whose only remaining work is a run's
- * not-yet-applied input is accepted too.
+ * not-yet-applied input is accepted too. With `stoppedWork`, so is one a
+ * stopped run left: graph work remains, and no task waits on a decision or
+ * failed. A run started there with new input begins again from the start.
  */
 export function captureCompletedCheckpoint(
   value: unknown,
   position: OwnedCheckpointPosition,
-  pendingInput = false
+  pendingInput = false,
+  stoppedWork = false
 ) {
   const state = captureCheckpointState(value, position);
   const values = record(state.values)!;
   if (
     ((state.next.length || state.tasks.length) &&
-      !(pendingInput && awaitsOnlyInput(state))) ||
+      !(pendingInput && awaitsOnlyInput(state)) &&
+      !(stoppedWork && leftByStop(state))) ||
     Object.hasOwn(values, '__interrupt__') ||
     state.interrupts?.length
   )

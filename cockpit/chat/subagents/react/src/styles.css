@@ -87,7 +87,7 @@ body {
 .tool-observation {
   padding: 1rem;
   margin-block: 0.75rem;
-  border: 1px solid var(--ds-border-default, light-dark(#cbd5e1, #9dc1ff));
+  border: 1px solid var(--ds-border, light-dark(#cbd5e1, #9dc1ff));
   border-radius: 0.75rem;
   min-width: 0;
 }
