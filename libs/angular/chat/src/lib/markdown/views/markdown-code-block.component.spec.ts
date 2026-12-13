@@ -65,6 +65,8 @@ describe('MarkdownCodeBlockComponent', () => {
     const header = title(fixture.nativeElement)!;
     expect(header.textContent).toBe('src/a.ts');
     expect(header.getAttribute('dir')).toBe('auto');
+    // The full title stays reachable when the stylesheet truncates it.
+    expect(header.getAttribute('title')).toBe('src/a.ts');
     expect(header.nextElementSibling?.tagName).toBe('PRE');
     expect(copyButton(fixture.nativeElement)).not.toBeNull();
   });

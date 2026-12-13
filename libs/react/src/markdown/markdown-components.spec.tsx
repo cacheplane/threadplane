@@ -99,6 +99,8 @@ describe('Markdown code block title', () => {
     const header = view.container.querySelector('.tp-markdown__code-title')!;
     expect(header.textContent).toBe('src/a.ts');
     expect(header.getAttribute('dir')).toBe('auto');
+    // The full title stays reachable when the stylesheet truncates it.
+    expect(header.getAttribute('title')).toBe('src/a.ts');
     expect(header.nextElementSibling?.tagName).toBe('PRE');
     expect(view.getByRole('button', { name: 'Copy code' })).not.toBeNull();
   });

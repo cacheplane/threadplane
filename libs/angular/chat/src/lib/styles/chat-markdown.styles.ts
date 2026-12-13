@@ -82,23 +82,34 @@ export const CHAT_MARKDOWN_STYLES = `
   }
   chat-streaming-md pre code { background: transparent; padding: 0; border-radius: 0; font-size: inherit; }
   chat-streaming-md .chat-md-code { position: relative; }
+  /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
   chat-streaming-md .chat-md-code__title {
+    display: block;
     background: var(--tplane-chat-surface-alt);
     color: var(--tplane-chat-text-muted);
-    border-bottom: 1px solid var(--tplane-chat-separator);
+    /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
+    border-bottom: 1px solid color-mix(in srgb, var(--tplane-chat-text-muted) 22%, transparent);
     border-radius: var(--tplane-chat-radius-card) var(--tplane-chat-radius-card) 0 0;
-    /* Clears the Copy button, which sits in this row. */
     padding: var(--tplane-chat-space-2) 2.75rem var(--tplane-chat-space-2) var(--tplane-chat-space-4);
-    min-height: 2.75rem;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
     font-family: var(--tplane-chat-font-mono);
-    font-size: var(--tplane-chat-font-size-sm);
-    line-height: 1.5;
-    overflow-wrap: anywhere;
+    font-size: var(--tplane-chat-font-size-xs);
+    line-height: 1.5rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   chat-streaming-md .chat-md-code__title + pre { border-top-left-radius: 0; border-top-right-radius: 0; }
+  /* In the title row Copy is a quiet, always-visible toolbar button, centred on the row. */
+  chat-streaming-md .chat-md-code__title ~ chat-md-code-copy .chat-md-code__copy {
+    top: 0.25rem;
+    right: 0.375rem;
+    border-color: transparent;
+    background: transparent;
+    opacity: 1;
+  }
+  chat-streaming-md .chat-md-code__title ~ chat-md-code-copy .chat-md-code__copy:hover {
+    background: color-mix(in srgb, var(--tplane-chat-text-muted) 14%, transparent);
+  }
   chat-streaming-md .chat-md-code__copy {
     position: absolute;
     top: 0.375rem;

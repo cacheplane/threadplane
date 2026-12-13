@@ -517,7 +517,7 @@ function CodeBlock({
   return (
     <div className="tp-markdown__code" style={{ position: 'relative' }}>
       {title !== undefined && (
-        <div className="tp-markdown__code-title" dir="auto">
+        <div className="tp-markdown__code-title" dir="auto" title={title}>
           {title}
         </div>
       )}

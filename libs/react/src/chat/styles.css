@@ -1122,26 +1122,36 @@
   position: relative;
 }
 .tp-markdown__code-title {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  min-block-size: 2.75rem;
-  /* Clears the Copy button, which sits in this row. */
-  padding-block: var(--tplane-chat-space-2, 0.5rem);
-  padding-inline: var(--tplane-chat-space-4, 1rem) 2.75rem;
-  border-block-end: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
+  display: block;
+  padding-block: 0.5rem;
+  padding-inline: 1rem 2.75rem;
+  /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
+  border-block-end: 1px solid color-mix(in srgb, var(--tp-chat-muted, GrayText) 22%, transparent);
   border-start-start-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
   border-start-end-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
-  overflow-wrap: anywhere;
   background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas));
-  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, var(--ds-text-muted, var(--ds-text-secondary, light-dark(#737373, #a0a0a0)))));
+  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
   font-family: var(--ds-font-mono, ui-monospace, monospace);
-  font-size: var(--tp-chat-font-size-sm, var(--tplane-chat-font-size-sm, 0.875rem));
-  line-height: var(--tp-chat-line-height-tight, var(--tplane-chat-line-height-tight, 1.5));
+  font-size: var(--tp-chat-font-size-xs, var(--tplane-chat-font-size-xs, 0.75rem));
+  line-height: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .tp-markdown__code-title + pre {
   border-start-start-radius: 0;
   border-start-end-radius: 0;
+}
+/* In the title row Copy is a quiet, always-visible toolbar button, centred on the row. */
+.tp-markdown__code-title ~ .tp-markdown__code-copy {
+  inset-block-start: 0.25rem;
+  border-color: transparent;
+  background: transparent;
+  opacity: 1;
+}
+.tp-markdown__code-title ~ .tp-markdown__code-copy:hover {
+  background: color-mix(in srgb, var(--tp-chat-muted, GrayText) 14%, transparent);
 }
 .tp-markdown__code-copy {
   position: absolute;
