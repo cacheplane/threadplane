@@ -201,4 +201,9 @@ it('maps running, failed and unmatched calls, and gives the latest message the c
   // The result rides on its call; the waiting assistant stays the latest row.
   expect(unmatched.messages.map((message) => message.role)).toEqual(['assistant']);
   expect(projectAgentSnapshot(undefined, false, null)).toEqual({ status: 'idle', messages: [], toolCalls: [] });
+  // Blocked input reaches `Chat` through the session contract, with or without a transcript.
+  expect(unmatched.inputBlocked).toBeUndefined();
+  expect(projectAgentSnapshot(undefined, false, null, true).inputBlocked).toEqual({
+    reason: 'new-conversation-required',
+  });
 });

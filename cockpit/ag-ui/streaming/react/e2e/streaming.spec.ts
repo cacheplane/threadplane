@@ -114,6 +114,56 @@ test('installed AG-UI client sends full native history on one lazy UUID and New 
   expect(new Set(after.map((x) => x.body.runId)).size).toBe(3);
   expect(after[2].body.messages.map((x) => x.content)).toEqual(['Gamma']);
 });
+test('editing a sent message replaces its turn here and on the server, and the next message continues from it', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/ag-ui/streaming/react/');
+  const rows = conversation(page).locator('li');
+  await send(page, 'Alpha');
+  await expect(page.getByRole('status')).toHaveText('Response complete.');
+  await send(page, 'Beta');
+  await expect(page.getByRole('status')).toHaveText('Response complete.');
+  await expect(rows).toHaveText([/Alpha/, /Reply to Alpha/, /Beta/, /Reply to Beta/]);
+
+  await conversation(page).getByRole('button', { name: 'Edit message' }).first().click();
+  const editor = conversation(page).getByRole('textbox', { name: 'Message text' });
+  await expect(editor).toHaveValue('Alpha');
+  await editor.fill('Gamma');
+  await editor.press('ControlOrMeta+Enter');
+
+  // The server streams back the history it now holds. An edit that was
+  // appended would leave Alpha and Beta above it.
+  await expect(conversation(page)).toContainText('Reply to Gamma');
+  await expect(page.getByRole('status')).toHaveText('Response complete.');
+  await expect(rows).toHaveText([/Gamma/, /Reply to Gamma/]);
+  await expect(conversation(page)).not.toContainText('Alpha');
+  await expect(conversation(page)).not.toContainText('Beta');
+  const wire: Wire[] = await (await request.get('/__requests')).json();
+  expect(wire).toHaveLength(3);
+  expect(wire[2].body.threadId).toBe(wire[0].body.threadId);
+  expect(wire[2].body.messages.map((message) => [message.role, message.content])).toEqual([
+    ['user', 'Gamma'],
+  ]);
+  // What the model was asked: the edited message alone.
+  const journal: { body: { messages?: { role: string; content: string }[] } }[] =
+    await (await request.get('/__model-requests')).json();
+  expect(
+    journal.at(-1)?.body.messages?.filter((message) => message.role !== 'system')
+      .map((message) => [message.role, message.content]),
+  ).toEqual([['user', 'Gamma']]);
+
+  await send(page, 'Delta');
+  await expect(page.getByRole('status')).toHaveText('Response complete.');
+  await expect(rows).toHaveText([/Gamma/, /Reply to Gamma/, /Delta/, /^Assistant/]);
+  const after: Wire[] = await (await request.get('/__requests')).json();
+  expect(after).toHaveLength(4);
+  expect(after[3].body.messages.map((message) => message.content)).toEqual([
+    'Gamma',
+    'Reply to Gamma',
+    'Delta',
+  ]);
+});
 test('native incremental partial settles to one canonical final row', async ({
   page,
   request,

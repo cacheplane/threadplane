@@ -61,6 +61,22 @@ body {
   border-radius: 0.5rem;
   padding: 1rem;
 }
+.streaming-demo__rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.streaming-demo__rows > li {
+  margin-block: 1rem;
+}
+.streaming-demo__rows > li > p {
+  margin-block: 0.25rem;
+  white-space: pre-wrap;
+}
+.streaming-demo__edit {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.85rem;
+}
 .streaming-demo section h2 {
   margin: 0 0 0.5rem;
   font-size: 1.1rem;

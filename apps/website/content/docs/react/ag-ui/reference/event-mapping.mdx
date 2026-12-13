@@ -23,7 +23,7 @@ Choose **Run** and send a fictional question. **Shared runtime** uses the existi
 
 <ExampleCode file="cockpit/ag-ui/streaming/react/src/connection.ts" />
 
-The native AG-UI session owns the request, transcript, state and run identity. React reads it through **useAgent** and displays its ordinary root text with **TextTranscript** and **ChatInput**. Markup stays literal text. See the [official AG-UI event documentation](https://docs.ag-ui.com/concepts/events) for text and run lifecycle events.
+The native AG-UI session owns the request, transcript, state and run identity. React reads it through **useAgent** and displays its ordinary root text as literal rows above a **ChatInput**. Markup stays literal text. A sent message offers **Edit**: a **MessageEditor** opens on its text, and the session's **edit** command replaces that turn and every turn after it. See the [official AG-UI event documentation](https://docs.ag-ui.com/concepts/events) for text and run lifecycle events.
 
 ## Shared state and the plan
 
