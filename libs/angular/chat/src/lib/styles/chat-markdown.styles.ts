@@ -92,10 +92,9 @@ export const CHAT_MARKDOWN_STYLES = `
     background: color-mix(in srgb, var(--tplane-chat-surface-alt) 55%, var(--tplane-chat-separator));
     overflow: hidden;
   }
-  chat-streaming-md .chat-md-code > pre { margin: 0; border-radius: 0; background: transparent; }
+  chat-streaming-md .chat-md-code > pre { margin: 0; background: transparent; }
   /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
   chat-streaming-md .chat-md-code__title {
-    display: block;
     color: var(--tplane-chat-text-muted);
     /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
     border-bottom: 1px solid color-mix(in srgb, var(--tplane-chat-text-muted) 22%, transparent);
@@ -108,14 +107,13 @@ export const CHAT_MARKDOWN_STYLES = `
     text-overflow: ellipsis;
   }
   /* In the title row Copy is a quiet, always-visible toolbar button, centred on the row. */
-  chat-streaming-md .chat-md-code__title ~ chat-md-code-copy .chat-md-code__copy {
+  chat-streaming-md .chat-md-code__title ~ * .chat-md-code__copy {
     top: 0.25rem;
-    right: 0.375rem;
     border-color: transparent;
     background: transparent;
     opacity: 1;
   }
-  chat-streaming-md .chat-md-code__title ~ chat-md-code-copy .chat-md-code__copy:hover {
+  chat-streaming-md .chat-md-code__title ~ * .chat-md-code__copy:hover {
     background: color-mix(in srgb, var(--tplane-chat-text-muted) 14%, transparent);
   }
   chat-streaming-md .chat-md-code__copy {

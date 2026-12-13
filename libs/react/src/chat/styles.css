@@ -1135,12 +1135,10 @@
 }
 .tp-markdown .tp-markdown__code > pre {
   margin: 0;
-  border-radius: 0;
   background: transparent;
 }
 .tp-markdown__code-title {
   /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
-  display: block;
   padding-block: 0.5rem;
   padding-inline: 1rem 2.75rem;
   /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
