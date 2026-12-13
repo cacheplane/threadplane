@@ -79,9 +79,11 @@ Then, by hand, before committing:
   `rg -n '<old version>' apps/website/content/docs` should come back empty.
 - **Docs changelog.** In `apps/website/content/docs/angular/chat/getting-started/changelog.mdx`,
   rename `## Unreleased` to the new version and update the "published package is at" line.
-- **Website suite.** Run it from the app directory. `npx nx test website` can fail
-  without printing a vitest summary, which hides the real failure:
-  `cd apps/website && npx vitest run --config vite.config.mts`
+- **Website suite.** Generate the API docs first; they are no longer committed, and
+  about fifty spec files fail without them. Then run the suite from the app directory.
+  `npx nx test website` can fail without printing a vitest summary, which hides the
+  real failure:
+  `npx nx run website:generate-api-docs && cd apps/website && npx vitest run --config vite.config.mts`
 
 Commit as `chore(release): X.Y.Z`. Then refresh the React-parity inventory, which hashes the
 library manifests, version constants, lockfile and docs, so every release changes it. CI runs
