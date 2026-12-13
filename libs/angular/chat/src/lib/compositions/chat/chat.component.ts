@@ -3,7 +3,7 @@ import {
   Component, ChangeDetectionStrategy, input, model, output, computed, contentChild, contentChildren, effect, signal, untracked, viewChild,
   ElementRef, DestroyRef, inject, Injector, runInInjectionContext, DOCUMENT, ChangeDetectorRef, afterNextRender, type EffectRef,
 } from '@angular/core';
-import { onAgentStateUpdate } from '@threadplane/core';
+import { onAgentStateUpdate, ɵsameMessageHistory } from '@threadplane/core';
 import { DEVELOPMENT_COLLECTION_POLICY, isDevelopmentRuntimeEnabled } from '@threadplane/telemetry/browser/development';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -1272,15 +1272,22 @@ export class ChatComponent {
       });
     });
 
+    let lastCleaned: readonly Message[] | undefined;
     effect(() => {
-      // janitor: drop classifiers for messages no longer in the agent's list
+      // An update to the same response cannot orphan a classifier.
       let liveIds: Set<string>;
       try {
+        const messages = this.agent().messages();
+        if (ɵsameMessageHistory(lastCleaned, messages)) {
+          lastCleaned = messages;
+          return;
+        }
         liveIds = new Set<string>();
-        for (const m of this.agent().messages()) {
+        for (const m of messages) {
           const id = (m as unknown as { id?: string }).id;
           if (id) liveIds.add(id);
         }
+        lastCleaned = messages;
       } catch { return; }
       for (const key of [...this.classifiers.keys()]) {
         if (!liveIds.has(key)) {
@@ -1568,19 +1575,21 @@ export class ChatComponent {
   }
 
   private readonly transcript = viewChild(ChatTranscriptComponent);
+  private markdownMessages?: readonly Message[];
 
   private reconcileOwnedMarkdownRows(agent: Agent, messages: readonly Message[]): void {
     if (this.ownedMarkdownAgent !== agent) {
       this.clearClassifiers();
       this.ownedMarkdownAgent = agent;
     }
-    // Intentionally scan content on every checked composition pass, including
-    // same-object edits. Only changed content/generation reaches the classifier;
-    // markdown documents are evaluated by the owning body view on demand.
-    const liveIds = new Set<string>();
-    for (const message of messages) {
+    // Mutable adapters can re-notify same-object edits anywhere. Only an
+    // owned, unchanged prefix lets us skip those reads and the removal pass.
+    const tailOnly = ɵsameMessageHistory(this.markdownMessages, messages);
+    const liveIds = tailOnly ? undefined : new Set<string>();
+    for (let i = tailOnly ? messages.length - 1 : 0; i < messages.length; i++) {
+      const message = messages[i];
       if (getMessageType(message) !== 'ai') continue;
-      liveIds.add(message.id);
+      liveIds?.add(message.id);
       const content = messageContent(message);
       const generation = message.delivery.generation;
       let entry = this.ownedMarkdownBodies.get(message.id);
@@ -1632,9 +1641,12 @@ export class ChatComponent {
         }
       }
     }
-    for (const key of this.ownedMarkdownBodies.keys()) {
-      if (!liveIds.has(key)) this.removeOwnedMarkdownBody(key);
+    if (liveIds) {
+      for (const key of this.ownedMarkdownBodies.keys()) {
+        if (!liveIds.has(key)) this.removeOwnedMarkdownBody(key);
+      }
     }
+    this.markdownMessages = messages;
   }
 
   private ownedMarkdownPresentation(content: string, classifier: ContentClassifier): OwnedMarkdownPresentation {
@@ -1705,6 +1717,7 @@ export class ChatComponent {
   }
 
   clearClassifiers(): void {
+    this.markdownMessages = undefined;
     for (const key of this.ownedMarkdownBodies.keys()) this.removeOwnedMarkdownBody(key);
     for (const [, entry] of this.classifiers) {
       entry.classifier.dispose();

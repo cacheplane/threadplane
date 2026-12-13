@@ -1,7 +1,7 @@
 /** Local browser proof server. Never assembled into a public deployment. */
 import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
-import { dirname, extname, resolve, sep } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reactCockpitConfiguration } from './configuration.mjs';
 import { createLanggraphProxy } from './langgraph-proxy.mjs';
@@ -9,6 +9,7 @@ import { createAgUiProxy } from './ag-ui-proxy.mjs';
 import { createAimockBackend } from './aimock-backend.mjs';
 
 const configuration = reactCockpitConfiguration(process.argv[2]);
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 // aimock-backed examples: the real graph runs under `langgraph dev`, the
 // example's uvicorn AG-UI server, or (Mastra) the deployments/ag-ui-mastra
 // service, started by the Playwright global setup; this server proxies the
@@ -17,7 +18,7 @@ const configuration = reactCockpitConfiguration(process.argv[2]);
 // API or control request; cockpit e2e starts it from global setup.
 const aimockBackend = configuration.backend && process.argv.includes('--backend')
   ? createAimockBackend({
-      root: resolve(dirname(fileURLToPath(import.meta.url)), '../..'),
+      root: repoRoot,
       backend: configuration.backend,
     })
   : null;
@@ -42,10 +43,7 @@ const agUiProxy = ['aimock-ag-ui', 'aimock-mastra'].includes(configuration.backe
     })
   : null;
 
-const root = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  '../../dist/' + configuration.appPath
-);
+const root = resolve(repoRoot, 'dist', configuration.appPath);
 const json = (response, value, status = 200) => {
   response.writeHead(status, { 'content-type': 'application/json' });
   response.end(JSON.stringify(value));
@@ -99,9 +97,17 @@ const server = createServer(async (request, response) => {
     response.writeHead(404);
     return response.end();
   }
+  if (!existsSync(resolve(root, 'index.html'))) {
+    // The app has not been built: say how to build it instead of a bare 404.
+    response.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
+    return response.end(
+      `React cockpit app is not built: ${relative(repoRoot, root)}/index.html is missing.\n` +
+        `Run \`npx nx build ${configuration.project}\`, then reload.\n`
+    );
+  }
   let content;
   try {
-    // Read before answering: a missing build output is a 404, not a crash.
+    // Read before answering, so a missing file never follows sent headers.
     content = readFileSync(file);
   } catch {
     response.writeHead(404);
