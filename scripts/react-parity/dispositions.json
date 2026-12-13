@@ -10683,6 +10683,13 @@
       "reason": "Private Angular OnPush ownership of default markdown on the existing message-body div; no new consumer input or package export. Public Chat and markdown parity remain separately tracked."
     },
     {
+      "id": "source:libs/angular/chat/src/lib/primitives/message-control-state.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Angular-only control state for built-in message actions, versions and editor."
+    },
+    {
       "id": "source:libs/angular/chat/src/lib/primitives/chat-message/owned-markdown-context.ts",
       "taskIds": ["T23", "T26"],
       "treatment": "internal",
