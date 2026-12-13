@@ -28,8 +28,7 @@
     "test": {
       "executor": "@nx/vitest:test",
       "options": {
-        "configFile": "cockpit/chat/a2ui/react/vite.config.mts",
-        "reporters": ["default"]
+        "configFile": "cockpit/chat/a2ui/react/vite.config.mts"
       }
     },
     "fixture-test": {

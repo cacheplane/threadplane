@@ -9,7 +9,6 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [angular(), nxViteTsPaths()],
   test: {
-    reporters: ['default'],
     pool: 'forks',
     environment: 'jsdom',
     passWithNoTests: false,

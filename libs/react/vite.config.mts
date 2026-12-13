@@ -5,7 +5,6 @@ export default defineConfig({
   root: import.meta.dirname,
   plugins: [nxViteTsPaths()],
   test: {
-    reporters: ['default'],
     environment: 'jsdom',
     include: ['src/**/*.spec.{ts,tsx}', 'src/**/*.test.{ts,tsx}'],
     passWithNoTests: false,

@@ -18,7 +18,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    reporters: ['default'],
     include: ['live/**/*.live.spec.ts'],
     passWithNoTests: false,
     // One backend at a time: each file owns a Python server and a model replay.
