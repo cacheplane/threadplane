@@ -15389,6 +15389,13 @@
       "note": "Readonly whole snapshots, semantic nodes, literal HTML, raw math/citation fallbacks and local image state. This records a bounded native surface, not full legacy parity or public distribution."
     },
     {
+      "id": "export:libs/content/src/markdown/index.ts#codeBlockTitle",
+      "taskIds": ["T26"], "treatment": "shared", "status": "in-progress",
+      "target": "libs/content/src/markdown/code-block-title.ts",
+      "reason": "One reading of a fenced code block's info-string title for both frameworks' code block headers.",
+      "note": "Only a quoted title attribute counts; other meta is not shown. Angular chat-md-code-block and React Markdown head the block with it, and replacements can call it."
+    },
+    {
       "id": "export:libs/content/src/markdown/index.ts#markdownUrl",
       "taskIds": [
         "T26"
@@ -15499,6 +15506,12 @@
       "status": "in-progress",
       "reason": "Private native snapshot presentation and fixed URL projection; rich rendering and legacy lifecycle migration remain separate.",
       "note": "Readonly whole snapshots, semantic nodes, literal HTML, raw math/citation fallbacks and local image state. This records a bounded native surface, not full legacy parity or public distribution."
+    },
+    {
+      "id": "source:libs/content/src/markdown/code-block-title.ts",
+      "taskIds": ["T26"], "treatment": "shared", "status": "in-progress",
+      "reason": "One reading of a fenced code block's info-string title for both frameworks' code block headers.",
+      "note": "Only a quoted title attribute counts; other meta is not shown."
     },
     {
       "id": "source:libs/content/src/markdown/markdown-url.ts",

@@ -50,6 +50,45 @@ describe('MarkdownCodeBlockComponent', () => {
     expect(button.getAttribute('aria-label')).toBe('Copy code');
   });
 
+  const title = (root: HTMLElement) =>
+    root.querySelector('.chat-md-code > .chat-md-code__title') as HTMLElement | null;
+  const block = (meta: string): MarkdownCodeBlockNode => ({
+    id: 0, type: 'code-block', status: 'complete',
+    parent: null, index: null,
+    variant: 'fenced', language: 'ts', meta, text: 'const x = 1;',
+  });
+
+  it('heads the block with the title its info string names', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.node.set(block('{1} title="src/a.ts" showLineNumbers'));
+    fixture.detectChanges();
+    const header = title(fixture.nativeElement)!;
+    expect(header.textContent).toBe('src/a.ts');
+    expect(header.getAttribute('dir')).toBe('auto');
+    // The full title stays reachable when the stylesheet truncates it.
+    expect(header.getAttribute('title')).toBe('src/a.ts');
+    expect(header.nextElementSibling?.tagName).toBe('PRE');
+    expect(copyButton(fixture.nativeElement)).not.toBeNull();
+  });
+
+  it('shows no header, and no other meta, without a title', () => {
+    for (const meta of ['', '{1,3} showLineNumbers', 'title=a.ts']) {
+      const fixture = TestBed.createComponent(HostComponent);
+      fixture.componentInstance.node.set(block(meta));
+      fixture.detectChanges();
+      expect(title(fixture.nativeElement), meta).toBeNull();
+      expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('{1,3}');
+    }
+  });
+
+  it('escapes the title as text', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.componentInstance.node.set(block('title="<b>x</b>"'));
+    fixture.detectChanges();
+    expect(title(fixture.nativeElement)!.textContent).toBe('<b>x</b>');
+    expect(title(fixture.nativeElement)!.querySelector('b')).toBeNull();
+  });
+
   it('offers no copy while the block is still streaming', () => {
     const fixture = TestBed.createComponent(HostComponent);
     fixture.componentInstance.node.set({

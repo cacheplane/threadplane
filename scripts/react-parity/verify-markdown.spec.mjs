@@ -42,10 +42,11 @@ test('retains proof source bytes for frozen provenance, including the presentati
 
 test('content Markdown feature exports exactly the owner factory and URL helper', () => {
   assert.equal(typeof markdownVerifier.assertMarkdownFeatureExports, 'function');
-  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ createMarkdown() {} }), /markdownUrl/);
-  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ markdownUrl() {} }), /createMarkdown/);
-  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ createMarkdown() {}, markdownUrl() {}, extra() {} }), /unexpected/);
-  assert.doesNotThrow(() => markdownVerifier.assertMarkdownFeatureExports({ createMarkdown() {}, markdownUrl() {} }));
+  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ codeBlockTitle() {}, createMarkdown() {} }), /markdownUrl/);
+  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ codeBlockTitle() {}, markdownUrl() {} }), /createMarkdown/);
+  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ createMarkdown() {}, markdownUrl() {} }), /codeBlockTitle/);
+  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ codeBlockTitle() {}, createMarkdown() {}, markdownUrl() {}, extra() {} }), /unexpected/);
+  assert.doesNotThrow(() => markdownVerifier.assertMarkdownFeatureExports({ codeBlockTitle() {}, createMarkdown() {}, markdownUrl() {} }));
 });
 
 test('Markdown root caller rejects actual parser and feature paths in the metafile input map', () => {

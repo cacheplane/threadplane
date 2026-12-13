@@ -1,4 +1,5 @@
 import {
+  codeBlockTitle,
   createMarkdown,
   markdownUrl,
   type MarkdownDocument,
@@ -11,6 +12,11 @@ void destination;
 markdownUrl({}, 'link');
 // @ts-expect-error The rendering context is explicit and fixed.
 markdownUrl('/target', 'video');
+
+const title: string | undefined = codeBlockTitle('title="a.ts"');
+void title;
+// @ts-expect-error Only the meta string is read.
+codeBlockTitle(null);
 
 const input = {
   generation: 'a',

@@ -316,6 +316,10 @@ owns this object and observes it with `useAgent` or `observeAgent`; the views do
 not parse, update, subscribe to or dispose it. Keep an owner outside rendering and
 release it when its document lifetime ends, independently of a view's lifetime.
 
+`codeBlockTitle(meta)` reads a fenced code block's title from its `meta`, the
+info string after the language: `title="a.ts"` or `title='a.ts'` gives `a.ts`.
+Other meta, an unquoted value or a blank title gives `undefined`.
+
 The feature also exports the pure `markdownUrl(value, 'link' | 'image')` helper.
 It returns an accepted destination unchanged, or `undefined`. HTTP/HTTPS and
 relative destinations are supported; links also support `mailto:` and `tel:`.
