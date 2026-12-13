@@ -9,6 +9,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
   act,
 } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -75,6 +76,9 @@ function fixture(
       getSnapshot: () => agentSnapshot,
       subscribe,
       submit: vi.fn(async () => 'success' as const),
+      edit: vi.fn<(id: string, text: string) => Promise<'success'>>(
+        async () => 'success'
+      ),
       stop: vi.fn(async () => {
         app.stop();
       }),
@@ -125,6 +129,27 @@ it('mount and readiness are inert and each of the six presets sends its prompt',
     (screen.getByRole('button', { name: 'Plan a trip' }) as HTMLButtonElement)
       .disabled
   ).toBe(true);
+});
+it('a sent message offers Edit, which sends the new text through the session', () => {
+  const f = fixture(
+    {},
+    {
+      messages: [
+        { id: 'u', role: 'user', content: 'Hello', delivery },
+        { id: 'a', role: 'assistant', content: 'Answer', delivery },
+      ],
+    }
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Edit message' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Message text' }), {
+    target: { value: 'Hello again' },
+  });
+  const editor = screen
+    .getByRole('textbox', { name: 'Message text' })
+    .closest('.tp-message-editor') as HTMLElement;
+  fireEvent.click(within(editor).getByRole('button', { name: 'Send' }));
+  expect(f.app.agent.edit).toHaveBeenCalledExactlyOnceWith('u', 'Hello again');
+  expect(f.app.agent.submit).not.toHaveBeenCalled();
 });
 it('unmount revokes application lifetime', () => {
   const f = fixture();
