@@ -96,11 +96,12 @@ export function generateRuntimeParentOriginPolicy(
       'Content-Security-Policy': [
         "default-src 'self'",
         "script-src 'self'",
-        "style-src 'self' 'unsafe-inline'",
+        // The A2UI examples draw icons with Material Symbols, from Google
+        // Fonts. Angular inlines the stylesheet at build time and fetches only
+        // the font file; the React examples link the stylesheet, which Vite
+        // leaves as a link.
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "img-src 'self' data: https:",
-        // The A2UI examples draw icons with Material Symbols. Angular inlines
-        // the Google Fonts stylesheet at build time, so only the font file
-        // itself is fetched cross-origin.
         "font-src 'self' https://fonts.gstatic.com",
         `connect-src ${RUNTIME_CONNECT_SOURCES.join(' ')}`,
         `frame-ancestors ${cspFrameAncestors.join(' ')}`,
