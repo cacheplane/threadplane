@@ -221,6 +221,105 @@ describe('LangGraph message versions', () => {
     });
   });
 
+  describe('a version a stopped run left', () => {
+    /** Graph work a stopped run leaves at its newest checkpoint. */
+    const left = (node: string) => ({
+      next: [node],
+      tasks: [
+        {
+          id: `task-${node}`,
+          name: node,
+          error: null,
+          checkpoint: null,
+          state: null,
+          interrupts: [],
+        },
+      ],
+    });
+    const asked = [...turn1, human('e', 'Edited question')];
+    /** Turn two as the newest of two versions; the older one was stopped and
+     * ends at `leaf`. */
+    async function stoppedVersion(leaf: Parameters<typeof child>) {
+      const rest = twoTurns();
+      const t = checkpointThread([
+        ...rest.slice(0, 2),
+        child(...leaf),
+        child('e-input', 't1-done', asked, left('generate')),
+        ...rest.slice(2),
+      ]);
+      await t.session.load?.();
+      expect(t.session.getSnapshot().versions).toEqual({
+        u2: { index: 1, count: 2 },
+      });
+      return t;
+    }
+
+    it('shows the answer the stop kept, and a new message continues from it', async () => {
+      const t = await stoppedVersion([
+        'e-kept',
+        'e-input',
+        [...asked, ai('ea', 'Partial answer')],
+        left('generate'),
+      ]);
+      await t.session.selectVersion?.('u2', 0);
+      expect(contents(t.session)).toEqual([
+        'First question',
+        'First answer',
+        'Edited question',
+        'Partial answer',
+      ]);
+      expect(t.session.getSnapshot().versions).toEqual({
+        e: { index: 0, count: 2 },
+      });
+      expect(await t.session.submit('Third question')).toBe('success');
+      expect(t.runs.map((run) => run.from)).toEqual(['e-kept']);
+    });
+
+    it('shows the prompt alone when the stop left a tool call with no result', async () => {
+      const t = await stoppedVersion([
+        'e-tool',
+        'e-input',
+        [
+          ...asked,
+          {
+            ...ai('ea', 'Looking that up.'),
+            tool_calls: [{ id: 'call', name: 'search', args: {} }],
+          },
+        ],
+        left('tools'),
+      ]);
+      await t.session.selectVersion?.('u2', 0);
+      expect(contents(t.session)).toEqual([
+        'First question',
+        'First answer',
+        'Edited question',
+      ]);
+      expect(t.session.getSnapshot().versions).toEqual({
+        e: { index: 0, count: 2 },
+      });
+      expect(await t.session.submit('Third question')).toBe('success');
+      expect(t.runs.map((run) => run.from)).toEqual(['e-input']);
+    });
+
+    it('still rejects a version that waits on a decision', async () => {
+      const waiting = left('approval');
+      const t = await stoppedVersion([
+        'e-paused',
+        'e-input',
+        [...asked, ai('ea', 'Approve?')],
+        {
+          ...waiting,
+          tasks: [
+            { ...waiting.tasks[0], interrupts: [{ id: 'ok', value: 'Go?' }] },
+          ],
+        },
+      ]);
+      const before = t.session.getSnapshot();
+      await expect(t.session.selectVersion?.('u2', 0)).rejects.toThrow();
+      expect(t.session.getSnapshot()).toBe(before);
+    });
+  });
+
   it('rejects edit before searching when the branch position is uncertain', async () => {
     const t = checkpointThread();
     await t.session.load?.();

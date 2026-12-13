@@ -235,6 +235,7 @@ import {
   record,
   type StreamProjection,
 } from './stream-projection.js';
+import { roleOf } from './wire-message.js';
 import type {
   AgentTransport,
   LangGraphClientOptions,
@@ -773,6 +774,19 @@ function sameInterrupts(
  * way the Angular adapter reads it: `{ name, data }` payloads unwrap, any other
  * payload is the data with an empty name. The middleware's subagent binding is
  * protocol, not application data. Payloads that are not plain data are dropped. */
+/** The id of the last user message a checkpoint holds, when it has one. */
+function lastPromptId(checkpoint: LangGraphCheckpoint): string | undefined {
+  const messages = checkpoint.values['messages'];
+  if (!Array.isArray(messages)) return undefined;
+  for (let at = messages.length - 1; at >= 0; at--) {
+    const message = record(messages[at]);
+    if (!message || roleOf(message) !== 'user') continue;
+    const id = message['id'];
+    return typeof id === 'string' && id ? id : undefined;
+  }
+  return undefined;
+}
+
 function captureCustomEvent(
   event: StreamEvent
 ): AgentSessionCustomEvent | undefined {
@@ -3272,9 +3286,15 @@ export function createSession(
   function branchAt(
     raw: unknown,
     position: OwnedCheckpointPosition,
-    pendingInput: boolean
+    pendingInput: boolean,
+    stoppedWork = false
   ): () => void {
-    const source = captureCompletedCheckpoint(raw, position, pendingInput);
+    const source = captureCompletedCheckpoint(
+      raw,
+      position,
+      pendingInput,
+      stoppedWork
+    );
     let projected = projectHistory(state, [source.state], {
       interrupts: [],
       ...(typedTools ? { registeredTools: new Set(definitions.keys()) } : {}),
@@ -3306,17 +3326,19 @@ export function createSession(
 
   /**
    * Shows a completed checkpoint of the loaded page, with no run, and makes
-   * it the branch the next submission continues from. Call inside a command,
-   * with no pending decision; it throws before changing anything when the
-   * checkpoint cannot be continued from. Returns the child executions whose
-   * transcripts the caller restores once it has published.
+   * it the branch the next submission continues from. A checkpoint a stopped
+   * run left counts as completed. Call inside a command, with no pending
+   * decision; it throws before changing anything when the checkpoint cannot
+   * be continued from. Returns the child executions whose transcripts the
+   * caller restores once it has published.
    */
   function enterBranch(leaf: LangGraphCheckpoint) {
     const saved = leaf.saved as unknown as ThreadState;
     const enter = branchAt(
       saved,
       captureCheckpoint(saved.checkpoint, thread()),
-      false
+      false,
+      true
     );
     enter();
     toolProgress = new Map();
@@ -3327,6 +3349,37 @@ export function createSession(
       if (!delegationBindings.has(segment))
         delegationBindings.set(segment, toolCallId);
     return children.executions;
+  }
+
+  /**
+   * Enters the newest checkpoint of a version that can be continued from. A
+   * run stopped while a tool call waited leaves a last checkpoint that
+   * cannot: the ones before it that hold the same last prompt are tried, so
+   * the version shows its prompt and what was saved up to there. A version
+   * that waits on a decision is not entered that way. Throws what the last
+   * checkpoint threw when none can be entered.
+   */
+  function enterVersion(checkpoints: readonly LangGraphCheckpoint[]) {
+    const leaf = checkpoints[checkpoints.length - 1];
+    const prompt = lastPromptId(leaf);
+    const paused =
+      projectHistoryInterrupts([], [leaf.saved as unknown as ThreadState])
+        .length > 0;
+    let failure: unknown;
+    for (let at = checkpoints.length - 1; at >= 0; at--) {
+      const candidate = checkpoints[at];
+      if (
+        failure !== undefined &&
+        (paused || prompt === undefined || lastPromptId(candidate) !== prompt)
+      )
+        break;
+      try {
+        return enterBranch(candidate);
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+    throw failure;
   }
 
   /** Shows another version of a turn: see `LangGraphSession.selectVersion`. */
@@ -3357,16 +3410,15 @@ export function createSession(
         if (!Number.isInteger(index) || index < 0 || index >= known.count)
           throw new RangeError('That version does not exist.');
         const path = versionPath(tree, branchName, messageId, index);
-        const leaf =
-          path === undefined
-            ? undefined
-            : selectBranchCheckpoints(tree, path).at(-1);
-        if (!leaf) throw new Error('No versions are known for that message.');
+        const checkpoints =
+          path === undefined ? [] : selectBranchCheckpoints(tree, path);
+        if (!checkpoints.length)
+          throw new Error('No versions are known for that message.');
         admitBranchCommand();
         // A read of the page after a run belongs to the branch it started
         // on, and is dropped once this one is entered: read it again.
         refreshing = pageRefresh !== undefined;
-        executions = enterBranch(leaf);
+        executions = enterVersion(checkpoints);
         writeLabel = { label: 'branch' };
         publish('idle');
       })
