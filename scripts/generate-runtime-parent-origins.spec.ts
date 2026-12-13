@@ -120,6 +120,15 @@ describe('generate runtime parent origins', () => {
     );
     expect(policy.deploymentHeaders['Content-Security-Policy']).not.toContain('[::1]');
     expect(policy.deploymentHeaders['Content-Security-Policy']).toContain("script-src 'self';");
+    expect(policy.deploymentHeaders['Content-Security-Policy']).toContain(
+      "; font-src 'self' https://fonts.gstatic.com;"
+    );
+    expect(policy.deploymentHeaders['Content-Security-Policy']).toContain(
+      "; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;"
+    );
+    expect(policy.deploymentHeaders['Content-Security-Policy']).toMatch(
+      /^default-src 'self';/
+    );
     expect(JSON.stringify(policy)).not.toMatch(
       /apiKey|authorization|secret|token/i
     );
@@ -195,5 +204,27 @@ describe('generate runtime parent origins', () => {
       '${{ steps.deploy_website.outputs.deployment_url }}'
     );
     expect(workflow).not.toContain('https://*.vercel.app');
+  });
+
+  it('lets every A2UI example load the icon font it links', () => {
+    const csp = generateRuntimeParentOriginPolicy(source, []).deploymentHeaders[
+      'Content-Security-Policy'
+    ];
+    const pages = [
+      'cockpit/ag-ui/a2ui/angular/src/index.html',
+      'cockpit/ag-ui/a2ui/react/index.html',
+      'cockpit/chat/a2ui/angular/src/index.html',
+      'cockpit/chat/a2ui/react/index.html',
+    ];
+    for (const page of pages) {
+      const html = readFileSync(resolve(__dirname, '..', page), 'utf8');
+      const sheet = /<link\s+rel="stylesheet"\s+href="(https:\/\/[^/"]+)\/css2\?family=Material\+Symbols\+Outlined/.exec(
+        html
+      );
+      expect(sheet, page).not.toBeNull();
+      // The policy names the stylesheet's host and the host its fonts come from.
+      expect(csp).toContain(`style-src 'self' 'unsafe-inline' ${sheet?.[1]};`);
+    }
+    expect(csp).toContain("font-src 'self' https://fonts.gstatic.com;");
   });
 });

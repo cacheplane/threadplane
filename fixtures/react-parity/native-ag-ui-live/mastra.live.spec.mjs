@@ -304,3 +304,42 @@ live('an edit replaces its turn in Mastra memory', async (t) => {
     ['hello again']
   );
 });
+
+live('a regenerate replaces its answer in Mastra memory', async (t) => {
+  const server = await serverFor(t);
+  const owner = session(t, { url: server.url });
+  assert.equal(await owner.submit('hello one'), 'success');
+  assert.equal(await owner.submit('hello two'), 'success');
+  const answer = owner.getSnapshot().messages.at(-1);
+
+  assert.equal(await owner.regenerate(answer.id), 'success');
+  assert.deepEqual(
+    owner
+      .getSnapshot()
+      .messages.map((message) => [message.role, message.content]),
+    [
+      ['user', 'hello one'],
+      ['assistant', 'Hello there.'],
+      ['user', 'hello two'],
+      ['assistant', 'Hello there.'],
+    ]
+  );
+
+  // The service's memory is what the model reads on the next run.
+  const { createMastra } = await import(
+    new URL('../../../deployments/ag-ui-mastra/agents.mjs', import.meta.url)
+      .href
+  );
+  const memory = await createMastra(`file:${process.env.AG_UI_MASTRA_DB_PATH}`)
+    .getAgent('mastra')
+    .getMemory();
+  const { messages } = await memory.recall({
+    threadId: owner.threadId,
+    resourceId: owner.threadId,
+    perPage: false,
+  });
+  assert.deepEqual(
+    messages.map((message) => message.role),
+    ['user', 'assistant', 'user', 'assistant']
+  );
+});

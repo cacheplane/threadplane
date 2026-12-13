@@ -636,17 +636,17 @@ live(
       texts(again).filter(([role]) => role === 'user'),
       [['user', WEATHER]]
     );
-    // A handler runs once for each call the backend made, never twice for one.
+    // The backend forks its thread before the prompt, so the model calls the
+    // tool again. A handler runs once for each call the backend made, never
+    // twice for one: once for the first answer, once for the regenerated one.
     const made = again.transcript.flatMap((record) => record.toolCalls ?? []);
-    assert.equal(calls, made.length);
-    // This bridge keeps the thread itself: it answers from its own history,
-    // where the tool result already is, and its closing snapshot lists the
-    // earlier answer beside the new one. See the report on this suite.
     assert.equal(made.length, 1);
+    assert.equal(calls, 2);
+    // The closing snapshot holds the new answer in place of the earlier one.
     assert.equal(
       again.messages.filter((message) => message.content === WEATHER_ANSWER)
         .length,
-      2
+      1
     );
   }
 );
@@ -910,6 +910,43 @@ live('activity records become child agents as they stream', async (t) => {
 });
 
 // ── edit ────────────────────────────────────────────────────────────────────
+
+live('a regenerate replaces its answer on a checkpointed graph', async (t) => {
+  const server = await serverFor(t, clientTools);
+  const owner = session(t, { url: server.url + 'agent' });
+  assert.equal(await owner.submit('First question'), 'success');
+  assert.equal(await owner.submit('Second question'), 'success');
+  const before = owner.getSnapshot().messages;
+  assert.equal(before.length, 4);
+
+  assert.equal(await owner.regenerate(before[3].id), 'success');
+  assert.deepEqual(texts(owner.getSnapshot()), [
+    ['user', 'First question'],
+    ['assistant', 'Canonical plain answer.'],
+    ['user', 'Second question'],
+    ['assistant', 'Canonical plain answer.'],
+  ]);
+  // The request carried the history up to the prompt, under the ids it had.
+  assert.deepEqual(
+    server.requests.at(-1).messages.map((message) => message.id),
+    before.slice(0, 3).map((message) => message.id)
+  );
+
+  // The graph holds its own history. What the model reads next shows whether
+  // the bridge forked the thread or ran on top of the answer it replaced.
+  assert.equal(await owner.submit('Third question'), 'success');
+  const journal = await (
+    await fetch(new URL('/__aimock/journal', clientTools.model.url))
+  ).json();
+  const read = JSON.stringify(journal.at(-1));
+  assert.ok(read.includes('Third question'));
+  // The two answers the thread holds, and the reply to this request.
+  assert.equal(
+    read.split('Canonical plain answer.').length - 1,
+    3,
+    'the replaced answer was read'
+  );
+});
 
 live('an edit replaces its turn on a checkpointed graph', async (t) => {
   const server = await serverFor(t, clientTools);

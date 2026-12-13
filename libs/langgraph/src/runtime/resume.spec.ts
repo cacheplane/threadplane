@@ -281,6 +281,57 @@ describe('explicit interrupt resume', () => {
     expect(f.session.getSnapshot().messages).toBe(before);
   });
 
+  it('keeps the finished answer complete in every snapshot while a resumed run streams', async () => {
+    const controlled = controlledTransport<StreamEvent>();
+    const f = await fixture({ stream: () => controlled.stream });
+    const finished = f.session.getSnapshot().messages[1];
+    expect(finished.delivery.phase).toBe('complete');
+    const seen = [f.session.getSnapshot()];
+    f.session.subscribe(() => seen.push(f.session.getSnapshot()));
+    const settle = () => new Promise((resolve) => setTimeout(resolve));
+    const next = { type: 'ai', id: 'next-answer', content: 'Approved' };
+    const result = f.session.resume(answerPending(f.session, true));
+    // The resumed run starts with the finished answer still last, echoes it,
+    // then streams the next answer and repeats the whole transcript.
+    for (const event of [
+      { type: 'values', data: { messages: [human, saved] } },
+      {
+        type: 'messages',
+        messageMetadata: {},
+        messages: [{ type: 'AIMessageChunk', id: next.id, content: 'App' }],
+      },
+      { type: 'values', data: { messages: [human, saved, next] } },
+    ] satisfies StreamEvent[]) {
+      controlled.release(event);
+      await settle();
+      expect(f.session.getSnapshot().status).toBe('running');
+      expect(f.session.getSnapshot().messages[1]).toBe(finished);
+    }
+    expect(f.session.getSnapshot().messages[2]).toMatchObject({
+      id: next.id,
+      delivery: { phase: 'streaming' },
+    });
+    controlled.finish();
+    expect(await result).toBe('success');
+    expect(f.session.getSnapshot().messages.at(-1)).toMatchObject({
+      content: 'Approved',
+      delivery: { phase: 'complete', outcome: 'success' },
+    });
+    // A delivery never returns from complete to streaming in one generation.
+    const phases = new Map<string, string>();
+    for (const snapshot of seen)
+      for (const message of snapshot.messages) {
+        const key = `${message.id}:${message.delivery.generation}`;
+        if (phases.get(key) === 'complete')
+          expect(message.delivery.phase).toBe('complete');
+        phases.set(key, message.delivery.phase);
+      }
+    expect(seen.every((snapshot) => snapshot.messages[1] === finished)).toBe(
+      true
+    );
+    expect(seen.some((snapshot) => snapshot.status === 'running')).toBe(true);
+  });
+
   it('accepts a message-less static breakpoint and explicit terminal values', async () => {
     const f = await fixture({
       messages: [],

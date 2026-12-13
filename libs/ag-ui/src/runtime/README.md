@@ -1038,8 +1038,12 @@ What these backends showed:
   adapter offered a retry here: it treated every failure it could not name as
   retryable.
 - The bridge does not take a shorter history as a request to answer again. It
-  keeps the thread itself, so after `regenerate` its closing snapshot lists the
-  earlier answer beside the new one.
+  keeps the thread itself, so on its own it runs a `regenerate` on top of the
+  answer it was meant to replace, and its closing snapshot lists the earlier
+  answer beside the new one. The example backends mount `EditForkingAgent`
+  (`edit_forking_agent.py`), which forks the thread before the prompt, so the
+  new answer replaces the earlier one and a client tool the prompt needs is
+  called again.
 - The bridge ignores a user message sent with a resume: its closing snapshot
   does not list it.
 - Mastra needs the `interruptEvent` of `mastra-command`. Answered with
