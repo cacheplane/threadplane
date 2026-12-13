@@ -5,8 +5,22 @@ description: Highlight releases of @threadplane/chat since 0.0.19, from client t
 # Changelog
 
 <Callout type="info" title="Highlight releases only">
-This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.2`. The entries below cover the notable changes since `0.0.19`.
+This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.3`. The entries below cover the notable changes since `0.0.19`.
 </Callout>
+
+## 0.4.0-rc.3
+
+### A stopped edit or regenerate keeps its answer
+
+- On a LangGraph session, Stop during an edit or a regenerate keeps the text streamed so far, and the version switcher can step to and past the stopped version.
+
+### A streaming answer leaves the history alone
+
+- Each streamed delta updates only the row that is streaming. Earlier rows and their message controls are not rendered again, which keeps long conversations responsive.
+
+### A resumed AG-UI run keeps the finished answer complete
+
+- A run resumed without a new user message, such as after an approval, no longer marks the last finished answer as streaming.
 
 ## 0.4.0-rc.2
 
