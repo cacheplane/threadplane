@@ -1118,8 +1118,25 @@
   border-radius: 0;
   font-size: inherit;
 }
+/* The code block is one framed card. Its fill leans toward the separator: on a light page that
+   gives a visible grey card with an outline, while in dark themes, where the separator already
+   matches surface-alt, it stays as it was. */
 .tp-markdown__code {
   position: relative;
+  margin-block: 0 0.75rem;
+  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  background: color-mix(
+    in srgb,
+    var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas)) 55%,
+    var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)))
+  );
+  overflow: hidden;
+}
+.tp-markdown .tp-markdown__code > pre {
+  margin: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .tp-markdown__code-title {
   /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
@@ -1128,9 +1145,6 @@
   padding-inline: 1rem 2.75rem;
   /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
   border-block-end: 1px solid color-mix(in srgb, var(--tp-chat-muted, GrayText) 22%, transparent);
-  border-start-start-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
-  border-start-end-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
-  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas));
   color: var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
   font-family: var(--ds-font-mono, ui-monospace, monospace);
   font-size: var(--tp-chat-font-size-xs, var(--tplane-chat-font-size-xs, 0.75rem));
@@ -1138,10 +1152,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.tp-markdown__code-title + pre {
-  border-start-start-radius: 0;
-  border-start-end-radius: 0;
 }
 /* In the title row Copy is a quiet, always-visible toolbar button, centred on the row. */
 .tp-markdown__code-title ~ .tp-markdown__code-copy {

@@ -81,15 +81,24 @@ export const CHAT_MARKDOWN_STYLES = `
     margin: 0 0 0.75rem;
   }
   chat-streaming-md pre code { background: transparent; padding: 0; border-radius: 0; font-size: inherit; }
-  chat-streaming-md .chat-md-code { position: relative; }
+  /* The code block is one framed card. Its fill leans toward the separator: on a light page
+     that gives a visible grey card with an outline, while in dark themes, where the separator
+     already matches surface-alt, it stays as it was. */
+  chat-streaming-md .chat-md-code {
+    position: relative;
+    margin: 0 0 0.75rem;
+    border: 1px solid var(--tplane-chat-separator);
+    border-radius: var(--tplane-chat-radius-card);
+    background: color-mix(in srgb, var(--tplane-chat-surface-alt) 55%, var(--tplane-chat-separator));
+    overflow: hidden;
+  }
+  chat-streaming-md .chat-md-code > pre { margin: 0; border-radius: 0; background: transparent; }
   /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
   chat-streaming-md .chat-md-code__title {
     display: block;
-    background: var(--tplane-chat-surface-alt);
     color: var(--tplane-chat-text-muted);
     /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
     border-bottom: 1px solid color-mix(in srgb, var(--tplane-chat-text-muted) 22%, transparent);
-    border-radius: var(--tplane-chat-radius-card) var(--tplane-chat-radius-card) 0 0;
     padding: var(--tplane-chat-space-2) 2.75rem var(--tplane-chat-space-2) var(--tplane-chat-space-4);
     font-family: var(--tplane-chat-font-mono);
     font-size: var(--tplane-chat-font-size-xs);
@@ -98,7 +107,6 @@ export const CHAT_MARKDOWN_STYLES = `
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  chat-streaming-md .chat-md-code__title + pre { border-top-left-radius: 0; border-top-right-radius: 0; }
   /* In the title row Copy is a quiet, always-visible toolbar button, centred on the row. */
   chat-streaming-md .chat-md-code__title ~ chat-md-code-copy .chat-md-code__copy {
     top: 0.25rem;
