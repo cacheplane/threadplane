@@ -1963,7 +1963,8 @@ export class ChatComponent {
   protected readonly transcriptContext = {
     host: this as ChatComponent,
     running: this.running,
-    inputBlocked: this.inputBlocked,
+    // Only the controls subscribe. A run transition must not refresh every row.
+    actionsDisabled: computed(() => this.running() || this.inputBlocked()),
     trailingPlan: this.trailingPlan,
     submitA2uiAction: this.submitA2uiAction,
     emitA2uiEvent: this.emitA2uiEvent,

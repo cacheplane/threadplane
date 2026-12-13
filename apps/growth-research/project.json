@@ -44,6 +44,7 @@
       "options": {
         "cwd": "apps/growth-research",
         "commands": [
+          "node scripts/require-node-24.mjs",
           "node scripts/dawn-cli.mts check",
           "node ../../node_modules/typescript/bin/tsc --noEmit -p tsconfig.json"
         ],
@@ -57,6 +58,7 @@
       "options": {
         "cwd": "apps/growth-research",
         "commands": [
+          "node scripts/require-node-24.mjs",
           "node scripts/dawn-cli.mts build --clean",
           "node scripts/package-langsmith.mts",
           "node scripts/verify-langsmith-artifact.mts"

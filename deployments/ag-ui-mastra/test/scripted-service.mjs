@@ -36,6 +36,57 @@ const SCRIPT = [
     },
   },
   {
+    match: { userIncludes: 'add a stove' },
+    response: {
+      toolCalls: [
+        {
+          name: 'updateWorkingMemory',
+          arguments: {
+            memory: {
+              packing_list: {
+                title: 'Yosemite Weekend',
+                items: [
+                  { name: 'tent', qty: 1 },
+                  { name: 'sleeping bag', qty: 2 },
+                  { name: 'stove', qty: 1 },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    },
+  },
+  // Writes the list the first time only, so a run of the same turn again
+  // (a regenerate) leaves working memory as it finds it.
+  {
+    match: { userIncludes: 'add a lantern' },
+    once: true,
+    response: {
+      toolCalls: [
+        {
+          name: 'updateWorkingMemory',
+          arguments: {
+            memory: {
+              packing_list: {
+                title: 'Yosemite Weekend',
+                items: [
+                  { name: 'tent', qty: 1 },
+                  { name: 'sleeping bag', qty: 2 },
+                  { name: 'lantern', qty: 1 },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    },
+  },
+  {
+    match: { userIncludes: 'add a lantern' },
+    response: { content: 'Hello there.' },
+  },
+  {
     match: { userIncludes: 'packing list' },
     response: {
       toolCalls: [
@@ -77,11 +128,13 @@ function requestContext(body) {
       .filter((i) => i.type === 'function_call')
       .map((i) => [i.call_id, i.name])
   );
+  const lastUser = [...items].reverse().find((i) => i.role === 'user');
+  // Only this turn's tool outputs: a thread's memory replays earlier turns'.
   const toolOutputNames = items
+    .slice(items.indexOf(lastUser) + 1)
     .filter((i) => i.type === 'function_call_output')
     .map((i) => callNamesById.get(i.call_id))
     .filter(Boolean);
-  const lastUser = [...items].reverse().find((i) => i.role === 'user');
   const userText = !lastUser
     ? ''
     : typeof lastUser.content === 'string'
@@ -92,12 +145,15 @@ function requestContext(body) {
 
 function pickEntry(body) {
   const ctx = requestContext(body);
-  return SCRIPT.find((entry) => {
+  const entry = SCRIPT.find((entry) => {
+    if (entry.used) return false;
     if (entry.match.hasToolOutput !== undefined) {
       return ctx.toolOutputNames.includes(entry.match.hasToolOutput);
     }
     return ctx.userText.includes(entry.match.userIncludes);
   });
+  if (entry?.once) entry.used = true;
+  return entry;
 }
 
 let mockCall = 0;
