@@ -1120,7 +1120,7 @@
 }
 /* The code block is one framed card. Its fill leans toward the separator: on a light page that
    gives a visible grey card with an outline, while in dark themes, where the separator already
-   matches surface-alt, it stays as it was. The frame is an inset outline, so it takes no layout
+   matches surface-alt, it stays as it was. The frame is an overlay, so it takes no layout
    space and paints over the pre and title fills, which follow a user bubble's palette. */
 .tp-markdown__code {
   --tp-markdown-code-fill: color-mix(
@@ -1130,10 +1130,16 @@
   );
   position: relative;
   margin-block: 0 0.75rem;
-  outline: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  outline-offset: -1px;
   border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
   overflow: hidden;
+}
+.tp-markdown__code::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  pointer-events: none;
 }
 .tp-markdown .tp-markdown__code > pre {
   margin: 0;
