@@ -12,7 +12,14 @@
 // rules, tables, images, bold (`strong`), italic (`em`), strikethrough
 // (`del`/`s`).
 export const CHAT_MARKDOWN_STYLES = `
-  chat-streaming-md { display: block; color: var(--tplane-chat-text); line-height: var(--tplane-chat-line-height); }
+  chat-streaming-md {
+    display: block;
+    color: var(--tplane-chat-text);
+    line-height: var(--tplane-chat-line-height);
+    /* Code fill, leaning toward the separator: a visible grey on light themes; in dark themes,
+       where the separator already matches surface-alt, the plain surface-alt it always was. */
+    --chat-md-code-fill: color-mix(in srgb, var(--tplane-chat-surface-alt) 55%, var(--tplane-chat-separator));
+  }
 
   /* Headings */
   chat-streaming-md h1, chat-streaming-md h2, chat-streaming-md h3, chat-streaming-md h4, chat-streaming-md h5, chat-streaming-md h6 {
@@ -61,7 +68,8 @@ export const CHAT_MARKDOWN_STYLES = `
 
   /* Code (inline + fenced) */
   chat-streaming-md code {
-    background: var(--tplane-chat-surface-alt);
+    background: var(--chat-md-code-fill);
+    border: 1px solid var(--tplane-chat-separator);
     color: var(--tplane-chat-text);
     padding: 1px var(--tplane-chat-space-1);
     border-radius: var(--tplane-chat-radius-sm);
@@ -80,13 +88,10 @@ export const CHAT_MARKDOWN_STYLES = `
     line-height: 1.5;
     margin: 0 0 0.75rem;
   }
-  chat-streaming-md pre code { background: transparent; padding: 0; border-radius: 0; font-size: inherit; }
-  /* The code block is one framed card. Its fill leans toward the separator: on a light page
-     that gives a visible grey card with an outline, while in dark themes, where the separator
-     already matches surface-alt, it stays as it was. The frame is an overlay, so it takes no
+  chat-streaming-md pre code { background: transparent; border: 0; padding: 0; border-radius: 0; font-size: inherit; }
+  /* The code block is one framed card in the code fill. The frame is an overlay, so it takes no
      layout space and paints over the pre and title fills. */
   chat-streaming-md .chat-md-code {
-    --chat-md-code-fill: color-mix(in srgb, var(--tplane-chat-surface-alt) 55%, var(--tplane-chat-separator));
     position: relative;
     margin: 0 0 0.75rem;
     border-radius: var(--tplane-chat-radius-card);
