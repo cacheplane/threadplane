@@ -52,6 +52,11 @@
         "{workspaceRoot}/.eslintignore",
         "{workspaceRoot}/eslint.config.mjs"
       ]
+    },
+    "@nx/vitest:test": {
+      "options": {
+        "reporters": ["default"]
+      }
     }
   },
   "release": {

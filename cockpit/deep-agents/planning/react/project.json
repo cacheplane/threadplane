@@ -31,8 +31,7 @@
     "test": {
       "executor": "@nx/vitest:test",
       "options": {
-        "configFile": "cockpit/deep-agents/planning/react/vite.config.mts",
-        "reporters": ["default"]
+        "configFile": "cockpit/deep-agents/planning/react/vite.config.mts"
       }
     },
     "lint": { "executor": "@nx/eslint:lint" }

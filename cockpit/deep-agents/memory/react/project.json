@@ -17,8 +17,7 @@
       "executor": "@nx/vitest:test",
       "cache": false,
       "options": {
-        "configFile": "cockpit/deep-agents/memory/react/vite.config.mts",
-        "reporters": ["default"]
+        "configFile": "cockpit/deep-agents/memory/react/vite.config.mts"
       }
     },
     "build": {

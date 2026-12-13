@@ -13,8 +13,7 @@
     "test": {
       "executor": "@nx/vitest:test",
       "options": {
-        "configFile": "libs/cockpit-a2ui-react/vite.config.mts",
-        "reporters": ["default"]
+        "configFile": "libs/cockpit-a2ui-react/vite.config.mts"
       }
     },
     "lint": {

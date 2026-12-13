@@ -42,10 +42,7 @@
     "test": {
       "executor": "@nx/vitest:test",
       "options": {
-        "configFile": "cockpit/deep-agents/skills/react/vite.config.mts",
-        "reporters": [
-          "default"
-        ]
+        "configFile": "cockpit/deep-agents/skills/react/vite.config.mts"
       }
     },
     "lint": {
