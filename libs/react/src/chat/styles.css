@@ -1091,12 +1091,20 @@
   color: inherit;
   text-underline-offset: 0.2em;
 }
+/* Inline code matches the code block card: a fill leaning toward the separator and a 1px
+   separator border, so it shows on a light page. In dark themes the separator matches
+   surface-alt, so it looks as it did. The border takes 1px from the padding: same box. */
 .tp-markdown code {
   font-family: var(--ds-font-mono, ui-monospace, monospace);
   font-size: 0.875em;
-  padding: 1px 4px;
+  padding: 0 3px;
+  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
   border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 4px));
-  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas));
+  background: color-mix(
+    in srgb,
+    var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas)) 55%,
+    var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)))
+  );
 }
 .tp-markdown pre {
   /* Override the renderer's inline wrapping fallback when chat CSS is opted in. */
@@ -1114,6 +1122,7 @@
 }
 .tp-markdown pre code {
   padding: 0;
+  border: 0;
   background: transparent;
   border-radius: 0;
   font-size: inherit;

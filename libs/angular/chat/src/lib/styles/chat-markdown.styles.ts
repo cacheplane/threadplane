@@ -60,10 +60,14 @@ export const CHAT_MARKDOWN_STYLES = `
   chat-streaming-md li > input[type="checkbox"] { margin-right: 0.5rem; vertical-align: middle; }
 
   /* Code (inline + fenced) */
+  /* Inline code matches the code block card: a fill leaning toward the separator and a 1px
+     separator border, so it shows on a light page. In dark themes the separator matches
+     surface-alt, so it looks as it did. The border takes 1px from the padding: same box. */
   chat-streaming-md code {
-    background: var(--tplane-chat-surface-alt);
+    background: color-mix(in srgb, var(--tplane-chat-surface-alt) 55%, var(--tplane-chat-separator));
     color: var(--tplane-chat-text);
-    padding: 1px var(--tplane-chat-space-1);
+    border: 1px solid var(--tplane-chat-separator);
+    padding: 0 calc(var(--tplane-chat-space-1) - 1px);
     border-radius: var(--tplane-chat-radius-sm);
     font-family: var(--tplane-chat-font-mono);
     /* 14px in body text: the sm step of the type scale. */
@@ -80,7 +84,7 @@ export const CHAT_MARKDOWN_STYLES = `
     line-height: 1.5;
     margin: 0 0 0.75rem;
   }
-  chat-streaming-md pre code { background: transparent; padding: 0; border-radius: 0; font-size: inherit; }
+  chat-streaming-md pre code { background: transparent; border: 0; padding: 0; border-radius: 0; font-size: inherit; }
   /* The code block is one framed card. Its fill leans toward the separator: on a light page
      that gives a visible grey card with an outline, while in dark themes, where the separator
      already matches surface-alt, it stays as it was. The frame is an overlay, so it takes no
