@@ -7,7 +7,6 @@
     "gsc:report": "npx tsx apps/website/scripts/gsc/report.ts",
     "generate-agent-context": "npx tsx --tsconfig apps/website/tsconfig.json apps/website/scripts/generate-agent-context.ts",
     "generate-api-docs": "node --import tsx apps/website/scripts/generate-api-docs.ts",
-    "generate-api-docs:check": "node --import tsx apps/website/scripts/generate-api-docs.ts --check",
     "generate-narrative-docs": "npx tsx apps/website/scripts/generate-narrative-docs.ts",
     "generate-docs": "npm run generate-api-docs && npm run generate-narrative-docs",
     "generate-whitepaper": "npx tsx apps/website/scripts/generate-whitepaper.ts",

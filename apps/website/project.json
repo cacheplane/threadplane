@@ -89,8 +89,12 @@
         { "runtime": "git rev-parse HEAD" }
       ]
     },
+    "dev": {
+      "dependsOn": ["generate-api-docs"]
+    },
     "serve": {
       "executor": "@nx/next:server",
+      "dependsOn": ["generate-api-docs"],
       "defaultConfiguration": "development",
       "options": {
         "buildTarget": "website:build",
@@ -116,10 +120,12 @@
     },
     "lint": {
       "executor": "@nx/eslint:lint",
+      "dependsOn": ["generate-api-docs"],
       "outputs": ["{options.outputFile}"]
     },
     "test": {
       "executor": "@nx/vitest:test",
+      "dependsOn": ["generate-api-docs"],
       "options": {
         "configFile": "apps/website/vite.config.mts"
       }
