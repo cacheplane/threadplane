@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { ɵROOT_TOKEN_STYLES } from '@threadplane/angular/chat/shared';
 import { CHAT_ENTRY_ROOTS } from './style-contract';
 
 const lib = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,10 +19,14 @@ describe('chat style tokens', () => {
   it('defines every --tplane-chat-* token the library uses without a fallback', () => {
     const defined = new Set<string>();
     const used = new Map<string, string>();
-    for (const path of [lib, ...CHAT_ENTRY_ROOTS].flatMap(sources)) {
-      const text = readFileSync(path, 'utf8');
+    function inspect(text: string, path: string): void {
       for (const match of text.matchAll(/(--tplane-chat-[a-z0-9-]+)\s*:/g)) defined.add(match[1]);
       for (const match of text.matchAll(/var\(\s*(--tplane-chat-[a-z0-9-]+)\s*\)/g)) used.set(match[1], path);
+    }
+    // Include generated declarations as well as literal component styles.
+    inspect(ɵROOT_TOKEN_STYLES, 'ROOT_TOKEN_STYLES');
+    for (const path of [lib, ...CHAT_ENTRY_ROOTS].flatMap(sources)) {
+      inspect(readFileSync(path, 'utf8'), path);
     }
     expect(used.size).toBeGreaterThan(20);
     expect([...used].filter(([token]) => !defined.has(token))).toEqual([]);

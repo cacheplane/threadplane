@@ -1,4 +1,4 @@
-import { streamingDelivery } from '@threadplane/core';
+import { streamingDelivery, ɵsameMessageHistory } from '@threadplane/core';
 import { describe, expect, it } from 'vitest';
 import { createPublication } from './publication';
 import { deferred } from './testing/deferred';
@@ -33,6 +33,28 @@ function snapshot(content = 'one'): LangGraphPublication {
 }
 
 describe('private snapshot publication', () => {
+  it('shares history across coalesced response updates and invalidates on a middle edit', () => {
+    const frame = (text: string, middle = 'unchanged') => ({
+      ...snapshot(),
+      messages: ['a', middle, 'c', text].map((content, i) => ({
+        ...snapshot(content).messages[0],
+        id: String(i),
+      })),
+    });
+    const publication = createPublication(frame('start'));
+    const start = publication.getSnapshot().messages;
+    publication.publish(frame('next'));
+    publication.publish(frame('last'));
+    const latest = publication.getSnapshot().messages;
+    expect(ɵsameMessageHistory(start, latest)).toBe(true);
+    publication.publish(frame('more', 'edited'));
+    publication.publish(frame('final', 'edited'));
+    const edited = publication.getSnapshot().messages;
+    expect(ɵsameMessageHistory(start, edited)).toBe(false);
+    expect(ɵsameMessageHistory(latest, edited)).toBe(false);
+    expect(edited[1].content).toBe('edited');
+  });
+
   it('publishes reasoning-only changes, owns queued getter strings and suppresses equal values', () => {
     const publication = createPublication(snapshot());
     let reasoning = 'Captured';

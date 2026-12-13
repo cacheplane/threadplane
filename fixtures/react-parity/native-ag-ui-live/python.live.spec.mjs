@@ -908,3 +908,39 @@ live('activity records become child agents as they stream', async (t) => {
       )
     );
 });
+
+// ── edit ────────────────────────────────────────────────────────────────────
+
+live('an edit replaces its turn on a checkpointed graph', async (t) => {
+  const server = await serverFor(t, clientTools);
+  const owner = session(t, { url: server.url + 'agent' });
+  assert.equal(await owner.submit('First question'), 'success');
+  assert.equal(await owner.submit('Second question'), 'success');
+  const first = owner.getSnapshot().messages[0];
+  assert.equal(first.content, 'First question');
+
+  assert.equal(await owner.edit(first.id, 'Edited question'), 'success');
+  assert.deepEqual(texts(owner.getSnapshot()), [
+    ['user', 'Edited question'],
+    ['assistant', 'Canonical plain answer.'],
+  ]);
+  // The request carried only the edited message, under a new id.
+  const sent = server.requests.at(-1).messages;
+  assert.deepEqual(
+    sent.map((message) => message.content),
+    ['Edited question']
+  );
+  assert.notEqual(sent[0].id, first.id);
+
+  // The graph holds its own history. What the model reads next shows whether
+  // the bridge forked the thread or appended to it.
+  assert.equal(await owner.submit('Third question'), 'success');
+  const journal = await (
+    await fetch(new URL('/__aimock/journal', clientTools.model.url))
+  ).json();
+  const read = JSON.stringify(journal.at(-1));
+  assert.ok(read.includes('Edited question'));
+  assert.ok(read.includes('Third question'));
+  assert.ok(!read.includes('First question'), 'the dropped turn was read');
+  assert.ok(!read.includes('Second question'), 'the dropped turn was read');
+});

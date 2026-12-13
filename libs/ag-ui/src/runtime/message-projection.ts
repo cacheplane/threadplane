@@ -451,9 +451,10 @@ interface Pending {
  * - `reasoningDurationMs` is the sum of the times the session measured for the
  *   attached reasoning records, and absent when it measured none.
  * - While the session runs, the message built from the transcript's last root
- *   record is streaming. Every other message is complete: with the run's
- *   outcome for the last assistant message of the latest turn, otherwise with
- *   success.
+ *   record is streaming, unless `previous` already shows it complete: a run
+ *   resumed without a new user message starts with a finished answer last.
+ *   Every other message is complete: with the run's outcome for the last
+ *   assistant message of the latest turn, otherwise with success.
  *
  * `previous` is an optional identity hint: unchanged messages, and an unchanged
  * list, are returned as the same references. Selection is O(N).
@@ -576,8 +577,12 @@ export function projectMessages(
   const running = snapshot.status === 'running';
   const outcome = snapshot.run?.outcome ?? 'success';
   const messages = drafts.map(({ last, ...draft }, index): Message => {
+    const old = prior.get(draft.id);
+    // A run resumed without a new user message starts with a finished answer
+    // still last. A delivery never returns from complete to streaming.
+    const finished = old?.delivery.phase === 'complete';
     const delivery =
-      draft.role === 'assistant' && running && last === lastRoot
+      draft.role === 'assistant' && running && last === lastRoot && !finished
         ? streamingDelivery(draft.id)
         : draft.role === 'assistant' &&
           !running &&
@@ -586,7 +591,6 @@ export function projectMessages(
           outcome !== 'success'
         ? completeDelivery(draft.id, outcome)
         : staticDelivery(draft.id);
-    const old = prior.get(draft.id);
     if (old && sameIds(old.toolCallIds, draft.toolCallIds) && draft.toolCallIds)
       draft.toolCallIds = old.toolCallIds;
     else if (draft.toolCallIds) Object.freeze(draft.toolCallIds);

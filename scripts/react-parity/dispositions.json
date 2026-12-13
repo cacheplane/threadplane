@@ -2027,6 +2027,14 @@
       "reason": "Native component. Arguments/result/status/error rendering; safe JSON and local disclosure."
     },
     {
+      "id": "component:libs/angular/chat/src/lib/compositions/chat/chat-transcript.component.ts#ChatTranscriptComponent",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "target": "libs/react/src/chat/message-list.tsx",
+      "reason": "Private Angular view management for the built-in transcript. React owns row subscriptions in its native message list."
+    },
+    {
       "id": "component:libs/angular/chat/src/lib/compositions/chat/chat.component.ts#ChatComponent",
       "taskIds": [
         "T23"
@@ -10174,6 +10182,13 @@
       ],
       "treatment": "shared",
       "status": "planned"
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-transcript.component.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private Angular embedded views and response anchor used by ChatComponent."
     },
     {
       "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-activity-template.directive.ts",

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { ɵrecordMessageHistory } from '@threadplane/core';
 import { By } from '@angular/platform-browser';
 import { ChatComponent } from './chat.component';
 import { ChatMessageComponent } from '../../primitives/chat-message/chat-message.component';
@@ -45,6 +46,38 @@ function mountedConversation() {
 describe('ChatComponent historical render work', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [ChatComponent] }));
   afterEach(() => vi.restoreAllMocks());
+
+  it('skips history reads for certified deltas and falls back on a middle edit', async () => {
+    let reads = 0;
+    const history = Array.from({ length: 20 }, (_, i) => Object.freeze({
+      get id() { reads++; return String(i); },
+      role: 'assistant' as const, content: 'history', delivery: staticDelivery(String(i)),
+    }));
+    const frame = (content: string) => Object.freeze([...history, Object.freeze({
+      id: 'answer', role: 'assistant' as const, content, delivery: streamingDelivery('g'),
+    })]) as Message[];
+    const initial = frame('first');
+    const agent = rawMessagesAgent({ messages: initial, status: 'running' });
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', agent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const next = frame('first second');
+    ɵrecordMessageHistory(next, initial);
+    reads = 0;
+    agent.messages.set(next);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(reads).toBe(0);
+    expect(fixture.nativeElement.textContent).toContain('second');
+    const edited = frame('first second third').slice();
+    edited[9] = { ...edited[9], content: 'corrected', delivery: staticDelivery('replacement') };
+    agent.messages.set(edited);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('corrected');
+    expect(fixture.nativeElement.textContent).toContain('third');
+  });
 
   it('does not push unchanged historical content through its classifiers when only the tail changes', () => {
     const { agent, fixture, row } = mountedConversation();

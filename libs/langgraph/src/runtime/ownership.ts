@@ -2,6 +2,7 @@ import {
   completeDelivery,
   projectAgentError,
   streamingDelivery,
+  ɵrecordMessageHistory,
   type AgentError,
   type AgentSnapshot,
   type Message,
@@ -313,11 +314,14 @@ function ownArray<T>(
   values: readonly T[],
   previous: readonly T[] | undefined,
   project: (value: T, previous?: T) => T,
-  equal: (a: T, b: T) => boolean
+  equal: (a: T, b: T) => boolean,
+  onLastChange?: (next: readonly T[], previous: readonly T[]) => void
 ): readonly T[] {
   if (values === previous) return values;
   const alreadyOwned = owned.has(values);
   if (alreadyOwned && previous === undefined) return values;
+  let firstChange = values.length;
+  let reuseInput = alreadyOwned;
   const next = values.map((value, index) => {
     // Ownership permits reuse, not a change notification. A distinct owned
     // array may still equal the current one (including queued publications).
@@ -325,19 +329,21 @@ function ownArray<T>(
       alreadyOwned && previous?.[index] === undefined
         ? value
         : project(value, previous?.[index]);
-    return previous?.[index] !== undefined && equal(projected, previous[index])
+    const item = previous?.[index] !== undefined && equal(projected, previous[index])
       ? previous[index]
       : projected;
+    if (item !== value) reuseInput = false;
+    if (firstChange === values.length && item !== previous?.[index]) firstChange = index;
+    return item;
   });
-  if (
-    previous &&
-    next.length === previous.length &&
-    next.every((item, index) => item === previous[index])
-  )
-    return previous;
-  return alreadyOwned && next.every((item, index) => item === values[index])
-    ? values
-    : freeze(next);
+  const sameLength = previous && next.length === previous.length;
+  if (sameLength && firstChange === next.length) return previous;
+  const result = reuseInput ? values : freeze(next);
+  // Reuse the ownership comparison. Never infer a stable prefix from IDs,
+  // length, or a shallow freeze of data supplied by a caller.
+  if (sameLength && firstChange === next.length - 1 && owned.has(previous))
+    onLastChange?.(result, previous);
+  return result;
 }
 
 export function ownSnapshot(
@@ -349,7 +355,8 @@ export function ownSnapshot(
     input.messages,
     previous?.messages,
     ownMessage,
-    sameMessage
+    sameMessage,
+    ɵrecordMessageHistory
   );
   const toolCalls = ownArray(
     input.toolCalls,

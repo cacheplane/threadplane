@@ -1,5 +1,15 @@
 // libs/angular/chat/shared/src/chat-tokens.ts
 
+// Both schemes inherit their own accent colors.
+const WEB_CITATION_COLORS = `--tplane-chat-citation-type-web-fg: var(--tplane-chat-citation-accent);
+  --tplane-chat-citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
+  --tplane-chat-citation-type-web-border: var(--tplane-chat-citation-accent-border);`;
+
+// Keep design notes outside the stylesheet shipped to every chat.
+// On the light error background #dc2626 measured 4.41:1 for 14px alert text.
+// #b91c1c reaches 5.9:1 there and 6.4:1 on white. White text on a destructive
+// fill has 4.8:1 contrast. Success text uses #15803d for at least 4.5:1 on
+// light surfaces. The base green (3.3:1 on white) is for icons.
 const LIGHT_TOKENS = `
   --tplane-chat-bg: rgb(255, 255, 255);
   --tplane-chat-surface: rgb(255, 255, 255);
@@ -12,11 +22,8 @@ const LIGHT_TOKENS = `
   --tplane-chat-muted: rgb(200, 200, 200);
   --tplane-chat-error-bg: #fef2f2;
   --tplane-chat-error-border: #fecaca;
-  /* #dc2626 measured 4.41:1 on --tplane-chat-error-bg, below 4.5:1 for the
-     14px alert text; this red is ≈5.9:1 there and 6.4:1 on white. */
   --tplane-chat-error-text: #b91c1c;
   --tplane-chat-destructive: #dc2626;
-  /* Text on a destructive fill: 4.8:1 on #dc2626. */
   --tplane-chat-on-destructive: #ffffff;
   --tplane-chat-warning-bg: #fffbeb;
   --tplane-chat-warning-text: #b45309;
@@ -24,9 +31,6 @@ const LIGHT_TOKENS = `
   --tplane-chat-success: #16a34a;
   --tplane-chat-success-bg: #f0fdf4;
   --tplane-chat-success-border: #bbf7d0;
-  /* Success color for small text (status pills). The base success green
-     is 3.3:1 on white, enough for icons but not for text; this one is
-     4.5:1 or better on the light surfaces. */
   --tplane-chat-success-text: #15803d;
   --tplane-chat-shadow-sm: var(--tplane-chat-elevation-float);
   --tplane-chat-shadow-md: var(--tplane-chat-elevation-float);
@@ -35,8 +39,6 @@ const LIGHT_TOKENS = `
   --tplane-chat-focus-ring: var(--tplane-chat-primary);
   --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
   --tplane-chat-scrim: rgb(0 0 0 / .32);
-
-  /* --a2ui-* light variant */
   --a2ui-primary: #2f6fed;
   --a2ui-on-primary: #ffffff;
   --a2ui-primary-hover: #245bd0;
@@ -57,14 +59,10 @@ const LIGHT_TOKENS = `
   --a2ui-elevation-3: 0 4px 8px rgba(0, 0, 0, 0.10);
   --a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.14);
   --a2ui-elevation-5: 0 16px 32px rgba(0, 0, 0, 0.18);
-
-  /* --tplane-chat-citation-* — inline markers, preview card, sources panel */
   --tplane-chat-citation-accent: #1d4ed8;
   --tplane-chat-citation-accent-soft: #eaf1fd;
   --tplane-chat-citation-accent-border: #c9def8;
-  --tplane-chat-citation-type-web-fg: var(--tplane-chat-citation-accent);
-  --tplane-chat-citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
-  --tplane-chat-citation-type-web-border: var(--tplane-chat-citation-accent-border);
+  ${WEB_CITATION_COLORS}
   --tplane-chat-citation-type-file-fg: #2f684c;
   --tplane-chat-citation-type-file-bg: #edf7f1;
   --tplane-chat-citation-type-file-border: #c8e4d2;
@@ -111,8 +109,6 @@ const DARK_TOKENS = `
   --tplane-chat-focus-ring: var(--tplane-chat-primary);
   --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
   --tplane-chat-scrim: rgb(0 0 0 / .6);
-
-  /* --a2ui-* dark variant (preserves current chat.css values) */
   --a2ui-primary: #8ab4ff;
   --a2ui-on-primary: #0b1220;
   --a2ui-primary-hover: #a9c7ff;
@@ -133,14 +129,10 @@ const DARK_TOKENS = `
   --a2ui-elevation-3: 0 4px 8px rgba(0, 0, 0, 0.4);
   --a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.45);
   --a2ui-elevation-5: 0 16px 32px rgba(0, 0, 0, 0.5);
-
-  /* --tplane-chat-citation-* dark variant */
   --tplane-chat-citation-accent: #6ea8ff;
   --tplane-chat-citation-accent-soft: rgba(79, 141, 245, 0.16);
   --tplane-chat-citation-accent-border: rgba(79, 141, 245, 0.38);
-  --tplane-chat-citation-type-web-fg: var(--tplane-chat-citation-accent);
-  --tplane-chat-citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
-  --tplane-chat-citation-type-web-border: var(--tplane-chat-citation-accent-border);
+  ${WEB_CITATION_COLORS}
   --tplane-chat-citation-type-file-fg: #8bd3a9;
   --tplane-chat-citation-type-file-bg: rgba(47, 104, 76, 0.20);
   --tplane-chat-citation-type-file-border: rgba(139, 211, 169, 0.32);
@@ -158,16 +150,15 @@ const DARK_TOKENS = `
   --tplane-chat-citation-marker-fg: #c9ccd1;
 `;
 
+// The small radius serves inline code, source icons and task boxes. The
+// popup and its launcher share the horizontal offset from the viewport.
 const GEOMETRY_TOKENS = `
   --tplane-chat-radius-bubble: 15px;
   --tplane-chat-radius-input: 20px;
   --tplane-chat-radius-card: 8px;
-  /* Small elements inside text: inline code, source icons, task boxes. */
   --tplane-chat-radius-sm: 4px;
   --tplane-chat-radius-button: 8px;
   --tplane-chat-radius-launcher: 9999px;
-  /* Distance from the viewport corner to the <chat-popup> launcher. The popup
-     window tracks the horizontal offset so both move together. */
   --tplane-chat-launcher-offset-x: 1rem;
   --tplane-chat-launcher-offset-y: 1rem;
   --tplane-chat-max-width: 48rem;
@@ -205,55 +196,40 @@ const SPACING_TOKENS = `
   --tplane-chat-sidenav-width-drawer: 280px;
 `;
 
+// Overridable defaults, from the sidebar and popup scrims through menus,
+// confirmation dialogs, the debug dock and drawer. Select and menu portals
+// use the overlay container. Keep the drawer panel above its own backdrop.
 const LAYER_TOKENS = `
-  /* Z-index layers — documented for consumers + future primitives.
-   * Default values listed; overridable per-app via :root or :host.
-   * Modal layers sit above drawer so palettes/dialogs stay reachable
-   * when the drawer is open. */
-  --tplane-chat-z-overlay-content: 30;   /* chat-sidebar panel, chat-popup window */
-  --tplane-chat-z-drawer-scrim: 1000;    /* chat-sidenav-scrim backdrop */
-  --tplane-chat-z-drawer: 1001;          /* chat-sidenav drawer mode host */
-  --tplane-chat-z-modal-scrim: 1100;     /* chat-history-search-palette backdrop */
-  --tplane-chat-z-modal: 1101;           /* chat-history-search-palette dialog */
-  --tplane-chat-z-overlay-container: 1000; /* overlay-container host (select and menu portals) */
-  --tplane-chat-z-sidenav: 100;          /* chat-sidenav collapsed-rail host */
-  --tplane-chat-z-menu-scrim: 59;        /* chat-overflow-menu click-away backdrop */
-  --tplane-chat-z-menu: 60;              /* chat-overflow-menu panel */
-  --tplane-chat-z-confirm-scrim: 70;     /* chat-confirm-dialog backdrop */
-  --tplane-chat-z-confirm: 71;           /* chat-confirm-dialog panel */
-  --tplane-chat-z-a2ui-modal: 50;        /* a2ui modal overlay */
-  --tplane-chat-z-debug-pill: 990;       /* chat-debug launcher pill */
-  --tplane-chat-z-debug-panel: 991;      /* chat-debug dock panel */
+  --tplane-chat-z-overlay-content: 30;
+  --tplane-chat-z-drawer-scrim: 1000;
+  --tplane-chat-z-drawer: 1001;
+  --tplane-chat-z-modal-scrim: 1100;
+  --tplane-chat-z-modal: 1101;
+  --tplane-chat-z-overlay-container: 1000;
+  --tplane-chat-z-sidenav: 100;
+  --tplane-chat-z-menu-scrim: 59;
+  --tplane-chat-z-menu: 60;
+  --tplane-chat-z-confirm-scrim: 70;
+  --tplane-chat-z-confirm: 71;
+  --tplane-chat-z-a2ui-modal: 50;
+  --tplane-chat-z-debug-pill: 990;
+  --tplane-chat-z-debug-panel: 991;
 `;
 
+// Panels publish their edge via data attributes on <html>. Each panel
+// reads only its peers' claims to avoid offsetting itself. Consumers that
+// need the total occupied space read occupy-*. The dock sizes can be
+// overridden independently for horizontal and vertical edges.
 const EDGE_CLAIM_TOKENS = `
-  /* Edge-claim primitive — peer-aware panel coexistence.
-     Each docked panel publishes the edge it occupies via a
-     data-threadplane-chat-* attribute on <html>; other panels read these
-     custom properties to leave room. Defaults to 0px so consumers
-     not using chat-sidebar/chat-debug see zero overhead.
-
-     TWO LAYERS:
-     1. Per-component claim vars (--tplane-chat-<component>-claim-<edge>)
-        are read by PEERS only — never by the component that wrote
-        them. This eliminates self-feedback (where a right-docked
-        panel would offset itself by reading its own claim).
-     2. Aggregate occupy-* vars are convenience reads for external
-        consumers and for cases where any-panel-on-edge matters. */
   --tplane-chat-occupy-top:    0px;
   --tplane-chat-occupy-right:  0px;
   --tplane-chat-occupy-bottom: 0px;
   --tplane-chat-occupy-left:   0px;
-
-  /* Per-component claims (peer-only reads). */
   --tplane-chat-sidebar-claim-right:  0px;
   --tplane-chat-debug-claim-top:      0px;
   --tplane-chat-debug-claim-right:    0px;
   --tplane-chat-debug-claim-bottom:   0px;
   --tplane-chat-debug-claim-left:     0px;
-
-  /* Sizes the chat-debug dock contributes when it claims an edge.
-     Split by orientation so consumers can override independently. */
   --tplane-chat-debug-panel-size-h: 40vh;
   --tplane-chat-debug-panel-size-w: 420px;
 `;
@@ -370,6 +346,52 @@ const REDUCED_MOTION_STYLES = /* @__PURE__ */ (() =>
 }
 `)();
 
+function typography(name: string, size: number, weight: number, lineHeight: number): string {
+  const prefix = `--a2ui-typography-${name}`;
+  return `${prefix}-size: ${size}px;
+  ${prefix}-weight: ${weight};
+  ${prefix}-line-height: ${lineHeight};`;
+}
+
+// Theme-independent spacing, type, shape, motion, focus and aliases.
+const A2UI_INVARIANT_TOKENS = `
+  --a2ui-spacing-1: 4px;
+  --a2ui-spacing-2: 8px;
+  --a2ui-spacing-3: 12px;
+  --a2ui-spacing-4: 16px;
+  --a2ui-spacing-5: 24px;
+  --a2ui-spacing-6: 32px;
+  --a2ui-spacing-7: 40px;
+  ${typography('h1', 32, 700, 1.2)}
+  ${typography('h2', 24, 600, 1.3)}
+  ${typography('h3', 20, 600, 1.3)}
+  ${typography('h4', 18, 500, 1.4)}
+  ${typography('h5', 16, 500, 1.4)}
+  ${typography('body', 14, 400, 1.5)}
+  ${typography('caption', 12, 400, 1.4)}
+  --a2ui-typography-label-size: 12px;
+  --a2ui-typography-label-weight: 500;
+  --a2ui-shape-extra-small: 4px;
+  --a2ui-shape-small: 8px;
+  --a2ui-shape-medium: 12px;
+  --a2ui-shape-large: 16px;
+  --a2ui-shape-extra-large: 28px;
+  --a2ui-focus-ring-width: 2px;
+  --a2ui-motion-duration-short: 100ms;
+  --a2ui-motion-duration-medium: 200ms;
+  --a2ui-motion-duration-long: 300ms;
+  --a2ui-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --a2ui-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1.4);
+  --a2ui-card-bg: var(--a2ui-surface);
+  --a2ui-input-bg: var(--a2ui-surface-variant);
+  --a2ui-input-text: var(--a2ui-on-surface);
+  --a2ui-label: var(--a2ui-on-surface-variant);
+  --a2ui-caption: var(--a2ui-on-surface-variant);
+  --a2ui-border: var(--a2ui-outline);
+`;
+
+// Pure, so a bundler drops it when unused: an interpolated template literal
+// alone counts as a side effect (it converts its parts to strings).
 /**
  * Token defaults written to `<head>` once on first chat-component
  * construction. Wrapped in `@layer tplane-chat` so the consumer's unlayered
@@ -382,71 +404,6 @@ const REDUCED_MOTION_STYLES = /* @__PURE__ */ (() =>
  *     forces dark.
  *   - `[data-theme="light"]` forces light.
  */
-const A2UI_INVARIANT_TOKENS = `
-  /* --a2ui-* theme-invariant tokens (spacing, typography, shape, motion, focus, aliases) */
-
-  /* Spacing scale (4px base) */
-  --a2ui-spacing-1: 4px;
-  --a2ui-spacing-2: 8px;
-  --a2ui-spacing-3: 12px;
-  --a2ui-spacing-4: 16px;
-  --a2ui-spacing-5: 24px;
-  --a2ui-spacing-6: 32px;
-  --a2ui-spacing-7: 40px;
-
-  /* Typography (per Text usageHint) */
-  --a2ui-typography-h1-size: 32px;
-  --a2ui-typography-h1-weight: 700;
-  --a2ui-typography-h1-line-height: 1.2;
-  --a2ui-typography-h2-size: 24px;
-  --a2ui-typography-h2-weight: 600;
-  --a2ui-typography-h2-line-height: 1.3;
-  --a2ui-typography-h3-size: 20px;
-  --a2ui-typography-h3-weight: 600;
-  --a2ui-typography-h3-line-height: 1.3;
-  --a2ui-typography-h4-size: 18px;
-  --a2ui-typography-h4-weight: 500;
-  --a2ui-typography-h4-line-height: 1.4;
-  --a2ui-typography-h5-size: 16px;
-  --a2ui-typography-h5-weight: 500;
-  --a2ui-typography-h5-line-height: 1.4;
-  --a2ui-typography-body-size: 14px;
-  --a2ui-typography-body-weight: 400;
-  --a2ui-typography-body-line-height: 1.5;
-  --a2ui-typography-caption-size: 12px;
-  --a2ui-typography-caption-weight: 400;
-  --a2ui-typography-caption-line-height: 1.4;
-  --a2ui-typography-label-size: 12px;
-  --a2ui-typography-label-weight: 500;
-
-  /* Shape radius */
-  --a2ui-shape-extra-small: 4px;
-  --a2ui-shape-small: 8px;
-  --a2ui-shape-medium: 12px;
-  --a2ui-shape-large: 16px;
-  --a2ui-shape-extra-large: 28px;
-
-  /* Focus ring */
-  --a2ui-focus-ring-width: 2px;
-
-  /* Motion */
-  --a2ui-motion-duration-short: 100ms;
-  --a2ui-motion-duration-medium: 200ms;
-  --a2ui-motion-duration-long: 300ms;
-  --a2ui-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --a2ui-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1.4);
-
-  /* Aliases (kept for back-compat) */
-  --a2ui-card-bg: var(--a2ui-surface);
-  --a2ui-input-bg: var(--a2ui-surface-variant);
-  --a2ui-input-text: var(--a2ui-on-surface);
-  --a2ui-label: var(--a2ui-on-surface-variant);
-  --a2ui-caption: var(--a2ui-on-surface-variant);
-  --a2ui-border: var(--a2ui-outline);
-`;
-
-// Pure, so a bundler drops it when unused: an interpolated template literal
-// alone counts as a side effect (it converts its parts to strings).
 export const ROOT_TOKEN_STYLES = /* @__PURE__ */ (() =>
   `
 @layer tplane-chat {
@@ -471,10 +428,6 @@ export const ROOT_TOKEN_STYLES = /* @__PURE__ */ (() =>
   [data-theme="dark"],
   :root[data-threadplane-chat-theme="dark"],
   [data-threadplane-chat-theme="dark"] { ${DARK_TOKENS} }
-
-  /* Edge-claim attribute mappings.
-     chat-sidebar sets data-threadplane-chat-sidebar="open" while its panel is open.
-     chat-debug sets data-threadplane-chat-debug to its current dock while open. */
   :root[data-threadplane-chat-sidebar="open"] {
     --tplane-chat-sidebar-claim-right: var(--tplane-chat-sidebar-width-drawer, 28rem);
     --tplane-chat-occupy-right: var(--tplane-chat-sidebar-width-drawer, 28rem);

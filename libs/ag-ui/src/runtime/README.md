@@ -161,7 +161,10 @@ const rows = content.project({ status: snapshot.status, messages, toolCalls });
   shown as an assistant message under the reasoning record's ID, so that row's
   ID changes when the answer record arrives.
 - While the session runs, the message built from the last root record is
-  streaming. Every other message is complete, with the run's outcome for the
+  streaming, unless `previous` already shows it complete: a run resumed
+  without a new user message starts with a finished answer last, and a
+  delivery never returns from complete to streaming. Every other message is
+  complete, with the run's outcome for the
   last assistant message of the latest turn and success otherwise. Each message
   uses its own ID as its delivery generation.
 - AG-UI has no citation event, so a backend sends sources as application

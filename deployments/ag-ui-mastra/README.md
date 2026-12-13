@@ -26,6 +26,13 @@ the `mastra` topic's backend lives HERE (`agents.mjs`) — the registry entry
 - `POST /agent/mastra` — AG-UI run endpoint (RunAgentInput JSON in, SSE out).
 - An Observable error is mapped to a `RUN_ERROR` frame, never a dropped socket.
 
+## Edits
+
+The client's `edit` sends the history kept before the edited message plus the
+edited text under a new id. Mastra memory only adds what a run sends, so the
+service first deletes from the thread the messages the edit dropped
+(`edit-truncation.mjs`). Working memory is not rewound.
+
 ## Storage (required for suspend/resume)
 
 Mastra persists memory and **suspended-run snapshots** to LibSQL file storage
