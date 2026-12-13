@@ -120,6 +120,15 @@ describe('generate runtime parent origins', () => {
     );
     expect(policy.deploymentHeaders['Content-Security-Policy']).not.toContain('[::1]');
     expect(policy.deploymentHeaders['Content-Security-Policy']).toContain("script-src 'self';");
+    expect(policy.deploymentHeaders['Content-Security-Policy']).toContain(
+      "; font-src 'self' https://fonts.gstatic.com;"
+    );
+    expect(policy.deploymentHeaders['Content-Security-Policy']).toContain(
+      "style-src 'self' 'unsafe-inline';"
+    );
+    expect(policy.deploymentHeaders['Content-Security-Policy']).toMatch(
+      /^default-src 'self';/
+    );
     expect(JSON.stringify(policy)).not.toMatch(
       /apiKey|authorization|secret|token/i
     );

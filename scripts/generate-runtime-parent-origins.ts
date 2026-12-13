@@ -98,6 +98,10 @@ export function generateRuntimeParentOriginPolicy(
         "script-src 'self'",
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: https:",
+        // The A2UI examples draw icons with Material Symbols. Angular inlines
+        // the Google Fonts stylesheet at build time, so only the font file
+        // itself is fetched cross-origin.
+        "font-src 'self' https://fonts.gstatic.com",
         `connect-src ${RUNTIME_CONNECT_SOURCES.join(' ')}`,
         `frame-ancestors ${cspFrameAncestors.join(' ')}`,
       ].join('; '),
