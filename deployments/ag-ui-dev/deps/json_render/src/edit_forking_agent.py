@@ -1,15 +1,23 @@
-"""Makes an edit replace the turn it edits on a LangGraph-backed AG-UI server.
+"""Makes an edit or a regenerate replace its turn on a LangGraph-backed AG-UI server.
 
-AG-UI has no edit verb. An edit arrives as a shorter history: the records
-before the edited user message, then one user message with the new text and a
-new id. The ag-ui-langgraph bridge only time-travels when the last user message
-keeps an id the checkpoint already holds, so it treats this request as an
-ordinary send and appends it. The thread then holds the old turn and the new
-one, and the MESSAGES_SNAPSHOT puts the old turn back on screen.
+AG-UI has no edit or regenerate verb. Both arrive as a shorter history:
 
-`EditForkingAgent` recognises that request and forks the thread from the
-checkpoint before the first dropped message, which is what the bridge already
-does for a regenerate.
+- An edit is the records before the edited user message, then one user message
+  with the new text and a new id.
+- A regenerate is the records up to the prompt of the answer to replace, under
+  the ids the thread already has.
+
+The ag-ui-langgraph bridge forks neither. It only time-travels when the last
+user message keeps an id the checkpoint holds and some other record is new to
+the checkpoint. An edit fails the first half, so it is appended as an ordinary
+send. A regenerate fails the second half, so it is read as a continuation and
+the graph runs again on top of the answer it was meant to replace. The thread
+then holds the old turn and the new one, and the MESSAGES_SNAPSHOT puts the old
+one back on screen.
+
+`EditForkingAgent` recognises both requests and forks the thread: an edit from
+the checkpoint before the first dropped message, a regenerate from the
+checkpoint before its prompt.
 """
 from __future__ import annotations
 
@@ -40,8 +48,8 @@ def find_truncated_edit(
         m.id: index for index, m in enumerate(checkpoint) if getattr(m, "id", None)
     }
     if not new_message.id or new_message.id in position:
-        # A message the checkpoint holds is a regenerate or a same-id edit; the
-        # bridge handles both.
+        # A message the checkpoint holds is a regenerate (`find_regenerate`) or
+        # a same-id edit, which the bridge forks itself.
         return None
 
     # Tool results are left out of the comparison, as the bridge leaves them
@@ -62,8 +70,39 @@ def find_truncated_edit(
     return new_message, first.id
 
 
+def find_regenerate(
+    incoming: list[BaseMessage], checkpoint: list[BaseMessage]
+) -> Optional[HumanMessage]:
+    """Return the prompt whose answer `incoming` regenerates, else None.
+
+    A regenerate is a history that is a leading part of the checkpoint, ends
+    with a user message the checkpoint holds, and leaves out what the
+    checkpoint holds after that message. The thread forks from the checkpoint
+    before the prompt, which is then sent again.
+    """
+    history = [m for m in incoming if not isinstance(m, SystemMessage)]
+    if not history or not isinstance(history[-1], HumanMessage):
+        return None
+    prompt = history[-1]
+    position = {
+        m.id: index for index, m in enumerate(checkpoint) if getattr(m, "id", None)
+    }
+    if not prompt.id or prompt.id not in position:
+        return None
+    at = position[prompt.id]
+
+    # Tool results are left out of the comparison, as in `find_truncated_edit`.
+    kept = [m for m in history[:-1] if not isinstance(m, ToolMessage)]
+    if any(m.id not in position or position[m.id] > at for m in kept):
+        return None
+    if at + 1 >= len(checkpoint):
+        return None  # no answer yet: a retry, which the bridge runs as it is
+    return prompt
+
+
 class EditForkingAgent(LangGraphAgent):
-    """LangGraphAgent that forks the thread when a request is an edit.
+    """LangGraphAgent that forks the thread when a request is an edit or a
+    regenerate.
 
     Keeps the bridge's ``__init__`` signature so ``clone()`` (called by the
     FastAPI endpoint per request) reconstructs this subclass.
@@ -82,19 +121,21 @@ class EditForkingAgent(LangGraphAgent):
             else False
         )
         waiting = bool(self._collect_interrupts(agent_state.tasks))
-        edit = (
-            None
-            if resuming or waiting or self.active_run is None
-            else find_truncated_edit(
-                agui_messages_to_langchain(input.messages or []),
-                agent_state.values.get("messages", []),
-            )
-        )
-        if edit is None:
+        if resuming or waiting or self.active_run is None:
             return await super().prepare_stream(input, agent_state, config)
 
-        new_message, dropped_id = edit
-        self._edit_fork_points = {new_message.id: dropped_id}
+        incoming = agui_messages_to_langchain(input.messages or [])
+        checkpoint = agent_state.values.get("messages", [])
+        edit = find_truncated_edit(incoming, checkpoint)
+        if edit is not None:
+            new_message, dropped_id = edit
+            self._edit_fork_points = {new_message.id: dropped_id}
+        else:
+            # A regenerate forks before its own prompt, so it needs no mapping.
+            new_message = find_regenerate(incoming, checkpoint)
+        if new_message is None:
+            return await super().prepare_stream(input, agent_state, config)
+
         # The two steps the bridge takes before its own time-travel path.
         config["configurable"]["thread_id"] = input.thread_id
         self.active_run["schema_keys"] = self.get_schema_keys(config)

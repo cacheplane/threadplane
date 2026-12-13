@@ -23,7 +23,7 @@ import { MastraAgent } from '@ag-ui/mastra';
 import { createMastra } from './agents.mjs';
 import { createSubagentInjector, createBridgeCapability } from './subagent-emitter.mjs';
 import { withDelegationTee } from './streaming-tee.mjs';
-import { forgetEditedTurns } from './edit-truncation.mjs';
+import { beginTurn } from './edit-truncation.mjs';
 
 // Process-wide, so the stand-down latch survives across runs: once the
 // installed @ag-ui/mastra is seen emitting SUBAGENT_* itself, every later run
@@ -104,9 +104,16 @@ export function createAgUiServer() {
       return;
     }
 
-    // An edit replaces its turn: drop from memory what the edit dropped.
+    // An edit or a regenerate replaces its turn: drop from memory what the
+    // request dropped and put working memory back as it was before. `rewound`
+    // is that restored state. The bridge writes the request's state into
+    // working memory before the run, and the client still holds what the
+    // replaced turns wrote, so the run gets the restored state and the client
+    // is told it first.
+    let rewound;
     try {
-      await forgetEditedTurns(agent, input);
+      rewound = (await beginTurn(agent, input)).state;
+      if (rewound !== undefined) input = { ...input, state: rewound };
     } catch (err) {
       json(res, 500, { detail: `memory: ${String(err?.message ?? err)}` });
       return;
@@ -147,6 +154,8 @@ export function createAgUiServer() {
     const sub = bridge.run(input).subscribe({
       next: (event) => {
         for (const e of injector.eventsFor(event)) write(e);
+        if (rewound !== undefined && event.type === 'RUN_STARTED')
+          write({ type: 'STATE_SNAPSHOT', snapshot: rewound });
       },
       error: (err) => {
         // Map failures into the protocol instead of killing the socket:

@@ -11,7 +11,11 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, MessagesState, StateGraph
 
-from src.streaming.edit_forking_agent import EditForkingAgent, find_truncated_edit
+from src.streaming.edit_forking_agent import (
+    EditForkingAgent,
+    find_regenerate,
+    find_truncated_edit,
+)
 from src.streaming.subagent_emitting_agent import SubagentEmittingAgent
 
 THREAD = "thread-1"
@@ -128,6 +132,46 @@ async def test_the_stock_bridge_appends_the_edit():
     assert [content for _, content in await _thread(agent)][:2] == ["first", "echo: first"]
 
 
+@pytest.mark.asyncio
+async def test_regenerating_the_last_answer_replaces_it():
+    agent = EditForkingAgent(name="chat", graph=_graph())
+    wire = await _two_turns(agent)
+
+    # A regenerate resends the history up to the prompt, under the ids it has.
+    await _run(agent, "r3", wire[:3])
+
+    assert await _thread(agent) == [
+        ("human", "first"),
+        ("ai", "echo: first"),
+        ("human", "second"),
+        ("ai", "echo: second"),
+    ]
+    assert (await _wire(agent))[3].id != wire[3].id
+
+
+@pytest.mark.asyncio
+async def test_regenerating_an_earlier_answer_drops_the_turns_after_it():
+    agent = EditForkingAgent(name="chat", graph=_graph())
+    wire = await _two_turns(agent)
+
+    await _run(agent, "r3", wire[:1])
+
+    assert await _thread(agent) == [("human", "first"), ("ai", "echo: first")]
+
+
+@pytest.mark.asyncio
+async def test_the_stock_bridge_appends_the_regenerate():
+    """Why the subclass covers a regenerate too: the bridge reads a history
+    whose ids the checkpoint all holds as a continuation. If this starts
+    failing, the bridge forks it itself and `find_regenerate` can go."""
+    agent = LangGraphAgent(name="chat", graph=_graph())
+    wire = await _two_turns(agent)
+
+    await _run(agent, "r3", wire[:3])
+
+    assert len(await _thread(agent)) > 4
+
+
 def test_the_example_agent_forks_edits():
     assert issubclass(SubagentEmittingAgent, EditForkingAgent)
 
@@ -151,7 +195,8 @@ def test_finds_the_first_dropped_user_message():
     [
         # an ordinary send: nothing is dropped
         [*CHECKPOINT, HumanMessage(id="u3", content="third")],
-        # a regenerate: the last user message is one the checkpoint holds
+        # a regenerate: the last user message is one the checkpoint holds;
+        # `find_regenerate` takes it
         CHECKPOINT[:3],
         # a history the checkpoint does not recognise
         [HumanMessage(id="other", content="x"), AIMessage(id="zz", content="y"),
@@ -163,6 +208,40 @@ def test_finds_the_first_dropped_user_message():
 )
 def test_leaves_other_requests_to_the_bridge(incoming):
     assert find_truncated_edit(incoming, CHECKPOINT) is None
+
+
+def test_finds_the_prompt_whose_answer_is_regenerated():
+    assert find_regenerate(CHECKPOINT[:3], CHECKPOINT) is CHECKPOINT[2]
+    assert find_regenerate(CHECKPOINT[:1], CHECKPOINT) is CHECKPOINT[0]
+    assert (
+        find_regenerate([SystemMessage(content="s"), *CHECKPOINT[:3]], CHECKPOINT)
+        is CHECKPOINT[2]
+    )
+
+
+@pytest.mark.parametrize(
+    "incoming",
+    [
+        # an ordinary send: the last user message is new
+        [*CHECKPOINT, HumanMessage(id="u3", content="third")],
+        # an edit: the last user message is new
+        [*CHECKPOINT[:2], HumanMessage(id="new", content="second, edited")],
+        # a continuation: the history does not end in a user message
+        CHECKPOINT,
+        CHECKPOINT[:2],
+        # a history that is not a leading part of the checkpoint
+        [CHECKPOINT[3], CHECKPOINT[2]],
+        [HumanMessage(id="other", content="x"), CHECKPOINT[2]],
+        [],
+    ],
+)
+def test_other_requests_are_not_a_regenerate(incoming):
+    assert find_regenerate(incoming, CHECKPOINT) is None
+
+
+def test_a_prompt_with_no_answer_yet_is_not_a_regenerate():
+    # A retry of a turn the server never answered: there is nothing to replace.
+    assert find_regenerate(CHECKPOINT[:3], CHECKPOINT[:3]) is None
 
 
 def test_tool_results_do_not_hide_an_edit():
