@@ -124,13 +124,19 @@ const NONE = Object.freeze([]) as readonly never[];
  * with its local execution status or recorded result, and the plan the graph
  * declared. Child messages stay out. The application stays the only owner of execution.
  */
+const BLOCKED = Object.freeze({ reason: 'new-conversation-required' });
 export function projectAgentSnapshot(
   native: NativeSnapshot | undefined,
   busy: boolean,
-  outcome: CompleteOutcome | null
+  outcome: CompleteOutcome | null,
+  /** The application takes no message until a new conversation starts. */
+  blocked = false
 ): AgentSnapshot {
   const status = busy ? 'running' : 'idle';
-  if (!native) return Object.freeze({ status, messages: NONE, toolCalls: NONE });
+  // `Chat` offers no edit of a sent message while input is blocked.
+  const inputBlocked = blocked ? { inputBlocked: BLOCKED } : {};
+  if (!native)
+    return Object.freeze({ status, messages: NONE, toolCalls: NONE, ...inputBlocked });
   const root = native.transcript.filter(
     (message) =>
       (message.role === 'user' || message.role === 'assistant' || message.role === 'tool') &&
@@ -189,5 +195,6 @@ export function projectAgentSnapshot(
     messages: Object.freeze(messages),
     toolCalls: Object.freeze(toolCalls),
     ...(native.plan ? { plan: native.plan } : {}),
+    ...inputBlocked,
   });
 }

@@ -68,12 +68,14 @@ export function createClientToolsApplication(options: {
   });
   /** The core view `Chat` observes, rebuilt only when its inputs change. */
   let agentSnapshot: AgentSnapshot = projectAgentSnapshot(undefined, false, null);
-  let agentInputs: readonly unknown[] = [undefined, false, null];
+  let agentInputs: readonly unknown[] = [undefined, false, null, false];
   function observeAgent() {
-    const inputs = [snapshot.native, snapshot.busy, snapshot.outcome];
+    // Idle and unable to submit: only a new conversation continues.
+    const blocked = !snapshot.busy && !snapshot.canSubmit;
+    const inputs = [snapshot.native, snapshot.busy, snapshot.outcome, blocked];
     if (inputs.every((value, index) => value === agentInputs[index])) return;
     agentInputs = inputs;
-    agentSnapshot = projectAgentSnapshot(snapshot.native, snapshot.busy, snapshot.outcome);
+    agentSnapshot = projectAgentSnapshot(snapshot.native, snapshot.busy, snapshot.outcome, blocked);
   }
   function publish(update: Partial<ClientToolsApplicationSnapshot>) {
     if (disposed) return;

@@ -267,6 +267,33 @@ describe('application with actual native owner and synthetic SDK SSE', () => {
     expect(f.app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
     expect(f.factory).toHaveBeenCalledOnce();
   });
+  it('a blocked application reports blocked input, refuses edit, and New clears it', async () => {
+    const f = fixture();
+    expect(f.app.agent.getSnapshot().inputBlocked).toBeUndefined();
+    const first = f.app.submit('First');
+    await f.next();
+    // Running is not blocked input: the run status already locks the transcript.
+    expect(f.app.agent.getSnapshot()).toMatchObject({ status: 'running' });
+    expect(f.app.agent.getSnapshot().inputBlocked).toBeUndefined();
+    f.finish(0);
+    await first;
+    expect(f.app.agent.getSnapshot().inputBlocked).toBeUndefined();
+    const id = f.app.agent.getSnapshot().messages[0].id;
+    const second = f.app.submit('Second');
+    await f.next(1);
+    await f.app.stop();
+    await second;
+    expect(f.app.getSnapshot()).toMatchObject({ busy: false, canSubmit: false });
+    expect(f.app.agent.getSnapshot().inputBlocked).toEqual({
+      reason: 'new-conversation-required',
+    });
+    await expect(f.app.agent.edit?.(id, 'Edited')).rejects.toThrow(
+      'This message cannot be edited now.'
+    );
+    expect(f.requests).toHaveLength(2);
+    await f.app.newConversation();
+    expect(f.app.agent.getSnapshot().inputBlocked).toBeUndefined();
+  });
   it('edit is refused without sending when there is no conversation or a command is running', async () => {
     const f = fixture();
     await expect(f.app.agent.edit?.('missing', 'Edited')).rejects.toThrow(

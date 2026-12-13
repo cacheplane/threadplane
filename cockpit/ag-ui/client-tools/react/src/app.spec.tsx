@@ -151,6 +151,27 @@ it('a sent message offers Edit, which sends the new text through the session', (
   expect(f.app.agent.edit).toHaveBeenCalledExactlyOnceWith('u', 'Hello again');
   expect(f.app.agent.submit).not.toHaveBeenCalled();
 });
+it('blocked input keeps Edit visible but disabled until a new conversation', () => {
+  const messages: AgentSnapshot['messages'] = [
+    { id: 'u', role: 'user', content: 'Hello', delivery },
+    { id: 'a', role: 'assistant', content: 'Answer', delivery },
+  ];
+  const f = fixture({}, { messages });
+  const edit = () =>
+    screen.getByRole('button', { name: 'Edit message' }) as HTMLButtonElement;
+  expect(edit().disabled).toBe(false);
+  f.update(
+    { canSubmit: false },
+    { inputBlocked: { reason: 'new-conversation-required' } }
+  );
+  expect(screen.getByText('Start a new conversation to continue.')).toBeTruthy();
+  expect(edit().disabled).toBe(true);
+  fireEvent.click(edit());
+  expect(screen.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+  expect(f.app.agent.edit).not.toHaveBeenCalled();
+  f.update({ canSubmit: true }, { inputBlocked: undefined });
+  expect(edit().disabled).toBe(false);
+});
 it('unmount revokes application lifetime', () => {
   const f = fixture();
   f.result.unmount();
@@ -236,6 +257,42 @@ it('a waiting booking shows its card below the call, answers the tool and record
   expect(await result).toEqual({ confirmed: false });
   expect(screen.getByText('Declined: Booking')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Confirm booking' })).toBeNull();
+});
+it('an answered booking record leaves with the turn an edit replaces', async () => {
+  const f = fixture({ busy: true, canSubmit: false }, running);
+  let result!: Promise<{ confirmed: boolean }>;
+  act(() => {
+    result = ask(f.app.clientTools, { signal: new AbortController().signal });
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm booking' }));
+  expect(await result).toEqual({ confirmed: true });
+  // The record follows the assistant message `a` that asked.
+  expect(screen.getByText('Approved: Booking')).toBeTruthy();
+  // A later turn leaves the record where it is.
+  f.update(
+    { busy: false, canSubmit: true },
+    {
+      messages: [
+        ...(running.messages ?? []),
+        { id: 'u2', role: 'user', content: 'Next', delivery },
+        { id: 'a2', role: 'assistant', content: 'Later answer', delivery },
+      ],
+    }
+  );
+  expect(screen.getByText('Approved: Booking')).toBeTruthy();
+  // An edit of the first message replaces the turn: `a` is gone, and so is its record.
+  f.update(
+    {},
+    {
+      messages: [
+        { id: 'u3', role: 'user', content: 'Edited', delivery },
+        { id: 'a3', role: 'assistant', content: 'New answer', delivery },
+      ],
+      toolCalls: [],
+    }
+  );
+  expect(screen.getByText('New answer')).toBeTruthy();
+  expect(screen.queryByText(/^(Approved|Declined): Booking$/)).toBeNull();
 });
 it('a stopped booking clears the card and leaves no record', async () => {
   const f = fixture({ busy: true, canSubmit: false }, running);

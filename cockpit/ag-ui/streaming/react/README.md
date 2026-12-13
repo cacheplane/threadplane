@@ -10,6 +10,11 @@ The workspace's existing developer runtime settings can supply an AG-UI endpoint
 This preview does not claim saved server history, tools, resume or reconnect.
 Stop and unconfirmed outcomes require a new conversation; no requests are replayed.
 
+A sent message offers **Edit**. The new text replaces that turn and every turn
+after it through the session's `edit` command, and the server keeps the edited
+history. Edit is disabled while a response arrives and while the example
+requires a new conversation.
+
 From the repository root with dependencies installed:
 
 ```sh
