@@ -814,11 +814,17 @@ async function runPostgresPreparation(failingCommand, failedPullImages = []) {
 }
 
 describe('CI workflow', () => {
-  it('never commits regenerated API docs back to a PR or requires them committed', async () => {
+  it('generates API docs through Nx instead of committing them', async () => {
     const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'website');
-    assert.doesNotMatch(job, /commit-staged-via-api|git diff --exit-code -- apps\/website\/content\/api/,
+    assert.doesNotMatch(job, /commit-staged-via-api|content\/api|website:generate-api-docs/,
       'generated API docs churn in every PR and make queued PRs conflict');
-    assert.match(job, /npx nx run website:generate-api-docs\n\s+- run: npx nx test website/);
+    const project = JSON.parse(await readFile('apps/website/project.json', 'utf8'));
+    for (const target of ['lint', 'test', 'dev', 'serve', 'package-content'])
+      assert.ok(project.targets[target].dependsOn.includes('generate-api-docs'),
+        `website:${target} must regenerate the API reference it reads`);
+    assert.match(await readFile('.gitignore', 'utf8'), /^apps\/website\/content\/api\/$/m);
+    const tracked = spawnSync('git', ['ls-files', 'apps/website/content/api'], { encoding: 'utf8' });
+    assert.equal(tracked.stdout, '', 'generated API docs must not be committed');
   });
 
   it('reports react-parity baseline drift without failing the Library lane', async () => {
