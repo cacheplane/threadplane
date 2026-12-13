@@ -13,6 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { ɵsameMessageHistory } from '@threadplane/core';
 import type { ChatComponent } from './chat.component';
 import type { Message } from '../../agent';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
@@ -313,12 +314,16 @@ export class ChatTranscriptComponent {
     response: ViewContainerRef,
     template: TemplateRef<RowContext>
   ): void {
-    const structural =
+    // A classifier may invalidate an older view independently of the stream.
+    const tailOnly = ɵsameMessageHistory(this.currentMessages, messages) &&
+      (this.invalid.size === 0 ||
+        (this.invalid.size === 1 && this.invalid.has(messages[messages.length - 1].id)));
+    const structural = !tailOnly && (
       this.rows.size !== messages.length ||
       messages.some(
         (message, index) =>
           this.rows.get(message.id)?.view.context.index !== index
-      );
+      ));
     this.currentMessages = messages;
     if (structural) {
       const live = new Set(messages.map((message) => message.id));
@@ -329,7 +334,7 @@ export class ChatTranscriptComponent {
         this.invalid.delete(id);
       }
     }
-    for (let index = 0; index < messages.length; index++) {
+    for (let index = tailOnly ? messages.length - 1 : 0; index < messages.length; index++) {
       const message = messages[index];
       const previousRole = messages[index - 1]?.role;
       const last =

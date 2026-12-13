@@ -1,5 +1,10 @@
 // libs/angular/chat/shared/src/chat-tokens.ts
 
+// Both schemes inherit their own accent colors.
+const WEB_CITATION_COLORS = `--tplane-chat-citation-type-web-fg: var(--tplane-chat-citation-accent);
+  --tplane-chat-citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
+  --tplane-chat-citation-type-web-border: var(--tplane-chat-citation-accent-border);`;
+
 // Keep design notes outside the stylesheet shipped to every chat.
 // On the light error background #dc2626 measured 4.41:1 for 14px alert text.
 // #b91c1c reaches 5.9:1 there and 6.4:1 on white. White text on a destructive
@@ -57,9 +62,7 @@ const LIGHT_TOKENS = `
   --tplane-chat-citation-accent: #1d4ed8;
   --tplane-chat-citation-accent-soft: #eaf1fd;
   --tplane-chat-citation-accent-border: #c9def8;
-  --tplane-chat-citation-type-web-fg: var(--tplane-chat-citation-accent);
-  --tplane-chat-citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
-  --tplane-chat-citation-type-web-border: var(--tplane-chat-citation-accent-border);
+  ${WEB_CITATION_COLORS}
   --tplane-chat-citation-type-file-fg: #2f684c;
   --tplane-chat-citation-type-file-bg: #edf7f1;
   --tplane-chat-citation-type-file-border: #c8e4d2;
@@ -129,9 +132,7 @@ const DARK_TOKENS = `
   --tplane-chat-citation-accent: #6ea8ff;
   --tplane-chat-citation-accent-soft: rgba(79, 141, 245, 0.16);
   --tplane-chat-citation-accent-border: rgba(79, 141, 245, 0.38);
-  --tplane-chat-citation-type-web-fg: var(--tplane-chat-citation-accent);
-  --tplane-chat-citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
-  --tplane-chat-citation-type-web-border: var(--tplane-chat-citation-accent-border);
+  ${WEB_CITATION_COLORS}
   --tplane-chat-citation-type-file-fg: #8bd3a9;
   --tplane-chat-citation-type-file-bg: rgba(47, 104, 76, 0.20);
   --tplane-chat-citation-type-file-border: rgba(139, 211, 169, 0.32);
@@ -345,6 +346,13 @@ const REDUCED_MOTION_STYLES = /* @__PURE__ */ (() =>
 }
 `)();
 
+function typography(name: string, size: number, weight: number, lineHeight: number): string {
+  const prefix = `--a2ui-typography-${name}`;
+  return `${prefix}-size: ${size}px;
+  ${prefix}-weight: ${weight};
+  ${prefix}-line-height: ${lineHeight};`;
+}
+
 // Theme-independent spacing, type, shape, motion, focus and aliases.
 const A2UI_INVARIANT_TOKENS = `
   --a2ui-spacing-1: 4px;
@@ -354,27 +362,13 @@ const A2UI_INVARIANT_TOKENS = `
   --a2ui-spacing-5: 24px;
   --a2ui-spacing-6: 32px;
   --a2ui-spacing-7: 40px;
-  --a2ui-typography-h1-size: 32px;
-  --a2ui-typography-h1-weight: 700;
-  --a2ui-typography-h1-line-height: 1.2;
-  --a2ui-typography-h2-size: 24px;
-  --a2ui-typography-h2-weight: 600;
-  --a2ui-typography-h2-line-height: 1.3;
-  --a2ui-typography-h3-size: 20px;
-  --a2ui-typography-h3-weight: 600;
-  --a2ui-typography-h3-line-height: 1.3;
-  --a2ui-typography-h4-size: 18px;
-  --a2ui-typography-h4-weight: 500;
-  --a2ui-typography-h4-line-height: 1.4;
-  --a2ui-typography-h5-size: 16px;
-  --a2ui-typography-h5-weight: 500;
-  --a2ui-typography-h5-line-height: 1.4;
-  --a2ui-typography-body-size: 14px;
-  --a2ui-typography-body-weight: 400;
-  --a2ui-typography-body-line-height: 1.5;
-  --a2ui-typography-caption-size: 12px;
-  --a2ui-typography-caption-weight: 400;
-  --a2ui-typography-caption-line-height: 1.4;
+  ${typography('h1', 32, 700, 1.2)}
+  ${typography('h2', 24, 600, 1.3)}
+  ${typography('h3', 20, 600, 1.3)}
+  ${typography('h4', 18, 500, 1.4)}
+  ${typography('h5', 16, 500, 1.4)}
+  ${typography('body', 14, 400, 1.5)}
+  ${typography('caption', 12, 400, 1.4)}
   --a2ui-typography-label-size: 12px;
   --a2ui-typography-label-weight: 500;
   --a2ui-shape-extra-small: 4px;
