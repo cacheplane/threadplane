@@ -5,6 +5,18 @@
   "projectType": "application",
   "prefix": "app",
   "targets": {
+    "build-measured-history": {
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath.base}"],
+      "options": {
+        "outputPath": { "base": "dist/examples/chat/measured-history", "browser": "" },
+        "index": "examples/chat/angular/measured-history/index.html",
+        "browser": "examples/chat/angular/measured-history/main.ts",
+        "tsConfig": "examples/chat/angular/measured-history/tsconfig.app.json",
+        "optimization": true,
+        "sourceMap": false
+      }
+    },
     "inject-env": {
       "executor": "nx:run-commands",
       "options": {

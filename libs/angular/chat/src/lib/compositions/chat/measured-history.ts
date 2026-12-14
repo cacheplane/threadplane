@@ -1,9 +1,10 @@
 import {
-  DestroyRef, ElementRef, inject, InjectionToken,
+  DestroyRef, ElementRef, inject, InjectionToken, Injector, signal,
   type EmbeddedViewRef, type Provider, type TemplateRef, type ViewContainerRef,
 } from '@angular/core';
 import { ɵsameMessageHistory } from '@threadplane/core';
 import type { Message } from '../../agent';
+import { ROW_DISCLOSURES, type Disclosure } from '../../primitives/disclosure-state';
 
 interface Context {
   $implicit: Message;
@@ -95,9 +96,10 @@ class HistoryWindow {
   private count = 0;
   private start = 0;
   private end = 0;
-  // View slots are ordered but may include a focused or expanded row outside
+  // View slots are ordered but may include a focused row or editor outside
   // the viewport. No intervening rows need to be mounted to keep it alive.
   private indices: number[] = [];
+  private readonly disclosures = new WeakMap<Message, Disclosure[]>();
   private readonly gaps: HTMLElement[] = [];
   private edges: number[] = [];
   private sizes = new Float64Array();
@@ -259,6 +261,24 @@ class HistoryWindow {
     this.update();
   };
 
+  // Each mount of the same immutable history message creates its disclosures
+  // in template order. Keep only their overrides, never the views or DOM.
+  // A new message object (even with a recycled ID) starts with fresh state.
+  private rowInjector(message: Message): Injector | undefined {
+    if (message.role !== 'assistant') return undefined;
+    let slot = 0;
+    return Injector.create({
+      providers: [{
+        provide: ROW_DISCLOSURES,
+        useValue: () => {
+          let states = this.disclosures.get(message);
+          if (!states) this.disclosures.set(message, states = []);
+          return states[slot++] ??= signal<boolean | null>(null);
+        },
+      }],
+    });
+  }
+
   private mount(start: number, end: number): void {
     const rows = this.rows();
     for (let slot = this.indices.length - 1; slot >= 0; slot--) {
@@ -266,8 +286,7 @@ class HistoryWindow {
       if (index >= start && index < end) continue;
       const row = rows[slot];
       if (row?.contains(this.list.ownerDocument.activeElement) ||
-          row?.localName === 'chat-message-editor' ||
-          row?.querySelector('chat-reasoning[data-expanded="true"], chat-trace[data-expanded="true"]')) continue;
+          row?.localName === 'chat-message-editor') continue;
       this.container.remove(slot);
       this.indices.splice(slot, 1);
     }
@@ -276,7 +295,9 @@ class HistoryWindow {
     for (let index = start; index < end; index++, slot++) {
       if (this.indices[slot] === index) continue;
       const context = { $implicit: this.messages[index], index };
-      this.container.createEmbeddedView(this.template, context, slot).detectChanges();
+      this.container.createEmbeddedView(this.template, context, {
+        index: slot, injector: this.rowInjector(context.$implicit),
+      }).detectChanges();
       this.indices.splice(slot, 0, index);
     }
     this.start = start;
@@ -377,7 +398,9 @@ class HistoryWindow {
     this.pad();
     const scroll = this.list.parentElement;
     const anchor = this.anchor;
-    if (scroll && anchor?.row.parentElement === this.list) {
+    // ResizeObserver can beat the scroll event. Only correct the offset
+    // while the reader is still at the position that established it.
+    if (scroll && anchor?.row.parentElement === this.list && scroll.scrollTop === anchor.top) {
       const y = anchor.row.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
       if (Math.abs(y - anchor.y) > 0.5) scroll.scrollTop += y - anchor.y;
       anchor.top = scroll.scrollTop;

@@ -95,7 +95,7 @@ describe('measured history window', () => {
       if (this.localName !== 'chat-message') return new DOMRect(0, 0, 500, 100);
       this.style.marginTop = '0px';
       const height = width === 300 ? 200 : Number(this.dataset['messageId']) < 32 ? 150.5 : 100;
-      return new DOMRect(0, 0, 500, height);
+      return new DOMRect(0, -scroll.scrollTop, 500, height);
     });
     await new Promise(requestAnimationFrame);
     const extent = () => Array.from(list.children).reduce((sum, node) => {
@@ -129,6 +129,17 @@ describe('measured history window', () => {
       resize();
       expect(measured).toContain('0');
     }
+    // JSDOM has no layout. Give it the measured scroll range, let the
+    // initial follow writes settle, and enter history-reading mode.
+    await new Promise(requestAnimationFrame);
+    Object.defineProperty(scroll, 'scrollHeight', { value: extent() });
+    scroll.dispatchEvent(new Event('scroll'));
+    // A resize may arrive after the browser scrolls but before its scroll
+    // event. The old anchor must not undo that newer navigation.
+    scroll.scrollTop = 60;
+    width = 420;
+    resize();
+    expect(scroll.scrollTop).toBe(60);
   });
 
   it('remounts history by index without recreating the live answer', async () => {
