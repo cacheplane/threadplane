@@ -5,6 +5,14 @@
   "projectType": "application",
   "sourceRoot": "examples/ag-ui/python/src",
   "targets": {
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "examples/ag-ui/python",
+        "command": "uv run uvicorn src.server:app --port 8000"
+      },
+      "continuous": true
+    },
     "test": {
       "executor": "nx:run-commands",
       "options": {
