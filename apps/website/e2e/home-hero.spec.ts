@@ -121,10 +121,14 @@ test.describe('homepage hero', () => {
   test('the hero fits the fold at 375x812', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
-    // Allow three headline lines while
+    // Allow two primary lines and the smaller highlighted aside, while
     // catching unintended wrapping that pushes the hero below the fold.
     const heading = page.locator('.hero-heading');
     await expect(heading).toBeVisible();
+    const aside = heading.getByText('(and free)', { exact: true });
+    await expect(aside).toHaveCSS('background-color', 'rgb(255, 226, 155)');
+    expect(await aside.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
+      .toBeLessThan(await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
     const headingHeight = (await heading.boundingBox())!.height;
     expect(headingHeight).toBeLessThanOrEqual(130);
 

@@ -27,7 +27,7 @@ test('landing page renders its composition', async ({ page }) => {
   await page.goto('/');
   await test.step('landing page renders hero headline', async () => {
     await expect(page.locator('#hero-heading')).toBeVisible();
-    await expect(page.locator('#hero-heading')).toHaveText('Open-source AI agent UI for Angular');
+    await expect(page.locator('#hero-heading')).toHaveText('The open source (and free) threadplane for agents');
   });
 
   await test.step('landing page replaces the proof band with capabilities', async () => {
