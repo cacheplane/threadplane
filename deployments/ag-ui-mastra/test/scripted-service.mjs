@@ -227,11 +227,12 @@ function responsesEnvelope(id, model, out, status) {
   };
 }
 
-function createMockOpenAi() {
+function createMockOpenAi(modelRequests) {
   return http.createServer(async (req, res) => {
     let body = '';
     for await (const c of req) body += c;
     const parsed = body ? JSON.parse(body) : {};
+    modelRequests.push(parsed);
     if (!req.url?.endsWith('/responses')) {
       res.writeHead(500).end('unexpected endpoint ' + req.url);
       return;
@@ -413,6 +414,7 @@ export async function startScriptedService({
   const token = 'test-internal-token';
   let mock, server, dbDir, closing;
   const requests = [];
+  const modelRequests = [];
   const close = () =>
     (closing ??= (async () => {
       try {
@@ -434,7 +436,7 @@ export async function startScriptedService({
       }
     })());
   try {
-    mock = createMockOpenAi();
+    mock = createMockOpenAi(modelRequests);
     await listen(mock, 'model start', startupTimeoutMs);
     dbDir = mkdtempSync(join(tmpdir(), 'ag-ui-mastra-test-'));
     process.env.AG_UI_INTERNAL_TOKEN = token;
@@ -464,6 +466,8 @@ export async function startScriptedService({
       baseUrl: `http://127.0.0.1:${server.address().port}`,
       token,
       stats: () => structuredClone(requests),
+      // The bodies of the requests the service sent the model, oldest first.
+      modelRequests: () => structuredClone(modelRequests),
       close,
     };
   } catch (error) {
