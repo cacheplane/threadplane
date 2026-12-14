@@ -78,6 +78,201 @@ async function seek(page: Page, i: number, offset = 60) {
   }
 }
 
+test('the measured row observers release evicted rows and disconnect on teardown', async ({ page }) => {
+  await page.addInitScript(() => {
+    const observers = new Map<ResizeObserver, Set<Element>>();
+    const mutations = new Set<MutationObserver>();
+    window.ResizeObserver = class extends ResizeObserver {
+      override observe(target: Element, options?: ResizeObserverOptions) {
+        if (target.matches('chat-message-list')) observers.set(this, new Set());
+        if (target.matches('chat-message,chat-message-editor')) observers.get(this)?.add(target);
+        super.observe(target, options);
+      }
+      override unobserve(target: Element) {
+        observers.get(this)?.delete(target);
+        super.unobserve(target);
+      }
+      override disconnect() {
+        observers.delete(this);
+        super.disconnect();
+      }
+    };
+    window.MutationObserver = class extends MutationObserver {
+      override observe(target: Node, options?: MutationObserverInit) {
+        if (target instanceof Element && target.matches('chat-message-list')) mutations.add(this);
+        super.observe(target, options);
+      }
+      override disconnect() {
+        mutations.delete(this);
+        super.disconnect();
+      }
+    };
+    Object.assign(window, {
+      observations: () => ({
+        count: [...observers.values()].reduce((n, rows) => n + rows.size, 0),
+        resize: observers.size,
+        detached: [...observers.values()].flatMap((rows) => [...rows]).filter((node) => !node.isConnected)
+          .length,
+        edits: mutations.size,
+      }),
+    });
+  });
+  const observations = () => page.evaluate(() => Reflect.get(window, 'observations')());
+  await open(page, 'mutations');
+  for (let pass = 0; pass < 3; pass++) {
+    for (const ratio of [0, 0.25, 0.5, 0.75, 1]) {
+      await jump(page, ratio);
+      expect(await observations()).toEqual({
+        count: (await mounted(page)) - 1,
+        detached: 0,
+        edits: 1,
+        resize: 1,
+      });
+    }
+    await mutate(page, 'hide');
+    expect(await observations()).toEqual({ count: 0, detached: 0, edits: 0, resize: 0 });
+    await mutate(page, 'show');
+    expect(await mounted(page)).toBeLessThan(40);
+  }
+});
+
+async function mutate(page: Page, name: string) {
+  await page.evaluate((command) => Reflect.get(window, 'mutate')(command), name);
+  await settle(page, 8);
+}
+
+for (const change of ['prepend', 'delete-earlier', 'branch', 'regenerate']) {
+  test('mutation preserves the reading anchor on ' + change, async ({ page }) => {
+    await open(page, 'mutations');
+    await seek(page, 120, -12);
+    const before = await top(page, 120);
+    await mutate(page, change);
+    const anchor = row(page, 120);
+    await expect(anchor).toBeInViewport();
+    const drift = (await top(page, 120)) - before;
+    console.log(change, { drift, mounted: await mounted(page) });
+    expect(Math.abs(drift)).toBeLessThanOrEqual(1);
+    expect(await mounted(page)).toBeLessThan(40);
+    await jump(page, change === 'prepend' || change === 'delete-earlier' ? 0 : 1);
+    if (change === 'prepend') await expect(page.locator('[data-message-id="older0"]')).toBeInViewport();
+    if (change === 'delete-earlier') await expect(row(page, 0)).toHaveCount(0);
+    if (change === 'branch')
+      await expect(page.locator('[data-message-id="other239"]')).toContainText('Other branch');
+    if (change === 'regenerate') await expect(row(page, 240)).toContainText('Regenerated');
+  });
+}
+
+test('deleting the current anchor continues at the next message', async ({ page }) => {
+  await open(page, 'mutations');
+  await seek(page, 120, -10);
+  await mutate(page, 'delete-anchor');
+  await expect(row(page, 120)).toHaveCount(0);
+  await expect(row(page, 121)).toBeInViewport();
+  expect(Math.abs(await top(page, 121))).toBeLessThanOrEqual(1);
+});
+
+test('prepending preserves a focused edit and a thread switch discards it even with reused IDs', async ({
+  page,
+}) => {
+  await open(page, 'mutations');
+  await seek(page, 121);
+  await edit(page, 121).press('Enter');
+  await editor(page).fill('private draft');
+  await mutate(page, 'prepend');
+  await expect(editor(page)).toHaveValue('private draft');
+  await expect(editor(page)).toBeFocused();
+  await expect(editor(page)).toBeInViewport();
+  await mutate(page, 'switch');
+  await expect(editor(page)).toHaveCount(0);
+  await expect(scroll(page)).toBeFocused();
+  await expect(row(page, 240)).toContainText('New thread');
+  expect(Math.abs(await gap(page))).toBeLessThanOrEqual(1);
+  await seek(page, 121);
+  await expect(row(page, 121)).toContainText('New thread');
+  await expect(editor(page)).toHaveCount(0);
+});
+
+test('same-length thread replacement resets reading position and disclosures', async ({ page }) => {
+  await open(page, 'mutations');
+  await seek(page, 120);
+  await row(page, 120).locator('chat-reasoning button').click();
+  await settle(page);
+  await mutate(page, 'switch');
+  expect(Math.abs(await gap(page))).toBeLessThanOrEqual(1);
+  await expect(row(page, 240)).toContainText('New thread');
+  await seek(page, 120);
+  await expect(row(page, 120).locator('chat-reasoning button')).toHaveAttribute('aria-expanded', 'false');
+  await expect(row(page, 120)).toContainText('New thread');
+});
+
+test('accessible history exposes absolute positions and reaches unmounted messages by keyboard', async ({
+  page,
+}) => {
+  await open(page, 'mutations');
+  const region = page.getByRole('region', { name: 'Conversation' });
+  const list = region.getByRole('list').first();
+  await expect(list).toBeVisible();
+  await expect(row(page, 0)).toHaveCount(0);
+  await region.focus();
+  await page.keyboard.press('Home');
+  await settle(page);
+  await expect(row(page, 0)).toBeFocused();
+  await expect(row(page, 0)).toHaveRole('listitem');
+  await expect(row(page, 0)).toHaveAttribute('aria-posinset', '1');
+  await expect(row(page, 0)).toHaveAttribute('aria-setsize', '241');
+  expect(await row(page, 0).ariaSnapshot()).toMatch(/Assistant.*Answer 0/s);
+  for (let i = 1; i <= 14; i++) {
+    await page.keyboard.press('ArrowDown');
+    await expect(row(page, i)).toBeFocused();
+    await expect(row(page, i)).toBeInViewport();
+  }
+  await page.keyboard.press('End');
+  await expect(row(page, 240)).toBeFocused();
+  await expect(row(page, 240)).toHaveAttribute('aria-posinset', '241');
+  await page.keyboard.press('ArrowUp');
+  await expect(row(page, 239)).toBeFocused();
+  await expect(row(page, 239)).toBeInViewport();
+  await edit(page, 239).press('Enter');
+  await editor(page).press('Home');
+  await expect(editor(page)).toBeFocused();
+  await expect(list.locator(':scope > div:not([aria-hidden="true"])')).toHaveCount(0);
+});
+
+test('switching versions moves focus to the replacement and announces its position', async ({ page }) => {
+  await open(page, 'commands');
+  await seek(page, 121);
+  await row(page, 121).getByRole('button', { name: 'Next version' }).press('Enter');
+  await settle(page, 8);
+  const replacement = page.locator('chat-message[data-message-id="v2"]');
+  await expect(replacement).toBeInViewport();
+  await expect(replacement.getByRole('button', { name: 'Previous version' })).toBeFocused();
+  await expect(row(page, 122)).toContainText('Alternate reply');
+  await expect(page.getByRole('status').filter({ hasText: 'Showing version 2 of 2' })).toHaveCount(1);
+});
+
+test('regenerate command replaces the response with a navigable last item', async ({ page }) => {
+  await open(page, 'commands');
+  await row(page, 240).getByRole('button', { name: 'Regenerate response' }).press('Enter');
+  await settle(page, 8);
+  const response = page.locator('chat-message[data-message-id="regenerated"]');
+  await expect(response).toContainText('Fresh response');
+  await expect(response).toHaveRole('listitem');
+  await expect(response).toHaveAttribute('aria-posinset', '241');
+  expect(Math.abs(await gap(page))).toBeLessThanOrEqual(1);
+});
+
+test('keyboard positions skip hidden tool messages', async ({ page }) => {
+  await open(page, 'tools');
+  await scroll(page).focus();
+  await page.keyboard.press('Home');
+  await expect(row(page, 0)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(row(page, 2)).toBeFocused();
+  await expect(row(page, 2)).toHaveAttribute('aria-posinset', '2');
+  await expect(row(page, 2)).toHaveAttribute('aria-setsize', '239');
+  expect(await mounted(page)).toBeLessThan(40);
+});
+
 test('240 expanded disclosures survive eviction without growing the mounted window', async ({ page }) => {
   // This traversal waits on 960 browser frames, including under shared CI load.
   test.setTimeout(480_000);

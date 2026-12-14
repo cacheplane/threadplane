@@ -293,7 +293,7 @@ export class ChatTranscriptComponent {
   private initialized = false;
   private readonly invalid = new Set<string>();
   private readonly revision = signal(0);
-  private readonly history = inject(MEASURED_HISTORY, { optional: true })?.(() => this.chat().followIfPinned());
+  readonly history = inject(MEASURED_HISTORY, { optional: true })?.(this.chat);
 
   invalidate(id: string): void {
     if ((!this.history && !this.rows.has(id)) || this.invalid.has(id)) return;
@@ -305,6 +305,7 @@ export class ChatTranscriptComponent {
     effect(() => {
       this.revision();
       const messages = this.chat().host.agent().messages();
+      this.history?.trackSession();
       const container = this.container();
       const template = this.template();
       const response = this.responseContainer();

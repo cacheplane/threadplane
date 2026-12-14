@@ -944,7 +944,6 @@ export class ChatComponent {
 
   /** Polite status text for the end of a run; emptied when a run starts so a repeat is re-announced. */
   protected readonly runAnnouncement = signal('');
-  private readonly messageCount = computed(() => this.agent().messages().length);
   private prevMessageCount = 0;
   private wasLoading = false;
   protected readonly pinned = signal<boolean>(true);
@@ -1189,23 +1188,21 @@ export class ChatComponent {
     // and produces visibly jerky scroll. Direct `scrollTop = scrollHeight`
     // is instant, free, and only repaints when the value actually changes.
     effect(() => {
-      let count: number;
       let msgs: ReturnType<ReturnType<typeof this.agent>['messages']>;
-      try { count = this.messageCount(); msgs = this.agent().messages(); } catch { return; }
-      const lastContent = msgs.length > 0 ? (msgs[msgs.length - 1] as unknown as Record<string, unknown>)['content'] : undefined;
-      void lastContent;
-      const el = this.scrollContainer()?.nativeElement;
-      if (!el) return;
+      try { msgs = this.agent().messages(); } catch { return; }
+      if (!this.scrollContainer()) return;
+      const count = msgs.length;
       const previousCount = this.prevMessageCount;
       const isNewMessage = count !== previousCount;
       this.prevMessageCount = count;
       // Re-pin for the person's own turn or a replaced transcript: a thread
       // switch or load empties the list first, a rollback shrinks it. A reply
       // arriving is not a reason to move a reader who scrolled up while it
-      // was pending; the bubble offers the way back. (Ids are not compared:
-      // a history refresh can re-key optimistic ids.)
+      // was pending. In a measured window, adding or removing older history
+      // can also change the count while leaving the latest turn in place.
       const replaced = previousCount === 0 || count < previousCount;
-      if (isNewMessage && (replaced || msgs[msgs.length - 1]?.role === 'user')) {
+      if (isNewMessage && (replaced || msgs[count - 1]?.role === 'user') &&
+          !this.transcript()?.history?.keepsTail(msgs)) {
         this.upwardWheel = undefined;
         untracked(() => this.pinned.set(true));
       }
@@ -1589,14 +1586,17 @@ export class ChatComponent {
     for (let i = tailOnly ? messages.length - 1 : 0; i < messages.length; i++) {
       const message = messages[i];
       if (getMessageType(message) !== 'ai') continue;
-      liveIds?.add(message.id);
+      // The bridge can outlive a snapshot, especially when a session reuses
+      // IDs. Capture just the ID so old messages and blocks can be collected.
+      const { id } = message;
+      liveIds?.add(id);
       const content = messageContent(message);
       const generation = message.delivery.generation;
-      let entry = this.ownedMarkdownBodies.get(message.id);
+      let entry = this.ownedMarkdownBodies.get(id);
       if (!entry) {
         const classifier = signal(this.classifyMessage(content, message));
         const contentSignal = signal(content);
-        const delivery = signal<Pick<Message, 'id' | 'delivery'>>({ id: message.id, delivery: { ...message.delivery } });
+        const delivery = signal<Pick<Message, 'id' | 'delivery'>>({ id, delivery: { ...message.delivery } });
         const document = computed(() => {
           const markdown = classifier().markdown();
           return markdown ? this.markdownDocumentFor(markdown, delivery()) : null;
@@ -1608,15 +1608,15 @@ export class ChatComponent {
           },
           classifier, content: contentSignal, delivery, generation, classifiedContent: content,
         };
-        this.ownedMarkdownBodies.set(message.id, entry);
-        this.transcript()?.invalidate(message.id);
+        this.ownedMarkdownBodies.set(id, entry);
+        this.transcript()?.invalidate(id);
         const row = entry;
         // Embedded row views share their ancestor's reactive consumer. Keep
         // per-row signal dependencies here instead of enrolling every row in
         // that consumer. The body component still tracks its own document.
         entry.bridge = effect(() => {
           if (this.refreshOwnedMarkdownPresentation(row.context, row.content(), row.classifier())) {
-            this.transcript()?.invalidate(message.id);
+            this.transcript()?.invalidate(id);
             this.changeDetector?.markForCheck();
           }
         }, { injector: this.injector, manualCleanup: true });
@@ -1631,13 +1631,13 @@ export class ChatComponent {
         }
         const prior = entry.delivery();
         if (prior.delivery.generation !== generation || prior.delivery.phase !== message.delivery.phase) {
-          entry.delivery.set({ id: message.id, delivery: { ...message.delivery } });
-          this.transcript()?.invalidate(message.id);
+          entry.delivery.set({ id, delivery: { ...message.delivery } });
+          this.transcript()?.invalidate(id);
         }
         // Normal message updates already check this template. Commit first so
         // the scheduled bridge does not mark it again for the same snapshot.
         if (this.refreshOwnedMarkdownPresentation(entry.context, content, entry.classifier())) {
-          this.transcript()?.invalidate(message.id);
+          this.transcript()?.invalidate(id);
         }
       }
     }
@@ -1967,6 +1967,7 @@ export class ChatComponent {
   protected readonly transcriptContext = {
     host: this as ChatComponent,
     followIfPinned: () => this.followIfPinned(),
+    pinned: this.pinned,
     running: this.running,
     // Only the controls subscribe. A run transition must not refresh every row.
     actionsDisabled: computed(() => this.running() || this.inputBlocked()),

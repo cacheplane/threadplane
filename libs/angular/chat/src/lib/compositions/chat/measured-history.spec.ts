@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DestroyRef, getDebugNode } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
 import { mockAgent } from '../../testing/mock-agent';
@@ -61,7 +62,14 @@ describe('measured history window', () => {
     expect(document.activeElement).toBe(edited);
   });
 
-  it('measures only visited rows and reuses matching heights when a width returns', async () => {
+  it('measures only visited rows and reuses matching heights when a width returns', async ({ onTestFinished }) => {
+    const fonts = new EventTarget();
+    const original = Object.getOwnPropertyDescriptor(document, 'fonts');
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+    onTestFinished(() => {
+      if (original) Object.defineProperty(document, 'fonts', original);
+      else Reflect.deleteProperty(document, 'fonts');
+    });
     let resize!: () => void;
     vi.stubGlobal('ResizeObserver', class {
       constructor(private readonly callback: () => void) {}
@@ -123,6 +131,12 @@ describe('measured history window', () => {
     fixture.detectChanges();
     await new Promise(requestAnimationFrame);
     expect(measured.slice(reads)).toEqual(['0']);
+    // Rich content can change even if the ID and plain text stay the same.
+    measured.length = 0;
+    agent.messages.set([{ ...agent.messages()[0], blocks: [{ type: 'text', text: 'different block' }] }, ...history.slice(1)]);
+    fixture.detectChanges();
+    await new Promise(requestAnimationFrame);
+    expect(measured).toEqual(['0']);
     // Width 300 was least recently used. Loading two more evicts it.
     for (width of [400, 450, 300]) {
       measured.length = 0;
@@ -140,6 +154,9 @@ describe('measured history window', () => {
     width = 420;
     resize();
     expect(scroll.scrollTop).toBe(60);
+    measured.length = 0;
+    fonts.dispatchEvent(new Event('loadingdone'));
+    expect(measured).toContain('0');
   });
 
   it('remounts history by index without recreating the live answer', async () => {
@@ -184,6 +201,8 @@ describe('measured history window', () => {
     expect(Array.from(list.querySelectorAll<HTMLElement>(':scope > div'), el => el.style.flexBasis))
       .toEqual(['900px', '800px']);
     const visible = rows()[1];
+    const destroyed = vi.fn();
+    getDebugNode(visible)?.injector.get(DestroyRef).onDestroy(destroyed);
     agent.messages.set([...history, { ...answer, content: 'ab' }]);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -197,6 +216,7 @@ describe('measured history window', () => {
     top = 0;
     scroll.dispatchEvent(new Event('scroll'));
     expect(document.activeElement).toBe(visible);
+    expect(destroyed).not.toHaveBeenCalled();
     expect(rows().map(row => row.dataset['messageId'])).toEqual(['0', '1', '10', 'tail']);
     expect(Array.from(list.querySelectorAll<HTMLElement>(':scope > div'), el => el.style.flexBasis))
       .toEqual(['800px', '900px']);
@@ -208,6 +228,7 @@ describe('measured history window', () => {
     top = 300;
     scroll.dispatchEvent(new Event('scroll'));
     expect(visible.isConnected).toBe(false);
+    expect(destroyed).toHaveBeenCalledTimes(1);
     expect(Array.from(list.querySelectorAll<HTMLElement>(':scope > div'), el => el.style.flexBasis))
       .toEqual(['200px', '1650px']);
   });
