@@ -1811,7 +1811,7 @@ export class ChatComponent {
     this.editingMessageId.set(null);
     this.editDraft.set(null);
     this.focusAfterRender(() =>
-      this.userRows().find((row) => row.dataset['messageId'] === messageId)
+      this.userRow(messageId)
         ?.querySelector<HTMLElement>('button[aria-label="Edit message"]'),
     );
   }
@@ -1829,13 +1829,12 @@ export class ChatComponent {
   onEditSend(messageId: string, content: string): void {
     const agent = this.agent();
     if (!agent.edit || isAgentRunning(agent) || isAgentInputBlocked(agent)) return;
-    const userId = (index: number) =>
-      this.agent().messages().filter((message) => message.role === 'user')[index]?.id;
     const position = agent.messages()
       .filter((message) => message.role === 'user')
       .findIndex((message) => message.id === messageId);
     this.editingMessageId.set(null);
     this.editDraft.set(null);
+    const wasPinned = this.pinned();
     this.upwardWheel = undefined;
     this.pinned.set(true);
     const pending = { messageId, content, position };
@@ -1852,7 +1851,7 @@ export class ChatComponent {
       this.edit.emit({ messageId, content });
       // An edited turn kept as a version starts with a new user message, so a
       // new switcher mounts and announces nothing: the chat announces it.
-      const editedId = userId(position);
+      const editedId = this.userId(position);
       const entry = editedId !== undefined && editedId !== messageId ? this.agent().versions()?.[editedId] : undefined;
       if (entry) this.announce(`Showing version ${entry.index + 1} of ${entry.count}`);
     }, () => {
@@ -1861,10 +1860,11 @@ export class ChatComponent {
       // on the message, holding the text, so nothing typed is lost.
       if (this.editingMessageId() !== null) return;
       if (!this.agent().messages().some((message) => message.id === messageId)) return;
+      this.pinned.set(wasPinned);
       this.editDraft.set(content);
       this.editingMessageId.set(messageId);
     });
-    this.focusAfterRender(() => this.userRows()[position]);
+    this.focusAfterRender(() => this.userRow(this.userId(position)));
   }
 
   /**
@@ -1873,13 +1873,13 @@ export class ChatComponent {
    * the person has moved focus elsewhere.
    */
   private followEditedRow(position: number): void {
-    const id = this.agent().messages().filter((message) => message.role === 'user')[position]?.id;
+    const id = this.userId(position);
     if (id === undefined || id === this.pendingEditRowId) return;
     this.pendingEditRowId = id;
     this.focusAfterRender(() => {
       const active = this.composerDocument.activeElement;
       if (active && active !== this.composerDocument.body && active.isConnected) return null;
-      return this.userRows()[position];
+      return this.userRow(id);
     });
   }
 
@@ -1919,7 +1919,7 @@ export class ChatComponent {
       const lost = !active || active === this.composerDocument.body || !active.isConnected
         || (active as HTMLButtonElement).disabled === true;
       if (!lost) return null;
-      const row = this.userRows()[position];
+      const row = this.userRow(this.userId(position));
       const group = row?.querySelector<HTMLElement>('chat-message-versions');
       if (!group) return row;
       const button = (name: string) => group.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
@@ -1939,10 +1939,14 @@ export class ChatComponent {
     setTimeout(() => this.runAnnouncement.set(text), 0);
   }
 
-  /** The rendered user message rows, in transcript order. */
-  private userRows(): HTMLElement[] {
-    const transcript = this.scrollContainer()?.nativeElement;
-    return transcript ? Array.from(transcript.querySelectorAll<HTMLElement>('chat-message[data-role="user"]')) : [];
+  private userId(position: number): string | undefined {
+    return this.agent().messages().filter((message) => message.role === 'user')[position]?.id;
+  }
+
+  /** Only a subset of the transcript may be mounted, and editors replace rows. */
+  private userRow(id: string | undefined): HTMLElement | undefined {
+    const rows = this.scrollContainer()?.nativeElement.querySelectorAll<HTMLElement>('chat-message[data-role="user"]');
+    return Array.from(rows ?? []).find(row => row.dataset['messageId'] === id);
   }
 
   private focusAfterRender(target: () => HTMLElement | null | undefined): void {

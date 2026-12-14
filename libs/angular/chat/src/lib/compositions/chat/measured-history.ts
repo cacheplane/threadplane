@@ -94,6 +94,11 @@ class HistoryWindow {
   private messages: readonly Message[] = [];
   private count = 0;
   private start = 0;
+  private end = 0;
+  // View slots are ordered but may include a focused or expanded row outside
+  // the viewport. No intervening rows need to be mounted to keep it alive.
+  private indices: number[] = [];
+  private readonly gaps: HTMLElement[] = [];
   private edges: number[] = [];
   private sizes = new Float64Array();
   private readonly widths = new Map<number, WidthCache>();
@@ -107,15 +112,49 @@ class HistoryWindow {
   private answer?: EmbeddedViewRef<Context>;
   private readonly before = document.createElement('div');
   private readonly after = document.createElement('div');
-  private readonly resize = new ResizeObserver(() => {
-    if (this.count && this.list.clientWidth !== this.width) this.reflow();
-    else if (this.edges.length) this.update();
+  private observed = new Map<HTMLElement, number>();
+  private readonly resize = new ResizeObserver((entries = []) => {
+    if (!this.count) return;
+    if (this.list.clientWidth !== this.width) return this.reflow();
+    if (!this.edges.length) return;
+    let changed = false;
+    for (const entry of entries) {
+      const row = entry.target as HTMLElement;
+      const index = this.observed.get(row);
+      if (index === undefined) continue;
+      const id = this.messages[index].id;
+      const height = entry.borderBoxSize?.[0]?.blockSize ?? row.getBoundingClientRect().height;
+      if (!height || this.cache.rows.get(id)?.height === height) continue;
+      // Disclosure state and late layout can invalidate other widths too.
+      for (const cache of this.widths.values()) cache.rows.delete(id);
+      const size = this.measure(row, index);
+      if (size && this.sizes[index] !== size.height + size.margin) {
+        this.sizes[index] = size.height + size.margin;
+        changed = true;
+      }
+    }
+    if (changed) this.applySizes();
+    else this.update();
+  });
+
+  // The inline editor replaces the message element inside an existing view.
+  private readonly edits = new MutationObserver(records => {
+    for (const record of records) {
+      for (const node of [...Array.from(record.addedNodes), ...Array.from(record.removedNodes)]) {
+        if ((node as Element).localName === 'chat-message-editor') {
+          this.watchRows();
+          return;
+        }
+      }
+    }
   });
 
   constructor(private readonly list: HTMLElement, private readonly follow: () => void) {
     // Corrections below explicitly preserve the reader's position.
     list.style.overflowAnchor = 'none';
     this.resize.observe(list);
+    this.edits.observe(list, { childList: true });
+    list.addEventListener('keydown', this.onKeydown);
     if (list.parentElement) this.resize.observe(list.parentElement);
     list.parentElement?.addEventListener('scroll', this.update, { passive: true });
     document.fonts?.addEventListener('loadingdone', this.fontsChanged);
@@ -124,6 +163,8 @@ class HistoryWindow {
   destroy(): void {
     cancelAnimationFrame(this.frame);
     this.resize.disconnect();
+    this.edits.disconnect();
+    this.list.removeEventListener('keydown', this.onKeydown);
     this.list.parentElement?.removeEventListener('scroll', this.update);
     document.fonts?.removeEventListener('loadingdone', this.fontsChanged);
   }
@@ -144,7 +185,9 @@ class HistoryWindow {
     this.count = count;
     if (!same) {
       container.clear();
-      this.start = 0;
+      this.indices = [];
+      this.clearGaps();
+      this.start = this.end = 0;
       this.edges = [];
       this.anchor = undefined;
       this.before.remove();
@@ -168,7 +211,7 @@ class HistoryWindow {
         for (const cache of this.widths.values()) cache.rows.delete(id);
       }
       for (let i = 0; i < container.length; i++) {
-        if (invalid.has(messages[this.start + i].id)) container.get(i)?.detectChanges();
+        if (invalid.has(messages[this.indices[i]].id)) container.get(i)?.detectChanges();
       }
     }
     if (this.answer && this.answer.context.$implicit.id !== answer?.id) {
@@ -184,26 +227,61 @@ class HistoryWindow {
     invalid.clear();
   }
 
-  // Retain the intersection, including focused controls in surviving rows.
-  private mount(start: number, end: number): void {
-    const views = this.container;
-    const oldEnd = this.start + views.length;
-    const left = Math.max(this.start, start);
-    const right = Math.min(oldEnd, end);
-    if (left >= right) views.clear();
-    else {
-      while (this.start + views.length > right) views.remove();
-      for (let i = left - this.start - 1; i >= 0; --i) views.remove(i);
+  private rows(): HTMLElement[] {
+    return Array.from(this.list.querySelectorAll<HTMLElement>(
+      ':scope > chat-message, :scope > chat-message-editor',
+    ));
+  }
+
+  private watchRows(): void {
+    // The live response is separate. Its token updates never remeasure history.
+    const current = new Map<HTMLElement, number>();
+    const rows = this.rows();
+    for (let slot = 0; slot < this.indices.length; slot++) {
+      const row = rows[slot];
+      if (!row) continue;
+      current.set(row, this.indices[slot]);
+      if (!this.observed.has(row)) this.resize.observe(row, { box: 'border-box' });
     }
-    for (let i = start; i < end; i++) {
-      if (i === left && left < right) {
-        i = right - 1;
-        continue;
-      }
-      const context = { $implicit: this.messages[i], index: i };
-      views.createEmbeddedView(this.template, context, i - start).detectChanges();
+    for (const row of this.observed.keys()) if (!current.has(row)) this.resize.unobserve(row);
+    this.observed = current;
+  }
+
+  private readonly onKeydown = (event: KeyboardEvent) => {
+    if (event.key !== 'Tab') return;
+    const rows = this.rows();
+    const slot = rows.findIndex(node => node.contains(event.target as Node));
+    if (slot < 0) return;
+    const index = this.indices[slot] ?? this.count;
+    if (index >= this.start && (index < this.end || this.end === this.count)) return;
+    // Restore the neighbors before the browser computes its native tab order.
+    rows[slot].scrollIntoView({ block: 'center', behavior: 'instant' });
+    this.update();
+  };
+
+  private mount(start: number, end: number): void {
+    const rows = this.rows();
+    for (let slot = this.indices.length - 1; slot >= 0; slot--) {
+      const index = this.indices[slot];
+      if (index >= start && index < end) continue;
+      const row = rows[slot];
+      if (row?.contains(this.list.ownerDocument.activeElement) ||
+          row?.localName === 'chat-message-editor' ||
+          row?.querySelector('chat-reasoning[data-expanded="true"], chat-trace[data-expanded="true"]')) continue;
+      this.container.remove(slot);
+      this.indices.splice(slot, 1);
+    }
+    let slot = 0;
+    while (this.indices[slot] < start) slot++;
+    for (let index = start; index < end; index++, slot++) {
+      if (this.indices[slot] === index) continue;
+      const context = { $implicit: this.messages[index], index };
+      this.container.createEmbeddedView(this.template, context, slot).detectChanges();
+      this.indices.splice(slot, 0, index);
     }
     this.start = start;
+    this.end = end;
+    this.watchRows();
   }
 
   private readonly fontsChanged = () => {
@@ -224,13 +302,14 @@ class HistoryWindow {
   }
 
   private measure(row: HTMLElement, index: number): RowSize | undefined {
-    const cached = this.cache.lookup(this.messages, index);
+    const editor = row.localName === 'chat-message-editor';
+    const cached = !editor && this.cache.lookup(this.messages, index);
     if (cached) return cached;
     const height = row.getBoundingClientRect().height;
     if (!height) return undefined;
     const margin = parseFloat(getComputedStyle(row).marginTop) || 0;
     const size = { height, margin };
-    this.cache.remember(this.messages, index, size);
+    if (!editor) this.cache.remember(this.messages, index, size);
     return size;
   }
 
@@ -249,21 +328,22 @@ class HistoryWindow {
     this.cache = this.forWidth(this.width - (parseFloat(style.paddingLeft) || 0) -
       (parseFloat(style.paddingRight) || 0));
     if (!this.container.length) this.mount(Math.max(0, this.count - 16), this.count);
-    const rows = this.list.querySelectorAll<HTMLElement>(':scope > chat-message');
+    const rows = this.rows();
     if (rows.length !== this.container.length + Number(!!this.answer)) {
-      // Hidden messages and inline editors don't have a one-to-one row model.
+      // Hidden messages don't have a one-to-one row model.
       this.edges = [];
       this.before.remove();
       this.after.remove();
+      this.clearGaps();
       this.mount(0, this.count);
       return;
     }
     const estimates = this.cache.estimates;
     for (let i = this.container.length - 1; i >= 0; --i) {
-      const index = this.start + i;
+      const index = this.indices[i];
       const size = this.measure(rows[i], index);
       const role = this.messages[index].role;
-      if (!size || estimates.has(role)) continue;
+      if (!size || rows[i].localName === 'chat-message-editor' || estimates.has(role)) continue;
       const body = rows[i].querySelector('.chat-message__bubble, .chat-message__assistant-body');
       const style = body && getComputedStyle(body);
       const textHeight = body && style ? body.getBoundingClientRect().height -
@@ -284,6 +364,15 @@ class HistoryWindow {
       const first = i === 0 && role === 'assistant';
       this.sizes[i] = height + (first ? 0 : measured?.margin ?? sample?.margin ?? 0);
     }
+    const editor = rows.findIndex(row => row.localName === 'chat-message-editor');
+    if (editor >= 0) {
+      const size = this.measure(rows[editor], this.indices[editor]);
+      if (size) this.sizes[this.indices[editor]] = size.height + size.margin;
+    }
+    this.applySizes();
+  };
+
+  private applySizes(): void {
     this.rebuildEdges(0);
     this.pad();
     const scroll = this.list.parentElement;
@@ -295,26 +384,26 @@ class HistoryWindow {
     }
     this.follow();
     this.update();
-  };
+  }
 
   // Newly mounted rows can invalidate the estimates above the current
   // reading position. Preserve the offset into the first visible row.
   private refineWindow(offset: number, scroll: HTMLElement): boolean {
-    const rows = this.list.querySelectorAll<HTMLElement>(':scope > chat-message');
+    const rows = this.rows();
     const index = firstAfter(this.edges, offset);
     const previous = this.edges[index];
     let changed = false;
     for (let i = 0; i < this.container.length; i++) {
-      const position = this.start + i;
+      const position = this.indices[i];
       const row = rows[i];
-      if (row?.dataset['messageId'] !== this.messages[position].id) continue;
+      if (row?.localName !== 'chat-message-editor' && row?.dataset['messageId'] !== this.messages[position].id) continue;
       const size = this.measure(row, position);
       if (!size || size.height + size.margin === this.sizes[position]) continue;
       this.sizes[position] = size.height + size.margin;
       changed = true;
     }
     if (!changed) return false;
-    this.rebuildEdges(this.start);
+    this.rebuildEdges(this.indices[0] ?? 0);
     this.pad();
     scroll.scrollTop += this.edges[index] - previous;
     return true;
@@ -329,7 +418,7 @@ class HistoryWindow {
     for (let pass = 0; pass < 3; pass++) {
       const offset = top - this.list.getBoundingClientRect().top - this.padding;
       const [start, end] = historyRange(this.edges, offset, scroll.clientHeight);
-      if (start === this.start && end === start + this.container.length) break;
+      if (start === this.start && end === this.end) break;
       this.mount(start, end);
       this.pad();
       const changed = this.refineWindow(offset, scroll);
@@ -339,7 +428,7 @@ class HistoryWindow {
     }
     // A jump can land in an unmeasured region. Anchor the actual visible
     // element, even if its estimated height was wrong.
-    const row = Array.from(this.list.querySelectorAll<HTMLElement>(':scope > chat-message'))
+    const row = this.rows()
       .find(node => node.getBoundingClientRect().bottom > top);
     // Keep the original fractional offset through successive corrections.
     if (row && row === this.anchor?.row && scroll.scrollTop === this.anchor.top) return;
@@ -347,9 +436,23 @@ class HistoryWindow {
   };
 
   private pad(): void {
-    this.spacer(this.before, this.edges[this.start], this.list.firstChild);
-    const end = this.start + this.container.length;
+    this.spacer(this.before, this.edges[this.indices[0] ?? this.count], this.list.firstChild);
+    let gaps = 0;
+    const rows = this.rows();
+    for (let i = 1; i < this.indices.length; i++) {
+      const from = this.indices[i - 1] + 1;
+      const to = this.indices[i];
+      if (from === to) continue;
+      const gap = this.gaps[gaps++] ??= document.createElement('div');
+      this.spacer(gap, this.edges[to] - this.edges[from], rows[i]);
+    }
+    this.clearGaps(gaps);
+    const end = this.indices.length ? this.indices[this.indices.length - 1] + 1 : this.count;
     this.spacer(this.after, this.edges[this.count] - this.edges[end], this.container.element.nativeElement);
+  }
+
+  private clearGaps(keep = 0): void {
+    while (this.gaps.length > keep) this.gaps.pop()?.remove();
   }
 
   private spacer(node: HTMLElement, size: number, anchor: Node | null): void {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
+import { mockAgent } from '../../testing/mock-agent';
 import { staticDelivery, streamingDelivery, type Message } from '../../agent';
 import { ChatComponent } from './chat.component';
 import { historyRange, ɵprovideMeasuredHistory } from './measured-history';
@@ -31,6 +32,33 @@ describe('measured history window', () => {
     // Only the first row of the entire conversation loses its top margin.
     expect(rows[0].matches(':first-child')).toBe(false);
     fixture.destroy();
+  });
+
+  it('focuses the edited message even when earlier user rows are unmounted', async () => {
+    vi.stubGlobal('ResizeObserver', class {
+      observe() { /* keep the initial tail window */ }
+      unobserve() { /* no subscriptions */ }
+      disconnect() { /* no subscriptions */ }
+    });
+    TestBed.configureTestingModule({ providers: [ɵprovideMeasuredHistory()] });
+    const messages = Array.from({ length: 64 }, (_, i) => ({
+      id: String(i), role: 'user' as const, content: 'Question ' + i,
+    }));
+    const fixture = TestBed.createComponent(ChatComponent);
+    const root: HTMLElement = fixture.nativeElement;
+    const agent = mockAgent({ messages, commands: ['edit'] });
+    fixture.componentRef.setInput('agent', agent);
+    fixture.detectChanges();
+    expect(root.querySelector('[data-message-id="0"]')).toBeNull();
+    fixture.componentInstance.onEditOpen('63');
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(root.querySelector('chat-message-editor textarea'));
+    fixture.componentInstance.onEditSend('63', 'Revised question');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const edited = root.querySelector('[data-message-id="' + agent.messages().at(-1)?.id + '"]');
+    expect(edited?.textContent).toContain('Revised question');
+    expect(document.activeElement).toBe(edited);
   });
 
   it('measures only visited rows and reuses matching heights when a width returns', async () => {
@@ -104,8 +132,12 @@ describe('measured history window', () => {
   });
 
   it('remounts history by index without recreating the live answer', async () => {
+    let resize!: (entries: Partial<ResizeObserverEntry>[]) => void;
     vi.stubGlobal('ResizeObserver', class {
-      observe() { /* geometry is supplied below */ }
+      constructor(private readonly callback: typeof resize) {}
+      observe(target: HTMLElement) {
+        if (target.localName === 'chat-message-list') resize = this.callback;
+      }
       unobserve() { /* no subscriptions */ }
       disconnect() { /* no subscriptions */ }
     });
@@ -147,6 +179,26 @@ describe('measured history window', () => {
     expect(rows()[1]).toBe(visible);
     expect(rows().at(-1)).toBe(last);
     expect(last?.textContent).toContain('ab');
+
+    // A focused row can outlive its window, with one gap on either side.
+    visible.tabIndex = -1;
+    visible.focus();
+    top = 0;
+    scroll.dispatchEvent(new Event('scroll'));
+    expect(document.activeElement).toBe(visible);
+    expect(rows().map(row => row.dataset['messageId'])).toEqual(['0', '1', '10', 'tail']);
+    expect(Array.from(list.querySelectorAll<HTMLElement>(':scope > div'), el => el.style.flexBasis))
+      .toEqual(['800px', '900px']);
+    // A late change must survive eviction and remount at this width.
+    visible.style.marginTop = '0px';
+    vi.spyOn(visible, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 1000, 500, 250));
+    resize([{ target: visible }]);
+    visible.blur();
+    top = 300;
+    scroll.dispatchEvent(new Event('scroll'));
+    expect(visible.isConnected).toBe(false);
+    expect(Array.from(list.querySelectorAll<HTMLElement>(':scope > div'), el => el.style.flexBasis))
+      .toEqual(['200px', '1650px']);
   });
 
   // Each boundary includes all preceding margins and fractional row heights.
