@@ -23,7 +23,7 @@ import { getFormPolicy } from '../lib/growth/form-policy';
 import { WebsiteSignals } from '../components/shared/WebsiteSignals';
 import { PreAnalyticsBeacon } from '../components/shared/PreAnalyticsBeacon';
 import { EngagedTimeSignal } from '../components/shared/EngagedTimeSignal';
-import { websiteContentCatalog } from '../lib/growth/website-content';
+import { websiteShellCatalog } from '../lib/growth/website-content';
 
 /* The LLA family face is shared by headings, prose and navigation. Only
  * normal text is preloaded; italic, code and diagram faces load on demand.
@@ -127,7 +127,7 @@ export default async function RootLayout({
           reason — do not mount its component builders individually.
         */}
         <JsonLd data={rootJsonLd()} />
-        <WebsiteSignals catalog={websiteContentCatalog()} />
+        <WebsiteSignals catalog={websiteShellCatalog()} />
         <EngagedTimeSignal />
         <a className="skip-link" href="#main-content">
           Skip to content

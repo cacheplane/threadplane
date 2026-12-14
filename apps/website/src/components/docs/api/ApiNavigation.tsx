@@ -7,17 +7,19 @@ import {
   apiSymbolHref,
   matchesApiFramework,
   type ApiEntrypoint,
-  type ApiSymbolSummary,
+  type ApiNavigationSymbol,
 } from '../../../lib/api-reference-model';
 import { ApiScopePicker } from './ApiScopePicker';
 import { apiRouteScope, useApiScope, type ApiScope } from './use-api-scope';
 
 export interface ApiNavigationProps {
   entrypoints: ApiEntrypoint[];
-  symbols: Pick<
-    ApiSymbolSummary,
-    'name' | 'entrypointId' | 'href' | 'isDeprecated'
-  >[];
+  symbols: ApiNavigationSymbol[];
+  /**
+   * Set when `symbols` holds this import path's exports only, as on a symbol
+   * page. The sidebar loads the others when the visitor browses away from it.
+   */
+  symbolsEntrypointId?: string;
   activeHref: string;
 }
 
@@ -73,6 +75,7 @@ function ScopedApiNavigation(props: NavigationProps) {
 function ApiNavigationContent({
   entrypoints,
   symbols,
+  symbolsEntrypointId,
   activeHref,
   onNavigate,
   resolveHref = (href) => href,
@@ -125,6 +128,7 @@ function ApiNavigationContent({
           key={`${scope}:${activeHref}`}
           libraries={libraries}
           symbols={symbols}
+          symbolsEntrypointId={symbolsEntrypointId}
           activeEntryId={activeEntry?.id}
           activeHref={activeHref}
           resolveHref={resolveHref}
