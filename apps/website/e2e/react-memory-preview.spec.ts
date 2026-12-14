@@ -109,7 +109,7 @@ test('switching away releases held React extraction and returning starts empty',
 });
 
 test('missing React topics return 404 without an Angular frame', async ({ page }) => {
-  const response = await page.goto('/docs/react/langgraph/guides/testing?mode=run');
+  const response = await page.goto('/docs/react/langgraph/concepts/angular-signals?mode=run');
   expect(response?.status()).toBe(404);
   await expect(page.locator('iframe')).toHaveCount(0);
 });

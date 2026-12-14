@@ -60,9 +60,19 @@ test('public React selection keeps docs, code, runtime and history consistent', 
   await expect(page.getByRole('heading', { name: 'Open a saved LangGraph conversation', exact: true })).toBeVisible();
 });
 
-test('missing counterparts are explicit in mobile framework navigation', async ({ page }, testInfo) => {
+test('mobile framework navigation opens the React testing guide', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/docs/angular/langgraph/guides/testing');
+  await selectFramework(page, 'react');
+  await expect(page).toHaveURL('/docs/react/langgraph/guides/testing');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Test a LangGraph conversation', exact: true })
+  ).toBeVisible();
+});
+
+test('missing counterparts are explicit in mobile framework navigation', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/angular/langgraph/concepts/angular-signals');
   const control = await frameworkControl(page);
   await expect(control).toHaveAttribute('data-value', 'angular');
   await control.click();
