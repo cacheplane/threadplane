@@ -533,3 +533,44 @@ test('a retry of a turn that stored no answer drops nothing', async () => {
   assert.ok(ids.length > 3);
   assert.deepEqual(await workingMemory(thread), list(tent, bag, stove));
 });
+
+/** The text of every message in the last request the model was sent. */
+function lastModelInput() {
+  const { input } = service.modelRequests().at(-1);
+  return (Array.isArray(input) ? input : [])
+    .filter((item) => item.role === 'user' || item.role === 'assistant')
+    .map((item) =>
+      typeof item.content === 'string'
+        ? item.content
+        : (item.content ?? []).map((part) => part.text ?? '').join('')
+    );
+}
+
+test('a regenerate and an edit keep a stopped answer only the client held', async () => {
+  const thread = 'stopped-thread';
+  const u1 = { id: 'stop-u1', role: 'user', content: 'hello one' };
+  const a1 = await run(thread, 'r1', [u1]);
+  // As a run the user stopped mid-answer: its user message is stored, its
+  // answer is not, and the client alone holds the partial text.
+  await (await memoryOf()).deleteMessages([a1.id]);
+  assert.deepEqual(await stored(thread), ['stop-u1']);
+  const partial = { id: 'stop-a1', role: 'assistant', content: 'partial answer' };
+
+  const u2 = { id: 'stop-u2', role: 'user', content: 'hello two' };
+  const a2 = await run(thread, 'r2', [u1, partial, u2]);
+  assert.deepEqual(lastModelInput(), ['hello one', 'partial answer', 'hello two']);
+
+  const a3 = await run(thread, 'r3', [u1, partial, u2]);
+  assert.notEqual(a3.id, a2.id);
+  assert.deepEqual(lastModelInput(), ['hello one', 'partial answer', 'hello two']);
+  assert.deepEqual(await stored(thread), ['stop-u1', 'stop-a1', 'stop-u2', a3.id]);
+
+  const e2 = { id: 'stop-e2', role: 'user', content: 'hello edited' };
+  const a4 = await run(thread, 'r4', [u1, partial, e2]);
+  assert.deepEqual(lastModelInput(), [
+    'hello one',
+    'partial answer',
+    'hello edited',
+  ]);
+  assert.deepEqual(await stored(thread), ['stop-u1', 'stop-a1', 'stop-e2', a4.id]);
+});
