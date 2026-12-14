@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import {
+  codeBlockTitle,
   markdownUrl,
   type MarkdownNode,
   type MarkdownSnapshot,
@@ -10,7 +11,12 @@ import {
   MarkdownOutletDirective,
 } from './markdown-template.directive';
 
-/** Renders an owned Markdown snapshot as Angular elements, filtering URLs and displaying raw HTML as text. */
+/**
+ * Renders an owned Markdown snapshot as Angular elements, filtering URLs and displaying raw HTML as
+ * text. A fenced code block whose info string names a title (```` ```ts title="a.ts" ````) is
+ * wrapped in `.tp-markdown__code` and headed by a `.tp-markdown__code-title` row; other blocks stay
+ * a bare `<pre>`.
+ */
 @Component({
   selector: 'threadplane-markdown',
   standalone: true,
@@ -139,8 +145,14 @@ import {
           [markdownContext]="{ $implicit: node.children, root, anchor, header }"
         />
       </li>
-      } @case ('code-block') {
-      <pre><code>{{ node.text }}</code></pre>
+      } @case ('code-block') { @if (codeTitle(node); as title) {
+      <div class="tp-markdown__code">
+        <div class="tp-markdown__code-title" dir="auto" [title]="title">{{ title }}</div>
+        <pre><code [attr.class]="languageClass(node.language)">{{ node.text }}</code></pre>
+      </div>
+      } @else {
+      <pre><code [attr.class]="languageClass(node.language)">{{ node.text }}</code></pre>
+      }
       } @case ('thematic-break') {
       <hr />
       } @case ('text') {<ng-container>{{ node.text }}</ng-container
@@ -312,6 +324,7 @@ import {
     }
     pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     .inline-code { white-space: pre-wrap; }
+    .tp-markdown__code-title { font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .tp-markdown__table-scroll { max-width: 100%; overflow-x: auto; }
     .tp-markdown__table-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
   `,
@@ -319,6 +332,23 @@ import {
 export class MarkdownComponent {
   readonly snapshot = input.required<MarkdownSnapshot>();
   protected readonly url = markdownUrl;
+  /**
+   * The conventional `language-*` class for a fenced block, so an application's highlighter can
+   * find it. The language is the author's text, so only its first word is used, and only when it
+   * is a plain identifier.
+   */
+  protected languageClass(language: unknown): string | null {
+    if (typeof language !== 'string') return null;
+    const name = /^[A-Za-z0-9_+#.-]{1,32}$/.exec(
+      language.trim().split(/\s/, 1)[0]
+    )?.[0];
+    return name === undefined ? null : `language-${name}`;
+  }
+  protected codeTitle(
+    node: Extract<MarkdownNode, { type: 'code-block' }>
+  ): string | undefined {
+    return codeBlockTitle(node.meta);
+  }
   protected tableRows(
     node: Extract<MarkdownNode, { type: 'table' }>,
     header: boolean

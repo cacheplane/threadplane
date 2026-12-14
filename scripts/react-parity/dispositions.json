@@ -15393,7 +15393,7 @@
       "taskIds": ["T26"], "treatment": "shared", "status": "in-progress",
       "target": "libs/content/src/markdown/code-block-title.ts",
       "reason": "One reading of a fenced code block's info-string title for both frameworks' code block headers.",
-      "note": "Only a quoted title attribute counts; other meta is not shown. Angular chat-md-code-block and React Markdown head the block with it, and replacements can call it."
+      "note": "Only a quoted title attribute counts; other meta is not shown. Angular chat-md-code-block, Angular threadplane-markdown and React Markdown head the block with it, and replacements can call it."
     },
     {
       "id": "export:libs/content/src/markdown/index.ts#markdownUrl",
