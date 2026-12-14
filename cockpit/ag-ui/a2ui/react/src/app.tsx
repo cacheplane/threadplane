@@ -3,10 +3,11 @@ import { ExampleFooter, ExampleLayout } from '../../../../shared/react-example';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ChatInput,
+  MessageEditor,
   MessageList,
   type ChatInputHandle,
 } from '@threadplane/react/chat';
-import type { A2uiApplication } from './application';
+import { typedMessage, type A2uiApplication } from './application';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- Same-layout private presentation source in installed consumers.
 import { A2uiSurface } from '../../../../../libs/cockpit-a2ui-react/src/index';
 
@@ -57,8 +58,13 @@ export function A2uiDemo({
     application.getSnapshot
   );
   const [draft, setDraft] = useState('');
+  // The typed message whose text is open in the editor, if any.
+  const [editing, setEditing] = useState<string | null>(null);
   const composer = useRef<ChatInputHandle>(null);
   useEffect(onReady, [onReady]);
+  useEffect(() => {
+    setEditing(null);
+  }, [snapshot.viewGeneration]);
   const status = snapshot.busy
     ? snapshot.activity === 'replacing'
       ? 'Starting a new conversation…'
@@ -112,7 +118,7 @@ export function A2uiDemo({
             Your confirmed flight previews will appear here.
           </p>
         )}
-        {snapshot.messages.map((message) => {
+        {snapshot.messages.map((message, index) => {
           const surface = snapshot.surfaces.find(
             (s) => s.messageId === message.id
           );
@@ -134,11 +140,41 @@ export function A2uiDemo({
                     snapshot.canSubmit
                   }
                 />
-              ) : message.role === 'user' ? (
-                <p className="a2ui-prose">{humanText(message.content)}</p>
-              ) : (
+              ) : message.role !== 'user' ? (
                 <SavedText content={message.content} />
+              ) : message.id === editing ? (
+                <MessageEditor
+                  content={message.content}
+                  notice={
+                    index < snapshot.messages.length - 2
+                      ? 'Later messages will be removed.'
+                      : undefined
+                  }
+                  disabled={!snapshot.canSubmit}
+                  onCancel={() => setEditing(null)}
+                  onSend={(text) => {
+                    setEditing(null);
+                    void application.edit(message.id, text).catch(() => undefined);
+                  }}
+                />
+              ) : (
+                <p className="a2ui-prose">{humanText(message.content)}</p>
               )}
+              {/* A typed message offers Edit: the new text replaces that turn
+                  and every turn after it, with their flight previews. */}
+              {message.role === 'user' &&
+                message.id !== editing &&
+                typedMessage(message.content) && (
+                  <button
+                    type="button"
+                    className="a2ui-edit"
+                    aria-label="Edit message"
+                    disabled={!snapshot.canSubmit}
+                    onClick={() => setEditing(message.id)}
+                  >
+                    Edit
+                  </button>
+                )}
             </article>
           );
         })}

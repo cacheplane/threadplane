@@ -211,6 +211,25 @@ function fakeSession(threadId: string) {
     });
     return pending;
   });
+  // The native edit: the turn of `messageId` and all after it give way to the new text.
+  const edit = vi.fn((messageId: string, text: string) => {
+    const at = snapshot.transcript.findIndex((row) => row.id === messageId);
+    if (at < 0) return Promise.reject(new Error('Unknown message.'));
+    const runId = 'run-' + ++runCount;
+    const pending = new Promise<CompleteOutcome>((done) => {
+      resolve = done;
+    });
+    publish({
+      status: 'running',
+      subagents: [],
+      transcript: [
+        ...snapshot.transcript.slice(0, at),
+        { id: 'human-' + runCount, role: 'user', content: text },
+      ],
+      run: { id: runId },
+    });
+    return pending;
+  });
   const stop = vi.fn(async () => {
     resolve?.('aborted');
   });
@@ -226,6 +245,7 @@ function fakeSession(threadId: string) {
       };
     },
     submit,
+    edit: edit as Session['edit'],
     stop,
     dispose,
     resume: vi.fn(async () => 'success' as CompleteOutcome),
@@ -560,4 +580,181 @@ it('a throwing view subscriber cannot prevent native admission, completion or cl
   });
   await app.dispose();
   expect(sessions[0].dispose).toHaveBeenCalledTimes(1);
+});
+
+/** Runs one turn whose parent asks a research specialist, to a confirmed end. */
+async function specialistTurn(
+  native: ReturnType<typeof fakeSession>,
+  pending: Promise<unknown>
+) {
+  const work = specialist(native);
+  const completed = {
+    ...work.child,
+    terminal: {
+      type: EventType.SUBAGENT_FINISHED as const,
+      subagentRunId: work.call + '-sub',
+      outcome: { type: 'success' as const },
+    },
+  };
+  native.publish({
+    transcript: [...work.source.transcript, work.owner, work.text],
+    subagents: [work.child],
+  });
+  native.finish({
+    transcript: [
+      ...work.source.transcript,
+      work.owner,
+      {
+        id: work.call,
+        role: 'tool' as const,
+        toolCallId: work.call,
+        content: work.text.content,
+      },
+      {
+        id: work.run + '-final',
+        role: 'assistant' as const,
+        content: 'Parent answer.',
+      },
+    ],
+    subagents: [completed],
+  });
+  await pending;
+  return work;
+}
+const ids = (app: ReturnType<typeof fixture>['app']) =>
+  app.getSnapshot().native!.transcript.map((message) => message.id);
+it('edit replaces its turn with its specialist cards and every later turn, and the next message continues from it', async () => {
+  const { app, sessions } = fixture();
+  const native = sessions;
+  const first = app.submit('Alpha');
+  await specialistTurn(native[0], first);
+  const second = app.submit('Beta');
+  await specialistTurn(native[0], second);
+  expect(app.getSnapshot().canSubmit).toBe(true);
+  expect(app.getSnapshot().cards.map((card) => card.id)).toEqual([
+    'run-1-task-sub',
+    'run-2-task-sub',
+  ]);
+  const edited = app.edit('human-1', 'Gamma');
+  expect(native[0].edit).toHaveBeenCalledExactlyOnceWith('human-1', 'Gamma', {
+    signal: expect.any(AbortSignal),
+  });
+  expect(native[0].submit).toHaveBeenCalledTimes(2);
+  // Nothing of the replaced turns is left while the new one runs.
+  expect(app.getSnapshot()).toMatchObject({ busy: true, canSubmit: false });
+  expect(app.getSnapshot().cards).toEqual([]);
+  expect(ids(app)).toEqual(['human-3']);
+  const work = await specialistTurn(native[0], edited);
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({
+    busy: false,
+    canSubmit: true,
+    outcome: 'success',
+    error: null,
+  });
+  expect(app.getSnapshot().cards.map((card) => card.id)).toEqual([
+    work.call + '-sub',
+  ]);
+  expect(ids(app)).toEqual([
+    'human-3',
+    'run-3-owner',
+    'run-3-task',
+    'run-3-final',
+  ]);
+  // The edited turn is the confirmed history the next turn extends.
+  const third = app.submit('Delta');
+  native[0].publish({ subagents: [] });
+  native[0].finish();
+  await third;
+  expect(app.getSnapshot()).toMatchObject({
+    canSubmit: true,
+    outcome: 'success',
+  });
+  expect(app.getSnapshot().cards).toHaveLength(1);
+  expect(ids(app)).toHaveLength(6);
+  expect(sessions).toHaveLength(1);
+  await app.dispose();
+});
+it('edit of the latest message keeps the turns before it with their task calls, results and cards', async () => {
+  const { app, sessions } = fixture();
+  const first = app.submit('Alpha');
+  await specialistTurn(sessions[0], first);
+  const second = app.submit('Beta');
+  await specialistTurn(sessions[0], second);
+  const kept = app.getSnapshot().cards[0];
+  const edited = app.edit('human-2', 'Gamma');
+  expect(app.getSnapshot().cards).toEqual([kept]);
+  expect(ids(app)).toEqual([
+    'human-1',
+    'run-1-owner',
+    'run-1-task',
+    'run-1-final',
+    'human-3',
+  ]);
+  await specialistTurn(sessions[0], edited);
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({
+    canSubmit: true,
+    outcome: 'success',
+  });
+  expect(app.getSnapshot().cards.map((card) => card.id)).toEqual([
+    'run-1-task-sub',
+    'run-3-task-sub',
+  ]);
+  expect(app.getSnapshot().cards[0]).toBe(kept);
+  const next = app.submit('Delta');
+  sessions[0].publish({ subagents: [] });
+  sessions[0].finish();
+  await next;
+  expect(app.getSnapshot().canSubmit).toBe(true);
+  expect(app.getSnapshot().cards).toHaveLength(2);
+  await app.dispose();
+});
+it('edit is refused with nothing sent for an unknown, assistant or tool row, while a specialist runs, when blocked and with blank text', async () => {
+  const { app, sessions, calls } = fixture();
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(calls).toEqual([]);
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+  const first = app.submit('Alpha');
+  const native = sessions[0],
+    work = specialist(native);
+  // A child run is active: the turn that owns it cannot be replaced.
+  native.publish({
+    transcript: [...work.source.transcript, work.owner, work.text],
+    subagents: [work.child],
+  });
+  expect(app.getSnapshot().cards[0].phase).toBe('running');
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  native.publish({ transcript: work.source.transcript, subagents: [] });
+  await specialistTurn(native, first);
+  for (const id of ['run-1-owner', 'run-1-task', 'run-1-final', 'missing'])
+    await expect(app.edit(id, 'Gamma')).resolves.toBe(false);
+  await expect(app.edit('human-1', '   ')).resolves.toBe(false);
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+  expect(app.getSnapshot().cards).toHaveLength(1);
+  const second = app.submit('Beta');
+  await app.stop();
+  await second;
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: false });
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(native.edit).not.toHaveBeenCalled();
+  await app.dispose();
+});
+it('edit is refused with nothing sent when the session has no edit, and the kept state is untouched', async () => {
+  const { app, sessions } = fixture();
+  const first = app.submit('Alpha');
+  const native = sessions[0];
+  await specialistTurn(native, first);
+  const before = app.getSnapshot();
+  (native as { edit?: unknown }).edit = undefined;
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(native.submit).toHaveBeenCalledTimes(1);
+  expect(app.getSnapshot()).toBe(before);
+  // The conversation is still usable.
+  const next = app.submit('Beta');
+  native.publish({ subagents: [] });
+  native.finish();
+  await next;
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true, cards: before.cards });
+  await app.dispose();
 });

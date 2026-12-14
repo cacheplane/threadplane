@@ -4,11 +4,17 @@ import {
   readApiSymbol,
   resolveApiPage,
 } from '../../../lib/api-reference';
+import {
+  apiNavigationSymbol,
+  apiSymbolListing,
+} from '../../../lib/api-reference-model';
+import { websitePageCatalog } from '../../../lib/growth/website-content';
 import { getWebsiteWorkspacePage } from '../../../lib/workspace-page';
 import { WebsiteWorkspace } from '../../workspace/WebsiteWorkspace';
 import { ApiIndexView } from './ApiIndexView';
 import { ApiSymbolView } from './ApiSymbolView';
 import { JsonLd } from '../../shared/JsonLd';
+import { WebsiteSignals } from '../../shared/WebsiteSignals';
 import { breadcrumbJsonLd } from '../../../lib/structured-data';
 
 /** Register reference pages with the site's persistent docs workspace. */
@@ -41,6 +47,10 @@ export async function ApiReferencePage({
     title,
     framework,
   });
+  // An index page searches every export, so it carries them all, once: the
+  // sidebar reads the same array. A symbol page lists one import path in its
+  // sidebar and carries only that one.
+  const listings = symbol ? null : index.symbols.map(apiSymbolListing);
   const contextTrail = [
     { label: 'Docs', href: '/docs' },
     {
@@ -96,7 +106,10 @@ export async function ApiReferencePage({
             <ApiIndexView
               standalone
               key={entrypoint?.id ?? 'all'}
-              index={index}
+              index={{
+                entrypoints: index.entrypoints,
+                symbols: listings ?? [],
+              }}
               entrypointId={entrypoint?.id}
             />
           </article>
@@ -121,6 +134,7 @@ export async function ApiReferencePage({
           ...(symbol ? [{ name: symbol.name, pathname: symbol.href }] : []),
         ])}
       />
+      <WebsiteSignals catalog={websitePageCatalog(pathname)} />
       <WebsiteWorkspace
         {...workspace}
         routePath={pathname}
@@ -137,14 +151,14 @@ export async function ApiReferencePage({
           activeSlug: segments.at(-1) ?? '',
           apiContext: {
             entrypoints: index.entrypoints,
-            symbols: index.symbols.map(
-              ({ name, entrypointId, href, isDeprecated }) => ({
-                name,
-                entrypointId,
-                href,
-                isDeprecated,
-              })
-            ),
+            ...(listings
+              ? { symbols: listings }
+              : {
+                  symbols: index.symbols
+                    .filter((item) => item.entrypointId === entrypoint?.id)
+                    .map(apiNavigationSymbol),
+                  symbolsEntrypointId: entrypoint?.id,
+                }),
             activeHref: pathname,
           },
         }}

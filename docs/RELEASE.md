@@ -112,14 +112,21 @@ After the release PR merges:
    minutes and the packages appear one at a time, so poll:
 
    ```bash
+   v=X.Y.Z
    for p in core content angular a2ui telemetry ag-ui langgraph; do
      curl -s -H 'Cache-Control: no-cache' "https://registry.npmjs.org/-/package/@threadplane%2F$p/dist-tags"; echo " $p"
+     curl -s -o /dev/null -w "%{http_code} $p-$v.tgz\n" "https://registry.npmjs.org/@threadplane/$p/-/$p-$v.tgz"
    done
    ```
 
    Every package should report `"latest":"X.Y.Z"`. A release candidate reports
    `"next":"X.Y.Z"` instead and leaves `latest` where it was; see
    [Release candidates](#release-candidates).
+
+   Every tarball should report `200`. The tags are not enough: at `0.4.0-rc.3` they
+   moved several minutes before the tarballs could be downloaded, and `npm install`
+   failed with `E404` on the tarball URL until then. Announce the release, and start
+   any test that installs it, only after all seven tarballs answer `200`.
 7. Merge the announcement post, if there is one, only after step 6.
 
 > [!WARNING]

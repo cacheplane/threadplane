@@ -218,6 +218,137 @@ test('real sequential specialists retain captured text, causal parent results an
   expect(fresh.body.threadId).not.toBe(first.body.threadId);
   expect(fresh.body.messages).toHaveLength(1);
 });
+/** What the orchestrator model was last asked, without its system prompt. */
+async function lastOrchestratorRequest(request: APIRequestContext) {
+  const journal: { body: { messages?: { role: string; content?: unknown }[] } }[] =
+    await (await request.get('/__model-requests')).json();
+  const asked = journal.findLast((entry) =>
+    entry.body.messages?.some(
+      (message) =>
+        message.role === 'system' &&
+        JSON.stringify(message.content).includes('Trip Planner Orchestrator')
+    )
+  );
+  return asked?.body.messages?.filter((message) => message.role !== 'system') ?? [];
+}
+const childIds = (page: Page) =>
+  page
+    .locator('[data-child-id]')
+    .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-child-id')));
+async function editMessage(page: Page, index: number, from: string, to: string) {
+  const conversation = page.getByRole('region', { name: 'Conversation' });
+  await conversation.getByRole('button', { name: 'Edit message' }).nth(index).click();
+  const editor = conversation.getByRole('textbox', { name: 'Message text' });
+  await expect(editor).toHaveValue(from);
+  await editor.fill(to);
+  await editor.press('ControlOrMeta+Enter');
+}
+test('editing a sent message replaces its turn and its specialists here and on the server, and the next message continues from it', async ({
+  page,
+  request,
+}) => {
+  await ready(page);
+  const conversation = page.getByRole('region', { name: 'Conversation' });
+  await send(page, 'sequential');
+  await completed(page);
+  await send(page, 'direct');
+  await completed(page);
+  await expect(page.locator('[data-child-id]')).toHaveCount(3);
+  await expect(page.locator('[data-parent-message]')).toHaveCount(10);
+  // Edit shows on the two user messages only.
+  await expect(conversation.getByRole('button', { name: 'Edit message' })).toHaveCount(2);
+  const replacedRows = await nativeRows(page),
+    replacedChildren = await childIds(page);
+
+  await editMessage(page, 0, 'sequential', 'batch');
+  // The server streams back the history it now holds: one turn, whose parent
+  // asked three specialists at once. An appended edit would leave the
+  // sequential turn, its three cards and the direct turn above it.
+  await expect(conversation).toContainText('batch: a fictional LAX to JFK trip.');
+  await expect(page.locator('[data-parent-message]')).toHaveCount(6);
+  await expect(page.locator('[data-child-phase="complete"]')).toHaveCount(3);
+  await completed(page);
+  await expect(page.locator('[data-child-id]')).toHaveCount(3);
+  await expect(conversation).not.toContainText('sequential');
+  await expect(conversation).not.toContainText('direct');
+  const rows = await nativeRows(page),
+    children = await childIds(page);
+  expect(rows.filter((id) => replacedRows.includes(id))).toEqual([]);
+  expect(children.filter((id) => replacedChildren.includes(id))).toEqual([]);
+  await expect(conversation.getByRole('button', { name: 'Edit message' })).toHaveCount(1);
+  const wire = await requests(request);
+  expect(wire).toHaveLength(3);
+  expect(wire[2].body.threadId).toBe(wire[0].body.threadId);
+  expect(
+    wire[2].body.messages.map((message: { role: string; content: string }) => [
+      message.role,
+      message.content,
+    ])
+  ).toEqual([['user', 'batch']]);
+  // What the orchestrator was asked: the edited message and its own
+  // specialist results, with nothing of the replaced turns.
+  const asked = await lastOrchestratorRequest(request);
+  expect(asked.map((message) => message.role)).toEqual([
+    'user',
+    'assistant',
+    'tool',
+    'tool',
+    'tool',
+  ]);
+  expect(asked[0].content).toBe('batch');
+  expect(JSON.stringify(asked)).not.toContain('sequential');
+
+  await send(page, 'direct');
+  await completed(page);
+  await expect(page.locator('[data-parent-message]')).toHaveCount(8);
+  expect(await childIds(page)).toEqual(children);
+  const after = await requests(request);
+  expect(after).toHaveLength(4);
+  expect(
+    after[3].body.messages.slice(0, -1).map((message: { id: string }) => message.id)
+  ).toEqual(rows);
+  expect(after[3].body.messages.at(-1).content).toBe('direct');
+  const followUp = await lastOrchestratorRequest(request);
+  expect(
+    followUp.filter((message) => message.role === 'user').map((message) => message.content)
+  ).toEqual(['batch', 'direct']);
+});
+test('editing the latest message keeps the earlier turn with its specialist cards and results', async ({
+  page,
+  request,
+}) => {
+  await ready(page);
+  const conversation = page.getByRole('region', { name: 'Conversation' });
+  await send(page, 'sequential');
+  await completed(page);
+  const keptRows = await nativeRows(page),
+    keptChildren = await childIds(page);
+  expect(keptChildren).toHaveLength(3);
+  await send(page, 'direct');
+  await completed(page);
+  const replaced = (await nativeRows(page)).slice(keptRows.length);
+
+  await editMessage(page, 1, 'direct', 'direct, briefly');
+  await expect(conversation).toContainText('direct, briefly');
+  await expect(page.locator('[data-parent-message]')).toHaveCount(10);
+  await completed(page);
+  const rows = await nativeRows(page);
+  expect(rows.slice(0, keptRows.length)).toEqual(keptRows);
+  expect(rows.filter((id) => replaced.includes(id))).toEqual([]);
+  expect(await childIds(page)).toEqual(keptChildren);
+  await expect(page.locator('[data-child-phase="complete"]')).toHaveCount(3);
+  const wire = await requests(request);
+  expect(wire).toHaveLength(3);
+  expect(wire[2].body.threadId).toBe(wire[0].body.threadId);
+  expect(
+    wire[2].body.messages.slice(0, -1).map((message: { id: string }) => message.id)
+  ).toEqual(keptRows);
+  expect(wire[2].body.messages.at(-1).content).toBe('direct, briefly');
+  const asked = await lastOrchestratorRequest(request);
+  expect(
+    asked.filter((message) => message.role === 'user').map((message) => message.content)
+  ).toEqual(['sequential', 'direct, briefly']);
+});
 for (const [mode, count] of [
   ['batch', 3],
   ['rounds', 6],

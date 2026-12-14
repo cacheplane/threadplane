@@ -454,6 +454,21 @@ describe('Chat — switching versions', () => {
     ]);
   });
 
+  it('announces a selection the session refuses', async () => {
+    const { switcher, announcements } = versioned(() => {
+      throw new Error('That version waits on a decision.');
+    });
+    fireEvent.click(
+      switcher('Second question')!.querySelector<HTMLButtonElement>(
+        'button[aria-label="Previous version"]'
+      )!
+    );
+    await settle();
+    await settle();
+    expect(switcher('Second question')!.textContent).toContain('2 of 3');
+    expect(announcements()).toContain('That version cannot be shown.');
+  });
+
   it('disables the switcher during a run', () => {
     const { fake, switcher } = versioned();
     act(() => fake.setStatus('running'));

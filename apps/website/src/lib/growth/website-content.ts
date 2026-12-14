@@ -6,11 +6,13 @@ import { getAllSlugs } from '../blog';
 import { specialDocsPages } from '../docs-config';
 import type { WebsiteCatalog, WebsiteTopic } from './website-metadata';
 
-let cached: WebsiteCatalog | undefined;
-export function websiteContentCatalog(): WebsiteCatalog {
+let cached: { all: WebsiteCatalog; shell: WebsiteCatalog } | undefined;
+function catalogs(): { all: WebsiteCatalog; shell: WebsiteCatalog } {
   if (cached) return cached;
   const catalog: Record<string, { contentId: string; topic: WebsiteTopic }> =
     {};
+  // Routes whose own page renders their entry (see `websitePageCatalog`).
+  const paged = new Set<string>();
   const add = (
     path: string,
     topic: WebsiteTopic,
@@ -34,10 +36,12 @@ export function websiteContentCatalog(): WebsiteCatalog {
   add('/pricing', 'pricing');
   add('/privacy', 'security');
   for (const page of getNarrativeDocuments()) {
+    paged.add(page.href);
     add(page.href, page.section === 'getting-started' ? 'getting_started' : page.slug.includes('deploy') ? 'deployment' : 'architecture');
   }
   for (const path of apiPagePaths(readApiIndex())) {
     if (path === '/docs/api') continue;
+    paged.add(path);
     // Export identities are case-sensitive; collection IDs must be lowercase.
     const prefix = path
       .slice(1)
@@ -51,9 +55,36 @@ export function websiteContentCatalog(): WebsiteCatalog {
     add(path, 'architecture', `${prefix}-${identity}`);
   }
   for (const page of specialDocsPages) add(page.path, 'comparison');
-  for (const slug of getAllSlugs()) add(`/blog/${slug}`, 'architecture');
-  cached = Object.freeze(catalog);
+  for (const slug of getAllSlugs()) {
+    paged.add(`/blog/${slug}`);
+    add(`/blog/${slug}`, 'architecture');
+  }
+  cached = {
+    all: Object.freeze(catalog),
+    shell: Object.freeze(
+      Object.fromEntries(
+        Object.entries(catalog).filter(([path]) => !paged.has(path))
+      )
+    ),
+  };
   return cached;
+}
+/** Every known route. The collection endpoint validates against this. */
+export function websiteContentCatalog(): WebsiteCatalog {
+  return catalogs().all;
+}
+/**
+ * The fixed routes, which the root layout sends to every page. Docs articles,
+ * API reference pages and blog posts are left out: there are over a thousand
+ * of them, so each of those pages sends its own entry instead.
+ */
+export function websiteShellCatalog(): WebsiteCatalog {
+  return catalogs().shell;
+}
+/** The one entry a docs, API reference or blog page sends for itself. */
+export function websitePageCatalog(path: string): WebsiteCatalog {
+  const content = catalogs().all;
+  return Object.hasOwn(content, path) ? { [path]: content[path] } : {};
 }
 export function isKnownWebsiteContent(
   contentId: string,

@@ -420,3 +420,102 @@ for (const action of ['Issue refund', 'Edit and approve', "Don't refund"]) {
     expect(new Set(fresh.map((entry) => entry.body.runId)).size).toBe(4);
   });
 }
+test('editing a sent message replaces its turn and approval record here and on the server, and the next message continues from it', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/ag-ui/interrupts/react/');
+  const rows = conversation(page).locator('li');
+  const records = conversation(page).locator('.tp-approval-record');
+  const edits = conversation(page).getByRole('button', { name: 'Edit message' });
+  const decide = async (name: string) => {
+    await expect(page.getByRole('status')).toHaveText('Awaiting your decision.');
+    await page.getByRole('button', { name, exact: true }).click();
+    await expect(page.getByRole('status')).toHaveText('Refund decision complete.');
+  };
+  await send(page, 'Alpha refund');
+  await expect(page.getByRole('status')).toHaveText('Awaiting your decision.');
+  // A pending approval admits no edit.
+  await expect(edits).toBeDisabled();
+  await decide('Issue refund');
+  await send(page, 'Beta refund');
+  await decide("Don't refund");
+  await expect(rows).toHaveText([
+    /Alpha refund/,
+    /Draft ready\..*Approved: Issue refund/,
+    /\$25\.00/,
+    /Beta refund/,
+    /Draft ready\..*Declined: Issue refund/,
+    /Refund cancelled/,
+  ]);
+  await expect(edits).toHaveCount(2);
+
+  await edits.first().click();
+  const editor = conversation(page).getByRole('textbox', { name: 'Message text' });
+  await expect(editor).toHaveValue('Alpha refund');
+  await expect(conversation(page)).toContainText('Later messages will be removed.');
+  await editor.fill('Gamma refund');
+  await editor.press('ControlOrMeta+Enter');
+
+  // The edited request pauses for its own approval. An edit that was appended
+  // would leave both earlier turns and their records above it.
+  await expect(page.getByRole('status')).toHaveText('Awaiting your decision.');
+  await expect(rows).toHaveText([/Gamma refund/, /Draft ready\./]);
+  await expect(records).toHaveCount(0);
+  await expect(conversation(page)).not.toContainText('Alpha');
+  await expect(conversation(page)).not.toContainText('Beta');
+  await expect(conversation(page)).not.toContainText('Refund cancelled');
+  await expect(page.getByRole('heading', { name: 'Refund approval' })).toHaveCount(1);
+  await expect(edits).toBeDisabled();
+  const wire: Wire[] = await (await request.get('/__requests')).json();
+  expect(wire).toHaveLength(5);
+  expect(wire[4].body.threadId).toBe(wire[0].body.threadId);
+  expect(wire[4].body.resume).toBeUndefined();
+  expect(wire[4].body.messages.map((message) => [message.role, message.content])).toEqual([
+    ['user', 'Gamma refund'],
+  ]);
+  // What the model was asked: the edited message alone.
+  const journal: { body: { messages?: { role: string; content: string }[] } }[] =
+    await (await request.get('/__model-requests')).json();
+  expect(
+    journal.at(-1)?.body.messages?.filter((message) => message.role !== 'system')
+      .map((message) => [message.role, message.content]),
+  ).toEqual([['user', 'Gamma refund']]);
+
+  // The decision answers the edited turn's pause, not a replaced one.
+  const captures = await (await request.get('/__captures')).json();
+  const pause = captures.at(-1).events.find((event: { type: string }) => event.type === 'RUN_FINISHED').outcome.interrupts[0];
+  await page.getByRole('spinbutton', { name: 'Edited amount (USD)' }).fill('20');
+  await decide('Edit and approve');
+  await expect(rows).toHaveText([/Gamma refund/, /Draft ready\..*Approved: Issue refund/, /\$20\.00/]);
+  await expect(records).toHaveCount(1);
+  const resumed: Wire[] = await (await request.get('/__requests')).json();
+  expect(resumed).toHaveLength(6);
+  expect(resumed[5].body.resume).toEqual([
+    { interruptId: pause.id, status: 'resolved', payload: { approved: true, amount: 20 } },
+  ]);
+  expect(resumed[5].body.messages.map((message) => message.content)).toEqual([
+    'Gamma refund',
+    'Draft ready.',
+  ]);
+
+  await send(page, 'Delta refund');
+  await expect(page.getByRole('status')).toHaveText('Awaiting your decision.');
+  await expect(rows).toHaveText([
+    /Gamma refund/,
+    /Draft ready\./,
+    /\$20\.00/,
+    /Delta refund/,
+    /Draft ready\./,
+  ]);
+  await expect(records).toHaveCount(1);
+  const after: Wire[] = await (await request.get('/__requests')).json();
+  expect(after).toHaveLength(7);
+  expect(after[6].body.threadId).toBe(wire[0].body.threadId);
+  expect(after[6].body.messages.map((message) => message.content)).toEqual([
+    'Gamma refund',
+    'Draft ready.',
+    expect.stringContaining('$20.00'),
+    'Delta refund',
+  ]);
+});

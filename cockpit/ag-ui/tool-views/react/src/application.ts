@@ -189,10 +189,24 @@ export function createToolViewsApplication(options: {
       publish({ busy: false, activity: 'idle' });
     }
   }
-  async function execute(text: string) {
+  /**
+   * One admitted command: a new message, or with `editId` new text for the
+   * sent user message of that id, which replaces that turn and all after it.
+   * Resolves true once the native session has the command.
+   */
+  async function execute(text: string, editId?: string): Promise<boolean> {
     if (disposed || snapshot.busy || !snapshot.canSubmit || !text.trim())
-      return;
+      return false;
     const before = primary;
+    // An edit names a confirmed user message of the conversation that exists.
+    if (
+      editId !== undefined &&
+      (!before?.session.edit ||
+        !before.confirmed.some(
+          (message) => message.id === editId && message.role === 'user'
+        ))
+    )
+      return false;
     const initialValid = () =>
       !disposed &&
       !snapshot.busy &&
@@ -209,40 +223,54 @@ export function createToolViewsApplication(options: {
           error:
             'The weather session is unavailable. Start a new conversation.',
         });
-      return;
+      return false;
     }
-    if (!initialValid()) return;
+    if (!initialValid()) return false;
     if (before && (before.unsafe || state?.blocked)) {
       publish({ canSubmit: false });
-      return;
+      return false;
     }
     const { admitted, valid } = admit('running', true);
+    let started = false;
     try {
-      if (!valid()) return;
+      if (!valid()) return started;
       const selected = primary ?? install(valid);
-      if (!selected || !valid()) return;
+      if (!selected || !valid()) return started;
       publish({ threadId: selected.threadId });
       const ownedValid = () => valid() && current(selected);
       const root = read(selected, ownedValid);
-      if (!root || !ownedValid()) return;
+      if (!root || !ownedValid()) return started;
       if (root.blocked || selected.unsafe) {
         selected.unsafe = true;
         publish({ canSubmit: false });
-        return;
+        return started;
       }
       selected.previousRunId = root.root.run?.id;
       selected.turn = undefined;
-      if (!ownedValid()) return;
-      const pending = selected.session.submit(text, {
-        signal: admitted.signal,
-      });
+      if (!ownedValid()) return started;
+      const signal = admitted.signal;
+      let pending: Promise<CompleteOutcome>;
+      if (editId === undefined)
+        pending = selected.session.submit(text, { signal });
+      else {
+        const edit = selected.session.edit;
+        // The native messages before the edited one, with the tool calls and
+        // results of those turns, are the prefix the new turn must keep.
+        const at = selected.confirmed.findIndex(
+          (message) => message.id === editId && message.role === 'user'
+        );
+        if (!edit || at < 0) return started;
+        selected.confirmed = selected.confirmed.slice(0, at);
+        pending = edit.call(selected.session, editId, text, { signal });
+      }
+      started = true;
       void pending.catch(() => undefined);
-      if (!ownedValid()) return;
+      if (!ownedValid()) return started;
       observe(selected);
       const outcome = await pending;
-      if (!ownedValid()) return;
+      if (!ownedValid()) return started;
       const result = capture(selected, ownedValid);
-      if (!result || !ownedValid()) return;
+      if (!result || !ownedValid()) return started;
       const safe =
         outcome === 'success' && !!result.confirmed && !selected.unsafe;
       if (safe) selected.confirmed = result.confirmed!;
@@ -265,6 +293,7 @@ export function createToolViewsApplication(options: {
     } finally {
       finish(admitted);
     }
+    return started;
   }
   async function newConversation() {
     if (disposed || snapshot.busy) return;
@@ -331,7 +360,15 @@ export function createToolViewsApplication(options: {
         listeners.delete(notify);
       };
     },
-    submit: execute,
+    async submit(text: string) {
+      await execute(text);
+    },
+    /**
+     * Replaces the turn of a sent message with new text; false when refused,
+     * with nothing sent. The weather cards of the replaced turns go with their
+     * messages, since every card is drawn from the native transcript.
+     */
+    edit: (messageId: string, text: string) => execute(text, messageId),
     newConversation,
     stop,
     dispose,

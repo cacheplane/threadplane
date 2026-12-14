@@ -1,9 +1,16 @@
-import { fireEvent, render, screen, cleanup } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  cleanup,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiIndexView } from './ApiIndexView';
 import { ApiMarkdown } from './ApiMarkdown';
 import { ApiNavigation } from './ApiNavigation';
 import type { ApiIndex } from '../../../lib/api-reference-model';
+import { resetApiNavigationSymbols } from './api-navigation-symbols';
 
 vi.mock('next/navigation', () => ({
   usePathname: () => '/docs/api',
@@ -57,7 +64,11 @@ const index: ApiIndex = {
     },
   ],
 };
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  resetApiNavigationSymbols();
+  vi.unstubAllGlobals();
+});
 
 function choose(label: string, option: string) {
   fireEvent.click(screen.getByRole('button', { name: label, exact: true }));
@@ -224,6 +235,123 @@ describe('API reference UI', () => {
     expect(
       screen.getByRole('link', { name: 'Chat (deprecated)' })
     ).toBeTruthy();
+  });
+
+  describe('on a symbol page, which carries one import path', () => {
+    // The Angular scope keeps shared import paths in reach of the sidebar.
+    const entrypoints: ApiIndex['entrypoints'] = [
+      ...index.entrypoints,
+      {
+        id: 'a2ui',
+        importPath: '@threadplane/a2ui',
+        packageName: '@threadplane/a2ui',
+        project: 'a2ui',
+        framework: 'shared',
+        docLibrary: 'a2ui',
+        version: '0.3.3',
+        status: 'published',
+      },
+    ];
+    const everySymbol = [
+      ...index.symbols.map(({ name, entrypointId, href, isDeprecated }) => ({
+        name,
+        entrypointId,
+        href,
+        isDeprecated,
+      })),
+      {
+        name: 'Surface',
+        entrypointId: 'a2ui',
+        href: '/docs/api/a2ui/Surface',
+        isDeprecated: false,
+      },
+    ];
+    const page = () =>
+      render(
+        <ApiNavigation
+          entrypoints={entrypoints}
+          symbols={everySymbol.filter(
+            (symbol) => symbol.entrypointId === 'angular/chat'
+          )}
+          symbolsEntrypointId="angular/chat"
+          activeHref="/docs/api/angular/chat/ChatComponent"
+        />
+      );
+
+    it('lists its own exports without a request, then loads the others on browsing away', async () => {
+      const fetcher = vi.fn(async () =>
+        Response.json({ symbols: everySymbol })
+      );
+      vi.stubGlobal('fetch', fetcher);
+      page();
+      expect(
+        screen
+          .getByRole('link', { name: 'ChatComponent' })
+          .getAttribute('aria-current')
+      ).toBe('page');
+      expect(screen.getByText('1 export')).toBeTruthy();
+      expect(fetcher).not.toHaveBeenCalled();
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Back to libraries' })
+      );
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(fetcher).toHaveBeenCalledWith('/api/docs-api-symbols');
+      fireEvent.click(
+        screen.getByRole('button', { name: 'A2UI', exact: true })
+      );
+      await waitFor(() =>
+        expect(
+          screen
+            .getByRole('link', { name: 'Surface' })
+            .getAttribute('href')
+        ).toBe('/docs/api/a2ui/Surface')
+      );
+      expect(screen.getByText('1 export')).toBeTruthy();
+      expect(screen.queryByText('No exported declarations.')).toBeNull();
+      // Its own import path still reads the page's data, with no new request.
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Back to libraries' })
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Chat', exact: true })
+      );
+      expect(screen.getByRole('link', { name: 'ChatComponent' })).toBeTruthy();
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    });
+
+    it('says so while another import path’s exports load, and when they do not', async () => {
+      let fail!: () => void;
+      const fetcher = vi.fn(
+        () =>
+          new Promise<Response>((_, reject) => {
+            fail = () => reject(new Error('offline'));
+          })
+      );
+      vi.stubGlobal('fetch', fetcher);
+      page();
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Back to libraries' })
+      );
+      fireEvent.click(
+        screen.getByRole('button', { name: 'A2UI', exact: true })
+      );
+      expect(screen.getByText('Loading exports…')).toBeTruthy();
+      expect(screen.queryByText('No exported declarations.')).toBeNull();
+      expect(
+        screen
+          .getByRole('link', { name: '@threadplane/a2ui' })
+          .getAttribute('href')
+      ).toBe('/docs/api/a2ui');
+      fail();
+      await waitFor(() =>
+        expect(screen.getByText('Exports unavailable')).toBeTruthy()
+      );
+      expect(
+        screen.getByText(
+          'The exports did not load. Open Overview to see them.'
+        )
+      ).toBeTruthy();
+    });
   });
 
   it('filters only exports in the current import and clears an empty search', () => {
