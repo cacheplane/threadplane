@@ -62,6 +62,15 @@
   gap: 12px;
   font-size: 12px;
 }
+.api-reference-meta {
+  gap: var(--space-2);
+}
+.api-reference-meta-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
 .api-reference-breadcrumb {
   margin-bottom: 32px;
   color: var(--color-text-muted);

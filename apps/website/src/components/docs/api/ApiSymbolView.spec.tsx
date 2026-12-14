@@ -139,6 +139,19 @@ describe('symbol page structure', () => {
     method('close'),
   ];
 
+  it('groups kind and version at the end of the package line', async () => {
+    const { container } = render(await ApiSymbolView({ symbol: panel(many), entrypoint }));
+    const meta = container.querySelector('.api-reference-meta');
+    const end = container.querySelector('.api-reference-meta > .api-reference-meta-end');
+    expect(end?.querySelector('.api-reference-badge')).not.toBeNull();
+    expect(end?.querySelector('.api-reference-version')).not.toBeNull();
+    const link = meta?.querySelector(':scope > a');
+    expect(link).not.toBeNull();
+    expect(
+      link!.compareDocumentPosition(end!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
+
   it('renders every outline target once, under a heading of its level', async () => {
     const symbol = panel(many);
     const { container } = render(await ApiSymbolView({ symbol, entrypoint }));

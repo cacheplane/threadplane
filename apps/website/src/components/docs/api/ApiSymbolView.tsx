@@ -310,8 +310,10 @@ export async function ApiSymbolView({
     <article className="api-reference-detail">
       <div className="api-reference-meta">
         <Link href={`/docs/api/${entrypoint.id}`}>{entrypoint.importPath}</Link>
-        <span className="api-reference-badge">{symbol.kind}</span>
-        <span className="api-reference-version">v{entrypoint.version}</span>
+        <span className="api-reference-meta-end">
+          <span className="api-reference-badge">{symbol.kind}</span>
+          <span className="api-reference-version">v{entrypoint.version}</span>
+        </span>
       </div>
       <h1>{symbol.name}</h1>
       {entrypoint.status === 'development' ? (

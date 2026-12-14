@@ -401,6 +401,13 @@ describe('style contracts', () => {
       expect(hover).not.toMatch(/display:\s*none|visibility:\s*hidden/);
     });
 
+    it('pushes kind and version to the end of the package line', () => {
+      const end = baseDeclarationsFor(css, '.api-reference-meta-end');
+      expect(end).toMatch(/margin-left:\s*auto/);
+      expect(end).toMatch(/display:\s*flex/);
+      expect(end).toMatch(/gap:\s*var\(--space-2\)/);
+    });
+
     it('swaps the short declaration for the full one without script', () => {
       expect(css).toMatch(
         /\.api-reference-declaration-short:has\(\+ details\[open\]\) \{\s*display:\s*none/,
