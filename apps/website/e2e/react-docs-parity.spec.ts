@@ -31,7 +31,7 @@ for (const width of [320, 390, 768, 1440]) {
     await modes.getByRole('button', { name: 'API', exact: true }).click();
     await expect(page.locator('[data-workspace-panel-target="API"]')).toBeVisible();
     await modes.getByRole('button', { name: 'Docs', exact: true }).click();
-    await expect(page.locator('article h1')).toHaveText('React AG-UI interrupts preview');
+    await expect(page.locator('article h1')).toHaveText('Resume a paused AG-UI run');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

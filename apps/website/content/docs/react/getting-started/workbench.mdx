@@ -5,7 +5,9 @@ description: Learn how messages, streamed responses, and turn outcomes fit toget
 
 # Messages, responses, and turns
 
-Follow one recorded conversation. No backend or model key needed.
+We asked one question and got one answer.
+How many messages did we see while the answer was streaming?
+Let's step through a recorded conversation to find out.
 
 <LearningWorkbench framework="react" />
 
@@ -44,9 +46,9 @@ These `busy` and `outcome` fields belong to the recorded example application. Th
 
 Choose **View example source**. In `app.tsx`, `useAgent(application)` observes the application snapshot. The view passes `snapshot.rows` to `MessageList`, passes `snapshot.busy` to `ChatInput`, and handles submission and stop through the application. Rendering another snapshot does not send another message.
 
-Your Quickstart used the complete `Chat` composition with an app-owned fake `AgentSession`. This streaming example exposes more of the same boundary: the application owns actions and cleanup, and the view renders observations. Its fields describe this example's application owner; they are not additional requirements for your fake session.
+Your Quickstart used the complete `Chat` composition with an provider-created fake `AgentSession`. This streaming example exposes more of the same boundary: the application owns actions and cleanup, and the view renders observations. Its fields describe this example's application owner; they are not additional requirements for your fake session.
 
-Use **Return to recorded example** to continue at the same observation. Expand the implementation section below the lesson for the source walkthrough and its **See it run** exercise. Native React packages remain experimental, private source-build packages; these are real repository examples.
+Use **Return to recorded example** to continue at the same observation. Expand the implementation section below the lesson for the source walkthrough and its **See it run** exercise.
 
 ## Practice with a live conversation
 
@@ -68,7 +70,7 @@ Read [Conversation turns](/docs/react/langgraph/concepts/conversation-turns) for
 
 <CardGroup cols={2}>
   <Card title="Connect LangGraph" href="/docs/react/langgraph/getting-started/quickstart">
-    Follow the source-build setup and connect a real conversation.
+    Connect the chat to a graph and send a message.
   </Card>
   <Card title="Connect AG-UI" href="/docs/react/ag-ui/getting-started/quickstart">
     Connect AG-UI events to the messages and state your React interface observes.

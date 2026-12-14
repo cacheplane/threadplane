@@ -1,0 +1,94 @@
+---
+title: "React Hooks"
+description: "Use useAgent, useAgentSession and useAgentState to add a status line, a Stop button and a destination to the same chat."
+---
+
+# Which React hook should I use?
+
+Let's add a status line and a destination to our trip planner.
+The status line should change when we submit a question.
+The destination can stay put while the agent writes the answer.
+
+## How do I read the current conversation?
+
+Render the following component inside the `AgentProvider` from the [quickstart](/docs/react/langgraph/getting-started/quickstart), alongside `Chat`.
+
+~~~tsx
+import { useAgent, useAgentSession } from '@threadplane/react';
+
+export function TripStatus() {
+  const { messages, status } = useAgent();
+  const session = useAgentSession();
+
+  return (
+    <aside>
+      <span>{messages.length} messages</span>
+      {status === 'running' && (
+        <button type="button" onClick={() => void session.stop()}>Stop</button>
+      )}
+    </aside>
+  );
+}
+~~~
+
+`useAgent()` subscribes to the nearest provider's session and returns its snapshot.
+Each time the snapshot changes, React can render `TripStatus` again.
+`useAgentSession()` gives you the session for commands.
+Reading the session alone doesn't subscribe you to each token.
+
+## How do I read just the destination?
+
+Suppose your graph now publishes a `destination` field.
+Let's tell TypeScript about that field and select it in a second component.
+
+~~~tsx
+import { type } from '@threadplane/core';
+import { createSession } from '@threadplane/langgraph';
+import { useAgentState } from '@threadplane/react';
+
+export function createTrip() {
+  return createSession({
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+    stateType: type<{ destination?: string }>(),
+  });
+}
+
+export function Destination({ session }: { session: ReturnType<typeof createTrip> }) {
+  const city = useAgentState(session, state => state?.destination);
+  return <h2>{city ?? 'Where would you like to go?'}</h2>;
+}
+~~~
+
+Create the session once when you open the conversation and pass it to both `Destination` and `Chat`.
+`useAgentState(session)` reads all the application state.
+The selector above returns a string, so an incoming token or a change to the hotel won't trigger an update when the destination stays the same.
+Until the graph actually sends that field you'll see the question.
+The [state guide](/docs/react/langgraph/concepts/state-management) shows how to check the incoming value.
+
+## Who disposes the session?
+
+If you pass your own session to `useAgent(session)` or `useAgentState(session)`, unmounting releases just that subscription.
+Call `session.dispose()` when you're finished with the conversation.
+
+`AgentProvider` manages that work for you.
+It calls the factory after mounting and shows an empty, idle conversation while it waits.
+Change `threadId` and you'll keep seeing the previous conversation until the new session is ready.
+Submissions wait for the replacement, while `stop()` goes to the current session immediately.
+
+Only the latest selection takes effect.
+If the factory rejects, waiting submissions reject and the previous session stays in place.
+The provider disposes sessions that arrive late, sessions it replaces and the active session when it unmounts.
+
+For a concrete example, let's [switch between two saved trips](/docs/react/langgraph/guides/persistence).
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Customize a row" href="/docs/react/chat/guides/render-props">
+    Replace one part of a message while keeping the rest of the UI.
+  </Card>
+  <Card title="Check session cleanup" href="/docs/react/chat/guides/client-boundaries">
+    See what happens when React mounts the chat again in Strict Mode.
+  </Card>
+</CardGroup>

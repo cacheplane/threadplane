@@ -1,62 +1,89 @@
 ---
-title: "ChatTrace"
-description: "Browse how a conversation changed over time, then choose whether to continue from its present or fork from an earlier checkpoint."
+title: Timeline and Trace
+description: Inspect completed checkpoints in a React timeline, expand a step and deliberately fork a LangGraph conversation.
 ---
 
-# React chat timeline preview
+# Timeline and Trace
 
-Browse how a conversation changed over time, then choose whether to continue from its present or fork from an earlier checkpoint. Those two actions should remain visibly different.
+Let's look at an earlier answer without changing the conversation we're in.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## How do I show a checkpoint?
 
-## History inspection is read-only
+`Timeline` reports the ID you select.
+`Trace` displays the details for one step.
+Here's a local example you can try without a network request.
 
-The application loads a bounded checkpoint page and keeps a selected preview separate from the active session. Selecting a row does not replace the current draft or start a run. Ordinary Send continues the current thread; Fork from here uses the selected checkpoint. The example below demonstrates the difference with actual backend history rather than a second copy of local messages.
+~~~tsx
+import { useState } from 'react';
+import { Timeline, Trace } from '@threadplane/react/chat';
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+const steps = [
+  { id: 'a', label: 'Choose a city', description: 'Portland' },
+  { id: 'b', label: 'Choose a day', description: 'Saturday' },
+];
 
-## Start a conversation
+export function TripHistory() {
+  const [id, select] = useState('a');
+  const step = steps.find(item => item.id === id);
+  return (
+    <>
+      <Timeline items={steps} selectedId={id} onSelect={select} />
+      {step && <Trace key={step.id} label={step.label} state="done" defaultExpanded>
+        {step.description}
+      </Trace>}
+    </>
+  );
+}
+~~~
 
-Choose **Run**, type a message and send it. The first **Send** creates the conversation. **New conversation** opens a blank local view and waits for Send before creating anything. Mounting, reading Docs or Code, and changing workspace modes make no thread requests.
+A trace opens automatically when its state enters `running` or `error`.
+For `pending` and `done`, use `defaultExpanded` to set its initial state.
+Toggling the disclosure changes only what you see.
+
+## How does this work with saved history?
+
+Choose **Run** and send two questions, A and B.
+Choose **Refresh checkpoints**, then select a completed root checkpoint after A.
+The app reads at most ten recent entries and keeps the preview separate from your draft.
+This demo accepts plain alternating human and assistant messages.
+It skips invalid or unfinished checkpoints and doesn't restore arbitrary tool or subgraph histories.
 
 <ExampleCode file="cockpit/chat/timeline/react/src/app.tsx" />
-
-## Preview a saved checkpoint
-
-Choose **Refresh checkpoints** to explicitly load the recent checkpoint page. The reader requests a limit of 10; this is not a full-history browser and has no pagination. Refresh clears the selection. Successful turns do not automatically refresh the checkpoint list.
-
-Select an available completed root checkpoint to load a separate read-only preview. The current conversation and draft stay in place. In-progress or invalid checkpoint references are unavailable. Unsupported saved transcripts fail preview validation. This strict preview accepts this graph's plain alternating human and assistant transcript; it does not accept arbitrary tool, subgraph or interrupt histories.
-
 <ExampleCode file="cockpit/chat/timeline/react/src/checkpoints.ts" />
 <ExampleCode file="cockpit/chat/timeline/react/src/preview.ts" />
 
-## Continue or explicitly fork
+## Does selecting a checkpoint start a run?
 
-**Send** always continues the current conversation. A validated preview stays visible, and selecting it never redirects Send or consumes the draft.
-
-**Fork from here** uses the selected checkpoint and the current composer draft. After the fork is confirmed, its branch becomes the current conversation and the preview clears. For example, after turns A and B, preview A and send C: the current conversation is A+B+C. With A still selected, type D and choose Fork from here: the confirmed branch is A+D. Send E next to continue A+D+E.
+No.
+Keep A selected and send C.
+You should see A, B and C in the current conversation.
+Now type D and choose **Fork from here**.
+The confirmed branch contains A and D.
+Send E to continue that branch.
 
 <ExampleCode file="cockpit/chat/timeline/react/src/application.ts" />
 
-The application checks each completed transcript before enabling continuation. A fork must preserve the selected preview prefix and add exactly the submitted exchange. Selection is read-only; explicit Fork is the only action that executes from the selected checkpoint.
+A fork must preserve the selected messages and add exactly one new exchange.
+Refresh clears the selection.
+The example doesn't automatically refresh the list after a send.
 
 <ExampleCode file="cockpit/chat/timeline/react/src/authority.ts" />
 
-## Stop and recover
-
-A failed or cancelled checkpoint read leaves the primary conversation usable. **Stop** or an uncertain execution requires **New conversation**; there is no automatic replay, retry or resume. Cleanup prevents late results from restoring authority.
-
-Runtime settings select one configured target and header owner for creation, streams and checkpoint reads, with SDK retries disabled. The example uses the existing c-timeline graph on the shared backend. Docs, Code and Run select the same native React implementation. Mode navigation preserves the mounted frame and draft; reloading clears local state.
+A failed or cancelled read leaves the conversation available.
+Stopping a run or losing confirmation requires **New conversation** in this demo.
+The same backend handles creation, streams and history.
 
 <ExampleCode file="cockpit/chat/timeline/react/src/connection.ts" />
 
-## Build from source
+Use [ChatDebug](/docs/react/chat/components/chat-debug) to compare checkpoint state or [message versions](/docs/react/chat/guides/edit-and-versions) to switch branches in the transcript.
 
-From a Threadplane checkout with dependencies installed:
+## What's next?
 
-~~~sh
-npx nx build cockpit-chat-timeline-react
-npx nx e2e cockpit-chat-timeline-react
-~~~
-
-Browser tests use the real SDK and compiled Python graph with deterministic providers and real saved checkpoints. Verification endpoints are excluded from public output. The Angular API guide remains applicable to the Angular implementation: its Replay and Fork outputs require host wiring.
+<CardGroup cols={2}>
+  <Card title="Try another itinerary" href="/docs/react/langgraph/guides/time-travel">
+    Go back to an earlier checkpoint and take a different path.
+  </Card>
+  <Card title="Reconnect to a run" href="/docs/react/langgraph/guides/durable-execution">
+    Find out what happened while you were offline.
+  </Card>
+</CardGroup>

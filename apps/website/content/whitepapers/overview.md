@@ -35,7 +35,10 @@ In the invoice workspace, the browser sends an investigation request through an 
 
 A conversation may outlive a tab. A run may outlive a connection. A component may mount several times while observing the same run. These are separate lifetimes. Angular and React should render current observations without accidentally acquiring ownership of all three.
 
-Threadplane's native Angular observer returns a signal from an application-owned session. Its native React observer reads the session through an external-store subscription. Destroying either observer releases that subscription; it does not dispose the session. The application decides when to stop work, retain a session across navigation, or release its resources. Published Angular adapters use a different provider-based API, so implementation profiles must remain explicit.
+In Angular, `observeAgent(session)` gives you a read-only signal.
+In React, `useAgent(session)` subscribes to the same kind of session.
+Close the component and you release its subscription.
+If the investigation should continue while the analyst reads an invoice, keep the session in the surrounding workspace.
 
 See the local [Angular introduction](https://threadplane.ai/docs/angular/getting-started/introduction) and [React introduction](https://threadplane.ai/docs/react/getting-started/introduction) for the supported entry points. The broader integration argument is developed in the companion paper, Connecting Agents to Applications.
 
@@ -178,4 +181,7 @@ Qwen's downloadable artifacts and its described hosted offering are separate dep
 
 ### Framework and package baseline
 
-Upstream [Angular 22](https://angular.dev/reference/releases) and [React 19.3](https://react.dev/versions) were current in the checked release sources. The repository's native test baselines are Angular 21.1.6 and React 19.2.4; peer ranges are not a complete tested matrix. Published-line Angular packages are version 0.3.7. Native core, Angular, and React packages are private at 0.0.0 and use a source-build profile. This paper does not imply a public React npm installation or identical component coverage.
+The November review recorded [Angular 22](https://angular.dev/reference/releases) and [React 19.3](https://react.dev/versions) upstream.
+The repository uses Angular 21.1.6 and React 19.2.4.
+For the 0.4.0 examples, follow the [Angular](https://threadplane.ai/docs/angular/getting-started/introduction) or [React setup](https://threadplane.ai/docs/react/chat/getting-started/installation) for your application.
+The React examples use local packages from the same checkout.

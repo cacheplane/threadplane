@@ -3,60 +3,106 @@ title: "Skills"
 description: "Load detailed instructions only when the agent needs them."
 ---
 
-# React Deep Agents Skills preview
+# See which skills the agent read
 
-Load detailed instructions only when the agent needs them. A skill index names available capabilities, while skill bodies and references are read on demand.
+If a skill shows up in our list, did the agent read the instructions?
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+Let's start with the options passed to `create_deep_agent` in [the Python graph](https://github.com/cacheplane/threadplane/blob/main/cockpit/deep-agents/skills/python/src/graph.py).
 
-## Distinguish the index from evidence of a read
+~~~python
+skills=[SKILLS_ROOT],
+middleware=[SkillsVisibilityMiddleware()]
+~~~
 
-The backend provides skill metadata and tool results. The application renders the index separately from the paths actually inspected, because a requested path does not prove that its contents were read successfully. Some metadata arrives only in saved checkpoints, so the example checks that source before presenting a confirmed index. The native view stays read-only.
+The middleware publishes a list of available skills. Record a path as inspected only after matching a successful `read_file` result to the call that requested it.
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+~~~tsx
+type Skill = { name: string; path: string };
 
-## Start an assessment
+export function SkillIndex({ skills, read }: {
+  skills: readonly Skill[];
+  read: ReadonlySet<string>;
+}) {
+  return (
+    <ul>
+      {skills.map(skill => (
+        <li key={skill.path}>
+          {skill.name} — {read.has(skill.path) ? 'Inspected' : 'Available'}
+        </li>
+      ))}
+    </ul>
+  );
+}
+~~~
 
-Choose **Run**, type a message and choose **Send** or press **Enter**. **Mid-size jet at KASE** fills this exact draft without sending:
+Map each index entry to its name and instruction path. Keep reference files separate. A failed read leaves the skill available.
 
-> Can a mid-size jet operate out of KASE?
+## Ask for an assessment
 
-Aviation examples use fixed sample data. Only explicit Send creates the owned thread, lazily, using the native selector **da-skills**. Opening Docs or Run, changing frontend or mode, navigating browser history, filling suggestions and choosing **New conversation** do not author a run. Mode navigation and browser history preserve the mounted frame and unsent draft. Reload and New clear the draft and local view.
+Choose **Run**, select **Mid-size jet at KASE**, and click **Send**.
+The aviation data is fixed for this example.
+Follow the agent's tool calls as it works through the assessment.
 
 <ExampleCode file="cockpit/deep-agents/skills/react/src/app.tsx" />
 <ExampleCode file="cockpit/deep-agents/skills/react/src/connection.ts" />
 
-## Inspect the index and actual reads
+## Why can I see a skill before the agent opens it?
 
-The index exposes names, descriptions, virtual instruction paths and optional support annotations from root **skills_metadata**. The local compiled graph exposes metadata in root stream values and saved checkpoints. Observed deployed API values omit private Skills keys while saved checkpoints retain metadata, consistent with declared output-schema filtering. Angular uses the custom event for its live index. React reads native root values and, when the public stream omits metadata, the confirmed saved checkpoint. The custom event does not supply React index authority or confirmed-read proof. Metadata alone does not establish that instructions were read. Both runway-analysis and weather-brief remain index evidence even when only one has associated reads.
+The index contains names, descriptions, and paths under `skills_metadata`.
+It lets the agent discover a skill without loading every instruction into the prompt.
 
-**Observed root values** identifies live index evidence. **Confirmed checkpoint** requires matching current root state, fresh history head, exact checkpoint and the native transcript/load. Only absent live skills_metadata and skills_load_errors are permitted; present private values and every ordinary root value must agree with the checkpoint. Loaded values must agree fully. Saved checkpoint metadata remains authoritative. This Skills contract makes no inference about Memory visibility.
+The local graph exposes the index in root state.
+The deployed graph can filter those private fields out of the public stream.
+In that case the React app reads the saved checkpoint.
+Compare **Observed root values** and **Confirmed checkpoint** to see where the index came from.
 
 <ExampleCode file="cockpit/deep-agents/skills/react/src/index-projection.ts" />
 <ExampleCode file="cockpit/deep-agents/skills/react/src/authority.ts" />
 
-**Inspected** requires an associated raw read_file call with supported arguments and an actual successful tool result. Instruction and reference results remain literal text under **Literal read result**. Inspection does not claim the whole file was read. **Partially inspected**, **Read failed**, **Read pending**, **Read status unknown** and **Read evidence unavailable** distinguish incomplete evidence. A requested path or model prose alone cannot establish successful inspection. The Angular guide retains its requested-path marker behavior.
+## Did the agent read the whole file?
+
+Expand the tool call and compare the requested path with the instruction path.
+Find the result with the same call ID.
+The example displays **Inspected** when it can verify the read.
+A partial read, a pending call, an error, and a result we can't verify have separate labels.
+Reading a reference file doesn't establish that the agent read the instructions.
 
 <ExampleCode file="cockpit/deep-agents/skills/react/src/read-projection.ts" />
 
-## Save, restore and stop
+## Try restoring a conversation
 
-**Response saved.** requires native success and exact fresh root authority. A resolved tool error can still belong to a saved response while the read remains failed. Unsupported data or uncertain confirmation shows a notice and disables Send until New. Display and raw capture limits bound the aggregate conversation before composing prior and current observations; oversized evidence remains unavailable.
+Wait for **Response saved.** and open **Saved conversations**.
+Selecting a saved entry reads that checkpoint without sending another prompt.
+Even a saved response can include a failed file read.
 
-**Saved conversations** restores only an exact retained local checkpoint and transcript. Choosing a saved conversation performs reads without authoring a run. **New conversation** clears the active draft and view; it retains locally confirmed entries until reload. **Stop** cancels local delivery; backend work may continue. There is no automatic retry, replay or Resume. Stale owner or generation results cannot restore an older view.
+**New conversation** clears your draft and keeps the saved entries until you reload.
+If you stop the response or the example can't verify the saved checkpoint, start a new conversation before sending another request.
 
 <ExampleCode file="cockpit/deep-agents/skills/react/src/application.ts" />
 
-## Shared backend and source build
-
-Skills instructions and references are mounted read-only through the shared adapter; default thread-local notes remain writable. The complete shared Python source includes the graph, adapter, and bundled instruction and reference assets in Code. The graph and adapter are shown here:
+The graph registers the skills directory and exposes a read-only backend for the instruction files.
+Open both files to see how the index is populated and where the backend rejects a write.
 
 <ExampleCode file="cockpit/deep-agents/skills/python/src/graph.py" />
 <ExampleCode file="cockpit/deep-agents/skills/python/src/skills_readonly.py" />
+
+## Run the example locally
+
+From a checkout with dependencies installed, build the React example and run the browser test.
+It uses a deterministic model with the Python graph so you can repeat the exercise.
 
 ~~~sh
 npx nx build cockpit-deep-agents-skills-react
 npx nx e2e cockpit-deep-agents-skills-react
 ~~~
 
-Browser verification uses the actual compiled Python graph, installed native SDK and deterministic model. Fixtures, proof endpoints and verification controls are excluded from public Code and the production frontend.
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Read the agent's files" href="/docs/react/deep-agents/capabilities/filesystem">
+    Inspect the work the agent saved in a file.
+  </Card>
+  <Card title="Delegate a task" href="/docs/react/deep-agents/capabilities/subagents">
+    Follow a piece of the plan through a specialist.
+  </Card>
+</CardGroup>

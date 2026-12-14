@@ -1,0 +1,107 @@
+---
+title: Client boundaries
+description: Mount React chat in Strict Mode, clean up subscriptions and choose which session values you can render on the server.
+---
+
+# Where should I create a React session?
+
+Let's keep the chat interactive and the deployment key on the server.
+
+## Goals
+
+1. Mount a chat in a client component.
+2. Check cleanup in Strict Mode.
+3. Render an existing snapshot on the server.
+
+## What goes in my client component?
+
+Put the following in `TripChat.tsx`.
+Your server supplies the `/api` route described in the [connected quickstart](/docs/react/chat/getting-started/quickstart).
+
+~~~tsx
+'use client';
+
+import { StrictMode } from 'react';
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+export function TripChat({ assistantId }: { assistantId: string }) {
+  return (
+    <StrictMode>
+      <AgentProvider createSession={async context => {
+        const { createSession } = await import('@threadplane/langgraph');
+        return createSession({ ...context, apiUrl: '/api', assistantId });
+      }}>
+        <Chat welcome />
+      </AgentProvider>
+    </StrictMode>
+  );
+}
+~~~
+
+Pass a serializable assistant ID across a server component boundary.
+Create the session and event handlers on the client.
+Keep upstream credentials in your server's proxy.
+
+## Why does the factory run twice?
+
+With `StrictMode` at the root, React can run an extra effect setup and cleanup cycle in development.
+`AgentProvider` connects in an effect.
+Give each call a fresh session so that cleanup of the first one can't dispose the second.
+
+Try logging creation and disposal, then send one question.
+You should see one submission.
+If you call `submit` from a mount effect, that effect can run again, too.
+Use a submit handler for the user's action.
+
+If you subscribe yourself, return the release function from your effect.
+
+~~~tsx
+import { useEffect } from 'react';
+import type { AgentSession } from '@threadplane/core';
+
+export function useTripEvents(session: AgentSession, log: (name: string) => void) {
+  useEffect(() => session.onCustomEvent?.(event => log(event.name)), [session, log]);
+}
+~~~
+
+## Can I render a snapshot on the server?
+
+`useAgent(session)` can read a snapshot the session already holds during server rendering.
+For example, this component displays the same count on the server and during hydration if both sessions start with the same messages.
+
+~~~tsx
+import type { AgentSession } from '@threadplane/core';
+import { useAgent } from '@threadplane/react';
+
+export function MessageCount({ session }: { session: AgentSession }) {
+  const { messages } = useAgent(session);
+  return <p>{messages.length} messages</p>;
+}
+~~~
+
+The server read doesn't subscribe or start a request.
+Keep server data scoped to the request.
+A provider whose factory hasn't run yet starts with an empty idle snapshot.
+
+`useAgentState` doesn't supply a server snapshot.
+Mount components that call it after hydration.
+A `'use client'` directive alone can still allow the framework to prerender a component.
+Check browser-dependent controls, routing and hydration in your own production build.
+
+## Conclusion
+
+Choose a client boundary that keeps the session alive while you need it.
+See [React hooks](/docs/react/langgraph/concepts/react-hooks) for choosing a subscription and [lifecycle](/docs/react/chat/guides/lifecycle) for replacing a session.
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Manage a draft" href="/docs/react/chat/components/chat-input">
+    Decide when to clear the text the traveler entered.
+  </Card>
+  <Card title="Test a stream" href="/docs/react/langgraph/guides/testing">
+    Control the order of events in a test.
+  </Card>
+</CardGroup>

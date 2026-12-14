@@ -90,7 +90,7 @@ test('native AG-UI A2UI keeps canonical Docs, Code and Run aligned', async ({
   await hydrated(page, 'Docs');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
-    page.getByRole('heading', { name: 'React AG-UI A2UI preview', exact: true })
+    page.getByRole('heading', { name: 'What is A2UI?', exact: true })
   ).toBeVisible();
   await expect(
     page.locator(
@@ -190,11 +190,11 @@ test('native AG-UI A2UI retains Angular as the canonical default', async ({
   await hydrated(page, 'Docs');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
   await expect(
-    page.getByRole('heading', { name: 'React AG-UI A2UI preview', exact: true })
+    page.getByRole('heading', { name: 'What is A2UI?', exact: true })
   ).toHaveCount(0);
   await selectFramework(page, 'react');
   await expect(
-    page.getByRole('heading', { name: 'React AG-UI A2UI preview', exact: true })
+    page.getByRole('heading', { name: 'What is A2UI?', exact: true })
   ).toBeVisible();
   await expect(page).toHaveURL(/\/docs\/react\//);
 });

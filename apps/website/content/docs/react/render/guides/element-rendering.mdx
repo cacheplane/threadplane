@@ -1,55 +1,103 @@
 ---
 title: "Element Rendering"
-description: "Render nested elements in the order described by a specification, including elements that depend on local state."
+description: "Show or hide a nested React view with a state binding and see how RenderSpec handles child order and missing references."
 ---
 
-# React Element Rendering preview
+# How do I hide a child element?
 
-Render nested elements in the order described by a specification, including elements that depend on local state. A parent view owns its markup; the renderer supplies its ordered children.
+Let's show the name of a stop and let the traveler decide whether to see directions.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+~~~tsx
+'use client';
 
-## Pass presentation state explicitly
+import { useState } from 'react';
+import { RenderSpec, type ReactRenderRegistry, type RenderSpecData } from '@threadplane/react/render';
 
-`RenderSpec` resolves visibility from the caller’s state and supplies rendered children to container views. The example’s Show detail control changes a boolean without changing the JSON or requesting an agent. During partial playback, it waits for the required visibility expression so hidden content does not flash before the condition arrives.
+const registry: ReactRenderRegistry = {
+  Card: ({ children }) => <article>{children}</article>,
+  Text: ({ props }) => <p>{String(props['text'])}</p>,
+};
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+const spec: RenderSpecData = {
+  root: 'stop',
+  elements: {
+    stop: { type: 'Card', props: {}, children: ['name', 'directions'] },
+    name: { type: 'Text', props: { text: 'Portland Japanese Garden' } },
+    directions: {
+      type: 'Text',
+      props: { text: 'Take the shuttle through Washington Park.' },
+      visible: { $state: '/showDetail' },
+    },
+  },
+};
 
-## Try children, nesting and visibility
+export function Stop() {
+  const [showDetail, setShowDetail] = useState(false);
+  return (
+    <>
+      <label>
+        <input type="checkbox" checked={showDetail}
+          onChange={(event) => setShowDetail(event.currentTarget.checked)} />
+        Show directions
+      </label>
+      <RenderSpec spec={spec} registry={registry} state={{ showDetail }} />
+    </>
+  );
+}
+~~~
 
-Choose **Run**, select **Parent + Children**, **Deep Nesting** or **Visibility**, then press **Finish**. Parent + Children displays two ordered Text children beneath a Heading. Deep Nesting displays one Text leaf inside two Card wrappers. Visibility includes one always-visible Text and a conditional detail.
+Check **Show directions**.
+`RenderSpec` evaluates `visible` against the new state and mounts the second `Text`.
+Uncheck it and that view unmounts.
+If the child keeps local React state, hiding it discards that state.
 
-**Show detail** updates explicit host state. Uncheck it to hide the conditional element, then check it to show the element. Changing the checkbox does not rewrite JSON or move playback. Your choice survives **Play**, **Pause**, **Playback position**, **Finish**, **Reset** and sample changes. Reloading shows detail. No agent requests or saved browser state are used.
+## Who renders the children?
+
+`RenderSpec` resolves the child IDs in the order you specified.
+`Card` decides where to put the resulting `children`.
+If you forget to include `children` in its JSX, even a perfectly good child spec won't appear.
+
+Missing IDs and references back to an ancestor are skipped.
+The same child can appear under different parents.
+Listing its ID twice under one parent throws a `TypeError`.
+An unknown type uses your [fallback](/docs/react/render/guides/registry) if you've supplied one.
+
+## What if the visibility condition arrives last?
+
+Choose **Run**, select **Visibility** and press **Finish**.
+Uncheck **Show detail**.
+Only the conditional text disappears.
+Choose **Reset**, then **Play** and watch for that text while the JSON arrives.
+It should stay hidden.
+
+Try **Parent + Children** to see two children below a heading, then **Deep Nesting** to see a leaf inside two cards.
 
 <ExampleCode file="cockpit/render/element-rendering/react/src/specs.ts" />
 
-## Use native rendered children
-
-A stable readonly registry maps Heading, Text and Card to ordinary React components. RenderSpec supplies resolved props, elementKey, loading and children. Heading and Card display the supplied children exactly once; they do not walk the source graph themselves. Text is a leaf. The native tree owns sibling ordering and nesting.
-
 <ExampleCode file="cockpit/render/element-rendering/react/src/views.tsx" />
 
-The host supplies an immutable state object with a boolean showDetail value. The conditional Text uses the authored visibility binding to /showDetail. Native RenderSpec evaluates the binding; the host does not remove or rewrite source elements.
+The checkbox belongs to the React component that passes `state` to the renderer.
+It keeps its value when you pause, seek or change samples.
+Reloading checks it again.
 
 <ExampleCode file="cockpit/render/element-rendering/react/src/app.tsx" />
 
-## Keep partial visibility faithful
-
-This bounded local projection admits only three literal display types and the one authored conditional visibility path. The conditional node is withheld until its exact visibility metadata is available, preventing hidden text from flashing while JSON streams. Complete samples are admitted before playback; owned frozen copies leave the parser's mutable tree intact.
+The example waits for the complete `visible` expression before including the conditional text.
+Otherwise, the text could appear briefly while the parser is still reading its condition.
 
 <ExampleCode file="cockpit/render/element-rendering/react/src/projection.ts" />
 
-The private playback owner rebuilds the parser on seek and revokes obsolete callbacks on Pause, Reset, sample changes and page exit. Complete requires finished parser output to match the admitted source. Host visibility state remains independent of this owner.
-
 <ExampleCode file="cockpit/render/element-rendering/react/src/playback.ts" />
 
-## Source build and verification
+To see the difference between a hidden element and a pending one, try [RenderDevtools](/docs/react/render/guides/lifecycle).
 
-From a Threadplane checkout with dependencies installed:
+## What's next?
 
-~~~sh
-npx nx build cockpit-render-element-rendering-react
-npx nx e2e cockpit-render-element-rendering-react
-~~~
-
-The isolated static build installs local React, core and content artifacts with root-locked presentation dependencies. Browser coverage exercises native children and visibility, partial playback, retained host state, cleanup and narrow screens. Select **Angular** to read and run the existing Angular API example.
+<CardGroup cols={2}>
+  <Card title="Repeat a row" href="/docs/react/render/guides/repeat-loops">
+    Keep each stop's fields together when you reorder the list.
+  </Card>
+  <Card title="Handle an action" href="/docs/react/render/guides/events">
+    Follow a click from a rendered button to your application.
+  </Card>
+</CardGroup>

@@ -74,7 +74,7 @@ export default async function ChatPage() {
           <Button size="lg" variant="secondary" href="#chat-starter">View the code</Button>
         </div>
       }
-      reactDocs="/docs/react/chat/guides/generative-ui"
+      reactDocs="/docs/react/chat/getting-started/quickstart"
       angularDocs="/docs/angular/chat/getting-started/introduction"
       features={FEATURES}
       panes={panes}

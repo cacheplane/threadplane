@@ -9,7 +9,7 @@ const reactFrame =
   /(?:localhost:4618(?:[/?#]|$)|\/render\/element-rendering\/react\/?(?:[?#]|$))/;
 const iframe = (page: Page) =>
   page.locator(
-    'iframe[title="Element Rendering (React preview) live example"]'
+    'iframe[title="Element Rendering (React) live example"]'
   );
 const frame = (page: Page) => iframe(page).contentFrame();
 
@@ -103,7 +103,7 @@ test('React Element Rendering keeps local Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Element Rendering preview',
+      name: 'How do I hide a child element?',
       exact: true,
     })
   ).toBeVisible();

@@ -1,0 +1,69 @@
+---
+title: "Citations"
+description: "Match state.citations to the final assistant message ID and display a source even when it has no usable URL."
+---
+
+# Add sources to an AG-UI answer
+
+You ask the trip planner when a bookstore opens.
+Wouldn't it be helpful to see where the agent got its answer?
+
+## How do I associate a source with an answer?
+
+Let's say the assistant message has an ID of `answer-1`.
+Have the backend include a `citations` object keyed by that ID in its state document.
+
+~~~json
+{
+  "type": "STATE_SNAPSHOT",
+  "snapshot": {
+    "citations": {
+      "answer-1": [
+        { "id": "shop", "index": 1, "title": "Store directory", "url": "https://example.org/" },
+        { "id": "notes", "index": 2, "title": "Trip notes", "snippet": "Check holiday hours." }
+      ]
+    }
+  }
+}
+~~~
+
+The AG-UI session attaches these sources to `message.citations` automatically.
+Each source needs a unique ID within the list.
+If the final `MESSAGES_SNAPSHOT` changes the assistant ID, use that final ID for the citations as well.
+
+## What if I already have messages outside the session?
+
+Use `bridgeCitationsState` to associate the same data with your own array of core messages.
+
+~~~tsx
+import { bridgeCitationsState } from '@threadplane/ag-ui';
+import { staticDelivery } from '@threadplane/core';
+import { Citations } from '@threadplane/react/chat';
+
+export function SavedAnswer({ state }: { state: unknown }) {
+  const [answer] = bridgeCitationsState({ state }, [{
+    id: 'answer-1',
+    role: 'assistant',
+    content: 'Check the holiday hours before leaving.',
+    delivery: staticDelivery('answer-1'),
+  }]);
+  if (!answer) return null;
+  return (
+    <article>
+      <p>{answer.content}</p>
+      <Citations citations={answer.citations ?? []} />
+    </article>
+  );
+}
+~~~
+
+Pass the `snapshot` object above as `state`.
+You should see a link to **Store directory** and a second source named **Trip notes**.
+Try tabbing through the list.
+Without a usable URL, a source can still display its title and snippet without offering a link.
+
+## Why did the sources disappear?
+
+Check the message ID and the most recent state document.
+A subsequent `STATE_SNAPSHOT` replaces the document, including any citations it omits.
+To update just one part of the document, see [event mapping](/docs/react/ag-ui/reference/event-mapping).

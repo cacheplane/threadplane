@@ -3,8 +3,9 @@
   "id": "streaming-react",
   "demo": "streaming",
   "frontend": "react",
-  "recordedAt": "2026-10-30T18:32:45.115Z",
-  "sourceRevision": "c586a94bb20d9924058b9f6a067c709a159bd6b6",
+  "recordedAt": "2026-12-14T20:16:39.480Z",
+  "sourceRevision": "126289825c6cce32df253f812d43c6881f531e61",
+  "sourceTreeDirty": true,
   "sourceKind": "fixture-backed-langgraph",
   "sourceDescription": "Actual framework app and LangGraph runtime; existing aimock responses, 12-character chunks with 100ms fixture delay. No live provider requests.",
   "input": "Tell me one quick fact about Angular signals in two sentences.",
@@ -17,8 +18,8 @@
     "mechanism": "native application stylesheet"
   },
   "edits": {
-    "trimStart": 0.346,
-    "trimEnd": 16.111,
+    "trimStart": 0.131,
+    "trimEnd": 15.661,
     "speed": 1
   },
   "phases": [
@@ -27,15 +28,15 @@
       "text": "Send a message."
     },
     {
-      "time": 3.4299999999999997,
+      "time": 3.1950000000000003,
       "text": "Read the arriving response."
     },
     {
-      "time": 10.76,
+      "time": 10.528,
       "text": "The response is complete."
     }
   ],
-  "finalText": "React \u00b7 Experimental\n\nLangGraph streaming\nNew conversation\n\nWatch an answer arrive as the agent writes it.\n\nUSER\n\nTell me one quick fact about Angular signals in two sentences.\n\nASSISTANT\n\nAngular signals are a reactive primitive (signal, computed, effect) that track dependencies to provide fine-grained reactivity and more efficient change detection. They let you update state synchronously via set()/update() and ensure only consumers that read an affected signal are re\u2011evaluated.\n\nMessage\nSend\n\nResponse complete.",
+  "finalText": "LangGraph streaming\nNew conversation\nYou:\n\nTell me one quick fact about Angular signals in two sentences.\n\nAssistant:\n\nAngular signals are a reactive primitive (signal, computed, effect) that track dependencies to provide fine-grained reactivity and more efficient change detection. They let you update state synchronously via set()/update() and ensure only consumers that read an affected signal are re‑evaluated.\n\nMessage\nSend\n\nResponse complete.\n\nABOUT THIS EXAMPLE\n\nWatch an answer arrive as the agent writes it.\n\nReact",
   "requests": [
     {
       "method": "POST",
@@ -43,52 +44,53 @@
     },
     {
       "method": "POST",
-      "path": "/api/threads/ba6020b4-33de-46ba-a2e6-2463841292ab/runs/stream"
+      "path": "/api/threads/a95b3c1e-a741-4316-bace-0cfdeb83d39d/runs/stream"
     },
     {
       "method": "GET",
-      "path": "/api/threads/ba6020b4-33de-46ba-a2e6-2463841292ab/runs/01a18e15-c01c-71d2-b211-8d26331b80f4"
+      "path": "/api/threads/a95b3c1e-a741-4316-bace-0cfdeb83d39d/runs/01a27633-0e1f-7b03-9f4d-c9d0c0f9f5d4"
     }
   ],
   "sourceHashes": {
-    "apps/website/scripts/record-docs-media.mjs": "66da48b538efb967f75ec92f98b1dfe91c7de9fe7b1e7e0a4d27b3b8ce47657c",
+    "apps/website/scripts/record-docs-media.mjs": "cd47d1dd2374ab2e937e92bf993a501857bf802f744e06ae023b6c9037e6d406",
     "apps/website/scripts/encode-docs-media.mjs": "c290872256a41268974dcf232c590b3933363533197d4cb36c49817892125ed7",
-    "libs/example-layouts/src/lib/install-embedded-theme.ts": "43ac4509c68c7e5b07afea1100f12b1db30ab8273c99d7bf7c9bdcd479d9b6bf",
-    "cockpit/langgraph/streaming/angular/e2e/fixtures/streaming.json": "5ce36b2b40561fbc46ba0dd2cb73a71b794d2ab1ad9fad9dc03a34b4886cbf74",
-    "cockpit/langgraph/streaming/python/src/graph.py": "97db9510fc245cfa0c151404869f6a35dc285cb501250743d4daab7ace556bf2",
-    "cockpit/langgraph/persistence/angular/e2e/fixtures/persistence.json": "3094094800130ddae423e1744792677314a553ec5b4198107bed4d0bb60d02a3",
-    "cockpit/langgraph/persistence/python/src/graph.py": "b61c7846814b394d9fdc0cd412a0a8936bfa2bba21d84aab80b7eacad764d20d",
-    "cockpit/langgraph/client-tools/angular/e2e/fixtures/client-tools.json": "ccfae8ada335ffaf6a0eef56d4bc69045200a1a12f5ae3c0079b6b6987d13906",
-    "cockpit/langgraph/client-tools/python/src/graph.py": "f11ff38e2f0da2450d74596c55791fc06da9e3dcdbc8f8c09a070164a76d5de7",
-    "cockpit/langgraph/streaming/react/src/app.tsx": "e1c1b18aeb41f0fca445881f0ea85a75eda5783dfd7d852a23adc41be02bc96a",
+    "libs/example-layouts/src/lib/install-embedded-theme.ts": "5ce6e76e6dd4494412f9fc74962e4063e64a22815e4f11f59c4e35146a0418ac",
+    "cockpit/langgraph/streaming/angular/e2e/fixtures/streaming.json": "3d9a078cfe07a72ff5e6550de664298aba6ea85c6e73e276eb3b325ebbf03fb8",
+    "cockpit/langgraph/streaming/python/src/graph.py": "32358a3d78bcdf47726c4208a9908f789449a8cdb65e0a436173d4b9f4f25e65",
+    "cockpit/langgraph/persistence/angular/e2e/fixtures/persistence.json": "9ff57a23ceee886b3a4923756c15c93a7d3394a726ae1eb81f86e570346687b4",
+    "cockpit/langgraph/persistence/python/src/graph.py": "65a88d78fbd98e423dd754d50171a3d0935c1b978a52123d4ea144bb22dbd745",
+    "cockpit/langgraph/client-tools/angular/e2e/fixtures/client-tools.json": "b97d3f9421630f5f7aa8b91115f59e9621274e8361e89c1b8d3c13c0949e0791",
+    "cockpit/langgraph/client-tools/python/src/graph.py": "ca265e70e42981e2bd70d716767f757da18f83ab3f388177f65801a61f712a1a",
+    "cockpit/langgraph/streaming/react/src/app.tsx": "3f0b49d2bd2bdafd61abb82bd25c65a5e7a7996465d77dc03e29ca5d560eaa45",
     "cockpit/langgraph/streaming/react/src/application.ts": "4d8c7816e0b8657af64b8babdb89ad2c355f7ba0956c1b5d3c6c24732d2e19b3",
     "cockpit/langgraph/streaming/react/src/connection.ts": "be41c9b0d13c9fa3fc4e03ada665710eb96fdf2e551be92cc19980de4bca7761",
-    "cockpit/langgraph/streaming/react/src/main.tsx": "3ad32814cf143d245002e561418a7a60d701e25727382ad747f9f8ebe1b04b33",
-    "cockpit/langgraph/streaming/react/src/styles.css": "7a480680be7236a0246e1eb064d4f8ef53b00504e040d6cfca43050fce9321ba"
+    "cockpit/langgraph/streaming/react/src/inspection.ts": "27ad42e69f66563ec0163c5ba050950b68641f3d3867ff873fef419ac3278680",
+    "cockpit/langgraph/streaming/react/src/main.tsx": "11225799f4d1421304eab8b1ae7653c7d274dce8c8d109cc9e83a7837cbd5bfc",
+    "cockpit/langgraph/streaming/react/src/styles.css": "fef0efa2f853c2ef8daf8f2675a808b6132320d03f21d86b20f07faf8b165ecd"
   },
   "buildHashes": {
-    "dist/cockpit/langgraph/streaming/react/assets/index-CUc9Sghh.js": "420eca333a22731673347a15911ff16cce11668630a4553658790bf3955873ad",
-    "dist/cockpit/langgraph/streaming/react/assets/index-wpsURfOb.css": "fcd2c3582578c5ae790d99e388ebd9989b84ffad7b6f20cf5cad0e40e1a4a59e",
-    "dist/cockpit/langgraph/streaming/react/build-proof.json": "ea5230cf2deae748068b720a6c6495ed256043486fc91b412f3294ce0c340ea6",
-    "dist/cockpit/langgraph/streaming/react/index.html": "11a3ba7eb65d2dc118a84de75e66cf0e8dda8fefdcd3c7c51e02871f9e3501dd"
+    "dist/cockpit/langgraph/streaming/react/assets/index-Bq4NH8sW.js": "97bcb9026e26d1e6502d232a410660bc695e803d7c2a0e3407a4de29d6f550b9",
+    "dist/cockpit/langgraph/streaming/react/assets/index-CLSw8Pkp.css": "aa649171ce5cac3c2b803b00dafb3dbb104657ab6ab297e2be91b89a0b432de9",
+    "dist/cockpit/langgraph/streaming/react/build-proof.json": "9b7b619119a04d1d6cf8a0a752f65d534b971f5d5f3529545dd9478bf0830af9",
+    "dist/cockpit/langgraph/streaming/react/index.html": "8fdd214ecc02711b464b8c7182126083b9ee41d7f33596b1f7142d775a631634"
   },
-  "rawSha256": "4dc5f89f778ca78f4b584326bc5c43af0088a9714dac58f6a07d94e4e1a8dd23",
+  "rawSha256": "327af9f1565b7360eea944ac7c78daf78882cb882ba25636864ac0a28ec187ac",
   "reproduction": "node apps/website/scripts/record-docs-media.mjs streaming react",
-  "duration": 15.76,
+  "duration": 15.52,
   "captions": [
     {
       "from": 0,
-      "to": 3.43,
+      "to": 3.195,
       "text": "Send a message."
     },
     {
-      "from": 3.43,
-      "to": 10.76,
+      "from": 3.195,
+      "to": 10.528,
       "text": "Read the arriving response."
     },
     {
-      "from": 10.76,
-      "to": 15.76,
+      "from": 10.528,
+      "to": 15.52,
       "text": "The response is complete."
     }
   ],
@@ -97,11 +99,11 @@
     "commands": [
       [
         "-ss",
-        "0.346",
+        "0.131",
         "-i",
         "<raw-capture.webm>",
         "-t",
-        "15.765",
+        "15.53",
         "-an",
         "-vf",
         "fps=25,format=yuv420p",
@@ -117,11 +119,11 @@
       ],
       [
         "-ss",
-        "0.346",
+        "0.131",
         "-i",
         "<raw-capture.webm>",
         "-t",
-        "15.765",
+        "15.53",
         "-an",
         "-vf",
         "fps=25,format=yuv420p",
@@ -139,7 +141,7 @@
       ],
       [
         "-ss",
-        "13.76",
+        "13.52",
         "-i",
         "<capture-directory>/encoded/streaming-react.mp4",
         "-frames:v",
@@ -164,25 +166,24 @@
   },
   "assets": {
     "streaming-react.mp4": {
-      "sha256": "8d0ce3e7af166c720222221258ce9e8dabb6a08c5d268fc9acb951594ee3296c",
-      "bytes": 138945
+      "sha256": "7746c2995c48fdecf22f44c3f6fe33d54672262b5e57642e2b6af1bf00d6373b",
+      "bytes": 125581
     },
     "streaming-react.webm": {
-      "sha256": "085b56e13ba75ce433c33836b7be57639b3d6dca265182ed2668f7aabb96b518",
-      "bytes": 183886
+      "sha256": "5f2906acfae224b7c7186f8ebf0dcf8cadebab3c5eb9ab60ba50998132fc5aa8",
+      "bytes": 187226
     },
     "streaming-react.vtt": {
-      "sha256": "9123f30f0aaa11f0422e231ceb50ee022bd313fe3dbffc6b74234434252fd19d",
+      "sha256": "7dcc83607492ae8f30d8255a0f5b180c7d23fca56356e813e4400316e7b58fc6",
       "bytes": 170
     },
     "streaming-react-poster.png": {
-      "sha256": "41bd89bd8b46720b9e0ca91342c73fb8b447db629f0ff80b019c558f142dfc52",
-      "bytes": 155881
+      "sha256": "a302c333a2339494ecb74322356433aabf91e7166e37fdd963936f557072ddcd",
+      "bytes": 93377
     },
     "streaming-react-transcript.txt": {
-      "sha256": "7b639fce5ae55ad9d29bd37316aea3c1e194ca91847d896e214451b8b3078769",
-      "bytes": 964
+      "sha256": "31f04d429c9aa24b78bc63d2f3239e896ba345c30f12c43b92e0a7caf6f613f3",
+      "bytes": 968
     }
-  },
-  "sourceTreeDirty": true
+  }
 }

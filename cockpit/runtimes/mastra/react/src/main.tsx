@@ -40,5 +40,5 @@ void bridge
   .catch(() => {
     if (!active) return;
     bridge.markError('bootstrap_failed');
-    root.render(<p role="alert">The reservation preview could not start.</p>);
+    root.render(<p role="alert">The reservation example could not start.</p>);
   });

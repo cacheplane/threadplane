@@ -16,27 +16,27 @@ test('mobile React entry keeps scoped search reachable', async ({ page }) => {
   await expect(dialog).not.toBeVisible();
 });
 
-test('React quickstart leads to usable source-build guides', async ({
+test('React quickstart leads to installation and both adapters', async ({
   page,
 }) => {
   await page.goto('/docs/react/getting-started/quickstart');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('React');
-  await expect(page.locator('main')).toContainText('source-build');
+  await expect(page.getByRole('link', {name:'Install the React packages'})).toHaveAttribute('href', '/docs/react/chat/getting-started/installation');
+  await expect(page.locator('article')).toContainText('createFakeAgentSession');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
     'https://threadplane.ai/docs/react/getting-started/quickstart'
   );
   await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
   const guide = page.getByRole('link', {
-    name: 'Connect LangGraph',
-    exact: true,
+    name: /^Connect LangGraph/,
   });
   await expect(guide).toHaveAttribute(
     'href',
-    '/docs/react/langgraph/guides/streaming'
+    '/docs/react/langgraph/getting-started/quickstart'
   );
   await guide.click();
-  await expect(page).toHaveURL(/\/docs\/react\/langgraph\/guides\/streaming$/);
+  await expect(page).toHaveURL(/\/docs\/react\/langgraph\/getting-started\/quickstart$/);
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
     'data-hydrated',
     'true'

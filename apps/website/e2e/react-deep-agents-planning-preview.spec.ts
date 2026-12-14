@@ -59,7 +59,7 @@ test('native Deep Agents Planning keeps canonical Docs, Code and Run aligned', a
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Deep Agents Planning preview',
+      name: 'Watch a Deep Agent update its plan',
       exact: true,
     })
   ).toBeVisible();
@@ -137,14 +137,14 @@ test('the canonical Planning guide keeps Angular as its default frontend', async
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
   await expect(
     page.getByRole('heading', {
-      name: 'React Deep Agents Planning preview',
+      name: 'Watch a Deep Agent update its plan',
       exact: true,
     })
   ).toHaveCount(0);
   await selectFramework(page, 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Deep Agents Planning preview',
+      name: 'Watch a Deep Agent update its plan',
       exact: true,
     })
   ).toBeVisible();

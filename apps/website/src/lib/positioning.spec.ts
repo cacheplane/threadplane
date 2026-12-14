@@ -4,7 +4,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { GET as getLlmsText } from '../app/llms.txt/route';
-import { ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from './installation';
+import { REACT_INSTALL_GUIDE, ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from './installation';
 import {
   CODING_AGENT_PROMPT,
   COMPONENT_SNIPPET,
@@ -110,10 +110,13 @@ describe('positioning: install options', () => {
 
   it('publishes the same installation guide for developers and coding agents', async () => {
     const response = await getLlmsText();
-    expect(await response.text()).toContain(ANGULAR_INSTALL_GUIDE);
+    const summary = await response.text();
+    expect(summary).toContain(ANGULAR_INSTALL_GUIDE);
+    expect(summary).toContain(REACT_INSTALL_GUIDE);
     for (const file of ['README.md', 'apps/website/public/AGENTS.md', 'apps/website/public/CLAUDE.md']) {
       const text = fs.readFileSync(path.join(repoRoot, file), 'utf8');
       expect(text.includes(ANGULAR_INSTALL_GUIDE), file).toBe(true);
+      expect(text.includes(REACT_INSTALL_GUIDE), file).toBe(true);
     }
   });
 

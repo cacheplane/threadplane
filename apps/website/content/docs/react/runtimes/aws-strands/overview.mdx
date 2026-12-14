@@ -1,65 +1,74 @@
 ---
-title: "Overview"
+title: Overview
 description: "Review a proposed meeting with a Strands agent, then choose whether to continue."
 ---
 
-# React AWS Strands meeting preview
+# Schedule a meeting with AWS Strands
 
-Review a proposed meeting with a Strands agent, then choose whether to continue. The application combines ordinary conversation rendering with a decision tied to the backend’s current pause.
+Can I fit a roadmap review into my afternoon?
+Let's follow a meeting from the first message to the result of `book_meeting`.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Try it out
 
-## Read the pause and confirm the result
-
-The Strands bridge sends an AG-UI interrupt whose payload includes the proposed topic and slot. The application preserves its identity, submits the selected response, and waits for the resumed tool result. A schedule snapshot and assistant prose are useful display data, but neither replaces confirmation of the requested operation. The calendar in this example is fictional process-local data.
-
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
-
-## Request and review a meeting
-
-Choose **Run**, then **Q3 roadmap review** to fill an editable message. Only **Send** creates a native Session and thread and starts the request. A draft, assistant prose, or observed schedule cannot authorize a decision. **Approve** and **Decline** appear only for the current native generic interrupt for **book_meeting**. Its **metadata.reason** carries the topic and slot; the interrupt has no tool-call id or approval schema. The application validates the current root run and exact meeting before enabling the controls.
+1. Choose **Run** and select **Q3 roadmap review**.
+   Edit the suggestion. We haven't sent anything yet.
+2. Choose **Send**. The app creates a thread on the first submission.
+3. Review the proposed meeting and choose **Approve**.
+4. Compare **Observed backend result** with the assistant's answer.
 
 <ExampleCode file="cockpit/runtimes/aws-strands/react/src/app.tsx" />
 
+## What if I change my mind?
+
+Choose **New conversation** and repeat the exercise.
+This time, choose **Decline**.
+The agent gets an answer and can tell you what happened.
+**Stop** ends the current interaction and disables the decision controls.
+
+The calendar is shared by the entire example process.
+Starting a conversation clears the local view, but it won’t free a slot.
+The last observed schedule can still show a pending request after a booking or change when a later lookup runs.
+
+<ExampleCode file="cockpit/runtimes/aws-strands/react/src/connection.ts" />
+
+## What happens to my draft?
+
+Docs, Code, and Run retain the same iframe and unsent draft.
+Leaving the page or switching frontend disposes the session.
+If cleanup fails, reload the page before sending another request.
+The example never retries a decision for you.
+
+## Run the example locally
+
+The project defines the build and browser test targets used in the [quickstart](/docs/react/runtimes/aws-strands/quickstart).
+
+<ExampleCode file="cockpit/runtimes/aws-strands/react/project.json" />
+
+## Follow the decision through the code
+
+Open the approval policy first.
+What identifies the pending tool call?
+Then follow the answer through the application and compare the result with the response from the server.
+
 <ExampleCode file="cockpit/runtimes/aws-strands/react/src/approval-policy.ts" />
-
-## Resume and confirm
-
-The application preserves the original opaque pause id and calls native `session.resume(pauseId, [{ interruptId, status: 'resolved', payload: { approved } }], { signal })`. Decline sends **approved: false** and resumes the tool; it is separate from Stop. A local decision never confirms a booking.
 
 <ExampleCode file="cockpit/runtimes/aws-strands/react/src/application.ts" />
 
-Confirmation requires the distinct resumed run, its matching normal root **RUN_FINISHED**, a settled continuation, and the matching canonical tool result decoded through exactly one JSON layer. **Observed backend result** displays the tool's exact text separately from assistant prose. HTTP completion, assistant text, a wrong run, an error terminal, or an absent result cannot confirm a meeting. An unconfirmed outcome requires **New conversation** with no automatic business retry or replay.
-
-**Last observed schedule** is a separate read-only snapshot. It may remain pending after a sequential booking, or become final when a later batch availability lookup publishes state. Neither snapshot shape is required confirmation evidence. The fictional calendar is process-global, shared across conversations; a new thread does not isolate or reset it.
-
 <ExampleCode file="cockpit/runtimes/aws-strands/react/src/schedule-projection.ts" />
-
-## Stop and start fresh
-
-**Stop** revokes current controls. **New conversation** clears local state and waits for owned cleanup before another Send. Docs, Code, and Run navigation preserves the mounted iframe and editable draft. Page exit or switching frontend disposes the Session. If cleanup fails, controls remain revoked, New conversation stays disabled, and the preview requires a reload. There is no automatic reconnect, decision replay, saved-history restoration, or durable cross-reload guarantee.
-
-## Use the shared service
-
-The shared AG-UI route is **/runtimes/aws-strands/agent**; this frontend is **/runtimes/aws-strands/react/**. A configured AG-UI Developer runtime is supported. Runtime addresses and credentials stay outside the visible preview.
-
-<ExampleCode file="cockpit/runtimes/aws-strands/react/src/connection.ts" />
 
 <ExampleCode file="cockpit/runtimes/aws-strands/python/src/agent.py" />
 
 <ExampleCode file="cockpit/runtimes/aws-strands/python/src/server.py" />
 
-The required backend helper is included for source completeness; its research functionality is outside this React slice.
-
 <ExampleCode file="cockpit/runtimes/aws-strands/python/src/subagent_emitter.py" />
 
-## Build and verify from source
+## What's next?
 
-~~~sh
-npx nx build cockpit-runtimes-aws-strands-react
-npx nx e2e cockpit-runtimes-aws-strands-react
-~~~
-
-The e2e target prepares frozen Python 3.12 dependencies before running the unchanged generated Strands service against a deterministic offline OpenAI model seam. The owned fixture checks actual HTTP/SSE native pause/resume and canonical results and closes its temporary processes and dependencies. This proves local interoperability, without proving a live model-provider request. Docs, Code, and Run select this same authored implementation.
-
-<ExampleCode file="cockpit/runtimes/aws-strands/react/project.json" />
+<CardGroup cols={2}>
+  <Card title="Quickstart" href="/docs/react/runtimes/aws-strands/quickstart">
+    Connect your React app to AWS Strands.
+  </Card>
+  <Card title="How it connects" href="/docs/react/runtimes/aws-strands/how-it-connects">
+    Trace the interrupt and check the result of book_meeting.
+  </Card>
+</CardGroup>

@@ -92,9 +92,6 @@ export function LibraryLanding({
               React docs
             </Button>
           </div>
-          <p className="library-framework-note">
-            React guides cover the current source-build integration.
-          </p>
         </Container>
       </Section>
 

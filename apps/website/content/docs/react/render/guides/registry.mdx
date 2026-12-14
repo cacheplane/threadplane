@@ -1,85 +1,112 @@
 ---
 title: "Component Registry"
-description: "Decide which component names a generated layout may use."
+description: "Map element types to React components and choose what to show when a type is missing or its props are still loading."
 ---
 
-# React Component Registry preview
+# How do I register a React component?
 
-Decide which component names a generated layout may use. A registry maps a plain name such as Badge to an authored React view, giving your application control of behavior and presentation.
-
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
-
-## Register the view contract
-
-Each registry component receives `RenderViewProps`: resolved values in `props`, optional bindings, an element key, loading state, and children. A container must render its children exactly where they should appear. Keep the registry stable and define an intentional fallback for types your application does not provide.
+A `ReactRenderRegistry` maps the type in a spec to a React component.
+Let's register a heading and wait for the name of our destination.
 
 ~~~tsx
-import type { ReactRenderRegistry } from '@threadplane/react/render';
+'use client';
 
-export const tripViews: ReactRenderRegistry = {
-  Heading: ({ props }) => <h2>{String(props['text'] ?? '')}</h2>,
-  Card: ({ children }) => <section className="trip-card">{children}</section>,
-};
-~~~
+import { useState } from 'react';
+import { RenderSpec, type ReactRenderRegistry, type RenderSpecData } from '@threadplane/react/render';
 
-## Wait for bound props
-
-As in the Angular renderer, a registered component does not mount while any of its resolved props is `undefined`, such as a `$state` binding whose path has not arrived. RenderSpec shows `RenderPendingFallback` in its place, a labelled shimmer card that uses the generative UI skeleton classes. Once every prop has a value, the component mounts and stays mounted for that element, even if a value later goes missing. Each repeat row waits on its own props.
-
-Pass a component as `pendingFallback` to show something else, or pass `null` to mount every component at once. To let one component mount with undefined props, register it as a readiness entry whose predicate always accepts:
-
-~~~tsx
-import type { ReactRenderRegistry } from '@threadplane/react/render';
-
-export const views: ReactRenderRegistry = {
-  Heading: ({ props }) => <h2>{String(props['text'] ?? '')}</h2>,
-  Note: {
+const registry: ReactRenderRegistry = {
+  Heading: {
     kind: 'readiness',
-    component: ({ props }) => <p>{String(props['text'] ?? '')}</p>,
-    isReady: () => true,
+    component: ({ props }) => <h2>{String(props['city'] ?? 'Where to?')}</h2>,
+    isReady: ({ city }) => typeof city === 'string' && city.length > 0,
+    fallback: () => <p>Choosing a destination…</p>,
   },
 };
+
+const spec: RenderSpecData = {
+  root: 'destination',
+  elements: {
+    destination: { type: 'Heading', props: { city: { $state: '/city' } } },
+  },
+};
+
+export function Destination() {
+  const [city, setCity] = useState('');
+  return (
+    <>
+      <RenderSpec spec={spec} registry={registry} state={{ city }} />
+      <button onClick={() => setCity('Portland')}>Choose Portland</button>
+    </>
+  );
+}
 ~~~
 
-A readiness entry decides with its own predicate. Without its own `fallback`, it shows the tree's `pendingFallback`. The element reports `mounted` to `onEvent` once, when the placeholder first renders, which matches the Angular renderer.
+You'll see **Choosing a destination…** until you click **Choose Portland**.
+An empty string is a defined value, so we used `isReady` to wait for at least one character.
+The predicate must return a boolean synchronously.
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+## Do I need a predicate for every component?
 
-## Try each registry mode
+No.
+For an ordinary entry such as `Heading: MyHeading`, `RenderSpec` shows `RenderPendingFallback` while any resolved prop is `undefined`.
+Once the component mounts, it stays mounted even if a value later goes missing.
+Each [repeat row](/docs/react/render/guides/repeat-loops) waits independently.
 
-Choose **Run**, select **Basic Types**, **Card Layout** or **Mixed Components**, and press **Finish**. **Badge display** selects **Registered**, **Omitted** or **Fallback**. Registered maps Badge to its view. Omitted leaves Badge out of the registry, so the native renderer leaves it out of the view. Fallback uses the same reduced registry and supplies an authored component to display its label.
+| What happened? | What gets rendered? |
+| --- | --- |
+| The type is missing from the registry. | The tree's `fallback` mounts immediately. Without one, the element is omitted. |
+| A registered component is waiting on a prop. | The tree's `pendingFallback`, which defaults to `RenderPendingFallback`. |
+| A readiness predicate returns `false`. | The entry's own `fallback`, then the tree's placeholder if no fallback was specified. |
 
-Changing registry mode does not rewrite the JSON or move playback. Your choice survives **Play**, **Pause**, **Playback position**, **Finish**, **Reset** and sample changes. Reloading restores Registered. No agent requests or saved browser state are used.
+Pass `pendingFallback={null}` to skip the default wait for ordinary entries.
+An explicit `isReady` still applies.
+Use `isReady: () => true` to allow just one component to handle missing props itself.
+
+## What does my component receive?
+
+`RenderViewProps` includes the resolved `props`, `elementKey`, `loading`, optional `bindings` and rendered `children`.
+Use `emit`, `result` and the optional `set` for [interactions](/docs/react/render/guides/events).
+A pending placeholder gets the current props and metadata without children or interaction callbacks.
+
+Keep the components and predicates outside the rendering function when you can.
+Changing their identity can restart the wait and discard component state.
+
+## What does a missing badge look like?
+
+Choose **Run**, select **Card Layout** or **Mixed Components**, then **Finish**.
+Change **Badge display** from **Registered** to **Omitted** and then **Fallback**.
+Watch the badge disappear and its label come back in a different view.
+Try **Basic Types** as well.
 
 <ExampleCode file="cockpit/render/registry/react/src/specs.ts" />
 
-## Supply components and native children
-
-The host owns two stable frozen maps: the complete Heading, Text, Card and Badge registry, and a map with Badge omitted. RenderSpec receives the selected registry and the optional fallback. React uses a plain map of view components; this preview does not require Angular registry helpers.
-
-A registered view receives read-only resolved props, elementKey, loading and children. It also receives `emit` to fire the element's `on` bindings, `result` to report a value, and `set` when RenderSpec has a writable store; see [Events](/docs/react/render/guides/events). Heading and Card display the children supplied by RenderSpec exactly once. Text and Badge are leaves. The authored fallback displays a literal label and uses the same loading flag. It is intentionally demonstrated only for the known Badge type omitted from the selected map.
+The demo switches between two registries.
+One includes `Badge` and the other leaves it out.
+The last option passes a fallback with the same resolved label and loading flag.
 
 <ExampleCode file="cockpit/render/registry/react/src/views.tsx" />
 
 <ExampleCode file="cockpit/render/registry/react/src/app.tsx" />
 
-## Admit the authored source before playback
-
-Registry selection and source admission have separate jobs. This example admits the four authored types and literal display props before playing a sample. It rejects unknown types, expressions and executable fields. Then it copies bounded partial data without freezing the parser's mutable tree.
+The sample still accepts the same four types and literal props before playback.
+Changing the registry doesn't change what the parser accepts.
 
 <ExampleCode file="cockpit/render/registry/react/src/projection.ts" />
 
-The private playback owner rebuilds its parser on seek and revokes obsolete callbacks on Pause, Reset, selection changes and page exit. Complete requires the finished parser output to match the admitted source. Playback never changes registry choice.
+Your choice survives play, pause, seeking, reset and switching samples.
+Reload to restore **Registered**.
 
 <ExampleCode file="cockpit/render/registry/react/src/playback.ts" />
 
-## Source build and verification
+See [lifecycle events](/docs/react/render/guides/lifecycle) to find out why a placeholder can count as a mount.
 
-From a Threadplane checkout with dependencies installed:
+## What's next?
 
-~~~sh
-npx nx build cockpit-render-registry-react
-npx nx e2e cockpit-render-registry-react
-~~~
-
-The isolated build installs local React, core and content artifacts with root-locked presentation dependencies. Browser coverage exercises all three registry modes, native fallback props and loading, playback retention, cleanup and narrow screens. Select **Angular** to read and run its existing registry implementation.
+<CardGroup cols={2}>
+  <Card title="Render an element" href="/docs/react/render/guides/element-rendering">
+    Decide what to show while a view is loading.
+  </Card>
+  <Card title="Keep form state" href="/docs/react/render/guides/state-store">
+    Read and update the same value in two components.
+  </Card>
+</CardGroup>

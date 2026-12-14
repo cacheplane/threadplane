@@ -1,0 +1,61 @@
+---
+title: "Custom Events"
+description: "Listen for AG-UI progress notices with onCustomEvent, clean up the subscription and decide when to use state instead."
+---
+
+# Show a progress message from AG-UI
+
+Let's tell the traveler when we're checking hotel availability.
+We can show that message while the agent works and clear it when the run finishes.
+
+## What does the server send?
+
+Add a `CUSTOM` event between `RUN_STARTED` and `RUN_FINISHED`.
+For example, insert this call before `TEXT_MESSAGE_START` in the [quickstart server](/docs/react/ag-ui/getting-started/quickstart).
+
+~~~js
+send({ type: 'CUSTOM', name: 'progress', value: 'Checking hotel availability…' });
+~~~
+
+## How do I listen in React?
+
+Pass the concrete AG-UI session to this component and `Chat`.
+Mount the component before asking a question.
+
+~~~tsx
+import { useEffect, useState } from 'react';
+import type { Session } from '@threadplane/ag-ui';
+import { useAgent } from '@threadplane/react';
+
+export function Progress({ session }: { session: Session }) {
+  const { status } = useAgent(session);
+  const [text, setText] = useState('');
+
+  useEffect(() => {
+    setText('');
+    return session.onCustomEvent?.(({ name, data }) => {
+      if (name === 'progress' && typeof data === 'string') setText(data);
+    });
+  }, [session]);
+
+  useEffect(() => {
+    if (status !== 'running') setText('');
+  }, [status]);
+
+  return <p role="status">{status === 'running' ? text : ''}</p>;
+}
+~~~
+
+`onCustomEvent` gives you the event name and its `value` as `data`.
+If a string contains JSON, the adapter parses it, so check its type before displaying it.
+The first effect returns the unsubscribe function.
+React calls it when the session changes or the component unmounts.
+
+## Why didn't my new component get the last event?
+
+Custom events reach listeners already attached to the session.
+Mounting another listener later won't replay an earlier notice.
+Use `STATE_SNAPSHOT` or `STATE_DELTA` for information you'll need to read again, such as the selected hotel.
+The adapter handles `on_interrupt` separately through its [interrupt support](/docs/react/ag-ui/guides/interrupts).
+
+To see how state changes update an existing view, try the [dashboard example](/docs/react/ag-ui/guides/json-render).

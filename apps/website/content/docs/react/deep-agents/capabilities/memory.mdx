@@ -3,57 +3,106 @@ title: "Memory"
 description: "Teach an agent a fact, then see whether it can recall that fact in another interaction."
 ---
 
-# React Deep Agents Memory preview
+# Recall a fact in a new conversation
 
-Teach an agent a fact, then see whether it can recall that fact in another interaction. Long-lived memory needs an identity and storage scope beyond the composer or one component mount.
+If I open a new conversation, how does the agent know anything about my flight operation?
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+Let's start with the options passed to `create_deep_agent` in [the Python graph](https://github.com/cacheplane/threadplane/blob/main/cockpit/deep-agents/memory/python/src/graph.py).
 
-## Make the memory scope visible
+~~~python
+backend=backend,
+memory=[MEMORY_FILE],
+middleware=[MemoryObservationMiddleware(backend)]
+~~~
 
-The example separates browser identity, conversation state, and the backend memory observation. A message saying “I remember” is not proof that a stored fact was read; the application displays the relevant read evidence independently. The source walkthrough shows when the graph reads pinned instructions and when it consults the cross-conversation memory scope.
+The graph reads `/memories/AGENTS.md` from the store. Pass the observed `memory_contents` for the current scope to a component that preserves whitespace.
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+~~~tsx
+type Memory = Readonly<Record<string, string>>;
 
-## Teach, then recall
+export function MemoryFile({ contents }: { contents: Memory }) {
+  const text = contents['/memories/AGENTS.md'];
+  if (text === undefined) return <p>No memory file yet</p>;
+  if (text === '') return <p>The file is empty</p>;
+  return <pre>{text}</pre>;
+}
+~~~
 
-Choose **Run**, type a message and choose **Send** or press **Enter**. **Teach** and **Recall** fill the draft without sending. Opening the example, changing mode or frontend, navigating history, filling a draft and choosing **New conversation** do not create a thread or author a run. Mode and history navigation preserve the mounted unsent draft; reload and New clear it.
+Try teaching the agent a preference and opening a fresh thread in the same browser. Check the file at read time before relying on the answer.
 
-Only explicit Send lazily creates an owned thread with **ifExists: raise**, using **da-memory**, **maxRetries: 0** and no automatic Retry or Resume. Followups reuse that thread. New and reload use a fresh thread on the next Send while retaining the captured browser scope.
+## Can the agent recall a fact in another thread?
+
+1. Choose **Run**, then **Teach**. Read the suggested fact and click **Send**.
+2. Wait for **Response saved.** and look at **Agent Memory**.
+3. Choose **New conversation**. You should see an empty transcript.
+4. Choose **Recall** and click **Send**. Compare the answer with the file the agent read.
+
+The suggestions only fill the draft.
+The first submission creates a thread for `da-memory`.
+The second conversation gets its own thread and uses the same browser scope.
 
 <ExampleCode file="cockpit/deep-agents/memory/react/src/app.tsx" />
 <ExampleCode file="cockpit/deep-agents/memory/react/src/connection.ts" />
 <ExampleCode file="cockpit/deep-agents/memory/react/src/application.ts" />
 
-## Browser identity and read-time evidence
+## Where does the scope come from?
 
-The storage key **threadplane.deep-agents-memory.scope.v1** holds a canonical UUIDv4. The app captures the persisted readback winner once and sends exactly **context: { memory_scope }**. Storage is partitioned by origin and browser storage partition. Angular and React hosted on the same origin share the key. Unavailable or corrupt storage blocks Send before thread creation. Later replacement or deletion blocks future turns; an active turn may settle under its captured scope with a warning.
+The browser stores a UUID under `threadplane.deep-agents-memory.scope.v1`.
+The example reads it back and sends `context: { memory_scope }` to the graph.
+The backend uses that value in the `cockpit / deep-agents-memory / browser-v1 / scope` store namespace.
 
-This is a logical partition, not authentication. Public state APIs fall outside this guarantee. There is no migration, read or reset of the historical global namespace.
+This explains why reloading the page clears the local history but a new conversation can still recall a preference.
+Open the app on another origin and it gets a different storage area.
+If the stored identifier changes during a conversation, the app blocks further submissions.
+In production, authenticate the user and enforce access to their files on the server.
 
 <ExampleCode file="cockpit/deep-agents/memory/react/src/browser-scope.ts" />
 
-**Agent Memory** preserves literal blank lines, Unicode and whitespace. Missing **{}** and a present empty file **''** are distinct. Fresh reads occur initially, before every model call and at terminal completion. Strict UTF-8 validation accepts at most 65,536 bytes after download materialization; this does not bound store allocation. The pinned middleware strips HTML comments and trailing whitespace from the model prompt, so recalled prompt text differs from the literal observation.
+## When did the graph read the file?
 
-**store observed during this run** is custom live evidence, not durability. **confirmed checkpoint at read time** and **Response saved.** require native success and equality between current root state, fresh newest history, exact checkpoint and actual native transcript/load. Only absent private Memory keys may be omitted from live values; ordinary values and the full tool transcript must match. Loaded values must match fully. API values filtered through the graph output channels omit private Memory keys, while checkpoint events, custom events and raw checkpoints retain them. This is not a secrecy guarantee.
+The middleware reads the file initially, before each model call, and at the end of the run.
+It validates UTF-8 after downloading the contents and accepts up to 65,536 bytes.
+The panel preserves whitespace.
+The model prompt strips HTML comments and trailing whitespace, so the displayed file may differ from the text sent to the model.
+
+**store observed during this run** identifies a live read.
+For **confirmed checkpoint at read time**, the example checks the latest checkpoint and transcript after a successful turn.
+The graph can omit private memory fields from its public state stream.
+Check the custom events and saved checkpoint when those fields are missing.
 
 <ExampleCode file="cockpit/deep-agents/memory/react/src/memory-projection.ts" />
 <ExampleCode file="cockpit/deep-agents/memory/react/src/authority.ts" />
 
-## Restore and stop
+## What does restoring a conversation show?
 
-Saved conversations restore an exact retained historical checkpoint through reads only. They do not show the current store. Failed initial, model or terminal reads and oversized observations are unavailable and cannot confirm Saved. A terminal failure after a write may leave that write persisted; there is no rollback. Stop cancels local delivery while backend work may continue. New invalidates late results. Conversations can update the same file at the same time.
+Select an earlier saved conversation.
+You'll see what the agent read at that checkpoint.
+The file in the store could have changed since then.
 
-## Shared backend and build
-
-The StoreBackend namespace is **cockpit / deep-agents-memory / browser-v1 / scope**. Both frontends use these complete sources:
+A write may succeed even if the final read fails.
+The example uses `maxRetries: 0` and won't replay the request automatically.
+Check the store before repeating the write.
 
 <ExampleCode file="cockpit/deep-agents/memory/python/src/graph.py" />
 <ExampleCode file="cockpit/deep-agents/memory/python/src/memory_observation.py" />
+
+## Run the example locally
+
+From a checkout with dependencies installed, build the React example and run the browser test.
+It uses a deterministic model with the Python graph so you can repeat the exercise.
 
 ~~~sh
 npx nx build cockpit-deep-agents-memory-react
 npx nx e2e cockpit-deep-agents-memory-react
 ~~~
 
-Browser verification uses the actual compiled graph, installed SDK and offline deterministic model. Verification controls and fixtures are excluded from public Code.
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Remember a preference" href="/docs/react/langgraph/guides/memory">
+    Check what the agent knows when you start another trip.
+  </Card>
+  <Card title="Follow a plan" href="/docs/react/deep-agents/capabilities/planning">
+    Watch the agent update its list of tasks.
+  </Card>
+</CardGroup>

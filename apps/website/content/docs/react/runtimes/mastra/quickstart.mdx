@@ -1,0 +1,76 @@
+---
+title: Quickstart
+description: Run the Mastra service, connect React over AG-UI, and verify both answers to a reservation request.
+---
+
+# Connect React to Mastra
+
+Let's start with the [reservation example](/docs/react/runtimes/mastra/overview).
+
+<Callout type="tip" title="Just want to try it?">
+You can use **Run** without setting up a server.
+</Callout>
+
+To follow along in your own app, [install the React and AG-UI packages](/docs/react/chat/getting-started/installation).
+
+## Start the server
+
+<Steps>
+<Step title="Configure the server">
+
+Set `OPENAI_API_KEY` and `AG_UI_INTERNAL_TOKEN` on the server.
+Configure your proxy to send the same token in `X-Internal-Token`.
+Keep both out of the React bundle.
+
+</Step>
+<Step title="Start the service">
+
+In `deployments/ag-ui-mastra`, run the following.
+
+~~~sh
+npm ci
+PORT=5332 node server.mjs
+~~~
+
+</Step>
+<Step title="Check the connection">
+
+Check `http://localhost:5332/ok`.
+Configure your app's development server to proxy `/runtimes/mastra/agent` to `http://localhost:5332/agent/mastra`.
+Allow the response to stream through the proxy.
+
+</Step>
+</Steps>
+
+## Create the session
+
+Use this factory in place of the fake in the [React quickstart](/docs/react/getting-started/quickstart).
+Keep the factory outside the component.
+
+~~~ts
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession({ ...context, url: '/runtimes/mastra/agent' });
+}
+~~~
+
+Add the [interrupt controls](/docs/react/runtimes/getting-started/introduction) to `Chat`.
+Send a request like **Reserve the campsite** and inspect the arguments to `reserve_campsite` before responding.
+For the complete validation and result display, see [how it connects](/docs/react/runtimes/mastra/how-it-connects).
+
+## Verify the example
+
+Run the following from the repository root with the Playwright browser installed.
+The end-to-end test starts its own service and uses a deterministic model response.
+You can stop your local service first.
+
+~~~sh
+npx nx build cockpit-runtimes-mastra-react
+npx nx e2e cockpit-runtimes-mastra-react
+~~~
+
+Try both answers on separate requests.
+Then stop while a decision is pending and start over.
+The previous card should no longer accept a click.

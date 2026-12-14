@@ -25,7 +25,9 @@ node apps/website/scripts/record-docs-media.mjs persistence react
 The recorder owns ports 4739 and 5739. It starts a local LangGraph service using
 the existing streaming, persistence and client-tools graphs. An isolated aimock
 server supplies the checked-in responses in 12-character chunks with 100 ms
-delays. The environment excludes provider and tracing credentials. The renderer
+delays. Each lesson registers only replies for its own prompt, including both
+steps of the weather tool. This keeps catch-all replies from other fixtures out of the recording.
+The environment excludes provider and tracing credentials. The renderer
 lesson plays the actual application's authored local JSON source and makes no
 model request. These recordings demonstrate UI and protocol behavior; they are
 not live-model captures or claims about production performance.

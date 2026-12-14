@@ -60,13 +60,13 @@ test('public React AG-UI subagents keep topic docs, sources, runtime, and histor
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React AG-UI Subagents preview',
+      name: 'Follow a team of AG-UI agents',
       exact: true,
     })
   ).toBeVisible();
   await expect(
     page.getByRole('heading', {
-      name: 'React AG-UI interrupts preview',
+      name: 'Resume a paused AG-UI run',
       exact: true,
     })
   ).toHaveCount(0);

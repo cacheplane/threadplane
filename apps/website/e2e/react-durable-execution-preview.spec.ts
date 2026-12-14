@@ -12,12 +12,12 @@ test('public React durable-execution keep topic docs, sources, runtime, and hist
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React durable execution preview',
+      name: 'What if the connection drops?',
       exact: true,
     })
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'React streaming preview', exact: true })
+    page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })
   ).toHaveCount(0);
   await expect(
     page.locator(

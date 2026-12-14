@@ -45,7 +45,7 @@ const SUGGESTIONS = [
  *
  * Path attribution uses arguments only and does not inspect successful results.
  * A failed read can appear; body not read means no matching request was observed.
- * The React preview separately validates inspected reads. No Memory visibility
+ * The React example separately validates inspected reads. No Memory visibility
  * behavior is inferred from this Skills contract.
  */
 @Component({

@@ -17,7 +17,7 @@ test.describe('native Mastra Website', () => {
   test('Docs Code and Run select the authored reservation implementation', async ({ page, request }, info) => {
     await page.goto('/docs/react/runtimes/mastra/overview');
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
-    await expect(page.getByRole('heading', { name: 'React Mastra reservation preview', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Reserve a campsite with Mastra', exact: true })).toBeVisible();
     await expect(page.locator('[data-example-file="cockpit/runtimes/mastra/react/src/approval-policy.ts"]')).toBeVisible();
     await page.screenshot({ path: info.outputPath('docs-desktop.png') });
     await page.setViewportSize({ width: 390, height: 844 });

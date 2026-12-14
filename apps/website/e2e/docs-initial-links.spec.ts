@@ -27,7 +27,7 @@ for (const width of [1440, 390]) {
       await expect(
         page.getByRole('heading', {
           level: 1,
-          name: 'React chat messages preview',
+          name: 'How does a message become a React row?',
           exact: true,
         })
       ).toBeVisible();

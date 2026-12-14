@@ -37,11 +37,14 @@ it('resolves Debug React Docs Code and Run with only authored frontend and canon
   expect(Object.keys(sources).join(' ')).not.toMatch(/fixture|\.spec\.|tests\/|wire\.py|credentials/);
 });
 
-it('documents the passive bounded first slice with reader-sized examples and explicit remaining parity', () => {
+it('distinguishes checkpoint reads from replay, forks and development reporting', () => {
   const path = resolve(import.meta.dirname, '../../content/docs/react/chat/components/chat-debug.mdx');
   expect(existsSync(path)).toBe(true);
   if (!existsSync(path)) return;
   const guide = readFileSync(path, 'utf8');
-  for (const claim of ['@threadplane/react/debug', '@threadplane/react/debug/styles.css', 'c-debug', '4645', 'getHistory', 'getState', '131072', '32768', '2000', 'TAG_NOSTREAM', 'T29', 'Replay', 'Fork', 'private', 'canonical Angular guide retains its own API']) expect(guide).toContain(claim);
+  for (const claim of [
+    '@threadplane/react/debug', '@threadplane/react/debug/styles.css', 'StateDiff',
+    'onReplay', 'onFork', 'useAgentDevtools', 'checkpoint state read',
+  ]) expect(guide).toContain(claim);
   expect(guide).not.toContain('<ExampleCode file="cockpit/chat/debug/react/src/application.ts"');
 });

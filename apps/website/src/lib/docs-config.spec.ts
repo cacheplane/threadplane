@@ -13,7 +13,7 @@ describe('framework navigation configuration', () => {
   });
 
   it('uses React library introductions and keeps shared middleware canonical', () => {
-    for (const library of ['langgraph', 'chat', 'ag-ui', 'render']) {
+    for (const library of ['langgraph', 'chat', 'ag-ui', 'render', 'runtimes', 'deep-agents', 'a2ui']) {
       expect(libraryIntroPath(library, 'react')).toBe(`/docs/react/${library}/getting-started/introduction`);
     }
     expect(libraryIntroPath('middleware', 'react')).toBe('/docs/shared/middleware/getting-started/introduction');

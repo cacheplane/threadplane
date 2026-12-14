@@ -1,17 +1,12 @@
 ---
 title: Reasoning
-description: Show supplied assistant reasoning in a React disclosure without taking ownership of its Markdown document.
+description: Display reasoning supplied by an agent in a React disclosure and preserve the reader’s choice while the answer streams.
 ---
 
 # Reasoning
 
-`Reasoning` presents an existing `MarkdownSnapshot` in an accessible disclosure. Usually that snapshot is `row.reasoning` from the application's `MessageContent` projection.
-
-This is an experimental, private React source-build view. It displays reasoning supplied by the backend; it does not generate or infer reasoning.
-
-## Borrow the document
-
-For a private source-build client view, pass the prepared snapshot directly:
+If your agent supplies reasoning, [MessageList](/docs/react/chat/components/chat-message-list) can display it above the assistant's answer.
+Let's use the same disclosure in a custom row.
 
 ~~~tsx
 import type { MarkdownSnapshot } from '@threadplane/content/markdown';
@@ -22,20 +17,24 @@ export function ResponseReasoning({ snapshot }: { readonly snapshot: MarkdownSna
 }
 ~~~
 
-The required `snapshot` prop is the complete owned Markdown snapshot. Parsing, observation, and disposal stay with the application. The component renders nothing when the document is empty.
+Pass `row.reasoning` when it's available.
+An empty Markdown document renders nothing.
+The view only displays what your backend supplied.
 
-Streaming content defaults open with “Thinking…”. Completed content defaults collapsed with “Show reasoning”. Optional `label` overrides the text, and `defaultExpanded` changes the default completed presentation.
+## When is it collapsed?
 
-Optional `durationMs` displays an application-supplied duration after completion. The component does not start a timer or infer model execution time. `className` customizes the wrapper; import the chat stylesheet for its standard appearance.
+During streaming the disclosure opens with **Thinking…**.
+A completed document starts collapsed with **Show reasoning** unless you set `defaultExpanded`.
+Use `label` to change the wording or supply `durationMs` and `steps` to summarize completed work.
+The component doesn't time a run.
 
-## Keep user choices across updates
+Tab to the button and press Space while the text's streaming.
+Your choice sticks through the rest of that generation, including completion.
+A new generation or a completed document that starts streaming again resets the choice.
 
-A manual expansion or collapse persists through further updates and completion within the same generation. A new document generation, or a completed document becoming streaming again, resets that choice.
+## What if a turn has several steps?
 
-This local presentation state does not affect session execution. Hiding the disclosure does not cancel work or dispose the document.
-
-## Compose it with the answer
-
-Default [MessageList](/docs/react/chat/components/chat-message-list) shows assistant reasoning before the answer. A custom `renderMessage` callback replaces the default row, so include Reasoning there when needed.
-
-The canonical native example's `Message` component in `examples/chat/native/react/src/app.tsx` checks for assistant reasoning, then renders the answer Markdown and sources separately. Follow the [message model](/docs/react/chat/concepts/message-model) for the owned-row boundary.
+`Chat` merges reasoning across a multi-step turn by default.
+Set `mergeReasoning={false}` to keep the steps separate.
+If you supply `renderMessage`, include the disclosure yourself.
+See [ChatMessage](/docs/react/chat/components/chat-message) for the answer, reasoning and sources in one article.

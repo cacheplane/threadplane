@@ -32,7 +32,7 @@ for (const viewport of [
       waitUntil: 'domcontentloaded',
     });
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
-    const example = page.locator('iframe[title="State Management (React preview) live example"]').contentFrame();
+    const example = page.locator('iframe[title="State Management (React) live example"]').contentFrame();
     await expect(example.getByRole('status')).toHaveText('Paused · 0 characters');
     await example.getByRole('textbox', { name: 'Name' }).fill('Ada');
     await example.getByRole('button', { name: 'Finish', exact: true }).click();

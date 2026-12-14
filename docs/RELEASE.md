@@ -271,6 +271,25 @@ npm view @threadplane/langgraph version
 
 After the first `@threadplane` release, configure npm trusted publishing for all seven packages against `.github/workflows/publish.yml`. Subsequent patch bumps use the one-shot flow above.
 
+## Verify React for 0.4.0
+
+The guides use local packages while React is private.
+Keep the current release group intact for candidates that omit React.
+For the first release that includes React, coordinate these changes in the release PR.
+
+1. Check the version, public access, exports, CSS files and exact core and content peers in the packed React manifest.
+   Include React in the Nx release group, publish target, lockfile, package policy, version checks and both publish and provenance workflows.
+   Retire the separate private-peer bump in step 4 for that release.
+2. Build React and both adapters. In a clean Vite app outside the workspace, install the packed files together with normal npm peer resolution.
+   Run the [React quickstart](../apps/website/content/docs/react/getting-started/quickstart.mdx) in Strict Mode and send two messages.
+   Check the LangGraph and AG-UI factories separately. Load chat, debug, Markdown, Render and A2UI, including the CSS exports.
+   Type-check and build the app.
+3. Follow the first-publish and trusted-publisher instructions below.
+   Check `npm view @threadplane/react@0.4.0 version peerDependencies exports` and `npm dist-tag ls @threadplane/react`.
+   Repeat step 2 in a fresh app using the exact registry commands in `REACT_CANDIDATE_COMMANDS` in [installation.ts](../apps/website/src/lib/installation.ts).
+4. After the registry checks pass, switch the installation pages, dialog and `REACT_INSTALL_GUIDE` to the verified commands.
+   Run `npm run generate-agent-context` and build the website. Check the API status for all six React entry points, the README and both llms routes before deploying.
+
 ## Adding a package to the release group
 
 A package that npm has never seen cannot publish from CI: trusted publishing is configured

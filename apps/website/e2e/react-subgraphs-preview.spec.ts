@@ -12,12 +12,12 @@ test('public React subgraphs keep topic docs, sources, runtime, and history alig
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React subgraphs preview',
+      name: 'Follow a LangGraph subgraph',
       exact: true,
     })
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'React streaming preview', exact: true })
+    page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })
   ).toHaveCount(0);
   await expect(
     page.locator(

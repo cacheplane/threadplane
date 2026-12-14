@@ -8,7 +8,7 @@ const reactFrame =
   /(?:localhost:4619(?:[/?#]|$)|\/render\/computed-functions\/react\/?(?:[?#]|$))/;
 const iframe = (page: Page) =>
   page.locator(
-    'iframe[title="Computed Functions (React preview) live example"]'
+    'iframe[title="Computed Functions (React) live example"]'
   );
 const frame = (page: Page) => iframe(page).contentFrame();
 
@@ -96,7 +96,7 @@ test('React Computed Functions keeps local Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Computed Functions preview',
+      name: 'How do I calculate a value in a spec?',
       exact: true,
     })
   ).toBeVisible();

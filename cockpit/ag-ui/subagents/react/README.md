@@ -1,4 +1,4 @@
-# Native React AG-UI Subagents preview
+# Native React AG-UI Subagents
 
 The native session owns execution, conversation identity, full canonical history
 and child lifecycles. React displays literal parent text and bounded, read-only
@@ -23,6 +23,6 @@ npx nx build cockpit-ag-ui-subagents-react
 npx nx e2e cockpit-ag-ui-subagents-react
 ```
 
-The closed build installs private local packages with locked dependencies and
+The closed build installs local packages with locked dependencies and
 strict types. Browser checks use the actual compiled graph and child bridge with
 frozen providers. Local fixtures are excluded from deployments.

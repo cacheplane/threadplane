@@ -1,6 +1,6 @@
-# React AG-UI client tools preview
+# React AG-UI client tools
 
-Five browser tools demonstrate simulated weather, a cancellable status check, and an explicit fictional booking decision. This experimental source-build preview uses private React, core, content, and framework-neutral AG-UI candidate packages. These native APIs are not published npm packages. Angular continues to use the same canonical Python backend, stock model, and prompt.
+Five browser tools demonstrate simulated weather, a cancellable status check, and an explicit fictional booking decision. This React app uses private React, core, content, and framework-neutral AG-UI candidate packages. These native APIs are not published npm packages. Angular continues to use the same canonical Python backend, stock model, and prompt.
 
 ## Execute a typed browser catalog
 
@@ -40,7 +40,7 @@ The first Send creates a UUID lazily. **New conversation** clears local state an
 
 ## Use the shared native runtime
 
-**Shared runtime** uses the existing **/ag-ui/client-tools/agent** route. Runtime settings can supply a Developer runtime; its configured address stays outside the visible preview. This React frontend uses **/ag-ui/client-tools/react/** and the AG-UI adapter. It shares the canonical backend with Angular.
+**Shared runtime** uses the existing **/ag-ui/client-tools/agent** route. Runtime settings can supply a Developer runtime; its configured address stays outside the example. This React frontend uses **/ag-ui/client-tools/react/** and the AG-UI adapter. It shares the canonical backend with Angular.
 
 Source: `cockpit/ag-ui/client-tools/react/src/connection.ts`
 

@@ -1,80 +1,158 @@
 ---
 title: "State Store"
-description: "Update a rendered view by changing its data, without replacing the layout."
+description: "Compare controlled React state, a writable render store and initial values supplied by the spec."
 ---
 
-# React State Management preview
+# Where should I keep the state for a render spec?
 
-Update a rendered view by changing its data, without replacing the layout. State bindings let a specification refer to values such as the traveler’s name or selected preference.
+Let's use the same destination field three ways.
+Who needs to read and write the destination?
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Goals
 
-## Let React own editable values
+- Control the destination from a React component.
+- Edit a value in a store the application can read and reset.
+- Let the spec supply the initial destination.
 
-`RenderSpec` reads the `state` prop; it does not become the owner of your form. Update local React state in response to a control, then pass the next object to the renderer. A `$state` expression names the value to read. The local example below makes that relationship visible without a backend or persistence layer.
+## How do I choose?
+
+| Pass to `RenderSpec` | Who can write? |
+| --- | --- |
+| `state` | Your React component controls the data. Rendered views have no `set`. |
+| `store` | Your application and the rendered views can both write. |
+| Neither, with `spec.state` | The renderer creates a writable store the first time the spec supplies state. |
+| Neither, without any initial state | The tree starts read-only. |
+
+Passing both `state` and `store` would leave two sources for the same value.
+TypeScript rejects that combination, and `RenderSpec` throws a `TypeError` at runtime.
+
+## What's the difference when I type?
 
 ~~~tsx
+'use client';
+
 import { useState } from 'react';
+import { createRenderState } from '@threadplane/content/render-state';
 import { RenderSpec, type ReactRenderRegistry, type RenderSpecData } from '@threadplane/react/render';
 
-const registry: ReactRenderRegistry = { Text: ({ props }) => <p>{String(props['text'] ?? '')}</p> };
-const spec: RenderSpecData = {
-  root: 'destination',
-  elements: { destination: { type: 'Text', props: { text: { $state: '/destination' } } } },
+const registry: ReactRenderRegistry = {
+  Field: ({ props, set, bindings }) => {
+    const path = bindings?.['value'];
+    return (
+      <input
+        aria-label="Destination"
+        value={String(props['value'] ?? '')}
+        readOnly={!set || !path}
+        onChange={(event) => {
+          if (path) set?.(path, event.currentTarget.value);
+        }}
+      />
+    );
+  },
 };
 
-export function DestinationPreview() {
-  const [destination, setDestination] = useState('Portland');
-  return <>
-    <input aria-label="Destination" value={destination} onChange={(event) => setDestination(event.target.value)} />
-    <RenderSpec spec={spec} registry={registry} state={{ destination }} />
-  </>;
+const spec: RenderSpecData = {
+  root: 'city',
+  state: { city: 'Portland' },
+  elements: {
+    city: { type: 'Field', props: { value: { $bindState: '/city' } } },
+  },
+};
+
+export function Destinations() {
+  const [city, setCity] = useState('Salem');
+  const [store] = useState(() => createRenderState({ city: 'Bend' }));
+
+  return (
+    <>
+      <h2>Controlled by React</h2>
+      <input aria-label="Change city" value={city}
+        onChange={(event) => setCity(event.currentTarget.value)} />
+      <RenderSpec spec={spec} registry={registry} state={{ city }} />
+
+      <h2>Shared store</h2>
+      <RenderSpec spec={spec} registry={registry} store={store} />
+      <button onClick={() => store.set('/city', 'Bend')}>Reset to Bend</button>
+
+      <h2>Initial value from the spec</h2>
+      <RenderSpec spec={spec} registry={registry} />
+    </>
+  );
 }
 ~~~
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+Type in **Change city**.
+The read-only field below it follows along.
+Now edit **Bend**, reset it, and try editing **Portland**.
+Each instance has its own value.
 
-To let controls inside the rendered tree edit values, pass a writable `store`, such as the owner from `createRenderState`, instead of `state`. [Events](/docs/react/render/guides/events) shows bound inputs writing through `set` and actions updating the store.
+`$state` reads a value.
+`$bindState` also supplies the path in `bindings` so the input can write through `set`.
+The spec's initial value only seeds the store once.
+Passing a new spec with a different `state` won't overwrite the traveler's edits while the same tree stays mounted.
 
-A spec can also carry its own starting values in a top-level `state` field. When you pass neither `state` nor `store`, `RenderSpec` creates a store from that field the first time it appears, and controls in the tree can write to it. The tree keeps that store while it stays mounted, so a later spec with different `state` does not reset what the user entered. Pass `state` to keep the tree read-only, or pass your own `store` to read, reset or persist the values.
+## How do I update two values together?
 
-## Edit local state
+~~~ts
+import { createRenderState } from '@threadplane/content/render-state';
 
-Choose **Run**, select **User Profile**, **Nested Paths** or **Form Display**, and press **Finish**. **Name**, **Age** and **Theme** sit outside the rendered tree and update its visible values. Age accepts whole numbers from 0 to 150; an invalid draft keeps the last valid value until you correct it. Theme changes the displayed preference. Reloading restores Alice, age 30, and Dark.
+const trip = createRenderState({ stops: [{ city: 'Bend' }], days: 1 });
+const unsubscribe = trip.subscribe(() => {
+  console.log(trip.get('/stops/0/city'), trip.lastChange()?.path);
+});
 
-**Play** streams the JSON locally. **Pause** holds the position, **Playback position** seeks, **Finish** displays the full sample, and **Reset** clears playback. Your state edits survive these controls and sample changes. No agent requests or saved browser state are used.
+trip.update({ '/stops/0/city': 'Portland', '/days': 2 });
+unsubscribe();
+trip.dispose();
+~~~
+
+The listener runs once and logs `Portland` and `/days`, the last changed path.
+`getSnapshot()` returns the immutable root.
+Use a numeric index for an existing array and `/` for the entire record.
+Dispose a shared store when its owner is finished with it.
+Unmounting one view only removes its subscription.
+
+## Can I change state during playback?
+
+Choose **Run** and **Finish**.
+Try **User Profile**, **Nested Paths** and **Form Display**.
+Change **Name**, **Age** and **Theme** outside the rendered tree.
+Age accepts whole numbers from 0 to 150.
+Try 151, then 31, and watch the display keep the last valid value until you correct it.
 
 <ExampleCode file="cockpit/render/state-management/react/src/specs.ts" />
 
-## Own state in the React host
-
-React useState holds copied, frozen user and settings data. The host passes it through RenderSpec's state prop. Text and Label props use a one-key expression such as `{ $state: '/user/name' }`; the native renderer resolves the value. The three authored paths are `/user/name`, `/user/age` and `/settings/theme`.
+The React component keeps the data in `useState`.
+The views read `/user/name`, `/user/age` and `/settings/theme`.
 
 <ExampleCode file="cockpit/render/state-management/react/src/state.ts" />
 
 <ExampleCode file="cockpit/render/state-management/react/src/app.tsx" />
 
-Heading, Text, Label and Card are read-only registered views. Heading and Card display children supplied by RenderSpec in authored order. These views do not dispatch actions or write state.
-
 <ExampleCode file="cockpit/render/state-management/react/src/views.tsx" />
 
-## Keep partial bindings bounded
-
-The caller admits a complete local sample before playback, then copies known partial data. A binding waits until its exact authored path is available. Unsupported paths, extra expression keys and executable fields are rejected. The renderer receives owned data; parser state stays private.
+The demo waits for a complete binding before showing its value.
+Try pausing, seeking and resetting playback.
+Your edits survive all three, even if you switch samples.
+Reloading restores Alice, age 30, and Dark.
 
 <ExampleCode file="cockpit/render/state-management/react/src/projection.ts" />
 
-The private playback owner rebuilds its parser on seek and revokes obsolete callbacks on Pause, Reset, selection changes and page exit. Complete requires the finished parser output to match the admitted source. Playback never writes host state.
-
 <ExampleCode file="cockpit/render/state-management/react/src/playback.ts" />
 
-## Source build and verification
+## Conclusion
 
-From a Threadplane checkout with dependencies installed:
+I like the seeded store for a self-contained form.
+If another part of the page needs to reset it, I'd supply the store.
+Let's use one to [edit and reorder stops](/docs/react/render/guides/repeat-loops).
 
-~~~sh
-npx nx build cockpit-render-state-management-react
-npx nx e2e cockpit-render-state-management-react
-~~~
+## What's next?
 
-The isolated build installs local React, core and content artifacts with root-locked presentation dependencies. Browser coverage exercises live bindings, invalid age recovery, partial playback, state retention, cleanup and narrow screens. Select **Angular** to read and run its existing state-store implementation.
+<CardGroup cols={2}>
+  <Card title="Handle an action" href="/docs/react/render/guides/events">
+    Follow a click from a rendered button to your application.
+  </Card>
+  <Card title="Repeat a row" href="/docs/react/render/guides/repeat-loops">
+    Keep each stop's fields together when you reorder the list.
+  </Card>
+</CardGroup>

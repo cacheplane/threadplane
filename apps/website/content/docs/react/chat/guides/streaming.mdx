@@ -1,0 +1,107 @@
+---
+title: Streaming
+description: Stream a Render spec into React chat, show a placeholder and wait for complete event parameters before enabling an action.
+---
+
+# Stream generated UI into React chat
+
+Let's send half of a Portland itinerary and see what React can display before the rest arrives.
+
+## Goals
+
+1. Show a placeholder while the root element's missing.
+2. Display a label as its text arrives.
+3. Wait for a complete action binding before handling a click.
+
+## What can I render before the message finishes?
+
+Try this in `src/App.tsx` using the [local packages](/docs/react/chat/getting-started/installation).
+The fake sends three pieces of a single JSON object.
+
+~~~tsx
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
+import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+const ui: MessageGenerativeUi = {
+  progressive: true,
+  skeletonLabel: 'Building your itinerary…',
+  registry: {
+    Stop: ({ props, emit }) => (
+      <button type="button" onClick={() => emit?.('press')}>
+        {String(props['label'] ?? 'Choose a stop')}
+      </button>
+    ),
+  },
+  handlers: { choose: params => console.log('Selected', params['city']) },
+};
+
+async function createSession() {
+  return createFakeAgentSession({
+    onSubmit(_, fake) {
+      const reply = fake.stream();
+      reply.append('{"root":"day","elements":{');
+      setTimeout(() => {
+        if (!fake.disposed) reply.append('"day":{"type":"Stop","props":{"label":"Port');
+      }, 1000);
+      setTimeout(() => {
+        if (fake.disposed) return;
+        reply.append('land"},"on":{"press":{"action":"choose","params":{"city":"Portland"}}}}}}');
+        reply.complete();
+      }, 4000);
+    },
+  }).session;
+}
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat generativeUi={ui} />
+    </AgentProvider>
+  );
+}
+~~~
+
+Send **Plan Saturday**.
+You'll see **Building your itinerary…**, then **Port**, then **Portland**.
+Click the button while it reads **Port**.
+Nothing should be logged because the binding isn't complete.
+Click **Portland** and check the console for **Selected Portland**.
+
+Now set `progressive: false` and try again.
+The renderer waits for each complete element by default, so you won't see the partial label.
+
+## Which values can change as they arrive?
+
+With `progressive` enabled, a finished type can mount a view and string props can grow.
+Other props, child IDs, `visible` and `repeat` wait for complete values.
+An element's `on` bindings wait for the whole element.
+The tree seeds top-level state values as they finish and preserves values a view already edited.
+Use the view's `loading` prop to indicate work in progress.
+
+## What about Markdown and A2UI?
+
+Regular answers still use [streaming Markdown](/docs/react/chat/guides/markdown).
+With `renderA2ui` enabled, the reader waits for a complete `---a2ui_JSON---` marker.
+[A2uiMessageSurfaces](/docs/react/chat/a2ui/surface-component) processes complete lines as the message grows.
+Starting another message ID resets its local edits.
+
+A streaming spec without a usable root gets a `GenerativeUiSkeleton`.
+An unrenderable finished spec falls back to the message text.
+For a custom row you can use the placeholder directly.
+
+~~~tsx
+import { GenerativeUiSkeleton } from '@threadplane/react/chat';
+
+export function WaitingForTrip() {
+  return <GenerativeUiSkeleton label="Building your itinerary…" announce={false} />;
+}
+~~~
+
+Use `announce={false}` only when another status already announces the wait.
+
+## Conclusion
+
+Use progressive rendering when partial text helps the reader.
+If the data needs to match a saved checkpoint first, see how the [airline dashboard](/docs/react/chat/guides/generative-ui) waits for confirmation.

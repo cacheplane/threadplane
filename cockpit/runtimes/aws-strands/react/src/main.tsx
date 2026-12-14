@@ -43,5 +43,5 @@ void bridge
   .catch(() => {
     if (!active) return;
     bridge.markError('bootstrap_failed');
-    root.render(<p role="alert">The meeting preview could not start.</p>);
+    root.render(<p role="alert">The meeting example could not start.</p>);
   });

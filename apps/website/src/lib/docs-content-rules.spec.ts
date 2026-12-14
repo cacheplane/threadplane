@@ -134,7 +134,7 @@ function findCalloutTypeDefects(
 }
 
 // ---------------------------------------------------------------------------
-// Rule 4 — docs prose uses no contractions.
+// Rule 4 — Angular and shared guides use no contractions.
 // ---------------------------------------------------------------------------
 
 /**
@@ -162,7 +162,11 @@ function withoutCode(content: string): string {
 }
 
 function findContractions(files: readonly MdxFile[]): string[] {
-  return files.flatMap((file) =>
+  const formalGuides = files.filter(
+    ({ relativePath }) =>
+      !relativePath.replaceAll('\\', '/').startsWith('content/docs/react/')
+  );
+  return formalGuides.flatMap((file) =>
     withoutCode(file.content)
       .split('\n')
       .flatMap((line, index) => {
@@ -278,8 +282,19 @@ describe('docs content rules', () => {
     ).toEqual(['p.mdx:3: type="note"', 'p.mdx:4: type={kind}']);
   });
 
-  it('writes docs prose without contractions', () => {
+  it('keeps Angular and shared guides free of contractions', () => {
     expect(findContractions(DOCS_FILES)).toEqual([]);
+  });
+
+  it('allows conversational phrasing only in the React guides', () => {
+    const files = ['react', 'angular', 'shared'].map((scope) => ({
+      relativePath: `content/docs/${scope}/guide.mdx`,
+      content: "Let's send a message.",
+    }));
+    expect(findContractions(files)).toEqual([
+      "content/docs/angular/guide.mdx:1: Let's",
+      "content/docs/shared/guide.mdx:1: Let's",
+    ]);
   });
 
   it('flags contractions without flagging possessives or the What’s Next heading', () => {

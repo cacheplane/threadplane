@@ -1,7 +1,7 @@
-# React Time Travel preview
+# React Time Travel
 
-This bounded native React preview uses the existing Time Travel assistant and
-the private candidate LangGraph adapter. It creates one confirmed conversation
+This React example uses the existing Time Travel assistant and
+the local LangGraph adapter. It creates one confirmed conversation
 lazily and never retries an ambiguous execution request.
 
 Refresh reads a saved checkpoint page through a separate disposable session on
@@ -11,7 +11,7 @@ message draft and the primary session's exact completed-source preflight. Later
 Send continues the primary session's retained confirmed fork position.
 
 The graph publishes the canonical message IDs and final human/answer IDs. The
-preview verifies those IDs against the adopted source history and current turn,
+example verifies those IDs against the adopted source history and current turn,
 excluding later-tip turns and transient streamed chunks. Unknown outcomes,
 unsupported tools or pauses require New; there is no replay or recovery control.
 

@@ -79,14 +79,14 @@ function approval() {
   if (!value) throw Error('fixture approval');
   return value;
 }
-it('discloses fictional source-build preview and fills an editable inert dinner preset', () => {
+it('discloses fictional expense and fills an editable inert dinner preset', () => {
   const h = setup();
   expect(
     h.view.getByRole('heading', { name: 'Microsoft Agent Framework expenses' })
   ).toBeTruthy();
   expect(h.view.getByText(/No real expense/)).toBeTruthy();
   expect(h.view.container.textContent).toContain(
-    'Source-build preview · Developer runtime'
+    'AG-UI · Developer runtime'
   );
   expect(h.view.container.textContent).not.toMatch(/Private|secret.test/);
   fireEvent.click(h.view.getByRole('button', { name: 'Team dinner for 4' }));
@@ -242,7 +242,7 @@ it('requires reload and disables New, Send, preset and decisions after cleanup f
       canRespond: false,
       approval: undefined,
       error:
-        'The conversation could not close safely. Reload the preview to continue.',
+        'The conversation could not close safely. Reload the example to continue.',
     })
   );
   expect(h.view.getByRole('status').textContent).toMatch(/Reload/);

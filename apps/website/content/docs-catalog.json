@@ -13,7 +13,13 @@
       },
       "react": {
         "source": "react/getting-started/quickstart.mdx",
-        "description": "Install the React source build, create a fake agent, and send your first message with Chat."
+        "description": "Build a React chat, send two messages, and swap a simulated reply for a LangGraph or AG-UI session.",
+        "apiEntrypointIds": [
+          "react",
+          "react/chat",
+          "core",
+          "core/testing"
+        ]
       }
     }
   },
@@ -41,7 +47,7 @@
     "library": "langgraph",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 1,
+    "order": 2,
     "variants": {
       "angular": {
         "source": "angular/langgraph/getting-started/introduction.mdx",
@@ -54,7 +60,7 @@
       },
       "react": {
         "source": "react/langgraph/getting-started/introduction.mdx",
-        "description": "Connect a React view to an application-owned LangGraph session and follow its immutable snapshots."
+        "description": "Learn how a LangGraph assistant, thread and run fit together when you ask a follow-up question in React."
       }
     }
   },
@@ -64,7 +70,7 @@
     "library": "langgraph",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 2,
+    "order": 3,
     "variants": {
       "angular": {
         "source": "angular/langgraph/getting-started/quickstart.mdx",
@@ -77,7 +83,7 @@
       },
       "react": {
         "source": "react/langgraph/getting-started/quickstart.mdx",
-        "description": "Follow the runnable React streaming example from connection setup through one completed response."
+        "description": "Run a small Python graph, connect AgentProvider to its assistant and send a second question on the same thread."
       }
     }
   },
@@ -87,7 +93,7 @@
     "library": "langgraph",
     "section": "getting-started",
     "slug": "installation",
-    "order": 3,
+    "order": 4,
     "variants": {
       "angular": {
         "source": "angular/langgraph/getting-started/installation.mdx",
@@ -100,7 +106,7 @@
       },
       "react": {
         "source": "react/langgraph/getting-started/installation.mdx",
-        "description": "Prepare the repository and build the private React LangGraph example with its installed runtime dependencies."
+        "description": "Add @threadplane/langgraph and its LangChain peers to an existing React chat."
       }
     }
   },
@@ -110,7 +116,7 @@
     "library": "langgraph",
     "section": "guides",
     "slug": "streaming",
-    "order": 4,
+    "order": 5,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/streaming.mdx",
@@ -124,7 +130,7 @@
       },
       "react": {
         "source": "react/langgraph/guides/streaming.mdx",
-        "description": "Let the traveler read an answer while it is being written.",
+        "description": "Send one question, display a partial LangGraph reply, listen to custom progress events and stop the stream in React.",
         "lessonId": "langgraph-streaming-python-react"
       }
     }
@@ -135,7 +141,7 @@
     "library": "langgraph",
     "section": "guides",
     "slug": "persistence",
-    "order": 5,
+    "order": 6,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/persistence.mdx",
@@ -149,7 +155,7 @@
       },
       "react": {
         "source": "react/langgraph/guides/persistence.mdx",
-        "description": "Keep the Portland itinerary when the traveler opens another conversation.",
+        "description": "Keep a thread ID across refreshes, load a LangGraph conversation explicitly or use autoLoad, and switch between saved trips.",
         "lessonId": "langgraph-persistence-python-react"
       }
     }
@@ -160,7 +166,7 @@
     "library": "langgraph",
     "section": "guides",
     "slug": "durable-execution",
-    "order": 6,
+    "order": 7,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/durable-execution.mdx",
@@ -174,7 +180,7 @@
       },
       "react": {
         "source": "react/langgraph/guides/durable-execution.mdx",
-        "description": "A long answer may depend on several completed steps.",
+        "description": "Check saved pipeline steps after a lost connection and decide when to inspect status, rejoin a stream or start a new run.",
         "lessonId": "langgraph-durable-execution-python-react"
       }
     }
@@ -185,11 +191,11 @@
     "library": "langgraph",
     "section": "guides",
     "slug": "interrupts",
-    "order": 7,
+    "order": 8,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/interrupts.mdx",
-        "description": "Pause and resume a LangGraph refund workflow with interrupts() and resume(), plus typed payloads, retry rules, checkpoint restoration, and timeouts",
+        "description": "Follow a refund from interrupt() in a LangGraph node to an Angular approval card. Resume the same thread and handle retries and timeouts.",
         "lessonId": "langgraph-interrupts-python",
         "apiEntrypointIds": [
           "langgraph",
@@ -199,7 +205,7 @@
       },
       "react": {
         "source": "react/langgraph/guides/interrupts.mdx",
-        "description": "Pause a proposed action long enough for a person to decide.",
+        "description": "Match a refund approval to the pending LangGraph interrupt and resume with an approval, an edited amount or a refusal.",
         "lessonId": "langgraph-interrupts-python-react"
       }
     }
@@ -210,7 +216,7 @@
     "library": "langgraph",
     "section": "guides",
     "slug": "memory",
-    "order": 8,
+    "order": 9,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/memory.mdx",
@@ -224,7 +230,7 @@
       },
       "react": {
         "source": "react/langgraph/guides/memory.mdx",
-        "description": "An assistant can use a preference from earlier in the conversation without asking for it again.",
+        "description": "Read learned facts from LangGraph state, correct a preference and see which facts carry over to another thread.",
         "lessonId": "langgraph-memory-python-react"
       }
     }
@@ -235,7 +241,7 @@
     "library": "langgraph",
     "section": "guides",
     "slug": "time-travel",
-    "order": 9,
+    "order": 10,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/time-travel.mdx",
@@ -249,7 +255,7 @@
       },
       "react": {
         "source": "react/langgraph/guides/time-travel.mdx",
-        "description": "Inspect an earlier itinerary without replacing the current conversation.",
+        "description": "Select a completed LangGraph checkpoint, fork the itinerary and keep subsequent messages on the chosen branch.",
         "lessonId": "langgraph-time-travel-python-react"
       }
     }
@@ -260,7 +266,7 @@
     "library": "langgraph",
     "section": "guides",
     "slug": "subgraphs",
-    "order": 10,
+    "order": 11,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/subgraphs.mdx",
@@ -274,7 +280,7 @@
       },
       "react": {
         "source": "react/langgraph/guides/subgraphs.mdx",
-        "description": "A trip-planning agent can delegate research while keeping one conversation with the traveler.",
+        "description": "Show a research subgraph in React, inspect its namespace and keep its messages out of the parent conversation.",
         "lessonId": "langgraph-subgraphs-python-react"
       }
     }
@@ -285,7 +291,7 @@
     "library": "langgraph",
     "section": "guides",
     "slug": "testing",
-    "order": 11,
+    "order": 12,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/testing.mdx",
@@ -295,6 +301,15 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/langgraph/guides/testing.mdx",
+        "apiEntrypointIds": [
+          "langgraph",
+          "core/testing",
+          "react"
+        ],
+        "description": "Compare the core fake, FakeStreamTransport and MockAgentTransport with Vitest tests for two turns and a broken stream."
       }
     }
   },
@@ -304,7 +319,7 @@
     "library": "langgraph",
     "section": "guides",
     "slug": "deployment",
-    "order": 12,
+    "order": 13,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/deployment.mdx",
@@ -318,18 +333,18 @@
       },
       "react": {
         "source": "react/langgraph/guides/deployment.mdx",
-        "description": "The same conversation UI can connect to a different LangGraph deployment when the application changes its connection configuration.",
+        "description": "Point React at a deployed LangGraph assistant and check thread creation, streaming, cancellation and history through a gateway.",
         "lessonId": "langgraph-deployment-runtime-python-react"
       }
     }
   },
   {
     "id": "langgraph/guides/lifecycle",
-    "title": "Lifecycle Signals",
+    "title": "Agent Lifecycle",
     "library": "langgraph",
     "section": "guides",
     "slug": "lifecycle",
-    "order": 13,
+    "order": 14,
     "variants": {
       "angular": {
         "source": "angular/langgraph/guides/lifecycle.mdx",
@@ -339,6 +354,10 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/langgraph/guides/lifecycle.mdx",
+        "description": "Read LangGraph lifecycle milestones in React, from the first streamed event to the latest error or accepted resume."
       }
     }
   },
@@ -348,7 +367,7 @@
     "library": "langgraph",
     "section": "concepts",
     "slug": "conversation-turns",
-    "order": 14,
+    "order": 15,
     "variants": {
       "angular": {
         "source": "angular/langgraph/concepts/conversation-turns.mdx",
@@ -361,7 +380,7 @@
       },
       "react": {
         "source": "react/langgraph/concepts/conversation-turns.mdx",
-        "description": "Follow a React conversation from a user action through streaming, tools, application state, and saved history."
+        "description": "Follow a question from submit to a final outcome and see why message delivery, session status and saved history can differ."
       }
     }
   },
@@ -371,7 +390,7 @@
     "library": "langgraph",
     "section": "concepts",
     "slug": "agent-contract",
-    "order": 15,
+    "order": 16,
     "variants": {
       "angular": {
         "source": "angular/langgraph/concepts/agent-contract.mdx",
@@ -384,7 +403,7 @@
       },
       "react": {
         "source": "react/langgraph/concepts/agent-contract.mdx",
-        "description": "Separate the React observer contract from session commands and application-owned lifetime."
+        "description": "Learn what AgentSession promises to Chat, how to observe a snapshot and when a command like retry is available."
       }
     }
   },
@@ -394,7 +413,7 @@
     "library": "langgraph",
     "section": "concepts",
     "slug": "angular-signals",
-    "order": 16,
+    "order": 17,
     "variants": {
       "angular": {
         "source": "angular/langgraph/concepts/angular-signals.mdx",
@@ -408,12 +427,30 @@
     }
   },
   {
+    "id": "langgraph/concepts/react-hooks",
+    "title": "React Hooks",
+    "library": "langgraph",
+    "section": "concepts",
+    "slug": "react-hooks",
+    "order": 18,
+    "variants": {
+      "react": {
+        "source": "react/langgraph/concepts/react-hooks.mdx",
+        "apiEntrypointIds": [
+          "react",
+          "core"
+        ],
+        "description": "Use useAgent, useAgentSession and useAgentState to add a status line, a Stop button and a destination to the same chat."
+      }
+    }
+  },
+  {
     "id": "langgraph/concepts/langgraph-basics",
     "title": "LangGraph Basics",
     "library": "langgraph",
     "section": "concepts",
     "slug": "langgraph-basics",
-    "order": 17,
+    "order": 19,
     "variants": {
       "angular": {
         "source": "angular/langgraph/concepts/langgraph-basics.mdx",
@@ -423,6 +460,10 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/langgraph/concepts/langgraph-basics.mdx",
+        "description": "Learn how nodes, conditional edges, message state and checkpoints work by routing a Portland trip request."
       }
     }
   },
@@ -432,7 +473,7 @@
     "library": "langgraph",
     "section": "concepts",
     "slug": "agent-architecture",
-    "order": 18,
+    "order": 20,
     "variants": {
       "angular": {
         "source": "angular/langgraph/concepts/agent-architecture.mdx",
@@ -442,6 +483,10 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/langgraph/concepts/agent-architecture.mdx",
+        "description": "Add a server weather tool to the trip planner and follow the request, tool result and final answer through the graph and React."
       }
     }
   },
@@ -451,7 +496,7 @@
     "library": "langgraph",
     "section": "concepts",
     "slug": "state-management",
-    "order": 19,
+    "order": 21,
     "variants": {
       "angular": {
         "source": "angular/langgraph/concepts/state-management.mdx",
@@ -464,7 +509,7 @@
       },
       "react": {
         "source": "react/langgraph/concepts/state-management.mdx",
-        "description": "Keep session observations, application policy, and local React presentation state under clear owners."
+        "description": "Declare itinerary state with type<T>(), validate incoming updates with a schema and send a partial state change with a question."
       }
     }
   },
@@ -474,7 +519,7 @@
     "library": "render",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 20,
+    "order": 22,
     "variants": {
       "angular": {
         "source": "angular/render/getting-started/introduction.mdx",
@@ -485,7 +530,10 @@
       },
       "react": {
         "source": "react/render/getting-started/introduction.mdx",
-        "description": "Render caller-prepared interface specifications with an explicit React component registry."
+        "description": "Learn how RenderSpec uses a JSON layout, React components and your data to display an itinerary.",
+        "apiEntrypointIds": [
+          "react/render"
+        ]
       }
     }
   },
@@ -495,7 +543,7 @@
     "library": "render",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 21,
+    "order": 23,
     "variants": {
       "angular": {
         "source": "angular/render/getting-started/quickstart.mdx",
@@ -506,7 +554,10 @@
       },
       "react": {
         "source": "react/render/getting-started/quickstart.mdx",
-        "description": "Build and inspect a local React RenderSpec example with authored data, registered views, and owned playback."
+        "description": "Render a weekend in Portland, change a registered component and show a fallback for a missing view.",
+        "apiEntrypointIds": [
+          "react/render"
+        ]
       }
     }
   },
@@ -516,14 +567,21 @@
     "library": "render",
     "section": "getting-started",
     "slug": "installation",
-    "order": 22,
+    "order": 24,
     "variants": {
       "angular": {
         "source": "angular/render/getting-started/installation.mdx",
-        "description": "Setup guide for @threadplane/angular/render in an Angular 20-22 application: install the package and its peers, configure provideRender(), and verify the first render.",
+        "description": "Setup guide for @threadplane/angular/render in an Angular 20-22 app: install the package and its peers, configure provideRender(), and verify the first render.",
         "apiEntrypointIds": [
           "angular/render"
         ]
+      },
+      "react": {
+        "source": "react/render/getting-started/installation.mdx",
+        "apiEntrypointIds": [
+          "react/render"
+        ],
+        "description": "Set up the React render entry point, check its dependencies and verify a component renders locally."
       }
     }
   },
@@ -533,7 +591,7 @@
     "library": "render",
     "section": "guides",
     "slug": "registry",
-    "order": 23,
+    "order": 25,
     "variants": {
       "angular": {
         "source": "angular/render/guides/registry.mdx",
@@ -545,7 +603,7 @@
       },
       "react": {
         "source": "react/render/guides/registry.mdx",
-        "description": "Decide which component names a generated layout may use.",
+        "description": "Map element types to React components and choose what to show when a type is missing or its props are still loading.",
         "lessonId": "render-registry-python-react",
         "apiEntrypointIds": [
           "react/render"
@@ -559,7 +617,7 @@
     "library": "render",
     "section": "guides",
     "slug": "element-rendering",
-    "order": 24,
+    "order": 26,
     "variants": {
       "angular": {
         "source": "angular/render/guides/element-rendering.mdx",
@@ -571,7 +629,7 @@
       },
       "react": {
         "source": "react/render/guides/element-rendering.mdx",
-        "description": "Render nested elements in the order described by a specification, including elements that depend on local state.",
+        "description": "Show or hide a nested React view with a state binding and see how RenderSpec handles child order and missing references.",
         "lessonId": "render-element-rendering-python-react",
         "apiEntrypointIds": [
           "react/render"
@@ -585,7 +643,7 @@
     "library": "render",
     "section": "guides",
     "slug": "computed-functions",
-    "order": 25,
+    "order": 27,
     "variants": {
       "angular": {
         "source": "angular/render/guides/computed-functions.mdx",
@@ -597,7 +655,7 @@
       },
       "react": {
         "source": "react/render/guides/computed-functions.mdx",
-        "description": "Transform values in a generated layout using a small set of functions your application provides.",
+        "description": "Calculate a trip total from changing React state with a named function in a render spec.",
         "lessonId": "render-computed-functions-python-react",
         "apiEntrypointIds": [
           "react/render"
@@ -611,7 +669,7 @@
     "library": "render",
     "section": "guides",
     "slug": "state-store",
-    "order": 26,
+    "order": 28,
     "variants": {
       "angular": {
         "source": "angular/render/guides/state-store.mdx",
@@ -623,10 +681,11 @@
       },
       "react": {
         "source": "react/render/guides/state-store.mdx",
-        "description": "Update a rendered view by changing its data, without replacing the layout.",
+        "description": "Compare controlled React state, a writable render store and initial values supplied by the spec.",
         "lessonId": "render-state-management-python-react",
         "apiEntrypointIds": [
-          "react/render"
+          "react/render",
+          "content/render-state"
         ]
       }
     }
@@ -637,7 +696,7 @@
     "library": "render",
     "section": "guides",
     "slug": "specs",
-    "order": 27,
+    "order": 29,
     "variants": {
       "angular": {
         "source": "angular/render/guides/specs.mdx",
@@ -649,7 +708,7 @@
       },
       "react": {
         "source": "react/render/guides/specs.mdx",
-        "description": "Describe a small interface as JSON and render it with your own React components.",
+        "description": "Read a flat element map, follow child IDs and inspect a partially received JSON spec as it renders in React.",
         "lessonId": "render-spec-rendering-python-react",
         "apiEntrypointIds": [
           "react/render"
@@ -663,7 +722,7 @@
     "library": "render",
     "section": "guides",
     "slug": "repeat-loops",
-    "order": 28,
+    "order": 30,
     "variants": {
       "angular": {
         "source": "angular/render/guides/repeat-loops.mdx",
@@ -675,10 +734,11 @@
       },
       "react": {
         "source": "react/render/guides/repeat-loops.mdx",
-        "description": "Use one component description to render every stop in an itinerary.",
+        "description": "Edit a stop in a repeated React view, reverse the itinerary and see how a stable key keeps each row’s state with the stop.",
         "lessonId": "render-repeat-loops-python-react",
         "apiEntrypointIds": [
-          "react/render"
+          "react/render",
+          "content/render-state"
         ]
       }
     }
@@ -689,7 +749,7 @@
     "library": "render",
     "section": "guides",
     "slug": "events",
-    "order": 29,
+    "order": 31,
     "variants": {
       "angular": {
         "source": "angular/render/guides/events.mdx",
@@ -700,17 +760,20 @@
       },
       "react": {
         "source": "react/render/guides/events.mdx",
-        "description": "Run application actions from a spec's on bindings, write bound inputs to a store, and observe what the rendered tree did."
+        "description": "Wire a React button to a named render action, update the store and observe a view result alongside handler and lifecycle events.",
+        "apiEntrypointIds": [
+          "react/render"
+        ]
       }
     }
   },
   {
     "id": "render/guides/lifecycle",
-    "title": "Lifecycle Signals",
+    "title": "Render Lifecycle",
     "library": "render",
     "section": "guides",
     "slug": "lifecycle",
-    "order": 30,
+    "order": 32,
     "variants": {
       "angular": {
         "source": "angular/render/guides/lifecycle.mdx",
@@ -721,7 +784,10 @@
       },
       "react": {
         "source": "react/render/guides/lifecycle.mdx",
-        "description": "Separate React rendered-view lifetime from application-owned parsing, state, readiness, and asynchronous playback."
+        "description": "Count spec and element mounts with createRenderLifecycle and inspect pending or hidden views with RenderDevtools.",
+        "apiEntrypointIds": [
+          "react/render"
+        ]
       }
     }
   },
@@ -731,7 +797,7 @@
     "library": "render",
     "section": "concepts",
     "slug": "json-render-vs-a2ui",
-    "order": 31,
+    "order": 33,
     "variants": {
       "angular": {
         "source": "angular/render/concepts/json-render-vs-a2ui.mdx",
@@ -739,6 +805,13 @@
         "apiEntrypointIds": [
           "angular/render"
         ]
+      },
+      "react": {
+        "source": "react/render/concepts/json-render-vs-a2ui.mdx",
+        "apiEntrypointIds": [
+          "react/render"
+        ],
+        "description": "Compare two ways to describe a Portland itinerary and decide who should manage the layout, edits and actions."
       }
     }
   },
@@ -748,11 +821,11 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 32,
+    "order": 34,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/introduction.mdx",
-        "description": "How @threadplane/angular/chat is organized — headless primitives, styled compositions, and where the library sits between your Angular app and a backend session.",
+        "description": "Choose a complete chat window or compose a message list, input and tool views. See how Angular signals connect the UI to your agent.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -762,7 +835,7 @@
       },
       "react": {
         "source": "react/chat/getting-started/introduction.mdx",
-        "description": "Compose React conversations from owned message content, explicit controls, and accessible presentation components."
+        "description": "Choose a React chat layout, connect a session and decide which parts of the conversation you want to customize."
       }
     }
   },
@@ -772,11 +845,11 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 33,
+    "order": 35,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/quickstart.mdx",
-        "description": "Install @threadplane/angular/chat, provide an agent over a LangGraph session, and render a streaming chat surface — with a no-backend variant using mockAgent().",
+        "description": "Install @threadplane/angular and the matching LangGraph adapter. Import ChatComponent from @threadplane/angular/chat and bind it to a streaming agent.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -786,7 +859,7 @@
       },
       "react": {
         "source": "react/chat/getting-started/quickstart.mdx",
-        "description": "Build a React transcript and composer around the runnable message example's application owner."
+        "description": "Connect AgentProvider and Chat to LangGraph, send two questions in one thread and reuse a session you already have."
       }
     }
   },
@@ -796,7 +869,7 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "try-without-a-backend",
-    "order": 34,
+    "order": 36,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/try-without-a-backend.mdx",
@@ -807,6 +880,16 @@
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/getting-started/try-without-a-backend.mdx",
+        "apiEntrypointIds": [
+          "react",
+          "react/chat",
+          "core",
+          "core/testing"
+        ],
+        "description": "Stream a canned Portland reply in two parts and test what happens when a reader presses Stop between them."
       }
     }
   },
@@ -816,7 +899,7 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "coding-agents",
-    "order": 35,
+    "order": 37,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/coding-agents.mdx",
@@ -827,6 +910,10 @@
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/getting-started/coding-agents.mdx",
+        "description": "Give your coding agent a React chat task with explicit package imports, session ownership and two acceptance tests."
       }
     }
   },
@@ -836,11 +923,11 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "installation",
-    "order": 36,
+    "order": 38,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/installation.mdx",
-        "description": "Install @threadplane/angular/chat with the LangGraph or AG-UI backend package, confirm the Angular and peer-dependency requirements, and render a first chat surface.",
+        "description": "Install @threadplane/angular and a LangGraph or AG-UI backend package, confirm the Angular and peer requirements, and render a first chat surface.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -850,7 +937,7 @@
       },
       "react": {
         "source": "react/chat/getting-started/installation.mdx",
-        "description": "Build the private React chat entries and run the repository's native conversation application."
+        "description": "Install Threadplane in a React 19 app, load the chat styles, and choose the adapter for your server."
       }
     }
   },
@@ -860,17 +947,21 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "changelog",
-    "order": 37,
+    "order": 39,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/changelog.mdx",
-        "description": "Highlight releases of @threadplane/angular/chat since 0.0.19, from client tools and A2UI v0.9.1 to the AG-UI 1.0 upgrade and the per-message activity slot.",
+        "description": "Highlight releases of @threadplane/chat since 0.0.19, from client tools and A2UI v0.9.1 to the AG-UI 1.0 upgrade and the per-message activity slot.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/getting-started/changelog.mdx",
+        "description": "Review the React chat APIs for 0.4.0 and follow the examples for sessions, tools, message versions and generated UI."
       }
     }
   },
@@ -880,7 +971,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "layout-modes",
-    "order": 38,
+    "order": 40,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/layout-modes.mdx",
@@ -894,7 +985,24 @@
       },
       "react": {
         "source": "react/chat/guides/layout-modes.mdx",
-        "description": "Choose inline, popup, sidebar, or conversation-navigation presentation for an owned React chat."
+        "description": "Choose inline chat, a popup, a sidebar or a navigation drawer and preserve a React conversation while the layout changes."
+      }
+    }
+  },
+  {
+    "id": "chat/guides/render-props",
+    "title": "Render Props",
+    "library": "chat",
+    "section": "guides",
+    "slug": "render-props",
+    "order": 41,
+    "variants": {
+      "react": {
+        "source": "react/chat/guides/render-props.mdx",
+        "apiEntrypointIds": [
+          "react/chat"
+        ],
+        "description": "Customize the wait for an answer, a message’s activity, an individual tool result or a decision in React chat."
       }
     }
   },
@@ -904,7 +1012,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "theming",
-    "order": 39,
+    "order": 42,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/theming.mdx",
@@ -919,7 +1027,7 @@
       },
       "react": {
         "source": "react/chat/guides/theming.mdx",
-        "description": "Give the same conversation a different visual theme without replacing its session.",
+        "description": "Apply light and dark themes to separate React chats, override scoped CSS variables and share Angular chat colors.",
         "lessonId": "chat-theming-python-react",
         "apiEntrypointIds": [
           "react/chat",
@@ -935,7 +1043,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "markdown",
-    "order": 40,
+    "order": 43,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/markdown.mdx",
@@ -949,7 +1057,7 @@
       },
       "react": {
         "source": "react/chat/guides/markdown.mdx",
-        "description": "Render application-owned Markdown snapshots in React with safe links, citations, and clear parsing ownership."
+        "description": "Render streaming Markdown in React, customize links and code blocks and display the sources behind an answer."
       }
     }
   },
@@ -959,7 +1067,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "generative-ui",
-    "order": 41,
+    "order": 44,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/generative-ui.mdx",
@@ -974,12 +1082,12 @@
       },
       "react": {
         "source": "react/chat/guides/generative-ui.mdx",
-        "description": "Render an airline dashboard inside a conversation using components your application owns.",
+        "description": "Display a React dashboard inside chat and choose when to show Markdown, a Render spec or an A2UI surface.",
         "lessonId": "chat-generative-ui-python-react",
         "apiEntrypointIds": [
           "react/chat",
-          "react/markdown",
-          "react/debug"
+          "react/render",
+          "react/a2ui"
         ]
       }
     }
@@ -990,7 +1098,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "client-tools",
-    "order": 42,
+    "order": 45,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/client-tools.mdx",
@@ -1005,12 +1113,11 @@
       },
       "react": {
         "source": "react/chat/guides/client-tools.mdx",
-        "description": "Give the agent access to a capability in the browser, such as reading a selected itinerary day or showing a weather card.",
+        "description": "Read a selection in the browser, ask someone to choose an itinerary day and return their answer to a React chat session.",
         "lessonId": "langgraph-client-tools-python-react",
         "apiEntrypointIds": [
           "react/chat",
-          "react/markdown",
-          "react/debug"
+          "core/tools"
         ]
       }
     }
@@ -1021,7 +1128,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "custom-catalogs",
-    "order": 43,
+    "order": 46,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/custom-catalogs.mdx",
@@ -1032,6 +1139,15 @@
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/guides/custom-catalogs.mdx",
+        "apiEntrypointIds": [
+          "react/chat",
+          "react/render",
+          "react/a2ui"
+        ],
+        "description": "Combine React components into a Render registry and handle a selected stop on a Portland itinerary inside chat."
       }
     }
   },
@@ -1041,7 +1157,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "streaming",
-    "order": 44,
+    "order": 47,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/streaming.mdx",
@@ -1052,6 +1168,15 @@
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/guides/streaming.mdx",
+        "apiEntrypointIds": [
+          "react/chat",
+          "react/render",
+          "react/a2ui"
+        ],
+        "description": "Stream a Render spec into React chat, show a placeholder and wait for complete event parameters before enabling an action."
       }
     }
   },
@@ -1061,7 +1186,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "error-handling",
-    "order": 45,
+    "order": 48,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/error-handling.mdx",
@@ -1075,7 +1200,7 @@
       },
       "react": {
         "source": "react/chat/guides/error-handling.mdx",
-        "description": "Distinguish React command settlement, response outcomes, and uncertain backend work before choosing recovery."
+        "description": "Decide when a React chat should check the status of a run, retry a failed request or wait for a decision."
       }
     }
   },
@@ -1085,7 +1210,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "writing-an-adapter",
-    "order": 46,
+    "order": 49,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/writing-an-adapter.mdx",
@@ -1096,6 +1221,16 @@
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/guides/writing-an-adapter.mdx",
+        "apiEntrypointIds": [
+          "react",
+          "react/chat",
+          "core",
+          "core/testing"
+        ],
+        "description": "Implement an AgentSession for a text service and test snapshots, both submit forms, cancellation and cleanup with Vitest."
       }
     }
   },
@@ -1105,7 +1240,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "thread-routing",
-    "order": 47,
+    "order": 50,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/thread-routing.mdx",
@@ -1120,7 +1255,7 @@
       },
       "react": {
         "source": "react/chat/guides/thread-routing.mdx",
-        "description": "Give each trip its own conversation and draft.",
+        "description": "Keep the active React chat in the URL, restore LangGraph history and organize saved conversations with a project sidebar.",
         "lessonId": "chat-threads-python-react",
         "apiEntrypointIds": [
           "react/chat",
@@ -1136,7 +1271,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "edit-and-versions",
-    "order": 47,
+    "order": 51,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/edit-and-versions.mdx",
@@ -1147,7 +1282,7 @@
       },
       "react": {
         "source": "react/chat/guides/edit-and-versions.mdx",
-        "description": "Edit a sent message, switch between versions of a turn, and restore the same versions after a reload.",
+        "description": "Edit a question, choose a different answer and restore a saved LangGraph branch after reloading a React chat.",
         "apiEntrypointIds": [
           "react/chat"
         ]
@@ -1156,11 +1291,11 @@
   },
   {
     "id": "chat/guides/lifecycle",
-    "title": "Lifecycle Signals",
+    "title": "Chat Lifecycle",
     "library": "chat",
     "section": "guides",
     "slug": "lifecycle",
-    "order": 48,
+    "order": 52,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/lifecycle.mdx",
@@ -1174,7 +1309,25 @@
       },
       "react": {
         "source": "react/chat/guides/lifecycle.mdx",
-        "description": "Own React session and content lifetimes independently from observation, shell visibility, and command completion."
+        "description": "Observe Chat submissions, switch threads during a pending request and know when to release a session or a subscription."
+      }
+    }
+  },
+  {
+    "id": "chat/guides/client-boundaries",
+    "title": "Client Boundaries",
+    "library": "chat",
+    "section": "guides",
+    "slug": "client-boundaries",
+    "order": 53,
+    "variants": {
+      "react": {
+        "source": "react/chat/guides/client-boundaries.mdx",
+        "apiEntrypointIds": [
+          "react",
+          "core"
+        ],
+        "description": "Mount React chat in Strict Mode, clean up subscriptions and choose which session values you can render on the server."
       }
     }
   },
@@ -1184,17 +1337,21 @@
     "library": "chat",
     "section": "concepts",
     "slug": "primitives-vs-compositions",
-    "order": 49,
+    "order": 54,
     "variants": {
       "angular": {
         "source": "angular/chat/concepts/primitives-vs-compositions.mdx",
-        "description": "The two levels of @threadplane/angular/chat UI — styled compositions like chat and chat-sidebar, versus headless primitives you assemble yourself — and how to choose.",
+        "description": "The two levels of @threadplane/angular/chat: styled compositions like chat and chat-sidebar, or headless primitives you assemble yourself, and how to choose.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/concepts/primitives-vs-compositions.mdx",
+        "description": "Compare Chat with a React transcript and composer you assemble yourself, including a suggested reply that fills the draft."
       }
     }
   },
@@ -1204,7 +1361,7 @@
     "library": "chat",
     "section": "concepts",
     "slug": "message-model",
-    "order": 50,
+    "order": 55,
     "variants": {
       "angular": {
         "source": "angular/chat/concepts/message-model.mdx",
@@ -1219,12 +1376,11 @@
       },
       "react": {
         "source": "react/chat/concepts/message-model.mdx",
-        "description": "Render a conversation from stable message rows, then choose how each row looks.",
+        "description": "Turn session snapshots into stable React message rows, reuse parsed Markdown and follow a saved conversation in the demo.",
         "lessonId": "chat-messages-python-react",
         "apiEntrypointIds": [
           "react/chat",
-          "react/markdown",
-          "react/debug"
+          "content/messages"
         ]
       }
     }
@@ -1235,11 +1391,11 @@
     "library": "chat",
     "section": "components",
     "slug": "chat",
-    "order": 51,
+    "order": 56,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat.mdx",
-        "description": "Reference for the chat composition — inputs, outputs, projection slots, message templates, the thread sidebar, generative UI, and auto-scroll behavior.",
+        "description": "Bind an agent to an Angular chat window, customize message templates and add a thread sidebar. See inputs, outputs and examples.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1249,7 +1405,8 @@
       },
       "react": {
         "source": "react/chat/components/chat.mdx",
-        "description": "Use the React Chat component to wire a core session to a transcript, error message, and composer."
+        "description": "Add a greeting, suggested question, message actions and a model picker to a provider-backed React chat.",
+        "title": "Chat"
       }
     }
   },
@@ -1259,7 +1416,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-popup",
-    "order": 52,
+    "order": 57,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-popup.mdx",
@@ -1273,7 +1430,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-popup.mdx",
-        "description": "Present a persistent React conversation in a controlled nonmodal popup."
+        "description": "Open a React conversation in a nonmodal popup and keep the draft, focus and active response when it's hidden."
       }
     }
   },
@@ -1283,7 +1440,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-sidebar",
-    "order": 53,
+    "order": 58,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-sidebar.mdx",
@@ -1297,7 +1454,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-sidebar.mdx",
-        "description": "Place a controlled React conversation beside page content while preserving the mounted chat."
+        "description": "Display React chat beside a trip itinerary and decide whether to push the page aside on wider screens."
       }
     }
   },
@@ -1307,7 +1464,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-sidenav",
-    "order": 54,
+    "order": 59,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-sidenav.mdx",
@@ -1321,7 +1478,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-sidenav.mdx",
-        "description": "Control expanded, compact, and drawer navigation around a React conversation directory."
+        "description": "Add recent conversations and projects to a React navigation drawer with search, keyboard shortcuts and focus return."
       }
     }
   },
@@ -1331,7 +1488,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-message-list",
-    "order": 55,
+    "order": 60,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-message-list.mdx",
@@ -1345,7 +1502,8 @@
       },
       "react": {
         "source": "react/chat/components/chat-message-list.mdx",
-        "description": "Render prepared React message rows with stable identity, custom presentation, and bottom-pinned scrolling."
+        "description": "Render projected messages in React, customize rows and keep the transcript in place when someone scrolls up.",
+        "title": "MessageList"
       }
     }
   },
@@ -1355,7 +1513,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-trace",
-    "order": 56,
+    "order": 61,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-trace.mdx",
@@ -1370,13 +1528,14 @@
       },
       "react": {
         "source": "react/chat/components/chat-trace.mdx",
-        "description": "Browse how a conversation changed over time, then choose whether to continue from its present or fork from an earlier checkpoint.",
+        "description": "Inspect completed checkpoints in a React timeline, expand a step and deliberately fork a LangGraph conversation.",
         "lessonId": "chat-timeline-python-react",
         "apiEntrypointIds": [
           "react/chat",
           "react/markdown",
           "react/debug"
-        ]
+        ],
+        "title": "Timeline and Trace"
       }
     }
   },
@@ -1386,7 +1545,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-input",
-    "order": 57,
+    "order": 62,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-input.mdx",
@@ -1401,7 +1560,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-input.mdx",
-        "description": "Let the traveler write the next question while the current answer arrives.",
+        "description": "Control a React draft, keep it when a send is refused and submit an image with a question using structured blocks.",
         "lessonId": "chat-input-python-react",
         "apiEntrypointIds": [
           "react/chat",
@@ -1417,7 +1576,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-reasoning",
-    "order": 58,
+    "order": 63,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-reasoning.mdx",
@@ -1431,7 +1590,8 @@
       },
       "react": {
         "source": "react/chat/components/chat-reasoning.mdx",
-        "description": "Show supplied assistant reasoning in a React disclosure without taking ownership of its Markdown document."
+        "description": "Display reasoning supplied by an agent in a React disclosure and preserve the reader’s choice while the answer streams.",
+        "title": "Reasoning"
       }
     }
   },
@@ -1441,12 +1601,14 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-message",
-    "order": 58,
+    "order": 64,
     "variants": {
       "react": {
         "source": "react/chat/components/chat-message.mdx",
-        "description": "Compose directed message text with surrounding rich content and consumer-owned controls.",
-        "apiEntrypointIds": ["react/chat"]
+        "description": "Give each React message a speaker, add controls around the answer and preserve the streaming caret in custom rows.",
+        "apiEntrypointIds": [
+          "react/chat"
+        ]
       }
     }
   },
@@ -1456,12 +1618,14 @@
     "library": "chat",
     "section": "components",
     "slug": "scroll-bubble",
-    "order": 58,
+    "order": 65,
     "variants": {
       "react": {
         "source": "react/chat/components/scroll-bubble.mdx",
-        "description": "Offer an explicit return to latest activity through the existing transcript owner.",
-        "apiEntrypointIds": ["react/chat"]
+        "description": "Let someone reading an earlier message return to the latest reply and move keyboard focus back into the transcript.",
+        "apiEntrypointIds": [
+          "react/chat"
+        ]
       }
     }
   },
@@ -1471,12 +1635,14 @@
     "library": "chat",
     "section": "components",
     "slug": "typing-indicator",
-    "order": 58,
+    "order": 66,
     "variants": {
       "react": {
         "source": "react/chat/components/typing-indicator.mdx",
-        "description": "Show a controlled waiting label until the first assistant text arrives.",
-        "apiEntrypointIds": ["react/chat"]
+        "description": "Show a waiting label in React until the first assistant text arrives and avoid duplicate progress announcements.",
+        "apiEntrypointIds": [
+          "react/chat"
+        ]
       }
     }
   },
@@ -1486,12 +1652,14 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-error",
-    "order": 58,
+    "order": 67,
     "variants": {
       "react": {
         "source": "react/chat/components/chat-error.mdx",
-        "description": "Present an already classified error with explicit application-owned recovery intents.",
-        "apiEntrypointIds": ["react/chat"]
+        "description": "Display a classified session error in one React alert and offer only the recovery action that applies.",
+        "apiEntrypointIds": [
+          "react/chat"
+        ]
       }
     }
   },
@@ -1501,7 +1669,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-interrupt-panel",
-    "order": 59,
+    "order": 68,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-interrupt-panel.mdx",
@@ -1516,13 +1684,14 @@
       },
       "react": {
         "source": "react/chat/components/chat-interrupt-panel.mdx",
-        "description": "Place a booking decision beside the conversation that requested it.",
+        "description": "Ask for a booking decision in React, collect several answers in one resume and handle rejected or outdated decisions.",
         "lessonId": "chat-interrupts-python-react",
         "apiEntrypointIds": [
           "react/chat",
           "react/markdown",
           "react/debug"
-        ]
+        ],
+        "title": "ApprovalCard and interrupts"
       }
     }
   },
@@ -1532,7 +1701,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-tool-calls",
-    "order": 60,
+    "order": 69,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-calls.mdx",
@@ -1547,13 +1716,14 @@
       },
       "react": {
         "source": "react/chat/components/chat-tool-calls.mdx",
-        "description": "Show the lookups behind an answer without asking readers to infer them from prose.",
+        "description": "Display observed tool calls in React, group progress, decode a forecast and distinguish a confirmed write from an approval.",
         "lessonId": "chat-tool-calls-python-react",
         "apiEntrypointIds": [
           "react/chat",
           "react/markdown",
           "react/debug"
-        ]
+        ],
+        "title": "Tool activity"
       }
     }
   },
@@ -1563,7 +1733,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-tool-call-template",
-    "order": 61,
+    "order": 70,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-call-template.mdx",
@@ -1583,7 +1753,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-activity-template",
-    "order": 62,
+    "order": 71,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-activity-template.mdx",
@@ -1603,7 +1773,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-run-activity-template",
-    "order": 63,
+    "order": 72,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-run-activity-template.mdx",
@@ -1623,7 +1793,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-interrupt-template",
-    "order": 64,
+    "order": 73,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-interrupt-template.mdx",
@@ -1643,7 +1813,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-tool-call-card",
-    "order": 65,
+    "order": 74,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-call-card.mdx",
@@ -1663,7 +1833,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-subagent-card",
-    "order": 66,
+    "order": 75,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-subagent-card.mdx",
@@ -1678,13 +1848,14 @@
       },
       "react": {
         "source": "react/chat/components/chat-subagent-card.mdx",
-        "description": "Show specialist activity without blending every child answer into the main transcript.",
+        "description": "Match a specialist’s answer to its parent tool call, display child sources and keep child text out of the main transcript.",
         "lessonId": "chat-subagents-python-react",
         "apiEntrypointIds": [
           "react/chat",
           "react/markdown",
           "react/debug"
-        ]
+        ],
+        "title": "SubagentCard"
       }
     }
   },
@@ -1694,7 +1865,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-debug",
-    "order": 67,
+    "order": 76,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-debug.mdx",
@@ -1709,11 +1880,10 @@
       },
       "react": {
         "source": "react/chat/components/chat-debug.mdx",
-        "description": "Inspect the state behind a conversation without changing it.",
+        "description": "Inspect LangGraph checkpoints in React, compare two supplied states and report development updates with useAgentDevtools.",
         "lessonId": "chat-debug-python-react",
         "apiEntrypointIds": [
           "react/chat",
-          "react/markdown",
           "react/debug"
         ]
       }
@@ -1725,7 +1895,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-select",
-    "order": 68,
+    "order": 77,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-select.mdx",
@@ -1742,7 +1912,8 @@
         "description": "Let the traveler pick a model beside the draft, while your application decides what the choice means.",
         "apiEntrypointIds": [
           "react/chat"
-        ]
+        ],
+        "title": "Select"
       }
     }
   },
@@ -1752,7 +1923,7 @@
     "library": "chat",
     "section": "a2ui",
     "slug": "overview",
-    "order": 69,
+    "order": 78,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/overview.mdx",
@@ -1767,23 +1938,22 @@
       },
       "react": {
         "source": "react/chat/a2ui/overview.mdx",
-        "description": "Let the agent offer a flight-search form, then let the traveler edit it before submitting an action.",
+        "description": "Render A2UI in a React chat message, preserve edits during streaming and follow a flight search through the conversation.",
         "lessonId": "chat-a2ui-python-react",
         "apiEntrypointIds": [
-          "react/chat",
-          "react/markdown",
-          "react/debug"
+          "react/a2ui",
+          "content/a2ui"
         ]
       }
     }
   },
   {
     "id": "chat/a2ui/surface-component",
-    "title": "A2uiSurfaceComponent",
+    "title": "A2UI Surface",
     "library": "chat",
     "section": "a2ui",
     "slug": "surface-component",
-    "order": 70,
+    "order": 79,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/surface-component.mdx",
@@ -1797,21 +1967,21 @@
       },
       "react": {
         "source": "react/chat/a2ui/surface-component.mdx",
-        "description": "Render the surfaces your agent sends, keep the traveler's edits in your own store, and decide what leaves the page.",
+        "description": "Bind a field in each row of an itinerary, show validation errors and handle local functions and outbound actions in React.",
         "apiEntrypointIds": [
-          "content/a2ui",
-          "react/render"
+          "react/a2ui",
+          "content/a2ui"
         ]
       }
     }
   },
   {
     "id": "chat/a2ui/surface-store",
-    "title": "createA2uiSurfaceStore()",
+    "title": "Surface Store",
     "library": "chat",
     "section": "a2ui",
     "slug": "surface-store",
-    "order": 71,
+    "order": 80,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/surface-store.mdx",
@@ -1822,16 +1992,24 @@
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/a2ui/surface-store.mdx",
+        "apiEntrypointIds": [
+          "react/a2ui",
+          "content/a2ui"
+        ],
+        "description": "Apply A2UI messages to an app-owned store, subscribe to live surfaces and see when an incoming update replaces a local edit."
       }
     }
   },
   {
     "id": "chat/a2ui/catalog",
-    "title": "Component Catalog",
+    "title": "A2UI Catalog",
     "library": "chat",
     "section": "a2ui",
     "slug": "catalog",
-    "order": 72,
+    "order": 81,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/catalog.mdx",
@@ -1842,6 +2020,15 @@
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/a2ui/catalog.mdx",
+        "apiEntrypointIds": [
+          "react/a2ui",
+          "content/a2ui",
+          "react/render"
+        ],
+        "description": "Explore all 18 A2UI components in React and replace a text field with a custom view that writes to the surface store."
       }
     }
   },
@@ -1851,7 +2038,7 @@
     "library": "chat",
     "section": "migrations",
     "slug": "upgrading",
-    "order": 73,
+    "order": 82,
     "variants": {
       "angular": {
         "source": "angular/chat/migrations/upgrading.mdx",
@@ -1862,6 +2049,10 @@
           "angular/chat/debug",
           "angular/chat/testing"
         ]
+      },
+      "react": {
+        "source": "react/chat/migrations/upgrading.mdx",
+        "description": "Move a React app that imports Threadplane from a checkout to matching 0.4.0 packages and verify session cleanup."
       }
     }
   },
@@ -1871,7 +2062,7 @@
     "library": "ag-ui",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 74,
+    "order": 83,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/getting-started/introduction.mdx",
@@ -1884,7 +2075,7 @@
       },
       "react": {
         "source": "react/ag-ui/getting-started/introduction.mdx",
-        "description": "Observe native AG-UI sessions in React while keeping protocol execution and display projection application-owned."
+        "description": "Find out what your AG-UI endpoint sends to React and when a session can reuse earlier messages."
       }
     }
   },
@@ -1894,7 +2085,7 @@
     "library": "ag-ui",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 75,
+    "order": 84,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/getting-started/quickstart.mdx",
@@ -1907,7 +2098,7 @@
       },
       "react": {
         "source": "react/ag-ui/getting-started/quickstart.mdx",
-        "description": "Build the private React AG-UI streaming fixture and follow its native session and text projection."
+        "description": "Stream a Portland suggestion from a local HTTP endpoint to React and inspect the events behind a second reply."
       }
     }
   },
@@ -1917,7 +2108,7 @@
     "library": "ag-ui",
     "section": "getting-started",
     "slug": "installation",
-    "order": 76,
+    "order": 85,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/getting-started/installation.mdx",
@@ -1927,6 +2118,10 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/ag-ui/getting-started/installation.mdx",
+        "description": "Add @threadplane/ag-ui and its AG-UI client and RxJS peers to an existing React chat."
       }
     }
   },
@@ -1936,7 +2131,7 @@
     "library": "ag-ui",
     "section": "concepts",
     "slug": "architecture",
-    "order": 77,
+    "order": 86,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/concepts/architecture.mdx",
@@ -1949,7 +2144,7 @@
       },
       "react": {
         "source": "react/ag-ui/concepts/architecture.mdx",
-        "description": "Trace AG-UI events through a native session, application policy, and borrowed React presentation."
+        "description": "See how the AG-UI session builds a React snapshot and when to render the underlying transcript yourself."
       }
     }
   },
@@ -1959,7 +2154,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "fake-agent",
-    "order": 78,
+    "order": 87,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/fake-agent.mdx",
@@ -1969,6 +2164,10 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/ag-ui/guides/fake-agent.mdx",
+        "description": "Supply a FakeAgent to createSession and watch a canned answer stream through the AG-UI adapter in React."
       }
     }
   },
@@ -1978,7 +2177,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "citations",
-    "order": 79,
+    "order": 88,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/citations.mdx",
@@ -1988,6 +2187,10 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/ag-ui/guides/citations.mdx",
+        "description": "Match state.citations to the final assistant message ID and display a source even when it has no usable URL."
       }
     }
   },
@@ -1997,7 +2200,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "custom-events",
-    "order": 80,
+    "order": 89,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/custom-events.mdx",
@@ -2007,6 +2210,10 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/ag-ui/guides/custom-events.mdx",
+        "description": "Listen for AG-UI progress notices with onCustomEvent, clean up the subscription and decide when to use state instead."
       }
     }
   },
@@ -2016,7 +2223,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "interrupts",
-    "order": 81,
+    "order": 90,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/interrupts.mdx",
@@ -2030,7 +2237,7 @@
       },
       "react": {
         "source": "react/ag-ui/guides/interrupts.mdx",
-        "description": "Let a person review a fictional refund before the backend continues.",
+        "description": "Approve, edit or decline a fictional refund by matching a React approval card to the current AG-UI pause.",
         "lessonId": "ag-ui-interrupts-python-react"
       }
     }
@@ -2041,7 +2248,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "client-tools",
-    "order": 82,
+    "order": 91,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/client-tools.mdx",
@@ -2055,8 +2262,13 @@
       },
       "react": {
         "source": "react/ag-ui/guides/client-tools.mdx",
-        "description": "Allow an AG-UI agent to request browser capabilities, including simulated weather and a person’s booking decision.",
-        "lessonId": "ag-ui-client-tools-python-react"
+        "description": "Run browser tools from AG-UI, show a simulated forecast and let the traveler decide whether to book a trip.",
+        "lessonId": "ag-ui-client-tools-python-react",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react/chat",
+          "core/tools"
+        ]
       }
     }
   },
@@ -2066,7 +2278,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "tool-views",
-    "order": 83,
+    "order": 92,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/tool-views.mdx",
@@ -2080,7 +2292,7 @@
       },
       "react": {
         "source": "react/ag-ui/guides/tool-views.mdx",
-        "description": "Display a weather lookup as an application component while the agent writes its answer.",
+        "description": "Show a server weather result as a React card, associate it with the correct tool call and inspect its arguments.",
         "lessonId": "ag-ui-tool-views-python-react"
       }
     }
@@ -2091,7 +2303,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "json-render",
-    "order": 84,
+    "order": 93,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/json-render.mdx",
@@ -2105,7 +2317,7 @@
       },
       "react": {
         "source": "react/ag-ui/guides/json-render.mdx",
-        "description": "Let the agent choose a dashboard layout while React supplies the components and data bindings.",
+        "description": "Use RenderSpec to show an airline dashboard from AG-UI and update the data without replacing its layout.",
         "lessonId": "ag-ui-json-render-python-react"
       }
     }
@@ -2116,7 +2328,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "subagents",
-    "order": 85,
+    "order": 94,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/subagents.mdx",
@@ -2130,7 +2342,7 @@
       },
       "react": {
         "source": "react/ag-ui/guides/subagents.mdx",
-        "description": "Follow research, booking, and itinerary specialists inside one trip-planning conversation.",
+        "description": "Associate a specialist with its parent tool call and show child messages separately from the root AG-UI conversation.",
         "lessonId": "ag-ui-subagents-python-react"
       }
     }
@@ -2141,7 +2353,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "testing",
-    "order": 86,
+    "order": 95,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/testing.mdx",
@@ -2151,6 +2363,15 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/ag-ui/guides/testing.mdx",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "core/testing",
+          "react"
+        ],
+        "description": "Run Vitest against a scripted AG-UI state event and a local HTTP stream, checking partial text and a complete answer."
       }
     }
   },
@@ -2160,7 +2381,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "deployment",
-    "order": 87,
+    "order": 96,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/deployment.mdx",
@@ -2170,6 +2391,10 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/ag-ui/guides/deployment.mdx",
+        "description": "Deploy an AG-UI endpoint behind a streaming proxy, restore a thread from saved events and check a follow-up request."
       }
     }
   },
@@ -2179,7 +2404,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "troubleshooting",
-    "order": 88,
+    "order": 97,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/troubleshooting.mdx",
@@ -2189,6 +2414,10 @@
           "angular",
           "angular/testing"
         ]
+      },
+      "react": {
+        "source": "react/ag-ui/guides/troubleshooting.mdx",
+        "description": "Diagnose missing AG-UI events, invalid state, a blocked composer, buffered responses and lost history after refresh."
       }
     }
   },
@@ -2198,7 +2427,7 @@
     "library": "ag-ui",
     "section": "reference",
     "slug": "event-mapping",
-    "order": 89,
+    "order": 98,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/reference/event-mapping.mdx",
@@ -2212,7 +2441,7 @@
       },
       "react": {
         "source": "react/ag-ui/reference/event-mapping.mdx",
-        "description": "Watch an AG-UI backend turn a question into an answer one event at a time.",
+        "description": "Trace AG-UI events into messages, tool calls, state, the plan, child agents and the result of a submit in React.",
         "lessonId": "ag-ui-streaming-python-react"
       }
     }
@@ -2223,7 +2452,7 @@
     "library": "a2ui",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 90,
+    "order": 99,
     "variants": {
       "angular": {
         "source": "angular/a2ui/getting-started/introduction.mdx",
@@ -2235,10 +2464,12 @@
       },
       "react": {
         "source": "react/a2ui/getting-started/introduction.mdx",
-        "description": "Turn a flight request into a form the traveler can edit.",
+        "description": "Learn how an A2UI surface combines components and data, then edit a flight search in the React AG-UI example.",
         "lessonId": "ag-ui-a2ui-python-react",
         "apiEntrypointIds": [
-          "a2ui"
+          "a2ui",
+          "content/a2ui",
+          "react/a2ui"
         ]
       }
     }
@@ -2249,7 +2480,7 @@
     "library": "a2ui",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 91,
+    "order": 100,
     "variants": {
       "angular": {
         "source": "angular/a2ui/getting-started/quickstart.mdx",
@@ -2257,6 +2488,15 @@
         "apiEntrypointIds": [
           "a2ui"
         ]
+      },
+      "react": {
+        "source": "react/a2ui/getting-started/quickstart.mdx",
+        "apiEntrypointIds": [
+          "a2ui",
+          "content/a2ui",
+          "react/a2ui"
+        ],
+        "description": "Build an editable A2UI form locally in React, correct a required field and inspect the resulting button action."
       }
     }
   },
@@ -2266,7 +2506,7 @@
     "library": "a2ui",
     "section": "guides",
     "slug": "message-protocol",
-    "order": 92,
+    "order": 101,
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/message-protocol.mdx",
@@ -2274,6 +2514,15 @@
         "apiEntrypointIds": [
           "a2ui"
         ]
+      },
+      "react": {
+        "source": "react/a2ui/guides/message-protocol.mdx",
+        "apiEntrypointIds": [
+          "a2ui",
+          "content/a2ui",
+          "react/a2ui"
+        ],
+        "description": "Follow a single A2UI surface from catalog negotiation through creation, component and data updates, an action and deletion."
       }
     }
   },
@@ -2283,7 +2532,7 @@
     "library": "a2ui",
     "section": "guides",
     "slug": "data-model",
-    "order": 93,
+    "order": 102,
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/data-model.mdx",
@@ -2291,6 +2540,13 @@
         "apiEntrypointIds": [
           "a2ui"
         ]
+      },
+      "react": {
+        "source": "react/a2ui/guides/data-model.mdx",
+        "apiEntrypointIds": [
+          "a2ui"
+        ],
+        "description": "Read and replace A2UI values, remove a field and resolve a relative path for one stop in a repeated list."
       }
     }
   },
@@ -2300,7 +2556,7 @@
     "library": "a2ui",
     "section": "guides",
     "slug": "adapters-and-validation",
-    "order": 94,
+    "order": 103,
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/adapters-and-validation.mdx",
@@ -2308,6 +2564,15 @@
         "apiEntrypointIds": [
           "a2ui"
         ]
+      },
+      "react": {
+        "source": "react/a2ui/guides/adapters-and-validation.mdx",
+        "apiEntrypointIds": [
+          "a2ui",
+          "content/a2ui",
+          "react/a2ui"
+        ],
+        "description": "Parse a split JSONL stream, reject unsupported updates and check a guest name before building an A2UI action."
       }
     }
   },
@@ -2317,7 +2582,7 @@
     "library": "a2ui",
     "section": "reference",
     "slug": "schema",
-    "order": 95,
+    "order": 104,
     "variants": {
       "angular": {
         "source": "angular/a2ui/reference/schema.mdx",
@@ -2325,6 +2590,15 @@
         "apiEntrypointIds": [
           "a2ui"
         ]
+      },
+      "react": {
+        "source": "react/a2ui/reference/schema.mdx",
+        "apiEntrypointIds": [
+          "a2ui",
+          "content/a2ui",
+          "react/a2ui"
+        ],
+        "description": "Look up the A2UI v0.9 constants, message envelopes, dynamic values, component types and outbound action fields."
       }
     }
   },
@@ -2334,7 +2608,7 @@
     "library": "a2ui",
     "section": "reference",
     "slug": "parser-resolver-guards",
-    "order": 96,
+    "order": 105,
     "variants": {
       "angular": {
         "source": "angular/a2ui/reference/parser-resolver-guards.mdx",
@@ -2342,6 +2616,15 @@
         "apiEntrypointIds": [
           "a2ui"
         ]
+      },
+      "react": {
+        "source": "react/a2ui/reference/parser-resolver-guards.mdx",
+        "apiEntrypointIds": [
+          "a2ui",
+          "content/a2ui",
+          "react/a2ui"
+        ],
+        "description": "Check the A2UI parser’s newline behavior, narrow path and function references and extend the dynamic value resolver."
       }
     }
   },
@@ -2351,7 +2634,7 @@
     "library": "middleware",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 97,
+    "order": 106,
     "variants": {
       "shared": {
         "source": "shared/middleware/getting-started/introduction.mdx",
@@ -2365,7 +2648,7 @@
     "library": "middleware",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 98,
+    "order": 107,
     "variants": {
       "shared": {
         "source": "shared/middleware/getting-started/quickstart.mdx",
@@ -2379,7 +2662,7 @@
     "library": "middleware",
     "section": "guides",
     "slug": "langgraph-client-tools",
-    "order": 99,
+    "order": 108,
     "variants": {
       "shared": {
         "source": "shared/middleware/guides/langgraph-client-tools.mdx",
@@ -2393,7 +2676,7 @@
     "library": "middleware",
     "section": "guides",
     "slug": "python-langgraph",
-    "order": 100,
+    "order": 109,
     "variants": {
       "shared": {
         "source": "shared/middleware/guides/python-langgraph.mdx",
@@ -2407,11 +2690,20 @@
     "library": "runtimes",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 101,
+    "order": 110,
     "variants": {
       "angular": {
         "source": "angular/runtimes/getting-started/introduction.mdx",
         "description": "Measured AG-UI runtime support for AWS Strands, Microsoft Agent Framework, and Mastra behind one AG-UI session."
+      },
+      "react": {
+        "source": "react/runtimes/getting-started/introduction.mdx",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ],
+        "description": "Choose a React example and follow an approval from a streamed AG-UI event to the result returned by the tool."
       }
     }
   },
@@ -2421,7 +2713,7 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "overview",
-    "order": 102,
+    "order": 111,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/overview.mdx",
@@ -2431,7 +2723,12 @@
       "react": {
         "source": "react/runtimes/aws-strands/overview.mdx",
         "description": "Review a proposed meeting with a Strands agent, then choose whether to continue.",
-        "lessonId": "runtimes-aws-strands-react"
+        "lessonId": "runtimes-aws-strands-react",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ]
       }
     }
   },
@@ -2441,11 +2738,20 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "quickstart",
-    "order": 103,
+    "order": 112,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/quickstart.mdx",
         "description": "Run the AWS Strands runtime example locally, backend and Angular app, on ports 5331 and 4331."
+      },
+      "react": {
+        "source": "react/runtimes/aws-strands/quickstart.mdx",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ],
+        "description": "Run the AWS Strands service, connect React over AG-UI, and verify both answers to a meeting request."
       }
     }
   },
@@ -2455,11 +2761,20 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "how-it-connects",
-    "order": 104,
+    "order": 113,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/how-it-connects.mdx",
         "description": "The AG-UI wire conventions measured for AWS Strands: outcome interrupts, top-level resume entries, and snapshot-only state."
+      },
+      "react": {
+        "source": "react/runtimes/aws-strands/how-it-connects.mdx",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ],
+        "description": "Trace the book_meeting tool call through an AWS Strands pause, the React decision, and the resumed AG-UI run."
       }
     }
   },
@@ -2469,7 +2784,7 @@
     "library": "runtimes",
     "section": "microsoft-agent-framework",
     "slug": "overview",
-    "order": 105,
+    "order": 114,
     "variants": {
       "angular": {
         "source": "angular/runtimes/microsoft-agent-framework/overview.mdx",
@@ -2479,7 +2794,12 @@
       "react": {
         "source": "react/runtimes/microsoft-agent-framework/overview.mdx",
         "description": "Review a fictional expense with a Microsoft Agent Framework backend.",
-        "lessonId": "runtimes-microsoft-agent-framework-react"
+        "lessonId": "runtimes-microsoft-agent-framework-react",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ]
       }
     }
   },
@@ -2489,11 +2809,20 @@
     "library": "runtimes",
     "section": "microsoft-agent-framework",
     "slug": "quickstart",
-    "order": 106,
+    "order": 115,
     "variants": {
       "angular": {
         "source": "angular/runtimes/microsoft-agent-framework/quickstart.mdx",
         "description": "Run the Microsoft Agent Framework runtime example locally on ports 5330 and 4330, with Azure OpenAI or plain OpenAI."
+      },
+      "react": {
+        "source": "react/runtimes/microsoft-agent-framework/quickstart.mdx",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ],
+        "description": "Run the Microsoft Agent Framework service, connect React over AG-UI, and verify both answers to an expense request."
       }
     }
   },
@@ -2503,11 +2832,20 @@
     "library": "runtimes",
     "section": "microsoft-agent-framework",
     "slug": "how-it-connects",
-    "order": 107,
+    "order": 116,
     "variants": {
       "angular": {
         "source": "angular/runtimes/microsoft-agent-framework/how-it-connects.mdx",
         "description": "Measured AG-UI wire behavior for Microsoft Agent Framework: outcome interrupts, resume entries for every pending interrupt, and real state deltas."
+      },
+      "react": {
+        "source": "react/runtimes/microsoft-agent-framework/how-it-connects.mdx",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ],
+        "description": "Trace the submit_expense tool call through a Microsoft Agent Framework pause, the React decision, and the resumed AG-UI run."
       }
     }
   },
@@ -2517,7 +2855,7 @@
     "library": "runtimes",
     "section": "mastra",
     "slug": "overview",
-    "order": 108,
+    "order": 117,
     "variants": {
       "angular": {
         "source": "angular/runtimes/mastra/overview.mdx",
@@ -2527,7 +2865,12 @@
       "react": {
         "source": "react/runtimes/mastra/overview.mdx",
         "description": "Connect a React conversation to a Mastra agent through AG-UI, including a human decision when the agent pauses.",
-        "lessonId": "runtimes-mastra-react"
+        "lessonId": "runtimes-mastra-react",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ]
       }
     }
   },
@@ -2537,11 +2880,20 @@
     "library": "runtimes",
     "section": "mastra",
     "slug": "quickstart",
-    "order": 109,
+    "order": 118,
     "variants": {
       "angular": {
         "source": "angular/runtimes/mastra/quickstart.mdx",
         "description": "Run the Mastra runtime example locally against the Node AG-UI hosting service on port 5332, with the Angular app on 4332."
+      },
+      "react": {
+        "source": "react/runtimes/mastra/quickstart.mdx",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ],
+        "description": "Run the Mastra service, connect React over AG-UI, and verify both answers to a reservation request."
       }
     }
   },
@@ -2551,11 +2903,20 @@
     "library": "runtimes",
     "section": "mastra",
     "slug": "how-it-connects",
-    "order": 110,
+    "order": 119,
     "variants": {
       "angular": {
         "source": "angular/runtimes/mastra/how-it-connects.mdx",
         "description": "Measured AG-UI wire behavior for Mastra: both interrupt conventions, correlated approval and cancellation commands, and JSON-Patch state deltas."
+      },
+      "react": {
+        "source": "react/runtimes/mastra/how-it-connects.mdx",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react",
+          "react/chat"
+        ],
+        "description": "Trace the reserve_campsite tool call through a Mastra pause, the React decision, and the resumed AG-UI run."
       }
     }
   },
@@ -2565,11 +2926,19 @@
     "library": "deep-agents",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 111,
+    "order": 120,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/getting-started/introduction.mdx",
-        "description": "Render Deep Agents middleware capabilities in the canonical Angular UI or an experimental native React preview over LangGraph."
+        "description": "Render Deep Agents middleware capabilities in Angular or React over LangGraph."
+      },
+      "react": {
+        "source": "react/deep-agents/getting-started/introduction.mdx",
+        "apiEntrypointIds": [
+          "langgraph",
+          "react"
+        ],
+        "description": "Follow a Deep Agent in React as it plans a dispatch brief, delegates research, writes files, and recalls a fact in a new conversation."
       }
     }
   },
@@ -2579,17 +2948,21 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "planning",
-    "order": 112,
+    "order": 121,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/planning.mdx",
-        "description": "Render evolving todo plans with TodoListMiddleware. Angular is the default; the native React preview shows live and saved plans on the same Python graph.",
+        "description": "Render evolving todo plans with TodoListMiddleware. Angular is the default; the native React example shows live and saved plans on the same Python graph.",
         "lessonId": "deep-agents-planning-python"
       },
       "react": {
         "source": "react/deep-agents/capabilities/planning.mdx",
         "description": "Make an agent’s plan visible while it works.",
-        "lessonId": "deep-agents-planning-python-react"
+        "lessonId": "deep-agents-planning-python-react",
+        "apiEntrypointIds": [
+          "langgraph",
+          "react"
+        ]
       }
     }
   },
@@ -2599,7 +2972,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "filesystem",
-    "order": 113,
+    "order": 122,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/filesystem.mdx",
@@ -2609,7 +2982,11 @@
       "react": {
         "source": "react/deep-agents/capabilities/filesystem.mdx",
         "description": "Show the files an agent is working with and ask for a decision before protected changes.",
-        "lessonId": "deep-agents-filesystem-python-react"
+        "lessonId": "deep-agents-filesystem-python-react",
+        "apiEntrypointIds": [
+          "langgraph",
+          "react"
+        ]
       }
     }
   },
@@ -2619,17 +2996,21 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "subagents",
-    "order": 114,
+    "order": 123,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/subagents.mdx",
-        "description": "Register specialists on the task tool and inspect delegation through the Angular example or native React preview.",
+        "description": "Register specialists on the task tool and inspect delegation through the Angular example or native React example.",
         "lessonId": "deep-agents-subagents-python"
       },
       "react": {
         "source": "react/deep-agents/capabilities/subagents.mdx",
         "description": "Let an orchestrator delegate focused work while the user keeps one conversation.",
-        "lessonId": "deep-agents-subagents-python-react"
+        "lessonId": "deep-agents-subagents-python-react",
+        "apiEntrypointIds": [
+          "langgraph",
+          "react"
+        ]
       }
     }
   },
@@ -2639,7 +3020,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "memory",
-    "order": 115,
+    "order": 124,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/memory.mdx",
@@ -2649,7 +3030,11 @@
       "react": {
         "source": "react/deep-agents/capabilities/memory.mdx",
         "description": "Teach an agent a fact, then see whether it can recall that fact in another interaction.",
-        "lessonId": "deep-agents-memory-python-react"
+        "lessonId": "deep-agents-memory-python-react",
+        "apiEntrypointIds": [
+          "langgraph",
+          "react"
+        ]
       }
     }
   },
@@ -2659,7 +3044,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "skills",
-    "order": 116,
+    "order": 125,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/skills.mdx",
@@ -2669,7 +3054,11 @@
       "react": {
         "source": "react/deep-agents/capabilities/skills.mdx",
         "description": "Load detailed instructions only when the agent needs them.",
-        "lessonId": "deep-agents-skills-python-react"
+        "lessonId": "deep-agents-skills-python-react",
+        "apiEntrypointIds": [
+          "langgraph",
+          "react"
+        ]
       }
     }
   }

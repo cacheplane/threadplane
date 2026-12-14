@@ -18,7 +18,7 @@ PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
 
 
 class TimeTravelState(MessagesState):
-    """Canonical final identities let the React preview verify adopted history."""
+    """Canonical final identities let the React example verify adopted history."""
 
     completed_turn_id: NotRequired[str]
     completed_answer_id: NotRequired[str]

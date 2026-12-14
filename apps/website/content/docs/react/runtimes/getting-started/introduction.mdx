@@ -1,0 +1,64 @@
+---
+title: Introduction
+description: Choose a React example and follow an approval from a streamed AG-UI event to the result returned by the tool.
+---
+
+# Connect React to an agent runtime
+
+If I click **Approve**, did I book the meeting?
+What if someone else took that time slot while I was looking at my calendar?
+
+Let's look at three examples.
+Each one uses the [AG-UI adapter](/docs/react/ag-ui/getting-started/quickstart) and asks a person to make a decision.
+What happens after that decision depends on the tool.
+
+| Runtime | Request | What to check after the run resumes |
+| --- | --- | --- |
+| [AWS Strands](/docs/react/runtimes/aws-strands/overview) | Book a meeting | The topic and time in the booking result |
+| [Microsoft Agent Framework](/docs/react/runtimes/microsoft-agent-framework/overview) | Submit an expense | The vendor, category, and amount recorded for reimbursement |
+| [Mastra](/docs/react/runtimes/mastra/overview) | Reserve a campsite | The site, number of nights, total, and confirmation |
+
+## What does React need?
+
+Start with the pending interrupt.
+If your server accepts an object containing `approved`, you can use the `renderInterrupt` prop to collect that answer.
+Here we're displaying the payload so you can see exactly what the server sent.
+In an application, validate the expected fields and display the proposal in plain language before asking someone to approve it.
+
+~~~tsx
+import type { AgentSession } from '@threadplane/core';
+import { Chat } from '@threadplane/react/chat';
+
+export function Review({ session }: { session: AgentSession }) {
+  return (
+    <Chat
+      session={session}
+      renderInterrupt={(interrupt, respond) => (
+        <fieldset disabled={respond.answered || respond.sending}>
+          <legend>Review the request</legend>
+          <pre>{JSON.stringify(interrupt.value, null, 2)}</pre>
+          <button onClick={() => respond.resolve({ approved: true })}>Approve</button>
+          <button onClick={() => respond.resolve({ approved: false })}>Decline</button>
+        </fieldset>
+      )}
+    />
+  );
+}
+~~~
+
+`Chat` collects an answer for each interrupt before it resumes the session.
+Declining sends a value to the tool.
+Stopping a run has a different meaning, and a network error can leave us unsure whether the tool ran.
+
+## How can I tell what happened?
+
+In **Run**, choose a suggestion, send the request, and wait for the approval.
+Compare the proposed values with **Observed backend result** after the run finishes.
+Then start a new conversation and decline a similar proposal.
+
+In **Code**, open `approval-policy.ts`.
+Each example checks the thread, the run that paused, the specific interrupt, and the tool call.
+It also checks the resumed run before reporting a result.
+Those checks explain why clicking an old button or replaying a message should never book a meeting.
+
+Read more about [interrupts](/docs/react/ag-ui/guides/interrupts) and [testing a stream](/docs/react/ag-ui/guides/testing).

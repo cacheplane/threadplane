@@ -1,0 +1,59 @@
+---
+title: "Fake Agent"
+description: "Supply a FakeAgent to createSession and watch a canned answer stream through the AG-UI adapter in React."
+---
+
+# Try AG-UI without a server
+
+Let's make the agent answer **Portland** in two pieces.
+We can test the real AG-UI session without running an HTTP server.
+
+## How do I supply an agent?
+
+[Install the adapter](/docs/react/ag-ui/getting-started/installation) and save this as `src/App.tsx`.
+
+~~~tsx
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const { createSession, FakeAgent } = await import('@threadplane/ag-ui');
+  return createSession({
+    ...context,
+    agent: new FakeAgent({ tokens: ['Port', 'land'], delayMs: 500 }),
+  });
+}
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat placeholder="Where would you like to go?" />
+    </AgentProvider>
+  );
+}
+~~~
+
+Run `npm run dev` and ask **Where should we go?**
+You'll see **Port** and then **Portland** in a single message.
+Ask another question.
+You should now see four messages, including the same answer twice.
+
+## Why use an agent instead of a fake session?
+
+The [React quickstart](/docs/react/getting-started/quickstart) writes directly to a fake session.
+`FakeAgent` sends protocol events and lets the real adapter turn them into messages.
+You can supply `reasoningTokens` or a `script` for state updates, custom events and tool calls.
+
+A script picks the first matching branch.
+`when: 'initial'` matches a history without a tool result.
+`when: { toolMessageFor: 'weather-1' }` matches a result for that call.
+If no branch matches, you'll get the canned token reply.
+
+## How do I switch to HTTP?
+
+Replace `agent` with `url` in the factory.
+A supplied agent handles its own transport, so omit `url`, `headers` and `fetch` when you pass one.
+The session sends the complete input to `agent.run` and manages its own messages and state.
+
+Try [testing both configurations](/docs/react/ag-ui/guides/testing) with Vitest.

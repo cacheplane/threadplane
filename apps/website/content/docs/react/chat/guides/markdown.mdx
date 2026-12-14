@@ -1,62 +1,86 @@
 ---
 title: Markdown
-description: Render application-owned Markdown snapshots in React with safe links, citations, and clear parsing ownership.
+description: Render streaming Markdown in React, customize links and code blocks and display the sources behind an answer.
 ---
 
 # Render Markdown in React
 
-`Markdown` from `@threadplane/react/markdown` renders a required whole `MarkdownSnapshot`. The snapshot belongs to a content owner; the view neither parses source text nor subscribes to an owner.
+Let's take an answer that arrives a few words at a time and render it as a single document.
 
-These are experimental, private source-build APIs.
+## Goals
 
-## Prepare content at the owner boundary
+1. Update a Markdown document as text arrives.
+2. Replace a node without losing the default link policy.
+3. Add citations to an answer.
 
-For chat, `createMessageContent` maintains Markdown and optional reasoning documents for identified messages. The application projects a session observation and publishes prepared rows. Pass each row's `markdown` snapshot to the renderer.
+## Where does the document come from?
 
-For a standalone document, create and update a Markdown owner in application composition, then observe it with `useAgent` or pass its snapshot directly. Unmounting the view does not dispose that owner.
+[Chat](/docs/react/chat/components/chat) prepares Markdown for each message.
+Pass `row.markdown` to `Markdown` in a custom row.
+For a document outside chat, you can create and observe one directly.
 
-The [message model](/docs/react/chat/concepts/message-model) links the actual application and custom row source.
+~~~tsx
+import { createMarkdown, type Markdown as Document } from '@threadplane/content/markdown';
+import { useAgent } from '@threadplane/react';
+import { Markdown } from '@threadplane/react/markdown';
 
-## Understand the presentation policy
+export function startTrip() {
+  const generation = 'trip-1';
+  const document = createMarkdown({ generation, phase: 'streaming', content: '**Port' });
+  const finish = () => document.update({ generation, phase: 'complete', content: '**Portland**' });
+  return { document, finish };
+}
 
-The renderer supports semantic lists and tables, disabled task checkboxes, references, and image fallbacks. Literal HTML stays text. Math remains delimited text unless you pass a `math` renderer. Code blocks are plain text with a `language-*` class and a Copy button; the library does not bundle a highlighter, so add one by [replacing the code block](#replace-how-a-node-renders).
+export function Answer({ document }: { document: Document }) {
+  return <Markdown snapshot={useAgent(document)} />;
+}
+~~~
 
-Links and images use the shared content destination policy. Blocked or absent image targets, and failed image loads, produce accessible alt-text fallbacks. A new generation resets local image state.
+Call `startTrip` once for this answer, pass its document to `Answer` and call `finish` when the rest arrives.
+An update contains the whole source so far.
+Use a new generation to replace it and call `document.dispose()` when you're done with it.
 
-## Copy a code block
+## Can I replace just the links?
 
-Every finished code block has a Copy button in its top corner. It appears on hover and keyboard focus, and stays visible on touch screens. It writes the block's source text to the clipboard and reads "Copied" for two seconds. While the block is still streaming, the button is absent, so nobody copies half a function.
+~~~tsx
+import type { AgentSession } from '@threadplane/core';
+import { Chat } from '@threadplane/react/chat';
+import { MarkdownComponentsProvider, type MarkdownComponents } from '@threadplane/react/markdown';
 
-## Show a code block's title
+const components: MarkdownComponents = {
+  link: ({ url, children }) => url ? <a href={url}>{children}</a> : <span>{children}</span>,
+};
 
-A fence can name its file after the language: ```` ```ts title="src/app.ts" ```` heads the block with `src/app.ts`, above the code, in the row that holds the Copy button. Single quotes work too. Any other text after the language, such as `{1,3}` or `showLineNumbers`, is not shown; a [replacement](#replace-how-a-node-renders) can read it from `node.meta`. The title appears as soon as its closing quote arrives, never half-typed. To draw the same title in a replacement, call `codeBlockTitle(node.meta)` from `@threadplane/content/markdown`.
+export function TripChat({ session }: { session: AgentSession }) {
+  return (
+    <MarkdownComponentsProvider components={components}>
+      <Chat session={session} />
+    </MarkdownComponentsProvider>
+  );
+}
+~~~
 
-## Replace how a node renders
+Use the supplied `url`, which is undefined for a blocked destination.
+Reading the raw node URL would bypass that check.
+The built-in image view falls back to alt text for missing, blocked or failed images.
+A new generation resets that failure state.
+Literal HTML stays text.
 
-Pass `components` to replace the rendering of chosen node types. Every other type keeps the built-in view. Keys are the parser's node types, such as `'code-block'`, `'link'`, `'heading'`, `'image'`, and `'table'`.
+A node replacement also receives `node` and `defaultView`.
+Define the map outside render to avoid remounting nodes as tokens arrive.
+For one transcript, `markdownComponents` on `Chat` or `MessageList` overrides a provider by node type.
 
-A replacement receives four props:
+## How do I show a filename and Copy button?
 
-| Prop | What it holds |
-| --- | --- |
-| `node` | The node, including its streaming `status`, which is `'complete'` once its source is closed |
-| `children` | The node's children, already rendered, or `null` for a leaf such as a code block |
-| `url` | For a link or image, the URL after the library's URL policy, or `undefined` when the policy refused it |
-| `defaultView` | The built-in rendering of the node, to wrap or to fall back to |
+Add `title="src/app.ts"` after the language on a fenced block.
+The filename appears once its closing quote arrives.
+Use `codeBlockTitle(node.meta)` from `@threadplane/content/markdown` if you replace the block.
+The built-in Copy button waits for a finished block.
+Tab to it and press Enter.
+The button reads **Copied** for two seconds after a successful copy.
 
-Use `url` instead of `node.url`, so a custom link cannot skip the URL policy by accident.
-
-Define the map and its components at module scope. A new component type on each render remounts its nodes, and a streaming reply renders many times.
-
-`Chat` and `MessageList` pass the map to message text through `markdownComponents`. A custom `renderMessage` keeps full ownership of its row.
-
-```tsx
-<Chat session={session} markdownComponents={markdownComponents} />
-```
-
-### Highlight code with Shiki
-
-This replacement shows the built-in block while the code streams, then highlights it once the fence closes. `MarkdownCopyButton` keeps the Copy button on the highlighted block.
+For syntax highlighting, install `shiki` in your app.
+This replacement keeps the plain view until highlighting finishes.
 
 ```tsx
 import { useEffect, useState } from 'react';
@@ -93,26 +117,44 @@ function ShikiCodeBlock({ node, defaultView }: MarkdownComponentProps<'code-bloc
 export const markdownComponents: MarkdownComponents = { 'code-block': ShikiCodeBlock };
 ```
 
-Shiki escapes the code it highlights, so its output is safe to insert. Insert only markup your highlighter produced.
+Pass that map to `Chat.markdownComponents`.
+Only insert HTML produced by the highlighter.
+The same applies to optional `math`, which receives LaTeX and a `display` flag and returns trusted renderer output.
+Without a renderer, or if it throws, you'll see the original delimiters.
 
-### Set components for the whole application
+## Where do citations go?
 
-`MarkdownComponentsProvider` supplies components to every `Markdown` below it, including the ones `Chat` renders. A nested provider adds to the outer one, type by type, and a `components` or `markdownComponents` prop on one surface wins over both.
+~~~tsx
+import type { Citation } from '@threadplane/core';
+import type { MarkdownSnapshot } from '@threadplane/content/markdown';
+import { CitationCard, CitationPreview, Citations } from '@threadplane/react/chat';
+import { Markdown } from '@threadplane/react/markdown';
 
-```tsx
-import { MarkdownComponentsProvider } from '@threadplane/react/markdown';
+export function WithSources({ snapshot, citations }: {
+  snapshot: MarkdownSnapshot;
+  citations: readonly Citation[];
+}) {
+  return (
+    <>
+      <Markdown snapshot={snapshot} citations={citations} citationPreview />
+      <Citations snapshot={snapshot} citations={citations}
+        renderCard={citation => <CitationCard citation={citation} />} />
+    </>
+  );
+}
 
-<MarkdownComponentsProvider components={markdownComponents}>
-  <App />
-</MarkdownComponentsProvider>;
-```
+export function Source({ citation }: { citation: Citation }) {
+  return <CitationPreview citation={citation} />;
+}
+~~~
 
-## Supply citations deliberately
+Use the same snapshot and source metadata in both places.
+A supplied citation wins an exact ID match, even if its URL's missing or blocked.
+Duplicate supplied IDs throw.
+Unresolved markers stay literal.
+Open a citation with the keyboard and check that **Open source** appears only for a permitted destination.
 
-Optional readonly `citations` supplies per-message metadata. Exact supplied IDs take precedence over Markdown definitions, including blocked or absent URLs. Duplicate supplied IDs throw. Unresolved IDs remain literal markers.
+## Conclusion
 
-Set `citationPreview` to opt into inline source-detail controls. Safe navigation remains a separate “Open source” link; the view never fetches source metadata or icons.
-
-For a Sources section, compose `Citations` from the chat entry using the same accepted Markdown snapshot and citation metadata. The canonical native chat demonstrates this combination.
-
-Keep both metadata and snapshots scoped to the correct message generation. See [Reasoning](/docs/react/chat/components/chat-reasoning) for another view of an owned Markdown document.
+A streamed answer needs one document per generation.
+The [message model](/docs/react/chat/concepts/message-model) shows how to reuse that document and the [reasoning disclosure](/docs/react/chat/components/chat-reasoning) alongside it.

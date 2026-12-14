@@ -1,46 +1,79 @@
 ---
 title: Lifecycle
-description: Own React session and content lifetimes independently from observation, shell visibility, and command completion.
+description: Observe Chat submissions, switch threads during a pending request and know when to release a session or a subscription.
 ---
 
-# Own the conversation lifecycle
+# Who owns my React chat session?
 
-A view borrows state; an application owns work. This distinction keeps hidden panels, multiple observers, and late responses from accidentally creating or destroying conversations.
+Let's put a message count below the composer.
+What should happen to the count when you switch conversations?
 
-These contracts describe experimental, private React source-build APIs.
+## Goals
 
-## Choose the owner boundary
+1. Read the chat's lifecycle from a child.
+2. Watch the same values from the parent.
+3. Decide when to reset the composer and release the session.
 
-An application owner can live for a page, a selected conversation, or a longer workspace. It holds the session, message-content projection, subscriptions, and pending operations appropriate to that boundary.
+## How many messages have I sent?
 
-`useAgent` only manages its own subscription. Mounting, StrictMode observation, changing the observed object, and unmounting do not submit, stop, or dispose a session.
+~~~tsx
+import { useState } from 'react';
+import type { AgentSession } from '@threadplane/core';
+import { Chat, useChatLifecycle, type ChatLifecycle } from '@threadplane/react/chat';
 
-The [streaming example](/docs/react/langgraph/guides/streaming) makes ownership explicit: `application.ts` owns session and content; `app.tsx` registers cleanup for that application; `main.tsx` owns the React root and runtime bridge.
+function SentCount() {
+  const chat = useChatLifecycle();
+  return <small>Sent from this composer: {chat?.messageCount ?? 0}</small>;
+}
 
-## Let AgentProvider own the session
+export function TripChat({ session }: { session: AgentSession }) {
+  const [chat, setChat] = useState<ChatLifecycle>();
+  return (
+    <>
+      <Chat session={session} inputFooter={<SentCount />} onLifecycleChange={setChat} />
+      {chat?.inputSubmittedAt != null && (
+        <p>Last sent at {new Date(chat.inputSubmittedAt).toLocaleTimeString()}</p>
+      )}
+    </>
+  );
+}
+~~~
 
-When the session should live exactly as long as a component subtree, `AgentProvider` can own it. It calls your async `createSession(context)` factory when it mounts, passes the result to `useAgentSession()`, `useAgent()` and `Chat` below it, and disposes every session it created when it unmounts.
+`useChatLifecycle` reads the nearest `Chat` and returns `null` outside it.
+The parent uses `onLifecycleChange` instead.
+`componentReady` becomes true after mount, which can be well before the backend's ready.
 
-- Before the first session resolves, the provider shows an empty idle conversation. Commands such as `submit` wait for the session and then run on it.
-- Changing the `threadId` prop creates a session for that thread. The current session stays visible until the new one resolves. Only the latest change is adopted; a superseded session is disposed when it resolves.
-- `stop` always goes to the current session at once.
-- When the factory rejects, the provider keeps its current session, and the commands that were waiting reject with the same error.
-- Spread `context` into the backend options. It carries the `threadId` and an `onThreadId` callback, which reports a thread the session created to the provider's own `onThreadId` prop.
+Send a message from the composer.
+`messageCount` increments and `inputSubmittedAt` records the local time in milliseconds.
+Restoring yesterday's conversation won't add to that count.
+`firstMessageSent` also becomes true when `Chat` observes a run started elsewhere and stays true for that mount.
+For backend timings, read the [LangGraph lifecycle](/docs/react/langgraph/guides/lifecycle).
 
-The session that `useAgentSession()` returns is one stable object for the life of the provider. It forwards to whichever session is current, so it is safe to keep in a dependency list. Its `dispose()` does nothing: the provider owns disposal. Applications that need a longer or shared lifetime can keep creating sessions themselves and pass them as props.
+## What happens when I switch threads?
 
-## Retire work before replacing it
+[AgentProvider](/docs/react/chat/getting-started/quickstart) returns a stable object through `useAgentSession()`.
+It forwards calls to the current session.
 
-On disposal, invalidate pending operations so obsolete callbacks cannot publish. Release session subscriptions, dispose content, clear application listeners, and await session disposal where the application requires it.
+- Before the first factory resolves, you'll see an empty idle conversation.
+- Switch from A to B and then C while B's still loading. A stays visible until C resolves. The provider disposes B even if it resolves last.
+- A submission made while creation is pending waits for the new session. Stop goes straight to the current one.
+- If the factory rejects, the current session remains and waiting commands reject. Handle setup failures in your factory or surrounding UI so people know which thread they're seeing.
 
-Use an operation identity or cancellation boundary for asynchronous creation and submission. An old promise settling must not overwrite a newer conversation. Cancellation alone is not confirmation that remote work never began.
+Replacing an explicit `session` object resets the composer, count and time.
+Changing a provider's `threadId` keeps that stable object.
+If you need a clean draft per selection, key the chat by your conversation identity or [manage the draft yourself](/docs/react/chat/components/chat-input).
+Take care when the server assigns an ID to a new conversation.
+Changing the key then also discards anything you've already started typing.
 
-The streaming owner makes disposal idempotent and refuses publication after retirement. Its New action disposes the previous owner before installing another one.
+## When should I dispose the session?
 
-## Keep presentation separate
+A provider cleans up the sessions it creates.
+`useAgent(session)` releases its subscription, and `Chat` leaves an explicit session and any supplied `content` for you to dispose.
+If your app owns them, invalidate pending work, release listeners, dispose the projection and await `session.dispose()` when you retire the conversation.
+Check that late callbacks still belong to the active request before updating state.
 
-Closing [ChatPopup](/docs/react/chat/components/chat-popup) or [ChatSidebar](/docs/react/chat/components/chat-sidebar) retains mounted children. It is not cleanup. A draft, transcript, and active response can remain alive while hidden.
+## Conclusion
 
-If `Chat` receives app-owned `content`, it does not dispose it. Custom message views also borrow their Markdown and reasoning snapshots. Retire these owners when their conversation lifetime ends, not whenever a row renders.
-
-Treat Stop, New, view hiding, and application disposal as distinct user or owner actions. [Error handling](/docs/react/chat/guides/error-handling) explains why uncertain work must not turn into an implicit retry.
+Hiding a [popup or sidebar](/docs/react/chat/guides/layout-modes) can keep the same conversation alive.
+Try closing one mid-reply and opening it again with an unsent draft.
+See [client boundaries](/docs/react/chat/guides/client-boundaries) for Strict Mode and server rendering.

@@ -1,0 +1,89 @@
+---
+title: "Parser, Resolver and Guards"
+description: "Check the A2UI parser’s newline behavior, narrow path and function references and extend the dynamic value resolver."
+---
+
+# A2UI parser, resolver and guards
+
+The helpers in `@threadplane/a2ui` work with strings and plain values.
+You can use them without mounting a React component.
+
+## When does the parser return a message?
+
+`createA2uiMessageParser()` returns a stateful parser.
+`push(chunk: string)` returns an array of `A2uiMessage` objects, one per recognized complete line.
+
+~~~ts
+import { createA2uiMessageParser } from '@threadplane/a2ui';
+
+const parser = createA2uiMessageParser();
+console.log(parser.push('{"deleteSurface":{"surfaceId":"trip"}}')); // []
+console.log(parser.push('\n')[0]?.version); // v0.9
+~~~
+
+Even a complete JSON object waits for the newline.
+If your transport omits the last newline, call `push('\n')` at the end and process the returned messages.
+Use a separate parser for each independent stream.
+
+Blank lines, malformed JSON and unknown operations are skipped.
+A missing or non-string version defaults to `v0.9`.
+An explicit version string is preserved.
+The parser recognizes the operation and leaves [validation of its fields](/docs/react/a2ui/guides/adapters-and-validation) to your application.
+
+## How do I recognize a dynamic value?
+
+~~~ts
+import { isFunctionCall, isPathRef } from '@threadplane/a2ui';
+
+export function describe(value: unknown) {
+  if (isFunctionCall(value)) return 'Function ' + value.call;
+  if (isPathRef(value)) return 'Path ' + value.path;
+  return 'Literal or other value';
+}
+~~~
+
+These guards look for a string `call` or `path` on an object.
+They don't verify the arguments or check whether a path exists.
+`resolveDynamic` checks a call before a path if both are present.
+
+## How does resolution work?
+
+`resolveDynamic(value, model, scope?, registry?)` returns `unknown`.
+It resolves array entries individually, reads path references from the model and passes through literal values and unrecognized objects.
+A call without a registry or with an unknown function resolves to `undefined`.
+
+~~~ts
+import { createA2uiFunctionRegistry, resolveDynamic } from '@threadplane/a2ui';
+
+const registry = createA2uiFunctionRegistry({
+  greeting: (args, context) => {
+    const guest = context.resolveArg(args['guest']);
+    return typeof guest === 'string' ? 'Welcome, ' + guest : 'Welcome';
+  },
+});
+
+const value = { call: 'greeting', args: { guest: { path: '/guest' } } };
+console.log(resolveDynamic(value, { guest: 'Ada' }, undefined, registry)); // Welcome, Ada
+~~~
+
+`context.resolveArg` lets the function accept a literal, a path or another call.
+The optional `A2uiScope` supplies a `basePath` for [relative paths](/docs/react/a2ui/guides/data-model).
+
+## Which functions come with the registry?
+
+| Purpose | Names |
+| --- | --- |
+| Format a value | `formatString`, `formatNumber`, `formatCurrency`, `formatDate`, `pluralize` |
+| Combine conditions | `and`, `or`, `not` |
+| Check an input | `required`, `regex`, `length`, `numeric`, `email` |
+
+`createA2uiFunctionRegistry(overrides?)` returns a read-only map.
+An override can replace a built-in function for this resolver.
+The [React surface's `functions` prop](/docs/react/chat/a2ui/surface-component) serves a different purpose.
+It handles local button actions.
+
+## Which pointer helper do I need?
+
+Use `getByPointer(model, path)` to read a value, `setByPointer(model, path, value)` to replace it and `deleteByPointer(model, path)` to remove it.
+Both writes return a model.
+See [data model examples](/docs/react/a2ui/guides/data-model) for arrays and root paths.

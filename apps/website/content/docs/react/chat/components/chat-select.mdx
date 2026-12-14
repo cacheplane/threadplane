@@ -3,12 +3,9 @@ title: "Select"
 description: "Let the traveler pick a model beside the draft, while your application decides what the choice means."
 ---
 
-# React Select preview
+# Select a model
 
-Let the traveler pick a model beside the draft, while your application decides what the choice means.
-
-The native React APIs on this page are experimental, private source-build packages.
-Run the repository example to use them; they are not an npm installation recipe.
+Let's add a model picker beside the draft and send the selected value with the next question.
 
 ## Goals
 
@@ -65,8 +62,26 @@ There are two pieces of state here, and both are yours.
 `value` is the chosen option, and `open` is whether the list is showing.
 `Select` never keeps either one for you.
 
-The model travels with the message because your `onSubmit` reads it.
-`Select` does not know about the agent, and choosing an option never starts any work.
+## How does the graph get the model?
+
+Choosing an option only changes your React state.
+For a graph that accepts a `model` state field, pass a function like this one to `accept`.
+
+~~~ts
+import type { AgentSession } from '@threadplane/core';
+
+export function acceptQuestion(session: AgentSession, report: (error: unknown) => void) {
+  return (message: string, model: string) => {
+    if (session.getSnapshot().status === 'running') return false;
+    void session.submit({ message, state: { model } }).catch(report);
+    return true;
+  };
+}
+~~~
+
+The graph must read the field and map each allowed value to a model.
+Check the next request after choosing **Careful**.
+You should see `model: 'careful'` in the input.
 
 ## Why do I have to hold the open state?
 
@@ -78,7 +93,7 @@ You do not need a ref or an imperative handle to do it.
 The cost is one more `useState` in every place you use a `Select`.
 
 **Always pass the value you get from `onOpenChange` back to `open`, or decide on purpose not to.**
-If you ignore it, the list will not open, and it will not close.
+If you ignore it, the list won't open, and it won't close.
 
 ## Refuse a change
 
@@ -89,7 +104,7 @@ In the example above, a choice made while a response is running is dropped.
 The list still closes, and the trigger still shows the model that is in use.
 I think this is the right default for a model picker, because a model that changes halfway through an answer is hard to explain to the traveler.
 
-Choosing the option that is already selected closes the list and does not call `onValueChange`.
+Choosing the option that is already selected closes the list and doesn't call `onValueChange`.
 A `disabled` option stays visible, cannot be chosen and is skipped by the arrow keys.
 
 ## What does the keyboard do?
@@ -110,20 +125,20 @@ The trigger and every option are `type="button"`, so a `Select` inside the compo
 
 ## Where does the list render?
 
-The list renders at the end of the document body, not inside the composer.
+The list renders at the end of the document body.
 A composer usually sits in a scrolling column at the bottom of the window, and a list rendered in place would be clipped by it.
 
-The list opens above the trigger by default, since that is where the room is (a composer at the bottom of the screen does not leave much below it).
+The list opens above the trigger by default, since that is where the room is (a composer at the bottom of the screen doesn't leave much below it).
 It flips below when there is not space above, and it stays inside the viewport on a narrow screen.
 
 The catch is styling.
-A class on the composer will not reach the list, because the list is not a descendant of the composer.
+A class on the composer won't reach the list, because the list is not a descendant of the composer.
 Use `className` for the trigger and `menuClassName` for the list.
 The list keeps the text direction, color scheme and font of the place it was opened from.
 
 ## Name it for assistive technology
 
-`label` names the list, so write it as the thing being chosen: "Model", not "Choose".
+`label` names the list, so write it as the thing being chosen, such as “Model”.
 The trigger reads the current option's label, or `placeholder` when `value` matches nothing.
 
 Option labels and descriptions are text.
@@ -140,4 +155,4 @@ For a model picker, that means the model is one more piece of state your `onSubm
 - [ChatInput](/docs/react/chat/components/chat-input) covers the other places you can put your own controls around the draft.
 - The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) shows where a submitted message goes next.
 
-If the keyboard or the positioning does not hold up in your layout, let me know where it breaks.
+If the keyboard or the positioning doesn't hold up in your layout, let me know where it breaks.

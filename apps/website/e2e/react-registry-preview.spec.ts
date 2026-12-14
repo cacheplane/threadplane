@@ -9,7 +9,7 @@ const reactFrame =
   /(?:localhost:4617(?:[/?#]|$)|\/render\/registry\/react\/?(?:[?#]|$))/;
 const iframe = (page: Page) =>
   page.locator(
-    'iframe[title="Component Registry (React preview) live example"]'
+    'iframe[title="Component Registry (React) live example"]'
   );
 const frame = (page: Page) => iframe(page).contentFrame();
 
@@ -105,7 +105,7 @@ test('React Component Registry keeps local Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Component Registry preview',
+      name: 'How do I register a React component?',
       exact: true,
     })
   ).toBeVisible();

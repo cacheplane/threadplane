@@ -1,129 +1,99 @@
 ---
-title: "ChatSubagentCard"
-description: "Show specialist activity without blending every child answer into the main transcript."
+title: SubagentCard
+description: Match a specialist’s answer to its parent tool call, display child sources and keep child text out of the main transcript.
 ---
 
-# React chat subagents preview
+# Show a specialist's answer with SubagentCard
 
-Show specialist activity without blending every child answer into the main transcript. A trip planner can retain research observations while the root agent assembles the final itinerary.
+Let's say a travel agent asks one specialist to research a flight and another to plan the itinerary.
+How do we show which answer belongs to which request?
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## How do I connect a child to its parent?
 
-## Separate root history from local child observations
+[Chat](/docs/react/chat/components/chat) reads `snapshot.subagents` by default.
+A child's `toolCallId` connects its card to the call that started it.
+For a custom list, pass the same data through `sessionSubagents`.
 
-The root messages and task tool results are durable conversation evidence. In this example, child response text is a separate local observation panel and is not reconstructed as saved child execution history. The application keeps those lifetimes explicit and uses native message and tool components to present each part. The source walkthrough explains which data can be restored and which disappears on reload.
+~~~tsx
+import type { AgentSnapshot } from '@threadplane/core';
+import type { MessageRow } from '@threadplane/content/messages';
+import { MessageList, sessionSubagents, SubagentCard } from '@threadplane/react/chat';
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
-
-## Inspect specialist requests and results
-
-Choose **Run**, select **Plan LAX to JFK**, then send the draft. Research, booking and itinerary specialists provide model-generated planning suggestions. There is no live availability or price lookup, and no actual booking or purchase. The prompt suggestion fills the draft without creating a conversation or sending a request.
-
-Each specialist request appears under the assistant message that requested it. The card identifies the requested role and displays literal task arguments. A result appears only when its call identity and name match the later result message. Repeated identical tasks and parallel results remain separate. An observed result does not establish that a business operation succeeded.
-
-<ExampleCode file="cockpit/chat/subagents/react/src/app.tsx" />
-
-<ExampleCode file="cockpit/chat/subagents/react/src/projection.ts" />
-
-## Inspect local child responses
-
-The **Child response observations** disclosure starts closed. It shows literal child text with the role supplied by that child's validated values. These are local observations from this open conversation, not restored execution history. They are not linked to individual specialist task cards: the native session does not expose the binding needed to make that association.
-
-Observed child text remains visible after saved root confirmation and across follow-up turns. A valid empty child response adds no synthetic answer; its root result remains literal. Stop labels retained child observations **Stopped**, while failed or unconfirmed work labels them **Incomplete**. **Observed response** describes received text, not independent proof of successful child execution.
-
-<ExampleCode file="cockpit/chat/subagents/react/src/children.ts" />
-
-## Confirm the saved root conversation
-
-After a successful stream, the application reads saved history once. Follow-up messages stay blocked until the exact observed root messages, task identities, arguments and results agree with a terminal root checkpoint for the current conversation. Every completed task requires one later matching result. Plain text clarifying answers are supported.
-
-Child responses never enter root request history or authorize commands. Invalid specialist values, child tools or interruptions, changed completed responses, foreign generations and conflicting root evidence withhold continuation, even if a later history load clears child snapshots. A fulfilled history-read promise alone cannot restore continuation after Stop.
-
-<ExampleCode file="cockpit/chat/subagents/react/src/authority.ts" />
-
-These checks cover state observed by this page. They cannot detect a change made by another client without this page observing it. Each page creates a fresh thread and has no shared-thread picker.
-
-## Stop and recover locally
-
-While work is active, Send and New conversation stay blocked and Stop remains available. **Stop** detaches the owner immediately; late stream or history responses cannot restore its commands. **New conversation** releases the local owner and clears its transcript, child observations and old draft. New text typed during cleanup is preserved. The next server thread is created only when another message is sent. There is no replay, child control or remote deletion.
-
-<ExampleCode file="cockpit/chat/subagents/react/src/application.ts" />
-
-The existing shared backend runs c-subagents. Runtime settings can select a developer LangGraph target; thread creation, streaming and saved history use that same target with SDK retries disabled. Creation must confirm the requested thread identity. Code/Run navigation preserves the mounted example and draft; reloading starts an empty page-local conversation.
-
-<ExampleCode file="cockpit/chat/subagents/react/src/connection.ts" />
-
-## Render a child agent as a card
-
-`SubagentCard` shows one child agent: its name, a status, a message count, and the child's messages and tool activity behind a closed disclosure. It only presents the data you pass it. Your application still owns the run, the session and any saved history.
-
-`Chat` shows a card for each child agent its session reports in `snapshot.subagents`, with no code from you. A child that names the tool call that started it takes that call's place. A child that names no call, such as a LangGraph child graph, follows the tool calls of the first assistant message of the latest turn, so its card keeps its place as the turn goes on. `toolLabel` and `toolOutcome` apply to the children's own tool calls.
-
-Pass `subagents` to `Chat` to show your own list instead; an empty list shows no cards. Pass `subagents` to `MessageList` to place cards for you there. A child whose `toolCallId` matches a tool call in a row renders as a card in place of that call's activity. A child with no matching call is not placed unless you set `placeUnanchoredSubagents`; otherwise render `SubagentCard` yourself where it belongs.
-
-`sessionSubagents(snapshot.subagents)` returns the same card data `Chat` builds, for an application that renders `MessageList` itself. It keeps each card's reference while its child is unchanged.
-
-```tsx
-import { MessageList, subagentsFromEvidence } from '@threadplane/react/chat';
-
-const { subagents } = subagentsFromEvidence({
-  subagents: snapshot.subagents,
-  earlierSubagents: snapshot.earlierSubagents,
-  transcript: snapshot.transcript,
-  running: snapshot.status === 'running',
-  toolLabel: (name) => (name === 'read_reference' ? 'Reading a reference' : undefined),
-});
-
-<MessageList rows={rows} subagents={subagents} />;
-```
-
-`subagentsFromEvidence` groups messages tagged with a child's run ID under that child and returns the transcript without them, so child messages do not also appear as top-level rows. Memoize its result: `MessageList` re-renders the rows that hold a card whenever the `subagents` array changes.
-
-Status follows the evidence you pass. A finished child is **Complete** and a failed child is **Failed**. A child with no terminal evidence is **Running** only while `running` is true; afterwards it is **Status unavailable**, because a missing terminal event does not establish what happened.
-
-Child text renders literally. Pass `renderText` to `SubagentCard` to render it another way, such as Markdown.
-
-### List what a child read as sources
-
-Pass `toolOutcome` to `subagentsFromEvidence`, the same callback `MessageList` takes, to decode the child's own completed calls. Sources an outcome declares are then listed in the Sources panel of the message that started the child, next to that message's own sources, and are not repeated as links inside the card. A source that both the parent and the child read is listed once.
-
-```tsx
-const { subagents } = subagentsFromEvidence({
-  subagents: snapshot.subagents,
-  earlierSubagents: snapshot.earlierSubagents,
-  transcript: snapshot.transcript,
-  toolOutcome,
-});
-```
-
-When you render `SubagentCard` yourself inside a message that has its own Sources panel, pass `sources="panel"` to the card and add the child's activities to `citationsWithToolSources`.
-
-### Keep cards across turns and reloads
-
-An AG-UI session's `subagents` list holds the current run's children only, and it empties when the next run starts. Children that already settled move to `earlierSubagents`. Pass both lists, as the example above does, and a finished child keeps its card when the user sends the next message. Earlier children are listed first. An earlier child is never **Running**, because `running` describes the current run. Omit `earlierSubagents` and a card disappears when the next turn starts.
-
-The same field restores cards after a reload. Save each child's `started` and `terminal` evidence with the thread, along with the transcript that carries the children's tagged messages, and pass both back when you create the session:
-
-```ts
-import { createSession } from '@threadplane/ag-ui';
-
-const session = createSession({
-  url,
-  threadId,
-  messages: saved.messages,
-  subagents: saved.subagents,
-});
-```
-
-The restored children are published as `earlierSubagents`, so the projection above renders them with no further change. Storing that evidence is your application's job: the session does not persist it.
-
-## Build from source
-
-From a Threadplane checkout with dependencies installed:
-
-~~~sh
-npx nx build cockpit-chat-subagents-react
-npx nx e2e cockpit-chat-subagents-react
+export function Specialists({ snapshot, rows }: {
+  snapshot: AgentSnapshot;
+  rows: readonly MessageRow[];
+}) {
+  const children = sessionSubagents(snapshot.subagents ?? []);
+  return (
+    <>
+      <MessageList rows={rows} subagents={children} />
+      {children.filter(child => !child.toolCallId).map(child =>
+        <SubagentCard key={child.id} subagent={child} />)}
+    </>
+  );
+}
 ~~~
 
-The isolated build installs private candidate packages. Browser tests use the real SDK and compiled Python parent and child graphs with deterministic providers and real saved checkpoints. Local workers and verification endpoints are excluded from public output. Background title generation updates metadata without entering the answer stream. Docs, Code and Run select the same React implementation; Angular remains the default. This preview does not claim full Angular subagent-card parity.
+A matching card replaces the tool activity.
+Here we display children with no call ID separately.
+`MessageList` also supports `placeUnanchoredSubagents` to place them on the first assistant message of the latest turn.
+Use `renderText` if you want to replace the card's literal text.
+
+## What if my transcript includes child messages?
+
+For a transcript with AG-UI run evidence, `subagentsFromEvidence` returns the child cards and a transcript with their tagged messages removed.
+Use the returned transcript for your root rows so you don't show each answer twice.
+
+~~~ts
+import { subagentsFromEvidence, type SubagentEvidence } from '@threadplane/react/chat';
+
+export function splitTrip(evidence: SubagentEvidence) {
+  return subagentsFromEvidence({
+    ...evidence,
+    toolLabel: name => name === 'read_reference' ? 'Reading a reference' : undefined,
+  });
+}
+~~~
+
+Include `earlierSubagents` for children that settled before the current run.
+A current child with no terminal event shows as running only while the parent runs.
+Otherwise its status is unknown.
+To restore cards after a reload, retain the tagged messages and start and terminal records with the thread and restore them through the adapter.
+Check [AG-UI subagents](/docs/react/ag-ui/guides/subagents) for the session shape.
+
+Pass a [toolOutcome decoder](/docs/react/chat/components/chat-tool-calls) to include a child's sources in the parent message's Sources panel.
+For a standalone card with a separate panel, use `sources="panel"` and combine the activities with `citationsWithToolSources`.
+
+## Can I follow a real delegation?
+
+Choose **Run**, select **Plan LAX to JFK** and send the draft.
+Open the research, booking and itinerary calls.
+These specialists generate suggestions without checking live prices or purchasing tickets.
+
+<ExampleCode file="cockpit/chat/subagents/react/src/app.tsx" />
+<ExampleCode file="cockpit/chat/subagents/react/src/projection.ts" />
+
+Look for the child response panel.
+The demo keeps those observations in the page.
+Only the root transcript and matching task results are checked against saved history.
+
+<ExampleCode file="cockpit/chat/subagents/react/src/children.ts" />
+<ExampleCode file="cockpit/chat/subagents/react/src/authority.ts" />
+
+Wait for confirmation before asking a follow-up.
+A stopped or unconfirmed run requires **New conversation** here.
+Reloading clears the local child observations.
+
+<ExampleCode file="cockpit/chat/subagents/react/src/application.ts" />
+<ExampleCode file="cockpit/chat/subagents/react/src/connection.ts" />
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Follow a child run" href="/docs/react/ag-ui/guides/subagents">
+    Find the specialist responsible for a response.
+  </Card>
+  <Card title="Delegate a task" href="/docs/react/deep-agents/capabilities/subagents">
+    Follow a piece of the plan through a specialist.
+  </Card>
+</CardGroup>

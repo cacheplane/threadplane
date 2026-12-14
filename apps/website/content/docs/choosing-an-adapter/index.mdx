@@ -1,11 +1,11 @@
 ---
 title: Choosing an adapter
-description: Decide between @threadplane/langgraph and @threadplane/ag-ui for your Angular agent UI.
+description: Decide between @threadplane/langgraph and @threadplane/ag-ui for your Angular or React app.
 ---
 
 # Choosing an adapter
 
-Use the **LangGraph adapter** for a graph you can reach through the LangGraph SDK. Choose the **AG-UI adapter** for an endpoint that speaks the AG-UI protocol, even if LangGraph runs behind it. Both work with the same [Angular AI chat UI](/chat).
+Use the **LangGraph adapter** for a graph you can reach through the LangGraph SDK. Choose the **AG-UI adapter** for an endpoint that speaks the AG-UI protocol, even if LangGraph runs behind it. Both work with [Angular](/docs/angular/chat/getting-started/quickstart) and [React](/docs/react/chat/getting-started/quickstart).
 
 ## At a glance
 
@@ -25,7 +25,32 @@ Use the **LangGraph adapter** for a graph you can reach through the LangGraph SD
 
 For a concrete change set, see [the runtime swap study](/blog/we-measured-the-runtime-swap).
 
-## Code comparison
+## Connect a React app
+
+What changes in React?
+Pass one of these factories to `AgentProvider` as the `createSession` prop.
+The same `Chat` component can display either conversation.
+
+~~~ts
+import type { AgentSession } from '@threadplane/core';
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createLangGraphSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
+  const { createSession } = await import('@threadplane/langgraph');
+  return createSession({ ...context, apiUrl: '/api', assistantId: 'chat' });
+}
+
+export async function createAgUiSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
+  const { createSession } = await import('@threadplane/ag-ui');
+  return createSession({ ...context, url: '/api/agent' });
+}
+~~~
+
+The [React quickstart](/docs/react/getting-started/quickstart) shows the component.
+Choose [LangGraph](/docs/react/langgraph/getting-started/quickstart) or [AG-UI](/docs/react/ag-ui/getting-started/quickstart) to start the server.
+For a saved conversation, check how your server [loads a thread](/docs/react/langgraph/guides/persistence) or [resumes a pending decision](/docs/react/ag-ui/guides/interrupts) before changing adapters.
+
+## Connect an Angular app
 
 The two adapters share the same Angular surface: one `provideAgent` and one `injectAgent`, both from `@threadplane/angular`. Component code stays the same; the `createSession` import and its options change.
 

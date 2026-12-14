@@ -11,10 +11,10 @@ test('public React approvals keep topic docs, sources, runtime, and history alig
   await page.goto('/docs/react/langgraph/guides/interrupts');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
-    page.getByRole('heading', { name: 'React interrupts preview', exact: true })
+    page.getByRole('heading', { name: 'Pause a LangGraph run for approval', exact: true })
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'React streaming preview', exact: true })
+    page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })
   ).toHaveCount(0);
   await expect(
     page.locator(

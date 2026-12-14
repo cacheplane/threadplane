@@ -1,6 +1,6 @@
 # React streaming cockpit
 
-This experimental frontend uses the same `streaming` assistant as the Angular cockpit. It observes an application-owned LangGraph session with `useAgent`, prepares rows with the content owner, and renders the existing React `MessageList` and `ChatInput` components.
+This React app uses the same `streaming` assistant as the Angular cockpit. It observes an application-owned LangGraph session with `useAgent`, prepares rows with the content owner, and renders the existing React `MessageList` and `ChatInput` components.
 
 The build consumes isolated local tarballs for core, content, React, and the neutral LangGraph candidate. These candidates are private development artifacts; this example does not imply a published React package or parity across the cockpit catalog. The neutral internal iframe bridge is copied into that build without Angular.
 
@@ -10,4 +10,4 @@ One conversation is created lazily. Creation and execution use zero SDK retries.
 
 Browser coverage uses actual SDK HTTP requests and incremental SSE bytes. It checks confirmed completion, Stop, explicit new conversations, uncertain creation without retry, literal-safe content, protected errors, and the existing origin/nonce/generation bridge across real local origins.
 
-The public Website exposes this bounded pilot at `/docs/angular/langgraph/guides/streaming?frontend=react`. The Example UI selector swaps documentation, source and runtime together. The separately staged runtime is `/langgraph/streaming/react`; Angular retains `/langgraph/streaming`. Interrupts also has an authored React preview; remaining topics selected with `frontend=react` display an availability notice. Deployment enumeration comes from `getCockpitFrontends()`, without adding another backend deployment. Shared candidate package preparation belongs to the Nx build dependency graph, which deduplicates it before concurrent isolated app builds.
+The public Website exposes this example at `/docs/react/langgraph/guides/streaming`. The Example UI selector swaps documentation, source and runtime together. The separately staged runtime is `/langgraph/streaming/react`; Angular retains `/langgraph/streaming`. Interrupts also has an authored React example; remaining topics selected with `frontend=react` display an availability notice. Deployment enumeration comes from `getCockpitFrontends()`, without adding another backend deployment. Shared candidate package preparation belongs to the Nx build dependency graph, which deduplicates it before concurrent isolated app builds.

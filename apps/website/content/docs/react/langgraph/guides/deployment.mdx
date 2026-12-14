@@ -1,57 +1,98 @@
 ---
 title: "Deployment"
-description: "The same conversation UI can connect to a different LangGraph deployment when the application changes its connection configuration."
+description: "Point React at a deployed LangGraph assistant and check thread creation, streaming, cancellation and history through a gateway."
 ---
 
-# React deployment runtime preview
+# Connect React to a deployed LangGraph assistant
 
-The same conversation UI can connect to a different LangGraph deployment when the application changes its connection configuration. The graph identity and thread identity must still belong to that selected backend.
+Let's move the trip planner off your laptop.
+You can keep the same chat component when the graph moves to another server.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Goals
 
-## Configure the session at the boundary
+- Publish the graph and select the correct assistant.
+- Route SDK requests through your application's server.
+- Verify a two-question conversation after deployment.
 
-Create sessions outside the rendering path and pass the API URL, assistant ID, and confirmed thread ID together. A production application normally points the browser at its authenticated gateway. The source below shows how the demo resolves its configured target before constructing the SDK and application owner.
+## What runs on the server?
 
-~~~tsx
-import { createSession } from '@threadplane/langgraph';
+Start with the working `graph.py` and `langgraph.json` from the [quickstart](/docs/react/langgraph/getting-started/quickstart).
+Deploy the graph and its Python dependencies to your LangGraph environment.
+The quickstart's `langgraph dev` command runs a local development server.
+See the [LangGraph CLI documentation](https://docs.langchain.com/langsmith/cli) for deployment options.
 
-export function connectConversation(apiUrl: string, assistantId: string, threadId: string) {
-  return createSession({ apiUrl, assistantId, threadId });
+Check that the deployment exposes the configured graph key or assistant ID.
+For a model-backed graph, set your provider credentials in the backend environment.
+Use a durable checkpointer if trips need to survive a server restart.
+
+## What changes in React?
+
+Point `apiUrl` at the base URL for your deployment.
+Here we're forwarding `/api/langgraph` from the app's origin to the LangGraph server.
+The assistant is still `trip`.
+
+~~~ts
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createSession(context: AgentSessionFactoryContext) {
+  const { createSession } = await import('@threadplane/langgraph');
+  return createSession({
+    ...context,
+    apiUrl: '/api/langgraph',
+    assistantId: 'trip',
+    clientOptions: { maxRetries: 0 },
+  });
 }
 ~~~
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+Pass this factory to `AgentProvider`.
+Configure your gateway to authenticate requests, check thread access and attach any deployment credentials server-side.
+Forward thread creation, history, run, status and cancellation routes.
+Pass streaming responses through as events arrive.
+Buffering the whole response hides the first part of an answer until the run finishes.
 
-## Use the connected runtime
+## Which server is the example using?
 
-Choose **Run** and send a fictional deployment question. The connection panel identifies **Shared runtime** or **Developer runtime** and the fixed assistant key **deployment-runtime**. Shared runtime uses the examples site's same-origin proxy. The workspace's existing Runtime settings can supply a developer LangGraph target; credentials remain SDK request headers and are not shown in the preview.
+Choose **Run** and ask a question.
+The connection panel shows **Shared runtime** or **Developer runtime** and the example's assistant key, **deployment-runtime**.
+Shared requests go through the example site's same-origin proxy.
+The developer settings let you supply another target.
 
 <ExampleCode file="cockpit/langgraph/deployment-runtime/react/src/app.tsx" />
 
 <ExampleCode file="cockpit/langgraph/deployment-runtime/react/src/connection.ts" />
 
-The React frontend and Python graph are separate artifacts. This preview connects to the existing shared backend deployment; it does not deploy an agent or change cloud settings. For deployment commands and current options, consult the [official LangGraph CLI documentation](https://docs.langchain.com/langsmith/cli).
-
-## Keep a confirmed conversation
-
-The first Send creates a confirmed conversation lazily. Later successful messages retain its canonical history on the same UUID. The graph publishes the actual complete message IDs and current human/answer IDs. The owner accepts only its confirmed prefix followed by this turn's successful final pair; transient stream IDs, stale markers, and incomplete history cannot confirm a reply.
+The graph records the final message IDs.
+The demo checks the previous conversation and the new question and answer before it enables a follow-up.
 
 <ExampleCode file="cockpit/langgraph/deployment-runtime/python/src/graph.py" />
 
 <ExampleCode file="cockpit/langgraph/deployment-runtime/react/src/canonical-history.ts" />
 
-**New conversation** clears the transcript and draft, creating another thread only on the next Send. **Stop** revokes active work. Failed, uncertain, paused, or unsupported tool outcomes require New. Late results after cancellation or leaving the page cannot restore the old conversation. Creation and execution use zero SDK retries; the preview offers no replay, reconnect, resume, or history-restoration control.
+## How do I check my deployment?
+
+1. Open your deployed React app and ask about Portland. Check that the first submit creates a thread and starts a run.
+2. Ask about the coast. Check that the second run uses the same thread ID and keeps both messages from the first turn.
+3. With a streaming graph, watch the first few words appear and try **Stop**. Check the run status on the server.
+4. If you support [restoring history](/docs/react/langgraph/guides/persistence), reopen a saved conversation and check that the read doesn't start a new run.
+
+The runnable example requires **New conversation** after **Stop** or an uncertain result.
+Its first submit creates a fresh thread and the SDK doesn't retry automatically.
 
 <ExampleCode file="cockpit/langgraph/deployment-runtime/react/src/application.ts" />
 
-## Source build and verification
+## Conclusion
 
-From a Threadplane checkout with dependencies installed:
+Keep the deployment URL, assistant and saved thread IDs together.
+Before you switch environments, check how your application handles a [lost connection](/docs/react/langgraph/guides/durable-execution).
 
-~~~sh
-npx nx build cockpit-langgraph-deployment-runtime-react
-npx nx e2e cockpit-langgraph-deployment-runtime-react
-~~~
+## What's next?
 
-The isolated build installs local candidate packages and checks strict declarations and browser modules. Tests exercise the real SDK against a local HTTP/SSE fixture, including retained history, distinct physical runs, protected outcomes, credential headers and cancellation. Docs, Code and Run select this same React implementation. Streaming, interrupts, memory, client tools, persistence, durable execution, subgraphs and time travel also have public React previews; AG-UI Streaming, Interrupts, Tool Views and JSON Render and Subagents also have React previews on Event Mapping and their canonical guides; other topics remain pending.
+<CardGroup cols={2}>
+  <Card title="Reconnect to a run" href="/docs/react/langgraph/guides/durable-execution">
+    Find out what happened while you were offline.
+  </Card>
+  <Card title="Test a stream" href="/docs/react/langgraph/guides/testing">
+    Control the order of events in a test.
+  </Card>
+</CardGroup>

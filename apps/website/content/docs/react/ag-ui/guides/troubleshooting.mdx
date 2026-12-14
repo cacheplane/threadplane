@@ -1,0 +1,71 @@
+---
+title: "Troubleshooting"
+description: "Diagnose missing AG-UI events, invalid state, a blocked composer, buffered responses and lost history after refresh."
+---
+
+# Why did my AG-UI conversation stop?
+
+Let's start with one question in a new thread.
+Open your browser's Network panel, press **Send** and look for the POST to the agent.
+
+## Why isn't there a request?
+
+Check that `AgentProvider` can create a session.
+If you're using `FakeAgent`, all the work happens in the browser.
+For an HTTP session, pass `url` and leave out `agent`.
+
+Look at `status` and `inputBlocked?.reason` separately.
+An idle session can still need your help.
+
+| Reason | What to check |
+| --- | --- |
+| `hydrating` | Wait for `session.ready` or the current history read. |
+| `checking` | Let the status check finish. |
+| `storage` | Investigate the failed read or write and reconcile the saved thread. |
+| `decision` | Check the pending approval and whether an earlier answer reached the backend. |
+| `client-tools` | Inspect blocked browser tools and the continuation limit. |
+
+## Why is the response empty?
+
+Check the status code, route and content type.
+A login page or a JSON response can arrive with a 200 status.
+Look for `text/event-stream`, a `RUN_STARTED` matching the posted IDs, text events sharing one message ID and a terminal event.
+A server can reject a request with just `RUN_ERROR`.
+
+For a closer look, subscribe to a concrete session before you submit.
+
+~~~ts
+import type { Session } from '@threadplane/ag-ui';
+
+export function watchEvents(session: Session) {
+  return session.onRawEvent?.(event => console.debug(event.type));
+}
+~~~
+
+Call the returned function when you're done.
+If you see the event on the wire but never in the listener, compare the payload to the [event reference](/docs/react/ag-ui/reference/event-mapping).
+A malformed event or mismatched ID can end the run.
+The client can also discard unknown event types.
+
+## Why did all the text arrive at once?
+
+Compare a request directly to the agent with one through your gateway.
+Check for a blank line after each event and flush the output after writing it.
+If the direct request streams, check proxy buffering, compression and caching on that route.
+
+## Why didn't the itinerary update?
+
+An invalid JSON Patch can fail a run.
+A schema rejection can leave the previous valid state visible instead.
+Read `stateIssues` and compare the incoming document with your `stateType`.
+For a missing custom event, [attach the listener](/docs/react/ag-ui/guides/custom-events) before you send the request.
+
+## Should I send the question again?
+
+A dropped connection can leave a booking's outcome unknown.
+Check the run on the server first.
+Use `checkStatus` when you've configured a reconciler.
+Only offer `retry` when the session supplies the command and the error reports `recovery: 'retry'`.
+
+If you're missing the entire conversation after a refresh, check the saved thread ID and the replay response.
+A successful POST alone doesn't implement [history restoration](/docs/react/ag-ui/guides/deployment).

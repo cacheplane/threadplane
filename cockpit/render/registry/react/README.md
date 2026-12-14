@@ -1,4 +1,4 @@
-# Native React Component Registry preview
+# Native React Component Registry
 
 Three authored local JSON samples render through installed `@threadplane/react/render`.
 A host selector chooses a complete readonly component map, a map with Badge

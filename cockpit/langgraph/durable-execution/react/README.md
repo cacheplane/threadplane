@@ -1,6 +1,6 @@
-# React durable execution preview
+# React durable execution
 
-Native `MessageList`, `ChatInput`, and `useAgent` dogfood the existing three-node Python graph. The public guide is `/docs/angular/langgraph/guides/durable-execution?frontend=react`.
+Native `MessageList`, `ChatInput`, and `useAgent` dogfood the existing three-node Python graph. The public guide is `/docs/react/langgraph/guides/durable-execution`.
 
 The checkpoint panel reports the most recently completed node. Each final checkpoint binds the original question ID and final answer ID; the owner verifies that unique pair and current successful delivery before displaying only the latest question and final answer. Intermediate drafts retained by the SDK do not become final-answer authority.
 
@@ -18,4 +18,4 @@ npx nx e2e cockpit-langgraph-durable-execution-react
 npx nx smoke cockpit-langgraph-durable-execution-python
 ```
 
-The isolated build installs private candidate packages and verifies strict declarations and emitted browser modules. Default requests use the shared backend. Developer runtime settings carry credentials in SDK headers.
+The isolated build installs local packages and verifies strict declarations and emitted browser modules. Default requests use the shared backend. Developer runtime settings carry credentials in SDK headers.

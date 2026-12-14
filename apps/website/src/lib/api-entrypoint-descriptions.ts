@@ -3,7 +3,7 @@ import type { ApiEntrypoint } from './api-reference-model';
 /** Presentation copy only; generated API metadata remains the source of status and versions. */
 const descriptions: Record<string, string> = {
   a2ui: 'Parse and validate A2UI messages and surfaces.',
-  'ag-ui': 'Connect Angular applications to agents using the AG-UI protocol.',
+  'ag-ui': 'Connect Angular and React applications to agents using the AG-UI protocol.',
   angular: 'Angular bindings for agent state and runtime integration.',
   'angular/a2ui': 'Render A2UI surfaces in Angular chat applications.',
   'angular/chat': 'Conversation components for Angular applications.',
@@ -25,7 +25,7 @@ const descriptions: Record<string, string> = {
   core: 'Shared agent state, runtime, and event contracts.',
   'core/tools': 'Shared contracts and utilities for agent tools.',
   'core/testing': 'Test utilities for core agent contracts.',
-  langgraph: 'Connect Angular applications to LangGraph agents.',
+  langgraph: 'Connect Angular and React applications to LangGraph agents.',
   'middleware/langgraph': 'Server middleware for LangGraph agent integration.',
   react: 'React hooks and providers for agent state and runtimes.',
   'react/chat': 'Conversation components for React applications.',

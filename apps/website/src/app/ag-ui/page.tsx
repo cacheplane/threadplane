@@ -63,11 +63,11 @@ export default async function AGUIPage() {
       slug="ag-ui"
       headline="Connect Angular to an AG-UI agent"
       description="Connect an AG-UI endpoint to Angular. Stream a response, render tool calls and send a human decision back to the agent."
-      reactDocs="/docs/react/ag-ui/guides/interrupts"
+      reactDocs="/docs/react/ag-ui/getting-started/quickstart"
       angularDocs="/docs/angular/ag-ui/getting-started/quickstart"
       features={FEATURES}
       panes={panes}
-      technicalNote="These Angular examples use the AG-UI adapter. React guides cover the source-build integration. Thread history and checkpoints depend on your backend; choose the native adapter for LangGraph thread APIs."
+      technicalNote="These Angular examples use the AG-UI adapter. Use the same adapter in React. Thread history and checkpoints depend on your backend. Choose the LangGraph adapter for its thread APIs."
       demoHref="/docs/angular/ag-ui/guides/interrupts?mode=run"
       guideHref="/docs/choosing-an-adapter"
       guideLabel="Choose an adapter"

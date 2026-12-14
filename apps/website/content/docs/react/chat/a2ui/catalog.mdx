@@ -1,0 +1,118 @@
+---
+title: "Basic Catalog"
+description: "Explore all 18 A2UI components in React and replace a text field with a custom view that writes to the surface store."
+---
+
+# Which A2UI components can I use in React?
+
+`A2uiSurface` and `A2uiMessageSurfaces` use `a2uiBasicCatalog()` by default.
+The catalog maps 18 component names to React views.
+
+## What can I display?
+
+| Component | What to supply |
+| --- | --- |
+| `Text` | `text` and an optional `variant` such as `h2`, `caption` or `body` |
+| `Image` | A `url` and an optional `description`, `fit` and `variant` |
+| `Icon` | A Material Symbols `name` or an object with `svgPath` |
+| `Video` | A media `url` |
+| `AudioPlayer` | A media `url` and an optional `description` |
+
+## How do I arrange the children?
+
+| Component | How it refers to children |
+| --- | --- |
+| `Row` | `children` in a horizontal layout |
+| `Column` | `children` in a vertical layout |
+| `List` | `children` with an optional `direction` and `align` |
+| `Card` | One `child` ID |
+| `Tabs` | A `tabs` array, each entry with a `title` and a `child` ID |
+| `Modal` | Separate `trigger` and `content` IDs |
+| `Divider` | No children. Use `axis` to set the direction. |
+
+`Row`, `Column` and `List` accept either child IDs or a template with a path and component ID.
+See the [train stops example](/docs/react/chat/a2ui/surface-component) for a repeated row.
+
+## Which controls can I use?
+
+| Component | What happens when I interact with it? |
+| --- | --- |
+| `TextField` | Writes text. Variants include `shortText`, `longText`, `number` and `obscured`. |
+| `CheckBox` | Writes a boolean. |
+| `ChoicePicker` | Writes the whole selection as a string list, even for a single choice. |
+| `DateTimeInput` | Writes a local date, time or combined value without a time zone. |
+| `Slider` | Writes a number within the configured bounds. |
+| `Button` | Displays its `child` and runs an event or a local function. |
+
+An input needs a path for its `value` and an editable store.
+The default inputs wait for bound props such as a label, but let you fill in a missing `value`.
+Pass `pendingFallback={null}` to mount the default catalog immediately.
+A custom readiness entry still uses its own predicate.
+
+## Can I use my own text field?
+
+Yes.
+Let's replace just `TextField` and keep the rest of the catalog.
+
+~~~tsx
+'use client';
+
+import {
+  a2uiBasicCatalog,
+  A2uiMessageSurfaces,
+  useA2uiSurfaceWriter,
+  type A2uiMessageContent,
+} from '@threadplane/react/a2ui';
+import type { ReactRenderRegistry, RenderViewProps } from '@threadplane/react/render';
+import '@threadplane/react/a2ui/styles.css';
+
+function GuestField({ props, bindings }: RenderViewProps) {
+  const { editable, write } = useA2uiSurfaceWriter();
+  const path = bindings?.['value'];
+  return (
+    <label>
+      {String(props['label'] ?? 'Guest')}
+      <input
+        autoComplete="name"
+        value={String(props['value'] ?? '')}
+        readOnly={!editable || !path}
+        onChange={(event) => write(path, event.currentTarget.value)}
+      />
+    </label>
+  );
+}
+
+const catalog: ReactRenderRegistry = {
+  ...a2uiBasicCatalog(),
+  TextField: {
+    kind: 'readiness',
+    component: GuestField,
+    isReady: ({ label }) => typeof label === 'string',
+  },
+};
+
+export function GuestForm({ content }: { content: A2uiMessageContent }) {
+  return (
+    <A2uiMessageSurfaces content={content} catalog={catalog}
+      onAction={(message) => console.log(message.action.context)}
+      onValidationError={({ error }) => console.warn(error.message)} />
+  );
+}
+~~~
+
+`bindings` tells the field which path supplied its value.
+`useA2uiSurfaceWriter()` gives it the enclosing surface's write function.
+Outside an editable surface, `editable` is false and `write` has no effect.
+
+This field assumes every text input asks for a name.
+It also leaves validation feedback in the console.
+For a general form, keep the built-in input or supply the variants, error messages and accessible descriptions your form needs.
+
+## What if a component is missing?
+
+An unknown component keeps its children.
+If you supply a catalog without spreading `a2uiBasicCatalog()`, you replace the entire map.
+Keep the map and component definitions stable between renders.
+
+Before adding a new component name, agree on the [catalog and message shape](/docs/react/a2ui/guides/message-protocol) with your agent.
+Changing the React map alone won't change what `a2uiClientCapabilities()` advertises.

@@ -17,8 +17,8 @@ export interface MessageVersionsProps {
 /**
  * The version switcher under a user message: "Previous version", the text
  * "2 of 3", and "Next version". The buttons are disabled, not hidden, at the
- * ends and while `disabled`. A polite status announces "Showing version {n} of
- * {N}" each time the version on screen changes, and nothing on mount.
+ * ends and while `disabled`. A polite status announces "Showing version `{n}` of
+ * `{N}`" each time the version on screen changes, and nothing on mount.
  *
  * Bind it to `snapshot.versions[message.id]` and wire `onSelect` to
  * `session.selectVersion(message.id, index)`.

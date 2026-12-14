@@ -1,0 +1,123 @@
+---
+title: Render props
+description: Customize the wait for an answer, a message’s activity, an individual tool result or a decision in React chat.
+---
+
+# Customize part of a chat message
+
+Let's show the weather in a trip planner without rebuilding the rest of the transcript.
+
+## Goals
+
+1. Display a status before the first assistant message arrives.
+2. Customize a tool call or its result.
+3. Keep the built-in answer, sources and actions.
+
+## When does each callback run?
+
+| Callback | What changes? |
+| --- | --- |
+| `renderRunActivity` on `Chat` | Replaces the typing indicator before the first assistant message of the run. |
+| `renderMessageActivity` | Replaces the reasoning and tool area above one assistant answer. |
+| `renderToolCall` | Replaces one call's row and removes it from the group. |
+| `renderToolResult` | Adds content beside the built-in activity, outside technical Details. |
+| `renderInterrupt` on `Chat` | Draws a decision for each pending session interrupt. |
+| `renderMessage` | Replaces the entire row, including its activity, sources and actions. |
+
+## How do I add a weather result?
+
+Assume `get_weather` returns a plain-text forecast.
+Let's keep its activity and add a disclosure below it.
+For a separate `lookup_city` call we'll replace the row.
+
+~~~tsx
+import { useState } from 'react';
+import type { AgentSession } from '@threadplane/core';
+import {
+  Chat, type ChatProps, type ChatRunActivityContext, type MessageActivityContext,
+} from '@threadplane/react/chat';
+
+function Forecast({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
+        Portland forecast
+      </button>
+      {open && <p>{text}</p>}
+    </>
+  );
+}
+
+const waiting = ({ messages }: ChatRunActivityContext) =>
+  <span>{messages.length ? 'Reading trip updates…' : 'Planning your trip…'}</span>;
+
+const activity = ({ toolCalls, subagents }: MessageActivityContext) =>
+  subagents.length > 0 ? <p>Specialists helping with {toolCalls.length} calls</p> : undefined;
+
+const city: ChatProps['renderToolCall'] = (call, details) =>
+  call.name === 'lookup_city' && details.phase === 'complete'
+    ? <p>City lookup finished.</p>
+    : undefined;
+
+const forecast: ChatProps['renderToolResult'] = details =>
+  details.name === 'get_weather' && details.phase === 'complete' && details.resultText
+    ? <Forecast text={details.resultText} />
+    : null;
+
+export function TripChat({ session }: { session: AgentSession }) {
+  return <Chat session={session} renderRunActivity={waiting}
+    renderMessageActivity={activity} renderToolCall={city} renderToolResult={forecast} />;
+}
+~~~
+
+`waiting` receives the messages after the last user message.
+`Chat` supplies a polite status region, so there's no need to add a second one.
+As soon as an assistant message arrives, that row takes over.
+
+The activity callback returns `undefined` for ordinary messages to keep the default behavior.
+When a message has child agents, our summary replaces the entire activity area, including child cards and both tool callbacks.
+For `renderMessageActivity` and `renderToolCall`, returning `null` hides that area instead.
+A replaced call loses its built-in outcome, retry control and result slot.
+
+## Where should I put hooks?
+
+Put hooks inside a component you return, like `Forecast`.
+Keep the callback and component definitions stable across renders so a new token doesn't remount your disclosure.
+Try opening it while the assistant's still typing.
+
+## What if the agent needs a decision?
+
+Use `renderInterrupt` when the session supports `resume`.
+For a backend that asks for a city name as a string, you could answer like this.
+
+~~~tsx
+import type { RenderInterrupt } from '@threadplane/react/chat';
+
+export const chooseCity: RenderInterrupt = (interrupt, respond) => (
+  <button type="button"
+    disabled={interrupt.resumable === false || respond.answered || respond.sending}
+    onClick={() => respond.resolve('Portland')}>
+    Choose Portland
+  </button>
+);
+~~~
+
+Use that callback only for a session whose pauses all expect that answer shape.
+The [approval guide](/docs/react/chat/components/chat-interrupt-panel) covers batches, cancellation and rejected answers.
+
+## Conclusion
+
+For a forecast I'd keep the tool group and add `renderToolResult`.
+If you're replacing the whole article, [ChatMessage](/docs/react/chat/components/chat-message) shows how to put back the parts you need.
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Display a tool call" href="/docs/react/chat/components/chat-tool-calls">
+    Show the arguments and result alongside the answer.
+  </Card>
+  <Card title="Style the conversation" href="/docs/react/chat/guides/theming">
+    Try the same chat in a light and a dark theme.
+  </Card>
+</CardGroup>

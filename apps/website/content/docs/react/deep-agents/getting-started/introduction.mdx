@@ -1,0 +1,52 @@
+---
+title: Introduction
+description: Follow a Deep Agent in React as it plans a dispatch brief, delegates research, writes files, and recalls a fact in a new conversation.
+---
+
+# Build a React UI for Deep Agents
+
+Let's say we're putting together a dispatch brief for a flight from San Francisco to Aspen.
+We'd like to know what the agent plans to do, which airports it looked up, and where it saved the report.
+How much of that can we learn from the last assistant message?
+
+## Goals
+
+- Read a plan while the agent is working.
+- Inspect a tool call and the result it returned.
+- Open a saved conversation and identify what the graph retained.
+
+The examples use fixed aviation data for demonstration.
+Each one pairs a Python graph with a React app.
+Start with [the LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart) if you need to connect a session.
+
+## What would you like to display?
+
+| Start with | Try this in Run | Look for |
+| --- | --- | --- |
+| [Planning](/docs/react/deep-agents/capabilities/planning) | Request a dispatch brief | The list changes when the agent revises its plan |
+| [Filesystem](/docs/react/deep-agents/capabilities/filesystem) | Save a runway note | Writing the final report requires approval |
+| [Subagents](/docs/react/deep-agents/capabilities/subagents) | Ask about two airports | A task on the parent identifies a specialist |
+| [Memory](/docs/react/deep-agents/capabilities/memory) | Teach a fact, then open another conversation | The browser scope survives a new thread |
+| [Skills](/docs/react/deep-agents/capabilities/skills) | Ask for an assessment | A successful file read tells us which instructions the agent opened |
+
+## What did the graph save?
+
+Look at a plan while the response streams.
+Now compare it with the plan in the saved checkpoint.
+A live update lets us display progress immediately.
+To restore a conversation we need the thread and the checkpoint the server actually saved.
+
+The distinction is particularly useful when you stop a run.
+Stopping delivery in the browser can't undo an earlier write.
+Check the [thread history](/docs/react/langgraph/guides/persistence) before repeating work.
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Follow a plan" href="/docs/react/deep-agents/capabilities/planning">
+    Watch the agent update its list of tasks.
+  </Card>
+  <Card title="Read the agent's files" href="/docs/react/deep-agents/capabilities/filesystem">
+    Inspect the work the agent saved in a file.
+  </Card>
+</CardGroup>

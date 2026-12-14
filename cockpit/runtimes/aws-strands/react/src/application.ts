@@ -83,7 +83,7 @@ export function createStrandsApplication(options: {
     result: null,
     status: 'cleanup-failed',
     error:
-      'The conversation could not close safely. Reload the preview to continue.',
+      'The conversation could not close safely. Reload the example to continue.',
   });
   function failCleanup() {
     // Failure is permanent even if a later best-effort teardown succeeds.

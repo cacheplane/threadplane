@@ -1,0 +1,73 @@
+---
+title: "LangGraph Basics"
+description: "Learn how nodes, conditional edges, message state and checkpoints work by routing a Portland trip request."
+---
+
+# How does a LangGraph graph work?
+
+Let's give the [quickstart graph](/docs/react/langgraph/getting-started/quickstart) a choice.
+When the traveler asks about the coast, we'll suggest Cannon Beach.
+For anything else, we'll start in Portland.
+
+## What's a node?
+
+A node is a function that reads state and returns an update.
+An edge tells LangGraph where to go next.
+A conditional edge uses the state to make that decision.
+
+Replace `graph.py` from the quickstart with this code.
+Keep the `trip` entry in `langgraph.json` and the same React component.
+
+~~~python
+from langchain_core.messages import AIMessage
+from langgraph.graph import END, START, MessagesState, StateGraph
+
+
+def route(state: MessagesState):
+    question = state["messages"][-1].content
+    return "beach" if "coast" in question.lower() else "city"
+
+
+def city(state: MessagesState):
+    return {"messages": [AIMessage(content="Start at Powell's Books.")]}
+
+
+def beach(state: MessagesState):
+    return {"messages": [AIMessage(content="Visit Cannon Beach.")]}
+
+
+builder = StateGraph(MessagesState)
+builder.add_node("city", city)
+builder.add_node("beach", beach)
+builder.add_conditional_edges(START, route, ["city", "beach"])
+builder.add_edge("city", END)
+builder.add_edge("beach", END)
+graph = builder.compile()
+~~~
+
+Restart the development server.
+Ask **Where should I start in Portland?** and then **How about the coast?**
+You should see both answers even though each node returns only one message.
+
+## Who keeps the other messages?
+
+`MessagesState` includes a reducer for the `messages` field.
+It merges new messages with the conversation, using message IDs to update existing entries.
+That's why `beach` can return a single answer without copying every previous message.
+
+The server saves checkpoints for your thread.
+A checkpoint includes the graph's state at a particular step.
+When you submit another question, the server can start with the saved state and apply the new input.
+A different thread has its own history.
+
+## How does React know which node ran?
+
+For a simple chat it doesn't need to.
+`createSession` from `@threadplane/langgraph` reads the stream and publishes the messages.
+The `Chat` component displays them in order.
+The graph decides how to answer.
+
+## Conclusion
+
+So far our router checks for one word and both nodes return fixed text.
+Let's [add a weather tool](/docs/react/langgraph/concepts/agent-architecture) and use its result in the answer.

@@ -1,35 +1,67 @@
 ---
-title: Layout Modes
-description: Choose inline, popup, sidebar, or conversation-navigation presentation for an owned React chat.
+title: Layout modes
+description: Choose inline chat, a popup, a sidebar or a navigation drawer and preserve a React conversation while the layout changes.
 ---
 
-# Choose a React chat layout
+# Where should the conversation go?
 
-The conversation owner and its visible layout are separate decisions. Keep the same command and content boundaries whether chat fills a page or sits beside other work.
+Start with [Chat](/docs/react/chat/components/chat) in a page with a constrained height.
+Now imagine you'd like to read a trip itinerary and ask a question without navigating away.
 
-These layouts use experimental, private React source-build components.
+## Which layout fits?
 
-| Layout | Composition | Appropriate use |
-| --- | --- | --- |
-| Inline | `MessageList` and `ChatInput`, or `Chat` | A dedicated conversation page. |
-| Popup | `ChatPopup` around the conversation | A compact launcher and retained panel. |
-| Sidebar | `ChatSidebar` with `pageContent` | Chat alongside the current page. |
-| Sidenav | `ChatSidenav` around a directory | Expanded, compact, or drawer navigation beside chat. |
+| I'd like to… | Use |
+| --- | --- |
+| Show a floating conversation | [ChatPopup](/docs/react/chat/components/chat-popup) |
+| Keep the itinerary beside a full-height conversation | [ChatSidebar](/docs/react/chat/components/chat-sidebar) |
+| Browse saved trips beside the transcript | [ChatSidenav](/docs/react/chat/components/chat-sidenav) |
 
-## Try each supplied presentation
+You can pass the same session to the `Chat` inside each layout.
+Keep the provider above the layout if the session should outlive the panel.
+Hiding a popup or sidebar preserves its children.
+Switching component types can remount the composer, so [lift the draft state up](/docs/react/chat/components/chat-input) if it has to survive that switch.
 
-After [starting the native example](/docs/react/chat/getting-started/installation), use its default URL for inline chat, or select `?presentation=popup`, `?presentation=sidebar`, or `?presentation=sidenav`. These are native-example URL options, not library routing APIs.
+## Can I build my own window?
 
-The popup and sidebar controls preserve mounted children when hidden. The sidenav preserves its full and compact regions across mode changes. Closing a panel does not imply Stop, New conversation, or disposal.
+Let's add a launcher that toggles a section on the page.
 
-## Own responsive decisions
+~~~tsx
+import { useId, useState } from 'react';
+import type { AgentSession } from '@threadplane/core';
+import { Chat, ChatWindow, LauncherButton } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
-ChatSidebar supports optional content pushing on wide layouts. ChatSidenav expects the application to select drawer mode; its native example uses `native-navigation.tsx` for that decision.
+export function TripWindow({ session }: { session: AgentSession }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <LauncherButton label="Toggle trip chat" expanded={open} controls={id}
+        onClick={() => setOpen(!open)} />
+      <section id={id} hidden={!open} style={{ height: '70dvh' }}>
+        <ChatWindow header={<h2>Portland</h2>} footer={<small>Check opening hours.</small>}>
+          <Chat session={session} />
+        </ChatWindow>
+      </section>
+    </>
+  );
+}
+~~~
 
-Import `@threadplane/react/chat/styles.css` and provide a bounded flex layout so the transcript has room to scroll. For a cross-origin iframe, the parent owns visible-viewport sizing; see the [message guide's embedding notes](/docs/react/chat/concepts/message-model).
+`ChatWindow` lays out a header, a flexible body and a footer.
+The launcher keeps focus when you toggle it.
+If you need Escape handling, focus return and mobile viewport sizing for a floating dialog, I'd use `ChatPopup` to avoid implementing those details yourself.
 
-## Keep accessibility attached to the layout
+Try closing your layout with an unsent draft.
+Check it again on a narrow screen with the software keyboard open.
 
-Provide meaningful panel titles and navigation labels. Popup and sidebar are nonmodal, and sidenav is navigation. Their focus handling does not establish a modal focus trap.
+## What's next?
 
-A complete subtree replacement can reset React-local state even when the session survives. Decide explicitly whether drafts and layout preferences belong in the application. See [Lifecycle](/docs/react/chat/guides/lifecycle).
+<CardGroup cols={2}>
+  <Card title="Manage a draft" href="/docs/react/chat/components/chat-input">
+    Decide when to clear the text the traveler entered.
+  </Card>
+  <Card title="Style the conversation" href="/docs/react/chat/guides/theming">
+    Try the same chat in a light and a dark theme.
+  </Card>
+</CardGroup>

@@ -69,7 +69,7 @@ export const specialDocsPages: SpecialDocsPage[] = [
     contentPath: 'choosing-an-adapter/index.mdx',
     title: 'Choosing an adapter',
     description:
-      'Decide between @threadplane/langgraph and @threadplane/ag-ui for your Angular agent UI.',
+      'Decide between @threadplane/langgraph and @threadplane/ag-ui for your Angular or React app.',
   },
 ];
 

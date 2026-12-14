@@ -1,0 +1,95 @@
+---
+title: Primitives vs. compositions
+description: Compare Chat with a React transcript and composer you assemble yourself, including a suggested reply that fills the draft.
+---
+
+# Should I use Chat or build my own composer?
+
+Let's build a conversation about Portland two ways.
+The first sends a question as soon as you press Enter.
+In the second we'll check whether your app can accept it first.
+
+## How much does Chat do?
+
+~~~tsx
+import type { AgentSession } from '@threadplane/core';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+export function TripChat({ session }: { session: AgentSession }) {
+  return <Chat session={session} label="Trip message" />;
+}
+~~~
+
+[Chat](/docs/react/chat/components/chat) subscribes to the session, prepares the transcript and wires up Send, Stop and error display.
+I suggest starting here because you can replace [one part of a message](/docs/react/chat/guides/render-props) without taking on the rest of the UI.
+
+## What if I need to keep a draft?
+
+Let's say our server needs to confirm it saved the last answer.
+We'll have our app pass an `accept` function that returns `false` until that happens.
+The [message model](/docs/react/chat/concepts/message-model) shows how to prepare the rows.
+
+~~~tsx
+import type { AgentSession } from '@threadplane/core';
+import type { MessageRow } from '@threadplane/content/messages';
+import { useAgent } from '@threadplane/react';
+import { ChatError, ChatInput, MessageList } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+export function TripChat({ session, rows, accept, onFailure }: {
+  session: AgentSession;
+  rows: readonly MessageRow[];
+  accept: (question: string) => boolean;
+  onFailure: (reason: unknown) => void;
+}) {
+  const { status, error } = useAgent(session);
+  const busy = status === 'running';
+  return (
+    <div className="tp-chat">
+      <MessageList rows={rows} running={busy} />
+      <ChatError error={error} />
+      <ChatInput label="Trip message" busy={busy}
+        onSubmit={text => {
+          if (!accept(text)) return false;
+          void session.submit(text.trim()).catch(onFailure);
+          return true;
+        }}
+        onStop={() => { void session.stop().catch(onFailure); }}
+      />
+    </div>
+  );
+}
+~~~
+
+Your app now controls when to clear the draft.
+It also has to handle rejected commands, [recovery](/docs/react/chat/guides/error-handling) and any approvals it supports.
+Return the decision synchronously.
+A promise would settle after the input has already cleared.
+
+## Can we let someone edit a suggestion first?
+
+~~~tsx
+import { useState } from 'react';
+import { ChatInput, Suggestions, Welcome } from '@threadplane/react/chat';
+
+export function FirstQuestion({ send }: { send: (draft: string) => boolean }) {
+  const [draft, setDraft] = useState('');
+  return (
+    <Welcome title={<h2>What would you like to see?</h2>}
+      suggestions={<Suggestions suggestions={[
+        { id: 'books', label: 'Books', value: 'Find a bookstore in Portland.' },
+        { id: 'food', label: 'Food', value: 'Find a food cart in Portland.' },
+      ]} onSelect={setDraft} />}>
+      <ChatInput value={draft} onValueChange={setDraft} onSubmit={send} />
+    </Welcome>
+  );
+}
+~~~
+
+Select **Books**, add **near downtown** and press Enter.
+`Suggestions` passes the selected value to `setDraft`.
+The standalone `Welcome` leaves it to your app to decide when the greeting goes away.
+Keep the composer mounted or lift its draft state up if you want the text to survive that change.
+
+Try the [input example](/docs/react/chat/components/chat-input) to see how a draft behaves during a reply.

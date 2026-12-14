@@ -24,7 +24,7 @@ const BACKENDS = [
       'Connect directly to LangGraph for streaming, threads, checkpoints, and human approvals.',
     install: INSTALL_COMMANDS.langgraph,
     href: '/docs/angular/langgraph/getting-started/quickstart',
-    reactHref: '/docs/react/langgraph/guides/streaming',
+    reactHref: '/docs/react/langgraph/getting-started/quickstart',
     logo: '/logos/langgraph.svg',
   },
   {
@@ -33,7 +33,7 @@ const BACKENDS = [
       'Connect an AG-UI backend, including CrewAI, Mastra, Microsoft Agent Framework, and AWS Strands.',
     install: INSTALL_COMMANDS.ag_ui,
     href: '/docs/angular/ag-ui/getting-started/quickstart',
-    reactHref: '/docs/react/ag-ui/reference/event-mapping',
+    reactHref: '/docs/react/ag-ui/getting-started/quickstart',
     logo: '/logos/ag-ui.svg',
   },
 ];
@@ -43,7 +43,7 @@ const SURFACES = [
     title: 'A2UI',
     blurb: 'Render surfaces that the agent updates throughout a conversation.',
     href: '/docs/angular/a2ui/getting-started/introduction',
-    reactHref: '/docs/react/a2ui/getting-started/introduction',
+    reactHref: '/docs/react/a2ui/getting-started/quickstart',
     logo: '/logos/providers/google.svg',
   },
   {
@@ -51,7 +51,7 @@ const SURFACES = [
     blurb:
       'Turn a JSON specification into your own components. You own the schema.',
     href: '/docs/angular/render/getting-started/introduction',
-    reactHref: '/docs/react/render/guides/specs',
+    reactHref: '/docs/react/render/getting-started/quickstart',
     logo: '/logos/surface/vercel.svg',
   },
 ];
@@ -119,8 +119,8 @@ export default async function DocsLandingPage() {
                 <h3 className="docs-index-card-title">React</h3>
               </div>
               <p>
-                Explore the guides and working examples. The React SDK is
-                currently a private source-build package.
+                Build a conversation with Chat, follow a streamed reply, and
+                connect your React app to LangGraph or AG-UI.
               </p>
               <div className="docs-entry-actions">
                 <Button
@@ -227,10 +227,10 @@ export default async function DocsLandingPage() {
                 Angular chat quickstart
               </Button>
               <Button
-                href="/docs/react/chat/concepts/message-model"
+                href="/docs/react/chat/getting-started/quickstart"
                 variant="secondary"
               >
-                React chat guide
+                React chat quickstart
               </Button>
               <Button
                 href="/docs/angular/chat/getting-started/introduction"

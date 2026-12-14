@@ -1,23 +1,11 @@
 ---
-title: Chat Popup
-description: Present a persistent React conversation in a controlled nonmodal popup.
+title: ChatPopup
+description: Open a React conversation in a nonmodal popup and keep the draft, focus and active response when it's hidden.
 ---
 
 # ChatPopup
 
-`ChatPopup` is a controlled, nonmodal shell around your conversation. Closing it hides and makes its panel inert while keeping its children mounted.
-
-It is part of the experimental, private React source-build package. Import `@threadplane/react/chat/styles.css` for its presentation.
-
-## Control visibility explicitly
-
-Supply `open`, `onOpenChange`, and `title`. The callback requests a change; your application supplies the next `open` value. Put the conversation in `children`.
-
-Optional `launcherLabel` and `closeLabel` default to “Chat” and “Close chat”. `closeOnEscape` defaults to true. `className` allows scoped styling.
-
-The shell does not create or subscribe to a session. Closing it does not stop an active response, reset the draft, or dispose content. If your product needs one of those actions, make it an explicit application policy.
-
-This private source-build composition keeps the session supplied by its parent:
+Let's open a trip planner without leaving the page.
 
 ~~~tsx
 import { useState } from 'react';
@@ -35,16 +23,22 @@ export function TripPopup({ session }: { readonly session: AgentSession }) {
 }
 ~~~
 
-## Understand focus
+## What happens when I close it?
 
-Opening moves focus to the close control. Closing returns focus to the launcher when focus is still owned by the panel. The dialog is nonmodal: it does not trap focus or make the rest of the page inert.
+The launcher requests a change through `onOpenChange`.
+We pass the new `open` value back to the popup.
+Closing makes the panel hidden and inert and leaves the children mounted.
+Start a reply, type a new question and close the popup.
+Open it again and your draft should still be there.
 
-Escape inside the open panel requests closure unless disabled, already handled, or part of IME composition. The view also follows the host document's visual viewport for mobile layout.
+## Where does focus go?
 
-## Try the native composition
+Opening puts focus on Close.
+To let readers toggle the popup with Ctrl or Command and K, set `toggleShortcut="k"`.
+Typing in a field outside the popup keeps the shortcut for that field.
+Escape inside the popup requests closure unless another control handled it, a text composition is active or you set `closeOnEscape={false}`.
+Closing returns focus to the launcher if the panel still had focus.
+You can tab to the rest of the page while the popup's open.
 
-Run the [native chat application](/docs/react/chat/getting-started/installation), then add `?presentation=popup` to its URL. Send a response, close the popup, and reopen it to inspect the retained conversation.
-
-The real composition is `ConversationSurface` in `examples/chat/native/react/src/app.tsx`. It places the same conversation children inside the shell and controls visibility with React state.
-
-For a full-height panel beside page content, use [ChatSidebar](/docs/react/chat/components/chat-sidebar).
+Change `launcherLabel` and `closeLabel` if the default **Chat** and **Close chat** don't identify the conversation.
+For a full-height panel, try [ChatSidebar](/docs/react/chat/components/chat-sidebar).

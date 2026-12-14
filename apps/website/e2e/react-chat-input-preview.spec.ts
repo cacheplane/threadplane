@@ -61,7 +61,7 @@ test('native Chat Input keeps canonical Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat input preview',
+      name: 'ChatInput',
       exact: true,
     })
   ).toBeVisible();
@@ -101,14 +101,14 @@ test('the canonical input component keeps Angular as its default frontend', asyn
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat input preview',
+      name: 'ChatInput',
       exact: true,
     })
   ).toHaveCount(0);
   await selectFramework(page, 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat input preview',
+      name: 'ChatInput',
       exact: true,
     })
   ).toBeVisible();

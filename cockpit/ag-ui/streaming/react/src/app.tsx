@@ -58,7 +58,7 @@ export function StreamingDemo({
       </header>
       <p>
         Watch an ordinary text reply arrive from the connected AG-UI agent. This
-        experimental preview keeps the current conversation until you start a
+        example keeps the current conversation until you start a
         new one. Tools, pauses and uncertain outcomes require a new
         conversation.
       </p>

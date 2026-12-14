@@ -1,4 +1,4 @@
-# Native React Repeat Loops preview
+# Native React Repeat Loops
 
 Three authored local JSON samples render through installed `@threadplane/react/render`.
 The application entry owns immutable items through one `createRenderState` owner;

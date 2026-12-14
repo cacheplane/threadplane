@@ -1,0 +1,75 @@
+---
+title: Quickstart
+description: Run the Microsoft Agent Framework service, connect React over AG-UI, and verify both answers to an expense request.
+---
+
+# Connect React to Microsoft Agent Framework
+
+Let's start with the [expense example](/docs/react/runtimes/microsoft-agent-framework/overview).
+
+<Callout type="tip" title="Just want to try it?">
+You can use **Run** without setting up a server.
+</Callout>
+
+To follow along in your own app, [install the React and AG-UI packages](/docs/react/chat/getting-started/installation).
+
+## Start the server
+
+<Steps>
+<Step title="Configure the server">
+
+Set `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY`, and `AZURE_OPENAI_MODEL` to use an Azure deployment.
+The model value is your deployment name.
+For OpenAI, leave the Azure endpoint unset and set `OPENAI_API_KEY`.
+
+</Step>
+<Step title="Start the service">
+
+From the repository root, with Python 3.12 and uv installed, run the following.
+
+~~~sh
+npx nx serve cockpit-runtimes-microsoft-agent-framework-python
+~~~
+
+</Step>
+<Step title="Check the connection">
+
+Check `http://localhost:5330/ok`.
+Configure your app's development server to proxy `/runtimes/microsoft-agent-framework/agent` to `http://localhost:5330/agent`.
+Allow the response to stream through the proxy.
+
+</Step>
+</Steps>
+
+## Create the session
+
+Use this factory in place of the fake in the [React quickstart](/docs/react/getting-started/quickstart).
+Keep the factory outside the component.
+
+~~~ts
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession({ ...context, url: '/runtimes/microsoft-agent-framework/agent' });
+}
+~~~
+
+Add the [interrupt controls](/docs/react/runtimes/getting-started/introduction) to `Chat`.
+Send a request like **Team dinner for 4** and inspect the arguments to `submit_expense` before responding.
+For the complete validation and result display, see [how it connects](/docs/react/runtimes/microsoft-agent-framework/how-it-connects).
+
+## Verify the example
+
+Run the following from the repository root with the Playwright browser installed.
+The end-to-end test starts its own service and uses a deterministic model response.
+You can stop your local service first.
+
+~~~sh
+npx nx build cockpit-runtimes-microsoft-agent-framework-react
+npx nx e2e cockpit-runtimes-microsoft-agent-framework-react
+~~~
+
+Try both answers on separate requests.
+Then stop while a decision is pending and start over.
+The previous card should no longer accept a click.

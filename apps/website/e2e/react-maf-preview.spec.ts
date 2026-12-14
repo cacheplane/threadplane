@@ -51,7 +51,7 @@ test.describe('native MAF Website', () => {
       const response = await page.goto('/docs/react/runtimes/microsoft-agent-framework/overview');
       expect(response?.status()).toBe(200);
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
-      await expect(page.getByRole('heading', { name: 'React Microsoft Agent Framework expense preview', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Review an expense with Microsoft Agent Framework', exact: true })).toBeVisible();
       await expect(page.locator('[data-example-file="cockpit/runtimes/microsoft-agent-framework/react/src/approval-policy.ts"]')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath('docs.png') });
@@ -78,7 +78,7 @@ test.describe('native MAF Website', () => {
       const iframe = await page.locator('iframe').elementHandle();
       const draft = await frame.getByRole('textbox', { name: 'Message', exact: true }).inputValue();
       await mode(page, 'Docs');
-      await expect(page.getByRole('heading', { name: 'React Microsoft Agent Framework expense preview', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Review an expense with Microsoft Agent Framework', exact: true })).toBeVisible();
       await mode(page, 'Code');
       await expect(page.getByRole('tabpanel')).toBeVisible();
       await mode(page, 'Run');

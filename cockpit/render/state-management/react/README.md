@@ -1,4 +1,4 @@
-# Native React State Management preview
+# Native React State Management
 
 Three local JSON samples render through installed `@threadplane/react/render`.
 The application entrypoint creates one `createRenderState` owner from

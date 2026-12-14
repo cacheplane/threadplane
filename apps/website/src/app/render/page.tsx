@@ -64,12 +64,12 @@ export default async function RenderPage() {
       slug="render"
       headline="Angular generative UI with your components"
       description="Render structured agent output with Angular components you register. Compare fixed views and interactive surfaces with json-render and A2UI."
-      reactDocs="/docs/react/render/guides/specs"
+      reactDocs="/docs/react/render/getting-started/quickstart"
       angularDocs="/docs/angular/render/getting-started/introduction"
       features={FEATURES}
       panes={panes}
       code={<RenderCodeShowcase showIntroduction={false} />}
-      technicalNote="These Angular examples show registry setup and rendering. React has a separate render integration. Use the framework guides for protocol support, including the scope of the React A2UI preview."
+      technicalNote="Register the components your agent can use in Angular or React. Choose the Render guide for a JSON spec or the A2UI guide for a surface that changes over time."
       demoHref="/docs/angular/render/guides/specs?mode=run"
       guideHref="/docs/angular/render/guides/registry"
       guideLabel="Explore the registry"

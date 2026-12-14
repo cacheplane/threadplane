@@ -12,12 +12,12 @@ test('public React AG-UI interrupts keep topic docs, sources, runtime, and histo
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React AG-UI interrupts preview',
+      name: 'Resume a paused AG-UI run',
       exact: true,
     })
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'React interrupts preview', exact: true })
+    page.getByRole('heading', { name: 'Pause a LangGraph run for approval', exact: true })
   ).toHaveCount(0);
   await expect(
     page.locator(

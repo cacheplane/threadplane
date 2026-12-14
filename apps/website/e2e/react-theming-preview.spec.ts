@@ -87,7 +87,7 @@ test.describe('native Theming Website', () => {
       );
       await expect(
         page.getByRole('heading', {
-          name: 'React chat theming preview',
+          name: 'Theme a React chat',
           exact: true,
         })
       ).toBeVisible();
@@ -272,14 +272,14 @@ test.describe('native Theming Website', () => {
     await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
     await expect(
       page.getByRole('heading', {
-        name: 'React chat theming preview',
+        name: 'Theme a React chat',
         exact: true,
       })
     ).toHaveCount(0);
     await selectFramework(page, 'react');
     await expect(
       page.getByRole('heading', {
-        name: 'React chat theming preview',
+        name: 'Theme a React chat',
         exact: true,
       })
     ).toBeVisible();

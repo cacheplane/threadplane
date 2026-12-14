@@ -1,6 +1,6 @@
-# Native React AG-UI Interrupts preview
+# Native React AG-UI Interrupts
 
-This experimental source-build frontend uses the existing fictional refund graph
+This React app uses the existing fictional refund graph
 and a native AG-UI pause/resume endpoint. The native session owns execution,
 transcript and decisions; the app presents the current refund approval.
 
@@ -23,5 +23,5 @@ npx nx build cockpit-ag-ui-interrupts-react
 npx nx e2e cockpit-ag-ui-interrupts-react
 ```
 
-The strict build installs private local artifacts with locked dependencies.
+The strict build installs local artifacts with locked dependencies.
 Browser verification uses an isolated HTTP/SSE fixture excluded from deployment.

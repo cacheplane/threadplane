@@ -64,7 +64,7 @@ export default async function LangGraphPage() {
       slug="langgraph"
       headline="LangGraph chat UI for Angular"
       description="Build a chat interface for a LangGraph deployment. Load saved threads, show tool activity and resume a run after approval."
-      reactDocs="/docs/react/langgraph/guides/streaming"
+      reactDocs="/docs/react/langgraph/getting-started/quickstart"
       angularDocs="/docs/angular/langgraph/getting-started/introduction"
       features={FEATURES}
       panes={panes}

@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: Render Deep Agents middleware capabilities in the canonical Angular UI or an experimental native React preview over LangGraph.
+description: Render Deep Agents middleware capabilities in Angular or React over LangGraph.
 ---
 
 # Deep Agents in Angular
@@ -92,4 +92,4 @@ All five share one scenario — an aviation dispatch desk with a handful of airp
 
 ## Native Memory preview
 
-[Memory React preview](/docs/angular/deep-agents/capabilities/memory?frontend=react) shares the canonical Python graph and prompt while Angular stays the default. It captures a persisted UUIDv4 browser scope, blocks authoring if storage is unavailable or changes, and distinguishes custom live observations from exact confirmed historical checkpoints. Teach and Recall fill drafts without sending; only Send creates an owned thread lazily. New and reload use fresh threads with the same captured scope. This is a logical partition, not authentication. API values filtered by output channels omit private Memory keys while custom and raw checkpoint evidence retain them. Build with `npx nx build cockpit-deep-agents-memory-react` and verify with `npx nx e2e cockpit-deep-agents-memory-react`.
+[Memory React example](/docs/react/deep-agents/capabilities/memory) shares the canonical Python graph and prompt while Angular stays the default. It captures a persisted UUIDv4 browser scope, blocks authoring if storage is unavailable or changes, and distinguishes custom live observations from exact confirmed historical checkpoints. Teach and Recall fill drafts without sending; only Send creates an owned thread lazily. New and reload use fresh threads with the same captured scope. This is a logical partition, not authentication. API values filtered by output channels omit private Memory keys while custom and raw checkpoint evidence retain them. Build with `npx nx build cockpit-deep-agents-memory-react` and verify with `npx nx e2e cockpit-deep-agents-memory-react`.

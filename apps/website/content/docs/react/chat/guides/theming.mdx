@@ -1,43 +1,57 @@
 ---
-title: "Theming"
-description: "Give the same conversation a different visual theme without replacing its session."
+title: Theming
+description: Apply light and dark themes to separate React chats, override scoped CSS variables and share Angular chat colors.
 ---
 
-# React chat theming preview
+# Theme a React chat
 
-Give the same conversation a different visual theme without replacing its session. Colors, typography, and surfaces belong to presentation state, so changing a palette should preserve the draft and answer.
+Let's give two conversations different colors on the same page.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Goals
 
-## Scope the theme to the conversation root
+1. Load the chat stylesheet once.
+2. Scope a color to one conversation.
+3. Switch palettes while an answer streams.
 
-The example applies one of four classes around the native chat components. Those classes supply CSS tokens while `MessageList`, Markdown, and `ChatInput` continue reading the same owner. Keep the theme selection outside the session creation path; the code below makes a palette change a normal local React update.
+## How do I style one chat?
 
 ~~~tsx
-import { useState, type ReactNode } from 'react';
+import type { AgentSession } from '@threadplane/core';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
-export function ThemeScope({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState('dark');
-  return <section className={`trip-theme-${theme}`}>
-    <select aria-label="Theme" value={theme} onChange={(event) => setTheme(event.target.value)}>
-      <option value="dark">Dark</option><option value="light">Light</option>
-    </select>
-    {children}
-  </section>;
+export function Trips({ day, night }: { day: AgentSession; night: AgentSession }) {
+  return (
+    <>
+      <section data-theme="light"><Chat session={day} className="day-trip" /></section>
+      <section data-theme="dark"><Chat session={night} /></section>
+    </>
+  );
 }
 ~~~
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+Add the following rule to your app's stylesheet.
 
-## Four local palettes
+~~~css
+.day-trip {
+  --tp-chat-accent: #005f73;
+  --tp-chat-on-accent: white;
+  --tp-chat-user-bg: #005f73;
+  --tp-chat-user-text: white;
+}
+~~~
 
-Choose **Run** and select **Dark**, **Light**, **Ocean** or **Forest**. The palette changes a class on this chat root. It preserves the same application owner, exact unsent draft, messages and active conversation during streaming and saved-history confirmation. Palette changes make no runtime requests, cancel no work and do not change the document theme. A second chat root can choose independently; reload restores Dark.
+The first chat gets the new accent and user bubble colors.
+The second retains its dark defaults.
+The nearest `data-theme` or `data-threadplane-chat-theme` overrides the system preference.
+An explicit `--tp-chat-color-scheme` on the chat root takes precedence.
+Check contrast, keyboard focus and the waiting indicator with reduced motion enabled.
 
-The eight React chat CSS tokens are **--tp-chat-text**, **--tp-chat-muted**, **--tp-chat-border**, **--tp-chat-surface**, **--tp-chat-accent**, **--tp-chat-on-accent**, **--tp-chat-danger** and **--tp-chat-gap**. These local presets demonstrate this composed React surface.
+## Can I reuse an Angular chat theme?
 
-## Reuse an Angular chat theme
-
-React chat also reads the Angular chat token names. A stylesheet that sets `--tplane-chat-*` properties on `:root` restyles React chat the same way it restyles Angular chat, so one theme serves both frameworks. Each React token reads its Angular name first and falls back to its own default, and a `--tp-chat-*` value set on a chat root still wins over the shared theme.
+Yes!
+React reads shared `--tplane-chat-*` variables and supplies defaults for missing values.
+A local `--tp-chat-*` override on the chat root wins.
 
 | Angular token | React token or use |
 | --- | --- |
@@ -53,32 +67,42 @@ React chat also reads the Angular chat token names. A stylesheet that sets `--tp
 | `--tplane-chat-font-*`, `--tplane-chat-line-height*`, `--tplane-chat-radius-*`, `--tplane-chat-max-width` | Typography, corner radii and the reading width |
 | `--tplane-chat-citation-type-*-fg` | Source type colors for files, apps and memory |
 
-React chat does not inject the Angular default values, so a token that the theme does not set keeps the React default. React follows `color-scheme` for light and dark defaults. Like Angular chat, it also follows a `data-theme="light|dark"` or `data-threadplane-chat-theme="light|dark"` attribute on the chat or any ancestor, so an app theme toggle reaches the chat with no extra code. The nearest attribute wins, and either attribute beats the system `prefers-color-scheme` setting. An explicit `--tp-chat-color-scheme` on a chat root beats both. The A2UI surface stylesheet reads the same attributes. A theme that switches with `[data-theme="dark"]` must set its dark values under that selector, as it does for Angular.
+## Can I change colors during a reply?
+
+Choose **Run** and ask an aviation question.
+Try **Dark**, **Light**, **Ocean** and **Forest** while the answer's coming in.
+The demo changes a class and keeps the same session.
+It also sets `--ds-text-primary` locally for Markdown.
 
 <ExampleCode file="cockpit/chat/theming/react/src/styles.css" />
-
-Markdown uses its design-system text variable. The demo scopes a --ds-text-primary alias to --tp-chat-text around message and reasoning bodies; this is a demo-local bridge, not a ninth React chat token or a global override.
-
 <ExampleCode file="cockpit/chat/theming/react/src/app.tsx" />
 
-## Ask and continue
-
-Only **Send** creates a confirmed server thread and starts the existing aviation graph. Ask an aviation question, then wait for **Response saved** before following up in the same conversation. Saved history must retain the exact confirmed prefix and current question/answer identities; streamed text alone cannot authorize continuation. Theme selection remains available while the owner is busy.
-
-**New conversation** clears local state and creates nothing until Send. **Stop** revokes active delivery; stopped, failed or uncertain work requires a new conversation without automatic retry or replay. Cleanup failure permanently disables authoring and requires reload. These browser ownership checks do not claim a durable external store or backend cancellation acknowledgment.
+Type another question and switch palettes again.
+Your draft should stay in place.
+Wait for **Response saved** before sending it.
+A stopped, failed or uncertain run requires **New conversation** in this demo.
+If cleanup fails, reload the page.
 
 <ExampleCode file="cockpit/chat/theming/react/src/application.ts" />
 
-One configured LangGraph target serves thread creation, streaming and saved history. The shared backend reuses c-theming. The title model carries TAG_NOSTREAM, so title generation updates thread metadata without entering the visible answer stream.
+The same LangGraph connection handles the stream and the saved history.
+The graph writes its generated title to metadata.
 
 <ExampleCode file="cockpit/chat/theming/react/src/connection.ts" />
 <ExampleCode file="cockpit/chat/theming/python/src/graph.py" />
 
-## Build from source
+## Conclusion
 
-~~~sh
-npx nx build cockpit-chat-theming-react
-npx nx e2e cockpit-chat-theming-react
-~~~
+You can change the palette without touching the session.
+Try the same variables on a [popup or sidebar](/docs/react/chat/guides/layout-modes).
 
-The isolated build consumes installed candidate packages. Local browser tests exercise actual SDK HTTP and SSE from the compiled Python graph with deterministic providers; they do not prove live provider execution. Docs, Code and Run use the same React implementation and preserve the mounted iframe and draft across mode navigation. Angular remains the default, with its own components and tokens.
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Choose a layout" href="/docs/react/chat/guides/layout-modes">
+    Put the conversation beside the itinerary or in a popup.
+  </Card>
+  <Card title="Customize a row" href="/docs/react/chat/guides/render-props">
+    Replace one part of a message while keeping the rest of the UI.
+  </Card>
+</CardGroup>

@@ -62,7 +62,7 @@ test('native Deep Agents Subagents keeps canonical Docs, Code and Run aligned', 
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Deep Agents Subagents preview',
+      name: 'Follow a task from the parent to a subagent',
       exact: true,
     })
   ).toBeVisible();
@@ -151,14 +151,14 @@ test('the canonical Subagents guide keeps Angular as its default frontend', asyn
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
   await expect(
     page.getByRole('heading', {
-      name: 'React Deep Agents Subagents preview',
+      name: 'Follow a task from the parent to a subagent',
       exact: true,
     })
   ).toHaveCount(0);
   await selectFramework(page, 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Deep Agents Subagents preview',
+      name: 'Follow a task from the parent to a subagent',
       exact: true,
     })
   ).toBeVisible();
@@ -272,12 +272,12 @@ test('frontend changes release the old React frame and return to an empty inert 
   await hydrated(page, 'docs');
   await selectFramework(page, 'angular');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
-  await expect(page.getByRole('heading', { name: 'React Deep Agents Subagents preview', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Follow a task from the parent to a subagent', exact: true })).toHaveCount(0);
   await expect.poll(() => oldFrame?.evaluate(frame => frame.isConnected)).toBe(false);
   await selectFramework(page, 'react');
   await hydrated(page, 'docs');
   await expect(page).toHaveURL(reactRoute);
-  await expect(page.getByRole('heading', { name: 'React Deep Agents Subagents preview', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Follow a task from the parent to a subagent', exact: true })).toBeVisible();
   await documentationModes(page).getByRole('button', { name: /^Run(?:,|$)/ }).click();
   await emptyRun(page);
   expect(await page.locator('iframe').evaluate((frame, original) => frame === original, oldFrame)).toBe(false);

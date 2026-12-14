@@ -1,6 +1,6 @@
 # Native React chat generative UI
 
-An experimental native React conversation with six local authored dashboard views: dashboard grid, container, statistic, line chart, bar chart, and data grid. Airline values are fixture data. Charts include accessible data tables.
+A React conversation with six local authored dashboard views: dashboard grid, container, statistic, line chart, bar chart, and data grid. Airline values are fixture data. Charts include accessible data tables.
 
 Use **Show dashboard** or **Cancelled flights** to populate the composer, then Send (or Enter). Shift+Enter adds a line. Nothing submits on mount or when selecting a suggestion. Stop preserves the last confirmed dashboard and requires New conversation before another turn. New conversation is available during pending work and releases the previous owner.
 

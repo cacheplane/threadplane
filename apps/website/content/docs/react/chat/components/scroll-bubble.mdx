@@ -1,11 +1,13 @@
 ---
 title: ScrollBubble
-description: Offer an explicit return to latest activity through the existing transcript owner.
+description: Let someone reading an earlier message return to the latest reply and move keyboard focus back into the transcript.
 ---
 
 # ScrollBubble
 
-This experimental, private React source-build component is a passive button. Its parent owns visibility and handles the action. `MessageList` supplies optional view controls while keeping its existing scrolling policy and region DOM.
+Scroll up while an answer's streaming.
+[MessageList](/docs/react/chat/components/chat-message-list) stops following the latest text so you can finish reading.
+Let's add a way back.
 
 ~~~tsx
 import type { MessageRow } from '@threadplane/content/messages';
@@ -46,14 +48,24 @@ export function LatestAction({ onLatest }: { readonly onLatest: () => void }) {
 }
 ~~~
 
-`mode` (`'streaming' | 'idle'`) and the zero-argument `onClick` callback are required. Optional `disabled`, `label`, and `className` customize the action; all props are readonly. The visible default text is **Scroll to latest**. The accessible name adds **response in progress** while streaming. A custom label is used literally for both visible text and the accessible name. Artwork is decorative, with no live region. Disabled buttons do not activate. Mounting, updating mode, and unmounting invoke no actions and change no focus.
+## Why call both methods?
 
-`renderScrollControl` returns content after the existing region, outside its transcript content, with no extra wrapper. Its readonly `MessageListScrollControls` contains exactly `pinned`, `scrollToLatest()`, and `focus()`. The context stays stable while pin state stays unchanged; the methods retain their identities for that mounted list. Attach methods to explicit event handlers. Calling them before commit or after unmount does nothing, and retained controls cannot operate a replacement keyed list.
+`scrollToLatest()` pins the list to the bottom.
+Once pinned, the button disappears.
+Calling `focus()` returns keyboard focus to the transcript without scrolling the surrounding page.
+New tokens alone won't move focus.
 
-`scrollToLatest()` explicitly restores the pin and directly scrolls the current region to its bottom. `focus()` focuses that region with `preventScroll: true`. Calling both in the click handler preserves keyboard focus when the control disappears. Neither operation runs automatically when a control appears, mode changes, or tokens arrive.
+Give the list a constrained height and leave room for the button after the scrolling region.
+Scrolling back within 32 pixels of the bottom also restores following.
 
-MessageList remains the sole scroll owner: upward intent releases the pin, including within the existing 32-pixel threshold; approaching the bottom restores it. Rows, children, and observed resize changes follow only while pinned. Row/child following and explicit actions also work without ResizeObserver. Give the surrounding layout a constrained height and room for the sibling control; no scroll container or positioning wrapper is added for you.
+## How do I describe the action?
 
-Default [Chat](/docs/react/chat/components/chat) uses its existing snapshot status for mode and shows the control only while unpinned. The native React example uses the selected keyed MessageList with its current runtime status. The button creates no session, subscriptions, timers, execution commands, scrolling controller, or automatic focus. The stylesheet supplies a minimum 44-pixel target, wrapping, focus indication, forced-color support and reduced-motion dots; the action remains readable without CSS.
+Pass `mode="streaming"` while the response is running and `"idle"` afterward.
+The button reads **Scroll to latest**.
+During streaming its accessible name also says **response in progress**.
+A custom `label` replaces both names.
+Use `disabled` to prevent activation.
 
-This bounded T23 slice covers the explicit latest action. Unread counters, older-history loading, scroll anchoring redesign, and full T23 parity remain outside its scope.
+Try scrolling away, waiting for more text and tabbing to the button.
+Press Enter and check that the transcript has focus.
+The default [Chat](/docs/react/chat/components/chat) already includes this behavior.

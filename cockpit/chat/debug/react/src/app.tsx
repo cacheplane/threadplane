@@ -60,7 +60,7 @@ export function DebugDemo({
   );
   const status =
     snapshot.activity === 'cleanup-failed'
-      ? 'Reload the preview to continue.'
+      ? 'Reload the example to continue.'
       : snapshot.activity === 'creating'
       ? 'Creating conversation…'
       : snapshot.activity === 'running'

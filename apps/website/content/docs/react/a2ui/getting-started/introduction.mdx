@@ -1,52 +1,93 @@
 ---
 title: "Introduction"
-description: "Turn a flight request into a form the traveler can edit."
+description: "Learn how an A2UI surface combines components and data, then edit a flight search in the React AG-UI example."
 ---
 
-# React AG-UI A2UI preview
+# What is A2UI?
 
-Turn a flight request into a form the traveler can edit. A2UI describes the surface and its data; the application renders an allowed catalog and sends explicit user actions back to the backend.
+A2UI is a protocol an agent can use to describe a user interface and update its data.
+Let's say you ask for a flight to Seattle.
+Wouldn't it be nice to change your departure date without typing the request all over again?
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## What's a surface?
 
-## Keep the received surface separate from edits
+A surface is a group of components and the data they share.
+For a flight search you might have a date picker, a passenger count and a search button.
+Each has an ID and a component name from a catalog.
+A path such as `/date` tells the date picker where to read and write its value.
 
-The server sends a surface description and data-model updates. React retains the received surface, while form controls hold the traveler’s current edits. Search, Select, and Modify send intentional actions; typing does not start another agent run. The example admits a fixed flight-form profile rather than every possible A2UI component.
+The agent can send the layout before it knows every value.
+A [React surface](/docs/react/chat/a2ui/surface-component) shows a placeholder while a bound prop is missing.
+An input's own `value` can be empty so you can fill it in.
 
-When components arrive before the data model, `A2uiSurface` shows a placeholder for each component whose data-bound props have no value yet, then mounts it once they do. An input's own `value` may stay unset, so an empty field the traveler fills in still appears. Pass `pendingFallback` to change the placeholder, or `null` to mount every component at once.
+## Which package do I use?
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+| What you'd like to do | Package |
+| --- | --- |
+| Parse the [message protocol](/docs/react/a2ui/guides/message-protocol) or resolve a value | `@threadplane/a2ui` |
+| Apply updates and keep edits in a [surface store](/docs/react/chat/a2ui/surface-store) | `@threadplane/content/a2ui` |
+| Render a message or a single surface with the [basic catalog](/docs/react/chat/a2ui/catalog) | `@threadplane/react/a2ui` |
+| Recognize an A2UI message in a [conversation](/docs/react/chat/a2ui/overview) | `@threadplane/react/chat` |
 
-## Start a conversation
+If you'd like to try a form locally, start with the [A2UI quickstart](/docs/react/a2ui/getting-started/quickstart).
+The flight example below connects to an agent using AG-UI.
 
-Choose **Run** and send a flight request. **Try a flight request** fills the composer without submitting it. The first Send creates the native session. Mounting, Docs, Code, frontend selection and mode navigation send no agent requests. New conversation clears the local view and waits for Send. Mode navigation preserves the mounted frame and an unsent draft; reload starts a fresh local view.
+## What happens when I change the date?
+
+Choose **Run** and **Try a flight request**.
+The suggestion fills the composer.
+You can edit it before pressing **Send**.
+That's when the app creates the session.
+Switching between Docs, Code and Run keeps your draft.
+Reloading starts over.
 
 <ExampleCode file="cockpit/ag-ui/a2ui/react/src/app.tsx" />
+
 <ExampleCode file="cockpit/ag-ui/a2ui/react/src/main.tsx" />
+
 <ExampleCode file="cockpit/ag-ui/a2ui/react/src/connection.ts" />
 
-## Edit the latest confirmed preview
+Change a date or the number of passengers.
+Typing stays local.
+**Search**, **Select** and **Modify** send actions to the agent.
+**Modify** restores the values the server sent.
 
-Only the latest settled preview is interactive. Admission requires the original successful submission, matching native root run completion, idle native state, the exact ordinary transcript and an accepted shared presentation transition. Older cards retain their last displayed edits and remain read-only. Invalid input remains visible and receives focus; replaced callbacks cannot submit.
+The example uses ten views and accepts a limited set of flight details.
+The basic React catalog has 18 components.
+If you'd like to build your own form, you can start with that catalog without writing the flight views.
 
 <ExampleCode file="cockpit/ag-ui/a2ui/react/src/application.ts" />
+
 <ExampleCode file="cockpit/ag-ui/a2ui/react/src/terminal.ts" />
+
+## Why can't I edit an earlier form?
+
+The example waits for a successful run and checks the conversation against the response before enabling the latest form.
+An older form keeps the edits you saw, but its controls can no longer submit a search.
+
 <ExampleCode file="libs/cockpit-a2ui-react/src/protocol.ts" />
+
 <ExampleCode file="libs/cockpit-a2ui-react/src/form.ts" />
+
 <ExampleCode file="libs/cockpit-a2ui-react/src/actions.ts" />
+
 <ExampleCode file="libs/cockpit-a2ui-react/src/views.tsx" />
 
-## Stop and recover
-
-Stop or an uncertain run requires **New conversation** before continuing. Late responses from the old conversation cannot restore its controls. Correct ordinary form-validation errors in the current form. Modify restores the values supplied by the server. The closed flight profile supports ten views; it does not claim full A2UI catalog parity or SSR support.
+Correct a validation error in the current form.
+If you stop a run or the app can't tell whether it finished, choose **New conversation**.
+The old response can't restore its controls.
 
 <ExampleCode file="cockpit/ag-ui/a2ui/python/src/graph.py" />
 
-## Build from source
+See [adapters and validation](/docs/react/a2ui/guides/adapters-and-validation) for the difference between receiving a valid message and accepting a traveler's answer.
 
-~~~sh
-npx nx build cockpit-ag-ui-a2ui-react
-npx nx e2e cockpit-ag-ui-a2ui-react
-~~~
+## What's next?
 
-The uncached e2e target prepares frozen Python 3.12 dependencies, verifies an isolated installed native application once, and runs the browser flow against actual compiled graph events with deterministic model responses. Each browser conversation owns its canonical child and checkpointer. Local fixture controls and proof artifacts are excluded from Code and the application bundle. This verifies local native execution; live model-provider behavior remains separate.
+<CardGroup cols={2}>
+  <Card title="Render a form locally" href="/docs/react/a2ui/getting-started/quickstart">
+    Check the fields and actions before connecting an agent.
+  </Card>
+  <Card title="Customize the catalog" href="/docs/react/chat/a2ui/catalog">
+    Supply your own React component for a field.
+  </Card>
+</CardGroup>

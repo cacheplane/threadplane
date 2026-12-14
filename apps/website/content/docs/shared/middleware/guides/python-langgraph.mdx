@@ -124,8 +124,12 @@ The `name` becomes `CustomStreamEvent.name` on the client and the `value` become
 An `ag-ui-langgraph` backend consumes the graph through `astream_events`, and only `adispatch_custom_event` places an event on that stream. Writing to `get_stream_writer()` with `stream_mode="custom"` is silently dropped, so nothing reaches the adapter. Use `emit_custom_event` and the payload survives.
 </Callout>
 
-The Angular side of this is documented in the AG-UI [Custom Events guide](/docs/angular/ag-ui/guides/custom-events).
+Read the custom event in [Angular](/docs/angular/ag-ui/guides/custom-events) or [React](/docs/react/ag-ui/guides/custom-events).
 
 ## Frontend contract
 
 The middleware does not execute browser tools. The frontend still needs to send the catalog, observe the model tool call, execute the local function or UI interaction, and resume the graph with a `ToolMessage` containing the result.
+
+## Connect the client
+
+Handle client tools in [Angular](/docs/angular/chat/guides/client-tools) or [React](/docs/react/chat/guides/client-tools).

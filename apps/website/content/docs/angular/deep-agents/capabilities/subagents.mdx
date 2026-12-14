@@ -1,6 +1,6 @@
 ---
 title: Subagents
-description: Register specialists on the task tool and inspect delegation through the Angular example or native React preview.
+description: Register specialists on the task tool and inspect delegation through the Angular example or native React example.
 ---
 
 # Subagents
@@ -89,7 +89,7 @@ The second is attribution: deciding which child stream belongs to which dispatch
 The deepagents `task` tool cannot announce its binding, so inside this graph the description is the only signal that survives fan-out; a graph that announces its children through the [Threadplane middleware](/docs/angular/langgraph/guides/subgraphs) gets an exact binding instead. With one dispatch outstanding the session can fall back to claiming that single unrelated dispatch, but with four outstanding at once there is nothing positional to fall back on: arrival order is not dispatch order, and guessing would put one specialist's transcript in another specialist's card. Descriptions that name their airport keep the four apart. Two dispatches whose descriptions are identical give the ladder nothing to tell them apart: the exact rung claims the first unrelated dispatch, so a child can land on its sibling's card.
 </Callout>
 
-A child the session has not related yet is still listed in `subagents()`, with its own messages and no `toolCallId`, and a relation never changes once it is made. The sidebar's filter leaves an unrelated child out of both counts. Description matching is a heuristic and can misattribute children, particularly when descriptions are identical. The native React preview presents its child observations separately from the parent task cards.
+A child the session has not related yet is still listed in `subagents()`, with its own messages and no `toolCallId`, and a relation never changes once it is made. The sidebar's filter leaves an unrelated child out of both counts. Description matching is a heuristic and can misattribute children, particularly when descriptions are identical. The native React example presents its child observations separately from the parent task cards.
 
 <Callout type="tip" title="The description is doing two jobs">
 A dispatch `description` is both the child's opening instruction and the key the session attributes its output by. A vague description costs twice: the child starts with less to go on, and its stream is harder to tell from its siblings.

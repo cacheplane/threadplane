@@ -62,7 +62,7 @@ test('native Deep Agents Filesystem keeps canonical Docs, Code and Run aligned',
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Deep Agents Filesystem preview',
+      name: 'Review a file before an agent writes it',
       exact: true,
     })
   ).toBeVisible();
@@ -151,14 +151,14 @@ test('the canonical Filesystem guide keeps Angular as its default frontend', asy
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
   await expect(
     page.getByRole('heading', {
-      name: 'React Deep Agents Filesystem preview',
+      name: 'Review a file before an agent writes it',
       exact: true,
     })
   ).toHaveCount(0);
   await selectFramework(page, 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Deep Agents Filesystem preview',
+      name: 'Review a file before an agent writes it',
       exact: true,
     })
   ).toBeVisible();

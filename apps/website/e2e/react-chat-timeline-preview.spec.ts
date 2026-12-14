@@ -62,7 +62,7 @@ test('native Chat Timeline keeps canonical Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat timeline preview',
+      name: 'Timeline and Trace',
       exact: true,
     })
   ).toBeVisible();
@@ -106,14 +106,14 @@ test('the canonical chat-trace guide keeps Angular as its default frontend', asy
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat timeline preview',
+      name: 'Timeline and Trace',
       exact: true,
     })
   ).toHaveCount(0);
   await selectFramework(page, 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat timeline preview',
+      name: 'Timeline and Trace',
       exact: true,
     })
   ).toBeVisible();

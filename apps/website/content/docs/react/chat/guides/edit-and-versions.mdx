@@ -1,117 +1,122 @@
 ---
-title: "Edit and Versions"
-description: "Edit a sent message, switch between versions of a turn, and restore the same versions after a reload."
+title: Edit and versions
+description: Edit a question, choose a different answer and restore a saved LangGraph branch after reloading a React chat.
 ---
 
-# Edit and Versions
+# Edit a sent message and switch versions
 
-A person who notices a typo in a question, or wants to ask it another way, should not have to start a new conversation. `Chat` offers Edit under a finished user message. The person changes the text, sends it, and the agent answers the new text. What happens to the old turn depends on the backend, and this guide covers both cases, the version switcher, and how to bring the same versions back after a reload.
+Let's change a weekend in Portland to a week in Portland without starting a new conversation.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Goals
 
-## What Edit does
+1. Edit the original question.
+2. Choose which answer to continue from.
+3. Restore that choice after reloading.
 
-Edit appears when `messageActions` is on, the session has an `edit` command, the message has finished, and its content is text alone. A message with an image or file part shows no Edit button. With `messageActions` off, `Chat` shows no Edit, even when the session could edit.
+## How do I enable Edit?
 
-Selecting Edit opens an inline editor in place of the message. Escape cancels it, Ctrl or Cmd with Enter sends it, and plain Enter inserts a newline. Send stays disabled while the text is empty or while a run is active, and the typed text is kept. After Send, the message shows the edited text until the session replaces the transcript, and focus stays on it. When the session refuses the edit, the editor opens again with the text kept.
+Pass `messageActions` to [Chat](/docs/react/chat/components/chat).
+A session with `edit` adds **Edit** to finished text-only user messages.
+Messages with an image or file don't offer that action.
+A session with `regenerate` can also answer a question again.
 
-What the command does is up to the session:
-
-| Backend | What `edit` does | Versions |
-|---------|------------------|----------|
-| LangGraph session | Forks the thread from the checkpoint before the message, then runs the edited text. The original turn stays on its old branch. | Yes, with `historyState: true` |
-| AG-UI session | Truncates the transcript at the message and resends it with the edited text. Earlier messages keep their ids. | No |
-
-On AG-UI the earlier turns are replaced, not kept. The server receives the shorter history and decides what to do with it, so a server that holds its own state may still remember the dropped turns. A LangGraph graph served through `ag-ui-langgraph` with a checkpointer is one: it appends the edited message after the turn it was meant to replace. The AG-UI example server forks the thread from the checkpoint before the dropped message instead, in `examples/ag-ui/python/src/streaming/edit_forking_agent.py`. A Mastra agent with memory is another: the thread keeps every message it was sent. The Mastra hosting service deletes the dropped messages from the thread before the run, in `deployments/ag-ui-mastra/edit-truncation.mjs`. Both treat a regenerate the same way, because a server that holds its own state would otherwise run it on top of the answer it was meant to replace: the example server forks the thread before the prompt, and the Mastra service deletes the stored answer and restores the shared state recorded before the turn. When a later user message exists, the editor shows the notice "Later messages will be removed". `retry` resends a failed edit.
+Choose **Edit** and change the wording.
+Enter adds a line, Escape cancels and Ctrl or Command with Enter submits.
+An empty draft or an active run disables Send.
+If the command rejects, the editor opens again with your changes.
 
 <Callout type="warning" title="Edit and regenerate run the agent again">
-Both commands send a new run, so tools run again. Neither one undoes what the earlier run already did: an email that was sent, a record that was written, or a payment that was charged stays that way. If a tool has side effects that matter, make it safe to run twice or confirm it with an approval step.
+A tool might send another email or make a second reservation.
+The earlier action still stands.
+Make repeated operations safe or ask for [approval](/docs/react/chat/components/chat-interrupt-panel) before executing them.
 </Callout>
 
-`Chat` wires the command for you. To handle the action yourself, pass `onEdit` in the `messageActions` object. An app-supplied `onEdit` replaces the built-in one, the same way `onRegenerate` does. Return the promise from `session.edit`: the message shows the edited text until it settles, and a rejection opens the editor again with the text kept.
+## Where does the old answer go?
 
-```tsx
-<Chat
-  session={session}
-  messageActions={{
-    onEdit: (messageId, content) => session.edit?.(messageId, content),
-  }}
-/>
-```
+| Backend | What changes? |
+| --- | --- |
+| LangGraph | The session forks from the checkpoint before the question. The original turn stays on its branch. |
+| AG-UI | The session sends a shortened transcript with the edited message. There's no version switcher. |
 
-## The version switcher
+On AG-UI, earlier messages keep their IDs and later messages disappear from the transcript.
+A server with its own history can still remember the removed turns.
+Your backend needs to reconcile that history, for example by forking before the original prompt or removing the replaced messages and restoring the prior state.
 
-A LangGraph session with `historyState: true` also publishes `versions`. When an edit or a regenerate has created a second path from the same point, the user message shows a switcher with the text "2 of 3" between "Previous version" and "Next version" buttons. The buttons are disabled, not hidden, at the ends of the list and while a run is active. Choosing one calls `session.selectVersion(messageId, index)`, and the transcript shows that version of the turn along with the answers that followed it. Nothing is deleted and no run starts. The session refuses a selection while other work is still active, such as a run, a decision that is waiting, or a turn that has not finished saving, and leaves the transcript as it was. The chat then announces "That version cannot be shown." in its status region, so the refusal is not silent for people who use a screen reader. A version whose run was stopped can be selected like any other: it shows the answer the stop kept, or the question alone when the stop came while a tool call had no result yet.
+## How do I get the version switcher?
 
-The version `index` in `snapshot.versions` is 0-based, and the switcher shows it as `index + 1`.
+For an existing LangGraph thread, enable `historyState` and load its history.
+The transport also has to support `regenerate`, including reads of exact checkpoints and run status.
+The default LangGraph client uses zero retries.
+Increasing its `maxRetries` disables this capability.
+Let's also save the selected branch in browser session storage for this tab.
 
-```ts
-import { createSession } from '@threadplane/langgraph';
-
-const session = createSession({
-  apiUrl: 'https://my-agent.example.com',
-  assistantId: 'chat',
-  historyState: true,
-});
-```
-
-Without `historyState: true` the session has `edit` but no `selectVersion` and no `versions`, so Edit works and the switcher never appears. The editor then shows the notice "Later messages will be removed" when a later user message exists: the earlier turns stay on the server, but the chat has no way to reach them.
-
-### The versionWindow trade-off
-
-Versions are counted from the loaded page of checkpoint history, so a turn whose fork lies outside that page shows no switcher. `versionWindow` sets the page size. It is a positive integer and defaults to 50.
-
-A larger window finds versions in longer conversations, at the cost of a bigger read after every run, because each checkpoint carries its state. Edit and regenerate do not depend on the window alone: when the checkpoint they need is older than the first page, they read further pages of the same size, up to five pages.
-
-### Continuing a branch
-
-Once a session forks, it continues from the exact checkpoint of the version on screen. A message sent after switching to version 1 extends version 1, not whatever branch is newest on the server.
-
-Stopping a response on a fork cancels its run on the server. The session then reads the thread again: whatever the run saved before it stopped stays on screen, and the next message continues from there, as it would after a reload.
-
-## Bring the versions back after a reload
-
-`snapshot.branch` is an opaque token that names the version on screen. It is `undefined` when the screen shows the latest checkpoint of the thread, which is what a session started without a `branch` shows. `Chat` calls `onBranchChange` with it each time it changes, and not for the initial value. When the session is replaced while a branch was shown, `Chat` calls it with the new session's branch, `undefined` on its default path. Save it, for example in the URL, and hand it back as the `branch` option of the next session. The session shows that branch once its first history page has loaded.
-
-```tsx
-import { useMemo } from 'react';
+~~~tsx
+import { AgentProvider } from '@threadplane/react';
 import { Chat } from '@threadplane/react/chat';
-import { createSession } from '@threadplane/langgraph';
 
 export function VersionedChat({ threadId }: { threadId: string }) {
-  const session = useMemo(
-    () =>
-      createSession({
-        apiUrl: 'https://my-agent.example.com',
-        assistantId: 'chat',
-        historyState: true,
-        threadId,
-        // Read during render: guard the server render, which has no window.
-        branch:
-          typeof window === 'undefined'
-            ? undefined
-            : new URLSearchParams(window.location.search).get('branch') ??
-              undefined,
-      }),
-    [threadId],
-  );
+  const key = 'trip-branch-' + threadId;
   return (
-    <Chat
-      session={session}
-      messageActions
-      onBranchChange={(branch) => {
-        const url = new URL(window.location.href);
-        if (branch) url.searchParams.set('branch', branch);
-        else url.searchParams.delete('branch');
-        window.history.replaceState(null, '', url);
-      }}
-    />
+    <AgentProvider key={threadId} threadId={threadId}
+      createSession={async context => {
+        const { createSession } = await import('@threadplane/langgraph');
+        return createSession({
+          ...context, apiUrl: '/api', assistantId: 'chat',
+          historyState: true, autoLoad: true,
+          branch: sessionStorage.getItem(key) ?? undefined,
+        });
+      }}>
+      <Chat messageActions onBranchChange={branch => {
+        if (branch === undefined) sessionStorage.removeItem(key);
+        else sessionStorage.setItem(key, branch);
+      }} />
+    </AgentProvider>
   );
 }
-```
+~~~
 
-Treat the token as opaque: do not parse it and do not build one by hand. A token that the loaded page cannot resolve, such as one from another thread or one older than the window, is not an error. The session shows the thread head and publishes no `branch`.
+Use this in a browser with session storage enabled.
+The key on the provider remounts the chat for a different thread, clearing its draft.
+`onBranchChange` reports changes after the initial value.
+If you replace an explicit session while a branch is selected, the callback reports the replacement's branch when it differs.
+Treat `branch` as an opaque token.
+An undefined token selects the thread head.
+If the loaded history can't resolve a token, the session falls back to the head.
 
-## Building your own editor
+Edit the question and select **Previous version**.
+`session.selectVersion(messageId, index)` changes the displayed continuation without starting a run.
+The index starts at zero, so index 1 in a set of three reads **2 of 3**.
+Reload and ask a follow-up.
+It should continue from the selected checkpoint.
 
-The two pieces are public components. `MessageEditor` takes `content`, `notice` and `disabled` props, and calls `onSend` with the text or `onCancel`. `MessageVersions` takes `index`, `count` and `disabled` props, and calls `onSelect` with the 0-based index of the version chosen. Bind `MessageVersions` to `snapshot.versions[message.id]` and wire `onSelect` to `session.selectVersion`.
+## Why might a version be missing?
+
+Without `historyState: true` you can still edit, but the session doesn't expose `versions` or `selectVersion`.
+The editor warns when later messages will be removed.
+The switcher only counts forks on the loaded history page.
+`versionWindow` defaults to 50 checkpoints.
+A larger value can reveal older forks at the cost of a larger read after each run.
+Edit and regenerate can search up to five pages for their starting checkpoint.
+
+Wait for active work, a pending decision and saving to finish before switching.
+A refused selection leaves the transcript in place and announces the problem.
+A stopped branch shows what the run saved, which may be just the question.
+
+## Conclusion
+
+Use `MessageEditor` and `MessageVersions` for custom controls.
+When you override `messageActions.onEdit`, return the edit promise so a rejection reopens the editor.
+An `onRegenerate` handler receives the assistant message ID and returns `void`.
+Handle any rejection from `session.regenerate` in that callback.
+See [thread routing](/docs/react/chat/guides/thread-routing) to restore the thread ID alongside the branch.
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Try another itinerary" href="/docs/react/langgraph/guides/time-travel">
+    Go back to an earlier checkpoint and take a different path.
+  </Card>
+  <Card title="Reopen a trip" href="/docs/react/langgraph/guides/persistence">
+    Load the same conversation after a refresh.
+  </Card>
+</CardGroup>

@@ -59,8 +59,8 @@ test.describe('native React AG-UI Client Tools workspace', () => {
   test('actual Docs, Code and Run retain native identity, source bytes and six inert presets', async ({ page, request }, info) => {
     await page.goto(reactRoute + '?topicProof=b4');
     await hydrated(page, 'Docs');
-    await expect(page.getByRole('heading', { name: 'React AG-UI client tools preview', exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'React AG-UI streaming preview', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Run a tool in the browser', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'How do AG-UI events become messages?', exact: true })).toHaveCount(0);
     await expect(page.locator('[data-example-file="cockpit/ag-ui/client-tools/react/src/tools.ts"]')).toBeVisible();
     await page.screenshot({ path: info.outputPath('docs-desktop.png') });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -164,10 +164,10 @@ test.describe('native React AG-UI Client Tools workspace', () => {
     await expect(frame.getByLabel('Message', { exact: true })).toHaveValue('');
     expect(await records(request)).toHaveLength(1);
     await page.goto('/docs/react/ag-ui/guides/tool-views');
-    await expect(page.getByRole('heading', { name: 'React AG-UI tool views preview', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Display an AG-UI tool result', exact: true })).toBeVisible();
     await page.goto(route);
     await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
-    await expect(page.getByRole('heading', { name: 'React AG-UI client tools preview', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Run a tool in the browser', exact: true })).toHaveCount(0);
     await page.getByRole('navigation', { name: 'Documentation modes', exact: true }).getByRole('button', { name: 'Code', exact: true }).click();
     await expect(page.getByRole('complementary', { name: 'File tree' }).getByRole('button', { name: 'client-tools.component.ts', exact: true })).toBeVisible();
     expect(await records(request)).toHaveLength(1);

@@ -58,7 +58,7 @@ export function ExampleLayout({
             <h2>About this example</h2>
             {description}
             {about}
-            <p className="tp-example__framework">React · Experimental</p>
+            <p className="tp-example__framework">React</p>
           </aside>
         )}
       </div>

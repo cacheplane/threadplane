@@ -1,0 +1,89 @@
+---
+title: "Schema"
+description: "Look up the A2UI v0.9 constants, message envelopes, dynamic values, component types and outbound action fields."
+---
+
+# A2UI schema reference
+
+`@threadplane/a2ui` exports the protocol types and constants.
+Use these types when building messages in TypeScript.
+When reading JSON, [check the incoming values](/docs/react/a2ui/guides/adapters-and-validation) before relying on their types.
+
+## Which constants identify the protocol?
+
+| Export | Value |
+| --- | --- |
+| `A2UI_WIRE_VERSION` | `v0.9` |
+| `A2UI_MIME_TYPE` | `application/a2ui+json` |
+| `A2UI_BASIC_CATALOG_ID` | `https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json` |
+
+`A2uiClientCapabilities` lists `supportedCatalogIds` and optional `inlineCatalogs`.
+The [React helper](/docs/react/a2ui/guides/message-protocol) advertises the basic catalog.
+
+## What's in an incoming message?
+
+`A2uiMessage` carries a string `version` and one operation.
+Each operation includes a string `surfaceId`.
+
+| Operation | Type | Additional fields |
+| --- | --- | --- |
+| `createSurface` | `A2uiCreateSurface` | `catalogId` and optional `theme` and `sendDataModel` |
+| `updateComponents` | `A2uiUpdateComponents` | `components`, an array of component definitions |
+| `updateDataModel` | `A2uiUpdateDataModel` | Optional `path` and `value`. Omit `value` to delete. |
+| `deleteSurface` | `A2uiDeleteSurface` | None |
+
+`A2uiTheme` accepts `primaryColor`, `iconUrl` and `agentDisplayName`.
+See [the data model](/docs/react/a2ui/guides/data-model) for root replacement and deletion rules.
+
+## How do I describe a component?
+
+`A2uiComponentBase` requires `id` and `component`.
+It also accepts `catalogId`, `weight` and `accessibility`.
+`A2uiCatalogComponent` is a union of the [18 basic components](/docs/react/chat/a2ui/catalog).
+`A2uiComponent` also accepts custom names.
+
+I like to use the narrower union when writing a fixture.
+That way TypeScript can catch a missing label or a misspelled component name.
+
+~~~ts
+import type { A2uiCatalogComponent } from '@threadplane/a2ui';
+
+export const components = [
+  { id: 'root', component: 'Column', children: ['city', 'guests'] },
+  { id: 'city', component: 'Text', text: 'Portland' },
+  { id: 'guests', component: 'List', children: { path: '/guests', componentId: 'guest' } },
+  { id: 'guest', component: 'Text', text: { path: 'name' } },
+] satisfies A2uiCatalogComponent[];
+~~~
+
+`A2uiChildren` accepts an ordered list of IDs or a template with `path` and `componentId`.
+A `Card` or `Button` has one `child`.
+`Tabs` pairs titles with child IDs, and `Modal` refers to a `trigger` and `content`.
+
+## What can a dynamic value contain?
+
+| Type | Example |
+| --- | --- |
+| `DynamicString`, `DynamicNumber`, `DynamicBoolean`, `DynamicStringList` | A matching literal, path reference or function call |
+| `A2uiPathRef` | `{ path: '/guest' }` |
+| `A2uiFunctionCall` | `{ call: 'required', args: { value: { path: '/guest' } } }` with optional `returnType` |
+| `DynamicValue` | `unknown`, narrowed according to where it's used |
+| `A2uiCheck` | A dynamic `condition` and a string `message` |
+
+An `A2uiAction` is an `A2uiEventAction` with `event.name` and optional `event.context`, or an `A2uiFunctionAction` with a local `functionCall`.
+
+## What leaves the client?
+
+`A2uiActionMessage` has a version and an `action` with `name`, `surfaceId`, `sourceComponentId` and `timestamp`.
+`context` carries resolved values.
+The optional `label` lets chat display a readable action.
+`metadata.a2uiClientDataModel.surfaces` can include the data model keyed by surface ID.
+
+`A2uiErrorMessage` has a version and an `error` with a required `code` and optional `surfaceId`, `path` and `message`.
+
+## Is a surface a message?
+
+No.
+The protocol's `A2uiSurface` type describes an accumulated model with a component map.
+The [React store](/docs/react/chat/a2ui/surface-store) publishes immutable `A2uiSurfaceSnapshot` objects with component arrays.
+Pass a snapshot to the `A2uiSurface` component exported by `@threadplane/react/a2ui`.

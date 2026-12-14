@@ -61,7 +61,7 @@ test('native Chat Tool Calls keeps canonical Docs, Code and Run aligned', async 
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat tool calls preview',
+      name: 'Show a tool call in React',
       exact: true,
     })
   ).toBeVisible();
@@ -101,14 +101,14 @@ test('the canonical message concept keeps Angular as its default frontend', asyn
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat tool calls preview',
+      name: 'Show a tool call in React',
       exact: true,
     })
   ).toHaveCount(0);
   await selectFramework(page, 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat tool calls preview',
+      name: 'Show a tool call in React',
       exact: true,
     })
   ).toBeVisible();
