@@ -9,6 +9,7 @@
 
 ### 🚀 Features
 
+- **chat:** show a fenced code block's title in its header ([#1730](https://github.com/cacheplane/threadplane/pull/1730))
 - **cockpit:** the React AG-UI client-tools example offers message editing ([#1734](https://github.com/cacheplane/threadplane/pull/1734))
 - **examples:** move every example backend to the gpt-6 models ([#1717](https://github.com/cacheplane/threadplane/pull/1717))
 
