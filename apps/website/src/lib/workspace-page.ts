@@ -104,32 +104,41 @@ export async function getWebsiteWorkspacePage(options: {
         document?.scope === 'framework' ? frontend : options.framework ?? 'all',
     }),
     apiSlot: createElement(GeneratedApiMode, { docsPath: options.docsPath }),
-    navigationTree: buildNavigationTree(cockpitManifest).map((product) => ({
-      ...product,
-      sections: product.sections.map((section) => ({
-        ...section,
-        entries: section.entries.flatMap((entry) => {
-          const target = parseDocsNarrativePath(entry.docsPath);
-          const descriptor = getFrontendCapabilityDescriptor(entry, frontend);
-          const href =
-            target?.scope === 'framework'
-              ? docsNarrativeHref({ ...target, framework: frontend })
-              : entry.docsPath;
-          if (!resolveNarrativeDocument(href)) return [];
-          if (frontend === 'react' && !descriptor) return [];
-          return [
-            {
-              ...entry,
-              id: frontend === 'react' ? `${entry.id}:react` : entry.id,
-              docsPath:
-                target?.scope === 'framework'
-                  ? docsNarrativeHref({ ...target, framework: frontend })
-                  : entry.docsPath,
-            },
-          ];
-        }),
-      })),
-    })),
+    // The shell reads the tree only for a mapped capability: to find its entry
+    // and to list its siblings. A docs-only page, which every API reference
+    // page is, has no entry, so sending the tree would only add page weight.
+    navigationTree:
+      resolution.kind !== 'mapped'
+        ? []
+        : buildNavigationTree(cockpitManifest).map((product) => ({
+            ...product,
+            sections: product.sections.map((section) => ({
+              ...section,
+              entries: section.entries.flatMap((entry) => {
+                const target = parseDocsNarrativePath(entry.docsPath);
+                const descriptor = getFrontendCapabilityDescriptor(
+                  entry,
+                  frontend
+                );
+                const href =
+                  target?.scope === 'framework'
+                    ? docsNarrativeHref({ ...target, framework: frontend })
+                    : entry.docsPath;
+                if (!resolveNarrativeDocument(href)) return [];
+                if (frontend === 'react' && !descriptor) return [];
+                return [
+                  {
+                    ...entry,
+                    id: frontend === 'react' ? `${entry.id}:react` : entry.id,
+                    docsPath:
+                      target?.scope === 'framework'
+                        ? docsNarrativeHref({ ...target, framework: frontend })
+                        : entry.docsPath,
+                  },
+                ];
+              }),
+            })),
+          })),
   };
 }
 

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { readApiIndex } from '../../../lib/api-reference';
+import { apiSymbolListing } from '../../../lib/api-reference-model';
 import { resolveNarrativeDocument } from '../../../lib/docs-catalog';
 import { ApiIndexView } from './ApiIndexView';
 
@@ -36,9 +37,10 @@ export function GeneratedApiMode({ docsPath }: { docsPath: string }) {
   const entrypoints = scoped.length ? scoped : frameworkEntries;
   const ids = new Set(entrypoints.map((entry) => entry.id));
   const scopedIndex = {
-    ...index,
     entrypoints,
-    symbols: index.symbols.filter((symbol) => ids.has(symbol.entrypointId)),
+    symbols: index.symbols
+      .filter((symbol) => ids.has(symbol.entrypointId))
+      .map(apiSymbolListing),
   };
   return (
     <div className="docs-workspace-article">

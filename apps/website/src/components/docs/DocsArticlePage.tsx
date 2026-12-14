@@ -8,6 +8,7 @@ import { DocsPrevNext } from './DocsPrevNext';
 import { DocsSearchFooter } from './DocsSearchFooter';
 import { DocsTOC } from './DocsTOC';
 import { JsonLd } from '../shared/JsonLd';
+import { WebsiteSignals } from '../shared/WebsiteSignals';
 import { WebsiteWorkspace } from '../workspace/WebsiteWorkspace';
 import { getDocByPath, resolveDocDescription } from '../../lib/docs';
 import {
@@ -28,6 +29,7 @@ import {
   getWebsiteWorkspacePage,
   getWebsiteDocumentResolution,
 } from '../../lib/workspace-page';
+import { websitePageCatalog } from '../../lib/growth/website-content';
 
 /** One server-selected article, with the same identity in metadata, exports, and examples. */
 export async function DocsArticlePage({ pathname }: { pathname: string }) {
@@ -160,6 +162,7 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
     <>
       <JsonLd data={articleData} />
       <JsonLd data={breadcrumbs} />
+      <WebsiteSignals catalog={websitePageCatalog(pathname)} />
       <WebsiteWorkspace
         {...workspacePage}
         routePath={pathname}
