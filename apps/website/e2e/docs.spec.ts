@@ -96,7 +96,7 @@ test.describe('Docs slug page', () => {
       await expect(page.getByRole('navigation', { name: 'Documentation modes', exact: true })).toBeVisible();
       await expect(page.getByRole('navigation', { name: 'Documentation section', exact: true })).toBeVisible();
       await expect(page.locator('article').first()).toBeVisible();
-      await expect(page.locator('article h1').first()).toHaveText('Introduction');
+      await expect(page.locator('article h1').first()).toHaveText('LangGraph for Angular');
     });
 
     await test.step('renders the branded chrome (sidebar mark, section context, prev/next direction)', async () => {
@@ -239,7 +239,7 @@ test.describe('a2ui docs', () => {
     await page.goto('/docs/angular/a2ui/getting-started/quickstart');
     await expect(page.locator('aside').first()).toBeVisible();
     await expect(page.locator('article').first()).toBeVisible();
-    await expect(page.locator('article h1').first()).toContainText('Quick Start');
+    await expect(page.locator('article h1').first()).toHaveText('Render an A2UI surface in Angular');
   });
 
   test('sidebar lists the new guides', async ({ page }) => {
