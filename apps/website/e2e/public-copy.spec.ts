@@ -109,10 +109,15 @@ test.describe('canonical policy surface', () => {
     await expect(
       page.getByRole('heading', { level: 1, name: /privacy/i })
     ).toBeVisible();
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-      'href',
-      /\/privacy$/u
-    );
+    // During a client navigation the head can hold the previous page's
+    // canonical link beside the new one, or none, for a moment. Both checks
+    // retry until the head settles on the policy's link alone.
+    await expect(
+      page.locator('link[rel="canonical"][href$="/privacy"]')
+    ).toHaveCount(1);
+    await expect(
+      page.locator('link[rel="canonical"]:not([href$="/privacy"])')
+    ).toHaveCount(0);
   });
 
   test('the policy states retention, deletion, and every processor', async ({
