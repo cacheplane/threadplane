@@ -133,6 +133,51 @@ describe('DocsTOC', () => {
     );
   });
 
+  it('scrolls a long rail, not the article, to keep the current entry in view', () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.classList.contains('docs-workspace-article'))
+          return rectAt(0);
+        if (this.id === 'first') return rectAt(100);
+        if (this.id === 'second') return rectAt(secondTop);
+        // The rail shows 0-200; the second link sits below its fold.
+        if (this.getAttribute('href') === '#second')
+          return { ...rectAt(500), bottom: 520, height: 20 } as DOMRect;
+        if (this.tagName === 'ASIDE')
+          return { ...rectAt(0), bottom: 200, height: 200 } as DOMRect;
+        return rectAt(0);
+      }
+    );
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(
+      function (this: HTMLElement) {
+        return this.tagName === 'ASIDE' ? 200 : 400;
+      }
+    );
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    const scrollIntoView = vi.fn();
+    HTMLElement.prototype.scrollIntoView = scrollIntoView;
+    const { container } = render(
+      <div className="docs-workspace-article">
+        <h2 id="first">First</h2>
+        <h2 id="second">Second</h2>
+        <DocsTOC headings={headings} />
+      </div>
+    );
+    const rail = container.querySelector('aside') as HTMLElement;
+    // The first link is already inside the rail's box.
+    expect(rail.scrollTop).toBe(0);
+    secondTop = 50;
+    act(() => {
+      container.firstElementChild?.dispatchEvent(new Event('scroll'));
+    });
+    expect(
+      screen.getByRole('link', { name: 'Second' }).hasAttribute('data-active')
+    ).toBe(true);
+    // Centred: 500 - 0 - (200 - 20) / 2.
+    expect(rail.scrollTop).toBe(410);
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
   it('uses its panel scroller without applying the global nav offset twice', () => {
     const declarations = declarationsFor(
       loadStylesheet('docs.css'),
