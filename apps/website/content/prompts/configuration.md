@@ -1,10 +1,10 @@
-Configure angular globally and per-component in my Angular application.
+Configure Threadplane globally and per-component in my Angular application.
 
 Global config:
-In app.config.ts, add provideAgent({ createSession: (context) => createSession({ apiUrl: 'https://my-langgraph-server.com', assistantId: 'my-agent', threadId: context.threadId, onThreadId: context.onThreadId }) }) to the providers array. Import provideAgent from '@threadplane/angular' and createSession from '@threadplane/langgraph'.
+In app.config.ts, add provideAgent({ createSession: (context) => import('@threadplane/langgraph').then(({ createSession }) => createSession({ apiUrl: 'https://my-langgraph-server.com', assistantId: 'my-agent', ...context })) }) to the providers array. Import provideAgent from '@threadplane/angular'. The createSession factory must return a Promise, so it loads '@threadplane/langgraph' with a dynamic import.
 
 Scoped override for one component subtree:
-Add providers: [provideAgent({ createSession: (context) => createSession({ apiUrl: 'https://other-server.com', assistantId: 'other-agent', threadId: context.threadId, onThreadId: context.onThreadId }) })] on that component. Components under that subtree call injectAgent() from '@threadplane/angular' and receive the scoped agent.
+Add providers: [provideAgent({ createSession: (context) => import('@threadplane/langgraph').then(({ createSession }) => createSession({ apiUrl: 'https://other-server.com', assistantId: 'other-agent', ...context })) })] on that component. Components under that subtree call injectAgent() from '@threadplane/angular' and receive the scoped agent.
 
 Values from Angular DI:
 Pass a factory, provideAgent(() => ({ createSession: ... })). It runs once in an injection context, and createSession itself may call inject(). Request headers and other SDK client options go through provideAgentClientOptions(options) from '@threadplane/angular'; read them in the factory as context.clientOptions and pass them to createSession({ clientOptions }).

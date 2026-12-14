@@ -311,6 +311,27 @@ import { ChatThreadSidebarComponent } from '@threadplane/angular/chat/threads';
 - [ ] Search the application for each name in the table and import it from its new entry point. The TypeScript compiler reports each one that is still imported from `@threadplane/angular/chat`.
 - [ ] Keep `CitationsResolverService` on `@threadplane/angular/chat`.
 
+## Turn math rendering back on
+
+Chat no longer imports `katex`.
+Without a provider, math shows as its raw `$…$` source.
+Add `provideChatMath()` to the application providers, install `katex` in your application and include its stylesheet.
+
+```typescript
+// app.config.ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideChatMath } from '@threadplane/angular/chat/math';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideChatMath(() => import('katex'))],
+};
+```
+
+- [ ] `katex` is in your own `dependencies`, and `katex/dist/katex.min.css` is in the application styles.
+- [ ] An application that never renders math needs no change, and it no longer downloads KaTeX.
+
+See [Markdown](/docs/angular/chat/guides/markdown) for the rendering pipeline.
+
 ## Upgrade zod to 4.2 or later
 
 `@threadplane/angular` now peers on `zod ^4.2.0`. Chat no longer imports zod: a client tool's schema describes itself as JSON Schema through the `toJSONSchema()` method zod added in 4.2. That keeps zod out of the JavaScript an application loads up front, where one import used to bring in about 450 kB once a backend or the generative UI renderer also used zod.
@@ -323,7 +344,7 @@ A schema from zod 3.25, 4.0 or 4.1 passed to `tools()` throws an error that name
 
 Read the installed package manifests and the [changelog](/docs/angular/chat/getting-started/changelog) before updating. The current Angular packages declare support for Angular 20, 21, and 22; select a supported major and compatible Node version for your application.
 
-The AG-UI package's move from the 0.0.x protocol packages to the 1.x line requires a compatible `@ag-ui/client` peer. The current package manifest requires `^1.0.1`. Review [installation](/docs/angular/ag-ui/getting-started/installation) and [event mapping](/docs/angular/ag-ui/reference/event-mapping), then exercise an actual message, tool result, and approval if your backend supports them.
+The AG-UI package's move from the 0.0.x protocol packages to the 1.x line requires a compatible `@ag-ui/client` peer. The current package manifest requires `^1.0.4`. Client releases before 1.0.4 depend on zod 3, which puts a second copy of zod in an application that uses zod 4. Review [installation](/docs/angular/ag-ui/getting-started/installation) and [event mapping](/docs/angular/ag-ui/reference/event-mapping), then exercise an actual message, tool result, and approval if your backend supports them.
 
 ## Regenerate older A2UI surfaces
 

@@ -230,7 +230,8 @@ export const SOLUTIONS: SolutionConfig[] = [
       {
         label: 'dashboard.component.ts — the view catalog',
         language: 'typescript',
-        source: `import { ChatComponent, views } from '@threadplane/angular/chat';
+        source: `import { ChatComponent } from '@threadplane/angular/chat';
+import { views } from '@threadplane/angular/render';
 import { injectAgent } from '@threadplane/angular';
 
 // Your components, keyed by the name the agent uses in its spec.
