@@ -22,7 +22,7 @@ The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](http
 ## Install
 
 ```bash
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.3
+npm install --save-exact @threadplane/a2ui@0.4.0-rc.4
 ```
 
 No peer dependencies required.
