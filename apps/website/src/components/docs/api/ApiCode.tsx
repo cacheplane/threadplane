@@ -5,7 +5,15 @@ import type { ApiToken } from '../../../lib/api-reference-model';
 import { Pre } from '../mdx/CodeBlock';
 
 /** Highlight exact declaration text, splitting syntax tokens at reference edges. */
-export async function ApiCode({ tokens }: { tokens: ApiToken[] }) {
+export async function ApiCode({
+  tokens,
+  copy = true,
+}: {
+  tokens: ApiToken[];
+  /** A preview of text shown in full elsewhere offers no Copy button. */
+  copy?: boolean;
+}) {
+  const Block = copy ? Pre : 'pre';
   let position = 0;
   const ranges = tokens.flatMap((token) => {
     const start = position;
@@ -18,7 +26,7 @@ export async function ApiCode({ tokens }: { tokens: ApiToken[] }) {
     theme: 'tokyo-night',
   });
   return (
-    <Pre
+    <Block
       className="api-reference-code"
       tabIndex={0}
       aria-label="TypeScript declaration"
@@ -74,6 +82,6 @@ export async function ApiCode({ tokens }: { tokens: ApiToken[] }) {
           </Fragment>
         ))}
       </code>
-    </Pre>
+    </Block>
   );
 }

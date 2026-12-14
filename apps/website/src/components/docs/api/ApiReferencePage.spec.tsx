@@ -5,6 +5,7 @@ vi.mock('server-only', () => ({}));
 import { ApiReferencePage } from './ApiReferencePage';
 import { ApiIndexView } from './ApiIndexView';
 import { ApiPageActions } from '../PageActions';
+import { ApiOutlineRail } from './ApiOutlineRail';
 import { WebsiteWorkspace } from '../../workspace/WebsiteWorkspace';
 import { WebsiteSignals } from '../../shared/WebsiteSignals';
 import {
@@ -12,6 +13,7 @@ import {
   readApiIndex,
   readApiSymbol,
 } from '../../../lib/api-reference';
+import { apiOutline } from '../../../lib/api-reference-outline';
 import { websiteContentCatalog } from '../../../lib/growth/website-content';
 
 function find(node: ReactNode, match: (element: any) => boolean): any {
@@ -155,4 +157,69 @@ describe('API reference page actions', () => {
     });
     expect(actionsOf(tree).props.sourceUrl).toBeNull();
   });
+});
+
+describe('API reference page outline', () => {
+  const railOf = (tree: ReactNode) =>
+    find(
+      workspaceOf(tree).props.docsSlot,
+      (element) => element.type === ApiOutlineRail
+    );
+
+  it('gives a class page the rail and the header menu entry', async () => {
+    const tree = await ApiReferencePage({
+      segments: ['angular', 'chat', 'ChatComponent'],
+    });
+    // A rail per page: one symbol's entries never outlive a navigation.
+    expect(railOf(tree).key).toBe('/docs/api/angular/chat/ChatComponent');
+    // Both read the rendered sections, so the page ships no outline data.
+    expect(railOf(tree).props).toEqual({});
+    expect(actionsOf(tree).props.outline).toBe(true);
+    expect(actionsOf(tree).props).not.toHaveProperty('headings');
+  });
+
+  it('outlines a class as sections with its members one level down', () => {
+    const symbol = readApiSymbol('angular/chat', 'ChatComponent');
+    if (!symbol) throw new Error('Expected ChatComponent');
+    const outline = apiOutline(symbol);
+    const sections = outline.filter((item) => item.level === 2);
+    expect(sections.map((item) => item.text)).toEqual([
+      'Declaration',
+      'Constructor',
+      'Properties',
+      'Methods',
+    ]);
+    expect(sections.slice(1).map((item) => item.id)).toEqual([
+      'constructor',
+      'properties',
+      'methods',
+    ]);
+    const after = (id: string) =>
+      outline[outline.findIndex((item) => item.id === id) + 1];
+    expect(after('properties')).toMatchObject({ level: 3, text: 'a2ui' });
+    const ids = outline.map((item) => item.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('shows no rail and no menu entry on a page with fewer than three headings', async () => {
+    const small = index.symbols.find((item) => {
+      const detail = readApiSymbol(item.entrypointId, item.name);
+      return detail && apiOutline(detail).length === 0;
+    });
+    if (!small) throw new Error('Expected a symbol page without an outline');
+    const tree = await ApiReferencePage({
+      segments: [...small.entrypointId.split('/'), small.name],
+    });
+    expect(railOf(tree)).toBeUndefined();
+    expect(actionsOf(tree).props.outline).toBe(false);
+  });
+
+  it.each([[[] as string[]], [['angular', 'chat']]])(
+    'leaves index page %j without an outline',
+    async (segments) => {
+      const tree = await ApiReferencePage({ segments });
+      expect(railOf(tree)).toBeUndefined();
+      expect(actionsOf(tree).props.outline).toBe(false);
+    }
+  );
 });

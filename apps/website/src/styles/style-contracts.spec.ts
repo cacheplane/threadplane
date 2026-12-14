@@ -383,6 +383,31 @@ describe('style contracts', () => {
     });
   }
 
+  describe('API reference code blocks', () => {
+    const css = loadStylesheet('api-reference.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const hover = css.match(/@media \(hover: hover\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+
+    it('hides Copy only where a pointer can hover', () => {
+      expect(hover).toMatch(/\.api-reference-detail \.mdx-pre-copy \{[^}]*opacity:\s*0/);
+      // Outside that block nothing hides it: a touch device always shows it.
+      expect(css.replace(hover, '')).not.toMatch(/\.mdx-pre-copy[^{]*\{[^}]*opacity:\s*0/);
+    });
+
+    it('reveals Copy on block hover, keyboard focus in the block and while it reads Copied', () => {
+      const reveal = hover.match(/([^{}]+)\{\s*opacity:\s*1;?\s*\}/)?.[1] ?? '';
+      expect(reveal).toContain('.mdx-pre-wrap:is(:hover, :focus-within) > .mdx-pre-copy');
+      expect(reveal).toContain('.mdx-pre-copy:is(:focus-visible, [data-copied])');
+      // Hidden by opacity, so the button keeps its place in the tab order.
+      expect(hover).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+    });
+
+    it('swaps the short declaration for the full one without script', () => {
+      expect(css).toMatch(
+        /\.api-reference-declaration-short:has\(\+ details\[open\]\) \{\s*display:\s*none/,
+      );
+    });
+  });
+
   describe('page actions in the workspace header menu', () => {
     const css = loadStylesheet('docs.css');
     const menuCss = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css');
