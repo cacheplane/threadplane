@@ -366,16 +366,26 @@ export class HistoryWindow {
     return this.rows()[slot];
   }
 
-  private focusRow(index: number): void {
+  rowFor(id: string): HTMLElement | undefined {
+    return this.ensureRow(this.messages.findIndex(message => message.id === id));
+  }
+
+  private ensureRow(index: number): HTMLElement | undefined {
     const scroll = this.scroller;
-    if (!scroll || index < 0 || index >= this.messages.length) return;
+    if (!scroll || !this.messages[index] || this.messages[index].role === 'tool') return undefined;
+    if (this.count && (!this.edges.length || this.width !== this.list.clientWidth)) this.reflow();
     if (!this.nodeAt(index)) {
+      if (!this.edges.length) return undefined;
       const [start, end] = historyRange(this.edges, this.edges[index], scroll.clientHeight);
       this.mount(start, end);
       this.pad();
       this.refineWindow(this.edges[index], scroll);
     }
-    const row = this.nodeAt(index);
+    return this.nodeAt(index);
+  }
+
+  private focusRow(index: number): void {
+    const row = this.ensureRow(index);
     if (!row) return;
     row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     row.focus({ preventScroll: true });

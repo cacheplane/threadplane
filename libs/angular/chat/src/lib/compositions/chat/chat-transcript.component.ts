@@ -295,6 +295,13 @@ export class ChatTranscriptComponent {
   private readonly revision = signal(0);
   readonly history = inject(MEASURED_HISTORY, { optional: true })?.(this.chat);
 
+  rowFor(id: string): HTMLElement | undefined {
+    if (this.history) return this.history.rowFor(id);
+    // Angular's switch also contributes comment anchors. An inline editor
+    // replaces its message, and a grouped tool result has no element.
+    return this.rows.get(id)?.view.rootNodes.find(node => node.nodeType === 1);
+  }
+
   invalidate(id: string): void {
     if ((!this.history && !this.rows.has(id)) || this.invalid.has(id)) return;
     this.invalid.add(id);

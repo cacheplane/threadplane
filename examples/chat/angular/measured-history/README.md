@@ -20,3 +20,38 @@ The mutation cases use 241 messages, change the snapshot above and below the rea
 Focus the Conversation region and press Home or End to enter the first or last message. Up and Down move between messages, including rows outside the current window. Keyboard shortcuts inside editors and buttons keep their native behavior. The suite checks accessible names, list positions, focus and status text. Manual screen reader testing is still useful for speech and browse-mode behavior.
 
 This is a correctness suite. Timing comparisons belong in the benchmark harness.
+
+## Experimental message navigation
+
+This fixture tests the same opt-in directive with both renderers. The default chat mounts the full transcript. To try measured history, add `providers: [ɵprovideMeasuredHistory()]` to the wrapper component. Both names with the `ɵ` prefix are local experiments and may change.
+
+```ts
+import { Component, input, viewChild } from '@angular/core';
+import { ChatComponent, ɵChatNavigation, type Agent } from '@threadplane/angular/chat';
+
+@Component({
+  imports: [ChatComponent, ɵChatNavigation],
+  template: '<chat chatNavigation [agent]="agent()" />',
+})
+export class SearchableChat {
+  readonly agent = input.required<Agent>();
+  readonly nav = viewChild.required(ɵChatNavigation);
+
+  reveal(id: string) {
+    return this.nav().scrollToMessage(id, { focus: true });
+  }
+}
+```
+
+In a template, `<chat chatNavigation #nav="chatNavigation" [agent]="agent()" />` exposes the command as `nav.scrollToMessage(id)`. Omit `focus` to keep typing in a search box. A focused jump targets the row or its open editor. The chat centers the result when possible, aligns tall rows at the top and uses its normal bottom proximity rule to resume following. Use `ChatComponent.scrollToBottom()` to return to the newest content explicitly.
+
+The promise settles after Angular reconciles the pending render and applies the scroll. It does not wait for future image loads or streaming updates.
+
+| Result | Meaning |
+|---|---|
+| `scrolled` | The row was revealed, including when already in view. |
+| `not-found` | No standalone row exists for this ID. The caller owns any history fetch. Grouped tool results have no row. |
+| `superseded` | A newer jump, return to latest, chat teardown or session change took precedence. |
+| `unavailable` | The chat has no usable viewport, for example while hidden. |
+
+To run only these cases, append `--grep scrollToMessage` to the Playwright command above. The fixture uses `?case=mutations&full` for the default renderer and `?case=mutations&measured` for measured history.

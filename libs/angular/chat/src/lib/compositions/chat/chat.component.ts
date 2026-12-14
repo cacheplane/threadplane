@@ -949,8 +949,8 @@ export class ChatComponent {
   protected readonly pinned = signal<boolean>(true);
   private programmaticScrollCount = 0;
   private programmaticScrollTop = 0;
+  private navigation = 0;
   private upwardWheel: { events: WheelEvent[]; scrollTop: number; settled: boolean; supported: boolean; followDeferred: boolean } | undefined;
-  private static readonly PIN_TOLERANCE_PX = 150;
 
   /**
    * True iff the current (last-index) assistant message owns an active
@@ -1311,15 +1311,7 @@ export class ChatComponent {
   }
 
   protected previousRole(messages: readonly Message[], index: number): ChatMessageRole | undefined {
-    if (index === 0) return undefined;
-    const prev = messages[index - 1];
-    if (!prev) return undefined;
-    const role = (prev as unknown as { role?: string }).role;
-    if (role === 'user') return 'user';
-    if (role === 'assistant') return 'assistant';
-    if (role === 'system') return 'system';
-    if (role === 'tool') return 'tool';
-    return undefined;
+    return messages[index - 1]?.role;
   }
 
   protected onScroll(event?: Event): void {
@@ -1330,8 +1322,25 @@ export class ChatComponent {
     const userScrolledUp = intent && intent.supported && el.scrollTop < intent.scrollTop;
     if (intent && el.scrollTop !== intent.scrollTop) this.upwardWheel = undefined;
     if (this.programmaticScrollCount > 0 && !userScrolledUp) return;
-    const nextPinned = isPinned(el.scrollHeight, el.scrollTop, el.clientHeight, ChatComponent.PIN_TOLERANCE_PX);
-    if (nextPinned !== this.pinned()) this.pinned.set(nextPinned);
+    this.syncPin(el);
+  }
+
+  private syncPin(el: HTMLElement): void {
+    this.pinned.set(isPinned(el.scrollHeight, el.scrollTop, el.clientHeight));
+  }
+
+  /** @internal Bridge for the opt-in navigation directive. */
+  ɵnavigation() {
+    return {
+      scroll: this.scrollContainer()?.nativeElement,
+      version: this.navigation,
+      rowFor: (id: string) => this.transcript()?.rowFor(id),
+      moved: (el: HTMLElement) => {
+        this.upwardWheel = undefined;
+        this.programmaticScrollTop = el.scrollTop;
+        this.syncPin(el);
+      },
+    };
   }
 
   /**
@@ -1344,14 +1353,10 @@ export class ChatComponent {
    * the scroll event it raises does not read as the user unpinning.
    */
   scrollToBottom(): void {
+    this.navigation++;
     this.upwardWheel = undefined;
-    const el = this.scrollContainer()?.nativeElement;
-    if (!el) return;
-    this.programmaticScrollCount++;
-    el.scrollTop = el.scrollHeight;
-    this.programmaticScrollTop = el.scrollTop;
-    requestAnimationFrame(() => { this.programmaticScrollCount--; });
     this.pinned.set(true);
+    this.followIfPinned();
   }
 
   /** Scrolls to the newest content when the view is pinned to the bottom. */

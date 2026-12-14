@@ -1,6 +1,6 @@
-import { Component, provideZonelessChangeDetection, signal } from '@angular/core';
+import { Component, provideZonelessChangeDetection, signal, viewChild } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { ChatComponent, mockAgent, ɵprovideMeasuredHistory } from '@threadplane/angular/chat';
+import { ChatComponent, mockAgent, ɵChatNavigation, ɵprovideMeasuredHistory } from '@threadplane/angular/chat';
 const opts = new URLSearchParams(location.search);
 const mode = opts.get('case');
 const rich = mode === 'markdown';
@@ -35,10 +35,12 @@ const rows = Array.from(
 @Component({
   selector: 'bench-app',
   standalone: true,
-  imports: [ChatComponent],
-  template: '@if (shown()) { <chat [agent]="agent" /> }',
+  imports: [ChatComponent, ɵChatNavigation],
+  template: '@if (shown()) { <chat chatNavigation [agent]="agent" /> }',
 })
 class Demo {
+  readonly chat = viewChild.required(ChatComponent);
+  readonly navigation = viewChild.required(ɵChatNavigation);
   readonly shown = signal(true);
   readonly agent = mockAgent({
     messages: mode === 'tools' ? rows.map((m, i) => (i === 1 ? { ...m, role: 'tool' as const } : m)) : rows,
@@ -73,6 +75,8 @@ class Demo {
     const agent = this.agent;
     const edits: { id: string; text: string }[] = [];
     Object.assign(window, {
+      jumpTo: (id: string, focus?: boolean) => this.navigation().scrollToMessage(id, { focus }),
+      latest: () => this.chat().scrollToBottom(),
       edits,
       message: (index: number) => agent.messages()[index],
       mutate: (name: string) => {
@@ -121,5 +125,5 @@ class Demo {
   }
 }
 bootstrapApplication(Demo, {
-  providers: [provideZonelessChangeDetection(), ɵprovideMeasuredHistory()],
+  providers: [provideZonelessChangeDetection(), ...(opts.has('full') ? [] : [ɵprovideMeasuredHistory()])],
 }).catch(console.error);

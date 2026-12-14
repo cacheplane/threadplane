@@ -141,6 +141,91 @@ async function mutate(page: Page, name: string) {
   await settle(page, 8);
 }
 
+for (const renderer of ['full', 'measured']) {
+  const start = async (page: Page, mode = 'mutations') => {
+    await page.goto(origin + '/?case=' + mode + '&' + renderer);
+    await page.waitForSelector('chat-message');
+    await settle(page);
+  };
+  const navigate = (page: Page, id: string, focus?: boolean) =>
+    page.evaluate(({ id, focus }) => Reflect.get(window, 'jumpTo')(id, focus), { id, focus });
+
+  test('scrollToMessage reveals a search result and opts into focus in ' + renderer, async ({ page }) => {
+    await start(page);
+    const before = await mounted(page);
+    expect(await row(page, 120).count()).toBe(renderer === 'full' ? 1 : 0);
+    await scroll(page).focus();
+    expect(await navigate(page, 'm120')).toBe('scrolled');
+    await expect(scroll(page)).toBeFocused();
+    await expect(row(page, 120)).toBeInViewport();
+    await mutate(page, 'regenerate');
+    await expect(row(page, 120)).toBeInViewport();
+    const after = await mounted(page);
+    console.log(renderer, { before, after, offset: await top(page, 120) });
+    if (renderer === 'full') expect(after).toBe(241);
+    else expect(after).toBeLessThan(40);
+    expect(await navigate(page, 'm33', true)).toBe('scrolled');
+    await expect(row(page, 33)).toBeFocused();
+    await expect(row(page, 33)).toBeInViewport();
+    expect(await navigate(page, 'm240', true)).toBe('scrolled');
+    await expect(row(page, 240)).toBeFocused();
+    await expect(row(page, 240)).toBeInViewport();
+  });
+
+  test('scrollToMessage ignores absent and hidden targets in ' + renderer, async ({ page }) => {
+    await start(page, 'tools');
+    await scroll(page).focus();
+    const position = await gap(page);
+    expect(await navigate(page, 'missing', true)).toBe('not-found');
+    expect(await navigate(page, 'm1', true)).toBe('not-found');
+    await expect(scroll(page)).toBeFocused();
+    expect(await gap(page)).toBe(position);
+  });
+
+  test('scrollToMessage waits for a loaded page and preserves the editor in ' + renderer, async ({ page }) => {
+    await start(page);
+    const result = await page.evaluate(() => {
+      Reflect.get(window, 'mutate')('prepend');
+      return Reflect.get(window, 'jumpTo')('older0');
+    });
+    expect(result).toBe('scrolled');
+    await expect(page.locator('[data-message-id="older0"]')).toBeInViewport();
+    expect(await navigate(page, 'm121')).toBe('scrolled');
+    await edit(page, 121).press('Enter');
+    await editor(page).fill('unfinished');
+    expect(await navigate(page, 'm5')).toBe('scrolled');
+    await expect(row(page, 5)).toBeInViewport();
+    await expect(editor(page)).toBeFocused();
+    expect(await navigate(page, 'm121', true)).toBe('scrolled');
+    await expect(editor(page)).toHaveValue('unfinished');
+    await expect(editor(page)).toBeInViewport();
+    await expect(editor(page)).toBeFocused();
+    await scroll(page).evaluate((node) => (node.style.display = 'none'));
+    expect(await navigate(page, 'm5')).toBe('unavailable');
+  });
+
+  test('scrollToMessage respects newer navigation and thread changes in ' + renderer, async ({ page }) => {
+    await start(page);
+    const race = (action: string) => page.evaluate((action) => {
+      const go = Reflect.get(window, 'jumpTo');
+      const first = go('m18', true);
+      if (action === 'another') return Promise.all([first, go('m121', true)]);
+      if (action === 'latest') Reflect.get(window, 'latest')();
+      else Reflect.get(window, 'mutate')(action);
+      return first;
+    }, action);
+    expect(await race('another')).toEqual(['superseded', 'scrolled']);
+    await expect(row(page, 121)).toBeFocused();
+    expect(await race('latest')).toBe('superseded');
+    await settle(page);
+    expect(Math.abs(await gap(page))).toBeLessThanOrEqual(1);
+    expect(await race('switch')).toBe('superseded');
+    await settle(page);
+    await expect(row(page, 240)).toBeInViewport();
+    expect(await race('hide')).toBe('superseded');
+  });
+}
+
 for (const change of ['prepend', 'delete-earlier', 'branch', 'regenerate']) {
   test('mutation preserves the reading anchor on ' + change, async ({ page }) => {
     await open(page, 'mutations');
