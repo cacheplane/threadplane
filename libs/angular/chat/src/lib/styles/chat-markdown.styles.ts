@@ -12,7 +12,14 @@
 // rules, tables, images, bold (`strong`), italic (`em`), strikethrough
 // (`del`/`s`).
 export const CHAT_MARKDOWN_STYLES = `
-  chat-streaming-md { display: block; color: var(--tplane-chat-text); line-height: var(--tplane-chat-line-height); }
+  chat-streaming-md {
+    display: block;
+    color: var(--tplane-chat-text);
+    line-height: var(--tplane-chat-line-height);
+    /* Code fill, leaning toward the separator: a visible grey on light themes; in dark themes,
+       where the separator already matches surface-alt, the plain surface-alt it always was. */
+    --chat-md-code-fill: color-mix(in srgb, var(--tplane-chat-surface-alt) 55%, var(--tplane-chat-separator));
+  }
 
   /* Headings */
   chat-streaming-md h1, chat-streaming-md h2, chat-streaming-md h3, chat-streaming-md h4, chat-streaming-md h5, chat-streaming-md h6 {
@@ -61,7 +68,8 @@ export const CHAT_MARKDOWN_STYLES = `
 
   /* Code (inline + fenced) */
   chat-streaming-md code {
-    background: var(--tplane-chat-surface-alt);
+    background: var(--chat-md-code-fill);
+    border: 1px solid var(--tplane-chat-separator);
     color: var(--tplane-chat-text);
     padding: 1px var(--tplane-chat-space-1);
     border-radius: var(--tplane-chat-radius-sm);
@@ -80,8 +88,49 @@ export const CHAT_MARKDOWN_STYLES = `
     line-height: 1.5;
     margin: 0 0 0.75rem;
   }
-  chat-streaming-md pre code { background: transparent; padding: 0; border-radius: 0; font-size: inherit; }
-  chat-streaming-md .chat-md-code { position: relative; }
+  chat-streaming-md pre code { background: transparent; border: 0; padding: 0; border-radius: 0; font-size: inherit; }
+  /* The code block is one framed card in the code fill. The frame is an overlay, so it takes no
+     layout space and paints over the pre and title fills. */
+  chat-streaming-md .chat-md-code {
+    position: relative;
+    margin: 0 0 0.75rem;
+    border-radius: var(--tplane-chat-radius-card);
+    overflow: hidden;
+  }
+  chat-streaming-md .chat-md-code::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 1px solid var(--tplane-chat-separator);
+    border-radius: var(--tplane-chat-radius-card);
+    pointer-events: none;
+  }
+  chat-streaming-md .chat-md-code > pre { margin: 0; background: var(--chat-md-code-fill); }
+  chat-streaming-md .chat-md-code__title + pre { border-top-left-radius: 0; border-top-right-radius: 0; }
+  /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
+  chat-streaming-md .chat-md-code__title {
+    background: var(--chat-md-code-fill);
+    color: var(--tplane-chat-text-muted);
+    /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
+    border-bottom: 1px solid color-mix(in srgb, var(--tplane-chat-text-muted) 22%, transparent);
+    padding: var(--tplane-chat-space-2) 2.75rem var(--tplane-chat-space-2) var(--tplane-chat-space-4);
+    font-family: var(--tplane-chat-font-mono);
+    font-size: var(--tplane-chat-font-size-xs);
+    line-height: 1.5rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* In the title row Copy is a quiet, always-visible toolbar button, centred on the row. */
+  chat-streaming-md .chat-md-code__title ~ * .chat-md-code__copy {
+    top: 0.25rem;
+    border-color: transparent;
+    background: transparent;
+    opacity: 1;
+  }
+  chat-streaming-md .chat-md-code__title ~ * .chat-md-code__copy:hover {
+    background: color-mix(in srgb, var(--tplane-chat-text-muted) 14%, transparent);
+  }
   chat-streaming-md .chat-md-code__copy {
     position: absolute;
     top: 0.375rem;

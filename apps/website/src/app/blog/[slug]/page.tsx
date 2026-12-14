@@ -21,6 +21,8 @@ import {
 } from '../../../lib/site-metadata';
 import { getPostLastModified, publishedDate } from '../../../lib/sitemap-dates';
 import { JsonLd } from '../../../components/shared/JsonLd';
+import { WebsiteSignals } from '../../../components/shared/WebsiteSignals';
+import { websitePageCatalog } from '../../../lib/growth/website-content';
 import {
   blogPostingJsonLd,
   breadcrumbJsonLd,
@@ -101,6 +103,7 @@ export default async function BlogPostPage({ params }: Params) {
     <article className="blog-post-page editorial-page">
       {postData ? <JsonLd data={postData} /> : null}
       <JsonLd data={breadcrumbs} />
+      <WebsiteSignals catalog={websitePageCatalog(`/blog/${post.slug}`)} />
       <header className="blog-post-header">
         <Link className="blog-back-link" href="/blog">
           <span aria-hidden="true">←</span> All articles

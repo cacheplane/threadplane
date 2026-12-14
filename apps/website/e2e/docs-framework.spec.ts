@@ -8,11 +8,14 @@ const preferenceKey = 'threadplane.docs.framework';
 for (const framework of ['angular', 'react'] as const) {
   test(`${framework} starts with a build-first quickstart, then the workbench`, async ({ page, request }) => {
     const name = framework === 'react' ? 'React' : 'Angular';
+    const heading = framework === 'react'
+      ? 'Build your first React conversation'
+      : 'Angular AI chat quickstart';
     const quickstart = `/docs/${framework}/getting-started/quickstart`;
     await page.goto('/docs');
     await page.getByRole('link', { name: new RegExp(`^Start with ${name}`) }).click();
     await expect(page).toHaveURL(quickstart);
-    await expect(page.getByRole('heading', { name: `Build your first ${name} conversation`, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://threadplane.ai${quickstart}`);
     await expect(page.locator('iframe')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Quickstart', exact: true })).toHaveAttribute('aria-current', 'page');
@@ -24,7 +27,7 @@ for (const framework of ['angular', 'react'] as const) {
     }
     const markdown = await request.get(`/api/markdown/${framework}/getting-started/quickstart`);
     expect(markdown.ok()).toBe(true);
-    expect(await markdown.text()).toContain(`# Build your first ${name} conversation`);
+    expect(await markdown.text()).toContain(`# ${heading}`);
 
     const other = framework === 'react' ? 'angular' : 'react';
     await selectFramework(page, other);
@@ -190,13 +193,27 @@ test('cross-tab preference changes do not navigate or relabel an open article', 
   await other.close();
 });
 
-test('retired narratives and missing framework variants return 404 without redirects', async ({ request }) => {
+test('published streaming links move once and preserve the query string', async ({ request }) => {
+  for (const prefix of ['/docs', '/api/markdown']) {
+    for (const query of ['', '?frontend=react', '?view=run&tag=a&tag=b']) {
+      const source = `${prefix}/langgraph/guides/streaming${query}`;
+      const response = await request.get(source, { maxRedirects: 0 });
+      expect(response.status(), source).toBe(308);
+      const target = new URL(response.headers()['location'], response.url());
+      expect(target.pathname).toBe(`${prefix}/angular/langgraph/guides/streaming`);
+      expect(target.search).toBe(query);
+      const article = await request.get(target.href, { maxRedirects: 0 });
+      expect(article.status(), target.href).toBe(200);
+    }
+  }
+});
+
+test('missing framework variants and removed symbols return 404 without redirects', async ({ request }) => {
   for (const pathname of [
-    '/docs/langgraph/guides/streaming',
-    '/docs/langgraph/guides/streaming?frontend=react',
     '/docs/react/langgraph/concepts/angular-signals',
     '/docs/vue/langgraph/guides/streaming',
-    '/api/markdown/langgraph/guides/streaming',
+    '/docs/api/chat/isAbortError',
+    '/api/markdown/api/chat/isAbortError',
   ]) {
     const response = await request.get(pathname, { maxRedirects: 0 });
     expect(response.status(), pathname).toBe(404);

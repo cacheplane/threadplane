@@ -13,9 +13,11 @@ import { fileURLToPath } from 'node:url';
 import {
   APPLICATIONS,
   checkBudgets,
+  ensureRollupNative,
   externalDependencies,
   initialScripts,
   pinnedVersions,
+  rollupNativeBinary,
 } from './initial-load.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -171,4 +173,77 @@ test('the committed budgets cover every measured application', () => {
   );
   for (const budget of Object.values(budgets))
     assert.ok(Number.isInteger(budget.initialBytes) && budget.initialBytes > 0);
+});
+
+const ROLLUP_OPTIONAL = Object.fromEntries(
+  [
+    'fsevents',
+    '@rollup/rollup-darwin-arm64',
+    '@rollup/rollup-darwin-x64',
+    '@rollup/rollup-linux-arm-gnueabihf',
+    '@rollup/rollup-linux-arm-musleabihf',
+    '@rollup/rollup-linux-arm64-gnu',
+    '@rollup/rollup-linux-arm64-musl',
+    '@rollup/rollup-linux-x64-gnu',
+    '@rollup/rollup-linux-x64-musl',
+    '@rollup/rollup-win32-x64-gnu',
+    '@rollup/rollup-win32-x64-msvc',
+  ].map((name) => [name, '4.71.0'])
+);
+
+test("Rollup's native binary is the one its loader picks for the host", () => {
+  const pick = (platform, arch, musl = false) =>
+    rollupNativeBinary(ROLLUP_OPTIONAL, { platform, arch, musl });
+  assert.equal(pick('darwin', 'arm64'), '@rollup/rollup-darwin-arm64');
+  assert.equal(pick('linux', 'x64'), '@rollup/rollup-linux-x64-gnu');
+  assert.equal(pick('linux', 'x64', true), '@rollup/rollup-linux-x64-musl');
+  // arm is not a prefix match for arm64.
+  assert.equal(pick('linux', 'arm'), '@rollup/rollup-linux-arm-gnueabihf');
+  assert.equal(pick('win32', 'x64'), '@rollup/rollup-win32-x64-msvc');
+  assert.equal(pick('sunos', 'x64'), null);
+  assert.equal(
+    rollupNativeBinary(undefined, {
+      platform: 'darwin',
+      arch: 'arm64',
+      musl: false,
+    }),
+    null
+  );
+});
+
+test("an install that left out Rollup's native binary installs Rollup's exact version of it, and only then", (t) => {
+  const directory = dist(t, {
+    'node_modules/rollup/package.json': JSON.stringify({
+      version: '4.71.0',
+      optionalDependencies: ROLLUP_OPTIONAL,
+    }),
+  });
+  const host = { platform: 'darwin', arch: 'arm64', musl: false };
+  const calls = [];
+  const run = (command, args, cwd) => {
+    calls.push([command, args, cwd]);
+    const installed = join(cwd, 'node_modules/@rollup/rollup-darwin-arm64');
+    mkdirSync(installed, { recursive: true });
+    writeFileSync(join(installed, 'package.json'), '{}');
+  };
+  assert.equal(
+    ensureRollupNative(directory, {}, run, host),
+    '@rollup/rollup-darwin-arm64@4.71.0'
+  );
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'npm');
+  assert.equal(calls[0][2], directory);
+  assert.ok(
+    calls[0][1].includes('--no-save') && calls[0][1].includes('--prefer-online')
+  );
+  assert.equal(calls[0][1].at(-1), '@rollup/rollup-darwin-arm64@4.71.0');
+  // Present now, as it is after every fresh-cache install: nothing runs.
+  assert.equal(ensureRollupNative(directory, {}, run, host), null);
+  assert.equal(calls.length, 1);
+  // No Rollup at all: nothing runs.
+  assert.equal(
+    ensureRollupNative(dist(t, { 'package.json': '{}' }), {}, run, host),
+    null
+  );
+  assert.equal(calls.length, 1);
 });

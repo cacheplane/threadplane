@@ -1028,6 +1028,13 @@
   overflow-wrap: anywhere;
 }
 .tp-markdown {
+  /* Code fill, leaning toward the separator: a visible grey on light themes; in dark themes,
+     where the separator already matches surface-alt, the plain surface-alt it always was. */
+  --tp-markdown-code-fill: color-mix(
+    in srgb,
+    var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas)) 55%,
+    var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)))
+  );
   min-width: 0;
   line-height: var(--tp-chat-line-height, var(--tplane-chat-line-height, 1.6));
 }
@@ -1096,7 +1103,8 @@
   font-size: 0.875em;
   padding: 1px 4px;
   border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 4px));
-  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas));
+  background: var(--tp-markdown-code-fill);
+  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
 }
 .tp-markdown pre {
   /* Override the renderer's inline wrapping fallback when chat CSS is opted in. */
@@ -1115,11 +1123,58 @@
 .tp-markdown pre code {
   padding: 0;
   background: transparent;
+  border: 0;
   border-radius: 0;
   font-size: inherit;
 }
+/* The code block is one framed card in the code fill. The frame is an overlay, so it takes no
+   layout space and paints over the pre and title fills, which follow a user bubble's palette. */
 .tp-markdown__code {
   position: relative;
+  margin-block: 0 0.75rem;
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  overflow: hidden;
+}
+.tp-markdown__code::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  pointer-events: none;
+}
+.tp-markdown .tp-markdown__code > pre {
+  margin: 0;
+  background: var(--tp-markdown-code-fill);
+}
+.tp-markdown .tp-markdown__code-title + pre {
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+.tp-markdown__code-title {
+  /* A fence's title="..." heads the block: one muted line, with Copy in the same row. */
+  background: var(--tp-markdown-code-fill);
+  padding-block: 0.5rem;
+  padding-inline: 1rem 2.75rem;
+  /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
+  border-block-end: 1px solid color-mix(in srgb, var(--tp-chat-muted, GrayText) 22%, transparent);
+  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
+  font-family: var(--ds-font-mono, ui-monospace, monospace);
+  font-size: var(--tp-chat-font-size-xs, var(--tplane-chat-font-size-xs, 0.75rem));
+  line-height: 1.5rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* In the title row Copy is a quiet, always-visible toolbar button, centred on the row. */
+.tp-markdown__code-title ~ .tp-markdown__code-copy {
+  inset-block-start: 0.25rem;
+  border-color: transparent;
+  background: transparent;
+  opacity: 1;
+}
+.tp-markdown__code-title ~ .tp-markdown__code-copy:hover {
+  background: color-mix(in srgb, var(--tp-chat-muted, GrayText) 14%, transparent);
 }
 .tp-markdown__code-copy {
   position: absolute;

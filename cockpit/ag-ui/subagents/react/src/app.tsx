@@ -5,6 +5,7 @@ import { useAgent } from '@threadplane/react';
 import { projectTextTranscript } from '@threadplane/ag-ui';
 import {
   ChatInput,
+  MessageEditor,
   TextTranscript,
   ToolObservation,
 } from '@threadplane/react/chat';
@@ -71,6 +72,8 @@ export function SubagentsDemo({
 }) {
   const [application] = useState(() => createConnectedApplication(connection));
   const [draft, setDraft] = useState('');
+  // The sent message whose text is open in the editor, if any.
+  const [editing, setEditing] = useState<string | null>(null);
   const snapshot = useAgent(application);
   useEffect(() => {
     onReady();
@@ -83,9 +86,17 @@ export function SubagentsDemo({
   );
   useEffect(() => {
     setDraft('');
+    setEditing(null);
   }, [snapshot.viewGeneration]);
   const transcript = snapshot.native?.transcript ?? [];
   const rows = projectTextTranscript(transcript);
+  // An edit replaces a turn with its specialists, so every child run must have settled.
+  const canEdit =
+    snapshot.canSubmit &&
+    snapshot.cards.every((card) => card.phase === 'complete');
+  const lastUser = transcript
+    .filter((message) => message.role === 'user' && !message.subagentRunId)
+    .at(-1)?.id;
   const status = snapshot.busy
     ? snapshot.activity === 'replacing'
       ? 'Starting new conversation…'
@@ -136,8 +147,37 @@ export function SubagentsDemo({
                   : undefined;
               return (
                 <li key={message.id} data-parent-message={message.id}>
-                  {row && (
-                    <TextTranscript messages={[row]} label="Message text" />
+                  {row && message.id === editing ? (
+                    <MessageEditor
+                      content={row.content}
+                      notice={
+                        message.id !== lastUser
+                          ? 'Later messages will be removed.'
+                          : undefined
+                      }
+                      disabled={!canEdit}
+                      onCancel={() => setEditing(null)}
+                      onSend={(text) => {
+                        setEditing(null);
+                        void application.edit(message.id, text);
+                      }}
+                    />
+                  ) : (
+                    row && (
+                      <TextTranscript messages={[row]} label="Message text" />
+                    )
+                  )}
+                  {/* The new text replaces this turn, its specialists and every later turn. */}
+                  {row && message.role === 'user' && message.id !== editing && (
+                    <button
+                      type="button"
+                      className="specialist-conversation__edit"
+                      aria-label="Edit message"
+                      disabled={!canEdit}
+                      onClick={() => setEditing(message.id)}
+                    >
+                      Edit
+                    </button>
                   )}
                   {cards.map((card) => (
                     <SpecialistCard

@@ -1,17 +1,19 @@
 {
   "name": "@threadplane/langgraph",
-  "version": "0.4.0-rc.2",
-  "description": "Framework-neutral LangGraph agent sessions: createSession() runs a LangGraph deployment behind the Threadplane AgentSession contract.",
+  "version": "0.4.0-rc.3",
+  "description": "LangGraph sessions for Threadplane. Stream messages, restore threads and resume approvals in Angular AI chat or a custom UI.",
   "keywords": [
     "langgraph",
     "langchain",
+    "chat-ui",
+    "angular",
     "agent",
     "session",
     "threadplane"
   ],
   "type": "module",
   "peerDependencies": {
-    "@threadplane/core": "0.4.0-rc.2",
+    "@threadplane/core": "0.4.0-rc.3",
     "@langchain/core": "^1.1.33",
     "@langchain/langgraph-sdk": "^1.7.4"
   },
@@ -21,7 +23,7 @@
     "url": "https://github.com/cacheplane/threadplane.git",
     "directory": "libs/langgraph"
   },
-  "homepage": "https://github.com/cacheplane/threadplane#readme",
+  "homepage": "https://threadplane.ai/langgraph",
   "bugs": {
     "url": "https://github.com/cacheplane/threadplane/issues"
   },

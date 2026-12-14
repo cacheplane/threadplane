@@ -20,7 +20,7 @@ Start with the smaller thing that works.
 
 - Create a tool-capable agent with the Strands Agents SDK.
 - Expose that agent as an AG-UI endpoint over Server-Sent Events (SSE).
-- Connect the endpoint to Angular with `@threadplane/ag-ui` and `@threadplane/chat`.
+- Connect the endpoint to Angular with `@threadplane/ag-ui` and `@threadplane/angular/chat`.
 - Keep local server wiring separate from optional AgentCore deployment.
 - Identify the authentication, session, proxy, and persistence work a production app still needs.
 
@@ -206,36 +206,24 @@ Now let's give the agent a UI.
 
 ## How do we connect the Angular agent UI?
 
-The Threadplane adapter supports Angular 20, 21, and 22.
-Use a Node.js version supported by your Angular major; Angular 22 requires Node.js ^22.22.3, ^24.15.0, or ^26.0.0.
-See the [Angular compatibility matrix](https://angular.dev/reference/versions).
-Install the chat surface, AG-UI adapter, official AG-UI client packages, and markdown renderer:
-
-<Callout type="info" title="MIT-licensed packages">
-  `@threadplane/ag-ui` and `@threadplane/chat` are MIT-licensed for commercial
-  and noncommercial use. The [chat installation guide](/docs/angular/chat/getting-started/installation)
-  covers setup.
-</Callout>
-
-```bash
-npm install @threadplane/chat @threadplane/ag-ui @ag-ui/client @ag-ui/core marked
-```
-
-`@threadplane/ag-ui` constructs the official `HttpAgent` for the endpoint you provide.
-`@threadplane/chat` consumes Threadplane's runtime-neutral `Agent` contract, so the component doesn't import Strands types or parse SSE.
+Use the [Angular AG-UI installation guide](/docs/angular/ag-ui/getting-started/installation) to align the packages for **Threadplane 0.4.0-rc.3**.
+For the earlier adapter API, see the [session provider migration](/docs/angular/chat/migrations/upgrading).
+The [Angular chat component](/chat) consumes the injected agent, so it doesn't need Strands types or SSE parsing.
 
 ### Provide the agent
 
 Wire both packages into `app.config.ts`:
 
 ```ts
-import { ApplicationConfig } from '@angular/core';
-import { provideAgent } from '@threadplane/ag-ui';
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { createSession } from '@threadplane/ag-ui';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideAgent({
-      url: 'http://localhost:8080/invocations',
+      createSession: async (context) =>
+        createSession({ ...context, url: 'http://localhost:8080/invocations' }),
     }),
   ],
 };
@@ -250,8 +238,8 @@ Create a standalone page component:
 
 ```ts
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { injectAgent } from '@threadplane/ag-ui';
-import { ChatComponent } from '@threadplane/chat';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
 
 @Component({
   selector: 'app-agent-page',
@@ -364,7 +352,7 @@ Angular -> /api/strands -> authenticated server-side proxy -> AgentCore
 ```
 
 The proxy can obtain or validate a short-lived credential, sign requests when using SigV4, attach the AgentCore runtime session header, enforce thread ownership, and pass the SSE stream through unchanged.
-The Angular `provideAgent()` URL becomes `/api/strands`; the component stays the same.
+The AG-UI `createSession()` URL becomes `/api/strands`; the component stays the same.
 
 Treat direct browser access as a separate security design, not a URL swap.
 Bearer-token refresh, endpoint CORS support, runtime-session headers, and user-to-session mapping would all need explicit validation and ownership.

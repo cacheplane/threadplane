@@ -42,6 +42,7 @@ function setup(
       return () => listeners.delete(listener);
     },
     submit: vi.fn(async () => undefined),
+    edit: vi.fn(async () => true),
     stop: vi.fn(async () => undefined),
     newConversation: vi.fn(async () => undefined),
     dispose: vi.fn(async () => undefined),
@@ -90,6 +91,56 @@ it.each(['Shared runtime', 'Developer runtime'] as const)(
     expect(h.view.getByRole('status').textContent).toBe('Ready.');
   }
 );
+const pair = [
+  { id: 'u1', role: 'user', content: 'Alpha' },
+  { id: 'a1', role: 'assistant', content: 'Reply to Alpha' },
+  { id: 'u2', role: 'user', content: 'Beta' },
+  { id: 'a2', role: 'assistant', content: 'Reply to Beta' },
+] as const;
+it('a sent message offers Edit, which sends the new text for that message; Cancel sends nothing', () => {
+  const h = setup({ rows: pair });
+  const edits = () => h.view.getAllByRole('button', { name: 'Edit message' });
+  expect(edits()).toHaveLength(2);
+  fireEvent.click(edits()[0]);
+  const field = h.view.getByRole('textbox', {
+    name: 'Message text',
+  }) as HTMLTextAreaElement;
+  expect(field.value).toBe('Alpha');
+  expect(h.view.getByText('Later messages will be removed.')).toBeTruthy();
+  fireEvent.click(h.view.getByRole('button', { name: 'Cancel' }));
+  expect(h.view.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+  expect(h.application.edit).not.toHaveBeenCalled();
+  fireEvent.click(edits()[1]);
+  // The latest message has nothing after it to remove.
+  expect(h.view.queryByText('Later messages will be removed.')).toBeNull();
+  fireEvent.change(h.view.getByRole('textbox', { name: 'Message text' }), {
+    target: { value: 'Gamma' },
+  });
+  fireEvent.keyDown(h.view.getByRole('textbox', { name: 'Message text' }), {
+    key: 'Enter',
+    ctrlKey: true,
+  });
+  expect(h.application.edit).toHaveBeenCalledExactlyOnceWith('u2', 'Gamma');
+  expect(h.application.submit).not.toHaveBeenCalled();
+  expect(h.view.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+});
+it('Edit is disabled while a response arrives and when a new conversation is required', () => {
+  const h = setup({ rows: pair });
+  const edits = () =>
+    h.view.getAllByRole('button', {
+      name: 'Edit message',
+    }) as HTMLButtonElement[];
+  expect(edits().map((edit) => edit.disabled)).toEqual([false, false]);
+  act(() => h.update({ busy: true, canSubmit: false, activity: 'running' }));
+  expect(edits().map((edit) => edit.disabled)).toEqual([true, true]);
+  act(() => h.update({ busy: false, canSubmit: false, activity: 'idle' }));
+  expect(h.view.getByRole('status').textContent).toBe(
+    'Start a new conversation to continue.'
+  );
+  expect(edits().map((edit) => edit.disabled)).toEqual([true, true]);
+  fireEvent.click(edits()[0]);
+  expect(h.view.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+});
 it('uses the visible draft, declines a rejected admission, and preserves that draft', () => {
   const h = setup();
   const input = h.view.getByRole('textbox', {

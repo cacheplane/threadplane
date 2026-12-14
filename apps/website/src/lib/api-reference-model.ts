@@ -97,6 +97,26 @@ export interface ApiSymbolSummary {
   summary: string;
   isTypeOnly?: boolean;
 }
+/**
+ * What a browser list of symbols reads. Summaries and canonical references
+ * stay on the server: a page serializes every record it hands to the client.
+ */
+export type ApiSymbolListing = Pick<
+  ApiSymbolSummary,
+  'name' | 'entrypointId' | 'kind' | 'href' | 'isDeprecated'
+>;
+export function apiSymbolListing(symbol: ApiSymbolListing): ApiSymbolListing {
+  const { name, entrypointId, kind, href, isDeprecated } = symbol;
+  return { name, entrypointId, kind, href, isDeprecated };
+}
+/** What the API sidebar reads for one export. */
+export type ApiNavigationSymbol = Omit<ApiSymbolListing, 'kind'>;
+export function apiNavigationSymbol(
+  symbol: ApiNavigationSymbol
+): ApiNavigationSymbol {
+  const { name, entrypointId, href, isDeprecated } = symbol;
+  return { name, entrypointId, href, isDeprecated };
+}
 export interface ApiSymbol extends ApiSymbolSummary {
   declarations: ApiMember[];
   source?: ApiSource;

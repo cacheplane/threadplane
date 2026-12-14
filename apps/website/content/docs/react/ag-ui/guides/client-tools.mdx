@@ -27,6 +27,8 @@ Choose **Run**. Each of the six example prompts sends its question, or type your
 
 `<Chat>` renders the transcript, the tool progress view and the composer. The application hands it a core session: **projectAgentSnapshot** turns the native transcript and local calls into the messages, calls and plan that `<Chat>` reads, while admission, Stop and New stay with the application. Under each call, the app renders its local execution record and any validated weather reading.
 
+The **messageActions** prop turns on the built-in actions: **Copy** under an answer and **Edit** under a sent message, shown on hover or focus. Because the application's session has an **edit** command, `<Chat>` offers Edit and sends the new text through it. The application admits an edit like a new message, and the native session replaces that turn and every turn after it, in the browser and on the server. Tool calls of the turns that stay are not run again, and an answered booking record leaves with the turn that asked for it. While the example requires a new conversation, the application reports blocked input and Edit stays disabled.
+
 The native session owns the catalog and physical continuations. The app owns a local tool store, typed executors, and authored panels. Native tool observations retain literal call arguments and results; local execution records separately report browser work. A local result is not proof of server receipt: **unsent**, **sent-unconfirmed**, and **observed** describe delivery. A physical run can finish while the overall command still awaits browser execution, a continuation, or your decision.
 
 <ExampleCode file="cockpit/ag-ui/client-tools/react/src/application.ts" />

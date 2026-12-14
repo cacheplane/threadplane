@@ -214,6 +214,10 @@ opt out of the application-wide choice.
 
 Every finished code block has a Copy button in its top-right corner. It appears on hover and keyboard focus, and stays visible on touch screens. It writes the block's source text to the clipboard and reads "Copied" for two seconds. While the block is still streaming, the button is absent.
 
+## Show a code block's title
+
+A fence can name its file after the language: ```` ```ts title="src/app.ts" ```` heads the block with `src/app.ts`, above the code, in the row that holds the Copy button. Single quotes work too. Any other text after the language, such as `{1,3}` or `showLineNumbers`, is not shown; a replacement `'code-block'` view can read it from `node.meta`. The title appears as soon as its closing quote arrives, never half-typed. To draw the same title in a replacement, call `codeBlockTitle(node.meta)` from `@threadplane/content/markdown`.
+
 ## Highlight code with Shiki
 
 The library does not bundle a highlighter. Replace the `'code-block'` view with one that highlights once the fence closes, and keep the Copy button with `<chat-md-code-copy>`:

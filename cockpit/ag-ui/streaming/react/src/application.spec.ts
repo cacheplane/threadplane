@@ -47,6 +47,24 @@ function fakeSession(threadId: string) {
     });
     return pending;
   });
+  // The native edit: the turn of `messageId` and all after it give way to the new text.
+  const edit = vi.fn((messageId: string, text: string) => {
+    const at = snapshot.transcript.findIndex((row) => row.id === messageId);
+    if (at < 0) return Promise.reject(new Error('Unknown message.'));
+    const runId = 'run-' + ++runCount;
+    const pending = new Promise<CompleteOutcome>((done) => {
+      resolve = done;
+    });
+    publish({
+      status: 'running',
+      transcript: [
+        ...snapshot.transcript.slice(0, at),
+        { id: 'human-' + runCount, role: 'user', content: text },
+      ],
+      run: { id: runId },
+    });
+    return pending;
+  });
   const stop = vi.fn(async () => {
     resolve?.('aborted');
   });
@@ -62,6 +80,7 @@ function fakeSession(threadId: string) {
       };
     },
     submit,
+    edit,
     stop,
     dispose,
     resume: vi.fn(async () => 'success' as CompleteOutcome),
@@ -142,6 +161,111 @@ it('creates nothing until Send, retains native history across two runs and New s
   sessions[1].finish();
   await third;
   expect(app.getSnapshot().rows).toHaveLength(2);
+  await app.dispose();
+});
+it('edit replaces its turn and every later one, and the next message continues from it', async () => {
+  const { app, sessions } = fixture();
+  const first = app.submit('Alpha');
+  sessions[0].finish();
+  await first;
+  const second = app.submit('Beta');
+  sessions[0].finish();
+  await second;
+  expect(app.getSnapshot().rows.map((row) => row.content)).toEqual([
+    'Alpha',
+    'Reply 1',
+    'Beta',
+    'Reply 2',
+  ]);
+  const edited = app.edit('human-1', 'Gamma');
+  expect(sessions[0].edit).toHaveBeenCalledExactlyOnceWith('human-1', 'Gamma', {
+    signal: expect.any(AbortSignal),
+  });
+  expect(app.getSnapshot()).toMatchObject({ busy: true, canSubmit: false });
+  expect(app.getSnapshot().rows.map((row) => row.content)).toEqual(['Gamma']);
+  sessions[0].finish();
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({
+    busy: false,
+    canSubmit: true,
+    outcome: 'success',
+    error: null,
+  });
+  expect(app.getSnapshot().rows.map((row) => row.content)).toEqual([
+    'Gamma',
+    'Reply 3',
+  ]);
+  // The edited turn is the confirmed history the next turn extends.
+  const third = app.submit('Delta');
+  sessions[0].finish();
+  await third;
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true, outcome: 'success' });
+  expect(app.getSnapshot().rows.map((row) => row.content)).toEqual([
+    'Gamma',
+    'Reply 3',
+    'Delta',
+    'Reply 4',
+  ]);
+  expect(sessions).toHaveLength(1);
+  await app.dispose();
+});
+it('edit of the latest message keeps the turns before it', async () => {
+  const { app, sessions } = fixture();
+  const first = app.submit('Alpha');
+  sessions[0].finish();
+  await first;
+  const second = app.submit('Beta');
+  sessions[0].finish();
+  await second;
+  const edited = app.edit('human-2', 'Gamma');
+  sessions[0].finish();
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true, outcome: 'success' });
+  expect(app.getSnapshot().rows.map((row) => row.content)).toEqual([
+    'Alpha',
+    'Reply 1',
+    'Gamma',
+    'Reply 3',
+  ]);
+  await app.dispose();
+});
+it('edit is refused with nothing sent for an unknown or assistant row, while busy, when blocked and with blank text', async () => {
+  const { app, sessions, calls } = fixture();
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(calls).toEqual([]);
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+  const first = app.submit('Alpha');
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  sessions[0].finish();
+  await first;
+  await expect(app.edit('answer-1', 'Gamma')).resolves.toBe(false);
+  await expect(app.edit('missing', 'Gamma')).resolves.toBe(false);
+  await expect(app.edit('human-1', '   ')).resolves.toBe(false);
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+  const second = app.submit('Beta');
+  await app.stop();
+  await second;
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: false });
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(sessions[0].edit).not.toHaveBeenCalled();
+  await app.dispose();
+});
+it('edit on a session without an edit command is refused before admission and leaves the conversation usable', async () => {
+  const { app, sessions } = fixture();
+  const first = app.submit('Alpha');
+  sessions[0].finish();
+  await first;
+  (sessions[0] as { edit?: unknown }).edit = undefined;
+  const settled = app.getSnapshot();
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(app.getSnapshot()).toBe(settled);
+  expect(app.getSnapshot().canSubmit).toBe(true);
+  // The conversation continues: the next message is admitted.
+  const next = app.submit('Beta');
+  expect(sessions[0].submit).toHaveBeenCalledTimes(2);
+  sessions[0].finish();
+  await next;
+  expect(app.getSnapshot().canSubmit).toBe(true);
   await app.dispose();
 });
 it('admits before notifications and rejects concurrent Send or New', async () => {

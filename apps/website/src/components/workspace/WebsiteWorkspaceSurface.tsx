@@ -72,6 +72,8 @@ export interface WebsiteWorkspaceProps {
   readonly docsContext?: DocsControlPlaneProps;
   /** Docs routes supply their own trail; workspace routes keep the derived one. */
   readonly contextTrail?: readonly WorkspaceCrumb[];
+  /** `role="menuitem"` rows for this page, shown first in the header menu. */
+  readonly pageActions?: ReactNode;
 }
 
 interface DiscoveredRouteMode {
@@ -170,6 +172,7 @@ export function WebsiteWorkspaceSurface({
   framework = 'angular',
   docsContext,
   contextTrail,
+  pageActions,
 }: WebsiteWorkspaceProps) {
   const readingLayout = isDocsReadingRoute(routePath);
   const toolbarLayout =
@@ -505,6 +508,7 @@ export function WebsiteWorkspaceSurface({
                 ? contextTrail?.slice(2, -1)
                 : contextTrail
             }
+            pageActions={pageActions}
             ariaLabel="Documentation workspace"
             modeNavigationLabel="Documentation modes"
             contextPaneLabel="Documentation context"

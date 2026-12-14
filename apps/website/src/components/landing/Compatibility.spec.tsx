@@ -10,7 +10,7 @@ describe('Compatibility', () => {
     expect(screen.getByRole('link', { name: 'Explore LangGraph' }).getAttribute('href')).toBe('/langgraph');
     expect(screen.getByRole('link', { name: 'Explore AG-UI' }).getAttribute('href')).toBe('/ag-ui');
     expect(screen.getByRole('link', { name: 'React quickstart' }).getAttribute('href')).toBe('/docs/react/getting-started/quickstart');
-    expect(screen.getByRole('link', { name: 'Angular quickstart' }).getAttribute('href')).toBe('/docs/langgraph/getting-started/quickstart');
+    expect(screen.getByRole('link', { name: 'Angular quickstart' }).getAttribute('href')).toBe('/docs/angular/getting-started/quickstart');
   });
   it('names runtimes accessibly and locates model selection in the backend', () => {
     render(<Compatibility />);

@@ -8,9 +8,9 @@ import { buildPanes } from '../../lib/build-panes';
 import { getFormPolicy } from '../../lib/growth/form-policy';
 
 export const metadata = createPageMetadata({
-  title: 'AG-UI \u2014 Threadplane',
+  title: 'AG-UI for Angular — Connect an AI Agent to Chat | Threadplane',
   description:
-    'Connect your interface to agents through AG-UI. Keep protocol details at the boundary, and build the experience around the work your users need to do.',
+    'Connect an AG-UI endpoint to Angular. Stream a response, render tool calls and send a human decision back to the agent.',
   pathname: '/ag-ui',
   type: 'website',
 });
@@ -61,14 +61,8 @@ export default async function AGUIPage() {
     <LibraryLanding
       name="AG-UI"
       slug="ag-ui"
-      headline={
-        <>
-          Your runtime.
-          <br />
-          One conversation layer.
-        </>
-      }
-      description="Connect your interface to agents through AG-UI. Keep protocol details at the boundary, and build the experience around the work your users need to do."
+      headline="Connect Angular to an AG-UI agent"
+      description="Connect an AG-UI endpoint to Angular. Stream a response, render tool calls and send a human decision back to the agent."
       reactDocs="/docs/react/ag-ui/guides/interrupts"
       angularDocs="/docs/angular/ag-ui/getting-started/quickstart"
       features={FEATURES}

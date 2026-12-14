@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { GET as getLlmsText } from '../app/llms.txt/route';
+import { ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from './installation';
 import {
   CODING_AGENT_PROMPT,
   COMPONENT_SNIPPET,
@@ -41,16 +43,15 @@ function parses(code: string): boolean {
 }
 
 describe('positioning: hero copy', () => {
-  it('names the exact category in eyebrow, H1, title and description', () => {
+  it('pairs the brand headline with a framework-neutral search title', () => {
     expect(HERO_EYEBROW).toBe('LangGraph & AG-UI');
     expect(HERO_H1).toBe('The open source (and free) threadplane for agents');
     expect(HERO_SUBHEAD).toBe(
       'Make agent work persistent, durable, visible, reviewable, and resumable.',
     );
-    expect(HOME_TITLE).toBe('Threadplane — The open-source threadplane for agents');
-    expect(HOME_DESCRIPTION).toBe(
-      'The open-source UI layer for agents: chat, durable threads, human approvals, and generative UI. Connect your app to LangGraph and AG-UI.',
-    );
+    expect(HOME_TITLE).toBe('Threadplane — Open-Source UI for AI Agents');
+    expect(HOME_DESCRIPTION).toContain('React');
+    expect(HOME_DESCRIPTION).toContain('Angular');
     expect(HOME_DESCRIPTION.length).toBeLessThanOrEqual(160);
   });
 
@@ -84,13 +85,18 @@ describe('positioning: install options', () => {
     expect(INSTALL_OPTIONS.map((o) => o.key)).toEqual(['fake', 'langgraph', 'ag_ui']);
   });
 
-  it('every @threadplane package in every command exists in libs/*', () => {
+  it('pins one tested version across Angular and each selected adapter', () => {
     const names = new Set(workspacePkgs.map((p) => p.name));
+    expect(ANGULAR_SDK_VERSION).toMatch(/^\d+\.\d+\.\d+(-rc\.\d+)?$/);
     for (const opt of INSTALL_OPTIONS) {
-      const pkgs = opt.command.replace(/^npm install\s+/, '').split(/\s+/);
-      for (const pkg of pkgs.filter((p) => p.startsWith('@threadplane/'))) {
-        expect(names.has(pkg), `${opt.key}: ${pkg}`).toBe(true);
+      const pkgs = opt.command.split(' ');
+      expect(pkgs.slice(0, 3)).toEqual(['npm', 'install', '--save-exact']);
+      const expected = ['@threadplane/angular'];
+      if (opt.key !== 'fake') expected.push(`@threadplane/${opt.key.replace('_', '-')}`);
+      for (const pkg of expected) {
+        expect(names.has(pkg), pkg).toBe(true);
       }
+      expect(pkgs.slice(3)).toEqual(expected.map((name) => `${name}@${ANGULAR_SDK_VERSION}`));
     }
   });
 
@@ -102,15 +108,29 @@ describe('positioning: install options', () => {
     }
   });
 
-  it('every non-Threadplane package in a command is a declared peer of a Threadplane package in it', () => {
+  it('publishes the same installation guide for developers and coding agents', async () => {
+    const response = await getLlmsText();
+    expect(await response.text()).toContain(ANGULAR_INSTALL_GUIDE);
+    for (const file of ['README.md', 'apps/website/public/AGENTS.md', 'apps/website/public/CLAUDE.md']) {
+      const text = fs.readFileSync(path.join(repoRoot, file), 'utf8');
+      expect(text.includes(ANGULAR_INSTALL_GUIDE), file).toBe(true);
+    }
+  });
+
+  it('keeps package READMEs and quickstarts in sync with the install dialog', () => {
+    const website = resolveWebsiteDir();
     for (const opt of INSTALL_OPTIONS) {
-      const pkgs = opt.command.replace(/^npm install\s+/, '').split(/\s+/);
-      const ours = pkgs.filter((p) => p.startsWith('@threadplane/'));
-      const peers = new Set(
-        ours.flatMap((n) => Object.keys(workspacePkgs.find((p) => p.name === n)?.peerDependencies ?? {})),
-      );
-      for (const pkg of pkgs.filter((p) => !p.startsWith('@threadplane/'))) {
-        expect(peers.has(pkg), `${opt.key}: ${pkg} is not a peer of ${ours.join(', ')}`).toBe(true);
+      const pkg = opt.key === 'fake' ? 'angular' : opt.key.replace('_', '-');
+      for (const file of [
+        path.join(libsDir, pkg, 'README.md'),
+        path.join(website, 'content', opt.quickstartHref + '.mdx'),
+        path.join(website, 'content/docs/angular/chat/getting-started/installation.mdx'),
+        path.join(website, 'content/docs/angular', opt.key === 'fake'
+          ? 'getting-started/quickstart.mdx'
+          : `${pkg}/getting-started/installation.mdx`),
+      ]) {
+        const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/);
+        expect(lines.includes(opt.command), file).toBe(true);
       }
     }
   });
@@ -127,14 +147,6 @@ describe('positioning: install options', () => {
 
   it('quickstart hrefs point at docs routes', () => {
     for (const opt of INSTALL_OPTIONS) expect(opt.quickstartHref).toMatch(/^\/docs\//);
-  });
-
-  it('the try-without-a-backend page uses the fake install command verbatim', () => {
-    const mdx = fs.readFileSync(
-      path.join(resolveWebsiteDir(), 'content/docs/angular/chat/getting-started/try-without-a-backend.mdx'),
-      'utf8',
-    );
-    expect(mdx).toContain(INSTALL_OPTIONS[0].command);
   });
 });
 

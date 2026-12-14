@@ -2,7 +2,7 @@
 import { ExampleFooter, ExampleLayout } from '../../../../shared/react-example';
 import { useEffect, useState } from 'react';
 import { useAgent } from '@threadplane/react';
-import { ChatInput, TextTranscript } from '@threadplane/react/chat';
+import { ChatInput, MessageEditor } from '@threadplane/react/chat';
 import {
   createConnectedApplication,
   type streamingConnection,
@@ -17,6 +17,8 @@ export function StreamingDemo({
 }) {
   const [application] = useState(() => createConnectedApplication(connection));
   const [draft, setDraft] = useState('');
+  // The sent message whose text is open in the editor, if any.
+  const [editing, setEditing] = useState<string | null>(null);
   const snapshot = useAgent(application);
   useEffect(() => {
     onReady();
@@ -29,6 +31,7 @@ export function StreamingDemo({
   );
   useEffect(() => {
     setDraft('');
+    setEditing(null);
   }, [snapshot.viewGeneration]);
   const status = snapshot.busy
     ? snapshot.activity === 'replacing'
@@ -63,7 +66,48 @@ export function StreamingDemo({
         <h2>Runtime connection</h2>
         <p>{connection.label}</p>
       </section>
-      <TextTranscript messages={snapshot.rows} label="Conversation" />
+      {/*
+        Plain text rows, shown literally. A sent message offers Edit: the new
+        text replaces that turn and every turn after it, here and on the server.
+      */}
+      <section aria-label="Conversation">
+        <ol role="list" className="streaming-demo__rows">
+          {snapshot.rows.map((row, index) => (
+            <li key={row.id}>
+              <strong>{row.role === 'user' ? 'User' : 'Assistant'}</strong>
+              {row.id === editing ? (
+                <MessageEditor
+                  content={row.content}
+                  notice={
+                    index < snapshot.rows.length - 2
+                      ? 'Later messages will be removed.'
+                      : undefined
+                  }
+                  disabled={!snapshot.canSubmit}
+                  onCancel={() => setEditing(null)}
+                  onSend={(text) => {
+                    setEditing(null);
+                    void application.edit(row.id, text);
+                  }}
+                />
+              ) : (
+                <p>{row.content}</p>
+              )}
+              {row.role === 'user' && row.id !== editing && (
+                <button
+                  type="button"
+                  className="streaming-demo__edit"
+                  aria-label="Edit message"
+                  disabled={!snapshot.canSubmit}
+                  onClick={() => setEditing(row.id)}
+                >
+                  Edit
+                </button>
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
       <ExampleFooter>
         {snapshot.error && <p role="alert">{snapshot.error}</p>}
         <ChatInput

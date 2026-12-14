@@ -10,7 +10,7 @@ import {
   type NativeSnapshot,
   type OwnedTurn,
 } from './dashboard-policy';
-import { dashboardState } from './dashboard-data';
+import { dashboardState, type DashboardState } from './dashboard-data';
 
 export interface DashboardSurface {
   readonly ownerId: string;
@@ -29,6 +29,14 @@ export interface DashboardSnapshot {
   readonly viewGeneration: number;
 }
 
+/** Whether two captured dashboard states hold the same data. */
+function sameState(left: DashboardState, right: DashboardState) {
+  return JSON.stringify(sorted(left)) === JSON.stringify(sorted(right));
+}
+function sorted(state: DashboardState) {
+  return Object.entries(state).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /** Owns lifetime and admission; the native session owns all protocol execution. */
 export function createDashboardApplication(options: {
   readonly sessionFactory: (threadId: string) => Session;
@@ -42,9 +50,17 @@ export function createDashboardApplication(options: {
     confirmed: NativeSnapshot['transcript'];
     projection: DashboardProjection | null;
     surfaces: readonly DashboardSurface[];
+    /** One entry per confirmed turn: its user message and the dashboard before it. */
+    turns: readonly {
+      readonly humanId: string;
+      readonly before: DashboardProjection | null;
+    }[];
+    /** The native state an edit replaced, until the server sends the state of the edited history. */
+    replaced?: { readonly state: unknown };
     previousRunId?: string;
     turn?: OwnedTurn;
   };
+  const noState: DashboardState = Object.freeze({});
   const listeners = new Set<() => void>(),
     cleanups = new Set<Promise<void>>();
   let primary: Primary | undefined;
@@ -142,13 +158,18 @@ export function createDashboardApplication(options: {
           )
         : undefined;
     if (!valid()) return;
-    const displayState = dashboardState(state.root.state);
+    // State left by a replaced turn is not shown: the kept turns' state stays
+    // until the server sends the state of the edited history.
+    const stale =
+      !!selected.replaced && state.root.state === selected.replaced.state;
+    if (selected.replaced && !stale) selected.replaced = undefined;
+    const displayState = stale ? undefined : dashboardState(state.root.state);
     const projection =
       selected.projection && displayState
         ? Object.freeze({ ...selected.projection, state: displayState })
         : selected.projection;
     return valid()
-      ? { native: state.root, projection, confirmed, accepted }
+      ? { native: state.root, projection, confirmed, accepted, stale }
       : undefined;
   }
   function observe(selected: Primary) {
@@ -184,6 +205,7 @@ export function createDashboardApplication(options: {
       confirmed: [],
       projection: null,
       surfaces: Object.freeze([]),
+      turns: Object.freeze([]),
     };
     if (!valid()) {
       void close(selected);
@@ -218,10 +240,26 @@ export function createDashboardApplication(options: {
       publish({ busy: false, activity: 'idle' });
     }
   }
-  async function execute(text: string) {
+  /**
+   * One admitted command: a new message, or with `editId` new text for the
+   * sent user message of that id, which replaces that turn and all after it.
+   * Resolves true once the native session has the command.
+   */
+  async function execute(text: string, editId?: string): Promise<boolean> {
     if (disposed || snapshot.busy || !snapshot.canSubmit || !text.trim())
-      return;
+      return false;
     const before = primary;
+    // An edit names the user message of a confirmed turn of this conversation,
+    // whose session can edit. Refused here, before anything changes.
+    if (
+      editId !== undefined &&
+      !(
+        before?.session.edit &&
+        before.turns.some((turn) => turn.humanId === editId) &&
+        before.confirmed.some((row) => row.id === editId && row.role === 'user')
+      )
+    )
+      return false;
     const initialValid = () =>
       !disposed &&
       !snapshot.busy &&
@@ -238,48 +276,86 @@ export function createDashboardApplication(options: {
           error:
             'The dashboard session is unavailable. Start a new conversation.',
         });
-      return;
+      return false;
     }
-    if (!initialValid()) return;
+    if (!initialValid()) return false;
     if (before && (before.unsafe || state?.blocked)) {
       publish({ canSubmit: false });
-      return;
+      return false;
     }
     const { admitted, valid } = admit('running', true);
+    let started = false;
     try {
-      if (!valid()) return;
+      if (!valid()) return started;
       const selected = primary ?? install(valid);
-      if (!selected || !valid()) return;
+      if (!selected || !valid()) return started;
       publish({ threadId: selected.threadId });
       const ownedValid = () => valid() && current(selected);
       const root = read(selected, ownedValid);
-      if (!root || !ownedValid()) return;
+      if (!root || !ownedValid()) return started;
       if (root.blocked || selected.unsafe) {
         selected.unsafe = true;
         publish({ canSubmit: false });
-        return;
+        return started;
       }
       selected.previousRunId = root.root.run?.id;
       selected.turn = undefined;
-      if (!ownedValid()) return;
-      const pending = selected.session.submit(text, {
-        signal: admitted.signal,
-      });
+      if (!ownedValid()) return started;
+      const signal = admitted.signal;
+      let pending: Promise<CompleteOutcome>;
+      if (editId === undefined)
+        pending = selected.session.submit(text, { signal });
+      else {
+        const edit = selected.session.edit;
+        if (!edit) return started;
+        const at = selected.confirmed.findIndex((row) => row.id === editId);
+        const turn = selected.turns.findIndex(
+          (item) => item.humanId === editId
+        );
+        if (at < 0 || turn < 0) return started;
+        // The kept turns: their messages with tool calls and results, the
+        // layouts their assistants own, and the dashboard as they left it.
+        selected.confirmed = selected.confirmed.slice(0, at);
+        selected.projection = selected.turns[turn].before;
+        selected.turns = Object.freeze(selected.turns.slice(0, turn));
+        const kept = new Set(selected.confirmed.map((row) => row.id));
+        selected.surfaces = Object.freeze(
+          selected.surfaces.filter((surface) => kept.has(surface.ownerId))
+        );
+        // The session sends its current state with the edit; the server
+        // answers with the state of the edited history.
+        const sent = dashboardState(root.root.state);
+        selected.replaced =
+          sent && sameState(sent, selected.projection?.state ?? noState)
+            ? undefined
+            : { state: root.root.state };
+        pending = edit.call(selected.session, editId, text, { signal });
+      }
+      started = true;
+      const prior = selected.projection;
       void pending.catch(() => undefined);
-      if (!ownedValid()) return;
+      if (!ownedValid()) return started;
       observe(selected);
       const outcome = await pending;
-      if (!ownedValid()) return;
+      if (!ownedValid()) return started;
       const result = capture(selected, ownedValid);
-      if (!result || !ownedValid()) return;
+      if (!result || !ownedValid()) return started;
+      // Set by capture while the run streamed.
+      const owned = selected.turn as OwnedTurn | undefined;
       const safe =
         outcome === 'success' &&
         !!result.confirmed &&
         !!result.accepted &&
+        // An edited turn is confirmed only with state from the edited history.
+        !result.stale &&
         !selected.unsafe;
-      if (safe) {
+      if (safe && owned) {
         selected.confirmed = result.confirmed!;
         selected.projection = result.accepted!;
+        selected.turns = Object.freeze([
+          ...selected.turns,
+          Object.freeze({ humanId: owned.human.id, before: prior }),
+        ]);
         const { ownerId, spec } = selected.projection;
         if (
           ownerId &&
@@ -311,6 +387,7 @@ export function createDashboardApplication(options: {
     } finally {
       finish(admitted);
     }
+    return started;
   }
   async function newConversation() {
     if (disposed || snapshot.busy) return;
@@ -378,7 +455,11 @@ export function createDashboardApplication(options: {
         listeners.delete(notify);
       };
     },
-    submit: execute,
+    async submit(text: string) {
+      await execute(text);
+    },
+    /** Replaces the turn of a sent message with new text; false when refused, with nothing sent. */
+    edit: (messageId: string, text: string) => execute(text, messageId),
     newConversation,
     stop,
     dispose,

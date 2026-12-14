@@ -36,13 +36,10 @@ export function organizationJsonLd() {
     '@id': ORGANIZATION_ID,
     name: SITE_NAME,
     url: getCanonicalUrl('/'),
-    // A real square mark now ships at `public/brand/logo-512.png`: the paper
-    // plane knocked out of a navy field, the same art the favicon rasterises
-    // from. The social card is deliberately still not used here — it is a
-    // 1200x630 marketing image, not a mark.
+    logo: getCanonicalUrl('/brand/logo-512.png'),
     description:
-      'Threadplane builds the Angular UI layer for production agent applications on LangGraph and AG-UI-compatible runtimes.',
-    sameAs: [REPOSITORY_URL, 'https://www.npmjs.com/package/@threadplane/angular/chat'],
+      'Threadplane builds open-source tools for creating AI agent interfaces with React and Angular.',
+    sameAs: [REPOSITORY_URL, 'https://www.npmjs.com/package/@threadplane/angular'],
   };
 }
 
@@ -63,11 +60,9 @@ export function softwareSourceCodeJsonLd() {
   return {
     '@context': SCHEMA_CONTEXT,
     '@type': 'SoftwareSourceCode',
-    name: '@threadplane/angular/chat',
-    description:
-      'Signal-native Angular chat UI primitives bound to a runtime-neutral Agent contract, with adapters for LangGraph and AG-UI.',
+    name: SITE_NAME,
+    description: SHORT_POSITIONING_DESCRIPTION,
     programmingLanguage: 'TypeScript',
-    runtimePlatform: 'Angular',
     codeRepository: REPOSITORY_URL,
     author: { '@id': ORGANIZATION_ID },
     license: `${REPOSITORY_URL}/blob/main/LICENSE`,

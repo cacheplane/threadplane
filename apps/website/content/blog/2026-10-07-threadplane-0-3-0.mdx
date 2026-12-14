@@ -8,6 +8,8 @@ featured: true
 draft: false
 ---
 
+> **Release archive · 0.3.0**. The package names and examples below belong to this release. For an Angular app today, use the [versioned installation guide](/docs/angular/chat/getting-started/installation) or [migrate an existing integration](/docs/angular/chat/migrations/upgrading).
+
 Threadplane 0.3.0 moves the AG-UI adapter to AG-UI 1.0, and gives you a slot to render each assistant turn your way.
 
 There's one change you need to act on, and it's a quick one.
@@ -33,11 +35,7 @@ For me, that's exactly what you want from a protocol you're building on, and thi
 
 ## What do I need to change?
 
-If you're on `@threadplane/ag-ui`, install AG-UI 1.0.1 or later alongside it:
-
-```bash
-npm install @threadplane/chat @threadplane/ag-ui @ag-ui/client @ag-ui/core marked
-```
+When upgrading to `@threadplane/ag-ui` 0.3.0, use the corresponding `@threadplane/chat` 0.3.0 and AG-UI 1.x peers.
 
 That's the breaking change.
 The adapter's peer range on `@ag-ui/client` and `@ag-ui/core` moves from `^0.0.59` to `^1.0.1`.

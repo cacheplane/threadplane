@@ -1,453 +1,196 @@
 ---
-title: "Human-in-the-Loop AG-UI Agents in Angular"
-description: "Build a human-in-the-loop AG-UI agent in Angular — the same chat-approval-card composition as the LangGraph version, wired to AG-UI via @threadplane/ag-ui."
+title: "Human Approval in Angular with AG-UI — A Worked Example"
+description: "Show a refund approval card in Angular chat, answer the pending AG-UI interrupt and check whether a failed resume reached the server."
 date: 2026-06-04
 tags: [tutorial, AG-UI, angular, agents, hitl, interrupts]
 author: brian
 featured: true
 ---
 
-Let's pause an AG-UI agent in Angular for human approval before it runs a high-stakes tool.
-We'll use a `CUSTOM` `on_interrupt` event and the `<chat-approval-card>` composition from `@threadplane/chat`.
+An approval in AG-UI starts with a pause on the server. Angular reads the pending decision from `agent.interrupts()`, shows the operator a refund card and sends the answer through `agent.resume()` with the original interrupt ID.
 
-**Updated September 9, 2026:** This tutorial uses the LangGraph compatibility bridge. The adapter also supports native interrupt batches, which take precedence in `auto` mode; Mastra requires its explicit `mastra-command` profile. Resume now claims a pending batch, and uncertain delivery requires authoritative reconciliation before retry. Client restoration is opt-in and cannot replace the server checkpointer.
-The example is the same refund agent from [Human-in-the-Loop LangGraph Agents in Angular](/blog/2026-05-28-human-in-the-loop-langgraph-agents-in-angular) — wired through the AG-UI adapter instead.
-The Angular component is byte-identical except the import.
-
-Everything below is running code from the workspace example at `cockpit/ag-ui/interrupts`.
-Clone the repo, run `nx serve cockpit-ag-ui-interrupts-angular`, and follow along!
-
-<div style={{ marginTop: 40, marginBottom: 44 }}>
-<CardGroup cols={2}>
-  <Card title="Run the live demo" href="/docs/angular/ag-ui/guides/interrupts?mode=run">
-    The refund agent running in the docs workspace. Walk the approve / edit / cancel flow yourself.
-  </Card>
-  <Card title="View the source" external href="https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/interrupts">
-    The exact graph.py, server.py, and Angular component from this post.
-  </Card>
-</CardGroup>
-</div>
-
-## Goals
-
-- Wire the same refund-approval gate over the AG-UI protocol instead of the LangGraph SDK.
-- See how a single `CUSTOM` event named `on_interrupt` becomes `agent.interrupt()` in Angular.
-- Swap adapters without touching the component — the parity proof.
-
-## What actually changes?
-
-The Angular component file is byte-identical to the LangGraph version from [the precedent post](/blog/2026-05-28-human-in-the-loop-langgraph-agents-in-angular) except for the `injectAgent` import:
-
-```diff
-- import { injectAgent } from '@threadplane/langgraph';
-+ import { injectAgent } from '@threadplane/ag-ui';
-```
-
-The `app.config.ts` adapter swap is one line in the providers array:
-
-```diff
-- provideAgent({ apiUrl: '/api', assistantId: 'interrupts' }),
-+ provideAgent({ url: '/agent' }),
-```
-
-That's the whole client-side delta.
-The rest of the file — the template binding `<chat-approval-card>`, the `(action)` handler, the approve / edit / cancel branches, the `submit({ resume })` call — is unchanged.
-
-`<chat-approval-card>` reads `agent.interrupt()` (a `Signal<AgentInterrupt | undefined>`), and `submit({ resume })` is part of the runtime-neutral `Agent` contract declared in `@threadplane/chat`.
-Both adapters populate the signal and forward the resume.
-The chat surface above doesn't see the wire format.
-
-## When should you use an interrupt?
-
-Most tool calls don't need approval.
-Reads, searches, and lookups can run unattended.
-Reach for an interrupt when a tool does something the operator wouldn't want to undo by hand: moves money, sends a customer-facing message, deletes a record, or triggers a deploy.
-
-For me, two practical reasons hold up.
-An interrupt caps the cost of a misfiring agent looping over a write API, and it gives the operator a checkpoint to catch a wrong action before it lands.
-
-The AG-UI angle adds a third.
-Because AG-UI normalizes the wire across many backends, the same operator-approval checkpoint plugs into LangGraph, CrewAI, Mastra, Pydantic AI, or anything else that speaks AG-UI — with no UI rewrite.
-If your shop runs more than one agent backend, I think that's a real benefit.
-The `<chat-approval-card>` you build today survives the backend you swap in next year.
-
-## How does it fit together?
-
-There are three pieces:
-
-- **AG-UI-fronted LangGraph backend.** The same compiled graph as the LangGraph post, duplicated under `cockpit/ag-ui/interrupts/python` because example apps are standalone.
-  Wrapped with `ag-ui-langgraph`'s `LangGraphAgent(name, graph)` + `add_langgraph_fastapi_endpoint(app, agent, path='/agent')` and served by `uvicorn`.
-  When `interrupt()` fires inside the graph, `ag-ui-langgraph` emits a `CUSTOM` AG-UI event with `name: 'on_interrupt'` and a `value` carrying the interrupt payload — serialized as a JSON string via `dump_json_safe`.
-  The uvicorn server needs a `MemorySaver` checkpointer (`langgraph dev` and LangGraph Platform inject one automatically; plain uvicorn doesn't, and `aget_state` raises "No checkpointer set" without it).
-- **`@threadplane/ag-ui` adapter.** The reducer recognizes the `CUSTOM`/`on_interrupt` event, JSON-parses the string `value` so consumers see the structured object, and sets `agent.interrupt()` to `{ id, value, resumable: true }`. `agent.submit({ resume })` short-circuits the message-append path and calls `source.runAgent({ forwardedProps: { command: { resume } } })`.
-  The server reads `forwarded_props.command.resume`.
-  The adapter exposes the same `Agent` contract as `@threadplane/langgraph`.
-- **`@threadplane/chat` UI.** `<chat-approval-card matchKind="refund_approval">` reads `agent.interrupt()`, opens a `<dialog>`-backed modal, and emits `'approve' | 'edit' | 'cancel'`.
-  Resume actions call `agent.submit({ resume: { approved, amount? } })`.
-  Reject calls `submit({ resume: { approved: false } })`.
-  The component doesn't know which adapter is wired.
-  That's the point.
-
-The data flow on resume:
-
-```
-<chat-approval-card> (action: approve)
-  → agent.submit({ resume: { approved: true, amount: 99.00 } })
-    → source.runAgent({ forwardedProps: { command: { resume: { approved, amount } } } })
-      → POST /agent (body carries forwarded_props.command.resume)
-        → ag-ui-langgraph: Command(resume=value) → graph continues
-```
-
-On the LangGraph adapter, the same `submit({ resume })` becomes a native `Client.submit(thread, command={resume:…})` call.
-Different wire, same Angular surface.
-
-<figure>
-  <img src="/blog/2026-06-04-human-in-the-loop-ag-ui-agents-in-angular/1.png" alt="The Threadplane docs workspace showing the AG-UI interrupts welcome screen with two suggestion chips: 'Refund a duplicate charge' and 'Refund a chargeback.'" width="1280" height="800" />
-  <figcaption>The live refund workspace on the AG-UI adapter.</figcaption>
-</figure>
-
-## Scaffold
-
-Let's build it in four steps.
-
-<Steps>
-<Step title="The LangGraph node">
-
-A structured-output call populates the fields the approval card displays. Then `request_approval` pauses with `interrupt()`:
-
-```python
-# graph.py — cockpit/ag-ui/interrupts/python/src/graph.py
-class RefundDraft(BaseModel):
-    """Structured fields the agent extracts from the refund request."""
-
-    customer_id: str = Field(description="The customer identifier, e.g. cus_a8x2k. Use 'unknown' if not stated.")
-    amount: float = Field(description="The refund amount in USD. Use 0 if not stated.")
-    reason: str = Field(description="One sentence describing why the refund is justified.")
-
-llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
-extractor = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none").with_structured_output(RefundDraft)
-
-async def draft_refund(state: RefundState) -> dict:
-    draft = await extractor.ainvoke(
-        [
-            SystemMessage(content="Extract the refund fields from the conversation."),
-            *state["messages"],
-        ]
-    )
-    response = await llm.ainvoke([SystemMessage(content=system_prompt)] + state["messages"])
-    return {
-        "messages": [response],
-        "customer_id": draft.customer_id,
-        "amount": draft.amount,
-        "reason": draft.reason,
-    }
-
-def request_approval(state: RefundState) -> dict:
-    """Pause for human approval. Resume value is { approved: bool, amount?: number }."""
-    amount = state.get("amount") or 0.0
-    customer_id = state.get("customer_id") or "unknown"
-    reason = state.get("reason") or ""
-
-    decision = interrupt({
-        "kind": "refund_approval",
-        "amount": amount,
-        "customer_id": customer_id,
-        "reason": reason,
-    })
-
-    if not isinstance(decision, dict) or not decision.get("approved"):
-        return {
-            "decision_approved": False,
-            "messages": [AIMessage(content="Refund cancelled by operator. No charge issued.")],
-        }
-
-    edited_amount = decision.get("amount")
-    final_amount = float(edited_amount) if edited_amount is not None else amount
-    return {
-        "decision_approved": True,
-        "amount": final_amount,
-    }
-```
-
-This file is **duplicated** into `cockpit/ag-ui/interrupts/python/src/graph.py` per the standalone-examples convention — copy, don't import across examples.
-The graph itself doesn't know it'll be served over AG-UI.
-
-</Step>
-<Step title="Wrap the graph with ag-ui-langgraph + uvicorn">
-
-`ag-ui-langgraph` translates LangGraph runtime events into AG-UI protocol events and mounts a FastAPI endpoint.
-We add a `/ok` route for the e2e harness's readiness check:
-
-```python
-# server.py — cockpit/ag-ui/interrupts/python/src/server.py
-from fastapi import FastAPI
-from ag_ui_langgraph import LangGraphAgent, add_langgraph_fastapi_endpoint
-from .graph import graph
-
-agent = LangGraphAgent(name="interrupts", graph=graph)
-app = FastAPI(title="cockpit-ag-ui-interrupts")
-add_langgraph_fastapi_endpoint(app, agent, path="/agent")
-
-
-@app.get("/ok")
-def ok() -> dict:
-    return {"ok": True}
-```
-
-Run with `uv run uvicorn src.server:app --port 5320`.
-
-There are two details worth knowing:
-
-- **`MemorySaver` is mandatory here.** `ag-ui-langgraph` calls `graph.aget_state(config)` to read the post-stream interrupt state. `langgraph dev` and LangGraph Platform inject a checkpointer; plain uvicorn doesn't. Without one, `aget_state` raises "No checkpointer set" and the run never surfaces the interrupt.
-- **The `dump_json_safe` quirk.** When `interrupt({…})` fires, `ag-ui-langgraph` serializes `value` to a JSON string before placing it on the wire so arbitrary Python objects survive JSON-encoding. The `@threadplane/ag-ui` reducer parses it back to an object for you, so the Angular side never sees the string (nice!).
-
-</Step>
-<Step title="Wire the adapter in app.config.ts">
-
-```ts
-// app.config.ts — cockpit/ag-ui/interrupts/angular/src/app/app.config.ts
-import { ApplicationConfig } from '@angular/core';
-import { provideAgent } from '@threadplane/ag-ui';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideAgent({ url: '/agent' }),
-  ],
-};
-```
-
-The Angular dev server proxies `/agent` to the uvicorn port from `cockpit/ports.mjs`:
-
-```js
-// proxy.conf.mjs — cockpit/ag-ui/interrupts/angular/proxy.conf.mjs
-import { portsFor } from '../../../../cockpit/ports.mjs';
-const { langgraph: backend } = portsFor('cockpit-ag-ui-interrupts-angular');
-export default {
-  '/agent': { target: `http://localhost:${backend}`, secure: false, changeOrigin: true, ws: true },
-};
-```
-
-AG-UI's `provideAgent({ url })` and LangGraph's `provideAgent({ apiUrl, assistantId })` share the symmetric provider name but take different config shapes because the wire protocols differ.
-The provider+inject names are deliberately symmetric across both adapters — that's what keeps the component code unchanged.
-
-</Step>
-<Step title="The Angular component">
-
-```ts
-// interrupts.component.ts — cockpit/ag-ui/interrupts/angular/src/app/interrupts.component.ts
-import { Component, ChangeDetectionStrategy, signal } from '@angular/core';
-import { ChatComponent, ChatApprovalCardComponent, ChatWelcomeSuggestionComponent, type ChatApprovalAction } from '@threadplane/chat';
-import { injectAgent } from '@threadplane/ag-ui';
-import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
-import { CurrencyPipe } from '@angular/common';
-
-const WELCOME_SUGGESTIONS = [
-  { label: 'Refund a duplicate charge', value: 'Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.' },
-  { label: 'Refund a chargeback', value: 'Refund $129.00 to customer cus_z19fp who opened a chargeback for unrecognized activity.' },
-] as const;
-
-/**
- * Refund authorization example.
- *
- * The LangGraph backend acknowledges the refund draft, then pauses at
- * `request_approval` with a structured interrupt payload of the form
- * `{ kind: 'refund_approval', amount, customer_id, reason }`.
- *
- * The frontend uses `ChatApprovalCardComponent` to render the native-dialog
- * modal and emit a `ChatApprovalAction` ('approve' | 'edit' | 'cancel').
- * The handler maps each action to a structured resume payload back to the
- * graph.
- *
- * The agent is wired in `app.config.ts` via `provideAgent({...})` and
- * retrieved here with `injectAgent()`.
- */
-@Component({
-  selector: 'app-interrupts',
-  standalone: true,
-  imports: [
-    ChatComponent,
-    ChatApprovalCardComponent,
-    ChatWelcomeSuggestionComponent,
-    ExampleChatLayoutComponent,
-    CurrencyPipe,
-  ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <example-chat-layout>
-      <div main class="flex flex-col h-full">
-        <chat [agent]="agent" class="flex-1 min-w-0">
-          <div chatWelcomeSuggestions>
-            @for (s of suggestions; track s.value) {
-              <chat-welcome-suggestion
-                [label]="s.label"
-                [value]="s.value"
-                (selected)="send($event)"
-              />
-            }
-          </div>
-        </chat>
-
-        <chat-approval-card
-          [agent]="agent"
-          matchKind="refund_approval"
-          title="Refund approval required"
-          [showEdit]="true"
-          (action)="onAction($event)"
-        >
-          <ng-template #body let-payload>
-            <div style="display:flex; flex-direction:column; gap:6px;">
-              <div><span style="color:var(--tplane-chat-text-muted); margin-right:6px;">Amount</span><strong>{{ payload.amount | currency }}</strong></div>
-              <div><span style="color:var(--tplane-chat-text-muted); margin-right:6px;">Customer</span><code>{{ payload.customer_id }}</code></div>
-              @if (payload.reason) {
-                <div style="font-style:italic; color:var(--tplane-chat-text-muted); margin-top:4px;">{{ payload.reason }}</div>
-              }
-              @if (editing()) {
-                <div style="margin-top:10px; display:flex; gap:6px; align-items:center;">
-                  <label style="color:var(--tplane-chat-text-muted); font-size:12px;">Edit amount</label>
-                  <input type="number" step="0.01" [value]="editAmount() ?? payload.amount" (input)="editAmount.set(+($any($event.target).value))" style="padding:4px 8px; border:1px solid var(--tplane-chat-separator); border-radius:6px; width:120px;" />
-                  <button type="button" (click)="submitEdit(payload)" style="padding:4px 10px; background:var(--tplane-chat-primary); color:var(--tplane-chat-on-primary); border:0; border-radius:6px; font-size:12px; cursor:pointer;">Save</button>
-                </div>
-              }
-            </div>
-          </ng-template>
-        </chat-approval-card>
-      </div>
-    </example-chat-layout>
-  `,
-})
-export class InterruptsComponent {
-  protected readonly suggestions = WELCOME_SUGGESTIONS;
-  protected readonly editing = signal(false);
-  protected readonly editAmount = signal<number | null>(null);
-
-  protected readonly agent = injectAgent();
-
-  protected send(text: string): void {
-    void this.agent.submit({ message: text });
-  }
-
-  protected onAction(action: ChatApprovalAction): void {
-    if (action === 'approve') {
-      void this.agent.submit({ resume: { approved: true } });
-      this.resetEdit();
-    } else if (action === 'cancel') {
-      void this.agent.submit({ resume: { approved: false } });
-      this.resetEdit();
-    } else if (action === 'edit') {
-      this.editing.set(true);
-    }
-  }
-
-  protected submitEdit(payload: { amount: number }): void {
-    const next = this.editAmount() ?? payload.amount;
-    void this.agent.submit({ resume: { approved: true, amount: next } });
-    this.resetEdit();
-  }
-
-  private resetEdit(): void {
-    this.editing.set(false);
-    this.editAmount.set(null);
-  }
-}
-```
-
-This is the same file as `cockpit/langgraph/interrupts/angular/src/app/interrupts.component.ts` from the LangGraph post — **byte-identical except for the `injectAgent` import**.
-The template binds `<chat-approval-card matchKind="refund_approval">` to the agent.
-When `agent.interrupt()` becomes non-undefined, the dialog opens.
-The `(action)` event fires `'approve' | 'edit' | 'cancel'`; the handler calls `agent.submit({ resume: { approved, amount? } })`.
-The `{ approved, amount? }` shape couples back to whatever the LangGraph node will read from `Command(resume=…)` — keep them in sync.
-
-The `matchKind` input is the discriminator pattern that keeps the dialog component reusable across interrupt kinds.
-If your graph emits `interrupt({ kind: 'deploy_approval', … })`, a separate `<chat-approval-card matchKind="deploy_approval">` instance picks that up — same component, different match.
-
-</Step>
-</Steps>
-
-## What happens during a run?
-
-Let's walk through one.
-
-### Streaming start → the draft
-
-The user clicks "Refund a duplicate charge."
-A run starts; token-level `TEXT_MESSAGE_CONTENT` events stream the assistant's draft and `messages()` updates incrementally.
-For more on the AG-UI streaming model, see [Build Fullstack Agentic Angular Apps Using AG-UI](/blog/2026-05-21-build-fullstack-agentic-angular-apps-using-ag-ui).
-
-### The interrupt arrives
-
-The structured-output call finishes, the graph hits `request_approval`, and `interrupt({ kind: 'refund_approval', … })` fires.
-`ag-ui-langgraph` emits the `CUSTOM` event on the SSE stream:
-
-```jsonc
-// AG-UI event on the wire
-{
-  "type": "CUSTOM",
-  "name": "on_interrupt",
-  "value": "{\"kind\":\"refund_approval\",\"amount\":99.0,\"customer_id\":\"cus_a8x2k\",\"reason\":\"Duplicate charge on 2024-12-01.\"}"
-}
-```
-
-`value` is a JSON string — that's the `dump_json_safe` quirk.
-The `@threadplane/ag-ui` reducer parses it and sets:
-
-```ts
-agent.interrupt() // → { id: 'r3w…', value: { kind, amount, customer_id, reason }, resumable: true }
-```
+[Try the refund demo](/docs/angular/ag-ui/guides/interrupts?mode=run) and choose **Refund a duplicate charge**. Check the proposed $47.50 and customer ID before you approve or decline. The server simulates the refund.
 
 <figure>
   <img src="/blog/2026-06-04-human-in-the-loop-ag-ui-agents-in-angular/2.png" alt="The approval card dialog open over the chat, showing the structured refund payload (customer id, amount, reason)." width="1280" height="800" />
-  <figcaption>The approval card with structured payload fields.</figcaption>
+  <figcaption>The original dialog view. The example below places the same decision inline.</figcaption>
 </figure>
 
-`<chat-approval-card matchKind="refund_approval">` is bound to `agent.interrupt()`.
-The moment the signal becomes non-undefined, the dialog opens with the structured payload.
-The run has already finished (`RUN_FINISHED` arrived); the graph is parked at its checkpoint until something resumes it.
+## When should you use an interrupt?
 
-### Approve, edit, or cancel → resume
+Most tool calls don't need approval. Reads, searches and lookups can run unattended when they're authorized.
+I reach for an interrupt when a tool does something the operator wouldn't want to undo by hand, like sending mail, deleting a record or issuing a refund.
 
-When the operator clicks Approve:
+The important detail here is _who waits_.
+The server has to stop before the write. Putting a confirmation button on a message after the write has already run is too late.
 
-```ts
-this.agent.submit({ resume: { approved: true, amount: this.editAmount() ?? payload.amount } });
+## How does the backend announce the pause?
+
+Start with the [AG-UI installation guide](/docs/angular/ag-ui/getting-started/installation) for **Threadplane 0.4.0-rc.3**.
+If you have an earlier adapter, review the [interrupt transport migration](/docs/angular/chat/migrations/upgrading). The default changed.
+
+| Evidence on the stream | Session configuration | How the answer travels |
+| --- | --- | --- |
+| Native interrupt outcome on `RUN_FINISHED` | Default `'protocol'` | Top-level `resume` entries |
+| `CUSTOM on_interrupt` from the example LangGraph bridge | `interruptTransport: 'auto'` | `forwardedProps.command.resume` when there is no native outcome |
+| Mastra command integration | `interruptTransport: 'mastra-command'` | A command with `resume` and `interruptEvent` |
+
+The [example server](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/interrupts/python) wraps a LangGraph refund graph in FastAPI.
+The [FastAPI entry point](https://github.com/cacheplane/threadplane/blob/main/cockpit/ag-ui/interrupts/python/src/server.py) gives us a useful comparison. It mounts the same graph twice with different interrupt settings.
+
+```python
+from fastapi import FastAPI
+from ag_ui_langgraph import add_langgraph_fastapi_endpoint
+from .edit_forking_agent import EditForkingAgent
+from .graph import graph
+from .native_agent import NativeRefundAgent
+
+agent = EditForkingAgent(name="interrupts", graph=graph)
+app = FastAPI(title="cockpit-ag-ui-interrupts")
+add_langgraph_fastapi_endpoint(app, agent, path="/agent")
+native_agent = NativeRefundAgent(name="interrupts", graph=graph)
+add_langgraph_fastapi_endpoint(app, native_agent, path="/agent/native")
 ```
 
-The adapter claims the pending interrupt before dispatching the resume.
-The card closing is a local UI transition, not proof that the refund completed.
-For this compatibility bridge, the request carries:
+The graph needs a checkpointer so the bridge can read the saved state between requests. The example uses `MemorySaver()` for development.
+The [native wrapper](https://github.com/cacheplane/threadplane/blob/main/cockpit/ag-ui/interrupts/python/src/native_agent.py) turns off the legacy notice and enables interrupt outcomes.
+
+### Wire the adapter in app.config.ts
+
+Route `/agent` to this server and add the provider to your Angular config.
+In `auto` mode a native outcome takes precedence over a custom notice.
 
 ```ts
-source.runAgent({ forwardedProps: { command: { resume: { approved: true, amount: 99 } } } });
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { createSession } from '@threadplane/ag-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAgent({
+      createSession: async (context) =>
+        createSession({ ...context, url: '/agent', interruptTransport: 'auto' }),
+    }),
+  ],
+};
 ```
 
-A new `POST /agent` request fires.
-`ag-ui-langgraph` reads `forwarded_props.command.resume`, constructs a `Command(resume=…)`, and continues the graph from the checkpoint.
-Token-level streaming resumes; the assistant confirms the refund issued.
-Reject (`{ approved: false }`) takes the alternate branch in the graph; edit-then-approve carries a new `amount` through `Command(resume=…)`.
+To try the native path, proxy `/agent/native` too. Change the session URL to that path and omit `interruptTransport`. You can leave the refund component alone.
 
-On the langgraph adapter the same `submit({ resume })` becomes a native `Client.submit(thread, command={resume:…})` call.
-Different wire, same Angular surface.
+## What happens during a run?
+
+<figure>
+  <img src="/blog/2026-06-04-human-in-the-loop-ag-ui-agents-in-angular/1.png" alt="The Threadplane docs workspace showing the AG-UI interrupts welcome screen with two suggestion chips: 'Refund a duplicate charge' and 'Refund a chargeback.'" width="1280" height="800" />
+  <figcaption>The two starting prompts in the original refund workspace.</figcaption>
+</figure>
+
+A run starts. `TEXT_MESSAGE_CONTENT` events stream the assistant's acknowledgement and `messages()` updates incrementally.
+When the graph hits `request_approval`, the bridge can announce the pause with a custom event.
+Here is a simplified example of the JSON string you might see in a capture.
+
+```json
+{
+  "type": "CUSTOM",
+  "name": "on_interrupt",
+  "value": "{\"kind\":\"refund_approval\",\"amount\":47.5,\"customer_id\":\"cus_a8x2k\",\"reason\":\"Duplicate charge.\"}"
+}
+```
+
+The session parses a JSON-encoded `value` for you. With the native endpoint, look for `outcome.type` equal to `interrupt` on `RUN_FINISHED` and the draft in the interrupt's `metadata`.
+The Angular card reads `value` in either case.
+
+## Render the approval and send the decision
+
+The graph asks for one decision at a time. It sends `kind: 'refund_approval'` with the amount, customer ID and reason.
+The following component handles that single-pause contract. For a batch, collect one answer per required ID before resuming.
+
+```ts
+import { CurrencyPipe } from '@angular/common';
+import { Component, signal } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import {
+  ChatComponent, ChatApprovalCardComponent, ChatInterruptTemplateDirective,
+  type ChatApprovalAction,
+} from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-refund',
+  imports: [ChatComponent, ChatApprovalCardComponent, ChatInterruptTemplateDirective, CurrencyPipe],
+  template: `
+    <chat [agent]="agent">
+      <ng-template chatInterruptTemplate>
+        @if (agent.interrupts()?.[0]; as pause) {
+          <chat-approval-card [agent]="agent" matchKind="refund_approval"
+            title="Review refund" approveLabel="Issue refund" cancelLabel="Decline"
+            (action)="answer(pause.id, $event)">
+            <ng-template #body let-draft>
+              {{ draft.amount | currency }} for {{ draft.customer_id }} — {{ draft.reason }}
+            </ng-template>
+          </chat-approval-card>
+        }
+      </ng-template>
+    </chat>
+    @if (checkRequired()) {
+      <p role="alert">Check the server's decision record before trying again.</p>
+    }
+  `,
+})
+export class RefundComponent {
+  readonly agent = injectAgent();
+  readonly checkRequired = signal(false);
+  private sending = false;
+
+  async answer(id: string, action: ChatApprovalAction) {
+    const pending = this.agent.interrupts();
+    if (this.sending || this.checkRequired() || !this.agent.resume || action === 'edit' ||
+        pending?.length !== 1 || pending[0].id !== id) return;
+
+    this.sending = true;
+    try {
+      const outcome = await this.agent.resume([{
+        interruptId: id, status: 'resolved', value: { approved: action === 'approve' },
+      }]);
+      this.checkRequired.set(outcome === 'error' || outcome === 'aborted');
+    } catch {
+      this.checkRequired.set(true);
+    } finally {
+      this.sending = false;
+    }
+  }
+}
+```
+
+Both buttons resolve the question. The value `{ approved: false }` tells the graph that the operator declined the refund.
+The full [Angular component](https://github.com/cacheplane/threadplane/blob/main/cockpit/ag-ui/interrupts/angular/src/app/interrupts.component.ts) also handles **Edit**. It waits for Save before sending the revised amount.
+
+### Follow an edit back to Python
+
+Suppose the operator edits $47.50 down to $40. On the compatibility endpoint the next POST carries this fragment.
+
+```json
+{
+  "forwardedProps": {
+    "command": { "resume": { "approved": true, "amount": 40 } }
+  }
+}
+```
+
+The bridge continues the graph from its checkpoint. The graph can now issue a simulated refund for the revised amount.
+Closing the card only tells you the operator decided. Wait for the server's receipt to show a completed refund.
 
 <figure>
   <img src="/blog/2026-06-04-human-in-the-loop-ag-ui-agents-in-angular/3.png" alt="The chat history after the refund was approved and the run completed, showing the assistant's confirmation." width="1280" height="800" />
   <figcaption>Run resumed and finished after Approve.</figcaption>
 </figure>
 
-## Conclusion
+## Verify both branches and a lost response
 
-The runtime-neutral `Agent` contract isn't a marketing line.
-It's the reason this post exists without rewriting the component.
-`<chat-approval-card>`, `agent.interrupt()`, and `submit({ resume })` are the stable surface.
-`on_interrupt` and `forwardedProps.command.resume` are this LangGraph bridge's compatibility wire details.
-Other AG-UI runtimes can require native correlated entries or an explicit command profile.
+1. Approve one draft. Check that the follow-up request uses the original thread ID and the graph returns one simulated receipt.
+2. Decline a fresh draft. The graph should acknowledge cancellation and skip the refund node.
+3. In a test environment, drop the response to a resume. The client may have lost the acknowledgement after the server accepted the decision. Block further answers until you have checked the server record. Reload the authoritative thread before offering another decision.
 
-For me, the recommendation is simple: pick the adapter that matches your backend — LangGraph SDK direct → `@threadplane/langgraph`; anything AG-UI-fronted, including LangGraph-via-`ag-ui-langgraph` → `@threadplane/ag-ui`.
-Your chat surface doesn't pick. 👍
+For recovery across restarts, the server needs durable storage and the app needs a way to restore the same thread.
+Validate the operator, pending ID and allowed amount on the server before any write.
 
-A few pointers:
-
-- The working example: [`cockpit/ag-ui/interrupts`](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/interrupts) — Angular + Python, e2e-tested.
-- The cross-adapter parity rendered in docs: [Choosing an adapter](https://threadplane.ai/docs/choosing-an-adapter).
-- The AG-UI interrupts guide for protocol-level detail: [/docs/angular/ag-ui/guides/interrupts](https://threadplane.ai/docs/angular/ag-ui/guides/interrupts).
-- The langgraph counterpart, if you want both sides side-by-side: [Human-in-the-Loop LangGraph Agents in Angular](/blog/2026-05-28-human-in-the-loop-langgraph-agents-in-angular).
-
-Give it a spin, and let me know how the approval flow works with your backend.
+For the same request over the LangGraph API, see [how the graph pauses and resumes](/blog/human-in-the-loop-langgraph-agents-in-angular).
+For the text stream that leads up to the card, follow [one AG-UI reply into Angular](/blog/build-fullstack-agentic-angular-apps-using-ag-ui).

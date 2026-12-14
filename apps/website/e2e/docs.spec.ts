@@ -96,7 +96,7 @@ test.describe('Docs slug page', () => {
       await expect(page.getByRole('navigation', { name: 'Documentation modes', exact: true })).toBeVisible();
       await expect(page.getByRole('navigation', { name: 'Documentation section', exact: true })).toBeVisible();
       await expect(page.locator('article').first()).toBeVisible();
-      await expect(page.locator('article h1').first()).toHaveText('Introduction');
+      await expect(page.locator('article h1').first()).toHaveText('LangGraph for Angular');
     });
 
     await test.step('renders the branded chrome (sidebar mark, section context, prev/next direction)', async () => {
@@ -107,8 +107,14 @@ test.describe('Docs slug page', () => {
       await expect(context).toContainText('Getting Started');
       // Prev/Next: introduction is the first page, so a "Next →" card is present
       await expect(page.getByText('Next →').first()).toBeVisible();
-      // Per-page LLM actions trigger
-      await expect(page.locator('main button[aria-label="Page actions"]').first()).toBeVisible();
+      // Per-page LLM actions live in the workspace header menu, the only
+      // three-dot menu on the page.
+      await expect(page.locator('button[aria-label="Page actions"]')).toHaveCount(0);
+      const tools = page.getByRole('button', { name: 'Page and workspace tools', exact: true });
+      await tools.click();
+      await expect(page.getByRole('menuitem', { name: 'Open in ChatGPT', exact: true })).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(tools).toBeFocused();
     });
 
     await test.step('section context links to the library introduction', async () => {
@@ -239,7 +245,7 @@ test.describe('a2ui docs', () => {
     await page.goto('/docs/angular/a2ui/getting-started/quickstart');
     await expect(page.locator('aside').first()).toBeVisible();
     await expect(page.locator('article').first()).toBeVisible();
-    await expect(page.locator('article h1').first()).toContainText('Quick Start');
+    await expect(page.locator('article h1').first()).toHaveText('Render an A2UI surface in Angular');
   });
 
   test('sidebar lists the new guides', async ({ page }) => {

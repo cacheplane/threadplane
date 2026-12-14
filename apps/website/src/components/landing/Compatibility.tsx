@@ -38,7 +38,7 @@ export function Compatibility() {
             <span>React quickstart</span>
             <span aria-hidden="true">›</span>
           </Link>
-          <Link href="/docs/langgraph/getting-started/quickstart">
+          <Link href="/docs/angular/getting-started/quickstart">
             <AngularMark />
             <span>Angular quickstart</span>
             <span aria-hidden="true">›</span>

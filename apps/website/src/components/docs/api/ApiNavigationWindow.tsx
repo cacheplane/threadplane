@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { ArrowLeft, ChevronRight, Search, X } from 'lucide-react';
 import {
   Fragment,
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -14,6 +15,10 @@ import {
   type ApiEntrypoint,
 } from '../../../lib/api-reference-model';
 import type { ApiNavigationProps } from './ApiNavigation';
+import {
+  loadApiNavigationSymbols,
+  useApiNavigationSymbols,
+} from './api-navigation-symbols';
 
 interface Library {
   id: string;
@@ -59,6 +64,7 @@ function ImportLabel({ path }: { path: string }) {
 export function ApiNavigationWindow({
   libraries,
   symbols,
+  symbolsEntrypointId,
   activeEntryId,
   activeHref,
   resolveHref,
@@ -66,6 +72,7 @@ export function ApiNavigationWindow({
 }: {
   libraries: Library[];
   symbols: ApiNavigationProps['symbols'];
+  symbolsEntrypointId?: string;
   activeEntryId?: string;
   activeHref: string;
   resolveHref: (href: string) => string;
@@ -100,9 +107,23 @@ export function ApiNavigationWindow({
     panel.kind === 'exports' && panel.library.entries.length > 1
       ? panel.library.label
       : 'libraries';
+  // A symbol page carries one import path's exports. Any other panel is a
+  // step away from needing the rest, so they are requested on arrival there.
+  const elsewhere =
+    symbolsEntrypointId !== undefined &&
+    !(panel.kind === 'exports' && panel.entry.id === symbolsEntrypointId);
+  const remote = useApiNavigationSymbols();
+  useEffect(() => {
+    if (elsewhere) loadApiNavigationSymbols();
+  }, [elsewhere]);
+  const available = !elsewhere
+    ? symbols
+    : remote.status === 'ready'
+    ? remote.symbols
+    : undefined;
   const exports =
     panel.kind === 'exports'
-      ? symbols
+      ? (available ?? [])
           .filter(
             (symbol) =>
               symbol.entrypointId === panel.entry.id &&
@@ -217,6 +238,10 @@ export function ApiNavigationWindow({
               ? `${libraries.length} libraries`
               : panel.kind === 'imports'
               ? `${panel.library.entries.length} imports`
+              : !available
+              ? remote.status === 'failed'
+                ? 'Exports unavailable'
+                : 'Loading exports…'
               : `${exports.length} ${
                   exports.length === 1 ? 'export' : 'exports'
                 }`}
@@ -317,9 +342,14 @@ export function ApiNavigationWindow({
                   {symbol.isDeprecated ? ' (deprecated)' : ''}
                 </Link>
               ))}
-              {!exports.length && (
+              {!exports.length && available && (
                 <p className="api-navigation-empty" role="status">
                   {query ? 'No matching exports.' : 'No exported declarations.'}
+                </p>
+              )}
+              {!available && remote.status === 'failed' && (
+                <p className="api-navigation-empty" role="status">
+                  The exports did not load. Open Overview to see them.
                 </p>
               )}
             </>

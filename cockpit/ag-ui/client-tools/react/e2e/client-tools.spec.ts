@@ -192,6 +192,78 @@ test('editing the first of two messages replaces its turn and sends only the edi
   const snapshot = wire[2].events.filter(event => event.type === 'MESSAGES_SNAPSHOT').at(-1)?.messages ?? [];
   expect(snapshot.map(message => [message.role,message.content])).toEqual([['user','Hello canonical'],['assistant','Canonical plain answer: Hello canonical']]);
 });
+/** Opens the editor of the nth sent message (its Edit is revealed on hover) and sends new text. */
+async function edit(page: Page, index: number, text: string) {
+  await page.getByRole('region',{name:'Conversation'}).getByRole('article',{name:'user message'}).nth(index).hover();
+  await page.getByRole('button',{name:'Edit message',exact:true}).nth(index).click();
+  const editor = page.locator('.tp-message-editor');
+  await editor.getByLabel('Message text').fill(text);
+  await editor.getByRole('button',{name:'Send',exact:true}).click();
+  await expect(editor).toHaveCount(0);
+}
+test('an edit after a client-tool turn keeps that turn and its local result and replaces only the edited turn', async ({page,request}) => {
+  await page.goto(base);
+  const conversation = page.getByRole('region',{name:'Conversation'});
+  const users = conversation.getByRole('article',{name:'user message'});
+  await send(page,'Use get_weather'); await complete(page);
+  await send(page,'Second question'); await complete(page);
+  const before = await records(request); causal(before,3);
+  await edit(page,1,'Edited question');
+  await expect(users).toHaveText([/Use get_weather/,/Edited question/]);
+  await complete(page);
+  await expect(conversation).not.toContainText('Second question');
+  // The weather call of the kept turn is not run again: one call, one local receipt.
+  await expect(page.locator('[data-native-call]')).toHaveCount(1);
+  await expect(page.getByRole('region',{name:'Local tool evidence'})).toContainText('Delivery: observed');
+  const wire = await records(request); causal(wire,4);
+  const sent = wire[3].body.messages;
+  expect(sent.map(message => message.role)).toEqual(['user','assistant','tool','assistant','user']);
+  // The kept turn is sent as it was, identities included; only the last message is new.
+  expect(sent.slice(0,4)).toEqual(before[2].body.messages.slice(0,4));
+  expect(sent[4].content).toBe('Edited question');
+  expect(sent[4].id).not.toBe(before[2].body.messages[4].id);
+  expect(wire[3].modelMessages.at(-1)?.filter(message => message.role === 'user').map(message => message.content)).toEqual(['Use get_weather','Edited question']);
+});
+test('editing a booking turn replaces it: the answered record and the call leave with the turn', async ({page,request}) => {
+  await page.goto(base);
+  const conversation = page.getByRole('region',{name:'Conversation'});
+  await send(page,'Use confirm_booking');
+  await page.getByRole('button',{name:'Confirm booking',exact:true}).click(); await complete(page);
+  await expect(conversation.getByText('Approved: Booking',{exact:true})).toBeVisible();
+  await send(page,'Second question'); await complete(page);
+  await expect(conversation.getByText('Approved: Booking',{exact:true})).toBeVisible();
+  await edit(page,0,'Hello canonical');
+  await expect(conversation).toContainText('Canonical plain answer: Hello canonical');
+  await complete(page);
+  await expect(conversation.getByRole('article')).toHaveCount(2);
+  await expect(conversation.getByText(/^(Approved|Declined): Booking$/)).toHaveCount(0);
+  await expect(page.locator('.tp-approval-card')).toHaveCount(0);
+  await expect(page.locator('[data-native-call]')).toHaveCount(0);
+  const wire = await records(request); causal(wire,4);
+  expect(wire[3].body.messages.map(message => [message.role,message.content])).toEqual([['user','Hello canonical']]);
+  expect(wire[3].modelMessages.at(-1)?.filter(message => message.role !== 'system').map(message => [message.role,message.content])).toEqual([['user','Hello canonical']]);
+});
+test('a blocked conversation shows Edit disabled and sends nothing until a new conversation', async ({page,request}) => {
+  await page.goto(base);
+  const conversation = page.getByRole('region',{name:'Conversation'});
+  const edits = page.getByRole('button',{name:'Edit message',exact:true});
+  await send(page,'Hello canonical'); await complete(page);
+  await conversation.getByRole('article',{name:'user message'}).first().hover();
+  await expect(edits.first()).toBeEnabled();
+  await send(page,'Use slow_status_check');
+  await expect(page.getByRole('region',{name:'Local tool evidence'})).toContainText('Local execution: running');
+  await stop(page).click();
+  await expect(status(page)).toHaveText('Start a new conversation to continue.');
+  await expect(edits).toHaveCount(2);
+  for (const index of [0,1]) {
+    await conversation.getByRole('article',{name:'user message'}).nth(index).hover();
+    await expect(edits.nth(index)).toBeVisible();
+    await expect(edits.nth(index)).toBeDisabled();
+  }
+  await edits.first().click({force:true});
+  await expect(page.locator('.tp-message-editor')).toHaveCount(0);
+  expect(await records(request)).toHaveLength(2);
+});
 for (const text of ['Unknown','Malformed']) {
   test(`${text} canonical calls never project a local weather or booking panel`, async ({page,request}) => {
     await page.goto(base); await send(page,text);

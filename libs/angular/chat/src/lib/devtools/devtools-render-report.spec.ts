@@ -51,8 +51,17 @@ function listen(): ThreadplaneRenderReport[] {
   return reports;
 }
 
-/** Lets the reporter's coalescing window close. */
-const settle = () => new Promise((resolve) => setTimeout(resolve, RENDER_REPORT_WINDOW_MS + 30));
+/**
+ * Lets the reporter's coalescing window close. With a fixture, first waits for
+ * it to be stable: `<chat-generative-ui>` renders `<render-spec>` in a
+ * `@defer` block, so the reporter's window opens only after that chunk loads
+ * and the view renders again, which can take longer than the window on a
+ * busy machine.
+ */
+const settle = async (fixture?: { whenStable(): Promise<unknown> }) => {
+  await fixture?.whenStable();
+  await new Promise((resolve) => setTimeout(resolve, RENDER_REPORT_WINDOW_MS + 30));
+};
 const states = (report: ThreadplaneRenderReport | undefined) =>
   Object.fromEntries((report?.elements ?? []).map((e) => [e.key, e.state]));
 
@@ -99,7 +108,7 @@ describe('render devtools report', () => {
       fx.componentRef.setInput('state', state());
       fx.componentRef.setInput('catalog', a2uiBasicCatalog());
       fx.detectChanges();
-      await settle();
+      await settle(fx);
 
       expect(reports).toHaveLength(1);
       const [report] = reports;
@@ -130,13 +139,13 @@ describe('render devtools report', () => {
       fx.componentRef.setInput('state', surface.state());
       fx.componentRef.setInput('catalog', a2uiBasicCatalog());
       fx.detectChanges();
-      await settle();
+      await settle(fx);
       expect(states(reports.at(-1))).toEqual({ root: 'mounted', name: 'fallback' });
 
       surface.store.apply({ version: 'v0.9', updateDataModel: { surfaceId: 's1', path: '/name', value: 'Ada' } } as never);
       fx.componentRef.setInput('state', surface.state());
       fx.detectChanges();
-      await settle();
+      await settle(fx);
       expect(fx.nativeElement.textContent).toContain('Ada');
       expect(states(reports.at(-1))).toEqual({ root: 'mounted', name: 'mounted' });
       expect(reports.at(-1)!.seq).toBeGreaterThan(reports.at(-2)!.seq);
@@ -158,10 +167,10 @@ describe('render devtools report', () => {
     it("is the surface 'spec:' + its root key, and reports only when the resolution changes", async () => {
       const reports = listen();
       const fx = renderSpec({ root: 'card', elements: { card: { type: 'Text', props: { label: 'hi' }, children: [] } } });
-      await settle();
+      await settle(fx);
       fx.detectChanges();
       fx.detectChanges();
-      await settle();
+      await settle(fx);
 
       expect(reports).toHaveLength(1);
       expect(reports[0]).toMatchObject({
@@ -180,15 +189,17 @@ describe('render devtools report', () => {
       }
       (window as unknown as Global).__THREADPLANE_DEVTOOLS_DISABLED__ = true;
       const off = counting();
-      renderSpec(off.spec).detectChanges();
-      await settle();
+      const offFixture = renderSpec(off.spec);
+      offFixture.detectChanges();
+      await settle(offFixture);
       TestBed.resetTestingModule();
 
       delete (window as unknown as Global).__THREADPLANE_DEVTOOLS_DISABLED__;
       const reports = listen();
       const on = counting();
-      renderSpec(on.spec).detectChanges();
-      await settle();
+      const onFixture = renderSpec(on.spec);
+      onFixture.detectChanges();
+      await settle(onFixture);
 
       expect(reports).toHaveLength(1);
       expect(on.reads()).toBe(off.reads());
@@ -221,7 +232,7 @@ describe('render devtools report', () => {
       }
       const fx = TestBed.createComponent(Host);
       fx.detectChanges();
-      await settle();
+      await settle(fx);
 
       expect(reports.at(-1)).toMatchObject({
         surface: 'spec:mystery',
@@ -250,7 +261,7 @@ describe('render devtools report', () => {
       fx.componentRef.setInput('state', state());
       fx.componentRef.setInput('catalog', a2uiBasicCatalog());
       fx.detectChanges();
-      await settle();
+      await settle(fx);
       expect(reports).toEqual([]);
     });
 

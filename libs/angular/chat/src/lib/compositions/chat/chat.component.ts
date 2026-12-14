@@ -1906,8 +1906,9 @@ export class ChatComponent {
       if (count !== undefined && !this.agent().versions()?.[messageId]) {
         this.announce(`Showing version ${index + 1} of ${count}`);
       }
-      // A rejected selection (during a run, say) is not an unhandled failure.
-    }, () => undefined);
+      // A refused selection is not an unhandled failure. The version on screen
+      // stays, and the status region says so.
+    }, () => this.announce('That version cannot be shown.'));
   }
 
   /**

@@ -82,11 +82,11 @@ test('capabilities link to their relevant guides and expose descriptive illustra
     name: 'Agent work, carried through.',
   });
   const destinations = [
-    '/docs/langgraph/guides/persistence',
-    '/docs/langgraph/guides/persistence#choosing-a-checkpointer',
-    '/docs/chat/components/chat-tool-calls',
-    '/docs/langgraph/guides/interrupts',
-    '/docs/langgraph/guides/persistence#checkpoint-recovery',
+    '/docs/angular/langgraph/guides/persistence',
+    '/docs/angular/langgraph/guides/persistence#choosing-a-checkpointer',
+    '/docs/angular/chat/components/chat-tool-calls',
+    '/docs/angular/langgraph/guides/interrupts',
+    '/docs/angular/langgraph/guides/persistence#checkpoint-recovery',
   ];
   for (const [index, href] of destinations.entries()) {
     const card = section.locator('article').nth(index);

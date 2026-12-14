@@ -15,7 +15,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    reporters: ['default'],
     include: ['src/runtime/**/*.spec.ts'],
     passWithNoTests: false,
   },

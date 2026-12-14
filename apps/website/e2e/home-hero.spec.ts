@@ -125,6 +125,10 @@ test.describe('homepage hero', () => {
     // catching unintended wrapping that pushes the hero below the fold.
     const heading = page.locator('.hero-heading');
     await expect(heading).toBeVisible();
+    const aside = heading.getByText('(and free)', { exact: true });
+    await expect(aside).toHaveCSS('background-color', 'rgb(255, 226, 155)');
+    expect(await aside.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
+      .toBeLessThan(await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
     const headingHeight = (await heading.boundingBox())!.height;
     expect(headingHeight).toBeLessThanOrEqual(130);
 

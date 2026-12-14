@@ -1,6 +1,6 @@
-# Threadplane v0.4.0-rc.2
+# Threadplane v0.4.0-rc.3
 
-Production-ready chat, thread/history/branch UI, interrupts, subagents, planning, memory, and generative UI for Angular agent apps.
+Open-source Angular AI chat UI for LangGraph and AG-UI. See https://threadplane.ai/chat for a demo.
 
 Supported Angular majors: 20, 21, and 22.
 
@@ -46,13 +46,25 @@ Experimental React examples are available at https://threadplane.ai/docs/react/l
 - Package use requires no registration, activation, or runtime check.
 
 ## Install
-```bash
-# LangGraph backend
-npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk marked
 
-# AG-UI backend
-npm install @threadplane/angular @threadplane/core @threadplane/ag-ui @ag-ui/client marked
+Use the **0.4.0-rc.3 release candidate** in an Angular 20–22 app. Choose one command.
+npm installs the required peers. Keep the lockfile and use matching versions
+of the Angular package and adapter. The npm `latest` tags can differ.
+
+```bash
+# Try a simulated reply in the browser
+npm install --save-exact @threadplane/angular@0.4.0-rc.3
+
+# Connect LangGraph
+npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/langgraph@0.4.0-rc.3
+
+# Connect AG-UI
+npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/ag-ui@0.4.0-rc.3
 ```
+
+`@threadplane/angular/chat` is an import path for `ChatComponent` inside
+`@threadplane/angular`. For the older stable 0.3.7 packages and migration
+steps, see the [installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation).
 
 Keep every `@threadplane/*` package on the same version. `@threadplane/angular` holds `provideAgent()`, `injectAgent()` and the `Agent` type. `@threadplane/core` holds the `AgentSession` contract. `@threadplane/langgraph` and `@threadplane/ag-ui` hold `createSession()` for their backend; neither exports `provideAgent`, `injectAgent`, `toAgent`, `provideFakeAgent`, `LangGraphAgent`, `AgUiAgent` or `LangGraphThreadsAdapter`. `@ag-ui/core` is not a peer of `@threadplane/ag-ui`.
 

@@ -2,6 +2,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GeneratedApiMode } from './GeneratedApiMode';
+import { ApiIndexView } from './ApiIndexView';
 
 afterEach(cleanup);
 
@@ -46,5 +47,30 @@ describe('generated API mode', () => {
     expect(
       screen.getByRole('link', { name: '@threadplane/react' })
     ).toBeTruthy();
+  });
+
+  it('hands the browser listings, not the generated records', () => {
+    const tree = GeneratedApiMode({
+      docsPath: '/docs/angular/chat/getting-started/introduction',
+    });
+    const find = (node: any): any =>
+      Array.isArray(node)
+        ? node.map(find).find(Boolean)
+        : node?.type === ApiIndexView
+        ? node
+        : node?.props
+        ? find(node.props.children)
+        : undefined;
+    const { index } = find(tree).props;
+    expect(Object.keys(index).sort()).toEqual(['entrypoints', 'symbols']);
+    expect(index.symbols.length).toBeGreaterThan(100);
+    for (const symbol of index.symbols)
+      expect(Object.keys(symbol).sort()).toEqual([
+        'entrypointId',
+        'href',
+        'isDeprecated',
+        'kind',
+        'name',
+      ]);
   });
 });

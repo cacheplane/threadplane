@@ -78,8 +78,9 @@ export function validateMarkdown(root) {
   assert.deepEqual(errors, [], errors.join('\n'));
 }
 export function assertMarkdownFeatureExports(entry) {
-  for (const name of ['createMarkdown', 'markdownUrl']) assert.equal(typeof entry[name], 'function', `Markdown feature missing ${name}`);
-  assert.deepEqual(Object.keys(entry).sort(), ['createMarkdown', 'markdownUrl'], 'Markdown feature has unexpected exports');
+  const names = ['codeBlockTitle', 'createMarkdown', 'markdownUrl'];
+  for (const name of names) assert.equal(typeof entry[name], 'function', `Markdown feature missing ${name}`);
+  assert.deepEqual(Object.keys(entry).sort(), names, 'Markdown feature has unexpected exports');
 }
 export function assertArtifactFiles(directory, expected) {
   assert.deepEqual(

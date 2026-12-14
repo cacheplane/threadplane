@@ -1476,51 +1476,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   font-weight: 600;
 }
 
-/* DocsPageHeader — now hosts only the actions slot; the library mark and
- * section label it used to carry both moved into the shell header's trail. */
-.docs-page-header {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 16px;
-  margin-top: 12px;
-  margin-bottom: 20px;
-}
-.docs-page-header-actions {
-  flex: 0 0 auto;
-}
-
-/* PageActions */
-.docs-page-actions {
-  position: relative;
-}
-.docs-page-actions-menu {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  min-width: 200px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  padding: 4px;
-  z-index: 20;
-}
-.docs-page-actions-item {
-  display: block;
-  width: 100%;
-  text-align: left;
-  padding: 8px 12px;
-  font-family: var(--font-sans);
-  font-size: 13px;
-  color: var(--color-text-primary);
-  background: transparent;
-  border: none;
-  text-decoration: none;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
 /* LibraryMark — size is an unbounded numeric prop, so it stays dynamic via
  * the --size/--inner-size custom-property escape hatch. */
 .docs-library-mark {
@@ -1814,7 +1769,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 .docs-sidebar-lib-item:focus-visible,
 .docs-sidebar-section-toggle:focus-visible,
 .docs-sidebar-demo-link:focus-visible,
-.docs-page-actions-item:focus-visible,
 .docs-search-result:focus-visible,
 .mdx-tab-button:focus-visible,
 .mdx-pre-copy:focus-visible,
@@ -1822,12 +1776,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   outline: none;
   box-shadow: var(--shadow-focus);
   border-radius: var(--radius-sm);
-}
-
-/* Menu items had no hover or focus state at all. */
-.docs-page-actions-item:hover,
-.docs-page-actions-item:focus-visible {
-  background: var(--color-surface-dim);
 }
 
 /* The tab bar scrolls sideways instead of wrapping or clipping on narrow
@@ -2145,7 +2093,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-docs-control-plane-context] *,
-  .docs-page-actions *,
   .nav-mobile-overlay,
   .nav-mobile-overlay * {
     scroll-behavior: auto !important;
@@ -2175,89 +2122,15 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   background: var(--color-accent-surface);
 }
 
-/* Page utility overflow */
-.docs-page-actions-trigger {
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-text-muted);
-  background: transparent;
-  cursor: pointer;
-  transition: background 120ms ease, color 120ms ease;
-}
-.docs-page-actions-trigger:hover,
-.docs-page-actions-trigger:focus-visible,
-.docs-page-actions-trigger[aria-expanded="true"] {
-  color: var(--color-text-primary);
-  background: var(--color-surface-dim);
-}
-.docs-page-actions-tooltip {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 0;
-  z-index: 60;
-  padding: var(--space-1) var(--space-2);
-  border-radius: 6px;
-  color: var(--color-surface);
-  background: var(--color-text-primary);
-  box-shadow: var(--shadow-sm);
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: auto;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 120ms ease, visibility 120ms ease;
-}
-.docs-page-actions-trigger:hover + .docs-page-actions-tooltip,
-.docs-page-actions-trigger:focus-visible + .docs-page-actions-tooltip,
-.docs-page-actions-tooltip:hover {
-  opacity: 1;
-  visibility: visible;
-}
-.docs-page-actions-tooltip::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  right: 0;
-  left: 0;
-  height: 6px;
-}
-.docs-page-actions-menu {
-  top: calc(100% + 7px);
-  min-width: 224px;
-  padding: var(--space-1);
-  border-radius: 10px;
-  box-shadow: var(--shadow-lg);
-}
-.docs-page-actions-item {
-  min-height: 36px;
-  padding: 0 var(--space-3);
-  line-height: 20px;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-.docs-page-actions-separator {
-  height: 1px;
-  margin: 4px var(--space-2);
-  background: var(--color-border);
-}
+/* Page actions live in the workspace header menu, which styles its own rows
+ * (workspace.css). Only the "On this page" heading list is docs-specific. */
 .docs-page-actions-headings {
   max-height: 220px;
   margin: 0 4px 4px var(--space-7);
   padding-left: var(--space-2);
   overflow-y: auto;
 }
-.docs-page-actions-heading {
+[data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading {
   min-height: 32px;
   padding: var(--space-1) var(--space-2);
   line-height: 20px;
@@ -2267,12 +2140,12 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   color: var(--color-text-secondary);
   font-family: var(--font-sans);
   font-size: 12px;
+  font-weight: 400;
   text-decoration: none;
 }
-.docs-page-actions-heading[data-level="3"] { padding-left: 16px; color: var(--color-text-muted); }
-.docs-page-actions-heading:hover,
-.docs-page-actions-heading:focus-visible { background: var(--color-surface-dim); }
-.docs-page-actions-trigger:focus-visible,
+[data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading[data-level="3"] { padding-left: 16px; color: var(--color-text-muted); }
+[data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading:hover,
+[data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading:focus-visible { background: var(--color-surface-dim); }
 [data-docs-control-plane-context] button:focus-visible,
 [data-docs-control-plane-context] a:focus-visible {
   outline: none;
@@ -2288,15 +2161,12 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   [data-docs-control-plane-context] [data-control-plane-action],
   .docs-sidebar-lib-trigger,
   .docs-sidebar-section-toggle,
-  .docs-page-actions-trigger,
-  .docs-page-actions-item,
   .docs-page-actions-heading {
     border: 1px solid CanvasText;
     color: CanvasText;
     background: Canvas;
   }
-  .docs-sidebar-lib-menu,
-  .docs-page-actions-menu {
+  .docs-sidebar-lib-menu {
     border: 1px solid CanvasText;
     color: CanvasText;
     background: Canvas;
@@ -2304,13 +2174,11 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   }
   [data-docs-control-plane-context] [data-control-plane-action]:is(:hover, :focus-visible),
   .docs-sidebar-lib-item:is(:hover, :focus-visible),
-  .docs-page-actions-item:is(:hover, :focus-visible),
   .docs-page-actions-heading:is(:hover, :focus-visible) {
     border-color: Highlight;
     color: HighlightText;
     background: Highlight;
   }
-  .docs-page-actions-trigger:focus-visible,
   [data-docs-control-plane-context] button:focus-visible,
   [data-docs-control-plane-context] a:focus-visible {
     outline: 2px solid Highlight;
@@ -2322,14 +2190,11 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   [data-docs-control-plane-context][data-mobile] button,
   [data-docs-control-plane-context][data-mobile] a,
   [data-docs-control-plane-context] [data-control-plane-action],
-  .docs-page-actions-trigger,
-  .docs-page-actions-item,
-  .docs-page-actions-heading { min-height: 44px; }
+  [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading { min-height: 44px; }
   [data-docs-control-plane-context] [data-control-plane-action] {
     width: 44px;
     height: 44px;
   }
-  .docs-page-actions-tooltip { display: none; }
 }
 
 .docs-search-scope {

@@ -1,13 +1,16 @@
 import { isValidElement, type ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// The article reads its analytics entry from a server-only module.
+vi.mock('server-only', () => ({}));
 import { DocsArticlePage } from './DocsArticlePage';
 import { MdxRenderer } from './MdxRenderer';
 import { DocsTOC } from './DocsTOC';
-import { DocsPageHeader } from './DocsPageHeader';
 import { PageActions } from './PageActions';
 import { WebsiteWorkspace } from '../workspace/WebsiteWorkspace';
 import { getNarrativeDocuments } from '../../lib/docs-catalog';
 import { getDocMetadataByPath } from '../../lib/docs';
+import { WebsiteSignals } from '../shared/WebsiteSignals';
+import { websiteContentCatalog } from '../../lib/growth/website-content';
 
 function find(node: ReactNode, type: unknown): any {
   if (Array.isArray(node)) return node.map(child => find(child, type)).find(Boolean);
@@ -25,12 +28,21 @@ describe('canonical documentation articles', () => {
     expect(workspace.props.frontendVariants).toBeUndefined();
     expect(mdx.props.docsPath).toBe(pathname);
     expect(mdx.props.exampleCode.assetPaths.some((path: string) => path.includes(`/streaming/${framework}/`))).toBe(true);
-    const actions = find(find(workspace.props.docsSlot, DocsPageHeader).props.actions, PageActions);
+    // Page actions belong to the workspace header menu, not the article.
+    expect(find(workspace.props.docsSlot, PageActions)).toBeUndefined();
+    const actions = find(workspace.props.pageActions, PageActions);
     expect(actions.props.documentPath).toBe(`${framework}/langgraph/guides/streaming`);
     expect(actions.props.source).toBe(`${framework}/langgraph/guides/streaming.mdx`);
     const metadata = getDocMetadataByPath(pathname);
     expect(metadata?.alternates?.canonical).toContain(pathname);
     expect(find(workspace.props.docsSlot, DocsTOC).props.headings.length).toBeGreaterThan(0);
+  });
+  it('sends the analytics entry of its own route and no other', async () => {
+    const pathname = '/docs/angular/langgraph/guides/streaming';
+    const tree = await DocsArticlePage({ pathname });
+    expect(find(tree, WebsiteSignals).props.catalog).toEqual({
+      [pathname]: websiteContentCatalog()[pathname],
+    });
   });
   it('renders shared middleware without a framework runtime', async () => {
     const tree = await DocsArticlePage({ pathname: '/docs/shared/middleware/getting-started/introduction' });

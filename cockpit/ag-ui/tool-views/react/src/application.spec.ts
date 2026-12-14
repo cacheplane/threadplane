@@ -92,20 +92,23 @@ it('observes partial tool data without authorizing completion and rejects pendin
   await app.dispose();
 });
 
-function fixture() {
+function fixture(native: { readonly edit?: boolean } = {}) {
   const sessions: ReturnType<typeof fakeSession>[] = [];
   const calls: string[] = [];
   const app = createToolViewsApplication({
     sessionFactory: (id) => {
       calls.push(id);
-      const session = fakeSession(id);
+      const session = fakeSession(id, native);
       sessions.push(session);
       return session;
     },
   });
   return { app, sessions, calls };
 }
-function fakeSession(threadId: string) {
+function fakeSession(
+  threadId: string,
+  options: { readonly edit?: boolean } = {}
+) {
   let snapshot: NativeSnapshot = {
     status: 'idle',
     transcript: [],
@@ -134,6 +137,26 @@ function fakeSession(threadId: string) {
     });
     return pending;
   });
+  // The native edit: the turn of `messageId` and all after it give way to the new text.
+  const edit = vi.fn((messageId: string, text: string) => {
+    const at = snapshot.transcript.findIndex(
+      (message) => message.id === messageId && message.role === 'user'
+    );
+    if (at < 0) return Promise.reject(new Error('Unknown message.'));
+    const runId = 'run-' + ++runCount;
+    const pending = new Promise<CompleteOutcome>((done) => {
+      resolve = done;
+    });
+    publish({
+      status: 'running',
+      transcript: [
+        ...snapshot.transcript.slice(0, at),
+        { id: 'human-' + runCount, role: 'user', content: text },
+      ],
+      run: { id: runId },
+    });
+    return pending;
+  });
   const stop = vi.fn(async () => {
     resolve?.('aborted');
   });
@@ -149,6 +172,8 @@ function fakeSession(threadId: string) {
       };
     },
     submit,
+    edit: options.edit === false ? undefined : edit,
+    editCommand: edit,
     stop,
     dispose,
     resume: vi.fn(async () => 'success' as CompleteOutcome),
@@ -483,4 +508,147 @@ it('a throwing view subscriber cannot prevent native admission, completion or cl
   });
   await app.dispose();
   expect(sessions[0].dispose).toHaveBeenCalledTimes(1);
+});
+
+const viewIds = (app: ReturnType<typeof fixture>['app']) =>
+  app.getSnapshot().views.map((view) => view.id);
+const cardIds = (app: ReturnType<typeof fixture>['app']) =>
+  app
+    .getSnapshot()
+    .views.flatMap((view) => view.tools.map((tool) => tool.id));
+/** Two confirmed turns: the first reads two cards, the second one. */
+async function twoWeatherTurns() {
+  const made = fixture();
+  const first = made.app.submit('Weather');
+  const native = made.sessions[0];
+  native.finish({ transcript: toolWork(native, 2) });
+  await first;
+  const second = made.app.submit('Another reading');
+  native.finish({ transcript: toolWork(native) });
+  await second;
+  expect(cardIds(made.app)).toEqual([
+    'run-1-call-0',
+    'run-1-call-1',
+    'run-2-call-0',
+  ]);
+  return { ...made, native };
+}
+it('edit of a later message replaces its turn and cards and keeps the tool history of the turns before it', async () => {
+  const { app, native, sessions } = await twoWeatherTurns();
+  const kept = native.getSnapshot().transcript.slice(0, 5);
+  const edited = app.edit('human-2', 'Gamma');
+  expect(native.editCommand).toHaveBeenCalledExactlyOnceWith(
+    'human-2',
+    'Gamma',
+    { signal: expect.any(AbortSignal) }
+  );
+  expect(native.submit).toHaveBeenCalledTimes(2);
+  expect(app.getSnapshot()).toMatchObject({ busy: true, canSubmit: false });
+  // The replaced turn's card is gone at once; the kept turn's cards stay.
+  expect(viewIds(app)).toEqual(['human-1', 'run-1-owner', 'run-1-final', 'human-3']);
+  expect(cardIds(app)).toEqual(['run-1-call-0', 'run-1-call-1']);
+  native.finish({ transcript: toolWork(native) });
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({
+    busy: false,
+    canSubmit: true,
+    outcome: 'success',
+    error: null,
+  });
+  expect(native.getSnapshot().transcript.slice(0, 5)).toEqual(kept);
+  expect(cardIds(app)).toEqual([
+    'run-1-call-0',
+    'run-1-call-1',
+    'run-3-call-0',
+  ]);
+  expect(app.getSnapshot().views[1].tools[0].weather).toEqual(weatherData);
+  // The edited history is the confirmed prefix the next turn extends.
+  const next = app.submit('Delta');
+  native.finish();
+  await next;
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true, outcome: 'success' });
+  expect(viewIds(app)).toEqual([
+    'human-1',
+    'run-1-owner',
+    'run-1-final',
+    'human-3',
+    'run-3-owner',
+    'run-3-final',
+    'human-4',
+    'answer-4',
+  ]);
+  expect(sessions).toHaveLength(1);
+  await app.dispose();
+});
+it('edit of the first message replaces every turn and leaves none of their cards', async () => {
+  const { app, native } = await twoWeatherTurns();
+  const edited = app.edit('human-1', 'Gamma');
+  expect(native.editCommand).toHaveBeenCalledExactlyOnceWith(
+    'human-1',
+    'Gamma',
+    { signal: expect.any(AbortSignal) }
+  );
+  expect(viewIds(app)).toEqual(['human-3']);
+  expect(cardIds(app)).toEqual([]);
+  native.finish();
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true, outcome: 'success' });
+  expect(viewIds(app)).toEqual(['human-3', 'answer-3']);
+  expect(native.getSnapshot().transcript.map((message) => message.role)).toEqual([
+    'user',
+    'assistant',
+  ]);
+  const next = app.submit('Delta');
+  native.finish({ transcript: toolWork(native) });
+  await next;
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true, outcome: 'success' });
+  expect(cardIds(app)).toEqual(['run-4-call-0']);
+  expect(native.submit).toHaveBeenCalledTimes(3);
+  await app.dispose();
+});
+it('edit is refused with nothing sent for an unknown, assistant or tool message, while busy, when blocked and with blank text', async () => {
+  const { app, sessions, calls } = fixture();
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(calls).toEqual([]);
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+  const first = app.submit('Weather');
+  const native = sessions[0];
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  native.finish({ transcript: toolWork(native) });
+  await first;
+  const settled = app.getSnapshot();
+  for (const id of ['run-1-owner', 'run-1-result-0', 'run-1-final', 'missing'])
+    await expect(app.edit(id, 'Gamma')).resolves.toBe(false);
+  await expect(app.edit('human-1', '   ')).resolves.toBe(false);
+  expect(app.getSnapshot()).toBe(settled);
+  const second = app.submit('Beta');
+  await app.stop();
+  await second;
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: false });
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(native.editCommand).not.toHaveBeenCalled();
+  expect(native.submit).toHaveBeenCalledTimes(2);
+  await app.dispose();
+});
+it('edit is refused after an unconfirmed outcome and when the session has no edit command', async () => {
+  const unconfirmed = fixture();
+  const held = unconfirmed.app.submit('Weather');
+  unconfirmed.sessions[0].finish({}, 'error');
+  await held;
+  expect(unconfirmed.app.getSnapshot().canSubmit).toBe(false);
+  await expect(unconfirmed.app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(unconfirmed.sessions[0].editCommand).not.toHaveBeenCalled();
+  await unconfirmed.app.dispose();
+
+  const { app, sessions } = fixture({ edit: false });
+  const first = app.submit('Weather');
+  sessions[0].finish({ transcript: toolWork(sessions[0]) });
+  await first;
+  const settled = app.getSnapshot();
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(app.getSnapshot()).toBe(settled);
+  expect(sessions[0].editCommand).not.toHaveBeenCalled();
+  expect(sessions[0].submit).toHaveBeenCalledTimes(1);
+  expect(app.getSnapshot().views[1].tools).toHaveLength(1);
+  await app.dispose();
 });

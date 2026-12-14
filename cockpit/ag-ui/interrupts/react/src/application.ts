@@ -255,10 +255,26 @@ export function createInterruptsApplication(options: {
       publish({ busy: false, activity: 'idle' });
     }
   }
-  async function execute(text: string) {
+  /**
+   * One admitted command: a new message, or with `editId` new text for the
+   * sent user message of that id, which replaces that turn and all after it.
+   * Resolves true once the native session has the command.
+   */
+  async function execute(text: string, editId?: string): Promise<boolean> {
     if (disposed || snapshot.busy || !snapshot.canSubmit || !text.trim())
-      return;
+      return false;
     const before = primary;
+    // An edit names a user row of a turn whose decision is confirmed, on a
+    // session that can replace turns.
+    if (
+      editId !== undefined &&
+      (!before ||
+        before.approval ||
+        !before.confirmed.some(
+          (row) => row.id === editId && row.role === 'user'
+        ))
+    )
+      return false;
     const initialValid = () =>
       !disposed &&
       !snapshot.busy &&
@@ -274,41 +290,58 @@ export function createInterruptsApplication(options: {
           canSubmit: false,
           error: 'The refund session is unavailable. Start a new conversation.',
         });
-      return;
+      return false;
     }
-    if (!initialValid()) return;
+    if (!initialValid()) return false;
+    if (editId !== undefined && typeof before?.session.edit !== 'function')
+      return false;
     if (before && (before.unsafe || state?.blocked || state?.root.decision)) {
       publish({ canSubmit: false });
-      return;
+      return false;
     }
     const { admitted, valid } = admit('running', true);
+    let started = false;
     try {
-      if (!valid()) return;
+      if (!valid()) return started;
       const selected = primary ?? install(valid);
-      if (!selected || !valid()) return;
+      if (!selected || !valid()) return started;
       publish({ threadId: selected.threadId });
       const ownedValid = () => valid() && current(selected);
       const root = read(selected, ownedValid);
-      if (!root || !ownedValid()) return;
+      if (!root || !ownedValid()) return started;
       if (root.blocked || selected.unsafe) {
         selected.unsafe = true;
         publish({ canSubmit: false });
-        return;
+        return started;
       }
       selected.previousRunId = root.root.run?.id;
       selected.turn = undefined;
       selected.intent = 'submit';
-      if (!ownedValid()) return;
-      const pending = selected.session.submit(text, {
-        signal: admitted.signal,
-      });
+      if (!ownedValid()) return started;
+      const signal = admitted.signal;
+      let pending: Promise<CompleteOutcome>;
+      if (editId === undefined)
+        pending = selected.session.submit(text, { signal });
+      else {
+        const edit = selected.session.edit;
+        // The rows before the edited message are the prefix the new turn must keep.
+        const at = selected.confirmed.findIndex((row) => row.id === editId);
+        if (!edit || at < 0) return started;
+        selected.confirmed = selected.confirmed.slice(0, at);
+        // No approval of a replaced turn stays answerable; the edited turn
+        // pauses for its own.
+        selected.approval = undefined;
+        selected.resumeRunId = undefined;
+        pending = edit.call(selected.session, editId, text, { signal });
+      }
+      started = true;
       void pending.catch(() => undefined);
-      if (!ownedValid()) return;
+      if (!ownedValid()) return started;
       observe(selected);
       const outcome = await pending;
-      if (!ownedValid()) return;
+      if (!ownedValid()) return started;
       const result = capture(selected, ownedValid);
-      if (!result || !ownedValid()) return;
+      if (!result || !ownedValid()) return started;
       const safe =
         outcome === 'paused' && !!result.approval && !selected.unsafe;
       selected.approval = safe ? result.approval : undefined;
@@ -333,6 +366,7 @@ export function createInterruptsApplication(options: {
     } finally {
       finish(admitted);
     }
+    return started;
   }
   async function respond(
     approval: RefundApproval,
@@ -552,7 +586,11 @@ export function createInterruptsApplication(options: {
         listeners.delete(notify);
       };
     },
-    submit: execute,
+    async submit(text: string) {
+      await execute(text);
+    },
+    /** Replaces the turn of a sent message with new text; false when refused, with nothing sent. */
+    edit: (messageId: string, text: string) => execute(text, messageId),
     respond,
     newConversation,
     stop,

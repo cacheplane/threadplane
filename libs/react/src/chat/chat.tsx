@@ -341,20 +341,24 @@ export function Chat({
     undefined
   );
   useEffect(() => () => clearTimeout(versionStatusTimer.current), []);
-  const announceVersion = useCallback(
-    (owner: AgentSession, entry: { index: number; count: number }) => {
+  const announceVersionStatus = useCallback(
+    (owner: AgentSession, text: string) => {
       setVersionStatus(null);
       clearTimeout(versionStatusTimer.current);
       versionStatusTimer.current = setTimeout(
-        () =>
-          setVersionStatus({
-            session: owner,
-            text: `Showing version ${entry.index + 1} of ${entry.count}`,
-          }),
+        () => setVersionStatus({ session: owner, text }),
         0
       );
     },
     []
+  );
+  const announceVersion = useCallback(
+    (owner: AgentSession, entry: { index: number; count: number }) =>
+      announceVersionStatus(
+        owner,
+        `Showing version ${entry.index + 1} of ${entry.count}`
+      ),
+    [announceVersionStatus]
   );
   // A provider's session can gain its optional commands after the chat mounts,
   // when its backend loads on demand: these flags make the memos below follow.
@@ -417,11 +421,12 @@ export function Chat({
                 !session.getSnapshot().versions?.[messageId]
               )
                 announceVersion(session, { index, count });
-              // A rejected selection (during a run, say) is not an unhandled failure.
-            }, ignore);
+              // A refused selection is not an unhandled failure. The version on
+              // screen stays, and the status region says so.
+            }, () => announceVersionStatus(session, 'That version cannot be shown.'));
           }
         : undefined,
-    [canSelectVersion, session, announceVersion]
+    [canSelectVersion, session, announceVersion, announceVersionStatus]
   );
   // Each change of the selected branch after the first read, per session.
   const branchChanged = useRef(onBranchChange);

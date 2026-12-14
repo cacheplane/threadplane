@@ -1,6 +1,6 @@
 ---
-title: 'Angular Chat App Tutorial with AG-UI'
-description: 'Build an Angular chat app on AG-UI where the browser owns its own tools — action, view, and ask tools rendering real components inline, plus shared state.'
+title: 'Build an Angular AI Chat App with AG-UI — Tutorial'
+description: 'Build a streaming Angular chat app that saves links, displays a result card and asks for confirmation before clearing the list with AG-UI browser tools.'
 date: 2026-08-13
 tags: [tutorial, AG-UI, angular, client-tools, agentic-ui]
 author: brian
@@ -8,31 +8,12 @@ featured: false
 draft: false
 ---
 
-Let's build an Angular chat app on AG-UI where the interesting tools run in the _browser_.
+Build a streaming [Angular AI chat UI](/chat) that saves links to a reading list, displays each result as a component and asks for confirmation before clearing the list.
+All three tools run in the browser. The server receives the catalog, asks for a tool by name and uses the result in its next run.
 
-Most chat tutorials stop at streaming text.
-The app in this one saves links to a reading list, renders each one as a real Angular component inside the transcript, and asks the user to confirm before it clears anything.
-None of that work happens on the server.
-
-That's the part AG-UI makes straightforward, because the protocol carries a tool catalog in both directions.
-The browser ships what it can do, the model calls it, and the browser executes and answers.
-
-## Goals
-
-- Stand up an AG-UI endpoint over a LangGraph agent.
-- Bind it to Angular with `@threadplane/ag-ui` and `@threadplane/chat`.
-- Declare `action`, `view`, and `ask` client tools the model can call.
-- Read agent-shared state as an Angular signal.
-- Be clear about what AG-UI gives you and what it doesn't.
-- Have fun!
-
-<Callout type="info" title="MIT-licensed packages">
-  `@threadplane/ag-ui` and `@threadplane/chat` are MIT-licensed for commercial
-  and noncommercial use. The [chat installation guide](/docs/angular/chat/getting-started/installation)
-  covers setup.
-</Callout>
-
-For a tour of the AG-UI event model and how it maps onto signals, read [Build Fullstack Agentic Angular Apps Using AG-UI](/blog/build-fullstack-agentic-angular-apps-using-ag-ui). This post assumes you've read that one and builds the app on top.
+This version targets **Threadplane 0.4.0-rc.3** and Zod 4.2 or later in the 4.x series.
+Follow the [AG-UI installation guide](/docs/angular/ag-ui/getting-started/installation) or [migrate an existing app](/docs/angular/chat/migrations/upgrading).
+For a tour of the event model, read [AG-UI in Angular](/blog/build-fullstack-agentic-angular-apps-using-ag-ui).
 
 ## What are we building?
 
@@ -55,20 +36,14 @@ Three tools, three different shapes, and the server implements none of them.
 
 ## How do we get an AG-UI endpoint running?
 
-Install the integration:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install "ag-ui-langgraph==0.0.40" langchain-openai "fastapi>=0.115" "uvicorn[standard]" "threadplane-middleware>=0.0.1"
-```
-
-I'm using the LangGraph integration because it's the shortest path to a running endpoint, but this is the interchangeable half.
-CrewAI, Mastra, Pydantic AI, AG2, and AWS Strands all expose the same AG-UI endpoint shape, and the Angular half below doesn't change for any of them.
+Use the Python dependencies from the [client tools example](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/client-tools/python).
+The reading list below adapts that example's graph. Choose a tool-capable model on your account and keep its API key on the server.
+Include the `count_saved` helper from the shared state section in this module before serving the app.
 
 Now let's write `server.py`:
 
 ```python
+import os
 from typing import Annotated, Optional
 
 from ag_ui_langgraph import LangGraphAgent, add_langgraph_fastapi_endpoint
@@ -83,7 +58,7 @@ from typing_extensions import TypedDict
 
 from threadplane.middleware.langgraph import bind_client_tools
 
-llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
+llm = ChatOpenAI(model=os.environ["OPENAI_MODEL"])
 
 SYSTEM = SystemMessage(
     content=(
@@ -145,40 +120,26 @@ What about routing?
 In an app with server tools you'd add a conditional edge to a `ToolNode`, and route to `END` when every call is a client tool.
 Here there are no server tools at all, so the graph always ends its turn after the model speaks, and the browser picks it up.
 
-Run it:
-
-```bash
-export OPENAI_API_KEY=…
-uvicorn server:app --port 8000
-```
-
-<Callout type="warning" title="Only export what you need">
-  Sourcing a whole shared `.env` here is a good way to switch on auth middleware
-  you didn't mean to enable and get a confusing 401 on `/agent`. Export the one
-  key.
-</Callout>
+Serve `server:app` with your ASGI server on port 8000. The CORS origin above assumes an Angular dev server on port 4200.
 
 ## How do we bind Angular to it?
 
-```bash
-npm install @threadplane/chat @threadplane/ag-ui @ag-ui/client @ag-ui/core marked zod
-```
-
-The provider is one line, because AG-UI's connection surface is one URL:
-
 ```ts
-import { provideAgent } from '@threadplane/ag-ui';
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { createSession } from '@threadplane/ag-ui';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideRouter(routes),
-    provideAgent({ url: 'http://localhost:8000/agent' }),
+    provideAgent({
+      createSession: async (context) =>
+        createSession({ ...context, url: 'http://localhost:8000/agent' }),
+    }),
   ],
 };
 ```
 
-`provideAgent` also takes `headers` for auth tokens and `agentId` when one endpoint serves several agents.
-That's the whole config.
+Keep your other providers in `app.config.ts`. The app uses `@threadplane/angular` for injection and `@threadplane/ag-ui` to create a session for each thread.
 
 ## How does the browser get its own tools?
 
@@ -197,10 +158,19 @@ All three are built over one signal store.
 
 ### The store
 
-It's ordinary Angular.
-The agent never sees this; it only calls tools.
+Put the Angular snippets below in the same file. The browser owns the list. The server sees the tool calls and their results.
 
 ```ts
+import { ChangeDetectionStrategy, Component, computed, inject, Injectable, input, signal } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent, action, ask, tools, view, type ClientToolRegistry } from '@threadplane/angular/chat';
+import { injectRenderHost } from '@threadplane/angular/render';
+import { z } from 'zod';
+
+type Link = { title: string; url: string };
+const linkUrl = z.url({ protocol: /^https?$/ });
+const CONFIRM_CLEAR_SCHEMA = z.object({ reason: z.string() });
+
 @Injectable({ providedIn: 'root' })
 export class ReadingList {
   private readonly _links = signal<Link[]>([]);
@@ -224,10 +194,6 @@ export class ReadingList {
 ### The registry
 
 ```ts
-import { inject } from '@angular/core';
-import { action, ask, tools, view, type ClientToolRegistry } from '@threadplane/chat';
-import { z } from 'zod';
-
 /** Call inside an injection context — it injects the browser-owned store. */
 export function readingListTools(): ClientToolRegistry {
   const list = inject(ReadingList);
@@ -235,7 +201,7 @@ export function readingListTools(): ClientToolRegistry {
   return tools({
     add_link: action(
       'Save a link to the reading list. Afterwards, show it with link_card.',
-      z.object({ title: z.string(), url: z.string() }),
+      z.object({ title: z.string(), url: linkUrl }),
       async ({ title, url }) => ({ saved: list.add({ title, url }) }),
     ),
     link_card: view(
@@ -266,7 +232,7 @@ Under `strict: true` the typed overload fails the build if the component's input
 ```ts
 export const LINK_CARD_SCHEMA = z.object({
   title: z.string(),
-  url: z.string(),
+  url: linkUrl,
   why: z.string(),
 });
 
@@ -282,13 +248,13 @@ export const LINK_CARD_SCHEMA = z.object({
   `,
 })
 export class LinkCardComponent {
-  readonly title = input.required<string>();
-  readonly url = input.required<string>();
-  readonly why = input.required<string>();
+  readonly title = input<string>();
+  readonly url = input<string>();
+  readonly why = input<string>();
 }
 ```
 
-Derive the input types with `ViewProps<typeof LINK_CARD_SCHEMA>` if you'd rather not repeat them by hand.
+Derive the input types with `ClientToolViewProps<typeof LINK_CARD_SCHEMA>` if you'd rather not repeat them by hand.
 
 ### An `ask` component
 
@@ -314,7 +280,7 @@ It announces it through `injectRenderHost().result(...)`, and _that_ becomes the
   `,
 })
 export class ConfirmClearComponent {
-  readonly reason = input.required<string>();
+  readonly reason = input<string>();
   /** Spread back onto props once the ask resolves. */
   readonly cleared = input<boolean | undefined>(undefined);
   readonly removed = input<number | undefined>(undefined);
@@ -341,30 +307,38 @@ That's why the template branches: the live card only shows while `cleared()` is 
 ### Binding it
 
 ```ts
-template: `<chat [agent]="agent" [clientTools]="clientTools" />`,
+@Component({
+  selector: 'app-reading-list',
+  imports: [ChatComponent],
+  template: `
+    <p>Saved links: {{ list.count() }}</p>
+    <chat [agent]="agent" [clientTools]="clientTools" />
+  `,
+})
+export class ReadingListComponent {
+  readonly list = inject(ReadingList);
+  readonly agent = injectAgent();
+  readonly clientTools = readingListTools();
+}
 ```
 
-```ts
-protected readonly agent = injectAgent();
-protected readonly clientTools = readingListTools();
-```
-
-That's it!
-Ask the assistant to save a link, and you'll watch `add_link` execute in the browser, the sidebar count go up, and `link_card` mount inside the transcript as a real component.
+Mount `ReadingListComponent` on a page in your app.
+Ask the assistant to save a link, and you'll watch `add_link` execute in the browser, the saved count go up, and `link_card` mount inside the transcript as a real component.
 
 ## How does the agent share state?
 
-Anything else in graph state is snapshotted to the client and lands on `agent.state()`:
+If the bridge sends a state snapshot, `agent.state()` carries the latest application data. Add this field to `ReadingListComponent` to read the server's count.
 
 ```ts
-protected readonly savedCount = computed(
-  () => (this.agent.state() as { saved_count?: number }).saved_count ?? 0,
-);
+readonly savedCount = computed(() => {
+  const state = this.agent.state() as { saved_count?: number } | undefined;
+  return state?.saved_count ?? 0;
+});
 ```
 
 This brings up a detail that's easy to lose an hour to.
 
-The graph counts completed `add_link` calls.
+The graph counts returned `add_link` calls, including results from earlier in the thread. That is different from the number of links in the browser after a clear or reload.
 The obvious implementation is to look for `ToolMessage`s named `add_link`, and it silently returns zero forever.
 **Client-tool results come back carrying a `tool_call_id` but no `name`**, because the adapter adds them as `{ id, role: 'tool', toolCallId, content }`.
 Match on the id instead:
@@ -388,38 +362,15 @@ For progress _during_ a run rather than state after it, AG-UI `CUSTOM` events ac
 
 ## What happens when we swap the backend?
 
-The Angular half doesn't change.
-That's the payoff, so let's be precise about what it costs.
-
-Swapping runtimes is the provider line:
-
-```diff
-- import { provideAgent } from '@threadplane/ag-ui';
-- providers: [provideAgent({ url: 'http://localhost:8000/agent' })],
-+ import { provideAgent } from '@threadplane/langgraph';
-+ providers: [provideAgent({ apiUrl: '…', assistantId: 'chat' })],
-```
-
-Those are two different functions from two different packages, not one symbol that takes both shapes.
-Components stay identical because both adapters produce the same runtime-neutral `Agent` contract.
-And client tools are declared against `@threadplane/chat`, so the registry above moves across untouched.
-
-The cost is a thin translation layer per adapter, and a real compatibility surface: your new backend has to emit the AG-UI events the UI reads.
-The [event mapping reference](/docs/angular/ag-ui/reference/event-mapping) is the checklist when a stream renders as nothing.
+Keep the browser registry and Angular component. Change the session factory and check how the backend reads the catalog.
+The direct LangGraph adapter sends `client_tools`, while the AG-UI bridge above reads `tools`.
+See the [provider diff](/blog/what-changes-when-the-runtime-changes) and the [LangGraph client tools example](/docs/angular/chat/guides/client-tools).
 
 ## What doesn't AG-UI give you?
 
-Thread history, and that's a protocol fact rather than a gap in any library.
-
-AG-UI is event-stream-only.
-It defines no server-side thread-lookup endpoint, so there is nothing to enumerate past conversations with and nothing to validate a thread id against.
-`injectThreadRouting()` still works for a single id in the URL, but its `validate` callback has no backend to ask.
-
-So a conversation sidebar over AG-UI is app-owned: you keep the list, you title the threads, you decide what "restore" means.
-If server-backed thread history is the feature you actually want, LangGraph exposes per-thread checkpoints and a thread API, and I walked through building exactly that in [Angular Chat App Tutorial with LangChain and LangGraph](/blog/angular-chat-app-tutorial-with-langchain-langgraph).
-
-My recommendation is simple: pick the protocol for the backend you have, not for the sidebar.
-Portability across agent frameworks and server-managed thread history are different features, and AG-UI is unambiguously the better answer to the first one.
+A run endpoint alone cannot list your old conversations. For a sidebar, supply a directory and a way to restore saved messages.
+If your backend already exposes the LangGraph thread API, follow the [LangGraph sidebar tutorial](/blog/angular-chat-app-tutorial-with-langchain-langgraph).
+The reading list here lives in a browser signal and resets on refresh even if the server remembers the conversation.
 
 ## What still needs work before production?
 
@@ -430,7 +381,7 @@ Portability across agent frameworks and server-managed thread history are differ
   Use your real one, or route through the same domain and skip cross-origin entirely.
   Pass tokens with `headers`.
 - **A buffering proxy breaks streaming.** Disable response buffering and preserve the streaming content type, or the whole thing collapses into a spinner.
-- **`MemorySaver` is not persistence.** It's in this tutorial because `ag-ui-langgraph` needs a checkpointer to read state. It isn't a store.
+- **`MemorySaver` is for development.** Restarting the process loses its checkpoints.
 
 ## Conclusion
 

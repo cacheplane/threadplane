@@ -1,3 +1,6 @@
+import type { Element } from 'hast';
+import rehypeSlug from 'rehype-slug';
+
 export interface DocHeading {
   id: string;
   text: string;
@@ -16,7 +19,7 @@ export interface DocHeading {
 /** Extract ## and ### headings from MDX source for TOC */
 export function extractHeadings(source: string): DocHeading[] {
   const lines = source.split('\n');
-  const headings: DocHeading[] = [];
+  const headings: Omit<DocHeading, 'id'>[] = [];
   let inCodeBlock = false;
 
   lines.forEach((line, index) => {
@@ -29,11 +32,18 @@ export function extractHeadings(source: string): DocHeading[] {
     const match = line.match(/^(#{2,3})\s+(.+)$/);
     if (match) {
       const text = match[2].replace(/`/g, '');
-      // Match rehype-slug's GitHub-style slugification
-      const id = text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/^-+|-+$/g, '');
-      headings.push({ id, text, level: match[1].length, line: index });
+      headings.push({ text, level: match[1].length, line: index });
     }
   });
 
-  return headings;
+  // Apply the article renderer’s slug plugin once per document so punctuation,
+  // emoji and duplicate headings have the same IDs in search and navigation.
+  const nodes: Element[] = headings.map(({ text, level }) => ({
+    type: 'element',
+    tagName: `h${level}`,
+    properties: {},
+    children: [{ type: 'text', value: text }],
+  }));
+  rehypeSlug()({ type: 'root', children: nodes });
+  return headings.map((heading, i) => ({ ...heading, id: String(nodes[i].properties.id) }));
 }

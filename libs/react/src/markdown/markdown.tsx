@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  codeBlockTitle,
   markdownUrl,
   type CitationDefinition,
   type MarkdownNode,
@@ -502,14 +503,24 @@ function builtInView({
   }
 }
 
-/** A fenced or indented block, with a Copy button once its source is closed. */
+/**
+ * A fenced or indented block, with a title header when the fence's info string names one
+ * (```` ```ts title="a.ts" ````) and a Copy button once its source is closed. Other info-string
+ * meta is not shown.
+ */
 function CodeBlock({
   node,
 }: {
   readonly node: Extract<MarkdownNode, { readonly type: 'code-block' }>;
 }) {
+  const title = codeBlockTitle(node.meta);
   return (
     <div className="tp-markdown__code" style={{ position: 'relative' }}>
+      {title !== undefined && (
+        <div className="tp-markdown__code-title" dir="auto" title={title}>
+          {title}
+        </div>
+      )}
       <pre
         dir="ltr"
         style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}

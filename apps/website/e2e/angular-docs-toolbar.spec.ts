@@ -39,13 +39,23 @@ for (const width of [320, 375, 768, 1440]) {
     await expect(shell).toHaveAttribute('data-workspace-mode', 'Docs');
 
     const tools = page.getByRole('button', {
-      name: 'Workspace tools',
+      name: 'Page and workspace tools',
       exact: true,
     });
     await tools.click();
+    // The page's own actions lead the menu; the workspace tools follow.
     await expect(
-      page.getByRole('menuitem', { name: /^Activity/ })
+      page.getByRole('menuitem', { name: 'On this page', exact: true })
     ).toBeFocused();
+    await expect(page.getByRole('menuitem')).toHaveText([
+      'On this page',
+      'Copy page as Markdown',
+      'Open in ChatGPT',
+      'View as Markdown',
+      'Edit on GitHub',
+      /^Activity/,
+      'Settings',
+    ]);
     await page.keyboard.press('End');
     await expect(
       page.getByRole('menuitem', { name: 'Settings', exact: true })

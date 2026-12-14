@@ -2,6 +2,7 @@
 user message with a new id) replaces the turn it edits instead of being
 appended after it. Drives the real bridge over a compiled graph with an
 in-process checkpointer and reads the thread back."""
+import asyncio
 from typing import Any
 
 import pytest
@@ -11,7 +12,12 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, MessagesState, StateGraph
 
-from src.streaming.edit_forking_agent import EditForkingAgent, find_truncated_edit
+from src.streaming.edit_forking_agent import (
+    EditForkingAgent,
+    find_history_the_fork_lacks,
+    find_regenerate,
+    find_truncated_edit,
+)
 from src.streaming.subagent_emitting_agent import SubagentEmittingAgent
 
 THREAD = "thread-1"
@@ -128,6 +134,157 @@ async def test_the_stock_bridge_appends_the_edit():
     assert [content for _, content in await _thread(agent)][:2] == ["first", "echo: first"]
 
 
+@pytest.mark.asyncio
+async def test_regenerating_the_last_answer_replaces_it():
+    agent = EditForkingAgent(name="chat", graph=_graph())
+    wire = await _two_turns(agent)
+
+    # A regenerate resends the history up to the prompt, under the ids it has.
+    await _run(agent, "r3", wire[:3])
+
+    assert await _thread(agent) == [
+        ("human", "first"),
+        ("ai", "echo: first"),
+        ("human", "second"),
+        ("ai", "echo: second"),
+    ]
+    assert (await _wire(agent))[3].id != wire[3].id
+
+
+@pytest.mark.asyncio
+async def test_regenerating_an_earlier_answer_drops_the_turns_after_it():
+    agent = EditForkingAgent(name="chat", graph=_graph())
+    wire = await _two_turns(agent)
+
+    await _run(agent, "r3", wire[:1])
+
+    assert await _thread(agent) == [("human", "first"), ("ai", "echo: first")]
+
+
+@pytest.mark.asyncio
+async def test_the_stock_bridge_appends_the_regenerate():
+    """Why the subclass covers a regenerate too: the bridge reads a history
+    whose ids the checkpoint all holds as a continuation. If this starts
+    failing, the bridge forks it itself and `find_regenerate` can go."""
+    agent = LangGraphAgent(name="chat", graph=_graph())
+    wire = await _two_turns(agent)
+
+    await _run(agent, "r3", wire[:3])
+
+    assert len(await _thread(agent)) > 4
+
+
+def _stoppable_graph():
+    """`_graph`, except that a prompt starting with "long" never gets its
+    answer: the node reports that it started and then waits, as a model does
+    mid-stream, until the run is cancelled."""
+    started = asyncio.Event()
+
+    async def reply(state: MessagesState) -> dict[str, Any]:
+        last = state["messages"][-1]
+        if last.type == "human" and last.content.startswith("long"):
+            started.set()
+            await asyncio.Event().wait()
+        seen = " | ".join(m.content for m in state["messages"])
+        return {"messages": [AIMessage(content=f"saw: {seen}")]}
+
+    g = StateGraph(MessagesState)
+    g.add_node("reply", reply)
+    g.set_entry_point("reply")
+    g.add_edge("reply", END)
+    return g.compile(checkpointer=MemorySaver()), started
+
+
+async def _stopped_turn_then_a_follow_up(agent: LangGraphAgent, started: asyncio.Event) -> list[Any]:
+    """Stop the first answer mid-stream, then send a second prompt.
+
+    The stopped answer never reaches a checkpoint: the client alone holds its
+    partial text, and sends it to the server as history with the second
+    prompt. Returns that request's messages."""
+    run = asyncio.create_task(_run(agent, "r1", [_user("u1", "long question")]))
+    await asyncio.wait_for(started.wait(), timeout=5)
+    run.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await run
+    assert await _thread(agent) == [("human", "long question")]
+
+    sent = [
+        _user("u1", "long question"),
+        AssistantMessage(id="a-stopped", role="assistant", content="partial answer"),
+        _user("u2", "second"),
+    ]
+    await _run(agent, "r2", sent)
+    assert await _thread(agent) == [
+        ("human", "long question"),
+        ("ai", "partial answer"),
+        ("human", "second"),
+        ("ai", "saw: long question | partial answer | second"),
+    ]
+    return sent
+
+
+@pytest.mark.asyncio
+async def test_regenerating_keeps_a_stopped_answer_only_the_client_held():
+    graph, started = _stoppable_graph()
+    agent = EditForkingAgent(name="chat", graph=graph)
+    sent = await _stopped_turn_then_a_follow_up(agent, started)
+
+    # The checkpoint before the second prompt holds the first prompt alone, so
+    # the fork has to take the stopped answer from the request.
+    await _run(agent, "r3", sent)
+
+    assert await _thread(agent) == [
+        ("human", "long question"),
+        ("ai", "partial answer"),
+        ("human", "second"),
+        ("ai", "saw: long question | partial answer | second"),
+    ]
+    assert [m.id for m in (await _wire(agent))[:3]] == ["u1", "a-stopped", "u2"]
+
+
+@pytest.mark.asyncio
+async def test_editing_keeps_a_stopped_answer_only_the_client_held():
+    graph, started = _stoppable_graph()
+    agent = EditForkingAgent(name="chat", graph=graph)
+    sent = await _stopped_turn_then_a_follow_up(agent, started)
+
+    await _run(agent, "r3", [*sent[:2], _user("u-edit", "second, edited")])
+
+    assert await _thread(agent) == [
+        ("human", "long question"),
+        ("ai", "partial answer"),
+        ("human", "second, edited"),
+        ("ai", "saw: long question | partial answer | second, edited"),
+    ]
+    assert [m.id for m in (await _wire(agent))[:3]] == ["u1", "a-stopped", "u-edit"]
+
+
+@pytest.mark.asyncio
+async def test_a_fork_does_not_repeat_what_its_checkpoint_holds():
+    """A regenerate and an edit after ordinary turns carry records the fork
+    checkpoint already holds. None of them is added a second time."""
+    graph, _ = _stoppable_graph()
+    agent = EditForkingAgent(name="chat", graph=graph)
+    await _run(agent, "r1", [_user("u1", "first")])
+    await _run(agent, "r2", [*await _wire(agent), _user("u2", "second")])
+    await _run(agent, "r3", [*await _wire(agent), _user("u3", "third")])
+    wire = await _wire(agent)
+
+    await _run(agent, "r4", wire[:5])
+    assert [m.id for m in (await _wire(agent))[:5]] == [m.id for m in wire[:5]]
+    assert len(await _thread(agent)) == 6
+
+    await _run(agent, "r5", [*wire[:4], _user("u-edit", "third, edited")])
+    after = await _wire(agent)
+    assert [m.id for m in after[:5]] == [*[m.id for m in wire[:4]], "u-edit"]
+    assert (await _thread(agent))[-1] == (
+        "ai",
+        "saw: first | saw: first | second | saw: first | saw: first | second"
+        " | third, edited",
+    )
+    assert len(after) == 6
+
+
 def test_the_example_agent_forks_edits():
     assert issubclass(SubagentEmittingAgent, EditForkingAgent)
 
@@ -151,7 +308,8 @@ def test_finds_the_first_dropped_user_message():
     [
         # an ordinary send: nothing is dropped
         [*CHECKPOINT, HumanMessage(id="u3", content="third")],
-        # a regenerate: the last user message is one the checkpoint holds
+        # a regenerate: the last user message is one the checkpoint holds;
+        # `find_regenerate` takes it
         CHECKPOINT[:3],
         # a history the checkpoint does not recognise
         [HumanMessage(id="other", content="x"), AIMessage(id="zz", content="y"),
@@ -163,6 +321,40 @@ def test_finds_the_first_dropped_user_message():
 )
 def test_leaves_other_requests_to_the_bridge(incoming):
     assert find_truncated_edit(incoming, CHECKPOINT) is None
+
+
+def test_finds_the_prompt_whose_answer_is_regenerated():
+    assert find_regenerate(CHECKPOINT[:3], CHECKPOINT) is CHECKPOINT[2]
+    assert find_regenerate(CHECKPOINT[:1], CHECKPOINT) is CHECKPOINT[0]
+    assert (
+        find_regenerate([SystemMessage(content="s"), *CHECKPOINT[:3]], CHECKPOINT)
+        is CHECKPOINT[2]
+    )
+
+
+@pytest.mark.parametrize(
+    "incoming",
+    [
+        # an ordinary send: the last user message is new
+        [*CHECKPOINT, HumanMessage(id="u3", content="third")],
+        # an edit: the last user message is new
+        [*CHECKPOINT[:2], HumanMessage(id="new", content="second, edited")],
+        # a continuation: the history does not end in a user message
+        CHECKPOINT,
+        CHECKPOINT[:2],
+        # a history that is not a leading part of the checkpoint
+        [CHECKPOINT[3], CHECKPOINT[2]],
+        [HumanMessage(id="other", content="x"), CHECKPOINT[2]],
+        [],
+    ],
+)
+def test_other_requests_are_not_a_regenerate(incoming):
+    assert find_regenerate(incoming, CHECKPOINT) is None
+
+
+def test_a_prompt_with_no_answer_yet_is_not_a_regenerate():
+    # A retry of a turn the server never answered: there is nothing to replace.
+    assert find_regenerate(CHECKPOINT[:3], CHECKPOINT[:3]) is None
 
 
 def test_tool_results_do_not_hide_an_edit():
@@ -184,3 +376,30 @@ def test_tool_results_do_not_hide_an_edit():
         new,
     ]
     assert find_truncated_edit(incoming, checkpoint) == (new, "u2")
+
+
+def test_finds_the_history_the_fork_checkpoint_lacks():
+    stopped = AIMessage(id="a-stopped", content="partial")
+    prompt = HumanMessage(id="u2", content="second")
+    incoming = [SystemMessage(content="s"), CHECKPOINT[0], stopped, prompt]
+    # The checkpoint before the prompt holds the first user message alone.
+    assert find_history_the_fork_lacks(incoming, prompt, CHECKPOINT[:1]) == [stopped]
+    # Nothing is repeated when the fork checkpoint holds it all.
+    assert find_history_the_fork_lacks([*CHECKPOINT[:2], prompt], prompt, CHECKPOINT[:2]) == []
+    # An empty fork checkpoint lacks every record, in the order sent.
+    assert find_history_the_fork_lacks(incoming, prompt, []) == [CHECKPOINT[0], stopped]
+
+
+def test_a_tool_result_the_fork_checkpoint_holds_is_not_sent_again():
+    call = AIMessage(id="a1", content="", tool_calls=[{"id": "c1", "name": "t", "args": {}}])
+    fork = [
+        HumanMessage(id="u1", content="first"),
+        call,
+        ToolMessage(id="t1", tool_call_id="c1", content="r"),
+    ]
+    prompt = HumanMessage(id="u2", content="second")
+    # The client's copy of the tool result carries an id of its own.
+    theirs = ToolMessage(id="client-tool-id", tool_call_id="c1", content="r")
+    assert find_history_the_fork_lacks([fork[0], call, theirs, prompt], prompt, fork) == []
+    # A result the fork checkpoint has no copy of is kept.
+    assert find_history_the_fork_lacks([fork[0], call, theirs, prompt], prompt, fork[:2]) == [theirs]

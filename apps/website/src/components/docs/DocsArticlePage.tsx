@@ -1,13 +1,13 @@
 import { notFound } from 'next/navigation';
 import '../../styles/docs-entry.css';
 import { MdxRenderer } from './MdxRenderer';
-import { DocsPageHeader } from './DocsPageHeader';
 import { LibraryMark } from './LibraryMark';
 import { PageActions } from './PageActions';
 import { DocsPrevNext } from './DocsPrevNext';
 import { DocsSearchFooter } from './DocsSearchFooter';
 import { DocsTOC } from './DocsTOC';
 import { JsonLd } from '../shared/JsonLd';
+import { WebsiteSignals } from '../shared/WebsiteSignals';
 import { WebsiteWorkspace } from '../workspace/WebsiteWorkspace';
 import { getDocByPath, resolveDocDescription } from '../../lib/docs';
 import {
@@ -28,6 +28,7 @@ import {
   getWebsiteWorkspacePage,
   getWebsiteDocumentResolution,
 } from '../../lib/workspace-page';
+import { websitePageCatalog } from '../../lib/growth/website-content';
 
 /** One server-selected article, with the same identity in metadata, exports, and examples. */
 export async function DocsArticlePage({ pathname }: { pathname: string }) {
@@ -129,17 +130,6 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
     >
       <div className="flex min-w-0 docs-article-layout">
         <div className="flex-1 min-w-0">
-          <div className="px-4 sm:px-6 md:px-12 md:max-w-3xl pt-6">
-            <DocsPageHeader
-              actions={
-                <PageActions
-                  documentPath={pathname.slice('/docs/'.length)}
-                  source={document.source}
-                  headings={headings}
-                />
-              }
-            />
-          </div>
           <article className="flex-1 py-8 px-4 sm:px-6 md:px-12 md:max-w-3xl">
             <MdxRenderer
               source={doc.body}
@@ -160,12 +150,20 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
     <>
       <JsonLd data={articleData} />
       <JsonLd data={breadcrumbs} />
+      <WebsiteSignals catalog={websitePageCatalog(pathname)} />
       <WebsiteWorkspace
         {...workspacePage}
         routePath={pathname}
         framework={framework}
         docsSlot={docsSlot}
         contextTrail={contextTrail}
+        pageActions={
+          <PageActions
+            documentPath={pathname.slice('/docs/'.length)}
+            source={document.source}
+            headings={headings}
+          />
+        }
         docsContext={{
           scope,
           documentId: document.id,

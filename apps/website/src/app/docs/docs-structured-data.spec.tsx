@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { isValidElement, type ReactNode } from 'react';
+// The article reads its analytics entry from a server-only module.
+vi.mock('server-only', () => ({}));
 import DocsPage, { generateMetadata } from './[framework]/[...slug]/page';
 import { docsConfig } from '../../lib/docs-config';
 import { getSitemapRoutes } from '../../lib/site-metadata';

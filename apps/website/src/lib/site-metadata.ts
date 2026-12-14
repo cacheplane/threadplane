@@ -4,6 +4,7 @@ import { getAllSolutionSlugs } from './solutions-data';
 import { specialDocsPages } from './docs-config';
 import { getAllPosts } from './blog';
 import { SITE_ORIGIN } from './site-origin';
+import { HERO_H1 } from './positioning';
 import { apiPagePaths, readApiIndex } from './api-reference';
 
 export { SITE_ORIGIN };
@@ -30,7 +31,7 @@ export const DEFAULT_SOCIAL_IMAGE_META = {
   url: DEFAULT_SOCIAL_IMAGE,
   width: 1200,
   height: 630,
-  alt: 'Threadplane — the open-source threadplane for agents. Beside the tagline, a browser frame shows the product pausing for a human: an agent proposes deleting three backups, with Approve and Decline.',
+  alt: `Threadplane — ${HERO_H1}. An agent proposes deleting three backups and waits for a person to choose Approve or Decline.`,
 } as const;
 export {
   CODING_AGENT_PROMPT,
@@ -62,15 +63,7 @@ export function ogImagePath(slug: string, ogImage?: string): string {
   return ogImage ?? `/blog/${slug}/opengraph-image`;
 }
 
-/**
- * Clamp a meta description to what search results actually display.
- *
- * Google truncates snippets around 155-160 characters; anything longer gets
- * cut mid-sentence with Google's own ellipsis, which reads worse than a
- * deliberate ending (GSC follow-up to #826). Prefer ending on a sentence
- * boundary once past 60% of the budget; otherwise cut at a word boundary and
- * add a real ellipsis. Never truncates mid-word.
- */
+/** Editorial budget for the fallback snippet. Search engines may select other text. */
 export const META_DESCRIPTION_MAX = 160;
 
 export function clampMetaDescription(text: string, max = META_DESCRIPTION_MAX): string {

@@ -1,3 +1,38 @@
+## 0.4.0-rc.3 (2026-12-13)
+
+### ✨ Highlights
+
+- **A stopped edit or regenerate keeps its answer, and its versions stay reachable.** On LangGraph, Stop during an edit or a regenerate dropped the text it interrupted, and the version switcher could not step to or past the stopped version. The text is now written to the thread, and `selectVersion` enters a checkpoint a stopped run left the way it enters a completed one. A version that waits on a decision is still refused ([#1724](https://github.com/cacheplane/threadplane/pull/1724), [#1739](https://github.com/cacheplane/threadplane/pull/1739)).
+- **A streaming answer no longer re-renders the history above it.** In the Angular chat, each delta now updates only the streaming row, and message controls read run state without refreshing earlier rows. The LangGraph session processes a snapshot as one batch; with 10,000 history messages and 200 text deltas, median completion fell from 5,124 ms to 98 ms ([#1719](https://github.com/cacheplane/threadplane/pull/1719), [#1728](https://github.com/cacheplane/threadplane/pull/1728), [#1732](https://github.com/cacheplane/threadplane/pull/1732), [#1735](https://github.com/cacheplane/threadplane/pull/1735)).
+- **AG-UI: a resumed run keeps the finished answer complete.** A run resumed without a new user message marked the last finished answer as streaming again, and a development build logged a markdown contract violation on every approval ([#1729](https://github.com/cacheplane/threadplane/pull/1729)).
+- **Edit and regenerate replace the turn on the AG-UI example backends.** The session resends history from the edited or regenerated message; a backend that keeps its own history has to drop the turns after it. The LangGraph bridge and Mastra examples now do, and the Mastra example also rewinds working memory. These are changes to the example servers, not to the published packages; the edit and versions guide describes what a stateful backend needs ([#1723](https://github.com/cacheplane/threadplane/pull/1723), [#1727](https://github.com/cacheplane/threadplane/pull/1727), [#1731](https://github.com/cacheplane/threadplane/pull/1731), [#1738](https://github.com/cacheplane/threadplane/pull/1738)).
+
+### 🚀 Features
+
+- **chat:** show a fenced code block's title in its header ([#1730](https://github.com/cacheplane/threadplane/pull/1730))
+- **cockpit:** the React AG-UI client-tools example offers message editing ([#1734](https://github.com/cacheplane/threadplane/pull/1734))
+- **examples:** move every example backend to the gpt-6 models ([#1717](https://github.com/cacheplane/threadplane/pull/1717))
+
+### 🩹 Fixes
+
+- make local-only test failures pass on a clean checkout ([#1737](https://github.com/cacheplane/threadplane/pull/1737))
+- **ag-ui:** a resumed run keeps the finished answer complete; refund demo names its customer ([#1729](https://github.com/cacheplane/threadplane/pull/1729))
+- **ag-ui:** regenerate replaces its answer on stateful backends; Mastra working memory rewinds ([#1738](https://github.com/cacheplane/threadplane/pull/1738))
+- **angular:** isolate streaming response updates from history templates ([#1728](https://github.com/cacheplane/threadplane/pull/1728))
+- **cockpit:** an edit replaces its turn on the AG-UI LangGraph backends ([#1727](https://github.com/cacheplane/threadplane/pull/1727))
+- **cockpit:** name the build command when a React example is not built ([#1733](https://github.com/cacheplane/threadplane/pull/1733))
+- **examples:** an edit replaces its turn on the AG-UI example server ([#1723](https://github.com/cacheplane/threadplane/pull/1723))
+- **langgraph:** keep the answer a stop interrupted on regenerate and edit ([#1724](https://github.com/cacheplane/threadplane/pull/1724))
+- **langgraph:** a version a stopped run left can be selected again ([#1739](https://github.com/cacheplane/threadplane/pull/1739))
+- **mastra:** an edit replaces its turn in Mastra memory; cover AG-UI edits end to end ([#1731](https://github.com/cacheplane/threadplane/pull/1731))
+- **website:** generate API docs through Nx instead of committing them ([#1740](https://github.com/cacheplane/threadplane/pull/1740))
+
+### 🔥 Performance
+
+- **langgraph:** batch snapshot reconciliation and canonical message updates ([#1719](https://github.com/cacheplane/threadplane/pull/1719))
+- **angular:** skip unchanged history in response reconciliation ([#1732](https://github.com/cacheplane/threadplane/pull/1732))
+- **angular:** observe run state in message controls without refreshing history ([#1735](https://github.com/cacheplane/threadplane/pull/1735))
+
 ## 0.4.0-rc.2 (2026-12-11)
 
 ### ✨ Highlights

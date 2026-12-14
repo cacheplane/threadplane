@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { INSTALL_COMMANDS } from '../src/lib/installation';
 
 test('mobile React entry keeps scoped search reachable', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
@@ -64,7 +65,7 @@ test('copying an Angular install command keeps the docs hub open', async ({
   await expect(copy).toHaveAttribute('aria-label', 'Copied');
   await expect(install).toHaveAttribute('open', '');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    'npm i @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk marked'
+    INSTALL_COMMANDS.langgraph
   );
 });
 
@@ -93,7 +94,7 @@ test('an install disclosure opened before hydration stays open and can copy', as
     await copy.click();
     await expect(copy).toHaveAttribute('aria-label', 'Copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      'npm i @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk marked'
+      INSTALL_COMMANDS.langgraph
     );
     await expect(install).toHaveAttribute('open', '');
   } finally {

@@ -2,7 +2,7 @@
 description: Setup guide for @threadplane/angular/render in an Angular 20-22 app: install the package and its peers, configure provideRender(), and verify the first render.
 ---
 
-# Installation
+# Install the Angular renderer
 
 Detailed setup guide for `@threadplane/angular/render` in your Angular application.
 
@@ -22,7 +22,7 @@ Use a Node.js version supported by the selected Angular major. Angular 22 suppor
 ## Install the Package
 
 ```bash
-npm install @threadplane/angular @threadplane/telemetry @json-render/core
+npm install --save-exact @threadplane/angular@0.4.0-rc.3
 ```
 
 ### Peer Dependencies
@@ -34,10 +34,10 @@ The library requires the following peer dependencies:
 | `@angular/core` | `^20.0.0`, `^21.0.0`, or `^22.0.0` |
 | `@angular/common` | `^20.0.0`, `^21.0.0`, or `^22.0.0` |
 | `@json-render/core` | `^0.16.0` |
-| `@threadplane/telemetry` | `^0.4.0-rc.2` |
+| `@threadplane/telemetry` | `^0.4.0-rc.3` |
 
 <Callout type="info" title="Angular packages">
-`@angular/core` and `@angular/common` are already part of any Angular 20–22 project. npm installs the remaining peers automatically, so the explicit `@threadplane/telemetry` and `@json-render/core` in the command above are there to pin them in your own `package.json`.
+The 0.4.0-rc.3 release candidate includes the `@threadplane/angular/render` entry point. npm installs the required peers. If you import the spec types directly, add `@json-render/core@0.16` to your application's dependencies.
 </Callout>
 
 ## Configure the Provider
@@ -156,7 +156,7 @@ If you see your component rendered with the expected props, the installation is 
 
 **Component not rendering** -- Verify that the element `type` in your spec matches a key in your registry. For example, if your spec uses `type: 'Text'`, your registry must have a `Text` entry. Use `registry.names()` to check registered component names.
 
-**Missing peer dependency** -- If you see module resolution errors for `@json-render/core`, install it explicitly: `npm install @json-render/core`.
+**Missing peer dependency** — If `@json-render/core` fails to resolve, check the [Angular peer versions](/docs/angular/chat/getting-started/installation).
 
 </Callout>
 

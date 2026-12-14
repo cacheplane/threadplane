@@ -186,6 +186,44 @@ function encodedSize(value: unknown): number {
   return new TextEncoder().encode(JSON.stringify(value)).length;
 }
 
+type TrimmableFrame = {
+  messages: InspectionMessage[];
+  calls: InspectionCall[];
+  state: InspectionState | null;
+  event: { payload: InspectionState | null };
+  limited: boolean;
+};
+
+/**
+ * Drops the oldest messages, then the oldest calls, then state, then the event
+ * payload until the frame fits the byte budget. Encoding is done once and then
+ * kept up to date by subtraction, because re-encoding the whole frame after
+ * every dropped entry made each emit quadratic in the frame size. JSON byte
+ * length is additive: removing the first of several array entries removes the
+ * entry and one comma, and a nulled object becomes the four bytes of `null`.
+ */
+function trimToBudget(frame: TrimmableFrame): void {
+  const budget = INSPECTION_LIMITS.encodedBytes;
+  if (encodedSize(frame) <= budget) return;
+  frame.limited = true;
+  let size = encodedSize(frame);
+  const dropOldest = (entries: unknown[]) => {
+    const [oldest] = entries.splice(0, 1);
+    size -= encodedSize(oldest) + (entries.length ? 1 : 0);
+  };
+  while (size > budget) {
+    if (frame.messages.length) dropOldest(frame.messages);
+    else if (frame.calls.length) dropOldest(frame.calls);
+    else if (frame.state !== null) {
+      size -= encodedSize(frame.state) - 'null'.length;
+      frame.state = null;
+    } else if (frame.event.payload !== null) {
+      size -= encodedSize(frame.event.payload) - 'null'.length;
+      frame.event.payload = null;
+    } else return;
+  }
+}
+
 export function parseInspectionFrame(value: unknown): InspectionFrame | null {
   try {
     const input = exact(value, frameKeys);
@@ -348,13 +386,7 @@ export function createInspectionRecorder(
       limited,
     };
     // Escaping and multibyte text count toward the byte budget, too.
-    while (encodedSize(output) > INSPECTION_LIMITS.encodedBytes) {
-      output.limited = true;
-      if (output.messages.length) output.messages.shift();
-      else if (output.calls.length) output.calls.shift();
-      else if (output.state !== null) output.state = null;
-      else output.event.payload = null;
-    }
+    trimToBudget(output);
     const detached = parseInspectionFrame(output);
     if (detached) publish(detached);
   };

@@ -26,12 +26,49 @@ the `mastra` topic's backend lives HERE (`agents.mjs`) — the registry entry
 - `POST /agent/mastra` — AG-UI run endpoint (RunAgentInput JSON in, SSE out).
 - An Observable error is mapped to a `RUN_ERROR` frame, never a dropped socket.
 
-## Edits
+## Edits and regenerate
 
 The client's `edit` sends the history kept before the edited message plus the
-edited text under a new id. Mastra memory only adds what a run sends, so the
-service first deletes from the thread the messages the edit dropped
-(`edit-truncation.mjs`). Working memory is not rewound.
+edited text under a new id. Its `regenerate` sends the history up to the user
+message whose answer is regenerated, ending in that message under its own,
+already stored id. Mastra memory only adds what a run sends, so the service
+first deletes from the thread what the request replaced
+(`edit-truncation.mjs`):
+
+- an edit: every stored message from the first user message the request
+  leaves out;
+- a regenerate: every stored message after the user message the request ends
+  in. That user message stays and is stored once.
+
+Working memory is rewound with it. Mastra keeps one current value and no
+history, so before every new turn the service records the current working
+memory under the id of the user message that starts the turn, in the metadata
+of the thread's Mastra resource row (same LibSQL file, so it survives a
+restart). An edit restores the value recorded for the first turn it dropped, a
+regenerate the value recorded for the turn it runs again, and the records of
+dropped turns are discarded. The bridge copies the request's `state` into
+working memory before a run, and the client still holds the state the replaced
+turns wrote, so in both cases the service runs with the restored state instead
+and sends it to the client as a `STATE_SNAPSHOT` right after `RUN_STARTED`.
+
+Not treated as either: an ordinary send (a new id after the stored history), a
+retry of a turn that stored no answer (nothing is stored after its user
+message), a client-tool follow-up (the request ends in a tool message), a
+resume, a request that is not runnable, and an agent without memory. These
+delete nothing and restore nothing.
+
+Limits:
+
+- A turn stored before this was added has no record. Replacing it still
+  deletes the dropped messages, but leaves working memory as it is.
+- The record is taken before the bridge copies the request's `state` in, so a
+  change the client made to shared state between turns belongs to the turn
+  that carried it and is undone when that turn is edited or regenerated.
+- A retry of a turn that stored no answer keeps whatever the failed run wrote
+  to working memory.
+- Working memory is resource-scoped and this service uses the thread id as the
+  resource id, so each thread has its own. A host that shares one resource
+  across threads would rewind the other threads' working memory too.
 
 ## Storage (required for suspend/resume)
 

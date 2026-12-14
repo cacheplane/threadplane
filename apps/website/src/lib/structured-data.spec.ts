@@ -45,11 +45,14 @@ describe('organizationJsonLd', () => {
     const data = organizationJsonLd();
     expect(data['@type']).toBe('Organization');
     expect(data['name']).toBe('Threadplane');
+    expect(data['description']).toContain('React and Angular');
     expect(String(data['url'])).toBe('https://threadplane.ai/');
   });
 
-  it('omits logo entirely rather than passing off the social card as a mark', () => {
-    expect('logo' in organizationJsonLd()).toBe(false);
+  it('links the organization to its square logo and published npm package', () => {
+    const organization = organizationJsonLd();
+    expect(organization.logo).toBe('https://threadplane.ai/brand/logo-512.png');
+    expect(organization.sameAs).toContain('https://www.npmjs.com/package/@threadplane/angular');
   });
 
   it('links only to absolute https profile urls', () => {
@@ -191,7 +194,7 @@ describe('breadcrumbJsonLd', () => {
 });
 
 describe('softwareSourceCodeJsonLd', () => {
-  it('marks Threadplane as an Angular TypeScript library', () => {
+  it('identifies TypeScript as the source language', () => {
     const data = softwareSourceCodeJsonLd();
     expect(data['@type']).toBe('SoftwareSourceCode');
     expect(data['programmingLanguage']).toBe('TypeScript');

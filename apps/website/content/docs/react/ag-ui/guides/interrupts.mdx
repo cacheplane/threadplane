@@ -23,7 +23,7 @@ Choose **Run** and send a fictional request containing a customer identifier, am
 
 <ExampleCode file="cockpit/ag-ui/interrupts/react/src/app.tsx" />
 
-The native session owns execution, messages, state, run identity and the pause token. React observes it through **useAgent**. **TextTranscript** renders ordinary root text literally; **ChatInput** and **ApprovalCard** present app-authored actions. The card does not manufacture a decision or own the command.
+The native session owns execution, messages, state, run identity and the pause token. React observes it through **useAgent**. The page draws ordinary root text as literal rows; **ChatInput** and **ApprovalCard** present app-authored actions. The card does not manufacture a decision or own the command. A sent message offers **Edit** once its approval is answered: a **MessageEditor** opens on its text, the session's **edit** command replaces that turn and every turn after it, their approval records leave with them, and the edited request pauses for an approval of its own.
 
 ## Match the current pause
 

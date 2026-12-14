@@ -585,12 +585,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # apps/website/content/api is generated, not committed: lint, test and
+      # build each depend on website:generate-api-docs, so PRs never commit it
+      # and queued PRs never conflict on it.
       - run: npx nx lint website
-      - run: npx nx run website:generate-api-docs
       - run: npx nx test website
-      # The committed reference under apps/website/content/api is a convenience
-      # copy that may lag. The build regenerates it, so PRs never need to commit
-      # it and queued PRs never conflict on it.
       - run: npx nx build website
 
   growth-lifecycle:

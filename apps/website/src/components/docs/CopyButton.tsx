@@ -24,9 +24,10 @@ function CheckIcon() {
 interface Props {
   /** The exact string copied to the clipboard. */
   text: string;
+  surface?: 'docs' | 'library_landing';
 }
 
-export function CopyButton({ text }: Props) {
+export function CopyButton({ text, surface = 'docs' }: Props) {
   const [copied, setCopied] = useState(false);
 
   const handleClick = async () => {
@@ -34,7 +35,7 @@ export function CopyButton({ text }: Props) {
       await navigator.clipboard.writeText(text);
       observeInstallCopy(text);
       track(analyticsEvents.docsCopyCodeClick, {
-        surface: 'docs',
+        surface,
         cta_id: 'copy_install',
       });
       setCopied(true);

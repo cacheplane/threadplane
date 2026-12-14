@@ -1,13 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 
-// Read version from the primary public adapter package (not website/root).
-const libPkgPath = path.join(__dirname, '..', '..', '..', 'libs', 'langgraph', 'package.json');
-let version = '0.1.0';
-if (fs.existsSync(libPkgPath)) {
-  const libPkg = JSON.parse(fs.readFileSync(libPkgPath, 'utf8')) as { version?: string };
-  version = libPkg.version ?? version;
-}
+import {
+  ANGULAR_INSTALL_GUIDE,
+  ANGULAR_SDK_VERSION as version,
+} from '../src/lib/installation';
 
 const CONTENT_DIR = path.join(__dirname, '..', 'content');
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
@@ -19,7 +16,9 @@ function generate(templateFile: string, outFile: string): void {
     process.exit(1);
   }
   const template = fs.readFileSync(templatePath, 'utf8');
-  const output = template.replace(/@VERSION@/g, version);
+  const output = template
+    .replaceAll('@VERSION@', version)
+    .replace('@ANGULAR_INSTALL@', ANGULAR_INSTALL_GUIDE);
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
   fs.writeFileSync(path.join(PUBLIC_DIR, outFile), output);
   console.log(`✓ ${outFile} (v${version})`);
@@ -27,3 +26,13 @@ function generate(templateFile: string, outFile: string): void {
 
 generate('CLAUDE.md.template', 'CLAUDE.md');
 generate('AGENTS.md.template', 'AGENTS.md');
+
+// Keep the GitHub quickstart in sync without rewriting contributor-authored prose.
+const readmePath = path.join(__dirname, '../../../README.md');
+const readme = fs.readFileSync(readmePath, 'utf8');
+const section = /<!-- angular-install:start -->[\s\S]*?<!-- angular-install:end -->/;
+if (!section.test(readme)) throw new Error('Missing angular-install markers in README.md');
+fs.writeFileSync(readmePath, readme.replace(
+  section,
+  `<!-- angular-install:start -->\n${ANGULAR_INSTALL_GUIDE}\n<!-- angular-install:end -->`,
+));

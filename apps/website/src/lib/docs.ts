@@ -239,8 +239,13 @@ function metadataForDocument(doc: ResolvedDoc): ResolvedDocMetadata {
   const lib = doc.document.library
     ? getLibraryConfig(doc.document.library)
     : undefined;
-  const libraryTitle = lib?.title ?? 'Docs';
-  const title = `${doc.title} — ${libraryTitle} Docs — Threadplane`;
+  // Keep compact sidebar labels separate from the article heading used in search.
+  const { scope } = doc.document;
+  const framework = scope === 'angular' ? 'Angular' : scope === 'react' ? 'React' : '';
+  const context = [lib?.title, framework]
+    .filter((label) => label && !doc.title.toLowerCase().includes(label.toLowerCase()))
+    .join(' for ');
+  const title = [doc.title, context, 'Threadplane'].filter(Boolean).join(' — ');
   const description = resolveDocDescription(doc);
   const pathname = doc.document.href;
 
