@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Component, viewChildren } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { STOPPED_TOOL_RESULT } from '@threadplane/core';
 import { mockAgent } from '../../testing/mock-agent';
 import type { Agent, AgentPlanStep, Message, PlainValue, ToolCall } from '../../agent';
 import { completeDelivery, staticDelivery } from '../../agent';
@@ -1121,6 +1122,22 @@ describe('ChatToolCallsComponent — call-specific labels', () => {
     const body: HTMLElement = fixture.nativeElement.querySelector('.ctc__group-body');
     expect(body.querySelector('[role="alert"]')).toBeNull();
     expect(fixture.nativeElement.querySelectorAll('[role="alert"]')).toHaveLength(1);
+  });
+});
+
+describe('ChatToolCallsComponent — stopped call', () => {
+  it('shows a call the session answered for a stop as stopped, not failed', () => {
+    TestBed.configureTestingModule({ imports: [ChatToolCallsComponent] });
+    const fixture = TestBed.createComponent(ChatToolCallsComponent);
+    fixture.componentRef.setInput('agent', mockAgent({
+      toolCalls: [{ id: 'a', name: 'read', args: {}, status: 'error', error: STOPPED_TOOL_RESULT }],
+    }));
+    fixture.detectChanges();
+    const activity: HTMLElement = fixture.nativeElement.querySelector('[data-phase]');
+    expect(activity.getAttribute('data-phase')).toBe('stopped');
+    expect(activity.textContent).toContain('Stopped');
+    expect(activity.textContent).not.toContain('Failed');
+    expect(fixture.nativeElement.querySelectorAll('[role="alert"]')).toHaveLength(0);
   });
 });
 

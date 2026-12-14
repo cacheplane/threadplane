@@ -97,6 +97,22 @@ export type ToolCall<
 }[keyof TTools & string];
 
 /**
+ * The result a session records for a tool call that a stop cut short. The
+ * conversation's history needs a result for every call, and nobody knows how
+ * far the tool got, so the text says only that.
+ */
+export const STOPPED_TOOL_RESULT =
+  'The user stopped this run before the tool returned a result. The tool may not have started, may have partly run, or may have finished. Its outcome is unknown.';
+
+/** Whether a tool call ended because the run was stopped, not because the tool failed. */
+export function isStoppedToolCall(call: {
+  readonly status: ToolCallStatus;
+  readonly error?: string;
+}): boolean {
+  return call.status === 'error' && call.error === STOPPED_TOOL_RESULT;
+}
+
+/**
  * A tool call the model is still writing. Its arguments are not final, so it
  * is not a {@link ToolCall} and is listed apart, in a snapshot's
  * `streamingToolCalls`. Once the arguments are complete the session removes it
