@@ -76,7 +76,7 @@ const runtimeFrame = (page: Page, title: string): FrameLocator =>
   page.frameLocator(`iframe[title="${title} live example"]`);
 
 async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Workspace tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Page and workspace tools', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Settings', exact: true }).click();
   await expect(page.locator('[data-runtime-target-settings]')).toBeVisible();
 }
@@ -194,7 +194,7 @@ async function assertOperationalPrivacy(
     'Copied diagnostics did not retain the sanitized target kind'
   ).toBe(true);
 
-  await page.getByRole('button', { name: 'Workspace tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Page and workspace tools', exact: true }).click();
   await page.getByRole('menuitem', { name: /^Activity\b/ }).click();
   const activity = page.locator('[data-control-plane-utility-panel]');
   await expect(

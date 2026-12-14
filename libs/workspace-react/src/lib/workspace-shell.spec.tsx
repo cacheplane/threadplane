@@ -185,7 +185,7 @@ describe('WorkspaceShell persistent panel composition', () => {
       screen.getByRole('region', { name: 'Code workspace panel' })
     ).toBeTruthy();
     expect(container.querySelector('iframe')).toBe(iframe);
-    fireEvent.click(screen.getByRole('button', { name: 'Workspace tools' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Page and workspace tools' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Settings' }));
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
     expect(screen.queryByRole('menu')).toBeNull();
@@ -202,7 +202,7 @@ describe('WorkspaceShell persistent panel composition', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close Settings' }));
     await waitFor(() =>
       expect(document.activeElement).toBe(
-        screen.getByRole('button', { name: 'Workspace tools' })
+        screen.getByRole('button', { name: 'Page and workspace tools' })
       )
     );
     fireEvent.click(screen.getByRole('button', { name: 'Docs' }));

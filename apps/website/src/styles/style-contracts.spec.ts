@@ -383,55 +383,49 @@ describe('style contracts', () => {
     });
   }
 
-  describe('docs.css page actions geometry and tooltip', () => {
+  describe('page actions in the workspace header menu', () => {
     const css = loadStylesheet('docs.css');
-    const trigger = baseDeclarationsFor(css, '.docs-page-actions-trigger');
-    const tooltip = declarationsFor(css, '.docs-page-actions-tooltip');
+    const menuCss = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css');
+    const menu = baseDeclarationsFor(menuCss, "[data-workspace-toolbar-tools] [role='menu']");
 
-    it('keeps the base trigger a borderless 44px rounded square outside media queries', () => {
-      expect(trigger).toMatch(/width:\s*44px/);
-      expect(trigger).toMatch(/height:\s*44px/);
-      expect(trigger).toMatch(/border:\s*0/);
-      expect(trigger).toMatch(/border-radius:\s*(?:8px|var\(--radius-[^)]+\))/);
-    });
-
-    it('transitions tooltip opacity and visibility over 120ms', () => {
-      expect(tooltip).toMatch(/transition:[^;]*opacity\s+120ms[^;]*visibility\s+120ms/);
-    });
-
-    it('reveals the tooltip for trigger hover and keyboard focus', () => {
-      for (const selector of [
-        '.docs-page-actions-trigger:hover + .docs-page-actions-tooltip',
-        '.docs-page-actions-trigger:focus-visible + .docs-page-actions-tooltip',
-      ]) {
-        const declarations = declarationsFor(css, selector);
-        expect(declarations).toMatch(/opacity:\s*1/);
-        expect(declarations).toMatch(/visibility:\s*visible/);
+    it('leaves the article without a trigger, tooltip or popup of its own', () => {
+      for (const stylesheet of ['docs.css', 'docs-reading.css', 'workspace-brand.css']) {
+        expect(loadStylesheet(stylesheet), stylesheet).not.toMatch(
+          /\.docs-page-actions-(?:trigger|tooltip|menu|item)\b|\.docs-page-header\b/,
+        );
       }
+      expect(loadStylesheet('api-reference.css')).not.toContain('.api-reference-actions');
     });
 
-    it('keeps the tooltip interactive, hover-persistent, and bridged to the trigger', () => {
-      expect(tooltip).toMatch(/pointer-events:\s*auto/);
-
-      const hover = declarationsFor(css, '.docs-page-actions-tooltip:hover');
-      expect(hover).toMatch(/opacity:\s*1/);
-      expect(hover).toMatch(/visibility:\s*visible/);
-
-      const bridge = declarationsFor(css, '.docs-page-actions-tooltip::before');
-      expect(bridge).toMatch(/content:\s*['"]["']/);
-      expect(bridge).toMatch(/position:\s*absolute/);
-      expect(bridge).toMatch(/top:\s*-6px/);
-      expect(bridge).toMatch(/left:\s*0/);
-      expect(bridge).toMatch(/right:\s*0/);
-      expect(bridge).toMatch(/height:\s*6px/);
+    it('keeps the menu inside a 375px viewport and scrolls it when it is tall', () => {
+      expect(menu).toMatch(/max-width:\s*min\(320px,\s*calc\(100vw - 32px\)\)/);
+      expect(menu).toMatch(/max-height:\s*min\(72vh,\s*600px\)/);
+      expect(menu).toMatch(/overflow-y:\s*auto/);
+      expect(menu).toMatch(/box-sizing:\s*border-box/);
     });
 
-    it('suppresses the tooltip on coarse pointers', () => {
-      expect(declarationsFor(mediaBlock(css, '(pointer: coarse)'), '.docs-page-actions-tooltip')).toMatch(/display:\s*none/);
+    it('scrolls a long heading list inside the menu', () => {
+      const headings = baseDeclarationsFor(css, '.docs-page-actions-headings');
+      expect(headings).toMatch(/max-height:\s*220px/);
+      expect(headings).toMatch(/overflow-y:\s*auto/);
     });
 
-    it('removes tooltip transitions when reduced motion is requested', () => {
-      expect(declarationsFor(mediaBlock(css, '(prefers-reduced-motion: reduce)'), '.docs-page-actions *')).toMatch(/transition:\s*none\s*!important/);
+    it('leaves no separator behind a page-actions slot that renders nothing', () => {
+      expect(
+        declarationsFor(
+          menuCss,
+          '[data-workspace-toolbar-page-actions]:empty + [data-workspace-toolbar-separator]',
+        ),
+      ).toMatch(/display:\s*none/);
+    });
+
+    it('keeps heading links at a 44px target on coarse pointers', () => {
+      expect(
+        declarationsFor(
+          mediaBlock(css, '(pointer: coarse)'),
+          "[data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading",
+        ),
+      ).toMatch(/min-height:\s*44px/);
     });
 
     it('hides the shortcut hint on coarse pointers', () => {

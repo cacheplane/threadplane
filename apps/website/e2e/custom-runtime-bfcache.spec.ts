@@ -5,7 +5,7 @@ const FIXTURE_ORIGIN = 'http://127.0.0.1:4399';
 const FIXTURE_KEY = 'test-key-redact-me';
 
 async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Workspace tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Page and workspace tools', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Settings', exact: true }).click();
   await expect(page.locator('[data-runtime-target-settings]')).toBeVisible();
 }

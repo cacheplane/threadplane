@@ -24,7 +24,7 @@ export async function openWorkspaceTool(
   page: Page,
   tool: 'Activity' | 'Settings'
 ) {
-  await page.getByRole('button', { name: 'Workspace tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Page and workspace tools', exact: true }).click();
   await page.getByRole('menuitem', {
     name: tool === 'Activity' ? /^Activity\b/ : tool,
     exact: tool !== 'Activity',

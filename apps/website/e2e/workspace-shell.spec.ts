@@ -17,7 +17,7 @@ const modeButton = (page: Page, mode: 'Docs' | 'Run' | 'Code' | 'API') =>
   page.locator(`[data-workspace-toolbar-mode="${mode}"]`);
 
 async function openUtility(page: Page, utility: 'Activity' | 'Settings') {
-  await page.getByRole('button', { name: 'Workspace tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Page and workspace tools', exact: true }).click();
   await page.getByRole('menuitem', { name: utility, exact: true }).click();
 }
 
@@ -520,7 +520,7 @@ test.describe('workspace shell', () => {
     const contextTrigger = page.getByRole('button', { name: 'Open context' });
     await expect(contextTrigger).toBeVisible();
 
-    const tools = page.getByRole('button', { name: 'Workspace tools', exact: true });
+    const tools = page.getByRole('button', { name: 'Page and workspace tools', exact: true });
     await openUtility(page, 'Activity');
     const dialog = page.getByRole('dialog', {
       name: 'Documentation control plane context',

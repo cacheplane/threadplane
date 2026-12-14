@@ -1,8 +1,11 @@
 'use client';
 
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -24,6 +27,36 @@ import type {
   WorkspaceUtility,
 } from '../workspace-contracts';
 
+/** What a page action can do to the toolbar menu that hosts it. */
+export interface WorkspaceToolbarMenu {
+  /**
+   * Close the menu. Focus returns to the menu button unless the action has
+   * already moved it somewhere else and passes `restoreFocus: false`.
+   */
+  readonly close: (options?: { readonly restoreFocus?: boolean }) => void;
+}
+
+const WorkspaceToolbarMenuContext = createContext<WorkspaceToolbarMenu | null>(
+  null
+);
+
+/**
+ * The toolbar menu a page action is rendered in, or `null` outside one.
+ *
+ * Page actions are plain `role="menuitem"` buttons and links supplied by the
+ * host. An item that finishes its work (a link, a navigation) calls `close()`;
+ * one that keeps working in place (an expanding list, a "Copied"
+ * confirmation) does not.
+ */
+export function useWorkspaceToolbarMenu(): WorkspaceToolbarMenu | null {
+  return useContext(WorkspaceToolbarMenuContext);
+}
+
+const WORKSPACE_TOOLBAR_MENU_LABEL = 'Page and workspace tools';
+
+const menuItems = (menu: HTMLElement | null) =>
+  Array.from(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
+
 const modes = [
   { label: 'Docs', icon: BookOpen },
   { label: 'Run', icon: Play },
@@ -41,6 +74,7 @@ export function WorkspaceToolbar({
   unseenProblems,
   contextTrail,
   navigationTriggers,
+  pageActions,
   children,
 }: {
   activeMode: WorkspaceMode;
@@ -52,15 +86,30 @@ export function WorkspaceToolbar({
   unseenProblems: number;
   contextTrail?: readonly WorkspaceCrumb[];
   navigationTriggers: ReactNode;
+  /**
+   * `role="menuitem"` buttons and links for the current page. They lead the
+   * menu, above a separator and the workspace's own Activity and Settings.
+   */
+  pageActions?: ReactNode;
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const id = useId();
+  const menuControls = useMemo<WorkspaceToolbarMenu>(
+    () => ({
+      close: ({ restoreFocus = true } = {}) => {
+        setOpen(false);
+        if (restoreFocus) utilityTriggerRef.current?.focus();
+      },
+    }),
+    [utilityTriggerRef]
+  );
+  const hasPageActions = pageActions != null && pageActions !== false;
   useEffect(() => {
     if (!open) return;
-    menu.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    menuItems(menu.current)[0]?.focus();
     const dismiss = (event: PointerEvent) => {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -131,7 +180,7 @@ export function WorkspaceToolbar({
         <button
           ref={utilityTriggerRef}
           type="button"
-          aria-label="Workspace tools"
+          aria-label={WORKSPACE_TOOLBAR_MENU_LABEL}
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? `${id}-menu` : undefined}
@@ -150,7 +199,7 @@ export function WorkspaceToolbar({
             ref={menu}
             id={`${id}-menu`}
             role="menu"
-            aria-label="Workspace tools"
+            aria-label={WORKSPACE_TOOLBAR_MENU_LABEL}
             // Safari does not focus buttons on pointer activation. Keep focus
             // in the menu until click runs so blur cannot remove the action.
             onMouseDown={(event) => event.preventDefault()}
@@ -167,12 +216,10 @@ export function WorkspaceToolbar({
               if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key))
                 return;
               event.preventDefault();
-              const items = Array.from(
-                menu.current?.querySelectorAll<HTMLButtonElement>('button') ??
-                  []
-              );
+              const items = menuItems(menu.current);
+              if (items.length === 0) return;
               const current = items.indexOf(
-                document.activeElement as HTMLButtonElement
+                document.activeElement as HTMLElement
               );
               const next =
                 event.key === 'Home'
@@ -180,12 +227,24 @@ export function WorkspaceToolbar({
                   : event.key === 'End'
                   ? items.length - 1
                   : (current +
-                      (event.key === 'ArrowDown' ? 1 : -1) +
+                      (event.key === 'ArrowDown' ? 1 : current < 0 ? 0 : -1) +
                       items.length) %
                     items.length;
               items[next]?.focus();
             }}
           >
+            {hasPageActions ? (
+              <WorkspaceToolbarMenuContext.Provider value={menuControls}>
+                <div
+                  role="group"
+                  aria-label="Page actions"
+                  data-workspace-toolbar-page-actions
+                >
+                  {pageActions}
+                </div>
+                <div role="separator" data-workspace-toolbar-separator />
+              </WorkspaceToolbarMenuContext.Provider>
+            ) : null}
             <button
               type="button"
               role="menuitem"

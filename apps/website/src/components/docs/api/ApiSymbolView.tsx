@@ -8,7 +8,7 @@ import {
   type ApiSymbol,
   type ApiTokenRange,
 } from '../../../lib/api-reference-model';
-import { apiImport, apiSourceUrl } from '../../../lib/api-reference';
+import { apiImport } from '../../../lib/api-reference';
 import { ApiCode } from './ApiCode';
 import { ApiMarkdown } from './ApiMarkdown';
 
@@ -220,7 +220,6 @@ export async function ApiSymbolView({
   symbol: ApiSymbol;
   entrypoint: ApiEntrypoint;
 }) {
-  const source = apiSourceUrl(symbol.source);
   const summary = apiSummary(symbol.declarations);
   return (
     <article className="api-reference-detail">
@@ -244,20 +243,6 @@ export async function ApiSymbolView({
           below.
         </p>
       )}
-      <div className="api-reference-actions">
-        {source ? (
-          <a href={source} target="_blank" rel="noreferrer">
-            View source
-          </a>
-        ) : null}
-        <a
-          href={`/api/markdown/api/${entrypoint.id}/${encodeURIComponent(
-            symbol.name
-          )}`}
-        >
-          View Markdown
-        </a>
-      </div>
       <ApiCode
         tokens={[{ kind: 'Content', text: apiImport(symbol, entrypoint) }]}
       />
