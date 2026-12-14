@@ -556,6 +556,23 @@ describe('MarkdownComponent', () => {
     actual.update(supplemented);
     expect(actual.root.querySelector('p > br')).not.toBeNull();
   });
+  it('marks a fenced block with its language for an application highlighter', () => {
+    const code = (content: string) =>
+      mount(snapshot(content)).root.querySelector('pre code') as HTMLElement;
+    expect(code('```ts\nconst a = 1;\n```').className).toBe('language-ts');
+    expect(code('```c++\nint a;\n```').className).toBe('language-c++');
+    expect(code('```objective-c\nint a;\n```').className).toBe(
+      'language-objective-c'
+    );
+    expect(code('```ts title="a.ts"\nlet a;\n```').className).toBe('language-ts');
+    // No language, or one that is not a plain identifier, adds no class.
+    expect(code('```\nplain\n```').hasAttribute('class')).toBe(false);
+    expect(code('```"><b>x\nlet a;\n```').hasAttribute('class')).toBe(false);
+    expect(
+      code(`\`\`\`${'a'.repeat(33)}\nlet a;\n\`\`\``).hasAttribute('class')
+    ).toBe(false);
+  });
+
   describe('code block titles', () => {
     const title = (root: HTMLElement) =>
       root.querySelector(
@@ -592,6 +609,28 @@ describe('MarkdownComponent', () => {
       const { root } = mount(snapshot('```ts title="<b>x</b>"\nx\n```'));
       expect(title(root)?.textContent).toBe('<b>x</b>');
       expect(title(root)?.querySelector('b')).toBeNull();
+    });
+
+    it('never shows a partial title while the fence opener streams in', () => {
+      const source = '```ts {1,3} title="src/app.ts" showLineNumbers\nconst x = 1;\n';
+      for (const size of [1, 2, 3, 5, 8]) {
+        const owner = createMarkdown({ generation: 'a', phase: 'streaming', content: '' });
+        const view = mount(owner.getSnapshot());
+        const seen = new Set<string>();
+        for (let end = size; end < source.length + size; end += size) {
+          owner.update({
+            generation: 'a',
+            phase: 'streaming',
+            content: source.slice(0, end),
+          });
+          view.update(owner.getSnapshot());
+          const header = title(view.root);
+          if (header) seen.add(header.textContent ?? '');
+          expect(view.root.textContent, `${size}:${end}`).not.toContain('{1,3}');
+          expect(view.root.textContent, `${size}:${end}`).not.toContain('showLineNumbers');
+        }
+        expect([...seen], String(size)).toEqual(['src/app.ts']);
+      }
     });
 
     it('adds and removes the header as the same block gains and loses a title', () => {

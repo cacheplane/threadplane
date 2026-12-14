@@ -148,10 +148,10 @@ import {
       } @case ('code-block') { @if (codeTitle(node); as title) {
       <div class="tp-markdown__code">
         <div class="tp-markdown__code-title" dir="auto" [title]="title">{{ title }}</div>
-        <pre><code>{{ node.text }}</code></pre>
+        <pre><code [attr.class]="languageClass(node.language)">{{ node.text }}</code></pre>
       </div>
       } @else {
-      <pre><code>{{ node.text }}</code></pre>
+      <pre><code [attr.class]="languageClass(node.language)">{{ node.text }}</code></pre>
       }
       } @case ('thematic-break') {
       <hr />
@@ -332,6 +332,18 @@ import {
 export class MarkdownComponent {
   readonly snapshot = input.required<MarkdownSnapshot>();
   protected readonly url = markdownUrl;
+  /**
+   * The conventional `language-*` class for a fenced block, so an application's highlighter can
+   * find it. The language is the author's text, so only its first word is used, and only when it
+   * is a plain identifier.
+   */
+  protected languageClass(language: unknown): string | null {
+    if (typeof language !== 'string') return null;
+    const name = /^[A-Za-z0-9_+#.-]{1,32}$/.exec(
+      language.trim().split(/\s/, 1)[0]
+    )?.[0];
+    return name === undefined ? null : `language-${name}`;
+  }
   protected codeTitle(
     node: Extract<MarkdownNode, { type: 'code-block' }>
   ): string | undefined {
