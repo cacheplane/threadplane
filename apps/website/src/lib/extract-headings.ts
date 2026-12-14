@@ -1,3 +1,5 @@
+import GithubSlugger from 'github-slugger';
+
 export interface DocHeading {
   id: string;
   text: string;
@@ -17,6 +19,8 @@ export interface DocHeading {
 export function extractHeadings(source: string): DocHeading[] {
   const lines = source.split('\n');
   const headings: DocHeading[] = [];
+  // Use the same ID generator as rehype-slug, scoped to this article.
+  const slugger = new GithubSlugger();
   let inCodeBlock = false;
 
   lines.forEach((line, index) => {
@@ -29,8 +33,7 @@ export function extractHeadings(source: string): DocHeading[] {
     const match = line.match(/^(#{2,3})\s+(.+)$/);
     if (match) {
       const text = match[2].replace(/`/g, '');
-      // Match rehype-slug's GitHub-style slugification
-      const id = text.toLowerCase().replace(/[^\w\s-]/g, '').replace(/\s+/g, '-').replace(/^-+|-+$/g, '');
+      const id = slugger.slug(text);
       headings.push({ id, text, level: match[1].length, line: index });
     }
   });
