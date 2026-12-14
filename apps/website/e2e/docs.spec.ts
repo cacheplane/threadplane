@@ -36,13 +36,18 @@ test.describe('Docs landing page', () => {
 
     // Helper links
     await expect(page.locator('main a[href="/docs/choosing-an-adapter"]').first()).toBeVisible();
-    await expect(page.locator('main a[href="/docs/angular/render/concepts/json-render-vs-a2ui"]').first()).toBeVisible();
+    const comparison = page.getByRole('link', { name: /Compare approaches/ });
+    await expect(comparison).toBeVisible();
+    await expect(comparison).toHaveAttribute('href', '/blog/json-render-vs-a2ui-choosing');
 
     // The retired telemetry library must not reappear as a card.
     await expect(page.locator('main a[href^="/docs/telemetry"]')).toHaveCount(0);
 
     // Search prompt
     await expect(page.getByText('Looking for something specific?').first()).toBeVisible();
+
+    await comparison.click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('json-render vs A2UI');
   });
 });
 
