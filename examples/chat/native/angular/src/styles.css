@@ -120,6 +120,13 @@ native-composer {
 
 /* Scoped presentation for the neutral installed Markdown renderer. */
 .message threadplane-markdown {
+  /* Code fill, leaning toward the border: a visible grey on light themes, matching the React
+     chat. In dark themes the border is close to the tinted surface, so little changes. */
+  --native-code-fill: color-mix(
+    in srgb,
+    var(--ds-surface-tinted) 55%,
+    var(--ds-border)
+  );
   display: block;
   color: inherit;
   white-space: normal;
@@ -187,15 +194,18 @@ native-composer {
 }
 .message threadplane-markdown code {
   padding: 1px 4px;
+  border: 1px solid var(--ds-border);
   border-radius: 4px;
-  background: var(--ds-surface-tinted);
+  background: var(--native-code-fill);
   font-family: var(--ds-font-mono, ui-monospace, monospace);
   font-size: 0.875em;
 }
 .message threadplane-markdown pre {
   padding: 12px 16px;
   border-radius: 8px;
-  background: var(--ds-surface-tinted);
+  background: var(--native-code-fill);
+  /* A frame that takes no layout space, so block spacing is unchanged. */
+  box-shadow: inset 0 0 0 1px var(--ds-border);
   font-family: var(--ds-font-mono, ui-monospace, monospace);
   font-size: 14px;
   line-height: 1.5;
@@ -205,9 +215,41 @@ native-composer {
 }
 .message threadplane-markdown pre code {
   padding: 0;
+  border: 0;
   border-radius: 0;
   background: transparent;
   font-size: inherit;
+}
+.message threadplane-markdown .tp-markdown__code {
+  /* A titled block: the title row and the code share one framed card. */
+  position: relative;
+  margin: 0 0 12px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.message threadplane-markdown .tp-markdown__code::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--ds-border);
+  border-radius: 8px;
+  pointer-events: none;
+}
+.message threadplane-markdown .tp-markdown__code > pre {
+  margin: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  box-shadow: none;
+}
+.message threadplane-markdown .tp-markdown__code-title {
+  padding: 8px 16px;
+  border-bottom: 1px solid
+    color-mix(in srgb, var(--ds-text-muted) 22%, transparent);
+  background: var(--native-code-fill);
+  color: var(--ds-text-muted);
+  font-family: var(--ds-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.5rem;
 }
 .message threadplane-markdown blockquote {
   padding: 4px 0 4px 12px;
@@ -311,12 +353,36 @@ native-composer {
     var(--native-user-bg)
   );
 }
-.message-user threadplane-markdown :is(code, pre, th) {
+.message-user threadplane-markdown {
+  --native-code-fill: color-mix(
+    in srgb,
+    var(--native-user-surface) 55%,
+    var(--native-user-border)
+  );
+}
+.message-user threadplane-markdown th {
   background: var(--native-user-surface);
   color: var(--native-user-text);
 }
+.message-user threadplane-markdown :is(code, pre) {
+  background: var(--native-code-fill);
+  color: var(--native-user-text);
+}
+.message-user threadplane-markdown code {
+  border-color: var(--native-user-border);
+}
+.message-user threadplane-markdown pre {
+  box-shadow: inset 0 0 0 1px var(--native-user-border);
+}
 .message-user threadplane-markdown pre code {
   background: transparent;
+}
+.message-user threadplane-markdown .tp-markdown__code::after {
+  border-color: var(--native-user-border);
+}
+.message-user threadplane-markdown .tp-markdown__code-title {
+  background: var(--native-code-fill);
+  color: var(--native-user-muted);
 }
 .message-user threadplane-markdown :is(blockquote, del, s, h5, h6) {
   color: var(--native-user-muted);
