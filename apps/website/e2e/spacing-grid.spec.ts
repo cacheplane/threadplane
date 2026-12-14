@@ -54,7 +54,7 @@ test('generated API mode uses the same article padding as its reading view', asy
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
   const reading = page.locator('.docs-article-layout article');
   await expect(reading).toBeVisible();
-  await expect(reading).toHaveCSS('padding-top', '48px');
+  await expect(reading).toHaveCSS('padding-top', '24px');
   await expect(reading).toHaveCSS('padding-left', '32px');
   await page.goto('/docs/angular/langgraph/guides/streaming?mode=api');
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
@@ -62,7 +62,7 @@ test('generated API mode uses the same article padding as its reading view', asy
   await expect(mode).toBeVisible();
   const article = mode.locator('.api-reference-page');
   await expect(article.getByRole('heading', { name: 'API reference', exact: true })).toBeVisible();
-  await expect(article).toHaveCSS('padding-top', '48px');
+  await expect(article).toHaveCSS('padding-top', '24px');
   await expect(article).toHaveCSS('padding-left', '32px');
 });
 

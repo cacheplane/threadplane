@@ -415,6 +415,57 @@ describe('style contracts', () => {
     });
   });
 
+  describe('API reference spacing scale', () => {
+    const css = loadStylesheet('api-reference.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const outOfScope = /api-navigation|api-scope-picker|api-reference-navigation/;
+    const allowed = /^(?:0|auto|var\(--(?:space-(?:1|2|4|6|8|12)|site-gutter|docs-page-top)\)|80px)$/;
+
+    // Every `property: value` pair with its rule selector, nested @media included.
+    function spacingDeclarations(): { selector: string; property: string; value: string }[] {
+      const found: { selector: string; property: string; value: string }[] = [];
+      let depth = 0;
+      let start = 0;
+      let selector = '';
+      for (let index = 0; index < css.length; index += 1) {
+        const character = css[index];
+        if (character === '{') {
+          const prelude = css.slice(start, index).trim();
+          if (!prelude.startsWith('@')) selector = prelude;
+          depth += 1;
+          start = index + 1;
+        } else if (character === '}') {
+          const body = css.slice(start, index);
+          if (selector && body.trim()) {
+            for (const part of body.split(';')) {
+              const match = part.match(/^\s*((?:margin|padding)[\w-]*|gap|column-gap|row-gap)\s*:\s*([^]+?)\s*$/);
+              if (match) found.push({ selector, property: match[1], value: match[2] });
+            }
+          }
+          depth -= 1;
+          selector = '';
+          start = index + 1;
+        }
+      }
+      return found;
+    }
+
+    it('uses only scale tokens, the page gutter and the page bottom in content rules', () => {
+      const offenders = spacingDeclarations()
+        .filter(({ selector }) => !outOfScope.test(selector))
+        .filter(({ value }) =>
+          value.split(/\s+(?![^(]*\))/).some((length) => !allowed.test(length)),
+        )
+        .map(({ selector, property, value }) => `${selector} { ${property}: ${value} }`);
+      expect(offenders).toEqual([]);
+    });
+
+    it('sets the page padding from the shared page-top token', () => {
+      expect(baseDeclarationsFor(css, '.api-reference-page')).toMatch(
+        /padding:\s*var\(--docs-page-top\) var\(--site-gutter\) 80px/,
+      );
+    });
+  });
+
   describe('page actions in the workspace header menu', () => {
     const css = loadStylesheet('docs.css');
     const menuCss = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css');

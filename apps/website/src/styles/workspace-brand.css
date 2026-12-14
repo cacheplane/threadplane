@@ -11,6 +11,13 @@
   --ds-text-muted: var(--color-text-muted);
   --ds-surface-tinted: var(--site-hover);
   font-family: var(--font-sans);
+  /* Top padding of guide and API pages; tighter than the marketing page top. */
+  --docs-page-top: var(--space-4);
+}
+@media (min-width: 768px) {
+  .website-workspace-host {
+    --docs-page-top: var(--space-6);
+  }
 }
 
 /* Both the generated article and every React example's reading slot use the
@@ -27,7 +34,7 @@
 }
 .docs-workspace-article .docs-article-layout > .flex-1 > article,
 .docs-workspace-article article.docs-article-layout {
-  padding-top: var(--site-page-top);
+  padding-top: var(--docs-page-top);
   padding-bottom: var(--space-12);
 }
 .docs-workspace-article[data-docs-section='api'] .docs-prose h1 {
@@ -37,7 +44,7 @@
   letter-spacing: -0.025em;
 }
 .docs-workspace-article article.docs-article-layout {
-  padding-top: var(--site-page-top);
+  padding-top: var(--docs-page-top);
 }
 
 .website-workspace-host [data-workspace-trail] ol[data-workspace-trail-list] {
