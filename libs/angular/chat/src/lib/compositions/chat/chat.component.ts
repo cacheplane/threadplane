@@ -1112,8 +1112,7 @@ export class ChatComponent {
           // follows the reply, as a submit does.
           const msgs = this.agent().messages();
           if (startsRun && msgs[msgs.length - 1]?.role === 'user' && !this.pinned()) {
-            this.upwardWheel = undefined;
-            this.pinned.set(true);
+            this.repin();
             this.followIfPinned();
           }
         });
@@ -1203,8 +1202,7 @@ export class ChatComponent {
       const replaced = previousCount === 0 || count < previousCount;
       if (isNewMessage && (replaced || msgs[count - 1]?.role === 'user') &&
           !this.transcript()?.history?.keepsTail(msgs)) {
-        this.upwardWheel = undefined;
-        untracked(() => this.pinned.set(true));
+        untracked(() => this.repin());
       }
       if (isNewMessage || this.pinned()) this.followIfPinned();
     });
@@ -1329,6 +1327,11 @@ export class ChatComponent {
     this.pinned.set(isPinned(el.scrollHeight, el.scrollTop, el.clientHeight));
   }
 
+  private repin(): void {
+    this.upwardWheel = undefined;
+    this.pinned.set(true);
+  }
+
   /** @internal Bridge for the opt-in navigation directive. */
   ɵnavigation() {
     return {
@@ -1354,8 +1357,7 @@ export class ChatComponent {
    */
   scrollToBottom(): void {
     this.navigation++;
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    this.repin();
     this.followIfPinned();
   }
 
@@ -1420,8 +1422,7 @@ export class ChatComponent {
   }
 
   protected onUserSubmitted(): void {
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    this.repin();
     this.recordSubmit();
   }
 
@@ -1773,8 +1774,7 @@ export class ChatComponent {
     const agent = this.agent();
     const message = agent.messages()[messageIndex];
     if (!message || !agent.regenerate) return;
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    this.repin();
     // A rejected regeneration (during a run, say) is not an unhandled failure.
     agent.regenerate(message.id).catch(() => undefined);
     this.regenerate.emit();
@@ -1840,8 +1840,7 @@ export class ChatComponent {
     this.editingMessageId.set(null);
     this.editDraft.set(null);
     const wasPinned = this.pinned();
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    this.repin();
     const pending = { messageId, content, position };
     this.pendingEditRowId = messageId;
     this.pendingEdit.set(pending);
