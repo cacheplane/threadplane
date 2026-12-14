@@ -9,6 +9,13 @@ endpoint retains its legacy wire contract. Developer settings can supply an
 AG-UI endpoint. Stop and unconfirmed outcomes require a new conversation;
 requests are never replayed.
 
+A sent message offers **Edit**. The new text replaces that turn and every turn
+after it through the session's `edit` command, the server keeps the edited
+history, and the edited request pauses for its own approval. The approval
+records of the replaced turns are removed with them. Edit is disabled while a
+response arrives, while an approval is pending or resuming, and while the
+example requires a new conversation.
+
 From the repository root:
 
 ```sh

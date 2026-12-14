@@ -618,3 +618,210 @@ describe('native application authority (fake transport controls)', () => {
     await app.dispose();
   });
 });
+/** Gives a fake session the native edit: the turn of `messageId` and all after it give way to the new text. */
+function withEdit(native: ReturnType<typeof fakeSession>, threadId: string) {
+  let edits = 0;
+  const edit = vi.fn(
+    async (messageId: string, text: string, options?: unknown) => {
+      void options;
+      const at = native.state.transcript.findIndex(
+        (row) => row.id === messageId && row.role === 'user'
+      );
+      if (at < 0) throw Error('Edit needs the id of a user message.');
+      const n = ++edits,
+        kept = native.state.transcript.slice(0, at),
+        human = { id: 'edited-' + n, role: 'user', content: text };
+      native.state = {
+        ...native.state,
+        status: 'running',
+        transcript: [...kept, human],
+        run: { id: 'edit-run-' + n },
+      };
+      native.notify();
+      if (native.settings.hold) await native.settings.hold.promise;
+      native.state = {
+        ...native.state,
+        status: 'idle',
+        transcript: [
+          ...kept,
+          human,
+          {
+            id: 'edited-answer-' + n,
+            role: 'assistant',
+            content: native.settings.response,
+          },
+        ],
+        run: {
+          id: 'edit-run-' + n,
+          outcome: 'success',
+          terminal: {
+            type: 'RUN_FINISHED',
+            threadId,
+            runId: 'edit-run-' + n,
+          },
+        },
+      };
+      native.notify();
+      return native.settings.outcome;
+    }
+  );
+  (native.session as unknown as { edit: typeof edit }).edit = edit;
+  return edit;
+}
+/** An application with `turns` confirmed typed turns on a session that can edit. */
+async function edited(turns: number) {
+  const f = fixture();
+  for (let n = 1; n <= turns; n++)
+    expect(await f.app.submit('message ' + n)).toBe(true);
+  const native = f.sessions[0];
+  const edit = withEdit(native, String(f.app.getSnapshot().threadId));
+  return { ...f, native, edit };
+}
+describe('edit (fake transport controls)', () => {
+  it('replaces the turn and every later one, drops their flight views, and the next message continues from it', async () => {
+    const f = await edited(2);
+    const [first, second] = f.app.getSnapshot().surfaces;
+    const form = first.form;
+    if (!form) throw Error('Expected booking form');
+    const observations: A2uiSnapshot[] = [];
+    f.app.subscribe(() => observations.push(f.app.getSnapshot()));
+    expect(await f.app.edit('user-1', 'Gamma')).toBe(true);
+    expect(f.edit).toHaveBeenCalledExactlyOnceWith('user-1', 'Gamma', {
+      signal: expect.any(AbortSignal),
+    });
+    expect(f.native.session.submit).toHaveBeenCalledTimes(2);
+    const after = f.app.getSnapshot();
+    expect(after.messages.map((message) => message.id)).toEqual([
+      'edited-1',
+      'edited-answer-1',
+    ]);
+    expect(after.messages[0].content).toBe('Gamma');
+    expect(after.surfaces).toHaveLength(1);
+    expect(after.surfaces[0].messageId).toBe('edited-answer-1');
+    expect(after.activeSurface).toBe(after.surfaces[0].id);
+    expect(after).toMatchObject({ busy: false, canSubmit: true, error: null });
+    // No published state after admission still shows a replaced turn or its view.
+    for (const seen of observations.filter((s) => s.native))
+      for (const id of [first.id, second.id])
+        if (seen.native?.run?.id === 'edit-run-1')
+          expect(seen.surfaces.map((view) => view.id)).not.toContain(id);
+    // The views of the replaced turns can no longer change or send anything.
+    const lexical = form.getSnapshot();
+    first.edits.passengers('7');
+    expect(form.getSnapshot()).toBe(lexical);
+    expect(first.actions.submit()).toBe(false);
+    expect(second.actions.submit()).toBe(false);
+    // The edited turn is the confirmed history the next turn extends.
+    expect(await f.app.submit('Delta')).toBe(true);
+    expect(f.native.session.submit).toHaveBeenCalledTimes(3);
+    expect(f.app.getSnapshot().messages.map((message) => message.id)).toEqual([
+      'edited-1',
+      'edited-answer-1',
+      'user-3',
+      'answer-3',
+    ]);
+    expect(f.app.getSnapshot().surfaces).toHaveLength(2);
+    await f.app.dispose();
+  });
+  it('removes the replaced turns when the edit is admitted, before the response', async () => {
+    const f = await edited(2),
+      hold = deferred<void>();
+    f.native.settings.hold = hold;
+    const pending = f.app.edit('user-1', 'Gamma');
+    expect(f.app.getSnapshot()).toMatchObject({
+      busy: true,
+      canSubmit: false,
+      messages: [],
+      surfaces: [],
+      activeSurface: null,
+    });
+    hold.resolve();
+    expect(await pending).toBe(true);
+    await f.app.dispose();
+  });
+  it('keeps the turns before the edited message with their flight views', async () => {
+    const f = await edited(3);
+    const [first, second, third] = f.app.getSnapshot().surfaces;
+    expect(await f.app.edit('user-2', 'Gamma')).toBe(true);
+    const after = f.app.getSnapshot();
+    expect(after.messages.map((message) => message.id)).toEqual([
+      'user-1',
+      'answer-1',
+      'edited-1',
+      'edited-answer-1',
+    ]);
+    expect(after.surfaces[0]).toBe(first);
+    expect(after.surfaces).toHaveLength(2);
+    expect(after.surfaces).not.toContain(second);
+    expect(after.surfaces).not.toContain(third);
+    expect(after.activeSurface).toBe(after.surfaces[1].id);
+    // A kept view is history: read-only, as before the edit.
+    expect(first.actions.submit()).toBe(false);
+    expect(first.form?.getSnapshot().drafts.passengers).toBeDefined();
+    await f.app.dispose();
+  });
+  it('is refused with nothing sent for an unknown, assistant or action row, and for blank text', async () => {
+    const f = await edited(1);
+    const action = JSON.stringify({
+      version: 'v0.9',
+      action: { name: 'modifySearch', surfaceId: 'confirmation', context: {} },
+    });
+    expect(await f.app.submit(action)).toBe(true);
+    const before = f.app.getSnapshot();
+    expect(await f.app.edit('missing', 'Gamma')).toBe(false);
+    expect(await f.app.edit('answer-1', 'Gamma')).toBe(false);
+    expect(await f.app.edit('user-2', 'Gamma')).toBe(false);
+    expect(await f.app.edit('user-1', '   ')).toBe(false);
+    expect(f.edit).not.toHaveBeenCalled();
+    expect(f.native.session.submit).toHaveBeenCalledTimes(2);
+    // A refusal changes nothing: the current view keeps its authority.
+    expect(f.app.getSnapshot()).toBe(before);
+    await f.app.dispose();
+  });
+  it('is refused with nothing sent while busy', async () => {
+    const f = await edited(1),
+      hold = deferred<void>();
+    f.native.settings.hold = hold;
+    const pending = f.app.submit('message 2');
+    expect(f.app.getSnapshot().busy).toBe(true);
+    expect(await f.app.edit('user-1', 'Gamma')).toBe(false);
+    expect(f.edit).not.toHaveBeenCalled();
+    hold.resolve();
+    expect(await pending).toBe(true);
+    expect(f.app.getSnapshot().surfaces).toHaveLength(2);
+    await f.app.dispose();
+  });
+  it('is refused with nothing sent while a new conversation is required', async () => {
+    const f = await edited(1);
+    await f.app.stop();
+    const before = f.app.getSnapshot();
+    expect(before.canSubmit).toBe(false);
+    expect(await f.app.edit('user-1', 'Gamma')).toBe(false);
+    expect(f.edit).not.toHaveBeenCalled();
+    expect(f.app.getSnapshot()).toBe(before);
+    await f.app.dispose();
+  });
+  it('is refused with nothing sent when the session has no edit', async () => {
+    const f = fixture();
+    expect(await f.app.submit('message 1')).toBe(true);
+    const before = f.app.getSnapshot();
+    expect(await f.app.edit('user-1', 'Gamma')).toBe(false);
+    expect(f.sessions[0].session.submit).toHaveBeenCalledTimes(1);
+    expect(f.app.getSnapshot()).toBe(before);
+    expect(before.surfaces[0].actions.submit).toBeTypeOf('function');
+    await f.app.dispose();
+  });
+  it('an edit whose response is not confirmed requires a new conversation and restores nothing', async () => {
+    const f = await edited(2);
+    f.native.settings.outcome = 'error';
+    expect(await f.app.edit('user-1', 'Gamma')).toBe(false);
+    expect(f.app.getSnapshot()).toMatchObject({
+      messages: [],
+      surfaces: [],
+      activeSurface: null,
+      canSubmit: false,
+    });
+    expect(f.app.getSnapshot().error).toMatch(/Start a new conversation/);
+    await f.app.dispose();
+  });
+});

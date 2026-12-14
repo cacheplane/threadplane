@@ -166,6 +166,91 @@ test('four actual native turns preserve edited Search, Select and server-restore
   });
 });
 
+test('editing the typed message replaces its turn and flight previews here and on the server, and the next action continues from it', async ({
+  page,
+  request,
+}) => {
+  const conversation = page.getByRole('region', { name: 'Conversation', exact: true });
+  const mine = conversation.getByRole('article', { name: 'You', exact: true });
+  await form(page);
+  await edit(page);
+  await current(page)
+    .getByRole('button', { name: 'Search flights', exact: true })
+    .click();
+  await expect(
+    current(page).getByRole('heading', { name: 'UA flight UA204' })
+  ).toBeVisible();
+  await expect(earlier(page)).toHaveCount(1);
+  await expect(mine).toHaveText([/I want to fly LAX to JFK/, /Search flights/]);
+  // Only the typed message offers Edit; the action a preview sent does not.
+  const editButton = conversation.getByRole('button', { name: 'Edit message' });
+  await expect(editButton).toHaveCount(1);
+
+  await editButton.click();
+  const editor = conversation.getByRole('textbox', { name: 'Message text' });
+  await expect(editor).toHaveValue('I want to fly LAX to JFK');
+  await expect(conversation).toContainText('Later messages will be removed.');
+  await editor.fill('I want to fly SFO to SEA');
+  await editor.press('ControlOrMeta+Enter');
+
+  // The form the edited request produces is the only preview left. An edit
+  // that was appended would leave the LAX form and the results above it.
+  await expect(current(page).getByLabel('Origin', { exact: true })).toHaveValue(
+    'SFO',
+    { timeout: 25000 }
+  );
+  await expect(
+    current(page).getByLabel('Destination', { exact: true })
+  ).toHaveValue('SEA');
+  await expect(page.getByRole('status', { name: 'Conversation status' })).toHaveText(
+    'Preview confirmed.'
+  );
+  await expect(earlier(page)).toHaveCount(0);
+  await expect(conversation.getByRole('article')).toHaveCount(2);
+  await expect(mine).toHaveText([/I want to fly SFO to SEA/]);
+  await expect(conversation).not.toContainText('LAX to JFK');
+  await expect(conversation).not.toContainText('UA flight UA204');
+  const wire = await posts(request);
+  expect(wire).toHaveLength(3);
+  expect(wire[2].body.threadId).toBe(wire[0].body.threadId);
+  expect(
+    (wire[2].body.messages as { role?: string; content: string }[]).map(
+      (message) => [message.role, message.content]
+    )
+  ).toEqual([['user', 'I want to fly SFO to SEA']]);
+  // What the model was asked for the edited turn: the edited message alone.
+  const journal: { body: { messages?: { role: string; content: string }[] } }[] =
+    await (await request.get('/__model-requests')).json();
+  expect(
+    journal.at(-1)?.body.messages?.filter((message) => message.role !== 'system')
+      .map((message) => [message.role, message.content]),
+  ).toEqual([['user', 'I want to fly SFO to SEA']]);
+
+  // The next action continues from the edited history.
+  await current(page)
+    .getByLabel('Departure date (YYYY-MM-DD)', { exact: true })
+    .fill('2027-02-17');
+  await current(page)
+    .getByRole('button', { name: 'Search flights', exact: true })
+    .click();
+  await expect(
+    current(page).getByRole('heading', { name: 'UA flight UA204' })
+  ).toBeVisible();
+  await expect(earlier(page)).toHaveCount(1);
+  await expect(earlier(page).getByLabel('Origin', { exact: true })).toHaveValue('SFO');
+  await expect(mine).toHaveText([/I want to fly SFO to SEA/, /Search flights/]);
+  const after = await posts(request);
+  expect(after).toHaveLength(4);
+  const sent = after[3].body.messages as { role?: string; content: string }[];
+  expect(sent.map((message) => message.role)).toEqual(['user', 'assistant', 'user']);
+  expect(sent[0].content).toBe('I want to fly SFO to SEA');
+  expect(JSON.parse(sent[2].content).action).toMatchObject({
+    name: 'bookingSubmit',
+    context: { origin: ['SFO'], dest: ['SEA'], date: '2027-02-17' },
+  });
+  for (const message of sent) expect(message.content).not.toContain('LAX to JFK');
+});
+
 test('invalid drafts focus the field and repeated busy Search sends exactly one real POST', async ({
   page,
   request,

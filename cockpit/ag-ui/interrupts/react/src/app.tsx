@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useAgent } from '@threadplane/react';
 import {
   ApprovalCard,
+  ApprovalRecord,
   ChatInput,
-  TextTranscript,
+  MessageEditor,
   type ApprovalRecordEntry,
   type ChatInputHandle,
 } from '@threadplane/react/chat';
@@ -25,6 +26,8 @@ export function InterruptsDemo({
 }) {
   const [application] = useState(() => createConnectedApplication(connection));
   const [draft, setDraft] = useState('');
+  // The sent message whose text is open in the editor, if any.
+  const [editing, setEditing] = useState<string | null>(null);
   const snapshot = useAgent(application);
   // Answered approvals stay in the transcript as one-line records.
   const [records, setRecords] = useState<readonly ApprovalRecordEntry[]>([]);
@@ -59,7 +62,36 @@ export function InterruptsDemo({
     setDraft('');
     setRecords([]);
     setFocusOwed(false);
+    setEditing(null);
   }, [snapshot.viewGeneration]);
+  /** Sends new text for a sent message and drops the records of the turns it replaces. */
+  function edit(index: number, text: string) {
+    const kept = new Set(snapshot.rows.slice(0, index).map((row) => row.id));
+    setEditing(null);
+    void application.edit(snapshot.rows[index].id, text);
+    // Only an edit the application admitted replaces anything.
+    if (!application.getSnapshot().busy) return;
+    setRecords((previous) =>
+      previous.filter(
+        (record) => record.afterId !== undefined && kept.has(record.afterId)
+      )
+    );
+  }
+  const rowIds = new Set(snapshot.rows.map((row) => row.id));
+  const recordsAfter = (id: string | undefined) =>
+    records
+      .filter((record) =>
+        id === undefined
+          ? record.afterId === undefined || !rowIds.has(record.afterId)
+          : record.afterId === id
+      )
+      .map((record, index) => (
+        <ApprovalRecord
+          key={`record-${index}`}
+          verdict={record.verdict}
+          label={record.label}
+        />
+      ));
   const status = snapshot.busy
     ? snapshot.activity === 'replacing'
       ? 'Starting new conversation…'
@@ -98,11 +130,50 @@ export function InterruptsDemo({
         <h2>Runtime connection</h2>
         <p>{connection.label}</p>
       </section>
-      <TextTranscript
-        messages={snapshot.rows}
-        label="Conversation"
-        approvalRecords={records}
-      >
+      {/*
+        Plain text rows, shown literally, each answered approval as a one-line
+        record after the row it followed. A sent message offers Edit: the new
+        text replaces that turn and every turn after it, here and on the
+        server. Edit waits while an approval is pending or resuming.
+      */}
+      <section aria-label="Conversation">
+        <ol role="list" className="interrupts-demo__rows">
+          {snapshot.rows.map((row, index) => (
+            <li key={row.id}>
+              <strong>{row.role === 'user' ? 'User' : 'Assistant'}</strong>
+              {row.id === editing ? (
+                <MessageEditor
+                  content={row.content}
+                  notice={
+                    snapshot.rows
+                      .slice(index + 1)
+                      .some((later) => later.role === 'user')
+                      ? 'Later messages will be removed.'
+                      : undefined
+                  }
+                  disabled={!snapshot.canSubmit}
+                  onCancel={() => setEditing(null)}
+                  onSend={(text) => edit(index, text)}
+                />
+              ) : (
+                <p>{row.content}</p>
+              )}
+              {row.role === 'user' && row.id !== editing && (
+                <button
+                  type="button"
+                  className="interrupts-demo__edit"
+                  aria-label="Edit message"
+                  disabled={!snapshot.canSubmit}
+                  onClick={() => setEditing(row.id)}
+                >
+                  Edit
+                </button>
+              )}
+              {recordsAfter(row.id)}
+            </li>
+          ))}
+        </ol>
+        {recordsAfter(undefined)}
         {snapshot.approval && (
           <RefundCard
             key={snapshot.approval.pause}
@@ -112,7 +183,7 @@ export function InterruptsDemo({
             onAnswered={answered}
           />
         )}
-      </TextTranscript>
+      </section>
       <ExampleFooter>
         {snapshot.error && <p role="alert">{snapshot.error}</p>}
         <ChatInput

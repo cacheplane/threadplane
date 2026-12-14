@@ -222,10 +222,15 @@ export function createStreamingApplication(options: {
     if (disposed || snapshot.busy || !snapshot.canSubmit || !text.trim())
       return false;
     const before = primary;
-    // An edit names a confirmed user row of the conversation that exists.
+    // An edit needs a session that can edit and names a confirmed user row
+    // of the conversation that exists. Refused here, the conversation stays
+    // usable.
     if (
       editId !== undefined &&
-      !before?.confirmed.some((row) => row.id === editId && row.role === 'user')
+      (!before?.session.edit ||
+        !before.confirmed.some(
+          (row) => row.id === editId && row.role === 'user'
+        ))
     )
       return false;
     const initialValid = () =>
