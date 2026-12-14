@@ -1,103 +1,71 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Bot,
   Check,
+  Code2,
   Copy,
-  Ellipsis,
   FileText,
   ListTree,
   SquarePen,
 } from 'lucide-react';
+import { useWorkspaceToolbarMenu } from '@threadplane/workspace-react';
 import { analyticsEvents } from '../../lib/analytics/events';
 import { track } from '../../lib/analytics/client';
 import type { DocHeading } from '../../lib/extract-headings';
 import { SITE_ORIGIN } from '../../lib/site-origin';
 
+/*
+ * The current page's actions, as items of the workspace header menu.
+ *
+ * These components render `role="menuitem"` rows and nothing else: the header
+ * owns the trigger, the popup, its keyboard model and dismissal. A row that is
+ * finished once activated (a link) closes the menu through
+ * `useWorkspaceToolbarMenu()`; "On this page" and "Copy page as Markdown" keep
+ * it open so the headings and the "Copied" confirmation can be read.
+ */
+
 const GITHUB_EDIT_BASE =
   'https://github.com/cacheplane/threadplane/edit/main/apps/website/content/docs';
 
-interface Props {
-  /** Canonical narrative path, without /docs/. */
-  documentPath: string;
-  source: string;
-  headings: DocHeading[];
+const ICON_SIZE = 17;
+
+function PageActionLink({
+  href,
+  icon,
+  children,
+}: {
+  href: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  const menu = useWorkspaceToolbarMenu();
+  return (
+    <a
+      role="menuitem"
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={() => menu?.close()}
+    >
+      {icon}
+      <span>{children}</span>
+    </a>
+  );
 }
 
-export function PageActions({ documentPath: path, source, headings }: Props) {
-  const tooltipId = useId();
-  const [open, setOpen] = useState(false);
-  const [tooltipDismissed, setTooltipDismissed] = useState(false);
+/** Copies the Markdown rendition served at `markdownUrl` to the clipboard. */
+function CopyMarkdownAction({ markdownUrl }: { markdownUrl: string }) {
   const [copied, setCopied] = useState(false);
-  const [showHeadings, setShowHeadings] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const restoreTriggerFocus = useRef(true);
-
-  const closeMenu = () => {
-    setOpen(false);
-    setShowHeadings(false);
-  };
-
-  useEffect(() => {
-    if (!open) return undefined;
-    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    const onDown = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) closeMenu();
-    };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeMenu();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-      if (restoreTriggerFocus.current) triggerRef.current?.focus();
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (open) return undefined;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setTooltipDismissed(true);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
 
   useEffect(
     () => () => {
       if (copiedTimer.current) clearTimeout(copiedTimer.current);
     },
-    [],
+    []
   );
-
-  const onMenuKeyDown = (event: ReactKeyboardEvent) => {
-    const items = Array.from(
-      menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [],
-    );
-    if (items.length === 0) return;
-    const current = Math.max(0, items.indexOf(document.activeElement as HTMLElement));
-    const move = (index: number) => {
-      event.preventDefault();
-      items[(index + items.length) % items.length]?.focus();
-    };
-    if (event.key === 'ArrowDown') move(current + 1);
-    if (event.key === 'ArrowUp') move(current - 1);
-    if (event.key === 'Home') move(0);
-    if (event.key === 'End') move(items.length - 1);
-  };
-
-  const pageUrl = `${SITE_ORIGIN}/docs/${path}`;
-  const markdownUrl = `/api/markdown/${path}`;
-  const chatgptUrl = `https://chatgpt.com/?hints=search&q=${encodeURIComponent(
-    `Read this Threadplane docs page and help me apply it to my project: ${pageUrl}`,
-  )}`;
-  const githubUrl = `${GITHUB_EDIT_BASE}/${source}`;
 
   const copyMarkdown = async () => {
     try {
@@ -116,11 +84,58 @@ export function PageActions({ documentPath: path, source, headings }: Props) {
     }
   };
 
+  return (
+    <button type="button" role="menuitem" onClick={() => void copyMarkdown()}>
+      {copied ? (
+        <Check size={ICON_SIZE} aria-hidden="true" />
+      ) : (
+        <Copy size={ICON_SIZE} aria-hidden="true" />
+      )}
+      <span>{copied ? 'Copied' : 'Copy page as Markdown'}</span>
+    </button>
+  );
+}
+
+function ViewMarkdownAction({
+  markdownUrl,
+  children,
+}: {
+  markdownUrl: string;
+  children: ReactNode;
+}) {
+  return (
+    <PageActionLink
+      href={markdownUrl}
+      icon={<FileText size={ICON_SIZE} aria-hidden="true" />}
+    >
+      {children}
+    </PageActionLink>
+  );
+}
+
+interface Props {
+  /** Canonical narrative path, without /docs/. */
+  documentPath: string;
+  source: string;
+  headings: DocHeading[];
+}
+
+/** Header-menu actions for a narrative docs article. */
+export function PageActions({ documentPath: path, source, headings }: Props) {
+  const menu = useWorkspaceToolbarMenu();
+  const [showHeadings, setShowHeadings] = useState(false);
+
+  const pageUrl = `${SITE_ORIGIN}/docs/${path}`;
+  const markdownUrl = `/api/markdown/${path}`;
+  const chatgptUrl = `https://chatgpt.com/?hints=search&q=${encodeURIComponent(
+    `Read this Threadplane docs page and help me apply it to my project: ${pageUrl}`
+  )}`;
+  const githubUrl = `${GITHUB_EDIT_BASE}/${source}`;
+
   const openOnThisPage = () => {
     const toc = document.getElementById('docs-on-this-page');
     if (toc && toc.getClientRects().length > 0) {
-      restoreTriggerFocus.current = false;
-      closeMenu();
+      menu?.close({ restoreFocus: false });
       toc.focus();
       return;
     }
@@ -128,107 +143,76 @@ export function PageActions({ documentPath: path, source, headings }: Props) {
   };
 
   return (
-    <div ref={ref} className="docs-page-actions">
+    <>
       <button
         type="button"
-        ref={triggerRef}
-        aria-label="Page actions"
-        aria-describedby={!open && !tooltipDismissed ? tooltipId : undefined}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onFocus={() => setTooltipDismissed(false)}
-        onPointerEnter={() => setTooltipDismissed(false)}
-        onClick={() => {
-          restoreTriggerFocus.current = true;
-          setOpen((current) => !current);
-          if (open) setShowHeadings(false);
-        }}
-        className="docs-page-actions-trigger"
+        role="menuitem"
+        aria-expanded={showHeadings || undefined}
+        onClick={openOnThisPage}
       >
-        <Ellipsis size={18} strokeWidth={2} aria-hidden="true" />
+        <ListTree size={ICON_SIZE} aria-hidden="true" />
+        <span>On this page</span>
       </button>
-      {!open && !tooltipDismissed ? (
-        <span id={tooltipId} role="tooltip" className="docs-page-actions-tooltip">
-          Page actions
-        </span>
-      ) : null}
-      {open ? (
-        <div
-          role="menu"
-          ref={menuRef}
-          onKeyDown={onMenuKeyDown}
-          className="docs-page-actions-menu"
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={openOnThisPage}
-            className="docs-page-actions-item"
-          >
-            <ListTree size={16} aria-hidden="true" />
-            <span>On this page</span>
-          </button>
-          {showHeadings ? (
-            <div className="docs-page-actions-headings">
-              {headings.map((heading) => (
-                <a
-                  key={heading.id}
-                  role="menuitem"
-                  href={`#${heading.id}`}
-                  data-level={heading.level}
-                  onClick={closeMenu}
-                  className="docs-page-actions-heading"
-                >
-                  {heading.text}
-                </a>
-              ))}
-            </div>
-          ) : null}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => void copyMarkdown()}
-            className="docs-page-actions-item"
-          >
-            {copied ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-            <span>{copied ? 'Copied' : 'Copy page as Markdown'}</span>
-          </button>
-          <div className="docs-page-actions-separator" role="separator" />
-          <a
-            role="menuitem"
-            href={chatgptUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={closeMenu}
-            className="docs-page-actions-item"
-          >
-            <Bot size={16} aria-hidden="true" />
-            <span>Open in ChatGPT</span>
-          </a>
-          <a
-            role="menuitem"
-            href={markdownUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={closeMenu}
-            className="docs-page-actions-item"
-          >
-            <FileText size={16} aria-hidden="true" />
-            <span>View as Markdown</span>
-          </a>
-          <a
-            role="menuitem"
-            href={githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={closeMenu}
-            className="docs-page-actions-item"
-          >
-            <SquarePen size={16} aria-hidden="true" />
-            <span>Edit on GitHub</span>
-          </a>
+      {showHeadings ? (
+        <div className="docs-page-actions-headings">
+          {headings.map((heading) => (
+            <a
+              key={heading.id}
+              role="menuitem"
+              href={`#${heading.id}`}
+              data-level={heading.level}
+              onClick={() => menu?.close()}
+              className="docs-page-actions-heading"
+            >
+              {heading.text}
+            </a>
+          ))}
         </div>
       ) : null}
-    </div>
+      <CopyMarkdownAction markdownUrl={markdownUrl} />
+      <PageActionLink
+        href={chatgptUrl}
+        icon={<Bot size={ICON_SIZE} aria-hidden="true" />}
+      >
+        Open in ChatGPT
+      </PageActionLink>
+      <ViewMarkdownAction markdownUrl={markdownUrl}>
+        View as Markdown
+      </ViewMarkdownAction>
+      <PageActionLink
+        href={githubUrl}
+        icon={<SquarePen size={ICON_SIZE} aria-hidden="true" />}
+      >
+        Edit on GitHub
+      </PageActionLink>
+    </>
+  );
+}
+
+/** Header-menu actions for a generated API reference page. */
+export function ApiPageActions({
+  markdownUrl,
+  sourceUrl,
+}: {
+  /** The page's Markdown rendition, under /api/markdown/api. */
+  markdownUrl: string;
+  /** The declaration on GitHub; symbol pages only. */
+  sourceUrl?: string | null;
+}) {
+  return (
+    <>
+      <CopyMarkdownAction markdownUrl={markdownUrl} />
+      <ViewMarkdownAction markdownUrl={markdownUrl}>
+        View Markdown
+      </ViewMarkdownAction>
+      {sourceUrl ? (
+        <PageActionLink
+          href={sourceUrl}
+          icon={<Code2 size={ICON_SIZE} aria-hidden="true" />}
+        >
+          View source
+        </PageActionLink>
+      ) : null}
+    </>
   );
 }

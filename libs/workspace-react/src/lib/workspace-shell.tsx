@@ -111,6 +111,14 @@ export interface WorkspaceShellProps {
    * "Ag Ui / Getting Started / Overview".
    */
   readonly contextTrail?: readonly WorkspaceCrumb[];
+  /**
+   * Actions for the current page, shown first in the toolbar layout's menu.
+   *
+   * Supply `role="menuitem"` buttons and links; they reach the menu through
+   * `useWorkspaceToolbarMenu()`. The rail layout has no such menu and ignores
+   * this slot.
+   */
+  readonly pageActions?: ReactNode;
   readonly ariaLabel?: string;
   readonly modeNavigationLabel?: string;
   readonly contextPaneLabel?: string;
@@ -132,6 +140,7 @@ export function WorkspaceShell({
   themeControl,
   headerActions,
   contextTrail,
+  pageActions,
   ariaLabel = 'Workspace shell',
   modeNavigationLabel = 'Workspace modes',
   contextPaneLabel = 'Workspace context',
@@ -484,6 +493,7 @@ export function WorkspaceShell({
             utilityTriggerRef={toolbarUtilityTriggerRef}
             unseenProblems={unseenProblems}
             contextTrail={contextTrail}
+            pageActions={pageActions}
             onModeChange={(mode) => {
               setActiveUtility(null);
               selectMode(mode);

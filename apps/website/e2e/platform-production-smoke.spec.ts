@@ -231,7 +231,7 @@ test.describe('Production: unified runtime embedding policy', () => {
     });
 
     await page.goto(`${WEBSITE_URL}/docs/angular/langgraph/guides/streaming?mode=run`);
-    await page.getByRole('button', { name: 'Workspace tools', exact: true }).click();
+    await page.getByRole('button', { name: 'Page and workspace tools', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click();
     await expect(
       page.locator('[data-runtime-target-settings]')

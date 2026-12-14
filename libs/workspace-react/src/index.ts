@@ -29,6 +29,10 @@ export * from './lib/workspace-contracts';
 export * from './lib/workspace-navigation';
 export * from './lib/workspace-provider';
 export * from './lib/workspace-shell';
+export {
+  useWorkspaceToolbarMenu,
+  type WorkspaceToolbarMenu,
+} from './lib/components/workspace-toolbar';
 export * from './lib/navigation-labels';
 
 export * from './lib/components/api-mode/api-mode';
