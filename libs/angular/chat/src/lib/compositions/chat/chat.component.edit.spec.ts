@@ -367,6 +367,19 @@ describe('ChatComponent — switching versions', () => {
     ]);
   });
 
+  it('announces a selection the agent refuses', async () => {
+    const { root, userRow, render } = versioned(() => {
+      throw new Error('That version waits on a decision.');
+    });
+    userRow('u2')!.querySelector<HTMLButtonElement>('button[aria-label="Previous version"]')!.click();
+    await settle();
+    await settle();
+    render();
+
+    expect(userRow('u2')!.querySelector('chat-message-versions')!.textContent).toContain('2 of 3');
+    expect(announcements(root)).toContain('That version cannot be shown.');
+  });
+
   it('disables the switcher during a run', () => {
     const { agent, userRow, render } = versioned();
     agent.status.set('running');
