@@ -8,12 +8,13 @@ featured: false
 draft: false
 ---
 
-Threadplane gives you two ways to let an agent build UI: a json-render spec or an A2UI surface.
-Let's figure out how to pick.
+**Start with json-render** for a receipt, summary or other result your application can validate as one spec.
+**Choose A2UI** when the agent needs to update that result over several turns or receive structured actions from it.
 
-I think of it as a ladder: markdown when text is the best UI → a fixed spec when you can validate the whole thing up front → a live protocol when the surface keeps changing.
-The [mechanical comparison](/docs/angular/render/concepts/json-render-vs-a2ui) covers what each layer does.
-This post answers the question that page ends on: which rung is yours?
+Take order #1042. If a customer asks “What did I pay?”, a fixed receipt will do.
+If the customer can change delivery and the agent needs to recalculate the total on the same card, I would give that card an A2UI surface ID.
+
+Compare the [Angular payloads and state updates](/docs/angular/render/concepts/json-render-vs-a2ui) for implementation details. Here is how I make the choice.
 
 ## What's actually different?
 
@@ -93,13 +94,12 @@ A fixed spec asks for none of that.
 
 ## What does it cost to switch?
 
-Inside chat, less than you'd think.
+In **Threadplane 0.4.0-rc.3**, `[views]` supplies the json-render registry to chat.
+For A2UI, import `a2uiRenderer` from `@threadplane/angular/a2ui` and pass the configured renderer to `[a2ui]`.
+The [entry point migration](/docs/angular/chat/migrations/upgrading) shows both bindings together.
 
-The same `[views]` catalog feeds both paths, and chat detects the contract from the first bytes: `{` means a json-render spec, `---a2ui_JSON---` means A2UI JSONL.
-So the choice is per-surface, not per-app, and it's revisable.
-
-For me, the default is to start with json-render, and step up to A2UI only when a surface genuinely needs to live past its first render.
-You're not locked in either way, so the cheap contract is the right place to begin.
+Try an invalid order before shipping either version. Remove the total or send a component outside the registered catalog.
+Reject the invalid data, keep the last verified order visible if available and show a plain-text fallback. A missing price should never become a zero-dollar order.
 
 ## Conclusion
 
@@ -108,4 +108,4 @@ If you can validate the entire UI before it renders, start with json-render.
 If the surface keeps changing after it lands (data trickling in, actions coming back, edits across turns), use A2UI.
 
 The [mechanical comparison](/docs/angular/render/concepts/json-render-vs-a2ui) has the layer-by-layer details, the [generative UI guide](/docs/angular/chat/guides/generative-ui) wires up the json-render path end to end, and the [A2UI overview](/docs/angular/chat/a2ui/overview) does the same for surfaces.
-Pick a surface you're building this week, run it up the ladder, and let me know where it lands.
+Try changing the shipping address on your own order card. Who needs to see that event, and who should update the total?

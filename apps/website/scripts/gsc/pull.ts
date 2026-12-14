@@ -1,3 +1,4 @@
+import { reportingWindow } from './analysis';
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -9,11 +10,6 @@ import {
 } from './api';
 
 const OUT_DIR = path.join(process.cwd(), 'apps', 'website', '.gsc');
-
-function isoDaysAgo(days: number): string {
-  const date = new Date(Date.now() - days * 86_400_000);
-  return date.toISOString().slice(0, 10);
-}
 
 function write(name: string, value: unknown): void {
   fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -36,8 +32,7 @@ async function sitemapUrls(): Promise<string[]> {
 
 async function main(): Promise<void> {
   // Search Analytics data lags ~2 days; end 3 days back for a stable window.
-  const endDate = isoDaysAgo(3);
-  const startDate = isoDaysAgo(93);
+  const { startDate, endDate } = reportingWindow();
 
   write('meta.json', { startDate, endDate, pulledAt: new Date().toISOString() });
   write('queries.json', await querySearchAnalytics({ startDate, endDate, dimensions: ['query'] }));
@@ -72,9 +67,7 @@ async function main(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 150));
   }
   write('inspections.json', inspections);
-  if (failures.length > 0) {
-    write('inspection-errors.json', failures);
-  }
+  write('inspection-errors.json', failures);
   console.log(
     `inspected ${inspections.length}/${urls.length} urls, ${failures.length} failed` +
       (failures.length > 0 ? ' (see .gsc/inspection-errors.json)' : ''),

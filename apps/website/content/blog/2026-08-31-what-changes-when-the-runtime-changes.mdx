@@ -1,12 +1,55 @@
 ---
 title: 'What Changes in Your Angular Code When the Agent Runtime Changes'
-description: 'AG-UI and LangGraph land on the same Angular contract. Here''s what actually differs, and which differences are the protocol, not the adapter.'
+description: 'Switch Angular chat from LangGraph to AG-UI. Compare the session factory diff, backend requirements and checks for streaming, approvals and restored threads.'
 date: 2026-08-31
 tags: [AG-UI, langgraph, angular, architecture, agentic-ui]
 author: brian
 featured: false
 draft: false
 ---
+
+Use the direct LangGraph adapter for a graph exposed through its platform API, especially when the UI needs its checkpoints or thread directory.
+Use AG-UI when the backend exposes an AG-UI run endpoint. Check which persistence and approval features that endpoint implements.
+
+## Reproduce the Angular change
+
+**December 13, 2026 · Threadplane 0.4.0-rc.3 release candidate.**
+The TypeScript examples for both providers compile with Angular 21.1.6 and strict template checking.
+The original August comparison below counted changes to the adapter imports in the component. With the [new provider API](/docs/angular/chat/migrations/upgrading), the component in this example has **zero changed lines**.
+The change is in `app.config.ts`.
+
+Start with the [streaming Angular page](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph) and the [LangGraph packages](/docs/angular/langgraph/getting-started/installation).
+Use a LangGraph server at `http://localhost:2024` with the `streaming` graph registered.
+For the second run, install the [AG-UI adapter and peers](/docs/angular/ag-ui/getting-started/installation) on the same release and proxy `/agent` to the [AG-UI streaming backend](/blog/build-fullstack-agentic-angular-apps-using-ag-ui).
+Here is the complete provider diff between those two walkthroughs.
+
+```diff
+ import type { ApplicationConfig } from '@angular/core';
+ import { provideAgent } from '@threadplane/angular';
+-import { createSession } from '@threadplane/langgraph';
++import { createSession } from '@threadplane/ag-ui';
+
+ export const appConfig: ApplicationConfig = {
+   providers: [
+     provideAgent({
+       createSession: async (context) =>
+-        createSession({ ...context, apiUrl: 'http://localhost:2024', assistantId: 'streaming' }),
++        createSession({ ...context, url: '/agent' }),
+     }),
+   ],
+ };
+```
+
+1. Send the same question in a fresh thread under each provider. Check for one growing assistant message and a completed run. The model's words can differ.
+2. Point each session at its refund example. On the [AG-UI bridge](/blog/human-in-the-loop-ag-ui-agents-in-angular) set `interruptTransport: 'auto'`. On [direct LangGraph](/blog/human-in-the-loop-langgraph-agents-in-angular), select the `interrupts` graph. Decline a draft and check that neither server issues a receipt.
+3. Refresh a saved thread. LangGraph needs the same ID and retained state. The AG-UI endpoint needs an agreed recovery path such as replay or session persistence. Test each separately.
+
+The diff covers the streaming component and provider. A thread sidebar, persisted data, authentication and endpoints still need their own migration plan.
+Both streaming examples use LangGraph behind the scenes. See the [three-runtime study](/blog/we-measured-the-runtime-swap) for the experiment that also changed the server implementation.
+
+## Original experiment · August 2026
+
+> **Historical code.** The measurements below describe the pre-0.4 Angular API. They preserve the original demos, package dependencies and limitations. For new code use the diff above and the [current adapter guide](/docs/choosing-an-adapter).
 
 What changes in your Angular code when the agent runtime changes?
 

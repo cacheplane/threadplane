@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-import SolutionPage from './page';
+import SolutionPage, { generateMetadata } from './page';
 import { getAllSolutionSlugs } from '../../../lib/solutions-data';
 
 vi.mock('../../../lib/analytics/client', () => ({
@@ -20,6 +20,14 @@ vi.mock('../../../components/solutions/SolutionDemoBlock', () => ({
 }));
 
 describe('SolutionPage', () => {
+  it.each(getAllSolutionSlugs())('publishes canonical and social URLs for %s', async (slug) => {
+    const metadata = await generateMetadata({ params: Promise.resolve({ slug }) });
+    expect(metadata).toMatchObject({
+      alternates: { canonical: '/solutions/' + slug },
+      openGraph: { url: '/solutions/' + slug },
+    });
+  });
+
   it('uses the shared editorial layout and preserves routes to implementation and services', async () => {
     const slug = getAllSolutionSlugs()[0];
     const ui = await SolutionPage({ params: Promise.resolve({ slug }) });

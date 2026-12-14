@@ -9,6 +9,8 @@ import {
   findWeakCtr,
   findZeroImpressionPages,
   normalizeUrl,
+  reportingWindow,
+  summarizePerformance,
 } from './analysis';
 
 /** A row with sane defaults, so each test states only the field it is about. */
@@ -42,6 +44,23 @@ const rows = [
   { keys: ['threadplane'], clicks: 90, impressions: 100, ctr: 0.9, position: 1.1 },
   { keys: ['obscure long tail'], clicks: 0, impressions: 3, ctr: 0, position: 42 },
 ];
+
+describe('Search Console reporting', () => {
+  it('uses 90 inclusive Pacific dates with a three-day lag across DST', () => {
+    expect(reportingWindow(new Date('2026-12-14T05:00:00Z'))).toEqual({
+      startDate: '2026-09-12',
+      endDate: '2026-12-10',
+    });
+  });
+
+  it('weights position by impressions and recomputes CTR', () => {
+    expect(summarizePerformance([
+      row({ impressions: 10, clicks: 1, position: 2 }),
+      row({ impressions: 30, clicks: 1, position: 6 }),
+    ])).toEqual({ impressions: 40, clicks: 2, ctr: 0.05, position: 5 });
+    expect(summarizePerformance([])).toEqual({ impressions: 0, clicks: 0, ctr: 0, position: null });
+  });
+});
 
 describe('findStrikingDistance', () => {
   it('returns rows ranking 5-20 with meaningful impressions, best opportunity first', () => {

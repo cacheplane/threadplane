@@ -12,8 +12,8 @@ import '../../../styles/docs-entry.css';
 const PAGE_TITLE = 'Choosing an adapter';
 
 export const metadata = createPageMetadata({
-  title: 'Choosing an adapter — Threadplane',
-  description: 'Decide between @threadplane/langgraph and @threadplane/ag-ui.',
+  title: 'LangGraph or AG-UI for Angular? Compare Adapters — Threadplane',
+  description: 'Compare LangGraph and AG-UI in Angular. See how each adapter handles streaming, threads and human approvals, with examples for both backends.',
   pathname: '/docs/choosing-an-adapter',
   type: 'website',
 });
