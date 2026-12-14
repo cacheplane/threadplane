@@ -1,6 +1,6 @@
 ---
 title: 'What injectAgent() Actually Returns'
-description: 'The signals, the async methods, and the runtime-neutral Agent contract underneath. Everything you get back from one call.'
+description: "Read messages and run status as Angular signals, send a message and see which commands are available from the provided agent session."
 date: 2026-08-26
 tags: [langgraph, angular, signals, agentic-ui]
 author: brian
@@ -8,73 +8,40 @@ featured: false
 draft: false
 ---
 
-You call `injectAgent()` once and you get one object back.
-Let's look at what's actually in it.
+`injectAgent()` from `@threadplane/angular` returns an `Agent`. It exposes session data as Angular signals, plus commands such as `submit()` and `stop()`.
+Call it in an Angular injection context, for example a component field initializer, beneath a matching `provideAgent()`.
 
-The [API page](/docs/api/angular/injectAgent) answers "what's the signature."
-That's the right question when you're mid-keystroke.
-This post answers the other one: what is each piece of the return value _for_, and why is it shaped the way it is?
+This is the **0.4.0-rc.3** API. The [migration table](/docs/angular/chat/migrations/upgrading) maps the older adapter imports and member names.
 
 ## What are the signals?
 
-There are six core signals, and together they're the reactive picture most apps need.
+| Read | Use it for |
+| --- | --- |
+| `messages()` | Render one row per message, tracked by ID as text arrives. |
+| `status()` | Decide whether to show progress for a running agent. |
+| `error()` | Show the reported failure. |
+| `toolCalls()` | List the work the model requested. |
+| `state()` | Read application data supplied by the backend. |
+| `interrupts()` | Look for decisions the user still needs to make. |
+| `threadId()` and `isThreadLoading()` | Identify the conversation and distinguish loading history from running a new turn. |
 
-Let's go through them one at a time:
-
-- `messages` — the conversation as a `Message[]`, updated as tokens stream in. This is what you `@for` over.
-- `status` — where the agent is in its run lifecycle, as a single value you can switch on.
-- `isLoading` — `true` while a run is in flight. It's the signal behind every "Thinking…" indicator.
-- `error` — the last run's failure, or `undefined`. Render it; don't `try/catch` your template.
-- `toolCalls` — the tool calls the model has made, so you can show work-in-progress instead of dead air.
-- `state` — the graph's custom state, typed to your `T` when you use a typed agent ref.
-
-There's a little more on the contract: optional `interrupt` and `subagents` signals when the adapter supports those capabilities, and an `events$` observable for everything that doesn't fit a signal.
-
-That's the surface you bind templates to.
-No subscriptions, no `async` pipe bookkeeping, and no manual change detection.
-A streaming token lands in `messages`, and Angular's reactivity does the rest (which is pretty freakin' nice).
+An optional snapshot field still has a signal. For instance, `agent.interrupts()?.[0]` can be undefined when nothing is pending.
 
 ## What are the methods?
 
-There are four, and they're the imperative half: the things user actions call.
+`submit('Hello')` starts a turn. Await its outcome if your next action depends on how the run ended.
+`stop()` requests cancellation. `switchThread(id)` replaces the session underneath the agent.
 
-Here they are in the order you'll reach for them:
-
-- `submit(input, opts?)` — send a user message (or a resume payload, or a state patch) and start a run. Returns a promise that settles when the run does.
-- `stop()` — cancel the in-flight run.
-- `retry()` — re-run the last submission after a failure. It's deliberately safe to wire to a button: it's a no-op if a run is already in flight or there's nothing to retry.
-- `regenerate(assistantMessageIndex)` — discard the assistant message at that index and everything after it, then re-submit the user message that preceded it. This is how "regenerate response" works without you managing message surgery yourself.
-
-Signals tell the template what's true; these methods are how the user changes it.
-
-## Why is the return type two types?
-
-Because most of what you get back isn't LangGraph-shaped, and that's on purpose.
-
-`injectAgent()` from `@threadplane/langgraph` returns a `LangGraphAgent<T>`, which extends the runtime-neutral `Agent` contract (by way of `AgentWithHistory`, which adds a `history` signal — a sub-contract, so don't count on `history` surviving a runtime swap; the AG-UI agent implements plain `Agent`).
-Everything above, the six signals and the four methods, lives on that neutral contract.
-
-The neutral slice is what `<chat>` and the other primitives consume.
-They don't know they're talking to LangGraph.
-
-The layer on top is where the runtime shows through.
-`LangGraphAgent` adds the runtime-specific members: raw `langGraph*`-prefixed signals that expose the underlying `BaseMessage` and thread-state shapes, plus things like `value`, `branch`/`setBranch`, `switchThread`, and `lifecycle`.
-They're additive.
-You reach for them when you need LangGraph itself, and you ignore them when you don't.
-
-Here's the payoff: the AG-UI adapter's `injectAgent()` returns the same neutral slice.
-Swap the adapter, and every component bound to `messages`, `isLoading`, and `submit` keeps working.
-For me, that's the strongest reason to keep your components on the neutral surface and treat the `langGraph*` members as an escape hatch.
-[Choosing an adapter](/docs/choosing-an-adapter) walks through the tradeoff.
+The available commands depend on the session.
+Check for `resume` before offering an approval, `retry` before offering a retry, and `regenerate` before offering to replace a reply. Regeneration takes the message ID.
 
 ## What does this look like in a component?
 
-Let's put it together.
-The whole thing fits in one small component:
+Start with the [Angular quickstart](/docs/angular/getting-started/quickstart) provider. This small transcript reads the same agent as the [complete chat component](/docs/angular/chat/components/chat).
 
 ```ts
 import { Component } from '@angular/core';
-import { injectAgent } from '@threadplane/langgraph';
+import { injectAgent } from '@threadplane/angular';
 
 @Component({
   selector: 'app-support',
@@ -82,7 +49,7 @@ import { injectAgent } from '@threadplane/langgraph';
     @for (message of chat.messages(); track message.id) {
       <p>{{ message.content }}</p>
     }
-    @if (chat.isLoading()) {
+    @if (chat.status() === 'running') {
       <p>Thinking…</p>
     }
   `,
@@ -92,16 +59,10 @@ export class SupportComponent {
 }
 ```
 
-Sending uses the same object: a submit button calls `chat.submit({ message: text })`, and the response streams into `messages` on its own.
-This isn't the full setup, though.
-`injectAgent()` needs `provideAgent()` configured first, and the [quickstart](/docs/angular/langgraph/getting-started/quickstart) covers that.
+## When does the session type matter?
 
-## Conclusion
+The default type covers the shared session contract.
+If your view needs LangGraph checkpoint data, pass a typed agent reference to both the provider and the injection site, then enable history in the session.
+The [LangGraph quickstart](/docs/angular/langgraph/getting-started/quickstart) shows the typed reference and the [API reference](/docs/api/angular/injectAgent) lists the overloads.
 
-One call returns the whole agent surface: reactive signals for the template, imperative methods for user actions, and a contract that isn't LangGraph-shaped underneath.
-I think that last part matters most.
-Bind to the neutral slice and the runtime becomes a swappable detail. 👍
-
-The [API reference](/docs/api/angular/injectAgent) has the full signatures, and [choosing an adapter](/docs/choosing-an-adapter) covers when the neutral contract earns its keep.
-If you haven't built the streaming surface yet, start with [Build a Streaming Chat UI in Angular with LangGraph](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph).
-And if any of this surprised you, let me know!
+Keep views that can run on either backend on the shared contract. Compare [what changes when switching adapters](/blog/what-changes-when-the-runtime-changes) before relying on session-specific fields.

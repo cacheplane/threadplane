@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import {
+  apiSourceUrl,
   readApiIndex,
   readApiSymbol,
   resolveApiPage,
@@ -13,6 +14,7 @@ import { getWebsiteWorkspacePage } from '../../../lib/workspace-page';
 import { WebsiteWorkspace } from '../../workspace/WebsiteWorkspace';
 import { ApiIndexView } from './ApiIndexView';
 import { ApiSymbolView } from './ApiSymbolView';
+import { ApiPageActions } from '../PageActions';
 import { JsonLd } from '../../shared/JsonLd';
 import { WebsiteSignals } from '../../shared/WebsiteSignals';
 import { breadcrumbJsonLd } from '../../../lib/structured-data';
@@ -82,15 +84,6 @@ export async function ApiReferencePage({
               Explore the exported APIs for Angular, React, and shared
               TypeScript libraries.
             </p>
-            <div className="api-reference-actions">
-              <a
-                href={`/api/markdown/api${
-                  entrypoint ? `/${entrypoint.id}` : ''
-                }`}
-              >
-                View Markdown
-              </a>
-            </div>
             {entrypoint?.status === 'development' ? (
               <div className="api-reference-notice">
                 <strong>Unpublished development API.</strong> This package is
@@ -143,6 +136,14 @@ export async function ApiReferencePage({
         apiSlot={docsSlot}
         defaultMode="API"
         contextTrail={contextTrail}
+        pageActions={
+          <ApiPageActions
+            markdownUrl={`/api/markdown/api${
+              entrypoint ? `/${entrypoint.id}` : ''
+            }${symbol ? `/${encodeURIComponent(symbol.name)}` : ''}`}
+            sourceUrl={symbol ? apiSourceUrl(symbol.source) : null}
+          />
+        }
         docsContext={{
           scope: framework ?? 'shared',
           currentPath: pathname,

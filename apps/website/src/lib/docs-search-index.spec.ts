@@ -3,6 +3,27 @@ import { indexDocSections } from './docs-search-index';
 import { extractHeadings } from './extract-headings';
 import { getAllDocSlugs, getDocBySlug } from './docs';
 
+it('links the contents and search results to the rendered MDX heading IDs', () => {
+  const source = [
+    '## Original experiment · August 2026',
+    '### 📜 Project facts',
+    '## 🅰️ Angular',
+    '### 📜 Project facts',
+    '## Embedded — `<chat>`',
+    '### `surfaceStates` / `surfaceState(surfaceId)`',
+  ].map((heading) => `${heading}\nSection body.`).join('\n');
+  const expected = [
+    'original-experiment--august-2026',
+    '-project-facts',
+    '🅰️-angular',
+    '-project-facts-1',
+    'embedded--chat',
+    'surfacestates--surfacestatesurfaceid',
+  ];
+  expect(extractHeadings(source).map(({ id }) => id)).toEqual(expected);
+  expect(indexDocSections(source).map(({ anchor }) => anchor).filter(Boolean)).toEqual(expected);
+});
+
 const SOURCE = `---
 description: Frontmatter must not be indexed.
 ---

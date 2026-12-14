@@ -1,5 +1,32 @@
 import type { InspectionResult, SearchAnalyticsRow } from './api';
 
+/** Search Console buckets dates in Pacific time. Shift calendar days in UTC to avoid DST drift. */
+export function reportingWindow(now = new Date()) {
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'America/Los_Angeles',
+  }).format(now);
+  const day = Date.parse(today);
+  const daysAgo = (n: number) => new Date(day - n * 86_400_000).toISOString().slice(0, 10);
+  return { startDate: daysAgo(92), endDate: daysAgo(3) };
+}
+
+export function summarizePerformance(rows: SearchAnalyticsRow[]) {
+  let clicks = 0;
+  let impressions = 0;
+  let weightedPosition = 0;
+  for (const row of rows) {
+    clicks += row.clicks;
+    impressions += row.impressions;
+    weightedPosition += row.position * row.impressions;
+  }
+  return {
+    clicks,
+    impressions,
+    ctr: impressions ? clicks / impressions : 0,
+    position: impressions ? weightedPosition / impressions : null,
+  };
+}
+
 /** Queries ranking just off page one — the cheapest ranking wins available. */
 export function findStrikingDistance(
   rows: SearchAnalyticsRow[],

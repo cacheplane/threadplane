@@ -13,11 +13,11 @@ export { installEmbeddedTheme } from './lib/install-embedded-theme';
  * evaluates this module and triggers the side effect below — so apps'
  * `main.ts` files stay free of cockpit-specific boilerplate.
  *
- * `installEmbeddedTheme()` is benign when not iframed: it sets
- * `data-theme="dark"` + applies cssVars on `<html>`, posts to
- * `window.parent` (which equals `window` standalone, so the message
- * goes to self), and listens for `tplane:theme` events that don't
- * arrive unless a host (cockpit's `<ThemedFrame>`) is broadcasting.
+ * Standalone, `installEmbeddedTheme()` follows `?theme=light|dark` or the
+ * browser's `prefers-color-scheme`. In an iframe it starts dark and takes
+ * the theme from the host's `tplane:theme` messages (cockpit's
+ * `<ThemedFrame>`). Standalone it posts its theme request to itself,
+ * which is harmless.
  *
  * Guarded on `typeof document` so SSR doesn't crash.
  */

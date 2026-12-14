@@ -290,6 +290,82 @@ createRoot(document.getElementById('root')!).render(
   };
 }
 
+/**
+ * The name of Rollup's native binary for a host, picked the way Rollup's own
+ * loader picks it (glibc or musl on Linux, MSVC on Windows), or null when
+ * Rollup ships none for it.
+ */
+export function rollupNativeBinary(
+  optionalDependencies,
+  { platform, arch, musl }
+) {
+  const candidates = Object.keys(optionalDependencies ?? {}).filter((name) =>
+    new RegExp(`^@rollup/rollup-${platform}-${arch}(?:-|$)`).test(name)
+  );
+  const libc = candidates.filter((name) => name.includes('-musl') === musl);
+  return (
+    (libc.length ? libc : candidates).find(
+      (name) => !(platform === 'win32' && name.endsWith('-gnu'))
+    ) ?? null
+  );
+}
+
+function hostPlatform() {
+  const report =
+    process.platform === 'linux' ? process.report?.getReport() : undefined;
+  return {
+    platform: process.platform,
+    arch: process.arch,
+    musl: Boolean(report && !report.header?.glibcVersionRuntime),
+  };
+}
+
+/**
+ * Installs Rollup's native binary when the application install left it out.
+ *
+ * npm skips an optional dependency it cannot resolve without an error, and
+ * --prefer-offline resolves from cached registry metadata. A cache that holds
+ * a newer `rollup` document than its platform package's (the day of a Rollup
+ * release, say) resolves the new `rollup` and drops the binary, and the build
+ * then fails with npm/cli#4828. A fresh cache, as in CI, never takes this
+ * path, so what CI installs and measures does not change.
+ */
+export function ensureRollupNative(
+  directory,
+  env,
+  runConsumer,
+  host = hostPlatform()
+) {
+  const manifest = join(directory, 'node_modules/rollup/package.json');
+  if (!existsSync(manifest)) return null;
+  const rollup = json(manifest);
+  const binary = rollupNativeBinary(rollup.optionalDependencies, host);
+  if (
+    !binary ||
+    existsSync(join(directory, 'node_modules', binary, 'package.json'))
+  )
+    return null;
+  const spec = `${binary}@${rollup.optionalDependencies[binary]}`;
+  console.log(
+    `npm left out ${binary}; installing ${spec} against current registry metadata`
+  );
+  runConsumer(
+    'npm',
+    [
+      'install',
+      '--no-save',
+      '--no-audit',
+      '--no-fund',
+      '--ignore-scripts',
+      '--prefer-online',
+      spec,
+    ],
+    directory,
+    env
+  );
+  return spec;
+}
+
 export async function measureApplication(framework, temporary, helpers) {
   const { packLocalArtifacts, runConsumer } = helpers;
   const directory = join(temporary, framework);
@@ -342,6 +418,7 @@ export async function measureApplication(framework, temporary, helpers) {
     directory,
     env
   );
+  ensureRollupNative(directory, env, runConsumer);
   runConsumer(process.execPath, application.build, directory, env);
   return initialScripts(application.dist);
 }

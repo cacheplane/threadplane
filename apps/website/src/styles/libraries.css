@@ -73,6 +73,64 @@
   letter-spacing: -0.025em;
   font-weight: 600;
 }
+.library-frameworks + .library-frameworks {
+  margin-top: 12px;
+}
+.chat-starter-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: var(--library-inset);
+  align-items: center;
+}
+#chat-starter p {
+  margin: 16px 0;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+}
+#chat-starter a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.chat-starter-grid pre {
+  overflow: auto;
+  margin: 0;
+  padding: 24px;
+  color: #f6f7f9;
+  background: var(--color-accent);
+  border-radius: var(--library-radius);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.chat-install {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #f6f7f9;
+  border-radius: 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.chat-install .docs-copy-button {
+  position: static;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  margin-left: auto;
+  color: var(--color-accent);
+  cursor: pointer;
+}
+.chat-backends {
+  margin-top: var(--library-inset);
+  max-width: 74ch;
+}
+@media (max-width: 900px) {
+  .chat-starter-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .library-features {
   display: grid;
   gap: 24px;

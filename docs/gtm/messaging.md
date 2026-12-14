@@ -6,36 +6,11 @@
 
 > For Angular teams building AI agents on LangGraph, AG-UI, or custom backends, Threadplane is the open-source thread-plane for agents: it turns streaming agent events into production-ready Angular experiences: chat, durable threads, interrupts, subagents, planning, memory, generative UI, fallbacks, observability, and tests. Unlike React-first agent UI stacks or raw streaming SDKs, Threadplane is Angular-native, DI-friendly, design-system-first, self-hostable, and built for enterprise Angular apps.
 
-## Hero (as shipped)
+## Homepage and discovery
 
-**H1:** The open-source thread-plane for Angular agents.
+Lead with **Open-source AI agent UI for Angular**. Explain what developers can build before introducing the thread-plane category. Use [Angular AI chat UI](https://threadplane.ai/chat) for product discovery and the [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart) for setup. React guides currently use source builds.
 
-**Eyebrow:** `LangGraph & AG-UI`
-
-**Subhead:** Make agent work persistent, durable, visible, reviewable, and resumable. (Each capability links to its documentation.)
-
-**Primary CTA:** `Install Threadplane` — opens the install dialog, which carries
-the per-runtime commands. Fires `marketing:cta_click` with
-`cta_id=hero_install_open`, `track=developer`, `surface=home`.
-
-**Secondary CTA:** `See it running in the docs →` — routes to
-`/docs/chat/guides/generative-ui?mode=run`, fires `marketing:cta_click` with
-`cta_id=hero_live_demo`, `track=developer`, `surface=home`, and the destination
-URL.
-
-**Trust line:** `MIT · Angular <range> · no account, no cloud` (the range is
-generated from the supported majors, not typed). It is not rendered in the hero
-itself: it appears in the install dialog the primary CTA opens, on the proof
-masthead, and on the live stage.
-
-> Copy is single-sourced in `apps/website/src/lib/positioning.ts`. Change it
-> there; this section records what ships, and is not itself the source.
->
-> This replaces an earlier locked hero — H1 "Ship production agent UIs in
-> Angular." with a `Talk to our engineers` enterprise CTA fork — which the site
-> had drifted away from. The drift was resolved deliberately in
-> `docs/superpowers/specs/2026-09-18-mobile-above-fold-design.md` §4: keep the
-> category claim and add the stack to it.
+The homepage install action opens the versioned commands. The secondary action opens the [generative UI example](https://threadplane.ai/docs/angular/chat/guides/generative-ui?mode=run). The install dialog lists the tested Angular majors and release channel. Source copy lives in `apps/website/src/lib/positioning.ts` and commands in `apps/website/src/lib/installation.ts`.
 
 ## The five durable differentiation points
 

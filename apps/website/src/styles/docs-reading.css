@@ -369,24 +369,6 @@ body:has([data-docs-reading]) {
     background: #fff4d6;
   }
 
-  /* Menus share one readable scale; their existing keyboard model stays. */
-  .docs-page-actions-trigger {
-    border-radius: 12px;
-    background: #f6f7f9;
-  }
-  .docs-page-actions-menu {
-    top: calc(100% + 8px);
-    border-radius: 16px;
-    padding: 8px;
-    max-width: calc(100vw - 32px);
-    box-shadow: 0 12px 32px rgb(21 37 62 / 10%);
-  }
-  .docs-page-actions-item {
-    font-size: 14px;
-    min-height: 40px;
-    border-radius: 8px;
-    white-space: normal;
-  }
   .docs-search-modal {
     max-width: 640px;
     border-radius: 20px;
@@ -426,8 +408,7 @@ body:has([data-docs-reading]) {
     .docs-sidebar-top-link,
     .docs-sidebar-section-link,
     .docs-sidebar-lib-trigger,
-    .docs-page-actions-item,
-    .docs-page-actions-heading,
+    [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading,
     .docs-workspace-article .mdx-tab-button,
     .docs-workspace-article .mdx-codegroup-tab {
       min-height: 44px;
@@ -479,8 +460,6 @@ body:has([data-docs-reading]) {
     [data-workspace-context-content],
     .docs-sidebar-lib-trigger,
     .docs-sidebar-lib-menu,
-    .docs-page-actions-menu,
-    .docs-page-actions-trigger,
     .docs-search-modal,
     .docs-workspace-article [data-mdx='callout'],
     .docs-workspace-article [data-mdx='card'],

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 const ARTICLE = '/docs/angular/langgraph/getting-started/introduction';
+const TOOLS = 'Page and workspace tools';
 const PAGE_ACTION_LABELS = [
   'On this page',
   'Copy page as Markdown',
@@ -167,61 +168,40 @@ test.describe('docs shell layout', () => {
     const right = (selector: string) =>
       docsPanel.locator(selector).evaluate((el) => Math.round(el.getBoundingClientRect().right));
 
-    const header = await right('.docs-page-header');
     const article = await right('article');
     const prevNext = await right('.docs-prevnext');
 
-    // The header and prev/next sit inside the article's horizontal padding.
-    expect(article - header).toBeLessThanOrEqual(48);
-    expect(header).toBe(prevNext);
+    // Page actions moved to the workspace header menu, so the article has no
+    // header row left to align. Prev/next sits inside the article's
+    // horizontal padding.
+    await expect(docsPanel.locator('.docs-page-header')).toHaveCount(0);
+    expect(article - prevNext).toBeGreaterThanOrEqual(0);
+    expect(article - prevNext).toBeLessThanOrEqual(48);
   });
 });
 
 test.describe('Page actions', () => {
   for (const width of [320, 768, 1024, 1440]) {
-    test(`stays aligned and contained at ${width}px`, async ({ page }) => {
+    test(`live in the header menu, contained at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(ARTICLE);
       await expectWorkspaceReady(page);
 
-      const header = page.locator('.docs-page-header');
-      const trigger = page.getByRole('button', { name: 'Page actions' });
-      await expect(header).toBeVisible();
+      // One three-dot menu: the article carries no trigger of its own.
+      await expect(page.getByRole('button', { name: 'Page actions' })).toHaveCount(0);
+      await expect(page.getByRole('tooltip', { name: 'Page actions' })).toHaveCount(0);
+      const toolbar = page.locator('[data-workspace-toolbar]');
+      const trigger = toolbar.getByRole('button', { name: TOOLS, exact: true });
       await expect(trigger).toBeVisible();
 
-      const [headerBox, triggerBox] = await Promise.all([
-        header.boundingBox(),
-        trigger.boundingBox(),
-      ]);
-      expect(headerBox).not.toBeNull();
+      const triggerBox = await trigger.boundingBox();
       expect(triggerBox).not.toBeNull();
-      if (!headerBox || !triggerBox) throw new Error('Expected Page actions geometry');
-
+      if (!triggerBox) throw new Error('Expected header menu trigger geometry');
       expect(triggerBox.width).toBeGreaterThanOrEqual(44);
       expect(triggerBox.height).toBeGreaterThanOrEqual(44);
-      expect(triggerBox.x).toBeGreaterThanOrEqual(headerBox.x);
-      expect(triggerBox.x + triggerBox.width).toBeLessThanOrEqual(
-        headerBox.x + headerBox.width,
-      );
-      expect(
-        Math.abs(
-          triggerBox.x + triggerBox.width -
-            (headerBox.x + headerBox.width),
-        ),
-      ).toBeLessThanOrEqual(1);
-      expect(triggerBox.y).toBeGreaterThanOrEqual(headerBox.y);
-      expect(triggerBox.y + triggerBox.height).toBeLessThanOrEqual(
-        headerBox.y + headerBox.height,
-      );
-      expect(
-        Math.abs(
-          triggerBox.y + triggerBox.height / 2 -
-            (headerBox.y + headerBox.height / 2),
-        ),
-      ).toBeLessThanOrEqual(1);
 
       await trigger.click();
-      const menu = page.getByRole('menu');
+      const menu = page.getByRole('menu', { name: TOOLS, exact: true });
       await expect(menu).toBeVisible();
       await expect
         .poll(() =>
@@ -229,11 +209,12 @@ test.describe('Page actions', () => {
             .getByRole('menuitem')
             .evaluateAll((items) => items.map((item) => item.textContent?.trim())),
         )
-        .toEqual(PAGE_ACTION_LABELS);
+        .toEqual([...PAGE_ACTION_LABELS, 'Activity', 'Settings']);
+      await expect(menu.getByRole('separator')).toHaveCount(1);
 
       const menuBox = await menu.boundingBox();
       expect(menuBox).not.toBeNull();
-      if (!menuBox) throw new Error('Expected open Page actions menu geometry');
+      if (!menuBox) throw new Error('Expected open header menu geometry');
       const viewport = await page.evaluate(() => ({
         height: window.visualViewport?.height ?? window.innerHeight,
         width: window.visualViewport?.width ?? window.innerWidth,
@@ -271,40 +252,82 @@ test.describe('Page actions', () => {
     });
   }
 
-  test('reveals its tooltip for fine-pointer hover and keyboard focus', async ({
+  test('runs one keyboard order across page links and workspace buttons', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1024, height: 900 });
     await page.goto(ARTICLE);
     await expectWorkspaceReady(page);
-    expect(await page.evaluate(() => matchMedia('(pointer: fine)').matches)).toBe(true);
 
-    const trigger = page.getByRole('button', { name: 'Page actions' });
-    const tooltip = page.getByRole('tooltip', { name: 'Page actions' });
-    await expect(tooltip).toBeHidden();
-
-    await trigger.hover();
-    await expect(tooltip).toBeVisible();
-    await page.mouse.move(1, 1);
-    await expect(tooltip).toBeHidden();
-
+    const trigger = page.getByRole('button', { name: TOOLS, exact: true });
     await trigger.focus();
-    await page.keyboard.press('Shift+Tab');
-    await page.keyboard.press('Tab');
-    await expect(trigger).toBeFocused();
-    expect(await trigger.evaluate((element) => element.matches(':focus-visible'))).toBe(
-      true,
-    );
-    await expect(tooltip).toBeVisible();
-
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('menu')).toBeVisible();
-    await expect(page.getByRole('tooltip')).toHaveCount(0);
+    const menu = page.getByRole('menu', { name: TOOLS, exact: true });
+    const item = (name: string | RegExp) =>
+      menu.getByRole('menuitem', { name, exact: typeof name === 'string' });
+    await expect(item('On this page')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(item('Copy page as Markdown')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(item('Open in ChatGPT')).toBeFocused();
+    await page.keyboard.press('End');
+    await expect(item('Settings')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(item(/^Activity/)).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(item('Edit on GitHub')).toBeFocused();
+    await page.keyboard.press('Home');
+    await expect(item('On this page')).toBeFocused();
+    await page.keyboard.press('ArrowUp');
+    await expect(item('Settings')).toBeFocused();
 
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(menu).toHaveCount(0);
     await expect(trigger).toBeFocused();
-    await expect(tooltip).toBeVisible();
+
+    await page.keyboard.press('ArrowDown');
+    await expect(item('On this page')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(menu).toHaveCount(0);
+
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await page.locator('.docs-prose h1').click();
+    await expect(menu).toHaveCount(0);
+  });
+
+  test('On this page focuses the visible rail, or lists the headings in the menu', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(ARTICLE);
+    await expectWorkspaceReady(page);
+    const trigger = page.getByRole('button', { name: TOOLS, exact: true });
+    const menu = page.getByRole('menu', { name: TOOLS, exact: true });
+
+    await trigger.click();
+    await menu.getByRole('menuitem', { name: 'On this page', exact: true }).click();
+    await expect(menu).toHaveCount(0);
+    await expect(page.locator('#docs-on-this-page')).toBeFocused();
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expect(page.locator('#docs-on-this-page')).toBeHidden();
+    await trigger.click();
+    await menu.getByRole('menuitem', { name: 'On this page', exact: true }).click();
+    const headings = menu.locator('.docs-page-actions-heading');
+    await expect(headings.first()).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Settings', exact: true })).toBeVisible();
+    const box = await menu.boundingBox();
+    if (!box) throw new Error('Expected expanded header menu geometry');
+    expect(box.x).toBeGreaterThanOrEqual(8);
+    expect(box.x + box.width).toBeLessThanOrEqual(375 - 8);
+    expect(box.y + box.height).toBeLessThanOrEqual(812 - 8);
+
+    const target = await headings.first().getAttribute('href');
+    expect(target).toMatch(/^#.+/);
+    await headings.first().click();
+    await expect(menu).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`${target}$`));
   });
 
   test('keeps a visible system-color trigger boundary and focus indicator', async ({
@@ -315,9 +338,9 @@ test.describe('Page actions', () => {
     await page.goto(ARTICLE);
     await expectWorkspaceReady(page);
 
-    const trigger = page.getByRole('button', { name: 'Page actions' });
+    const trigger = page.getByRole('button', { name: TOOLS, exact: true });
+    await page.keyboard.press('Tab');
     await trigger.focus();
-    await expect(page.getByRole('tooltip', { name: 'Page actions' })).toBeVisible();
     const styles = await trigger.evaluate((element) => {
       const reference = document.createElement('div');
       reference.style.color = 'CanvasText';
@@ -356,22 +379,5 @@ test.describe('Page actions', () => {
     expect(styles.trigger.outlineColor).toBe(styles.system.highlight);
     expect(styles.trigger.outlineStyle).not.toBe('none');
     expect(Number.parseFloat(styles.trigger.outlineWidth)).toBeGreaterThan(0);
-  });
-
-  test('removes the tooltip transition when reduced motion is requested', async ({
-    page,
-  }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.setViewportSize({ width: 1024, height: 900 });
-    await page.goto(ARTICLE);
-    await expectWorkspaceReady(page);
-
-    const trigger = page.getByRole('button', { name: 'Page actions' });
-    await trigger.focus();
-    const tooltip = page.getByRole('tooltip', { name: 'Page actions' });
-    await expect(tooltip).toBeVisible();
-    expect(
-      await tooltip.evaluate((element) => getComputedStyle(element).transitionDuration),
-    ).toBe('0s');
   });
 });

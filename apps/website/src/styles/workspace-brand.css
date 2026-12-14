@@ -30,24 +30,6 @@
   padding-top: var(--site-page-top);
   padding-bottom: var(--space-12);
 }
-.docs-workspace-article .docs-article-layout > .flex-1 > div:first-child {
-  position: absolute;
-  top: var(--site-page-top);
-  inset-inline: 0;
-  width: 100%;
-  padding-top: 0;
-  pointer-events: none;
-  z-index: 10;
-}
-.docs-workspace-article .docs-page-header {
-  margin: 0;
-}
-.docs-workspace-article .docs-page-header-actions {
-  pointer-events: auto;
-}
-.docs-workspace-article .docs-prose h1 {
-  padding-right: 56px;
-}
 .docs-workspace-article[data-docs-section='api'] .docs-prose h1 {
   font-family: var(--font-mono);
   font-size: 24px;

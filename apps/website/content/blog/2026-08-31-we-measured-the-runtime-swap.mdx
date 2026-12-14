@@ -8,6 +8,24 @@ featured: false
 draft: false
 ---
 
+Streaming messages and tool calls worked across AWS Strands, Microsoft Agent Framework and Mastra in our **August 2026** experiment. The Strands state test was partial. Testing approvals exposed two bugs in our adapter.
+
+## What can you reproduce today?
+
+The [Angular session diff](/blog/what-changes-when-the-runtime-changes) shows how to switch a streaming app on **Threadplane 0.4.0-rc.3**.
+To check the wire format independently of a live model, open the [recorded transcripts](https://github.com/cacheplane/threadplane/tree/main/libs/ag-ui/fixtures/runtime-transcripts) and run the adapter tests from a checkout with its workspace dependencies installed.
+
+```bash
+npx nx test ag-ui --skip-nx-cache
+```
+
+- Compare `strands-interrupt.sse` with `strands-resume.request.json`. The [HTTP resume test](https://github.com/cacheplane/threadplane/blob/main/libs/ag-ui/src/runtime/resume-http.spec.ts) checks the outgoing ID and payload against the capture. The test server supplies a synthetic completion.
+- Inspect `mastra-reinterrupt.sse` alongside the [interrupt evidence tests](https://github.com/cacheplane/threadplane/blob/main/libs/ag-ui/src/runtime/interrupt-evidence-http.spec.ts). A second pause is a different result from a completed turn.
+
+Those tests check specific captured exchanges. The original live results below predate the [0.4 session migration](/docs/angular/chat/migrations/upgrading) and do not establish how a newer server will behave.
+
+## Original field notes
+
 The previous post in this series ended on an admission rather than a conclusion.
 
 I'd spent several thousand words showing that swapping the agent runtime under an Angular app costs one import line at the component level.

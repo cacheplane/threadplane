@@ -1,5 +1,23 @@
 import { expect, test } from '@playwright/test';
 
+test('Angular chat demo and local starter are usable from the landing page', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/chat');
+  await expect(page.getByRole('link', { name: 'Try the Angular demo' })).toHaveAttribute(
+    'href', '/docs/angular/chat/guides/generative-ui?mode=run'
+  );
+  await page.getByRole('link', { name: 'View the code', exact: true }).click();
+  await expect(page).toHaveURL(/\/chat#chat-starter$/);
+  const starter = page.locator('#chat-starter');
+  await expect(starter.locator('pre')).toContainText('provideFakeAgent');
+  await starter.getByRole('button', { name: 'Copy install command' }).click();
+  const command = await starter.locator('.chat-install code').innerText();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
+});
+
 const routes = ['langgraph', 'ag-ui', 'chat', 'render'];
 
 for (const width of [320, 375, 768, 1440]) {

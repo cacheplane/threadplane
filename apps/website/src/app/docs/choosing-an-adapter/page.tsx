@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import { WebsiteWorkspace } from '../../../components/workspace/WebsiteWorkspace';
 import { getWebsiteWorkspacePage } from '../../../lib/workspace-page';
-import { DocsPageHeader } from '../../../components/docs/DocsPageHeader';
 import { PageActions } from '../../../components/docs/PageActions';
 import { MdxRenderer } from '../../../components/docs/MdxRenderer';
 import { DocsTOC } from '../../../components/docs/DocsTOC';
@@ -13,8 +12,8 @@ import '../../../styles/docs-entry.css';
 const PAGE_TITLE = 'Choosing an adapter';
 
 export const metadata = createPageMetadata({
-  title: 'Choosing an adapter — Threadplane',
-  description: 'Decide between @threadplane/langgraph and @threadplane/ag-ui.',
+  title: 'LangGraph or AG-UI for Angular? Compare Adapters — Threadplane',
+  description: 'Compare LangGraph and AG-UI in Angular. See how each adapter handles streaming, threads and human approvals, with examples for both backends.',
   pathname: '/docs/choosing-an-adapter',
   type: 'website',
 });
@@ -34,17 +33,6 @@ export default async function ChoosingAnAdapterPage() {
     <div className="docs-workspace-article docs-entry-reading">
       <div className="flex min-w-0 docs-article-layout">
         <div className="flex-1 min-w-0">
-          <div className="px-4 sm:px-6 md:px-12 md:max-w-3xl pt-6">
-            <DocsPageHeader
-              actions={
-                <PageActions
-                  documentPath="choosing-an-adapter"
-                  source={doc.contentPath}
-                  headings={headings}
-                />
-              }
-            />
-          </div>
           <article
             aria-label={PAGE_TITLE}
             className="flex-1 py-8 px-4 sm:px-6 md:px-12 md:max-w-3xl"
@@ -62,6 +50,13 @@ export default async function ChoosingAnAdapterPage() {
       routePath="/docs/choosing-an-adapter"
       docsSlot={docsSlot}
       contextTrail={[{ label: 'Docs', href: '/docs' }, { label: PAGE_TITLE }]}
+      pageActions={
+        <PageActions
+          documentPath="choosing-an-adapter"
+          source={doc.contentPath}
+          headings={headings}
+        />
+      }
       docsContext={{
         scope: 'shared',
         currentPath: '/docs/choosing-an-adapter',

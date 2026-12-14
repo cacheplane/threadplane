@@ -1,5 +1,24 @@
 # @threadplane/angular
 
+[Open-source Angular AI chat UI for LangGraph and AG-UI](https://threadplane.ai/chat).
+Stream messages, show tool calls and request human approval in an Angular 20–22 app.
+
+## Try a simulated reply
+
+Install the 0.4.0-rc.4 release candidate in your Angular app.
+
+```bash
+npm install --save-exact @threadplane/angular@0.4.0-rc.4
+```
+
+Import `ChatComponent` from `@threadplane/angular/chat`, an entry point inside
+the installed package. Use `provideFakeAgent()` from `@threadplane/angular/testing`
+to [send your first message](https://threadplane.ai/docs/angular/getting-started/quickstart).
+Follow the [version matrix](https://threadplane.ai/docs/angular/chat/getting-started/installation)
+to install the matching adapter or keep an existing 0.3.7 integration.
+
+## Session API
+
 The Angular binding for agent sessions, published to npm. It provides the one
 Angular provider, `provideAgent({ createSession })`, the injected `Agent` (a
 signal view of a session), the thread directory view, and the session

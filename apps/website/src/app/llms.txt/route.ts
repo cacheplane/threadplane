@@ -1,25 +1,12 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 import { INTERRUPT_GUIDANCE } from '../../lib/interrupt-guidance';
-
-function loadVersion(): string {
-  const candidates = [
-    path.join(process.cwd(), 'libs', 'langgraph', 'package.json'),
-    path.join(process.cwd(), '..', '..', 'libs', 'langgraph', 'package.json'),
-  ];
-  const packagePath = candidates.find((candidate) => fs.existsSync(candidate));
-  if (!packagePath) return '0.0.0';
-  const packageJson = JSON.parse(fs.readFileSync(packagePath, 'utf8')) as { version?: string };
-  return packageJson.version ?? '0.0.0';
-}
+import { ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from '../../lib/installation';
 
 function buildLlmsTxt(): string {
-  const version = loadVersion();
   return [
-    `# Threadplane v${version}`,
+    `# Threadplane v${ANGULAR_SDK_VERSION}`,
     '',
-    "Threadplane is a runtime-neutral chat UI SDK for Angular. The @threadplane/angular/chat entry point provides streaming chat components that read one injected 'Agent'. The Agent is a signal view of a framework-neutral AgentSession (@threadplane/core), and the backend packages (@threadplane/langgraph, @threadplane/ag-ui) each export a createSession() factory that runs their backend behind that contract.",
+    'Threadplane provides open-source Angular AI chat UI for LangGraph and AG-UI. Try the simulated conversation at https://threadplane.ai/chat. React examples use private source builds.',
     '',
     '## Packages',
     '- Full generated Angular, React and shared API reference: https://threadplane.ai/docs/api',
@@ -37,17 +24,11 @@ function buildLlmsTxt(): string {
     '- @threadplane/telemetry — browser, Node, and shared instrumentation helpers',
     '',
     '## Install',
-    '# LangGraph backend:',
-    'npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk marked',
-    '# LangGraph backend with browser client tools:',
-    'npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk @threadplane/middleware marked',
-    '# Python LangGraph backend with browser client tools:',
-    'pip install threadplane-middleware',
-    '# AG-UI backend:',
-    'npm install @threadplane/angular @threadplane/core @threadplane/ag-ui @ag-ui/client marked',
+    ANGULAR_INSTALL_GUIDE,
+    'Install optional browser tool middleware in the backend project. See https://threadplane.ai/docs/shared/middleware/getting-started/quickstart.',
     '',
     '## Key API (one Angular surface over either backend)',
-    '- provideAgent({ createSession }) from @threadplane/angular — provides one Agent to Angular DI. createSession(context) returns a session from a backend package; pass context.threadId (and, for LangGraph, context.onThreadId) through to it.',
+    '- provideAgent({ createSession }) from @threadplane/angular — provides one Agent to Angular DI. Pass ...context to the adapter factory so thread changes reach the session.',
     '- injectAgent() from @threadplane/angular — returns the provided Agent. It must be called in an injection context.',
     '- createSession(options) from @threadplane/langgraph ({ apiUrl, assistantId, threadId, onThreadId, ... }) or from @threadplane/ag-ui ({ url, threadId, ... }) — the session the agent observes. Neither backend package exports provideAgent, injectAgent or toAgent.',
     '- Agent<TSession> — the session snapshot fields as signals (messages(), status(), error(), toolCalls(), state(), interrupts(), ...) plus its commands (submit(text), stop(), resume(responses), retry(), regenerate(messageId)). status() is idle, running or error. Optional fields read undefined and optional commands are undefined when the session lacks them.',
@@ -61,7 +42,7 @@ function buildLlmsTxt(): string {
     "import { provideAgent, injectAgent } from '@threadplane/angular';",
     "import { createSession } from '@threadplane/langgraph';",
     "import { ChatComponent } from '@threadplane/angular/chat';",
-    "// app.config.ts: providers: [provideAgent({ createSession: async (context) => createSession({ apiUrl: 'http://localhost:2024', assistantId: 'chat', threadId: context.threadId, onThreadId: context.onThreadId }) })]",
+    "// app.config.ts: providers: [provideAgent({ createSession: async (context) => createSession({ apiUrl: 'http://localhost:2024', assistantId: 'chat', ...context }) })]",
     '// Component: agent = injectAgent();',
     '// Template: <chat [agent]="agent" />',
     '',
@@ -69,7 +50,7 @@ function buildLlmsTxt(): string {
     "import { provideAgent, injectAgent } from '@threadplane/angular';",
     "import { createSession } from '@threadplane/ag-ui';",
     "import { ChatComponent } from '@threadplane/angular/chat';",
-    "// app.config.ts: providers: [provideAgent({ createSession: async (context) => createSession({ url: 'https://your.endpoint', threadId: context.threadId ?? undefined }) })]",
+    "// app.config.ts: providers: [provideAgent({ createSession: async (context) => createSession({ url: 'https://your.endpoint', ...context }) })]",
     '// Component: agent = injectAgent();',
     '// Template: <chat [agent]="agent" />',
     '',

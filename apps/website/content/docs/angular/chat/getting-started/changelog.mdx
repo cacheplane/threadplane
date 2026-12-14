@@ -18,6 +18,10 @@ This changelog tracks selected highlight releases, not every release. The publis
 
 - Inline code shares the code block fill and has a thin border, so it is visible on a white page. Dark themes look as they did.
 
+### The standalone markdown component shows code block titles
+
+- `<threadplane-markdown>` renders the title from a fence's info string above the block, as the chat markdown does, and `<code>` carries a `language-*` class. A block without a title is unchanged.
+
 ## 0.4.0-rc.3
 
 ### A stopped edit or regenerate keeps its answer

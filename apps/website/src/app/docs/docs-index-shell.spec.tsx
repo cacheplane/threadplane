@@ -208,8 +208,23 @@ describe('docs index', () => {
     expect(
       screen.getByRole('heading', { name: 'Choosing an adapter' })
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Page actions' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Page actions' }));
+    // One menu: the article no longer carries a trigger of its own.
+    expect(screen.queryByRole('button', { name: 'Page actions' })).toBeNull();
+    const tools = screen.getByRole('button', {
+      name: 'Page and workspace tools',
+    });
+    fireEvent.click(tools);
+    expect(
+      screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())
+    ).toEqual([
+      'On this page',
+      'Copy page as Markdown',
+      'Open in ChatGPT',
+      'View as Markdown',
+      'Edit on GitHub',
+      'Activity',
+      'Settings',
+    ]);
     expect(
       screen
         .getByRole('menuitem', { name: 'View as Markdown' })

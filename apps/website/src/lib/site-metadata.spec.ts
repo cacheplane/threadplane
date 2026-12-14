@@ -20,8 +20,8 @@ import { resolveWebsiteDir } from './website-dir';
 
 describe('site positioning copy', () => {
   it('exports the approved primary tagline and supporting copy', () => {
-    expect(PRIMARY_TAGLINE).toBe('Threadplane — The open-source threadplane for agents');
-    expect(LONG_SUBHEAD).toContain('open-source threadplane for agents');
+    expect(PRIMARY_TAGLINE).toBe('Threadplane — Open-Source AI Agent UI for Angular');
+    expect(LONG_SUBHEAD).toContain('open-source AI agent UI for Angular');
     expect(LONG_SUBHEAD).toContain('LangGraph and AG-UI');
     expect(HERO_SUBHEAD).toBe(
       'Make agent work persistent, durable, visible, reviewable, and resumable.',
@@ -67,7 +67,7 @@ describe('site positioning copy', () => {
       type: 'website',
     });
 
-    expect(metadata.title).toBe('Threadplane — The open-source threadplane for agents');
+    expect(metadata.title).toBe('Threadplane — Open-Source AI Agent UI for Angular');
     expect(metadata.description).toBe(HOME_DESCRIPTION);
   });
 });
@@ -144,7 +144,7 @@ describe('createPageMetadata article fields', () => {
     expect(openGraph.images[0].url).toBe('/opengraph-image');
     expect(openGraph.images[0].width).toBe(1200);
     expect(openGraph.images[0].height).toBe(630);
-    expect(openGraph.images[0].alt).toMatch(/open-source threadplane for agents/);
+    expect(openGraph.images[0].alt).toMatch(/open-source AI agent UI for Angular/);
   });
 
   it('accepts a page-specific social image', () => {

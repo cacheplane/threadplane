@@ -27,6 +27,8 @@ interface LibraryLandingProps {
   name: string;
   slug: string;
   headline: ReactNode;
+  heroActions?: ReactNode;
+  children?: ReactNode;
   description: string;
   reactDocs: string;
   angularDocs: string;
@@ -46,6 +48,8 @@ export function LibraryLanding({
   name,
   slug,
   headline,
+  heroActions,
+  children,
   description,
   reactDocs,
   angularDocs,
@@ -65,26 +69,27 @@ export function LibraryLanding({
         <Container>
           <h1 id={`${slug}-hero-heading`}>{headline}</h1>
           <p>{description}</p>
+          {heroActions}
           <div
             className="library-frameworks"
             role="group"
             aria-label={`${name} framework documentation`}
           >
             <Button
-              variant="primary"
-              size="lg"
-              href={reactDocs}
-              leadingIcon={<ReactMark />}
-            >
-              React docs
-            </Button>
-            <Button
-              variant="secondary"
+              variant={heroActions ? 'ghost' : 'primary'}
               size="lg"
               href={angularDocs}
               leadingIcon={<AngularMark />}
             >
               Angular docs
+            </Button>
+            <Button
+              variant={heroActions ? 'ghost' : 'secondary'}
+              size="lg"
+              href={reactDocs}
+              leadingIcon={<ReactMark />}
+            >
+              React docs
             </Button>
           </div>
           <p className="library-framework-note">
@@ -92,6 +97,8 @@ export function LibraryLanding({
           </p>
         </Container>
       </Section>
+
+      {children}
 
       <Section aria-label={`${name} capabilities`}>
         <Container>

@@ -1,21 +1,33 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const trackMock = vi.hoisted(() => vi.fn());
 const writeTextMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const fetchMock = vi.hoisted(() => vi.fn());
+const closeMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../../lib/analytics/client', () => ({ track: trackMock }));
+// The header menu itself (trigger, popup, keyboard order, dismissal) is covered
+// by libs/workspace-react's workspace-toolbar.spec.tsx, and the two together by
+// docs-index-shell.spec.tsx. Here the items run against the menu's contract.
+vi.mock('@threadplane/workspace-react', () => ({
+  useWorkspaceToolbarMenu: () => ({ close: closeMock }),
+}));
 
 beforeEach(() => {
   trackMock.mockClear();
   writeTextMock.mockClear();
+  closeMock.mockClear();
   fetchMock.mockReset();
   fetchMock.mockResolvedValue({ ok: true, text: () => Promise.resolve('# Streaming\n\nbody') });
   Object.assign(navigator, { clipboard: { writeText: writeTextMock } });
   Object.assign(globalThis, { fetch: fetchMock });
+});
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
 });
 
 const headings = [
@@ -23,98 +35,49 @@ const headings = [
   { id: 'details', text: 'Details', level: 3 as const },
 ];
 
-async function renderActions() {
+async function open() {
   const { PageActions } = await import('./PageActions');
   render(
-    <PageActions
-      documentPath="angular/langgraph/guides/streaming" source="angular/langgraph/guides/streaming.mdx"
-      headings={headings}
-    />,
+    <div role="menu">
+      <PageActions
+        documentPath="angular/langgraph/guides/streaming" source="angular/langgraph/guides/streaming.mdx"
+        headings={headings}
+      />
+    </div>,
   );
 }
 
-async function open() {
-  await renderActions();
-  fireEvent.click(screen.getByRole('button', { name: /page actions/i }));
+async function openApi(sourceUrl?: string | null) {
+  const { ApiPageActions } = await import('./PageActions');
+  render(
+    <div role="menu">
+      <ApiPageActions markdownUrl="/api/markdown/api/angular/injectAgent" sourceUrl={sourceUrl} />
+    </div>,
+  );
 }
 
+const labels = () =>
+  screen.getAllByRole('menuitem').map((item) => item.textContent?.trim());
+
 describe('PageActions', () => {
-  it('describes the closed trigger with a tooltip and restores it after Escape', async () => {
-    await renderActions();
-    const trigger = screen.getByRole('button', { name: 'Page actions' });
-    const tooltip = screen.getByRole('tooltip');
-
-    expect(trigger.getAttribute('aria-label')).toBe('Page actions');
-    expect(trigger.getAttribute('aria-describedby')).toBe(tooltip.id);
-    expect(tooltip.textContent).toBe('Page actions');
-    expect(trigger.nextElementSibling).toBe(tooltip);
-
-    fireEvent.click(trigger);
-    expect(trigger.getAttribute('aria-label')).toBe('Page actions');
-    expect(trigger.hasAttribute('aria-describedby')).toBe(false);
+  it('renders menu items only: no trigger, tooltip or popup of its own', async () => {
+    await open();
+    expect(screen.queryByRole('button', { name: /page actions/i })).toBeNull();
     expect(screen.queryByRole('tooltip')).toBeNull();
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(document.activeElement).toBe(trigger));
-    const restoredTooltip = screen.getByRole('tooltip');
-    expect(trigger.getAttribute('aria-describedby')).toBe(restoredTooltip.id);
-    expect(restoredTooltip.textContent).toBe('Page actions');
-  });
-
-  it('dismisses the closed tooltip with Escape without moving trigger focus', async () => {
-    await renderActions();
-    const trigger = screen.getByRole('button', { name: 'Page actions' });
-    trigger.focus();
-    expect(screen.getByRole('tooltip')).toBeTruthy();
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-
-    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
-    expect(document.activeElement).toBe(trigger);
-    expect(trigger.hasAttribute('aria-describedby')).toBe(false);
-  });
-
-  it('keeps a dismissed tooltip closed until a new focus or pointer cycle', async () => {
-    await renderActions();
-    const trigger = screen.getByRole('button', { name: 'Page actions' });
-    trigger.focus();
-    fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
-
-    fireEvent.keyDown(document, { key: 'ArrowDown' });
-    expect(screen.queryByRole('tooltip')).toBeNull();
-
-    fireEvent.blur(trigger);
-    expect(screen.queryByRole('tooltip')).toBeNull();
-    fireEvent.focus(trigger);
-    await waitFor(() => expect(screen.getByRole('tooltip')).toBeTruthy());
-
-    fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByRole('tooltip')).toBeNull());
-    fireEvent.pointerMove(trigger);
-    expect(screen.queryByRole('tooltip')).toBeNull();
-    fireEvent.pointerLeave(trigger);
-    expect(screen.queryByRole('tooltip')).toBeNull();
-    fireEvent.pointerEnter(trigger);
-    expect(screen.getByRole('tooltip')).toBeTruthy();
-  });
-
-  it('uses one ellipsis trigger and keeps utilities inside its menu', async () => {
-    await renderActions();
-    expect(screen.getByRole('button', { name: /page actions/i })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /copy page as markdown/i })).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: /page actions/i }));
-    expect(screen.getAllByRole('menuitem').map((item) => item.textContent?.trim())).toEqual([
+    expect(screen.getAllByRole('menu')).toHaveLength(1);
+    expect(labels()).toEqual([
       'On this page',
       'Copy page as Markdown',
       'Open in ChatGPT',
       'View as Markdown',
       'Edit on GitHub',
     ]);
+    for (const item of screen.getAllByRole('menuitem')) {
+      expect(item.querySelector('svg[aria-hidden="true"]'), item.textContent ?? '').toBeTruthy();
+    }
   });
 
-  it('copies raw Markdown from the route and fires analytics', async () => {
+  it('copies raw Markdown from the route, fires analytics and keeps the menu open', async () => {
     await open();
     fireEvent.click(screen.getByRole('menuitem', { name: /copy page as markdown/i }));
     await waitFor(() => expect(writeTextMock).toHaveBeenCalledWith('# Streaming\n\nbody'));
@@ -123,7 +86,23 @@ describe('PageActions', () => {
       'docs:copy_code_click',
       expect.objectContaining({ surface: 'docs', cta_id: 'copy_page_markdown' }),
     );
-    expect(screen.getByRole('menuitem', { name: /copied/i })).toBeTruthy();
+    expect(await screen.findByRole('menuitem', { name: /copied/i })).toBeTruthy();
+    expect(closeMock).not.toHaveBeenCalled();
+  });
+
+  it('shows "Copied" for two seconds, then offers the copy again', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await open();
+    fireEvent.click(screen.getByRole('menuitem', { name: /copy page as markdown/i }));
+    expect(await screen.findByRole('menuitem', { name: 'Copied' })).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(1900);
+    });
+    expect(screen.getByRole('menuitem', { name: 'Copied' })).toBeTruthy();
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(screen.getByRole('menuitem', { name: 'Copy page as Markdown' })).toBeTruthy();
   });
 
   it('keeps the menu usable and never reports success after copy failure', async () => {
@@ -133,9 +112,12 @@ describe('PageActions', () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     expect(screen.queryByRole('menuitem', { name: /copied/i })).toBeNull();
     expect(screen.getByRole('menuitem', { name: /copy page as markdown/i })).toBeTruthy();
+    expect(writeTextMock).not.toHaveBeenCalled();
+    expect(trackMock).not.toHaveBeenCalled();
+    expect(closeMock).not.toHaveBeenCalled();
   });
 
-  it('focuses the wide table of contents from On this page', async () => {
+  it('focuses the wide table of contents from On this page and closes without refocusing the trigger', async () => {
     const toc = document.createElement('aside');
     toc.id = 'docs-on-this-page';
     toc.tabIndex = -1;
@@ -145,41 +127,90 @@ describe('PageActions', () => {
 
     fireEvent.click(screen.getByRole('menuitem', { name: /on this page/i }));
     expect(document.activeElement).toBe(toc);
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(closeMock).toHaveBeenCalledTimes(1);
+    expect(closeMock).toHaveBeenCalledWith({ restoreFocus: false });
+    expect(screen.queryByRole('menuitem', { name: 'Overview' })).toBeNull();
     toc.remove();
   });
 
-  it('reveals heading links in the menu when the wide TOC is unavailable', async () => {
+  it('reveals heading links in the open menu when the wide TOC is unavailable', async () => {
     await open();
-    fireEvent.click(screen.getByRole('menuitem', { name: /on this page/i }));
+    const onThisPage = screen.getByRole('menuitem', { name: /on this page/i });
+    expect(onThisPage.hasAttribute('aria-expanded')).toBe(false);
+    fireEvent.click(onThisPage);
+    expect(closeMock).not.toHaveBeenCalled();
+    expect(onThisPage.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByRole('menuitem', { name: 'Overview' }).getAttribute('href')).toBe('#overview');
     expect(screen.getByRole('menuitem', { name: 'Details' }).getAttribute('href')).toBe('#details');
+    expect(screen.getByRole('menuitem', { name: 'Details' }).getAttribute('data-level')).toBe('3');
+    // The headings sit directly under the row that opened them.
+    expect(labels().slice(0, 4)).toEqual(['On this page', 'Overview', 'Details', 'Copy page as Markdown']);
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Overview' }));
+    expect(closeMock).toHaveBeenCalledTimes(1);
+    expect(closeMock).toHaveBeenCalledWith();
   });
 
-  it('supports menu keyboard navigation and restores trigger focus on Escape', async () => {
-    await open();
-    const items = screen.getAllByRole('menuitem');
-    const last = items.at(-1);
-    if (!last) throw new Error('Expected page action items');
-    await waitFor(() => expect(document.activeElement).toBe(items[0]));
-    fireEvent.keyDown(items[0], { key: 'End' });
-    expect(document.activeElement).toBe(last);
-    fireEvent.keyDown(last, { key: 'Home' });
-    expect(document.activeElement).toBe(items[0]);
-    fireEvent.keyDown(items[0], { key: 'ArrowUp' });
-    expect(document.activeElement).toBe(last);
-    fireEvent.keyDown(last, { key: 'ArrowDown' });
-    expect(document.activeElement).toBe(items[0]);
-    fireEvent.keyDown(document, { key: 'Escape' });
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /page actions/i })));
-  });
-
-  it('links to ChatGPT with the page URL and to GitHub edit', async () => {
+  it('links to ChatGPT with the page URL, to the Markdown route and to GitHub edit, each in a new tab', async () => {
     await open();
     const chatgpt = screen.getByRole('menuitem', { name: /open in chatgpt/i }) as HTMLAnchorElement;
     expect(chatgpt.getAttribute('href')).toContain('https://chatgpt.com/?hints=search&q=');
     expect(chatgpt.getAttribute('href')).toContain(encodeURIComponent('https://threadplane.ai/docs/angular/langgraph/guides/streaming'));
+    const markdown = screen.getByRole('menuitem', { name: 'View as Markdown' });
+    expect(markdown.getAttribute('href')).toBe('/api/markdown/angular/langgraph/guides/streaming');
     const github = screen.getByRole('menuitem', { name: /edit on github/i }) as HTMLAnchorElement;
     expect(github.getAttribute('href')).toBe('https://github.com/cacheplane/threadplane/edit/main/apps/website/content/docs/angular/langgraph/guides/streaming.mdx');
+    for (const link of [chatgpt, markdown, github]) {
+      expect(link.getAttribute('target')).toBe('_blank');
+      expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    }
+  });
+
+  it.each(['Open in ChatGPT', 'View as Markdown', 'Edit on GitHub'])(
+    'closes the menu and returns focus to its trigger when "%s" is followed',
+    async (name) => {
+      await open();
+      const link = screen.getByRole('menuitem', { name });
+      link.addEventListener('click', (event) => event.preventDefault());
+      fireEvent.click(link);
+      expect(closeMock).toHaveBeenCalledTimes(1);
+      expect(closeMock).toHaveBeenCalledWith();
+    },
+  );
+});
+
+describe('ApiPageActions', () => {
+  it('offers the Markdown copy and view, and the source when the symbol has one', async () => {
+    await openApi('https://github.com/cacheplane/threadplane/blob/abc/libs/angular/src/agent.ts#L12');
+    expect(labels()).toEqual(['Copy page as Markdown', 'View Markdown', 'View source']);
+    const markdown = screen.getByRole('menuitem', { name: 'View Markdown' });
+    expect(markdown.getAttribute('href')).toBe('/api/markdown/api/angular/injectAgent');
+    const source = screen.getByRole('menuitem', { name: 'View source' });
+    expect(source.getAttribute('href')).toBe(
+      'https://github.com/cacheplane/threadplane/blob/abc/libs/angular/src/agent.ts#L12',
+    );
+    expect(source.getAttribute('target')).toBe('_blank');
+    expect(source.getAttribute('rel')).toContain('noreferrer');
+    for (const item of screen.getAllByRole('menuitem')) {
+      expect(item.querySelector('svg[aria-hidden="true"]'), item.textContent ?? '').toBeTruthy();
+    }
+  });
+
+  it.each([null, undefined])('omits View source without a source URL (%s)', async (sourceUrl) => {
+    await openApi(sourceUrl);
+    expect(labels()).toEqual(['Copy page as Markdown', 'View Markdown']);
+  });
+
+  it('copies the API Markdown route with the docs copy logic', async () => {
+    await openApi();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy page as Markdown' }));
+    await waitFor(() => expect(writeTextMock).toHaveBeenCalledWith('# Streaming\n\nbody'));
+    expect(fetchMock).toHaveBeenCalledWith('/api/markdown/api/angular/injectAgent');
+    expect(trackMock).toHaveBeenCalledWith(
+      'docs:copy_code_click',
+      expect.objectContaining({ surface: 'docs', cta_id: 'copy_page_markdown' }),
+    );
+    expect(await screen.findByRole('menuitem', { name: 'Copied' })).toBeTruthy();
+    expect(closeMock).not.toHaveBeenCalled();
   });
 });

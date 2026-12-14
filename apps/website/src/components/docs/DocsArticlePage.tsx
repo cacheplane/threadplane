@@ -1,7 +1,6 @@
 import { notFound } from 'next/navigation';
 import '../../styles/docs-entry.css';
 import { MdxRenderer } from './MdxRenderer';
-import { DocsPageHeader } from './DocsPageHeader';
 import { LibraryMark } from './LibraryMark';
 import { PageActions } from './PageActions';
 import { DocsPrevNext } from './DocsPrevNext';
@@ -131,17 +130,6 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
     >
       <div className="flex min-w-0 docs-article-layout">
         <div className="flex-1 min-w-0">
-          <div className="px-4 sm:px-6 md:px-12 md:max-w-3xl pt-6">
-            <DocsPageHeader
-              actions={
-                <PageActions
-                  documentPath={pathname.slice('/docs/'.length)}
-                  source={document.source}
-                  headings={headings}
-                />
-              }
-            />
-          </div>
           <article className="flex-1 py-8 px-4 sm:px-6 md:px-12 md:max-w-3xl">
             <MdxRenderer
               source={doc.body}
@@ -169,6 +157,13 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
         framework={framework}
         docsSlot={docsSlot}
         contextTrail={contextTrail}
+        pageActions={
+          <PageActions
+            documentPath={pathname.slice('/docs/'.length)}
+            source={document.source}
+            headings={headings}
+          />
+        }
         docsContext={{
           scope,
           documentId: document.id,

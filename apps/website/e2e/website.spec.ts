@@ -27,7 +27,7 @@ test('landing page renders its composition', async ({ page }) => {
   await page.goto('/');
   await test.step('landing page renders hero headline', async () => {
     await expect(page.locator('#hero-heading')).toBeVisible();
-    await expect(page.locator('#hero-heading')).toHaveText('The open source (and free) threadplane for agents');
+    await expect(page.locator('#hero-heading')).toHaveText('Open-source AI agent UI for Angular');
   });
 
   await test.step('landing page replaces the proof band with capabilities', async () => {
@@ -99,7 +99,7 @@ test('pricing page separates free software from three scoped services', async ({
   await page.goto('/pricing');
   const plans = page.locator('.pricing-service-card');
   await expect(plans).toHaveCount(3);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Made you look!');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('MIT license and production support');
   await expect(plans.nth(0).getByRole('heading', { level: 3 })).toHaveText('Production Assurance');
   await expect(plans.nth(1).getByRole('heading', { level: 3 })).toHaveText('Pilot-to-Prod');
   await expect(plans.nth(2).getByRole('heading', { level: 3 })).toHaveText('Agent builds & integrations');
@@ -530,7 +530,7 @@ test('docs pages render canonical and social metadata', async ({ page }) => {
   );
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
     'content',
-    'Streaming — LangGraph Docs — Threadplane',
+    'Streaming — LangGraph for Angular — Threadplane',
   );
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute(
     'content',
@@ -538,12 +538,12 @@ test('docs pages render canonical and social metadata', async ({ page }) => {
   );
   await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute(
     'content',
-    'Streaming — LangGraph Docs — Threadplane',
+    'Streaming — LangGraph for Angular — Threadplane',
   );
 });
 
 test('marketing pages render canonical and page-specific social URLs', async ({ page }) => {
-  for (const route of ['/', '/langgraph', '/ag-ui', '/render', '/chat', '/pricing', '/contact', '/pilot-to-prod', '/solutions']) {
+  for (const route of ['/', '/langgraph', '/ag-ui', '/render', '/chat', '/pricing', '/contact', '/pilot-to-prod', '/solutions', '/solutions/analytics', '/solutions/customer-support', '/solutions/compliance']) {
     await page.goto(route);
     const expectedUrl = route === '/' ? 'https://threadplane.ai' : `https://threadplane.ai${route}`;
 

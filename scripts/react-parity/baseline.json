@@ -1,8 +1,53 @@
 {
   "schemaVersion": 1,
-  "baselineHead": "d34dc8a8e405ebac0f081a5adcd1a37a18437bf1",
+  "baselineHead": "183125882e59572343166f3d6b92df449d39688b",
   "sourceState": {
-    "modified": [],
+    "modified": [
+      "apps/website/content/docs/angular/a2ui/getting-started/introduction.mdx",
+      "apps/website/content/docs/angular/a2ui/getting-started/quickstart.mdx",
+      "apps/website/content/docs/angular/ag-ui/getting-started/installation.mdx",
+      "apps/website/content/docs/angular/ag-ui/getting-started/introduction.mdx",
+      "apps/website/content/docs/angular/ag-ui/getting-started/quickstart.mdx",
+      "apps/website/content/docs/angular/chat/components/chat.mdx",
+      "apps/website/content/docs/angular/chat/getting-started/changelog.mdx",
+      "apps/website/content/docs/angular/chat/getting-started/installation.mdx",
+      "apps/website/content/docs/angular/chat/getting-started/introduction.mdx",
+      "apps/website/content/docs/angular/chat/getting-started/quickstart.mdx",
+      "apps/website/content/docs/angular/chat/getting-started/try-without-a-backend.mdx",
+      "apps/website/content/docs/angular/chat/migrations/upgrading.mdx",
+      "apps/website/content/docs/angular/deep-agents/getting-started/introduction.mdx",
+      "apps/website/content/docs/angular/getting-started/quickstart.mdx",
+      "apps/website/content/docs/angular/langgraph/getting-started/installation.mdx",
+      "apps/website/content/docs/angular/langgraph/getting-started/introduction.mdx",
+      "apps/website/content/docs/angular/langgraph/getting-started/quickstart.mdx",
+      "apps/website/content/docs/angular/langgraph/guides/interrupts.mdx",
+      "apps/website/content/docs/angular/render/concepts/json-render-vs-a2ui.mdx",
+      "apps/website/content/docs/angular/render/getting-started/installation.mdx",
+      "apps/website/content/docs/angular/render/getting-started/introduction.mdx",
+      "apps/website/content/docs/angular/render/getting-started/quickstart.mdx",
+      "apps/website/content/docs/angular/runtimes/getting-started/introduction.mdx",
+      "apps/website/content/docs/choosing-an-adapter/index.mdx",
+      "apps/website/content/docs/shared/middleware/getting-started/introduction.mdx",
+      "apps/website/content/docs/shared/middleware/getting-started/quickstart.mdx",
+      "apps/website/scripts/generate-agent-context.ts",
+      "libs/a2ui/README.md",
+      "libs/ag-ui/README.md",
+      "libs/ag-ui/package.json",
+      "libs/angular/README.md",
+      "libs/angular/chat/README.md",
+      "libs/angular/markdown/src/markdown.component.ts",
+      "libs/angular/package.json",
+      "libs/angular/render/README.md",
+      "libs/example-layouts/src/lib/install-embedded-theme.ts",
+      "libs/example-layouts/src/public-api.ts",
+      "libs/langgraph/README.md",
+      "libs/langgraph/package.json",
+      "libs/telemetry/README.md",
+      "libs/workspace-react/src/index.ts",
+      "libs/workspace-react/src/lib/components/workspace-toolbar.tsx",
+      "libs/workspace-react/src/lib/workspace-shell.tsx",
+      "libs/workspace-react/src/styles/workspace.css"
+    ],
     "untracked": []
   },
   "scope": {
@@ -93,7 +138,7 @@
       "id": "asset:libs/a2ui/README.md",
       "kind": "asset",
       "path": "libs/a2ui/README.md",
-      "sha256": "b9b976b9fc3f422e2df987f75a3e8cb81a8d9034b49b4bd8ec85310269452e0e"
+      "sha256": "a474278b7e613e94bcaa1ebf59c815f012dff43a7da8c62e59faea71c79ab579"
     },
     {
       "id": "asset:libs/a2ui/package.json",
@@ -153,7 +198,7 @@
       "id": "asset:libs/ag-ui/README.md",
       "kind": "asset",
       "path": "libs/ag-ui/README.md",
-      "sha256": "96ad56b6277f3eb116544d74198b57bf5343e9c52032efa145ad9ba1d80d21f4"
+      "sha256": "6a5cfeb77aed23ca465cc1624845620e96f6be0d924db9d2de263d7552788a30"
     },
     {
       "id": "asset:libs/ag-ui/fixtures/runtime-transcripts/maf-hitl-interrupt.sse",
@@ -213,7 +258,7 @@
       "id": "asset:libs/ag-ui/package.json",
       "kind": "asset",
       "path": "libs/ag-ui/package.json",
-      "sha256": "80911383a9791226c9ac567639981938a5a1c4405e5241ec793f54c3fb3e4562"
+      "sha256": "11538b0118684322e98820b5a0a9e140fd723e3a7d324f256faf72eb0522cd04"
     },
     {
       "id": "asset:libs/ag-ui/project.json",
@@ -273,7 +318,7 @@
       "id": "asset:libs/angular/README.md",
       "kind": "asset",
       "path": "libs/angular/README.md",
-      "sha256": "78bc04ed809d0ece1e8dd6c158320cfd76dbd6ba62b240264d3c814d3152badf"
+      "sha256": "34f3b72935f8c60870c07c7569ddd9c76c79ab7c4ab747c02e992d896f8cb3c7"
     },
     {
       "id": "asset:libs/angular/a2ui/ng-package.json",
@@ -291,7 +336,7 @@
       "id": "asset:libs/angular/chat/README.md",
       "kind": "asset",
       "path": "libs/angular/chat/README.md",
-      "sha256": "8745532641920ebed4670b53e4a3f303f2971bc895abe7cad741ff5282eaef47"
+      "sha256": "31255e1ed53024a4203601d4f6874300523d758dfd0a8fb3fb321adc24a26115"
     },
     {
       "id": "asset:libs/angular/chat/citations/ng-package.json",
@@ -393,7 +438,7 @@
       "id": "asset:libs/angular/package.json",
       "kind": "asset",
       "path": "libs/angular/package.json",
-      "sha256": "0eb48fc8ead05b1d0649abd02724c0b4fe71d714fd852c56aa2ec1dde26d4764"
+      "sha256": "3139399c3640436542c35d472c757ff49f65824ae30be576efad6ce8ca17d327"
     },
     {
       "id": "asset:libs/angular/project.json",
@@ -405,7 +450,7 @@
       "id": "asset:libs/angular/render/README.md",
       "kind": "asset",
       "path": "libs/angular/render/README.md",
-      "sha256": "328cd03378e7285e1a87a2d0336278df8b3c3b0f3153a9c37679dc6e4a212e27"
+      "sha256": "1e2830b259d97ef335511638b26dfb51e650befc67def3b944cf899834e60156"
     },
     {
       "id": "asset:libs/angular/render/deferred/ng-package.json",
@@ -765,7 +810,7 @@
       "id": "asset:libs/langgraph/README.md",
       "kind": "asset",
       "path": "libs/langgraph/README.md",
-      "sha256": "510d0f9a877a668561f8f9a978cad3286cc81ddc2fce6de383e50720747904a5"
+      "sha256": "6c4639913166d1312a434878915f58a5f8c966f7c2c99625c6420516fe8845f8"
     },
     {
       "id": "asset:libs/langgraph/live/fixtures/c-subagents-live.json",
@@ -783,7 +828,7 @@
       "id": "asset:libs/langgraph/package.json",
       "kind": "asset",
       "path": "libs/langgraph/package.json",
-      "sha256": "89683d9debac24f73d2ae51e20cd5c63521ea460cb4e7e460b416324d83ed072"
+      "sha256": "e025809a9cbf41f99a80d0a57a3e00217415cb812202711a3107473125ce90e9"
     },
     {
       "id": "asset:libs/langgraph/project.json",
@@ -969,7 +1014,7 @@
       "id": "asset:libs/telemetry/README.md",
       "kind": "asset",
       "path": "libs/telemetry/README.md",
-      "sha256": "b04810ed42b7129aabaf7d5168bfcba26143c4d60b1c71bd19ad6e623c0628a7"
+      "sha256": "a817ce56af10fa02dc291811bcf8d0e449455f0d6ee7701fe72f8d3f39fe1773"
     },
     {
       "id": "asset:libs/telemetry/browser/development/ng-package.json",
@@ -1065,7 +1110,7 @@
       "id": "asset:libs/workspace-react/src/styles/workspace.css",
       "kind": "asset",
       "path": "libs/workspace-react/src/styles/workspace.css",
-      "sha256": "4f9f58e5437c70ab23a817b7cccc15c0fb3f32c9347c52cbef540b17d3714c3d"
+      "sha256": "b7a9dcca0ad032c95ad549ffecfebd34bb2ae662e2fb21e74694b7b33b2072a7"
     },
     {
       "id": "asset:libs/workspace-react/tsconfig.json",
@@ -2297,7 +2342,7 @@
       "decorators": [
         "Component"
       ],
-      "signature": "@Component({\n    selector: 'threadplane-markdown',\n    standalone: true,\n    changeDetection: ChangeDetectionStrategy.OnPush,\n    imports: [\n        MarkdownNodesDirective,\n        MarkdownOutletDirective,\n        MarkdownImageComponent,\n    ],\n    template: `\n    @for (document of [snapshot().document]; track document.generation) { @if\n    (snapshot().root; as root) {\n    <ng-container\n      [markdownOutlet]=\"nodesView\"\n      [markdownContext]=\"{\n        $implicit: root.children,\n        root,\n        anchor: false,\n        header: false\n      }\"\n    />\n    } }\n    <ng-template\n      #nodesView\n      markdownNodes\n      let-nodes\n      let-root=\"root\"\n      let-anchor=\"anchor\"\n      let-header=\"header\"\n    >\n      @for (node of nodes; track node.type + ':' + node.id) { @switch\n      (node.type) { @case ('document') {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{\n          $implicit: node.children,\n          root: node,\n          anchor,\n          header\n        }\"\n      />\n      } @case ('paragraph') {\n      <p>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </p>\n      } @case ('heading') { @switch (node.level) { @case (1) {\n      <h1>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h1>\n      } @case (2) {\n      <h2>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h2>\n      } @case (3) {\n      <h3>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h3>\n      } @case (4) {\n      <h4>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h4>\n      } @case (5) {\n      <h5>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h5>\n      } @case (6) {\n      <h6>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h6>\n      } } } @case ('blockquote') {\n      <blockquote>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </blockquote>\n      } @case ('list') { @if (node.ordered) {\n      <ol [attr.start]=\"node.start\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </ol>\n      } @else {\n      <ul>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </ul>\n      } } @case ('list-item') {\n      <li>\n        @if (node.task; as task) {\n        <input\n          type=\"checkbox\"\n          disabled\n          [checked]=\"task.checked\"\n          [attr.aria-label]=\"\n            task.checked ? 'Completed task' : 'Incomplete task'\n          \"\n        />\n        }\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </li>\n      } @case ('code-block') {\n      <pre><code>{{ node.text }}</code></pre>\n      } @case ('thematic-break') {\n      <hr />\n      } @case ('text') {<ng-container>{{ node.text }}</ng-container\n      >} @case ('emphasis') {\n      <em\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></em>\n      } @case ('strong') {\n      <strong\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></strong>\n      } @case ('strikethrough') {\n      <del\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></del>\n      } @case ('inline-code') {\n      <code class=\"inline-code\">{{ node.text }}</code> } @case ('link') { @if\n      (!anchor && url(node.url, 'link'); as destination) {\n      <a [href]=\"destination\" [title]=\"node.title\"\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor: true,\n            header\n          }\"\n      /></a>\n      } @else {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      />\n      } } @case ('autolink') { @if (!anchor && url(node.url, 'link'); as\n      destination) { <a [href]=\"destination\">{{ node.text }}</a> } @else\n      {<ng-container>{{ node.text }}</ng-container\n      >} } @case ('link-reference') { @if (node.resolved) { @if (!anchor &&\n      url(node.url, 'link'); as destination) {\n      <a [href]=\"destination\" [title]=\"node.title\"\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor: true,\n            header\n          }\"\n      /></a>\n      } @else {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      />\n      } } @else {<ng-container>[</ng-container\n      ><ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      /><ng-container>{{ ']' + referenceSuffix(node) }}</ng-container\n      >} } @case ('image') { @for (image of [node]; track image.url) {\n      <threadplane-markdown-image [image]=\"image\" /> } } @case ('soft-break')\n      {<ng-container>{{ '\\\\n' }}</ng-container\n      >} @case ('hard-break') { <br />\n      } @case ('table') {\n      <div\n        class=\"tp-markdown__table-scroll\"\n        role=\"group\"\n        aria-label=\"Table\"\n        tabindex=\"0\"\n      >\n        <table>\n          <thead>\n            <ng-container\n              [markdownOutlet]=\"nodesView\"\n              [markdownContext]=\"{\n                $implicit: tableRows(node, true),\n                root,\n                anchor,\n                header: true\n              }\"\n            />\n          </thead>\n          <tbody>\n            <ng-container\n              [markdownOutlet]=\"nodesView\"\n              [markdownContext]=\"{\n                $implicit: tableRows(node, false),\n                root,\n                anchor,\n                header: false\n              }\"\n            />\n          </tbody>\n        </table>\n      </div>\n      } @case ('table-row') {\n      <tr>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header: node.isHeader\n          }\"\n        />\n      </tr>\n      } @case ('table-cell') { @if (header) {\n      <th [style.text-align]=\"node.alignment\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </th>\n      } @else {\n      <td [style.text-align]=\"node.alignment\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </td>\n      } } @case ('citation-reference') { @if (root.citations.get(node.refId); as\n      citation) {\n      <sup [attr.aria-label]=\"'Citation ' + citation.index\">{{\n        '[' + citation.index + ']'\n      }}</sup>\n      } @else {\n      <sup [attr.aria-label]=\"'Unresolved citation ' + node.refId\">{{\n        '[^' + node.refId + ']'\n      }}</sup>\n      } } @case ('math-inline') {<ng-container>{{\n        mathSource(node)\n      }}</ng-container\n      >} @case ('math-display') {\n      <pre>{{ mathSource(node) }}</pre>\n      } @case ('html-inline') {<ng-container>{{ node.raw }}</ng-container\n      >} @case ('html-block') {\n      <pre>{{ node.raw }}</pre>\n      } } }\n    </ng-template>\n  `,\n    styles: `\n    :host {\n      display: block;\n      color: var(--ds-text-primary, #142435);\n      font-family: inherit;\n      white-space: pre-wrap;\n      overflow-wrap: anywhere;\n    }\n    pre { white-space: pre-wrap; overflow-wrap: anywhere; }\n    .inline-code { white-space: pre-wrap; }\n    .tp-markdown__table-scroll { max-width: 100%; overflow-x: auto; }\n    .tp-markdown__table-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }\n  `,\n})\nexport class MarkdownComponent {\n    readonly snapshot = input.required<MarkdownSnapshot>();\n    protected readonly url = markdownUrl;\n    protected tableRows(node: Extract<MarkdownNode, {\n        type: 'table';\n    }>, header: boolean): readonly MarkdownNode[] {\n        return node.children.filter((row) => row.isHeader === header);\n    }\n    protected referenceSuffix(node: Extract<MarkdownNode, {\n        type: 'link-reference';\n    }>): string {\n        return node.form === 'full'\n            ? '[' + node.label + ']'\n            : node.form === 'collapsed'\n                ? '[]'\n                : '';\n    }\n    protected mathSource(node: Extract<MarkdownNode, {\n        type: 'math-inline' | 'math-display';\n    }>) {\n        if (node.type === 'math-inline')\n            return node.delimiter === '$'\n                ? '$' + node.text + '$'\n                : '\\\\(' + node.text + '\\\\)';\n        return node.delimiter === '$$'\n            ? '$$\\n' + node.text + '\\n$$'\n            : '\\\\[' + node.text + '\\\\]';\n    }\n}"
+      "signature": "@Component({\n    selector: 'threadplane-markdown',\n    standalone: true,\n    changeDetection: ChangeDetectionStrategy.OnPush,\n    imports: [\n        MarkdownNodesDirective,\n        MarkdownOutletDirective,\n        MarkdownImageComponent,\n    ],\n    template: `\n    @for (document of [snapshot().document]; track document.generation) { @if\n    (snapshot().root; as root) {\n    <ng-container\n      [markdownOutlet]=\"nodesView\"\n      [markdownContext]=\"{\n        $implicit: root.children,\n        root,\n        anchor: false,\n        header: false\n      }\"\n    />\n    } }\n    <ng-template\n      #nodesView\n      markdownNodes\n      let-nodes\n      let-root=\"root\"\n      let-anchor=\"anchor\"\n      let-header=\"header\"\n    >\n      @for (node of nodes; track node.type + ':' + node.id) { @switch\n      (node.type) { @case ('document') {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{\n          $implicit: node.children,\n          root: node,\n          anchor,\n          header\n        }\"\n      />\n      } @case ('paragraph') {\n      <p>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </p>\n      } @case ('heading') { @switch (node.level) { @case (1) {\n      <h1>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h1>\n      } @case (2) {\n      <h2>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h2>\n      } @case (3) {\n      <h3>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h3>\n      } @case (4) {\n      <h4>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h4>\n      } @case (5) {\n      <h5>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h5>\n      } @case (6) {\n      <h6>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h6>\n      } } } @case ('blockquote') {\n      <blockquote>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </blockquote>\n      } @case ('list') { @if (node.ordered) {\n      <ol [attr.start]=\"node.start\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </ol>\n      } @else {\n      <ul>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </ul>\n      } } @case ('list-item') {\n      <li>\n        @if (node.task; as task) {\n        <input\n          type=\"checkbox\"\n          disabled\n          [checked]=\"task.checked\"\n          [attr.aria-label]=\"\n            task.checked ? 'Completed task' : 'Incomplete task'\n          \"\n        />\n        }\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </li>\n      } @case ('code-block') { @if (codeTitle(node); as title) {\n      <div class=\"tp-markdown__code\">\n        <div class=\"tp-markdown__code-title\" dir=\"auto\" [title]=\"title\">{{ title }}</div>\n        <pre><code [attr.class]=\"languageClass(node.language)\">{{ node.text }}</code></pre>\n      </div>\n      } @else {\n      <pre><code [attr.class]=\"languageClass(node.language)\">{{ node.text }}</code></pre>\n      }\n      } @case ('thematic-break') {\n      <hr />\n      } @case ('text') {<ng-container>{{ node.text }}</ng-container\n      >} @case ('emphasis') {\n      <em\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></em>\n      } @case ('strong') {\n      <strong\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></strong>\n      } @case ('strikethrough') {\n      <del\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></del>\n      } @case ('inline-code') {\n      <code class=\"inline-code\">{{ node.text }}</code> } @case ('link') { @if\n      (!anchor && url(node.url, 'link'); as destination) {\n      <a [href]=\"destination\" [title]=\"node.title\"\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor: true,\n            header\n          }\"\n      /></a>\n      } @else {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      />\n      } } @case ('autolink') { @if (!anchor && url(node.url, 'link'); as\n      destination) { <a [href]=\"destination\">{{ node.text }}</a> } @else\n      {<ng-container>{{ node.text }}</ng-container\n      >} } @case ('link-reference') { @if (node.resolved) { @if (!anchor &&\n      url(node.url, 'link'); as destination) {\n      <a [href]=\"destination\" [title]=\"node.title\"\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor: true,\n            header\n          }\"\n      /></a>\n      } @else {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      />\n      } } @else {<ng-container>[</ng-container\n      ><ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      /><ng-container>{{ ']' + referenceSuffix(node) }}</ng-container\n      >} } @case ('image') { @for (image of [node]; track image.url) {\n      <threadplane-markdown-image [image]=\"image\" /> } } @case ('soft-break')\n      {<ng-container>{{ '\\\\n' }}</ng-container\n      >} @case ('hard-break') { <br />\n      } @case ('table') {\n      <div\n        class=\"tp-markdown__table-scroll\"\n        role=\"group\"\n        aria-label=\"Table\"\n        tabindex=\"0\"\n      >\n        <table>\n          <thead>\n            <ng-container\n              [markdownOutlet]=\"nodesView\"\n              [markdownContext]=\"{\n                $implicit: tableRows(node, true),\n                root,\n                anchor,\n                header: true\n              }\"\n            />\n          </thead>\n          <tbody>\n            <ng-container\n              [markdownOutlet]=\"nodesView\"\n              [markdownContext]=\"{\n                $implicit: tableRows(node, false),\n                root,\n                anchor,\n                header: false\n              }\"\n            />\n          </tbody>\n        </table>\n      </div>\n      } @case ('table-row') {\n      <tr>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header: node.isHeader\n          }\"\n        />\n      </tr>\n      } @case ('table-cell') { @if (header) {\n      <th [style.text-align]=\"node.alignment\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </th>\n      } @else {\n      <td [style.text-align]=\"node.alignment\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </td>\n      } } @case ('citation-reference') { @if (root.citations.get(node.refId); as\n      citation) {\n      <sup [attr.aria-label]=\"'Citation ' + citation.index\">{{\n        '[' + citation.index + ']'\n      }}</sup>\n      } @else {\n      <sup [attr.aria-label]=\"'Unresolved citation ' + node.refId\">{{\n        '[^' + node.refId + ']'\n      }}</sup>\n      } } @case ('math-inline') {<ng-container>{{\n        mathSource(node)\n      }}</ng-container\n      >} @case ('math-display') {\n      <pre>{{ mathSource(node) }}</pre>\n      } @case ('html-inline') {<ng-container>{{ node.raw }}</ng-container\n      >} @case ('html-block') {\n      <pre>{{ node.raw }}</pre>\n      } } }\n    </ng-template>\n  `,\n    styles: `\n    :host {\n      display: block;\n      color: var(--ds-text-primary, #142435);\n      font-family: inherit;\n      white-space: pre-wrap;\n      overflow-wrap: anywhere;\n    }\n    pre { white-space: pre-wrap; overflow-wrap: anywhere; }\n    .inline-code { white-space: pre-wrap; }\n    .tp-markdown__code-title { font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n    .tp-markdown__table-scroll { max-width: 100%; overflow-x: auto; }\n    .tp-markdown__table-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }\n  `,\n})\nexport class MarkdownComponent {\n    readonly snapshot = input.required<MarkdownSnapshot>();\n    protected readonly url = markdownUrl;\n    protected languageClass(language: unknown): string | null {\n        if (typeof language !== 'string')\n            return null;\n        const name = /^[A-Za-z0-9_+#.-]{1,32}$/.exec(language.trim().split(/\\s/, 1)[0])?.[0];\n        return name === undefined ? null : `language-${name}`;\n    }\n    protected codeTitle(node: Extract<MarkdownNode, {\n        type: 'code-block';\n    }>): string | undefined {\n        return codeBlockTitle(node.meta);\n    }\n    protected tableRows(node: Extract<MarkdownNode, {\n        type: 'table';\n    }>, header: boolean): readonly MarkdownNode[] {\n        return node.children.filter((row) => row.isHeader === header);\n    }\n    protected referenceSuffix(node: Extract<MarkdownNode, {\n        type: 'link-reference';\n    }>): string {\n        return node.form === 'full'\n            ? '[' + node.label + ']'\n            : node.form === 'collapsed'\n                ? '[]'\n                : '';\n    }\n    protected mathSource(node: Extract<MarkdownNode, {\n        type: 'math-inline' | 'math-display';\n    }>) {\n        if (node.type === 'math-inline')\n            return node.delimiter === '$'\n                ? '$' + node.text + '$'\n                : '\\\\(' + node.text + '\\\\)';\n        return node.delimiter === '$$'\n            ? '$$\\n' + node.text + '\\n$$'\n            : '\\\\[' + node.text + '\\\\]';\n    }\n}"
     },
     {
       "id": "component:libs/angular/render/registry/src/default-fallback.component.ts#DefaultFallbackComponent",
@@ -2403,7 +2448,7 @@
       "id": "config:apps/website/scripts/generate-agent-context.ts",
       "kind": "config",
       "path": "apps/website/scripts/generate-agent-context.ts",
-      "sha256": "7ac8b31d316e03901a3652a80cc855e0d5a771ed8296e10ec4dc7de8b0236fbd"
+      "sha256": "e55cffe6f00da1bc1c21ddff23c272137cd0909eb9a69305896b66e67dc80bc9"
     },
     {
       "id": "config:apps/website/scripts/generate-api-docs.ts",
@@ -2469,13 +2514,13 @@
       "id": "doc:apps/website/content/docs/angular/a2ui/getting-started/introduction.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/a2ui/getting-started/introduction.mdx",
-      "sha256": "279c2745706f8ab8ba98b195ec7f29de028ea22cffe2e6b78cf6e58e9f599583"
+      "sha256": "a90990a025b8c78da4a94e3e008263e26ba27ea4dee68e40b0e655c9dad68a07"
     },
     {
       "id": "doc:apps/website/content/docs/angular/a2ui/getting-started/quickstart.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/a2ui/getting-started/quickstart.mdx",
-      "sha256": "eeec39d34452183287c847480f57f29f0085e94a0a3cc3358ca9a9a1a023e255"
+      "sha256": "c0cb0a825b39d83adf329e39e7f81debefa39f4acaf1ad8cc68c305fd42b1fb3"
     },
     {
       "id": "doc:apps/website/content/docs/angular/a2ui/guides/adapters-and-validation.mdx",
@@ -2517,19 +2562,19 @@
       "id": "doc:apps/website/content/docs/angular/ag-ui/getting-started/installation.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/ag-ui/getting-started/installation.mdx",
-      "sha256": "94d203599134f263573cd83292f660d2afb5f42977630ebfa8e92e5a709e30d1"
+      "sha256": "fc131606e51296fb8e546328d59f244e6b81be3ee9f5ffb7afa200d8ee8cb609"
     },
     {
       "id": "doc:apps/website/content/docs/angular/ag-ui/getting-started/introduction.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/ag-ui/getting-started/introduction.mdx",
-      "sha256": "379eabc2a0636c4911c62a54e04a6813bc72a92c88ac418918b74cd5266984eb"
+      "sha256": "a699a18a398039335aedcf00d2e27c2254fabe0edac352fbf366fcaf86c1f75f"
     },
     {
       "id": "doc:apps/website/content/docs/angular/ag-ui/getting-started/quickstart.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/ag-ui/getting-started/quickstart.mdx",
-      "sha256": "5dd3f80517f1a71ec71411d14c399b18d25ea407eadb9800fd927ff69b3ca353"
+      "sha256": "49c7ed82eeef4c5e1a82e95133a5a326816f1e849f595d8984539acfd2a41466"
     },
     {
       "id": "doc:apps/website/content/docs/angular/ag-ui/guides/citations.mdx",
@@ -2733,7 +2778,7 @@
       "id": "doc:apps/website/content/docs/angular/chat/components/chat.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/chat/components/chat.mdx",
-      "sha256": "e1c564825722c2bc2d64513ac13ea67d94d021a2225c8cc6ea99d3bc1ca7226f"
+      "sha256": "5b7cbbfd63aede6325e01f2f77cc4750565b56fd3e33a07bc709ec36c3f6f0cf"
     },
     {
       "id": "doc:apps/website/content/docs/angular/chat/concepts/message-model.mdx",
@@ -2751,7 +2796,7 @@
       "id": "doc:apps/website/content/docs/angular/chat/getting-started/changelog.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/chat/getting-started/changelog.mdx",
-      "sha256": "a9735a70f4404acac1be85742da56fc251442ac0c0ce19ff413c00a209c43391"
+      "sha256": "d84bc92e3dde134465f418b6449e14215319a7d8e5928da404ccc697c7ad299c"
     },
     {
       "id": "doc:apps/website/content/docs/angular/chat/getting-started/coding-agents.mdx",
@@ -2763,25 +2808,25 @@
       "id": "doc:apps/website/content/docs/angular/chat/getting-started/installation.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/chat/getting-started/installation.mdx",
-      "sha256": "ead15263e2fabc26295951c3ac5824b692b57b44cdfa1a9dce110547e29171e2"
+      "sha256": "823906480353439cd3bf2dd9e3b06615ed7e19331438263f7861591677fab5ef"
     },
     {
       "id": "doc:apps/website/content/docs/angular/chat/getting-started/introduction.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/chat/getting-started/introduction.mdx",
-      "sha256": "7bebb3d882da37920ae995d7cc2177861864d302e8c7dab4c48e9977ba56da53"
+      "sha256": "d13248649c17a066a03d8948dc1cb3baf00526511dc67a9db66de08328cfc060"
     },
     {
       "id": "doc:apps/website/content/docs/angular/chat/getting-started/quickstart.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/chat/getting-started/quickstart.mdx",
-      "sha256": "b4ea3f59f0bce8e1872c6a4c37bd8617cc26ec0e565596d0697fe22ad5470715"
+      "sha256": "62d3ffabd9a83fa975939585912009b5b3b3aaf17bb3596c1e0ea98351781eba"
     },
     {
       "id": "doc:apps/website/content/docs/angular/chat/getting-started/try-without-a-backend.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/chat/getting-started/try-without-a-backend.mdx",
-      "sha256": "93bc7efdfb5136f0d09890a5d2b90d6763af3900f1b1a0b807a47b611b1b26da"
+      "sha256": "ae411957e3f1c2909d510b11f8d0677d51e145beb0ad138f5904d358d2ce0024"
     },
     {
       "id": "doc:apps/website/content/docs/angular/chat/guides/client-tools.mdx",
@@ -2859,7 +2904,7 @@
       "id": "doc:apps/website/content/docs/angular/chat/migrations/upgrading.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/chat/migrations/upgrading.mdx",
-      "sha256": "59a78cfd6447c577943a28326b9647a77322af9e0279119031753a8faed38cdb"
+      "sha256": "2f6d051741e660342cd1d7a9f15f05f8ec1cdeb9a8ae851e0fd8ed5875c556cf"
     },
     {
       "id": "doc:apps/website/content/docs/angular/deep-agents/capabilities/filesystem.mdx",
@@ -2895,13 +2940,13 @@
       "id": "doc:apps/website/content/docs/angular/deep-agents/getting-started/introduction.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/deep-agents/getting-started/introduction.mdx",
-      "sha256": "d2d42cecc9098051f9e5144664aa7ebd4c6a5adc85749398e1118060baf8fed7"
+      "sha256": "0781d296e2fe8a2969483a1672ad86344c724e363d60769109462b9c9d56135f"
     },
     {
       "id": "doc:apps/website/content/docs/angular/getting-started/quickstart.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/getting-started/quickstart.mdx",
-      "sha256": "82066521f90fff3c73b32136304606ae19180ccf0e7614cbfd5b26d6094b624c"
+      "sha256": "f34d1c6e31d3887d0afd4049ff46baaee18100f7427c0a7a9e037a74719505df"
     },
     {
       "id": "doc:apps/website/content/docs/angular/getting-started/workbench.mdx",
@@ -2949,19 +2994,19 @@
       "id": "doc:apps/website/content/docs/angular/langgraph/getting-started/installation.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/langgraph/getting-started/installation.mdx",
-      "sha256": "812af6ea2e8693256021f432ad85cd0bf2bfa78cc732559cec0ef0fe4ce0ab5f"
+      "sha256": "46dd0c227cce7005aaca88a4df0cd077d53b21664bf2bbdaf70041ecddaf5326"
     },
     {
       "id": "doc:apps/website/content/docs/angular/langgraph/getting-started/introduction.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/langgraph/getting-started/introduction.mdx",
-      "sha256": "e5b91b8adc8299df33732a4d108c5269f49eee9d4f2566fad56ce263624da8f8"
+      "sha256": "dee3cbb221fb9adad23b7cfc4b8e6faf2cf0546c9e66156ca99651a29ecf8074"
     },
     {
       "id": "doc:apps/website/content/docs/angular/langgraph/getting-started/quickstart.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/langgraph/getting-started/quickstart.mdx",
-      "sha256": "37053d4552bee0c21c50843c886dab4e01ebd53b970be4540de73a353c87ec1c"
+      "sha256": "805e4adb160e39fc13533fc03e87f10eeb71c094c5c92a33a652dba3beec6b31"
     },
     {
       "id": "doc:apps/website/content/docs/angular/langgraph/guides/deployment.mdx",
@@ -2979,7 +3024,7 @@
       "id": "doc:apps/website/content/docs/angular/langgraph/guides/interrupts.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/langgraph/guides/interrupts.mdx",
-      "sha256": "a2ddb75c64aba12289c28e62272555f354bea1033aab239ac86f8f855c2201ae"
+      "sha256": "495d45a1bdb15dc6d6de8bacdc0683e7ed6bcfe95f2b30ac575dd0ad607b4278"
     },
     {
       "id": "doc:apps/website/content/docs/angular/langgraph/guides/lifecycle.mdx",
@@ -3027,25 +3072,25 @@
       "id": "doc:apps/website/content/docs/angular/render/concepts/json-render-vs-a2ui.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/render/concepts/json-render-vs-a2ui.mdx",
-      "sha256": "6d8bb91e798add68dd7d4cb6c394cd7aa419055ecb942ee2be23320c097d8a54"
+      "sha256": "c1ca65485941e1bde5415bd40f9d68bf5dd5b4fd9063cf0ad6b8e87f8b77805f"
     },
     {
       "id": "doc:apps/website/content/docs/angular/render/getting-started/installation.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/render/getting-started/installation.mdx",
-      "sha256": "0fc91aff2597e5cb9466551cae0daa7d97ff58b6620748ea99b0e4e57b2d4947"
+      "sha256": "339049da07f63e458587d63f3abb6dd42f03c91875e0077d774a4df916d3393c"
     },
     {
       "id": "doc:apps/website/content/docs/angular/render/getting-started/introduction.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/render/getting-started/introduction.mdx",
-      "sha256": "f83aa8d716401fb18f420ce4d1f8d54d58394422e31bd691cd02c457538b8c51"
+      "sha256": "0caa027a67daae7c6bc1fe97595c2d0a926379d0c0a7e09a5ae1a2775744d066"
     },
     {
       "id": "doc:apps/website/content/docs/angular/render/getting-started/quickstart.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/render/getting-started/quickstart.mdx",
-      "sha256": "1a0849dd53f570720c05213c3dc8d3e5ece6742d103cfec088685a2cb373ca21"
+      "sha256": "dcb3525fd35dc51af19df8996f030e147ab5ebf80f8cfdb2b19d636dbbd5700b"
     },
     {
       "id": "doc:apps/website/content/docs/angular/render/guides/computed-functions.mdx",
@@ -3117,7 +3162,7 @@
       "id": "doc:apps/website/content/docs/angular/runtimes/getting-started/introduction.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/angular/runtimes/getting-started/introduction.mdx",
-      "sha256": "e07224669ad3f9c8041bd8d63d74a0b76633b063788eff5e66e2a75bf6b3498d"
+      "sha256": "02ee66918d1c91a499361d1ec705b1fc66e2c701dda09f6ccc3c83348feb5e03"
     },
     {
       "id": "doc:apps/website/content/docs/angular/runtimes/mastra/how-it-connects.mdx",
@@ -3159,7 +3204,7 @@
       "id": "doc:apps/website/content/docs/choosing-an-adapter/index.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/choosing-an-adapter/index.mdx",
-      "sha256": "0f1cecba5a5498167facac76fcd80b0160d52e1b3c6933a7d69a02b8ad6d7906"
+      "sha256": "96995ad6eb07cf12cd51fff7c73e4860b3a0c5e58d86313bde2cc14878dd30ec"
     },
     {
       "id": "doc:apps/website/content/docs/react/a2ui/getting-started/introduction.mdx",
@@ -3621,13 +3666,13 @@
       "id": "doc:apps/website/content/docs/shared/middleware/getting-started/introduction.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/shared/middleware/getting-started/introduction.mdx",
-      "sha256": "f3a3e8515498e4e389601627d707a96009c8d30d9d75a267a29b349c652e290c"
+      "sha256": "82081b7749da1359e6767c1b7294bf3ffda9ea5c8e9aa37b77bfd56fdeadb0bb"
     },
     {
       "id": "doc:apps/website/content/docs/shared/middleware/getting-started/quickstart.mdx",
       "kind": "doc",
       "path": "apps/website/content/docs/shared/middleware/getting-started/quickstart.mdx",
-      "sha256": "b5f11beb5f9e66a333626f30a28e0c0a8811122d2101e287772b04de7db3abc6"
+      "sha256": "1cc4ae0e5b5cf1357c405b77fa626a0cf42c316baff39bd1e6dd2d318e2f5fa5"
     },
     {
       "id": "doc:apps/website/content/docs/shared/middleware/guides/langgraph-client-tools.mdx",
@@ -11216,7 +11261,7 @@
           "path": "libs/angular/markdown/src/markdown.component.ts",
           "symbol": "MarkdownComponent",
           "syntaxKind": "ClassDeclaration",
-          "signature": "@Component({\n    selector: 'threadplane-markdown',\n    standalone: true,\n    changeDetection: ChangeDetectionStrategy.OnPush,\n    imports: [\n        MarkdownNodesDirective,\n        MarkdownOutletDirective,\n        MarkdownImageComponent,\n    ],\n    template: `\n    @for (document of [snapshot().document]; track document.generation) { @if\n    (snapshot().root; as root) {\n    <ng-container\n      [markdownOutlet]=\"nodesView\"\n      [markdownContext]=\"{\n        $implicit: root.children,\n        root,\n        anchor: false,\n        header: false\n      }\"\n    />\n    } }\n    <ng-template\n      #nodesView\n      markdownNodes\n      let-nodes\n      let-root=\"root\"\n      let-anchor=\"anchor\"\n      let-header=\"header\"\n    >\n      @for (node of nodes; track node.type + ':' + node.id) { @switch\n      (node.type) { @case ('document') {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{\n          $implicit: node.children,\n          root: node,\n          anchor,\n          header\n        }\"\n      />\n      } @case ('paragraph') {\n      <p>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </p>\n      } @case ('heading') { @switch (node.level) { @case (1) {\n      <h1>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h1>\n      } @case (2) {\n      <h2>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h2>\n      } @case (3) {\n      <h3>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h3>\n      } @case (4) {\n      <h4>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h4>\n      } @case (5) {\n      <h5>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h5>\n      } @case (6) {\n      <h6>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h6>\n      } } } @case ('blockquote') {\n      <blockquote>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </blockquote>\n      } @case ('list') { @if (node.ordered) {\n      <ol [attr.start]=\"node.start\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </ol>\n      } @else {\n      <ul>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </ul>\n      } } @case ('list-item') {\n      <li>\n        @if (node.task; as task) {\n        <input\n          type=\"checkbox\"\n          disabled\n          [checked]=\"task.checked\"\n          [attr.aria-label]=\"\n            task.checked ? 'Completed task' : 'Incomplete task'\n          \"\n        />\n        }\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </li>\n      } @case ('code-block') {\n      <pre><code>{{ node.text }}</code></pre>\n      } @case ('thematic-break') {\n      <hr />\n      } @case ('text') {<ng-container>{{ node.text }}</ng-container\n      >} @case ('emphasis') {\n      <em\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></em>\n      } @case ('strong') {\n      <strong\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></strong>\n      } @case ('strikethrough') {\n      <del\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></del>\n      } @case ('inline-code') {\n      <code class=\"inline-code\">{{ node.text }}</code> } @case ('link') { @if\n      (!anchor && url(node.url, 'link'); as destination) {\n      <a [href]=\"destination\" [title]=\"node.title\"\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor: true,\n            header\n          }\"\n      /></a>\n      } @else {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      />\n      } } @case ('autolink') { @if (!anchor && url(node.url, 'link'); as\n      destination) { <a [href]=\"destination\">{{ node.text }}</a> } @else\n      {<ng-container>{{ node.text }}</ng-container\n      >} } @case ('link-reference') { @if (node.resolved) { @if (!anchor &&\n      url(node.url, 'link'); as destination) {\n      <a [href]=\"destination\" [title]=\"node.title\"\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor: true,\n            header\n          }\"\n      /></a>\n      } @else {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      />\n      } } @else {<ng-container>[</ng-container\n      ><ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      /><ng-container>{{ ']' + referenceSuffix(node) }}</ng-container\n      >} } @case ('image') { @for (image of [node]; track image.url) {\n      <threadplane-markdown-image [image]=\"image\" /> } } @case ('soft-break')\n      {<ng-container>{{ '\\\\n' }}</ng-container\n      >} @case ('hard-break') { <br />\n      } @case ('table') {\n      <div\n        class=\"tp-markdown__table-scroll\"\n        role=\"group\"\n        aria-label=\"Table\"\n        tabindex=\"0\"\n      >\n        <table>\n          <thead>\n            <ng-container\n              [markdownOutlet]=\"nodesView\"\n              [markdownContext]=\"{\n                $implicit: tableRows(node, true),\n                root,\n                anchor,\n                header: true\n              }\"\n            />\n          </thead>\n          <tbody>\n            <ng-container\n              [markdownOutlet]=\"nodesView\"\n              [markdownContext]=\"{\n                $implicit: tableRows(node, false),\n                root,\n                anchor,\n                header: false\n              }\"\n            />\n          </tbody>\n        </table>\n      </div>\n      } @case ('table-row') {\n      <tr>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header: node.isHeader\n          }\"\n        />\n      </tr>\n      } @case ('table-cell') { @if (header) {\n      <th [style.text-align]=\"node.alignment\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </th>\n      } @else {\n      <td [style.text-align]=\"node.alignment\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </td>\n      } } @case ('citation-reference') { @if (root.citations.get(node.refId); as\n      citation) {\n      <sup [attr.aria-label]=\"'Citation ' + citation.index\">{{\n        '[' + citation.index + ']'\n      }}</sup>\n      } @else {\n      <sup [attr.aria-label]=\"'Unresolved citation ' + node.refId\">{{\n        '[^' + node.refId + ']'\n      }}</sup>\n      } } @case ('math-inline') {<ng-container>{{\n        mathSource(node)\n      }}</ng-container\n      >} @case ('math-display') {\n      <pre>{{ mathSource(node) }}</pre>\n      } @case ('html-inline') {<ng-container>{{ node.raw }}</ng-container\n      >} @case ('html-block') {\n      <pre>{{ node.raw }}</pre>\n      } } }\n    </ng-template>\n  `,\n    styles: `\n    :host {\n      display: block;\n      color: var(--ds-text-primary, #142435);\n      font-family: inherit;\n      white-space: pre-wrap;\n      overflow-wrap: anywhere;\n    }\n    pre { white-space: pre-wrap; overflow-wrap: anywhere; }\n    .inline-code { white-space: pre-wrap; }\n    .tp-markdown__table-scroll { max-width: 100%; overflow-x: auto; }\n    .tp-markdown__table-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }\n  `,\n})\nexport class MarkdownComponent {\n    readonly snapshot = input.required<MarkdownSnapshot>();\n    protected readonly url = markdownUrl;\n    protected tableRows(node: Extract<MarkdownNode, {\n        type: 'table';\n    }>, header: boolean): readonly MarkdownNode[] {\n        return node.children.filter((row) => row.isHeader === header);\n    }\n    protected referenceSuffix(node: Extract<MarkdownNode, {\n        type: 'link-reference';\n    }>): string {\n        return node.form === 'full'\n            ? '[' + node.label + ']'\n            : node.form === 'collapsed'\n                ? '[]'\n                : '';\n    }\n    protected mathSource(node: Extract<MarkdownNode, {\n        type: 'math-inline' | 'math-display';\n    }>) {\n        if (node.type === 'math-inline')\n            return node.delimiter === '$'\n                ? '$' + node.text + '$'\n                : '\\\\(' + node.text + '\\\\)';\n        return node.delimiter === '$$'\n            ? '$$\\n' + node.text + '\\n$$'\n            : '\\\\[' + node.text + '\\\\]';\n    }\n}"
+          "signature": "@Component({\n    selector: 'threadplane-markdown',\n    standalone: true,\n    changeDetection: ChangeDetectionStrategy.OnPush,\n    imports: [\n        MarkdownNodesDirective,\n        MarkdownOutletDirective,\n        MarkdownImageComponent,\n    ],\n    template: `\n    @for (document of [snapshot().document]; track document.generation) { @if\n    (snapshot().root; as root) {\n    <ng-container\n      [markdownOutlet]=\"nodesView\"\n      [markdownContext]=\"{\n        $implicit: root.children,\n        root,\n        anchor: false,\n        header: false\n      }\"\n    />\n    } }\n    <ng-template\n      #nodesView\n      markdownNodes\n      let-nodes\n      let-root=\"root\"\n      let-anchor=\"anchor\"\n      let-header=\"header\"\n    >\n      @for (node of nodes; track node.type + ':' + node.id) { @switch\n      (node.type) { @case ('document') {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{\n          $implicit: node.children,\n          root: node,\n          anchor,\n          header\n        }\"\n      />\n      } @case ('paragraph') {\n      <p>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </p>\n      } @case ('heading') { @switch (node.level) { @case (1) {\n      <h1>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h1>\n      } @case (2) {\n      <h2>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h2>\n      } @case (3) {\n      <h3>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h3>\n      } @case (4) {\n      <h4>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h4>\n      } @case (5) {\n      <h5>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h5>\n      } @case (6) {\n      <h6>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </h6>\n      } } } @case ('blockquote') {\n      <blockquote>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </blockquote>\n      } @case ('list') { @if (node.ordered) {\n      <ol [attr.start]=\"node.start\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </ol>\n      } @else {\n      <ul>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </ul>\n      } } @case ('list-item') {\n      <li>\n        @if (node.task; as task) {\n        <input\n          type=\"checkbox\"\n          disabled\n          [checked]=\"task.checked\"\n          [attr.aria-label]=\"\n            task.checked ? 'Completed task' : 'Incomplete task'\n          \"\n        />\n        }\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </li>\n      } @case ('code-block') { @if (codeTitle(node); as title) {\n      <div class=\"tp-markdown__code\">\n        <div class=\"tp-markdown__code-title\" dir=\"auto\" [title]=\"title\">{{ title }}</div>\n        <pre><code [attr.class]=\"languageClass(node.language)\">{{ node.text }}</code></pre>\n      </div>\n      } @else {\n      <pre><code [attr.class]=\"languageClass(node.language)\">{{ node.text }}</code></pre>\n      }\n      } @case ('thematic-break') {\n      <hr />\n      } @case ('text') {<ng-container>{{ node.text }}</ng-container\n      >} @case ('emphasis') {\n      <em\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></em>\n      } @case ('strong') {\n      <strong\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></strong>\n      } @case ('strikethrough') {\n      <del\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header\n          }\"\n      /></del>\n      } @case ('inline-code') {\n      <code class=\"inline-code\">{{ node.text }}</code> } @case ('link') { @if\n      (!anchor && url(node.url, 'link'); as destination) {\n      <a [href]=\"destination\" [title]=\"node.title\"\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor: true,\n            header\n          }\"\n      /></a>\n      } @else {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      />\n      } } @case ('autolink') { @if (!anchor && url(node.url, 'link'); as\n      destination) { <a [href]=\"destination\">{{ node.text }}</a> } @else\n      {<ng-container>{{ node.text }}</ng-container\n      >} } @case ('link-reference') { @if (node.resolved) { @if (!anchor &&\n      url(node.url, 'link'); as destination) {\n      <a [href]=\"destination\" [title]=\"node.title\"\n        ><ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor: true,\n            header\n          }\"\n      /></a>\n      } @else {\n      <ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      />\n      } } @else {<ng-container>[</ng-container\n      ><ng-container\n        [markdownOutlet]=\"nodesView\"\n        [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n      /><ng-container>{{ ']' + referenceSuffix(node) }}</ng-container\n      >} } @case ('image') { @for (image of [node]; track image.url) {\n      <threadplane-markdown-image [image]=\"image\" /> } } @case ('soft-break')\n      {<ng-container>{{ '\\\\n' }}</ng-container\n      >} @case ('hard-break') { <br />\n      } @case ('table') {\n      <div\n        class=\"tp-markdown__table-scroll\"\n        role=\"group\"\n        aria-label=\"Table\"\n        tabindex=\"0\"\n      >\n        <table>\n          <thead>\n            <ng-container\n              [markdownOutlet]=\"nodesView\"\n              [markdownContext]=\"{\n                $implicit: tableRows(node, true),\n                root,\n                anchor,\n                header: true\n              }\"\n            />\n          </thead>\n          <tbody>\n            <ng-container\n              [markdownOutlet]=\"nodesView\"\n              [markdownContext]=\"{\n                $implicit: tableRows(node, false),\n                root,\n                anchor,\n                header: false\n              }\"\n            />\n          </tbody>\n        </table>\n      </div>\n      } @case ('table-row') {\n      <tr>\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{\n            $implicit: node.children,\n            root,\n            anchor,\n            header: node.isHeader\n          }\"\n        />\n      </tr>\n      } @case ('table-cell') { @if (header) {\n      <th [style.text-align]=\"node.alignment\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </th>\n      } @else {\n      <td [style.text-align]=\"node.alignment\">\n        <ng-container\n          [markdownOutlet]=\"nodesView\"\n          [markdownContext]=\"{ $implicit: node.children, root, anchor, header }\"\n        />\n      </td>\n      } } @case ('citation-reference') { @if (root.citations.get(node.refId); as\n      citation) {\n      <sup [attr.aria-label]=\"'Citation ' + citation.index\">{{\n        '[' + citation.index + ']'\n      }}</sup>\n      } @else {\n      <sup [attr.aria-label]=\"'Unresolved citation ' + node.refId\">{{\n        '[^' + node.refId + ']'\n      }}</sup>\n      } } @case ('math-inline') {<ng-container>{{\n        mathSource(node)\n      }}</ng-container\n      >} @case ('math-display') {\n      <pre>{{ mathSource(node) }}</pre>\n      } @case ('html-inline') {<ng-container>{{ node.raw }}</ng-container\n      >} @case ('html-block') {\n      <pre>{{ node.raw }}</pre>\n      } } }\n    </ng-template>\n  `,\n    styles: `\n    :host {\n      display: block;\n      color: var(--ds-text-primary, #142435);\n      font-family: inherit;\n      white-space: pre-wrap;\n      overflow-wrap: anywhere;\n    }\n    pre { white-space: pre-wrap; overflow-wrap: anywhere; }\n    .inline-code { white-space: pre-wrap; }\n    .tp-markdown__code-title { font-family: ui-monospace, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n    .tp-markdown__table-scroll { max-width: 100%; overflow-x: auto; }\n    .tp-markdown__table-scroll:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }\n  `,\n})\nexport class MarkdownComponent {\n    readonly snapshot = input.required<MarkdownSnapshot>();\n    protected readonly url = markdownUrl;\n    protected languageClass(language: unknown): string | null {\n        if (typeof language !== 'string')\n            return null;\n        const name = /^[A-Za-z0-9_+#.-]{1,32}$/.exec(language.trim().split(/\\s/, 1)[0])?.[0];\n        return name === undefined ? null : `language-${name}`;\n    }\n    protected codeTitle(node: Extract<MarkdownNode, {\n        type: 'code-block';\n    }>): string | undefined {\n        return codeBlockTitle(node.meta);\n    }\n    protected tableRows(node: Extract<MarkdownNode, {\n        type: 'table';\n    }>, header: boolean): readonly MarkdownNode[] {\n        return node.children.filter((row) => row.isHeader === header);\n    }\n    protected referenceSuffix(node: Extract<MarkdownNode, {\n        type: 'link-reference';\n    }>): string {\n        return node.form === 'full'\n            ? '[' + node.label + ']'\n            : node.form === 'collapsed'\n                ? '[]'\n                : '';\n    }\n    protected mathSource(node: Extract<MarkdownNode, {\n        type: 'math-inline' | 'math-display';\n    }>) {\n        if (node.type === 'math-inline')\n            return node.delimiter === '$'\n                ? '$' + node.text + '$'\n                : '\\\\(' + node.text + '\\\\)';\n        return node.delimiter === '$$'\n            ? '$$\\n' + node.text + '\\n$$'\n            : '\\\\[' + node.text + '\\\\]';\n    }\n}"
         }
       ]
     },
@@ -20622,7 +20667,7 @@
       "id": "source:libs/angular/markdown/src/markdown.component.ts",
       "kind": "source",
       "path": "libs/angular/markdown/src/markdown.component.ts",
-      "sha256": "4a6ca3a69141d96ca0b76e13e0fcc25bea6b213f153d928a41a52d1258e622b5"
+      "sha256": "112caefd282d7f9c9c5520da94e39dea5b291147bea5029d5de970acae7d892f"
     },
     {
       "id": "source:libs/angular/markdown/src/public-api.ts",
@@ -21576,13 +21621,13 @@
       "id": "source:libs/example-layouts/src/lib/install-embedded-theme.ts",
       "kind": "source",
       "path": "libs/example-layouts/src/lib/install-embedded-theme.ts",
-      "sha256": "3ed3d471e180eaec5fbc9f9cf8905833cee7d89b3c15399ccfd00c9423ba4976"
+      "sha256": "5ce6e76e6dd4494412f9fc74962e4063e64a22815e4f11f59c4e35146a0418ac"
     },
     {
       "id": "source:libs/example-layouts/src/public-api.ts",
       "kind": "source",
       "path": "libs/example-layouts/src/public-api.ts",
-      "sha256": "b7109ee5e54dc430c09a0b7e8f7073b5367291417f7ae760368917f46929ed66"
+      "sha256": "2ac5d79bcbf8653cdc795498999879a8337f88bb7be016f5b99709a0465dae58"
     },
     {
       "id": "source:libs/example-layouts/src/test-setup.ts",
@@ -23112,7 +23157,7 @@
       "id": "source:libs/workspace-react/src/index.ts",
       "kind": "source",
       "path": "libs/workspace-react/src/index.ts",
-      "sha256": "dcbdb7d216ee9612a6e126365ebbb989ed37b65ea0548e0579428e4d715c8c45"
+      "sha256": "9e3cbaced81b52206361823d717b1af0396e000e2f68d8f513d052e90a4fc491"
     },
     {
       "id": "source:libs/workspace-react/src/lib/activity-types.ts",
@@ -23232,7 +23277,7 @@
       "id": "source:libs/workspace-react/src/lib/components/workspace-toolbar.tsx",
       "kind": "source",
       "path": "libs/workspace-react/src/lib/components/workspace-toolbar.tsx",
-      "sha256": "d7c3540ca09b14db98ec1ca6f3e50744f2f5d24c1b5f30171e3e2eb1e536e9e1"
+      "sha256": "630d72d097fa7e0b502bf2df8b41a50afcd704a5ae473a2d99328f12e67408a1"
     },
     {
       "id": "source:libs/workspace-react/src/lib/host-services.ts",
@@ -23328,7 +23373,7 @@
       "id": "source:libs/workspace-react/src/lib/workspace-shell.tsx",
       "kind": "source",
       "path": "libs/workspace-react/src/lib/workspace-shell.tsx",
-      "sha256": "1ef62674c49e38024866c5a6474a2d43a96c119d0e1df7e7bc1594a66f61f965"
+      "sha256": "f942b3faa7dbf969fa641985641b9872a0a3fb9958b9c12d50df6b9254c39d16"
     },
     {
       "id": "source:libs/workspace-react/vite.config.mts",
