@@ -556,4 +556,52 @@ describe('MarkdownComponent', () => {
     actual.update(supplemented);
     expect(actual.root.querySelector('p > br')).not.toBeNull();
   });
+  describe('code block titles', () => {
+    const title = (root: HTMLElement) =>
+      root.querySelector(
+        '.tp-markdown__code > .tp-markdown__code-title'
+      ) as HTMLElement | null;
+
+    it('heads the block with the title its info string names', () => {
+      const { root } = mount(
+        snapshot('```ts {1} title="src/a.ts" showLineNumbers\nconst x = 1;\n```')
+      );
+      const header = title(root);
+      if (!header) throw new Error('Expected a code block title');
+      expect(header.textContent).toBe('src/a.ts');
+      expect(header.getAttribute('dir')).toBe('auto');
+      // The full title stays reachable when the stylesheet truncates it.
+      expect(header.getAttribute('title')).toBe('src/a.ts');
+      expect(header.nextElementSibling?.tagName).toBe('PRE');
+      expect(header.nextElementSibling?.textContent).toBe('const x = 1;');
+      expect(getComputedStyle(header).whiteSpace).toBe('nowrap');
+      expect(getComputedStyle(header).textOverflow).toBe('ellipsis');
+    });
+
+    it('keeps an untitled block a bare pre, with no other meta shown', () => {
+      for (const meta of ['', ' {1,3} showLineNumbers', ' title=a.ts']) {
+        const { root } = mount(snapshot('```ts' + meta + '\nconst x = 1;\n```'));
+        expect(title(root), meta).toBeNull();
+        expect(root.querySelector('.tp-markdown__code'), meta).toBeNull();
+        expect(root.querySelector('pre')?.parentElement, meta).toBe(root);
+        expect(root.textContent, meta).not.toContain('{1,3}');
+      }
+    });
+
+    it('escapes the title as text', () => {
+      const { root } = mount(snapshot('```ts title="<b>x</b>"\nx\n```'));
+      expect(title(root)?.textContent).toBe('<b>x</b>');
+      expect(title(root)?.querySelector('b')).toBeNull();
+    });
+
+    it('adds and removes the header as the same block gains and loses a title', () => {
+      const view = mount(snapshot('```ts\nx\n```'));
+      expect(title(view.root)).toBeNull();
+      view.update(snapshot('```ts title="a.ts"\nx\n```'));
+      expect(title(view.root)?.textContent).toBe('a.ts');
+      view.update(snapshot('```ts\nx\n```'));
+      expect(title(view.root)).toBeNull();
+      expect(view.root.querySelectorAll('pre')).toHaveLength(1);
+    });
+  });
 });
