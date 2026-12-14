@@ -2,13 +2,13 @@
 
 > Operational doc. Hero copy, proof rows, comparison framing, launch lines. Edited by humans as we iterate. The durable category claim lives in [gtm.md §2](../../gtm.md).
 
-## Positioning statement (durable)
+## Positioning for Angular teams
 
 > For Angular teams building AI agents on LangGraph, AG-UI, or custom backends, Threadplane is the open-source thread-plane for agents: it turns streaming agent events into production-ready Angular experiences: chat, durable threads, interrupts, subagents, planning, memory, generative UI, fallbacks, observability, and tests. Unlike React-first agent UI stacks or raw streaming SDKs, Threadplane is Angular-native, DI-friendly, design-system-first, self-hostable, and built for enterprise Angular apps.
 
 ## Homepage and discovery
 
-Lead with **Open-source AI agent UI for Angular**. Explain what developers can build before introducing the thread-plane category. Use [Angular AI chat UI](https://threadplane.ai/chat) for product discovery and the [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart) for setup. React guides currently use source builds.
+Lead with **The open source (and free) threadplane for agents**. Keep the homepage focused on what people can do across frameworks and runtimes. Link to both the [React quickstart](https://threadplane.ai/docs/react/getting-started/quickstart) and the [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart). Explain React’s source-build requirements in setup guidance. Use [Angular AI chat UI](https://threadplane.ai/chat) for that specific product search.
 
 The homepage install action opens the versioned commands. The secondary action opens the [generative UI example](https://threadplane.ai/docs/angular/chat/guides/generative-ui?mode=run). The install dialog lists the tested Angular majors and release channel. Source copy lives in `apps/website/src/lib/positioning.ts` and commands in `apps/website/src/lib/installation.ts`.
 

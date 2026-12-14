@@ -87,7 +87,8 @@ describe('Hero', () => {
   it('offers both framework quickstarts without release-status copy', async () => {
     const { Hero } = await import('./Hero');
     render(<Hero />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Open-source AI agent UI for Angular');
+    expect(screen.getByRole('link', { name: 'Angular quickstart' }).textContent).toBe('Angular');
+    expect(screen.getByRole('link', { name: 'React quickstart' }).textContent).toBe('React');
     expect(screen.getByRole('link', { name: 'Angular quickstart' }).getAttribute('href')).toBe('/docs/angular/getting-started/quickstart');
     expect(screen.getByRole('link', { name: 'React quickstart' }).getAttribute('href')).toBe('/docs/react/getting-started/quickstart');
     expect(screen.queryByText(/coming soon/i)).toBeNull();

@@ -38,7 +38,7 @@ export function organizationJsonLd() {
     url: getCanonicalUrl('/'),
     logo: getCanonicalUrl('/brand/logo-512.png'),
     description:
-      'Threadplane builds the Angular UI layer for production agent applications on LangGraph and AG-UI-compatible runtimes.',
+      'Threadplane builds open-source tools for creating AI agent interfaces with React and Angular.',
     sameAs: [REPOSITORY_URL, 'https://www.npmjs.com/package/@threadplane/angular'],
   };
 }

@@ -43,16 +43,15 @@ function parses(code: string): boolean {
 }
 
 describe('positioning: hero copy', () => {
-  it('names the exact category in eyebrow, H1, title and description', () => {
+  it('pairs the brand headline with a framework-neutral search title', () => {
     expect(HERO_EYEBROW).toBe('LangGraph & AG-UI');
-    expect(HERO_H1).toBe('Open-source AI agent UI for Angular');
+    expect(HERO_H1).toBe('The open source (and free) threadplane for agents');
     expect(HERO_SUBHEAD).toBe(
       'Make agent work persistent, durable, visible, reviewable, and resumable.',
     );
-    expect(HOME_TITLE).toBe('Threadplane — Open-Source AI Agent UI for Angular');
-    expect(HOME_DESCRIPTION).toBe(
-      'Build streaming chat, tool views and human approvals in Angular. Connect to LangGraph or AG-UI and explore the React source preview.',
-    );
+    expect(HOME_TITLE).toBe('Threadplane — Open-Source UI for AI Agents');
+    expect(HOME_DESCRIPTION).toContain('React');
+    expect(HOME_DESCRIPTION).toContain('Angular');
     expect(HOME_DESCRIPTION.length).toBeLessThanOrEqual(160);
   });
 
@@ -61,9 +60,9 @@ describe('positioning: hero copy', () => {
     expect(HERO_H1_LINES.join(' ')).toBe(HERO_H1);
     // These fixed lines use a smaller card font than the responsive homepage.
     expect(HERO_H1_LINES).toEqual([
-      'Open-source',
-      'AI agent UI',
-      'for Angular',
+      'The open source',
+      '(and free)',
+      'threadplane for agents',
     ]);
   });
 

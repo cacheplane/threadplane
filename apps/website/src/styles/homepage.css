@@ -24,8 +24,16 @@
 .home-page .hero-heading-line {
   display: block;
 }
-.home-page .hero-heading-line:nth-child(2) {
-  background: linear-gradient(transparent 72%, #ffe29b 72% 94%, transparent 94%);
+.home-page .hero-heading-aside {
+  font-size: clamp(12px, 0.32em, 20px);
+  margin: 2px 0 -4px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--color-accent);
+  background: #ffe29b;
+  border-radius: 5px;
+  padding: 2px 8px;
 }
 .home-page .capabilities-intro a {
   color: var(--color-accent);
