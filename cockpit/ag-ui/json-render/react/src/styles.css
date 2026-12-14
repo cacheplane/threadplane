@@ -191,6 +191,11 @@ body {
 /* Keep authored dashboard views on the same compact surfaces as Angular. */
 .dashboard-native-rows { list-style: none; padding: 0; margin: 0; }
 .dashboard-native-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dashboard-demo .dashboard-edit {
+  margin-top: 0.25rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.85rem;
+}
 .dashboard-demo .runtime-details { border: 0; padding: 0; font-size: 12px; }
 .dashboard-demo {
   --dashboard-chart-color: var(--ds-text-primary, light-dark(#0a0a0a, #f5f5f5));

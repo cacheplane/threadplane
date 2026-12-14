@@ -27,6 +27,20 @@ export interface A2uiSnapshot {
   readonly outcome: CompleteOutcome | null;
   readonly viewGeneration: number;
 }
+/** True for text a person typed; false for the action payload a flight view sent. */
+export function typedMessage(content: string): boolean {
+  try {
+    const value = JSON.parse(content);
+    return !(
+      value !== null &&
+      typeof value === 'object' &&
+      value.version === 'v0.9' &&
+      typeof value.action?.name === 'string'
+    );
+  } catch {
+    return true;
+  }
+}
 /** Native Session owns protocol execution; this owner admits confirmed flight views. */
 export function createA2uiApplication(options: {
   readonly sessionFactory: (threadId: string) => Session;
@@ -231,9 +245,14 @@ export function createA2uiApplication(options: {
       throw Error('Native owner is not fresh');
     return selected;
   }
+  /**
+   * One admitted command: a new message, or with `editId` new text for the
+   * typed user message of that id, which replaces that turn and all after it.
+   */
   async function submit(
     text: string,
-    expected: SurfaceKind = 'booking'
+    expected: SurfaceKind = 'booking',
+    editId?: string
   ): Promise<boolean> {
     if (
       revoked ||
@@ -244,6 +263,27 @@ export function createA2uiApplication(options: {
       !text.trim()
     )
       return false;
+    // An edit names a confirmed typed message of the conversation that exists.
+    let cut = -1;
+    if (editId !== undefined) {
+      cut = snapshot.messages.findIndex(
+        (message) =>
+          message.id === editId &&
+          message.role === 'user' &&
+          typedMessage(message.content)
+      );
+      try {
+        if (
+          cut < 0 ||
+          !owner ||
+          owner.closed ||
+          typeof owner.session.edit !== 'function'
+        )
+          return false;
+      } catch {
+        return false;
+      }
+    }
     const admitted = new AbortController();
     operation = admitted;
     const valid = () =>
@@ -264,12 +304,17 @@ export function createA2uiApplication(options: {
       if (!selected || !valid() || selected.closed) return false;
       const chosen = selected;
       const current = () => valid() && owner === chosen && !chosen.closed;
+      // An edited turn extends the messages before the edited one.
+      const previous =
+        cut < 0
+          ? snapshot.messages
+          : Object.freeze(snapshot.messages.slice(0, cut));
       const observation = createNativeObservation({
         owner: chosen,
         generation: ++generation,
         threadId: chosen.threadId,
         message: text,
-        previous: snapshot.messages,
+        previous,
         usedRunIds: [...chosen.runIds],
         valid: current,
       });
@@ -279,9 +324,32 @@ export function createA2uiApplication(options: {
       if (!current()) return false;
       const submitNative = chosen.session.submit;
       if (!current()) return false;
-      const pending = submitNative.call(chosen.session, text, {
-        signal: admitted.signal,
-      });
+      let pending: Promise<CompleteOutcome>;
+      if (editId === undefined)
+        pending = submitNative.call(chosen.session, text, {
+          signal: admitted.signal,
+        });
+      else {
+        const editNative = chosen.session.edit;
+        if (typeof editNative !== 'function' || !current()) return false;
+        // The replaced turns leave with their flight views; kept turns stay.
+        const kept = new Set(previous.map((message) => message.id));
+        for (const surface of [...surfaces])
+          if (!kept.has(surface.view.messageId)) {
+            surfaces.delete(surface);
+            surface.dispose();
+          }
+        publish({
+          messages: previous,
+          surfaces: Object.freeze(
+            snapshot.surfaces.filter((view) => kept.has(view.messageId))
+          ),
+        });
+        if (!current()) return false;
+        pending = editNative.call(chosen.session, editId, text, {
+          signal: admitted.signal,
+        });
+      }
       chosen.pendingSubmit = pending;
       // Retain the actual native outcome even when Stop/New has detached publication.
       void pending.then(
@@ -488,6 +556,12 @@ export function createA2uiApplication(options: {
       };
     },
     submit: (text: string) => submit(text),
+    /**
+     * Replaces the turn of a typed message with new text. False when refused,
+     * with nothing sent, and when the edited turn is not confirmed.
+     */
+    edit: (messageId: string, text: string) =>
+      submit(text, 'booking', messageId),
     stop,
     newConversation,
     revoke,

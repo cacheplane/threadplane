@@ -15,6 +15,20 @@ const workspaceRoot = process.cwd().endsWith('/apps/website')
   : process.cwd();
 
 describe('getWebsiteWorkspacePage', () => {
+  it('sends the capability tree only to a page that has a capability to find in it', async () => {
+    const mapped = await getWebsiteWorkspacePage({ docsPath: '/docs/angular/ag-ui/guides/subagents', title: 'Subagents' });
+    expect(mapped.resolution.kind).toBe('mapped');
+    expect(
+      mapped.navigationTree
+        .flatMap((product) => product.sections.flatMap((section) => section.entries))
+        .some((entry) => mapped.resolution.kind === 'mapped' && entry.id === mapped.resolution.identity.id)
+    ).toBe(true);
+    for (const docsPath of ['/docs/api', '/docs/api/angular/chat', '/docs/api/angular/chat/ChatComponent']) {
+      const page = await getWebsiteWorkspacePage({ docsPath, title: 'API Reference', framework: 'angular' });
+      expect(page.resolution.kind, docsPath).toBe('docs-only');
+      expect(page.navigationTree, docsPath).toEqual([]);
+    }
+  });
   it('loads the authored MAF snapshot compatibility helper into actual ExampleCode context', async () => {
     const page = await getWebsiteWorkspacePage({ docsPath: '/docs/angular/runtimes/microsoft-agent-framework/overview', title: 'Overview' });
     const context = getExampleCodeContext(page);

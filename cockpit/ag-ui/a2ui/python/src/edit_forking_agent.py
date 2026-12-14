@@ -18,6 +18,14 @@ one back on screen.
 `EditForkingAgent` recognises both requests and forks the thread: an edit from
 the checkpoint before the first dropped message, a regenerate from the
 checkpoint before its prompt.
+
+The fork checkpoint can hold less than the request carries before the prompt.
+An answer the user stopped mid-stream never reached a checkpoint: the client
+alone holds its partial text and sends it as history with the next prompt, so
+the server first stores it in the same step as that prompt. The checkpoint
+before the prompt lacks it. The forked run is therefore given every record the
+request carries before the prompt that the fork checkpoint lacks, then the
+prompt, and not the prompt alone.
 """
 from __future__ import annotations
 
@@ -100,6 +108,31 @@ def find_regenerate(
     return prompt
 
 
+def find_history_the_fork_lacks(
+    incoming: list[BaseMessage], prompt: BaseMessage, fork: list[BaseMessage]
+) -> list[BaseMessage]:
+    """Return the records `incoming` carries before `prompt` that `fork`, the
+    messages of the fork checkpoint, does not hold. Order and ids are kept.
+
+    A tool result counts as held when the fork checkpoint holds a result for
+    the same tool call: a client may send it under an id of its own.
+    """
+    held = {m.id for m in fork if getattr(m, "id", None)}
+    answered = {m.tool_call_id for m in fork if isinstance(m, ToolMessage)}
+    lacking: list[BaseMessage] = []
+    for message in incoming:
+        if message is prompt:
+            break
+        if isinstance(message, SystemMessage):
+            continue
+        if message.id and message.id in held:
+            continue
+        if isinstance(message, ToolMessage) and message.tool_call_id in answered:
+            continue
+        lacking.append(message)
+    return lacking
+
+
 class EditForkingAgent(LangGraphAgent):
     """LangGraphAgent that forks the thread when a request is an edit or a
     regenerate.
@@ -111,6 +144,8 @@ class EditForkingAgent(LangGraphAgent):
     # The new message's id mapped to the dropped message it replaces. Set for
     # one request; the endpoint clones the agent per request.
     _edit_fork_points: dict[str, str]
+    # The prompt of the fork under way and the history its request carries.
+    _fork_request: tuple[BaseMessage, list[BaseMessage]]
 
     async def prepare_stream(
         self, input: RunAgentInput, agent_state: Any, config: RunnableConfig
@@ -136,12 +171,27 @@ class EditForkingAgent(LangGraphAgent):
         if new_message is None:
             return await super().prepare_stream(input, agent_state, config)
 
+        self._fork_request = (new_message, incoming)
         # The two steps the bridge takes before its own time-travel path.
         config["configurable"]["thread_id"] = input.thread_id
         self.active_run["schema_keys"] = self.get_schema_keys(config)
         return await self.prepare_regenerate_stream(
             input=input, message_checkpoint=new_message, config=config
         )
+
+    def langgraph_default_merge_state(
+        self, state: Any, messages: list[BaseMessage], input: RunAgentInput
+    ) -> Any:
+        # The bridge builds a fork's input from the fork checkpoint (`state`)
+        # and the prompt alone. Put what the request carries before the prompt
+        # and that checkpoint lacks in front of the prompt.
+        prompt, incoming = getattr(self, "_fork_request", (None, []))
+        if prompt is not None and len(messages) == 1 and messages[0] is prompt:
+            lacking = find_history_the_fork_lacks(
+                incoming, prompt, list(state.get("messages", []))
+            )
+            messages = [*lacking, prompt]
+        return super().langgraph_default_merge_state(state, messages, input)
 
     async def get_checkpoint_before_message(
         self, message_id: str, thread_id: str, config: Optional[RunnableConfig] = None

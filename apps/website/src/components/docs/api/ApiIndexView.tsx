@@ -9,7 +9,8 @@ import {
   apiSymbolHref,
   filterApiSymbols,
   matchesApiFramework,
-  type ApiIndex,
+  type ApiEntrypoint,
+  type ApiSymbolListing,
 } from '../../../lib/api-reference-model';
 import {
   API_SCOPES,
@@ -19,7 +20,8 @@ import {
 } from './use-api-scope';
 
 interface ApiIndexProps {
-  index: ApiIndex;
+  /** Listings, not the generated index: every field here reaches the browser. */
+  index: { entrypoints: ApiEntrypoint[]; symbols: ApiSymbolListing[] };
   entrypointId?: string;
   standalone?: boolean;
   defaultView?: 'entrypoints' | 'symbols';

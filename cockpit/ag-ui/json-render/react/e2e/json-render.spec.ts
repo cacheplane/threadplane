@@ -183,6 +183,141 @@ test('actual compiled graph and installed SDK retain all six views, canonical ba
   expect(after[8].body.threadId).not.toBe(after[0].body.threadId);
   expect(after[8].body.messages).toHaveLength(1);
 });
+type Wire = { body: { threadId: string; messages: { id: string; role: string; content?: string }[] } };
+const ids = (page: Page) =>
+  rows(page).evaluateAll((elements) =>
+    elements.map((element) => element.getAttribute('data-dashboard-message')!)
+  );
+const status = (page: Page) => page.getByRole('status', { name: 'Conversation status' });
+/** Opens the editor of the user message at `index`, checks its text and sends `text`. */
+async function editMessage(page: Page, index: number, from: string, text: string) {
+  await page.getByRole('button', { name: 'Edit message' }).nth(index).click();
+  const editor = page.getByRole('textbox', { name: 'Message text' });
+  await expect(editor).toHaveValue(from);
+  await editor.fill(text);
+  await editor.press('ControlOrMeta+Enter');
+}
+/** The user prompts in each request the model received, oldest first. */
+async function modelPrompts(request: APIRequestContext) {
+  const journal: { body: { messages?: { role: string; content: unknown }[] } }[] = await (
+    await request.get('/__model-requests')
+  ).json();
+  return journal.map((entry) =>
+    (entry.body.messages ?? []).filter((message) => message.role === 'user').map((message) => message.content)
+  );
+}
+/** The shared state the real server ended its last run with. */
+async function finalState(request: APIRequestContext) {
+  const captures: { events: { type: string; snapshot?: Record<string, unknown> }[] }[] = await (
+    await request.get('/__captures')
+  ).json();
+  return captures.at(-1)!.events.findLast((event) => event.type === 'STATE_SNAPSHOT')!.snapshot!;
+}
+test('editing the first message replaces the whole dashboard conversation here and on the server, and the next message continues from it', async ({
+  page,
+  request,
+}) => {
+  await page.goto(base);
+  await send(page, 'full');
+  await expect(status(page)).toHaveText('Response complete.');
+  await expect(page.locator('[data-dashboard-view]')).toHaveCount(6);
+  await send(page, 'filter');
+  await expect(rows(page)).toHaveCount(14);
+  await expect(status(page)).toHaveText('Response complete.');
+  const table = page.getByRole('table', { name: 'Disruptions', exact: true });
+  await expect(table).toContainText('AA456');
+  await expect(page.getByRole('button', { name: 'Edit message' })).toHaveCount(2);
+  const asked = (await modelPrompts(request)).length;
+
+  await editMessage(page, 0, 'full', 'structural');
+  await expect(rows(page)).toHaveCount(5);
+  await expect(page.locator('[data-dashboard-spec-owner]')).toHaveCount(1);
+  await expect(status(page)).toHaveText('Response complete.');
+  // Only the edited turn: its rows, its one layout, and the state its history
+  // produces, which holds no data. The replaced dashboard, its data and its
+  // filter are gone.
+  await expect(rows(page).first()).toContainText('structural');
+  await expect(page.locator('[data-dashboard-spec-owner]')).toHaveCount(1);
+  await expect(table).toHaveCount(0);
+  await expect(page.locator('.dashboard-metric')).toHaveCount(0);
+  const conversation = page.getByRole('region', { name: 'Conversation', exact: true });
+  for (const gone of ['full', 'filter', 'AA456', 'UA123', '84.2%', '312'])
+    await expect(conversation).not.toContainText(gone);
+  const wire: Wire[] = await (await request.get('/__requests')).json();
+  expect(wire).toHaveLength(3);
+  expect(wire[2].body.threadId).toBe(wire[0].body.threadId);
+  expect(wire[2].body.messages.map((message) => [message.role, message.content])).toEqual([
+    ['user', 'structural'],
+  ]);
+  // What the model was asked in every call of the edited run, and the state
+  // the server kept: the edited message alone, and no dashboard data.
+  const prompts = (await modelPrompts(request)).slice(asked);
+  expect(prompts.length).toBeGreaterThan(0);
+  for (const prompt of prompts) expect(prompt).toEqual(['structural']);
+  expect(Object.keys(await finalState(request))).toEqual(['messages']);
+  const edited = await ids(page);
+
+  await send(page, 'filter');
+  await expect(rows(page)).toHaveCount(10);
+  await expect(status(page)).toHaveText('Response complete.');
+  const after: Wire[] = await (await request.get('/__requests')).json();
+  expect(after).toHaveLength(4);
+  expect(after[3].body.messages.slice(0, -1).map((message) => message.id)).toEqual(edited);
+  expect(
+    after[3].body.messages.filter((message) => message.role === 'user').map((message) => message.content)
+  ).toEqual(['structural', 'filter']);
+  await expect(page.locator('[data-dashboard-spec-owner]')).toHaveCount(1);
+});
+test('editing a later message keeps the dashboard of the turns before it and drops the state of the replaced turn', async ({
+  page,
+  request,
+}) => {
+  await page.goto(base);
+  await send(page, 'full');
+  await expect(status(page)).toHaveText('Response complete.');
+  const kept = await ids(page);
+  const table = page.getByRole('table', { name: 'Disruptions', exact: true });
+  await expect(table).toContainText('UA123');
+  await send(page, 'filter');
+  await expect(rows(page)).toHaveCount(14);
+  await expect(status(page)).toHaveText('Response complete.');
+  await expect(table).not.toContainText('UA123');
+  const asked = (await modelPrompts(request)).length;
+
+  // Held before the server sends any state: the session still holds the
+  // replaced turn's filtered state, and the kept layout must not show it.
+  await request.post('/__hold/stream', { data: { beforeType: 'STATE_SNAPSHOT' } });
+  await editMessage(page, 1, 'filter', 'structural');
+  await expect.poll(async () => (await (await request.get('/__lifetime')).json()).active).toBe(true);
+  await expect(rows(page).nth(kept.length)).toContainText('structural');
+  await expect(table).toContainText('UA123');
+  await expect(page.getByRole('button', { name: 'Edit message' }).first()).toBeDisabled();
+  await request.post('/__release');
+  await expect(page.getByRole('heading', { name: 'Updated flights' })).toBeVisible();
+  await expect(status(page)).toHaveText('Response complete.');
+  // The first turn's rows and layout stay and read its own data again: the
+  // replaced turn's filter is gone. The edited turn adds its layout.
+  await expect(rows(page)).toHaveCount(14);
+  expect((await ids(page)).slice(0, kept.length)).toEqual(kept);
+  await expect(page.locator('[data-dashboard-spec-owner]')).toHaveCount(2);
+  await expect(page.locator(`[data-dashboard-spec-owner="${kept[1]}"] [data-dashboard-view]`)).toHaveCount(6);
+  await expect(table).toContainText('UA123');
+  await expect(table).toContainText('AA456');
+  await expect(page.locator('[data-dashboard-view="stat_card"]').last()).toContainText('312');
+  const conversation = page.getByRole('region', { name: 'Conversation', exact: true });
+  await expect(conversation).not.toContainText('filter');
+  const wire: Wire[] = await (await request.get('/__requests')).json();
+  expect(wire).toHaveLength(3);
+  expect(wire[2].body.messages.slice(0, -1).map((message) => message.id)).toEqual(kept);
+  expect(
+    wire[2].body.messages.filter((message) => message.role === 'user').map((message) => message.content)
+  ).toEqual(['full', 'structural']);
+  const prompts = (await modelPrompts(request)).slice(asked);
+  expect(prompts.length).toBeGreaterThan(0);
+  for (const prompt of prompts) expect(prompt).toEqual(['full', 'structural']);
+  const disruptions = (await finalState(request)).recent_disruptions as { flight_number: string }[];
+  expect(disruptions.map((row) => row.flight_number)).toContain('UA123');
+});
 for (const stage of ['state', 'result', 'final'])
   test(`held ${stage} cannot publish a new layout or admit another Send`, async ({
     page,
