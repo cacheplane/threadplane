@@ -132,3 +132,12 @@ body {
 .weather-conversation details {
   margin-block: 0.5rem;
 }
+.weather-conversation__editor > span {
+  display: block;
+  font-weight: 600;
+  margin-block: 1rem 0.25rem;
+}
+.weather-conversation__edit {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.85rem;
+}

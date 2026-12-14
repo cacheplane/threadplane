@@ -10,6 +10,12 @@ an AG-UI endpoint. Send creates a conversation lazily. Confirmed root completion
 permit follow-ups; child completion alone does not. New clears cards and history.
 Stop and uncertain outcomes require New. Requests are never replayed.
 
+A sent message offers **Edit**. The new text replaces that turn and every turn
+after it through the session's `edit` command, and the server keeps the edited
+history. The specialist cards of a replaced turn go with it; the cards of the
+turns before it stay. Edit is disabled while a response or a specialist is
+running and while the example requires a new conversation.
+
 From the repository root:
 
 ```sh

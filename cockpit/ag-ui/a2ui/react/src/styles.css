@@ -92,6 +92,11 @@ body {
   flex-direction: column;
   gap: 0.5rem;
 }
+.a2ui-demo .a2ui-edit {
+  align-self: flex-start;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.85rem;
+}
 
 .a2ui-empty {
   color: var(--ds-text-secondary, light-dark(#606b76, #b5b5b5));

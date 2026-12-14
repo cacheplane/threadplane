@@ -11,6 +11,13 @@ supply an AG-UI endpoint. The first Send creates the conversation lazily. New
 clears the conversation; Stop and unconfirmed outcomes require New. Requests
 are never replayed.
 
+A sent message offers **Edit**. The new text replaces that turn and every turn
+after it through the session's `edit` command, and the server keeps the edited
+history. Layouts of the replaced turns are removed with them, and a kept layout
+reads the state its own turns left until the server sends the state of the
+edited history. Edit is disabled while a response arrives and while the example
+requires a new conversation.
+
 From the repository root:
 
 ```sh

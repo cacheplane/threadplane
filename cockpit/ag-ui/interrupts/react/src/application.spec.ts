@@ -36,6 +36,23 @@ function fakeSession(threadId: string) {
     });
     return done;
   });
+  // The native edit: the turn of `messageId` and all after it give way to the new text.
+  const edit = vi.fn((messageId: string, text: string) => {
+    const at = snapshot.transcript.findIndex((row) => row.id === messageId);
+    if (at < 0 || snapshot.decision)
+      return Promise.reject(new Error('Cannot edit.'));
+    const done = pending();
+    count++;
+    publish({
+      status: 'running',
+      transcript: [
+        ...snapshot.transcript.slice(0, at),
+        { id: 'human-' + count, role: 'user', content: text },
+      ],
+      run: { id: 'run-' + count },
+    });
+    return done;
+  });
   const resume = vi.fn(
     (
       _pause: Parameters<Session['resume']>[0],
@@ -66,6 +83,7 @@ function fakeSession(threadId: string) {
       };
     },
     submit,
+    edit,
     resume,
     stop: vi.fn(async () => {
       settle?.('aborted');
@@ -158,6 +176,197 @@ async function waiting(f: ReturnType<typeof fixture>) {
   await pending;
   return f.app.getSnapshot().approval!;
 }
+/** One whole turn: the request, its pause, and the decision's result. */
+async function turn(f: ReturnType<typeof fixture>, text: string) {
+  const sent = f.app.submit(text);
+  f.sessions.at(-1)!.pause();
+  await sent;
+  const approval = f.app.getSnapshot().approval!;
+  const answered = f.app.respond(approval, 'approve');
+  f.sessions.at(-1)!.finish();
+  await answered;
+  return approval;
+}
+const contents = (f: ReturnType<typeof fixture>) =>
+  f.app.getSnapshot().rows.map((row) => row.content);
+it('edit replaces its turn and every later one, pauses for its own approval, and the next message continues from it', async () => {
+  const f = fixture();
+  const first = await turn(f, 'Alpha');
+  const second = await turn(f, 'Beta');
+  const session = f.sessions[0];
+  expect(contents(f)).toEqual([
+    'Alpha',
+    'Draft ready.',
+    'Refund result.',
+    'Beta',
+    'Draft ready.',
+    'Refund result.',
+  ]);
+  const edited = f.app.edit('human-1', 'Gamma');
+  expect(session.edit).toHaveBeenCalledExactlyOnceWith('human-1', 'Gamma', {
+    signal: expect.any(AbortSignal),
+  });
+  expect(session.submit).toHaveBeenCalledTimes(2);
+  expect(f.app.getSnapshot()).toMatchObject({
+    busy: true,
+    canSubmit: false,
+    canRespond: false,
+    approval: undefined,
+  });
+  expect(contents(f)).toEqual(['Gamma']);
+  session.pause();
+  await expect(edited).resolves.toBe(true);
+  // The edited turn waits on its own approval, over the edited rows alone.
+  const fresh = f.app.getSnapshot().approval!;
+  expect(fresh).toMatchObject({ interruptId: 'interrupt-5' });
+  expect(fresh.rows.map((row) => row.content)).toEqual([
+    'Gamma',
+    'Draft ready.',
+  ]);
+  expect(f.app.getSnapshot()).toMatchObject({
+    busy: false,
+    canSubmit: false,
+    canRespond: true,
+    error: null,
+  });
+  // The approvals of the replaced turns answer nothing.
+  await f.app.respond(first, 'approve');
+  await f.app.respond(second, 'cancel');
+  expect(session.resume).toHaveBeenCalledTimes(2);
+  expect(f.app.getSnapshot().approval).toBe(fresh);
+  // A pending approval admits no edit.
+  await expect(f.app.edit('human-5', 'Again')).resolves.toBe(false);
+  const answered = f.app.respond(fresh, 'cancel');
+  expect(session.resume).toHaveBeenCalledTimes(3);
+  // Nor does a decision that is resuming.
+  await expect(f.app.edit('human-5', 'Again')).resolves.toBe(false);
+  session.finish();
+  await answered;
+  expect(session.edit).toHaveBeenCalledTimes(1);
+  expect(f.app.getSnapshot()).toMatchObject({
+    canSubmit: true,
+    canRespond: false,
+    approval: undefined,
+    outcome: 'success',
+    error: null,
+  });
+  expect(contents(f)).toEqual(['Gamma', 'Draft ready.', 'Refund result.']);
+  // The edited turn is the confirmed history the next turn extends.
+  const next = f.app.submit('Delta');
+  session.pause();
+  await next;
+  expect(f.app.getSnapshot()).toMatchObject({
+    canRespond: true,
+    error: null,
+  });
+  expect(contents(f)).toEqual([
+    'Gamma',
+    'Draft ready.',
+    'Refund result.',
+    'Delta',
+    'Draft ready.',
+  ]);
+  expect(f.factory).toHaveBeenCalledTimes(1);
+  await f.app.dispose();
+});
+it('edit of the latest message keeps the turns before it', async () => {
+  const f = fixture();
+  await turn(f, 'Alpha');
+  await turn(f, 'Beta');
+  const session = f.sessions[0],
+    kept = f.app.getSnapshot().rows.slice(0, 3);
+  const edited = f.app.edit('human-3', 'Gamma');
+  session.pause();
+  await expect(edited).resolves.toBe(true);
+  const approval = f.app.getSnapshot().approval!;
+  expect(approval.rows.slice(0, 3)).toEqual(kept);
+  expect(approval.rows.map((row) => row.content)).toEqual([
+    'Alpha',
+    'Draft ready.',
+    'Refund result.',
+    'Gamma',
+    'Draft ready.',
+  ]);
+  const answered = f.app.respond(approval, 'approve');
+  session.finish();
+  await answered;
+  expect(f.app.getSnapshot()).toMatchObject({
+    canSubmit: true,
+    outcome: 'success',
+  });
+  expect(f.app.getSnapshot().rows).toHaveLength(6);
+  // The kept turn can still be edited, which replaces both.
+  const again = f.app.edit('human-1', 'Delta');
+  expect(contents(f)).toEqual(['Delta']);
+  session.pause();
+  await expect(again).resolves.toBe(true);
+  expect(f.app.getSnapshot().canRespond).toBe(true);
+  await f.app.dispose();
+});
+it('edit is refused with nothing sent for an unknown or assistant row, with blank text, while busy and when the session has no edit', async () => {
+  const f = fixture();
+  await expect(f.app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(f.factory).not.toHaveBeenCalled();
+  expect(f.app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+  const sent = f.app.submit('Alpha');
+  const session = f.sessions[0];
+  // While the request runs.
+  await expect(f.app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  session.pause();
+  await sent;
+  // While its approval is pending: the turn is not confirmed yet.
+  await expect(f.app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(f.app.getSnapshot()).toMatchObject({ canRespond: true });
+  const answered = f.app.respond(f.app.getSnapshot().approval!, 'approve');
+  session.finish();
+  await answered;
+  const settled = f.app.getSnapshot();
+  await expect(f.app.edit('draft-1', 'Gamma')).resolves.toBe(false);
+  await expect(f.app.edit('answer-2', 'Gamma')).resolves.toBe(false);
+  await expect(f.app.edit('missing', 'Gamma')).resolves.toBe(false);
+  await expect(f.app.edit('human-1', '   ')).resolves.toBe(false);
+  const native = session.edit;
+  (session as { edit?: unknown }).edit = undefined;
+  await expect(f.app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  // A refusal changes nothing: the conversation still accepts a message.
+  expect(f.app.getSnapshot()).toBe(settled);
+  expect(settled).toMatchObject({ busy: false, canSubmit: true });
+  expect(native).not.toHaveBeenCalled();
+  expect(session.submit).toHaveBeenCalledTimes(1);
+  await f.app.dispose();
+});
+it.each(['stopped', 'unsafe'] as const)(
+  'edit is refused with nothing sent when the conversation is blocked (%s)',
+  async (kind) => {
+    const f = fixture();
+    await turn(f, 'Alpha');
+    const session = f.sessions[0];
+    if (kind === 'stopped') {
+      const sent = f.app.submit('Beta');
+      await f.app.stop();
+      await sent;
+    } else
+      session.publish({
+        subagents: [
+          {
+            started: {
+              type: E.SUBAGENT_STARTED,
+              subagentRunId: 'child',
+              name: 'worker',
+            },
+          },
+        ],
+      });
+    expect(f.app.getSnapshot()).toMatchObject({
+      busy: false,
+      canSubmit: false,
+    });
+    await expect(f.app.edit('human-1', 'Gamma')).resolves.toBe(false);
+    expect(session.edit).not.toHaveBeenCalled();
+    expect(f.app.getSnapshot().canSubmit).toBe(false);
+    await f.app.dispose();
+  }
+);
 it.each(['approve', 'edit', 'cancel'] as const)(
   'lazily owns a single draft then exact native %s response',
   async (action) => {

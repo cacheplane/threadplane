@@ -156,6 +156,25 @@ function fakeSession(threadId: string) {
     });
     return pending;
   });
+  // The native edit: the turn of `messageId` and all after it give way to the
+  // new text. The state stays until the server sends another.
+  const edit = vi.fn((messageId: string, text: string) => {
+    const at = snapshot.transcript.findIndex((row) => row.id === messageId);
+    if (at < 0) return Promise.reject(new Error('Unknown message.'));
+    const runId = 'run-' + ++runCount;
+    const pending = new Promise<CompleteOutcome>((done) => {
+      resolve = done;
+    });
+    publish({
+      status: 'running',
+      transcript: [
+        ...snapshot.transcript.slice(0, at),
+        { id: 'human-' + runCount, role: 'user', content: text },
+      ],
+      run: { id: runId },
+    });
+    return pending;
+  });
   const stop = vi.fn(async () => {
     resolve?.('aborted');
   });
@@ -171,6 +190,7 @@ function fakeSession(threadId: string) {
       };
     },
     submit,
+    edit,
     stop,
     dispose,
     resume: vi.fn(async () => 'success' as CompleteOutcome),
@@ -675,4 +695,252 @@ it('a throwing view subscriber cannot prevent native admission, completion or cl
   });
   await app.dispose();
   expect(sessions[0].dispose).toHaveBeenCalledTimes(1);
+});
+
+const cancelled = [
+  {
+    flight_number: 'AA456',
+    type: 'cancelled',
+    minutes: 0,
+    route: 'JFK→LAX',
+    date: '2026-05-14',
+  },
+];
+const nextLayout = {
+  root: 'new-card',
+  elements: {
+    'new-card': {
+      type: 'stat_card',
+      props: { label: 'New flights', value: { $state: '/flights_today/value' } },
+    },
+  },
+};
+/** A dashboard, a filter of its disruptions, then a second layout. */
+async function threeTurns() {
+  const { app, sessions, calls } = fixture();
+  const first = app.submit('Dashboard'),
+    native = sessions[0];
+  native.finish({ transcript: toolWork(native) });
+  await first;
+  const second = app.submit('Only cancelled flights');
+  let admitted = native.getSnapshot();
+  const filter = admitted.run!.id + '-filter';
+  native.finish({
+    state: { ...metricData, recent_disruptions: cancelled },
+    transcript: [
+      ...admitted.transcript,
+      {
+        id: 'filter-owner',
+        role: 'assistant',
+        toolCalls: [
+          {
+            id: filter,
+            type: 'function',
+            function: {
+              name: 'query_recent_disruptions',
+              arguments: '{"type":"cancelled"}',
+            },
+          },
+        ],
+      },
+      {
+        id: filter,
+        role: 'tool',
+        toolCallId: filter,
+        content: JSON.stringify(cancelled),
+      },
+      { id: 'filter-answer', role: 'assistant', content: 'Filtered.' },
+    ],
+  });
+  await second;
+  const third = app.submit('Replace layout');
+  admitted = native.getSnapshot();
+  const render = admitted.run!.id + '-structural';
+  native.finish({
+    transcript: [
+      ...admitted.transcript,
+      {
+        id: 'structural-owner',
+        role: 'assistant',
+        content: JSON.stringify(nextLayout),
+        toolCalls: [
+          {
+            id: render,
+            type: 'function',
+            function: {
+              name: 'render_spec',
+              arguments: JSON.stringify(nextLayout),
+            },
+          },
+        ],
+      },
+      { id: render, role: 'tool', toolCallId: render, content: 'rendered' },
+      { id: 'structural-answer', role: 'assistant', content: 'Updated.' },
+    ],
+  });
+  await third;
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true });
+  expect(app.getSnapshot().surfaces.map((surface) => surface.ownerId)).toEqual(
+    ['run-1-owner', 'structural-owner']
+  );
+  expect(app.getSnapshot().projection?.state.recent_disruptions).toEqual(
+    cancelled
+  );
+  return { app, native, calls };
+}
+it('edit replaces its turn and every later one with their layouts and state, and the next message continues from it', async () => {
+  const { app, native, calls } = await threeTurns();
+  const kept = app.getSnapshot().surfaces[0];
+  const edited = app.edit('human-2', 'Gamma');
+  expect(native.edit).toHaveBeenCalledExactlyOnceWith('human-2', 'Gamma', {
+    signal: expect.any(AbortSignal),
+  });
+  expect(native.submit).toHaveBeenCalledTimes(3);
+  // At once: the later layout is gone and the kept one reads the state its
+  // own turn left, though the session still holds the replaced turn's state.
+  expect(native.getSnapshot().state).toHaveProperty('recent_disruptions');
+  expect(app.getSnapshot()).toMatchObject({ busy: true, canSubmit: false });
+  expect(app.getSnapshot().surfaces).toEqual([kept]);
+  expect(app.getSnapshot().projection).toEqual({
+    ownerId: 'run-1-owner',
+    spec: layout,
+    state: metricData,
+  });
+  expect(
+    app.getSnapshot().native!.transcript.map((row) => row.id)
+  ).toEqual([
+    'human-1',
+    'run-1-owner',
+    'run-1-render',
+    'run-1-call-0',
+    'run-1-final',
+    'human-4',
+  ]);
+  // The server sends the state of the edited history, which is then shown.
+  native.publish({
+    state: { ...metricData, on_time: { value: '90%', delta: null } },
+  });
+  expect(app.getSnapshot().projection?.state).toEqual({
+    ...metricData,
+    on_time: { value: '90%', delta: null },
+  });
+  native.finish({ state: { ...metricData } });
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({
+    busy: false,
+    canSubmit: true,
+    outcome: 'success',
+    error: null,
+  });
+  expect(app.getSnapshot().surfaces).toEqual([kept]);
+  expect(app.getSnapshot().projection).toEqual({
+    ownerId: 'run-1-owner',
+    spec: layout,
+    state: metricData,
+  });
+  // The edited turn is the confirmed history the next turn extends.
+  const next = app.submit('Delta');
+  native.finish();
+  await next;
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true, outcome: 'success' });
+  expect(
+    app
+      .getSnapshot()
+      .native!.transcript.filter((row) => row.role === 'user')
+      .map((row) => row.content)
+  ).toEqual(['Dashboard', 'Gamma', 'Delta']);
+  // The edited turn can itself be edited, and the first turn stays.
+  const again = app.edit('human-4', 'Epsilon');
+  native.finish({ state: { ...metricData } });
+  await expect(again).resolves.toBe(true);
+  expect(app.getSnapshot().canSubmit).toBe(true);
+  expect(app.getSnapshot().surfaces).toEqual([kept]);
+  expect(native.edit).toHaveBeenCalledTimes(2);
+  expect(calls).toHaveLength(1);
+  await app.dispose();
+});
+it('edit of the first message leaves no layout or state of the replaced conversation', async () => {
+  const { app, native } = await threeTurns();
+  const edited = app.edit('human-1', 'Gamma');
+  expect(app.getSnapshot().surfaces).toEqual([]);
+  expect(app.getSnapshot().projection).toBeNull();
+  expect(app.getSnapshot().native!.transcript.map((row) => row.id)).toEqual([
+    'human-4',
+  ]);
+  native.finish({ state: {} });
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true, surfaces: [] });
+  expect(app.getSnapshot().projection).toEqual({
+    ownerId: null,
+    spec: null,
+    state: {},
+  });
+  await app.dispose();
+});
+it('edit of the latest message keeps the layouts and state of the turns before it', async () => {
+  const { app, native } = await threeTurns();
+  const surfaces = app.getSnapshot().surfaces;
+  const edited = app.edit('human-3', 'Gamma');
+  // The replaced turn owned the second layout; the filter of the turn before it stays.
+  expect(app.getSnapshot().surfaces).toEqual([surfaces[0]]);
+  expect(app.getSnapshot().projection).toMatchObject({
+    ownerId: 'run-1-owner',
+    state: { recent_disruptions: cancelled },
+  });
+  // The replaced turn changed no state, so the state the session holds is the kept one.
+  native.finish();
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: true });
+  expect(app.getSnapshot().projection?.state.recent_disruptions).toEqual(
+    cancelled
+  );
+  await app.dispose();
+});
+it('requires New when an edit ends with the state of a replaced turn', async () => {
+  const { app, native } = await threeTurns();
+  const edited = app.edit('human-2', 'Gamma');
+  native.finish();
+  await expect(edited).resolves.toBe(true);
+  expect(app.getSnapshot()).toMatchObject({ canSubmit: false, busy: false });
+  expect(app.getSnapshot().error).toContain('Start a new conversation');
+  // The filter of the replaced turn was never shown.
+  expect(app.getSnapshot().projection?.state).toEqual(metricData);
+  await expect(app.edit('human-1', 'Again')).resolves.toBe(false);
+  expect(native.edit).toHaveBeenCalledTimes(1);
+  await app.dispose();
+});
+it('edit is refused with nothing sent for an unknown or assistant row, while busy, when blocked, with blank text and without a session edit', async () => {
+  const { app, sessions, calls } = fixture();
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(calls).toEqual([]);
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+  const first = app.submit('Dashboard'),
+    native = sessions[0];
+  // Busy: the message is sent but its turn is not confirmed.
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  native.finish({ transcript: toolWork(native) });
+  await first;
+  const before = app.getSnapshot();
+  await expect(app.edit('run-1-owner', 'Gamma')).resolves.toBe(false);
+  await expect(app.edit('run-1-final', 'Gamma')).resolves.toBe(false);
+  await expect(app.edit('run-1-render', 'Gamma')).resolves.toBe(false);
+  await expect(app.edit('missing', 'Gamma')).resolves.toBe(false);
+  await expect(app.edit('human-1', '   ')).resolves.toBe(false);
+  expect(app.getSnapshot()).toBe(before);
+  // A session with no edit command: nothing is sent and the dashboard stays.
+  const command = native.edit;
+  (native as { edit?: unknown }).edit = undefined;
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: true });
+  expect(app.getSnapshot().surfaces).toBe(before.surfaces);
+  expect(app.getSnapshot().projection).toEqual(before.projection);
+  (native as { edit?: unknown }).edit = command;
+  const second = app.submit('Held');
+  await app.stop();
+  await second;
+  expect(app.getSnapshot()).toMatchObject({ busy: false, canSubmit: false });
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(command).not.toHaveBeenCalled();
+  expect(native.submit).toHaveBeenCalledTimes(2);
+  await app.dispose();
 });

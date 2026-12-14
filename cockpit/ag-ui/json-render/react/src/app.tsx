@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useAgent } from '@threadplane/react';
 import {
   ChatInput,
+  MessageEditor,
   MessageList,
   ToolActivityGroup,
 } from '@threadplane/react/chat';
@@ -25,6 +26,8 @@ export function DashboardDemo({
 }) {
   const [application] = useState(() => createConnectedApplication(connection));
   const [draft, setDraft] = useState('');
+  // The sent message whose text is open in the editor, if any.
+  const [editing, setEditing] = useState<string | null>(null);
   const snapshot = useAgent(application);
   useEffect(() => {
     onReady();
@@ -37,6 +40,7 @@ export function DashboardDemo({
   );
   useEffect(() => {
     setDraft('');
+    setEditing(null);
   }, [snapshot.viewGeneration]);
   const transcript = snapshot.native?.transcript ?? [];
   const status = snapshot.busy
@@ -78,7 +82,7 @@ export function DashboardDemo({
       </p>
       <MessageList rows={[]} label="Conversation" key={snapshot.viewGeneration}>
         <ol className="dashboard-native-rows" role="list">
-          {transcript.map((message) => {
+          {transcript.map((message, index) => {
             const surface = snapshot.surfaces.find(
               (item) => item.ownerId === message.id
             );
@@ -144,8 +148,40 @@ export function DashboardDemo({
                     <p>Server tool result</p>
                     {text}
                   </details>
+                ) : message.role === 'user' && message.id === editing ? (
+                  // The new text replaces this turn and every turn after it,
+                  // with their layouts, here and on the server.
+                  <MessageEditor
+                    content={
+                      typeof message.content === 'string' ? message.content : ''
+                    }
+                    notice={
+                      transcript
+                        .slice(index + 1)
+                        .some((row) => row.role === 'user')
+                        ? 'Later messages will be removed.'
+                        : undefined
+                    }
+                    disabled={!snapshot.canSubmit}
+                    onCancel={() => setEditing(null)}
+                    onSend={(edited) => {
+                      setEditing(null);
+                      void application.edit(message.id, edited);
+                    }}
+                  />
                 ) : (
                   text
+                )}
+                {message.role === 'user' && message.id !== editing && (
+                  <button
+                    type="button"
+                    className="dashboard-edit"
+                    aria-label="Edit message"
+                    disabled={!snapshot.canSubmit}
+                    onClick={() => setEditing(message.id)}
+                  >
+                    Edit
+                  </button>
                 )}
                 {surface && (
                   <div data-dashboard-spec-owner={message.id}>

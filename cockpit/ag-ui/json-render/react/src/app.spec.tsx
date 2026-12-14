@@ -33,6 +33,7 @@ function fixture(update = {}) {
   const application = {
     getSnapshot: () => mocks.snapshot,
     submit: vi.fn(),
+    edit: vi.fn(async () => true),
     newConversation: vi.fn(),
     stop: vi.fn(),
     dispose: vi.fn(),
@@ -203,4 +204,90 @@ it('requires New after an unconfirmed outcome and disables Send', () => {
   expect(screen.getByRole('alert').textContent).toBe(
     'The dashboard could not be confirmed.'
   );
+});
+const spec = {
+  root: 'card',
+  elements: {
+    card: { type: 'stat_card', props: { label: 'Flights', value: 312 } },
+  },
+};
+const turns = {
+  native: {
+    transcript: [
+      { id: 'u1', role: 'user', content: 'Alpha' },
+      {
+        id: 'owner',
+        role: 'assistant',
+        content: JSON.stringify(spec),
+        toolCalls: [
+          {
+            id: 'render-call',
+            type: 'function',
+            function: { name: 'render_spec', arguments: JSON.stringify(spec) },
+          },
+        ],
+      },
+      {
+        id: 'render-call',
+        role: 'tool',
+        toolCallId: 'render-call',
+        content: 'rendered',
+      },
+      { id: 'a1', role: 'assistant', content: 'Reply to Alpha' },
+      { id: 'u2', role: 'user', content: 'Beta' },
+      { id: 'a2', role: 'assistant', content: 'Reply to Beta' },
+    ],
+  },
+  projection: { ownerId: 'owner', spec, state: {} },
+  surfaces: [{ ownerId: 'owner', spec }],
+};
+const edits = () =>
+  screen.getAllByRole('button', { name: 'Edit message' }) as HTMLButtonElement[];
+it('a sent message offers Edit, which sends the new text for that message; Cancel sends nothing', () => {
+  const { application } = fixture(turns);
+  // On the two user rows only, not on assistant or tool rows.
+  expect(
+    edits().map((edit) =>
+      edit.closest('[data-dashboard-message]')?.getAttribute('data-dashboard-message')
+    )
+  ).toEqual(['u1', 'u2']);
+  fireEvent.click(edits()[0]);
+  const field = screen.getByRole('textbox', {
+    name: 'Message text',
+  }) as HTMLTextAreaElement;
+  expect(field.value).toBe('Alpha');
+  expect(field.closest('[data-dashboard-message]')?.getAttribute('data-dashboard-message')).toBe('u1');
+  expect(screen.getByText('Later messages will be removed.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+  expect(application.edit).not.toHaveBeenCalled();
+  expect(screen.getByText('Alpha')).toBeTruthy();
+  fireEvent.click(edits()[1]);
+  // The latest message has nothing after it to remove.
+  expect(screen.queryByText('Later messages will be removed.')).toBeNull();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Message text' }), {
+    target: { value: 'Gamma' },
+  });
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message text' }), {
+    key: 'Enter',
+    ctrlKey: true,
+  });
+  expect(application.edit).toHaveBeenCalledExactlyOnceWith('u2', 'Gamma');
+  expect(application.submit).not.toHaveBeenCalled();
+  expect(screen.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+});
+it('Edit is disabled while the dashboard updates and when a new conversation is required', () => {
+  const first = fixture({ ...turns, busy: true, canSubmit: false, activity: 'running' });
+  expect(edits().map((edit) => edit.disabled)).toEqual([true, true]);
+  first.rendered.unmount();
+  fixture({ ...turns, canSubmit: false });
+  expect(
+    screen.getByRole('status', { name: 'Conversation status' }).textContent
+  ).toBe('Start a new conversation to continue.');
+  expect(edits().map((edit) => edit.disabled)).toEqual([true, true]);
+  fireEvent.click(edits()[0]);
+  expect(screen.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+  cleanup();
+  fixture(turns);
+  expect(edits().map((edit) => edit.disabled)).toEqual([false, false]);
 });
