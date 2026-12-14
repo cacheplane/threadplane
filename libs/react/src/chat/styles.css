@@ -1028,6 +1028,13 @@
   overflow-wrap: anywhere;
 }
 .tp-markdown {
+  /* Code fill, leaning toward the separator: a visible grey on light themes; in dark themes,
+     where the separator already matches surface-alt, the plain surface-alt it always was. */
+  --tp-markdown-code-fill: color-mix(
+    in srgb,
+    var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas)) 55%,
+    var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)))
+  );
   min-width: 0;
   line-height: var(--tp-chat-line-height, var(--tplane-chat-line-height, 1.6));
 }
@@ -1096,7 +1103,8 @@
   font-size: 0.875em;
   padding: 1px 4px;
   border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 4px));
-  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas));
+  background: var(--tp-markdown-code-fill);
+  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
 }
 .tp-markdown pre {
   /* Override the renderer's inline wrapping fallback when chat CSS is opted in. */
@@ -1115,19 +1123,13 @@
 .tp-markdown pre code {
   padding: 0;
   background: transparent;
+  border: 0;
   border-radius: 0;
   font-size: inherit;
 }
-/* The code block is one framed card. Its fill leans toward the separator: on a light page that
-   gives a visible grey card with an outline, while in dark themes, where the separator already
-   matches surface-alt, it stays as it was. The frame is an overlay, so it takes no layout
-   space and paints over the pre and title fills, which follow a user bubble's palette. */
+/* The code block is one framed card in the code fill. The frame is an overlay, so it takes no
+   layout space and paints over the pre and title fills, which follow a user bubble's palette. */
 .tp-markdown__code {
-  --tp-markdown-code-fill: color-mix(
-    in srgb,
-    var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas)) 55%,
-    var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)))
-  );
   position: relative;
   margin-block: 0 0.75rem;
   border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
