@@ -1,6 +1,7 @@
 import { HighlightedCode } from '../HighlightedCode';
 
-const SNIPPET_1 = `import { injectAgent, provideAgent } from '@threadplane/angular';
+const SNIPPET_1 = `import { Component } from '@angular/core';
+import { injectAgent, provideAgent } from '@threadplane/angular';
 import { createSession } from '@threadplane/langgraph';
 import { ChatComponent } from '@threadplane/angular/chat';
 import { a2uiRenderer } from '@threadplane/angular/a2ui';

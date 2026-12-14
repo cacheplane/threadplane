@@ -35,10 +35,12 @@ If the URL Inspection sweep hits quota or transient errors, `pull.ts` also
 writes `.gsc/inspection-errors.json` and the report labels its index-health
 counts as lower bounds.
 
-## What this CANNOT do
+## Reporting limits
 
-The Search Console **Generative AI performance report** (AI Overviews /
-AI Mode impressions and clicks) is UI-only as of 2026-08. It is not in
-`searchanalytics.query`, not in `searchAppearance`, and not in the
-BigQuery bulk export. See `docs/gtm/ai-search-measurement.md` for the
-manual export procedure.
+The report uses daily Web totals from `dates.json` over 90 inclusive Pacific
+dates ending three days before the pull. Query rows omit rare searches.
+Refresh older snapshots if they lack daily rows.
+
+For separate AI Overview and AI Mode metrics, use the Generative AI performance
+report in Search Console. See [AI search measurement](../../../../docs/gtm/ai-search-measurement.md)
+for the comparison procedure.

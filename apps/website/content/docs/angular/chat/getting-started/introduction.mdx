@@ -1,10 +1,12 @@
 ---
-description: How @threadplane/angular/chat is organized: headless primitives, styled compositions, and where it sits between your Angular app and a backend session.
+description: Choose a complete chat window or compose a message list, input and tool views. See how Angular signals connect the UI to your agent.
 ---
 
-# Introduction
+# Angular chat components and architecture
 
-`@threadplane/angular/chat` is the Angular UI component library for building chat interfaces on top of one backend-neutral `Agent`. It is a set of composable, Signal-driven components that render messages, handle user input, display tool calls, manage interrupts, and support generative UI -- all styled with CSS custom properties and built for Angular 20–22.
+Use [Threadplane’s Angular AI chat UI](/chat) to display streaming messages, tool calls and approvals. Import [ChatComponent](/docs/angular/chat/components/chat) from `@threadplane/angular/chat` for a complete conversation, or assemble individual components around the same injected `Agent`.
+
+[Try the chat without a backend](/docs/angular/chat/getting-started/try-without-a-backend) to see a simulated response. For a real agent, [choose an adapter](/docs/choosing-an-adapter) and connect your session.
 
 <Callout type="info" title="What this guide covers">
 This guide explains the library's two-tier architecture, how it relates to the rest of the Threadplane stack, and when to reach for the all-in-one composition versus assembling primitives yourself.

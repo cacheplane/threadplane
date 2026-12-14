@@ -1,8 +1,8 @@
 ---
-description: Pause and resume a LangGraph refund workflow with interrupts() and resume(), plus typed payloads, retry rules, checkpoint restoration, and timeouts
+description: Follow a refund from interrupt() in a LangGraph node to an Angular approval card. Resume the same thread and handle retries and timeouts.
 ---
 
-# Interrupts
+# LangGraph interrupts in Angular
 
 Interrupts let a LangGraph agent pause mid-execution and hand control to a human. The agent proposes an action, the graph freezes, your Angular UI shows an approval card, the person decides, and the agent resumes with that decision. The injected agent lists the pending interrupts in its `interrupts()` signal and answers them with `resume()`, so an approval flow needs no manual event wiring. The running example is a refund authorization, and this guide walks the three files that make it work.
 

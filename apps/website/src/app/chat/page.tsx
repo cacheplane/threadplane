@@ -2,16 +2,20 @@ import {
   LibraryLanding,
   type LibraryFeature,
 } from '../../components/library/LibraryLanding';
+import { ChatStarter } from './ChatStarter';
+import { Button } from '../../components/ui/Button';
 import { ChatLandingCodeShowcase } from '../../components/landing/chat-landing/ChatLandingCodeShowcase';
 import { createPageMetadata } from '../../lib/site-metadata';
 import { SECTION_MEDIA } from '../../lib/section-media';
 import { buildPanes } from '../../lib/build-panes';
 import { getFormPolicy } from '../../lib/growth/form-policy';
 
+const DEMO_HREF = '/docs/angular/chat/guides/generative-ui?mode=run';
+
 export const metadata = createPageMetadata({
-  title: 'Chat \u2014 Threadplane',
+  title: 'Angular AI Chat UI for LangGraph and AG-UI | Threadplane',
   description:
-    'Give your agents a conversation surface that belongs in your application. Start with a composition, shape it to your design system, and reach for primitives when you need more control.',
+    'Add streaming AI chat, tool calls and human approvals to Angular 20–22. Try an MIT-licensed demo without a backend, then connect LangGraph or AG-UI.',
   pathname: '/chat',
   type: 'website',
 });
@@ -62,25 +66,27 @@ export default async function ChatPage() {
     <LibraryLanding
       name="Chat"
       slug="chat"
-      headline={
-        <>
-          Less chat plumbing.
-          <br />
-          More product.
-        </>
+      headline="Angular AI chat UI for your existing app"
+      description="Stream replies, show tool progress and let people approve actions in the conversation. Start with a simulated reply, then connect LangGraph or AG-UI."
+      heroActions={
+        <div className="library-frameworks">
+          <Button size="lg" href={DEMO_HREF}>Try the Angular demo</Button>
+          <Button size="lg" variant="secondary" href="#chat-starter">View the code</Button>
+        </div>
       }
-      description="Give your agents a conversation surface that belongs in your application. Start with a composition, shape it to your design system, and reach for primitives when you need more control."
       reactDocs="/docs/react/chat/guides/generative-ui"
       angularDocs="/docs/angular/chat/getting-started/introduction"
       features={FEATURES}
       panes={panes}
       code={<ChatLandingCodeShowcase showIntroduction={false} />}
       technicalNote="The examples below show Angular chat compositions and theming. React has its own components and integration guide; use the framework docs for the supported surface."
-      demoHref="/docs/angular/chat/guides/generative-ui?mode=run"
+      demoHref={DEMO_HREF}
       guideHref="/docs/angular/chat/concepts/primitives-vs-compositions"
       guideLabel="Explore the primitives"
       paper="chat"
       formPolicy={getFormPolicy()}
-    />
+    >
+      <ChatStarter />
+    </LibraryLanding>
   );
 }

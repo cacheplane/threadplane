@@ -1,3 +1,4 @@
+import { ANGULAR_SDK_RELEASE, INSTALL_COMMANDS } from '../../lib/installation';
 import { Container } from '../../components/ui/Container';
 import { Button } from '../../components/ui/Button';
 import { AngularMark, ReactMark } from '../../components/ui/FrameworkMarks';
@@ -21,8 +22,7 @@ const BACKENDS = [
     title: 'LangGraph',
     blurb:
       'Connect directly to LangGraph for streaming, threads, checkpoints, and human approvals.',
-    install:
-      'npm i @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk marked',
+    install: INSTALL_COMMANDS.langgraph,
     href: '/docs/angular/langgraph/getting-started/quickstart',
     reactHref: '/docs/react/langgraph/guides/streaming',
     logo: '/logos/langgraph.svg',
@@ -31,8 +31,7 @@ const BACKENDS = [
     title: 'AG-UI',
     blurb:
       'Connect an AG-UI backend, including CrewAI, Mastra, Microsoft Agent Framework, and AWS Strands.',
-    install:
-      'npm i @threadplane/angular @threadplane/core @threadplane/ag-ui @ag-ui/client marked',
+    install: INSTALL_COMMANDS.ag_ui,
     href: '/docs/angular/ag-ui/getting-started/quickstart',
     reactHref: '/docs/react/ag-ui/reference/event-mapping',
     logo: '/logos/ag-ui.svg',
@@ -101,8 +100,8 @@ export default async function DocsLandingPage() {
                 <h3 className="docs-index-card-title">Angular</h3>
               </div>
               <p>
-                Install the published packages and connect your first agent.
-                Start with the essentials, then pick your adapter.
+                Try the {ANGULAR_SDK_RELEASE} with a simulated reply, then
+                connect your backend.
               </p>
               <div className="docs-entry-actions">
                 <Button

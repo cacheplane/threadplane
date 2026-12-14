@@ -21,7 +21,7 @@ const capabilities: ReadonlyArray<{
     description:
       'Return to saved threads with their messages, tools, and context intact.',
     link: 'Explore saved threads',
-    href: '/docs/langgraph/guides/persistence',
+    href: '/docs/angular/langgraph/guides/persistence',
   },
   {
     id: 'durable',
@@ -30,7 +30,7 @@ const capabilities: ReadonlyArray<{
     description:
       'Bring checkpointed progress from your agent backend into the experience.',
     link: 'Understand checkpoints',
-    href: '/docs/langgraph/guides/persistence#choosing-a-checkpointer',
+    href: '/docs/angular/langgraph/guides/persistence#choosing-a-checkpointer',
   },
   {
     id: 'visible',
@@ -39,7 +39,7 @@ const capabilities: ReadonlyArray<{
     description:
       'Make tool calls, progress, and results part of the conversation.',
     link: 'See tool-call rendering',
-    href: '/docs/chat/components/chat-tool-calls',
+    href: '/docs/angular/chat/components/chat-tool-calls',
   },
   {
     id: 'reviewable',
@@ -48,7 +48,7 @@ const capabilities: ReadonlyArray<{
     description:
       'Let people approve or redirect an agent before the next action.',
     link: 'Explore human approval',
-    href: '/docs/langgraph/guides/interrupts',
+    href: '/docs/angular/langgraph/guides/interrupts',
   },
   {
     id: 'resumable',
@@ -57,7 +57,7 @@ const capabilities: ReadonlyArray<{
     description:
       'Continue a paused thread with the context your agent retained.',
     link: 'Explore run recovery',
-    href: '/docs/langgraph/guides/persistence#checkpoint-recovery',
+    href: '/docs/angular/langgraph/guides/persistence#checkpoint-recovery',
   },
 ];
 
@@ -72,8 +72,8 @@ export function Capabilities() {
         <div className="capabilities-intro">
           <h2 id="capabilities-heading">Agent work, carried through.</h2>
           <p>
-            From the first message to the final approval, every step stays
-            connected.
+            Use the <Link href="/chat">Angular AI chat components</Link> to show
+            each step, from the first message to the final approval.
           </p>
         </div>
         <div className="capabilities-grid">

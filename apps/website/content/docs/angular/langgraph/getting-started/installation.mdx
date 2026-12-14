@@ -2,7 +2,7 @@
 description: Install @threadplane/langgraph and @threadplane/angular, register provideAgent(), and verify the setup against a running LangGraph server.
 ---
 
-# Installation
+# Install LangGraph for Angular
 
 Detailed setup guide for `injectAgent()` in your Angular application.
 
@@ -24,8 +24,10 @@ A running LangGraph agent reachable over HTTP. Local (`langgraph dev`) or deploy
 
 ## Install the packages
 
+Use the matching 0.4.0-rc.3 release candidates. If you use 0.3.7, follow the [migration guide](/docs/angular/chat/migrations/upgrading) before switching.
+
 ```bash
-npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk
+npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/langgraph@0.4.0-rc.3
 ```
 
 `@threadplane/angular` provides `provideAgent()` and `injectAgent()`. `@threadplane/langgraph` provides `createSession()`, which runs a LangGraph deployment behind the session contract that `@threadplane/core` defines. It contains no Angular code. `@threadplane/angular/chat` provides the chat UI, which works with any backend. The LangChain packages are required peers: the session uses their message types and the LangGraph SDK client.
@@ -50,7 +52,7 @@ npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langc
 
 The pins on the `@threadplane` packages are exact, because the packages are released together; the other ranges are ordinary semver.
 
-npm 7 and newer install peer dependencies automatically, so the command above is enough. It is worth knowing what arrives with it: `@threadplane/angular/chat` declares its own peers — `@threadplane/angular`, `@threadplane/core`, `@threadplane/telemetry`, `@threadplane/angular/render`, `@threadplane/a2ui`, `zod`, `@json-render/core`, `marked`, `rxjs`, and the `@angular/common`, `@angular/platform-browser`, and `@angular/router` packages. Math rendering uses KaTeX only when your application installs it and passes it to `provideChatMath()` from `@threadplane/angular/chat/math`.
+npm installs the required peers automatically. `@threadplane/angular/chat` and `@threadplane/angular/render` are import paths inside the Angular package. See the [full peer list and stable setup](/docs/angular/chat/getting-started/installation) before mixing versions. Math rendering needs KaTeX only when your application passes it to `provideChatMath()`.
 
 ## Configure the provider
 

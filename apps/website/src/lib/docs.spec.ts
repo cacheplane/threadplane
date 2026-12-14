@@ -251,24 +251,34 @@ describe('website docs bindings', () => {
   it('loads a doc by library, section and slug', () => {
     const doc = getDocBySlug('langgraph', 'getting-started', 'introduction');
     expect(doc).not.toBeNull();
-    expect(doc?.title).toBe('Introduction');
+    expect(doc?.title).toBe('LangGraph for Angular');
+  });
+
+  it('gives each framework guide a distinct title and avoids repeated docs labels', () => {
+    const titles = new Set<string>();
+    for (const page of getAllDocSlugs()) {
+      const title = String(getDocMetadata(page.library, page.section, page.slug, page.scope)?.title);
+      expect(title, page.href).not.toContain('Docs Docs');
+      expect(titles.has(title), title).toBe(false);
+      titles.add(title);
+    }
   });
 
   it('resolves page metadata for configured docs', () => {
     const metadata = getDocMetadata('ag-ui', 'reference', 'event-mapping');
 
     expect(metadata).toMatchObject({
-      title: 'Event Mapping — AG-UI Docs — Threadplane',
+      title: 'Event Mapping — AG-UI for Angular — Threadplane',
       alternates: {
         canonical: '/docs/angular/ag-ui/reference/event-mapping',
       },
       openGraph: {
-        title: 'Event Mapping — AG-UI Docs — Threadplane',
+        title: 'Event Mapping — AG-UI for Angular — Threadplane',
         url: '/docs/angular/ag-ui/reference/event-mapping',
       },
       twitter: {
         card: 'summary_large_image',
-        title: 'Event Mapping — AG-UI Docs — Threadplane',
+        title: 'Event Mapping — AG-UI for Angular — Threadplane',
       },
     });
     expect(metadata?.description).toContain('AG-UI protocol events');

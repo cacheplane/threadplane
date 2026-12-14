@@ -1,8 +1,8 @@
 ---
-description: Reference for the chat composition — inputs, outputs, projection slots, message templates, the thread sidebar, generative UI, and auto-scroll behavior.
+description: Bind an agent to an Angular chat window, customize message templates and add a thread sidebar. See inputs, outputs and examples.
 ---
 
-# ChatComponent
+# ChatComponent for Angular
 
 `ChatComponent` is the all-in-one composition that provides a complete, styled chat interface. It combines message rendering, text input, typing indicator, error display, and an optional thread sidebar into a single component.
 
@@ -17,6 +17,8 @@ description: Reference for the chat composition — inputs, outputs, projection 
 ```typescript
 import { ChatComponent } from '@threadplane/angular/chat';
 ```
+
+With an agent provided, bind it using `<chat [agent]="agent" />`. See the [complete Angular chat example](/chat#chat-starter) or learn how [streaming content is rendered](/docs/angular/chat/guides/streaming).
 
 ## When to Use It
 

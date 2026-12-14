@@ -1,15 +1,16 @@
 // ── Homepage copy (spec 2026-09-02-homepage-rebuild-design.md §4.1) ──────────
 import { WEBSITE_SUPPORTED_ANGULAR_MAJORS } from '../components/pricing/angular-support.mjs';
+import { ANGULAR_SDK_RELEASE, INSTALL_COMMANDS } from './installation';
 
 export const HERO_EYEBROW = 'LangGraph & AG-UI';
-export const HERO_H1 = 'The open source (and free) threadplane for agents';
+export const HERO_H1 = 'Open-source AI agent UI for Angular';
 /**
  * Shared phrase breaks for the homepage and fixed social-card frames.
  */
 export const HERO_H1_LINES: readonly string[] = [
-  'The open source',
-  '(and free)',
-  'threadplane for agents',
+  'Open-source',
+  'AI agent UI',
+  'for Angular',
 ];
 export const HERO_SUBHEAD =
   'Make agent work persistent, durable, visible, reviewable, and resumable.';
@@ -19,13 +20,13 @@ export const HERO_SECONDARY_LABEL = 'See it running in the docs →';
 export const HERO_SECONDARY_HREF = '/docs/angular/chat/guides/generative-ui?mode=run';
 
 /** Kept for layout.tsx default title and the OG image alt. */
-export const PRIMARY_TAGLINE = 'Threadplane — The open-source threadplane for agents';
+export const PRIMARY_TAGLINE = 'Threadplane — Open-Source AI Agent UI for Angular';
 export const HOME_TITLE = PRIMARY_TAGLINE;
 export const HOME_DESCRIPTION =
-  'The open-source UI layer for agents: chat, durable threads, human approvals, and generative UI. Connect your app to LangGraph and AG-UI.';
+  'Build streaming chat, tool views and human approvals in Angular. Connect to LangGraph or AG-UI and explore the React source preview.';
 /** Longer form used by layout.tsx OG/Twitter defaults and the About page. */
 export const LONG_SUBHEAD =
-  'Threadplane is the open-source threadplane for agents: streaming chat, durable threads, persistence, human approvals, tool progress, subagents, and generative UI, on LangGraph and AG-UI — without replacing your backend or design system.';
+  'Threadplane is an open-source AI agent UI for Angular. Stream chat, show tool calls and request approvals with LangGraph and AG-UI. Your backend stores the threads.';
 
 // ── Trust line (values verified by positioning.spec.ts + angular-support-copy.spec.ts) ──
 export function formatAngularRange(majors: readonly number[]): string {
@@ -94,8 +95,8 @@ export const INSTALL_OPTIONS: readonly InstallOption[] = [
     key: 'fake',
     label: 'Try without a backend',
     description: 'Runs a fake agent in the browser. Swap in a real backend session when the UI works.',
-    command: 'npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk marked',
-    peersNote: `${formatAngularRange(WEBSITE_SUPPORTED_ANGULAR_MAJORS)} · the fake agent needs no backend package; the LangGraph package and its SDK peers are here for the swap to a real session`,
+    command: INSTALL_COMMANDS.fake,
+    peersNote: `${formatAngularRange(WEBSITE_SUPPORTED_ANGULAR_MAJORS)} · Threadplane ${ANGULAR_SDK_RELEASE}. No backend or API key required.`,
     providerSnippet: `import { ApplicationConfig } from '@angular/core';
 import { provideFakeAgent } from '@threadplane/angular/testing';
 
@@ -110,22 +111,22 @@ export const appConfig: ApplicationConfig = {
     key: 'langgraph',
     label: 'LangGraph',
     description: 'Connect a LangGraph Platform or langgraph dev server.',
-    command: 'npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk marked',
-    peersNote: `${formatAngularRange(WEBSITE_SUPPORTED_ANGULAR_MAJORS)} · the LangGraph SDK is a peer of the LangGraph package, marked a peer of the chat package`,
+    command: INSTALL_COMMANDS.langgraph,
+    peersNote: `${formatAngularRange(WEBSITE_SUPPORTED_ANGULAR_MAJORS)} · Threadplane ${ANGULAR_SDK_RELEASE}. npm installs the LangChain SDK peers.`,
     providerSnippet: `import { ApplicationConfig } from '@angular/core';
 import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/langgraph';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideAgent({
-      createSession: async (context) =>
-        createSession({
-          apiUrl: 'http://localhost:2024',
-          assistantId: 'agent',
-          threadId: context.threadId,
-          onThreadId: context.onThreadId,
-        }),
+      createSession: (context) =>
+        import('@threadplane/langgraph').then(({ createSession }) =>
+          createSession({
+            apiUrl: 'http://localhost:2024',
+            assistantId: 'agent',
+            ...context,
+          })
+        ),
     }),
   ],
 };`,
@@ -135,20 +136,21 @@ export const appConfig: ApplicationConfig = {
     key: 'ag_ui',
     label: 'AG-UI',
     description: 'Connect any AG-UI-compatible endpoint.',
-    command: 'npm install @threadplane/angular @threadplane/core @threadplane/ag-ui @ag-ui/client marked',
-    peersNote: `${formatAngularRange(WEBSITE_SUPPORTED_ANGULAR_MAJORS)} · the AG-UI client is a peer of the AG-UI package, marked a peer of the chat package`,
+    command: INSTALL_COMMANDS.ag_ui,
+    peersNote: `${formatAngularRange(WEBSITE_SUPPORTED_ANGULAR_MAJORS)} · Threadplane ${ANGULAR_SDK_RELEASE}. npm installs the AG-UI client.`,
     providerSnippet: `import { ApplicationConfig } from '@angular/core';
 import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/ag-ui';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideAgent({
-      createSession: async (context) =>
-        createSession({
-          url: 'http://localhost:8000/agent',
-          threadId: context.threadId ?? undefined,
-        }),
+      createSession: (context) =>
+        import('@threadplane/ag-ui').then(({ createSession }) =>
+          createSession({
+            url: 'http://localhost:8000/agent',
+            ...context,
+          })
+        ),
     }),
   ],
 };`,

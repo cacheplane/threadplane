@@ -1,4 +1,5 @@
 import type ApiLegacyRedirects from './api-legacy-redirects.json';
+import type LegacyPaths from './docs-legacy-paths.json';
 import { composePlugins, withNx } from '@nx/next';
 import type { WithNxOptions } from '@nx/next/plugins/with-nx';
 import { dirname, join } from 'node:path';
@@ -16,9 +17,95 @@ const { resolveDocsBuildRevision }: typeof BuildRevision = createRequire(
 const apiLegacyRedirects: typeof ApiLegacyRedirects = createRequire(
   import.meta.url
 )('./api-legacy-redirects.json');
+const legacyPaths: typeof LegacyPaths = createRequire(import.meta.url)(
+  './docs-legacy-paths.json'
+);
 const { finalizeWebsiteContentTraces }: typeof TraceContent = createRequire(
   import.meta.url
 )('./trace-content.cjs');
+
+function moveDocs(source: string, destination: string) {
+  return ['/docs', '/api/markdown'].map((prefix) => ({
+    source: `${prefix}/${source}`,
+    destination: `${prefix}/${destination}`,
+    permanent: true,
+  }));
+}
+
+// The framework split moved existing guides intact. Freeze the old inventory
+// so a later rename cannot silently drop the original URLs.
+const narrativeMoves = legacyPaths.narrative.flatMap((path) =>
+  moveDocs(
+    path,
+    path.startsWith('middleware/') ? `shared/${path}` : `angular/${path}`
+  )
+);
+
+// The session migration replaced the two Angular adapters with one provider.
+// Use its type for the injected agent and each backend's own session options.
+const apiMoves = {
+  'ag-ui/AgUiAgent': 'angular/Agent',
+  'ag-ui/AgUiInterruptPersistence': 'ag-ui/SessionPersistence',
+  'ag-ui/AgUiThreadRecord': 'ag-ui/ThreadRecord',
+  'ag-ui/ToAgentOptions': 'ag-ui/SessionOptions',
+  'ag-ui/toAgent': 'ag-ui/createSession',
+  'chat/AgentRef': 'angular/AgentRef',
+  'chat/createAgentRef': 'angular/createAgentRef',
+  'chat/AgentCustomEvent': 'core/AgentSessionCustomEvent',
+  'chat/Subagent': 'angular/chat/AgentSubagent',
+  'chat/SubagentStatus': 'angular/chat/AgentSubagentStatus',
+  'langgraph/AgentOptions': 'langgraph/SessionOptions',
+  'langgraph/Interrupt': 'langgraph/LangGraphWireInterrupt',
+  'langgraph/LangGraphAgent': 'angular/Agent',
+  'langgraph/SubmitOptions': 'langgraph/LangGraphRunOptions',
+  'langgraph/LangGraphThreadsAdapter':
+    'langgraph/createLangGraphThreadDirectory',
+};
+
+const adapterMoves = ['ag-ui', 'langgraph'].flatMap((adapter) => [
+  ...['injectAgent', 'provideAgent', 'AgentConfig'].flatMap((name) =>
+    moveDocs(`api/${adapter}/${name}`, `api/angular/${name}`)
+  ),
+  ...moveDocs(
+    `api/${adapter}/CustomStreamEvent`,
+    'api/core/AgentSessionCustomEvent'
+  ),
+  ...moveDocs(
+    `api/${adapter}/provideFakeAgent`,
+    'api/angular/testing/provideFakeAgent'
+  ),
+]);
+
+// A wildcard would forward removed symbols such as isAbortError to another
+// missing URL. Capture published names in small groups to bound the regex
+// size and preserve the case of e.g. CitationTypeMeta vs citationTypeMeta.
+function moveExports(from: string, entry: string, names: string[]) {
+  const rules = [];
+  for (let i = 0; i < names.length; i += 50) {
+    const pattern = names.slice(i, i + 50).join('|');
+    rules.push(
+      ...moveDocs(`api/${from}/:name(${pattern})`, `api/angular/${entry}/:name`)
+    );
+  }
+  return rules;
+}
+
+// Some chat exports moved twice. Both historical spellings go straight to
+// the new entry point, including the Angular URLs cached by earlier 308s.
+const chatMoves = Object.entries(legacyPaths.chatMoves).flatMap(
+  ([entry, names]) =>
+    ['chat', 'angular/chat'].flatMap((old) => moveExports(old, entry, names))
+);
+
+const packageMoves = Object.entries({
+  ...legacyPaths.packages,
+  ...legacyPaths.chatMoves,
+})
+  .filter(([entry]) => entry !== 'a2ui')
+  .flatMap(([entry, names]) => [
+    ...moveDocs(`api/${entry}`, `api/angular/${entry}`),
+    ...moveExports(entry, entry, names),
+  ]);
 
 export const nextConfig: WithNxOptions = {
   env: {
@@ -75,11 +162,18 @@ export const nextConfig: WithNxOptions = {
     ],
   },
   skipTrailingSlashRedirect: true,
-  // The dedicated telemetry docs library is retired in favour of the single
-  // canonical policy. Delivered links and indexed search results outlive the
-  // deletion, so every retired path lands on /privacy rather than a 404.
   redirects: async () => [
     ...apiLegacyRedirects,
+    ...narrativeMoves,
+    ...['catalog', 'overview', 'surface-component', 'surface-store'].flatMap(
+      (slug) => moveDocs(`render/a2ui/${slug}`, `angular/chat/a2ui/${slug}`)
+    ),
+    ...Object.entries(apiMoves).flatMap(([from, to]) =>
+      moveDocs(`api/${from}`, `api/${to}`)
+    ),
+    ...adapterMoves,
+    ...chatMoves,
+    ...packageMoves,
     // Framework entry guides now start with a working conversation.
     ...(['angular', 'react'] as const).flatMap((framework) =>
       ['/docs', '/api/markdown'].map((prefix) => ({
@@ -88,6 +182,7 @@ export const nextConfig: WithNxOptions = {
         permanent: true,
       }))
     ),
+    // The dedicated telemetry docs library was replaced by one policy.
     { source: '/docs/telemetry', destination: '/privacy', permanent: true },
     {
       source: '/docs/telemetry/:path*',
@@ -104,55 +199,19 @@ export const nextConfig: WithNxOptions = {
       destination: '/privacy',
       permanent: true,
     },
-    // `@threadplane/chat` and `@threadplane/render` became the `chat` and
-    // `render` entry points of `@threadplane/angular`; their reference moved
-    // with them.
-    ...['chat', 'render'].flatMap((entry) => [
-      {
-        source: `/docs/api/${entry}/:path*`,
-        destination: `/docs/api/angular/${entry}/:path*`,
-        permanent: true,
-      },
-      {
-        source: `/api/markdown/api/${entry}/:path*`,
-        destination: `/api/markdown/api/angular/${entry}/:path*`,
-        permanent: true,
-      },
-    ]),
-    // `provideChat()`, `ChatConfig`, and `CHAT_CONFIG` were removed from
-    // `@threadplane/angular/chat`: no component ever read the token, so the API and its
-    // configuration guide documented a no-op. The pages are gone; delivered
-    // links land on installation, which is where the real providers are.
-    {
-      source: '/docs/chat/api/provide-chat',
-      destination: '/docs/angular/chat/getting-started/installation',
-      permanent: true,
-    },
-    {
-      source: '/docs/chat/api/chat-config',
-      destination: '/docs/angular/chat/getting-started/installation',
-      permanent: true,
-    },
-    {
-      source: '/docs/chat/guides/configuration',
-      destination: '/docs/angular/chat/getting-started/installation',
-      permanent: true,
-    },
-    {
-      source: '/api/markdown/chat/api/provide-chat',
-      destination: '/api/markdown/angular/chat/getting-started/installation',
-      permanent: true,
-    },
-    {
-      source: '/api/markdown/chat/api/chat-config',
-      destination: '/api/markdown/angular/chat/getting-started/installation',
-      permanent: true,
-    },
-    {
-      source: '/api/markdown/chat/guides/configuration',
-      destination: '/api/markdown/angular/chat/getting-started/installation',
-      permanent: true,
-    },
+    // Installation covers the replacement providers and explains why MIT
+    // packages need no activation step, including for CI and offline builds.
+    ...[
+      'chat/api/provide-chat',
+      'chat/api/chat-config',
+      'chat/guides/configuration',
+      'licensing',
+      'licensing/getting-started/introduction',
+      'licensing/getting-started/quickstart',
+      'licensing/guides/ci-and-offline',
+    ].flatMap((path) =>
+      moveDocs(path, 'angular/chat/getting-started/installation')
+    ),
     // Founder booking link for lifecycle mail. Recipient copy carries this
     // first-party URL so every link matches the sending domain; the temporary
     // redirect lets the calendar page change without touching sent mail.

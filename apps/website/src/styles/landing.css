@@ -28,13 +28,6 @@
 .hero-heading-line {
   display: inline;
 }
-.hero-heading-aside {
-  font-size: 0.62em;
-  font-weight: 400;
-  color: var(--color-text-secondary);
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
 /* Keep the headline to three readable lines on a 375px phone. The hero
  * browser check also protects the demo's position below the new logo row. */
 @media (max-width: 767px) {

@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
-import ChatPage from './page';
+import ChatPage, { metadata } from './page';
 vi.mock('../../lib/analytics/client', () => ({
   track: vi.fn(),
   trackCtaClick: vi.fn(),
@@ -16,6 +16,19 @@ vi.mock(
 );
 
 describe('ChatPage', () => {
+  it('pairs an Angular search result with a demo, setup and component reference', async () => {
+    render(await ChatPage());
+    expect(metadata.title).toBe('Angular AI Chat UI for LangGraph and AG-UI | Threadplane');
+    expect(metadata.description).toMatch(/streaming AI chat.*Angular.*MIT.*backend/i);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain('Angular AI chat UI');
+    expect(screen.getByRole('link', { name: 'Try the Angular demo' }).getAttribute('href'))
+      .toBe('/docs/angular/chat/guides/generative-ui?mode=run');
+    expect(screen.getByRole('link', { name: 'View the code' }).getAttribute('href'))
+      .toBe('#chat-starter');
+    expect(screen.getByRole('link', { name: 'ChatComponent reference' }).getAttribute('href'))
+      .toBe('/docs/angular/chat/components/chat');
+  });
+
   it('keeps framework docs, media controls, and the gated report available', async () => {
     const { container } = render(await ChatPage());
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);

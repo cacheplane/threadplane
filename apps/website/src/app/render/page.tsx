@@ -9,9 +9,9 @@ import { buildPanes } from '../../lib/build-panes';
 import { getFormPolicy } from '../../lib/growth/form-policy';
 
 export const metadata = createPageMetadata({
-  title: 'Render \u2014 Threadplane',
+  title: 'Angular Generative UI with json-render and A2UI | Threadplane',
   description:
-    'Turn structured agent output into an interface built from components you own. Keep the visual language in your application and let the agent assemble the right surface.',
+    'Render structured agent output with Angular components you register. Compare fixed views and interactive surfaces with json-render and A2UI.',
   pathname: '/render',
   type: 'website',
 });
@@ -62,14 +62,8 @@ export default async function RenderPage() {
     <LibraryLanding
       name="Render"
       slug="render"
-      headline={
-        <>
-          Your components.
-          <br />
-          Assembled by agents.
-        </>
-      }
-      description="Turn structured agent output into an interface built from components you own. Keep the visual language in your application and let the agent assemble the right surface."
+      headline="Angular generative UI with your components"
+      description="Render structured agent output with Angular components you register. Compare fixed views and interactive surfaces with json-render and A2UI."
       reactDocs="/docs/react/render/guides/specs"
       angularDocs="/docs/angular/render/getting-started/introduction"
       features={FEATURES}
