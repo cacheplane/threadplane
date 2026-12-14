@@ -1,20 +1,38 @@
 import { isValidElement, type ReactNode } from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 // The page reads its analytics entry from a server-only module.
 vi.mock('server-only', () => ({}));
 import { ApiReferencePage } from './ApiReferencePage';
 import { ApiIndexView } from './ApiIndexView';
+import { ApiPageActions } from '../PageActions';
 import { WebsiteWorkspace } from '../../workspace/WebsiteWorkspace';
 import { WebsiteSignals } from '../../shared/WebsiteSignals';
-import { readApiIndex } from '../../../lib/api-reference';
+import {
+  apiSourceUrl,
+  readApiIndex,
+  readApiSymbol,
+} from '../../../lib/api-reference';
 import { websiteContentCatalog } from '../../../lib/growth/website-content';
 
-function find(node: ReactNode, type: unknown): any {
+function find(node: ReactNode, match: (element: any) => boolean): any {
   if (Array.isArray(node))
-    return node.map((child) => find(child, type)).find(Boolean);
+    return node.map((child) => find(child, match)).find(Boolean);
   if (!isValidElement<{ children?: ReactNode }>(node)) return undefined;
-  return node.type === type ? node : find(node.props.children, type);
+  return match(node) ? node : find(node.props.children, match);
 }
+
+const workspaceOf = (tree: ReactNode) =>
+  find(tree, (element) => element.type === WebsiteWorkspace);
+const actionsOf = (tree: ReactNode) =>
+  find(
+    workspaceOf(tree).props.pageActions,
+    (element) => element.type === ApiPageActions
+  );
+const pills = (tree: ReactNode) =>
+  find(
+    workspaceOf(tree).props.docsSlot,
+    (element) => element.props.className === 'api-reference-actions'
+  );
 
 const index = readApiIndex();
 
@@ -23,7 +41,7 @@ describe('API reference page payload', () => {
     const tree = await ApiReferencePage({
       segments: ['angular', 'chat', 'ChatComponent'],
     });
-    const { apiContext } = find(tree, WebsiteWorkspace).props.docsContext;
+    const { apiContext } = workspaceOf(tree).props.docsContext;
     const own = index.symbols.filter(
       (symbol) => symbol.entrypointId === 'angular/chat'
     );
@@ -48,9 +66,9 @@ describe('API reference page payload', () => {
     'carries every export once on index page %j',
     async (segments) => {
       const tree = await ApiReferencePage({ segments });
-      const workspace = find(tree, WebsiteWorkspace);
+      const workspace = workspaceOf(tree);
       const { apiContext } = workspace.props.docsContext;
-      const view = find(workspace.props.docsSlot, ApiIndexView);
+      const view = find(workspace.props.docsSlot, (element) => element.type === ApiIndexView);
       expect(apiContext.symbolsEntrypointId).toBeUndefined();
       expect(apiContext.symbols).toHaveLength(index.symbols.length);
       // One array for the index and the sidebar: it is serialized once.
@@ -77,9 +95,64 @@ describe('API reference page payload', () => {
       const tree = await ApiReferencePage({ segments });
       const entry = websiteContentCatalog()[path];
       expect(entry).toBeDefined();
-      expect(find(tree, WebsiteSignals).props.catalog).toEqual({
+      expect(find(tree, (element) => element.type === WebsiteSignals).props.catalog).toEqual({
         [path]: entry,
       });
     }
   );
+});
+
+describe('API reference page actions', () => {
+  const symbol = index.symbols[0];
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('hands the index page Markdown to the header menu, not the page body', async () => {
+    const tree = await ApiReferencePage({});
+    expect(actionsOf(tree).props.markdownUrl).toBe('/api/markdown/api');
+    expect(actionsOf(tree).props.sourceUrl).toBeNull();
+    expect(pills(tree)).toBeUndefined();
+  });
+
+  it('hands an entry-point page its own Markdown', async () => {
+    const tree = await ApiReferencePage({ segments: [symbol.entrypointId] });
+    expect(actionsOf(tree).props.markdownUrl).toBe(
+      `/api/markdown/api/${symbol.entrypointId}`
+    );
+    expect(actionsOf(tree).props.sourceUrl).toBeNull();
+    expect(pills(tree)).toBeUndefined();
+  });
+
+  it('hands a symbol page its Markdown and source', async () => {
+    const revision = 'a'.repeat(40);
+    vi.stubEnv('THREADPLANE_DOCS_BUILD_REVISION', revision);
+    const documented = index.symbols.find(
+      (item) =>
+        apiSourceUrl(readApiSymbol(item.entrypointId, item.name)?.source) !==
+        null
+    );
+    if (!documented) throw new Error('Expected a symbol with a source file');
+    const tree = await ApiReferencePage({
+      segments: [documented.entrypointId, documented.name],
+    });
+    const actions = actionsOf(tree);
+    expect(actions.props.markdownUrl).toBe(
+      `/api/markdown/api/${documented.entrypointId}/${encodeURIComponent(
+        documented.name
+      )}`
+    );
+    expect(actions.props.sourceUrl).toMatch(
+      new RegExp(
+        `^https://github\\.com/cacheplane/threadplane/blob/${revision}/.+#L\\d+$`
+      )
+    );
+    expect(pills(tree)).toBeUndefined();
+  });
+
+  it('offers no source link when the build has no revision', async () => {
+    vi.stubEnv('THREADPLANE_DOCS_BUILD_REVISION', '');
+    const tree = await ApiReferencePage({
+      segments: [symbol.entrypointId, symbol.name],
+    });
+    expect(actionsOf(tree).props.sourceUrl).toBeNull();
+  });
 });

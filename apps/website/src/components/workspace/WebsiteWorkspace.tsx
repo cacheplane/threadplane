@@ -97,6 +97,7 @@ export function WebsiteWorkspace(props: WebsiteWorkspaceProps) {
     props.framework,
     props.docsContext,
     props.contextTrail,
+    props.pageActions,
   ]);
 
   if (!layout) return <WebsiteWorkspaceSurface {...props} />;

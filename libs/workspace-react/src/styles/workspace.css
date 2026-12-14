@@ -360,14 +360,23 @@
 [data-workspace-toolbar-tools] button:hover { background: var(--ds-surface-dim, #f1f3f6); }
 [data-workspace-toolbar-tools] [role='menu'] {
   position: absolute; z-index: 30; top: calc(100% + 8px); right: 0;
-  min-width: 200px; padding: 8px; border: 1px solid var(--ds-border);
+  box-sizing: border-box; width: max-content; min-width: 200px; max-width: min(320px, calc(100vw - 32px));
+  max-height: min(72vh, 600px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 8px; border: 1px solid var(--ds-border);
   border-radius: 14px; background: var(--ds-surface); box-shadow: 0 8px 30px #15253e15;
 }
 [data-workspace-toolbar-tools] [role='menuitem'] {
-  width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px;
+  box-sizing: border-box; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px;
   padding: 10px 12px; border: 0; border-radius: 8px; background: transparent;
-  font: 500 14px/20px var(--font-sans, sans-serif); color: inherit; text-align: left; cursor: pointer;
+  font: 500 14px/20px var(--font-sans, sans-serif); color: inherit; text-align: left; text-decoration: none; cursor: pointer;
 }
+[data-workspace-toolbar-tools] [role='menuitem'] > svg { flex: none; }
+[data-workspace-toolbar-tools] a[role='menuitem']:hover,
+[data-workspace-toolbar-tools] [role='menuitem']:focus-visible { background: var(--ds-surface-dim, #f1f3f6); }
+/* Page actions lead the menu. A host slot that renders nothing leaves no rule behind. */
+[data-workspace-toolbar-separator] { height: 1px; margin: 6px 4px; background: var(--ds-border); }
+[data-workspace-toolbar-page-actions]:empty,
+[data-workspace-toolbar-page-actions]:empty + [data-workspace-toolbar-separator] { display: none; }
 [data-workspace-toolbar-unread] { margin-left: auto; font-size: 12px; }
 [data-workspace-toolbar] button:focus-visible, [data-workspace-toolbar] a:focus-visible {
   outline: 2px solid var(--ds-text-primary); outline-offset: 2px;
@@ -408,6 +417,12 @@
     border-color: CanvasText;
     background: Canvas;
     box-shadow: none;
+  }
+  [data-workspace-toolbar-separator] { background: CanvasText; }
+  [data-workspace-toolbar-tools] [role='menuitem']:is(:hover, :focus-visible) {
+    border-color: Highlight;
+    color: HighlightText;
+    background: Highlight;
   }
   [data-workspace-toolbar-mode][aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -2px; }
   [data-workspace-toolbar] button:focus-visible { outline-color: Highlight; }

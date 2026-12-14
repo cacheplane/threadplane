@@ -254,16 +254,22 @@ for (const width of [320, 375, 768, 1440]) {
     });
     if (await close.isVisible()) await close.click();
     await page
-      .getByRole('button', { name: 'Page actions', exact: true })
+      .getByRole('button', { name: 'Page and workspace tools', exact: true })
       .click();
-    const actions = page.locator('.docs-page-actions-menu');
+    const actions = page.getByRole('menu', {
+      name: 'Page and workspace tools',
+      exact: true,
+    });
     await expect(actions).toBeVisible();
+    await expect(
+      actions.getByRole('menuitem', { name: 'Edit on GitHub', exact: true })
+    ).toBeVisible();
     const box = await actions.boundingBox();
     expect(box?.x).toBeGreaterThanOrEqual(0);
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
     await page.keyboard.press('Escape');
     await expect(
-      page.getByRole('button', { name: 'Page actions', exact: true })
+      page.getByRole('button', { name: 'Page and workspace tools', exact: true })
     ).toBeFocused();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth)

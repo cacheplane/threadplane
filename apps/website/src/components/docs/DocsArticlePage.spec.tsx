@@ -5,7 +5,6 @@ vi.mock('server-only', () => ({}));
 import { DocsArticlePage } from './DocsArticlePage';
 import { MdxRenderer } from './MdxRenderer';
 import { DocsTOC } from './DocsTOC';
-import { DocsPageHeader } from './DocsPageHeader';
 import { PageActions } from './PageActions';
 import { WebsiteWorkspace } from '../workspace/WebsiteWorkspace';
 import { getNarrativeDocuments } from '../../lib/docs-catalog';
@@ -29,7 +28,9 @@ describe('canonical documentation articles', () => {
     expect(workspace.props.frontendVariants).toBeUndefined();
     expect(mdx.props.docsPath).toBe(pathname);
     expect(mdx.props.exampleCode.assetPaths.some((path: string) => path.includes(`/streaming/${framework}/`))).toBe(true);
-    const actions = find(find(workspace.props.docsSlot, DocsPageHeader).props.actions, PageActions);
+    // Page actions belong to the workspace header menu, not the article.
+    expect(find(workspace.props.docsSlot, PageActions)).toBeUndefined();
+    const actions = find(workspace.props.pageActions, PageActions);
     expect(actions.props.documentPath).toBe(`${framework}/langgraph/guides/streaming`);
     expect(actions.props.source).toBe(`${framework}/langgraph/guides/streaming.mdx`);
     const metadata = getDocMetadataByPath(pathname);
