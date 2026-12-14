@@ -47,16 +47,57 @@ export function historyRange(edges: readonly number[], top: number, height: numb
   return [start, Math.min(edges.length - 1, end + Number(edges[end] < top + 2 * height))];
 }
 
+interface RowSize {
+  height: number;
+  margin: number;
+}
+
+interface Sample extends RowSize {
+  characters: number;
+  textHeight: number;
+  lineHeight: number;
+}
+
+// Scale only the wrapping part of prose. Controls and bubble padding have
+// fixed costs. One line gives no reliable evidence of characters per line.
+function estimateHeight(sample: Sample, characters: number): number {
+  const { height, textHeight, lineHeight } = sample;
+  if (!sample.characters || !lineHeight || textHeight < 2 * lineHeight ||
+      characters === sample.characters) return height;
+  return height - textHeight + Math.max(lineHeight, textHeight * characters / sample.characters);
+}
+
+interface CachedRow extends RowSize {
+  content: string;
+  role: Message['role'];
+  previous?: Message['role'];
+}
+
+class WidthCache {
+  readonly rows = new Map<string, CachedRow>();
+  readonly estimates = new Map<Message['role'], Sample>();
+
+  lookup(messages: readonly Message[], index: number): CachedRow | undefined {
+    const message = messages[index];
+    const row = this.rows.get(message.id);
+    return row?.content === message.content && row.role === message.role &&
+      row.previous === messages[index - 1]?.role ? row : undefined;
+  }
+
+  remember(messages: readonly Message[], index: number, size: RowSize): void {
+    const { id, content, role } = messages[index];
+    this.rows.set(id, { ...size, content, role, previous: messages[index - 1]?.role });
+  }
+}
+
 class HistoryWindow {
   private messages: readonly Message[] = [];
   private count = 0;
   private start = 0;
   private edges: number[] = [];
   private sizes = new Float64Array();
-  private margins = new Float64Array();
-  private known = new Uint8Array();
-  private cursor = 0;
-  private batch?: ReturnType<typeof setTimeout>;
+  private readonly widths = new Map<number, WidthCache>();
+  private cache = new WidthCache();
   private anchor?: { row: HTMLElement; y: number; top: number };
   private padding = 0;
   private width = 0;
@@ -77,15 +118,14 @@ class HistoryWindow {
     this.resize.observe(list);
     if (list.parentElement) this.resize.observe(list.parentElement);
     list.parentElement?.addEventListener('scroll', this.update, { passive: true });
-    document.fonts?.addEventListener('loadingdone', this.reflow);
+    document.fonts?.addEventListener('loadingdone', this.fontsChanged);
   }
 
   destroy(): void {
     cancelAnimationFrame(this.frame);
-    clearTimeout(this.batch);
     this.resize.disconnect();
     this.list.parentElement?.removeEventListener('scroll', this.update);
-    document.fonts?.removeEventListener('loadingdone', this.reflow);
+    document.fonts?.removeEventListener('loadingdone', this.fontsChanged);
   }
 
   render(
@@ -105,18 +145,28 @@ class HistoryWindow {
     if (!same) {
       container.clear();
       this.start = 0;
-      clearTimeout(this.batch);
       this.edges = [];
       this.anchor = undefined;
       this.before.remove();
       this.after.remove();
-      this.list.removeAttribute('data-measuring');
+      // Retain measurements across appends, but drop removed or edited rows.
+      for (const cache of this.widths.values()) {
+        const live = new Set<string>();
+        for (let i = 0; i < count; i++) {
+          if (cache.lookup(messages, i)) live.add(messages[i].id);
+        }
+        for (const id of cache.rows.keys()) if (!live.has(id)) cache.rows.delete(id);
+        cache.estimates.clear();
+      }
       this.mount(count <= 32 ? 0 : count - 16, count);
       // A tail sample's leading assistant is not the transcript's :first-child.
       if (this.start) this.spacer(this.before, 1, this.list.firstChild);
       cancelAnimationFrame(this.frame);
       this.frame = requestAnimationFrame(() => this.reflow());
     } else if (invalid.size) {
+      for (const id of invalid) {
+        for (const cache of this.widths.values()) cache.rows.delete(id);
+      }
       for (let i = 0; i < container.length; i++) {
         if (invalid.has(messages[this.start + i].id)) container.get(i)?.detectChanges();
       }
@@ -156,31 +206,49 @@ class HistoryWindow {
     this.start = start;
   }
 
-  private readRow(row: HTMLElement, index: number): void {
-    const height = row.getBoundingClientRect().height;
-    if (!height) return;
-    const margin = parseFloat(getComputedStyle(row).marginTop) || 0;
-    this.sizes[index] = height + margin;
-    this.margins[index] = margin;
-    this.known[index] = 1;
+  private readonly fontsChanged = () => {
+    this.widths.clear();
+    this.reflow();
+  };
+
+  private forWidth(width: number): WidthCache {
+    const cache = this.widths.get(width) ?? new WidthCache();
+    // A drag through many widths must not retain a layout for every pixel.
+    this.widths.delete(width);
+    this.widths.set(width, cache);
+    if (this.widths.size > 3) {
+      const oldest = this.widths.keys().next();
+      if (!oldest.done) this.widths.delete(oldest.value);
+    }
+    return cache;
   }
 
-  // Seed estimates from actual rows in the viewport at this wrapping width.
-  // Keep the previous logical anchor, since the browser has already rewrapped
-  // the mounted rows by the time ResizeObserver fires.
+  private measure(row: HTMLElement, index: number): RowSize | undefined {
+    const cached = this.cache.lookup(this.messages, index);
+    if (cached) return cached;
+    const height = row.getBoundingClientRect().height;
+    if (!height) return undefined;
+    const margin = parseFloat(getComputedStyle(row).marginTop) || 0;
+    const size = { height, margin };
+    this.cache.remember(this.messages, index, size);
+    return size;
+  }
+
+  private rebuildEdges(start: number): void {
+    for (let i = start; i < this.count; i++) this.edges[i + 1] = this.edges[i] + this.sizes[i];
+  }
+
+  // Only the mounted sample establishes estimates. Keep those estimates stable
+  // for this width as the reader moves through different parts of the thread.
   private readonly reflow = () => {
     if (!this.count || !this.list.clientWidth) return;
     cancelAnimationFrame(this.frame);
-    clearTimeout(this.batch);
     this.width = this.list.clientWidth;
-    this.padding = parseFloat(getComputedStyle(this.list).paddingTop) || 0;
+    const style = getComputedStyle(this.list);
+    this.padding = parseFloat(style.paddingTop) || 0;
+    this.cache = this.forWidth(this.width - (parseFloat(style.paddingLeft) || 0) -
+      (parseFloat(style.paddingRight) || 0));
     if (!this.container.length) this.mount(Math.max(0, this.count - 16), this.count);
-    this.sizes = new Float64Array(this.count);
-    this.margins = new Float64Array(this.count);
-    this.known = new Uint8Array(this.count);
-    this.edges = new Array(this.count + 1);
-    this.edges[0] = 0;
-    const samples = new Map<Message['role'], number>();
     const rows = this.list.querySelectorAll<HTMLElement>(':scope > chat-message');
     if (rows.length !== this.container.length + Number(!!this.answer)) {
       // Hidden messages and inline editors don't have a one-to-one row model.
@@ -188,107 +256,86 @@ class HistoryWindow {
       this.before.remove();
       this.after.remove();
       this.mount(0, this.count);
-      this.list.removeAttribute('data-measuring');
       return;
     }
-    for (let i = 0; i < this.container.length; i++) {
+    const estimates = this.cache.estimates;
+    for (let i = this.container.length - 1; i >= 0; --i) {
       const index = this.start + i;
-      this.readRow(rows[i], index);
-      if (this.known[index]) samples.set(this.messages[index].role, index);
+      const size = this.measure(rows[i], index);
+      const role = this.messages[index].role;
+      if (!size || estimates.has(role)) continue;
+      const body = rows[i].querySelector('.chat-message__bubble, .chat-message__assistant-body');
+      const style = body && getComputedStyle(body);
+      const textHeight = body && style ? body.getBoundingClientRect().height -
+        (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0) : 0;
+      estimates.set(role, {
+        ...size, characters: this.messages[index].content.length, textHeight,
+        lineHeight: style ? parseFloat(style.lineHeight) : 0,
+      });
     }
+    this.sizes = new Float64Array(this.count);
+    this.edges = new Array(this.count + 1);
+    this.edges[0] = 0;
     for (let i = 0; i < this.count; i++) {
-      if (this.known[i]) continue;
-      const sample = samples.get(this.messages[i].role);
-      const height = sample === undefined ? 100 : this.sizes[sample];
-      const margin = sample === undefined ? 0 : this.margins[sample];
-      const first = !i && this.messages[i].role === 'assistant';
-      this.sizes[i] = first ? height - margin : height;
-      this.margins[i] = first ? 0 : margin;
+      const { role, content } = this.messages[i];
+      const measured = this.cache.lookup(this.messages, i);
+      const sample = estimates.get(role);
+      const height = measured?.height ?? (sample ? estimateHeight(sample, content.length) : 100);
+      const first = i === 0 && role === 'assistant';
+      this.sizes[i] = height + (first ? 0 : measured?.margin ?? sample?.margin ?? 0);
     }
-    this.cursor = 0;
-    this.correct(true);
-    if (this.known.includes(0)) {
-      this.list.dataset['measuring'] = 'true';
-      this.batch = setTimeout(this.refine, 0);
-    } else this.list.removeAttribute('data-measuring');
-  };
-
-  // Measure a small group with the real row template and inherited styles.
-  // A separate, non-scrolling box keeps probes out of the transcript and
-  // removes the precision loss of reading rects millions of pixels offscreen.
-  private readonly refine = () => {
-    const parent = this.list.parentElement;
-    if (!parent || !this.list.clientWidth) return;
-    if (this.width !== this.list.clientWidth) return this.reflow();
-    const probe = this.list.cloneNode(false) as HTMLElement;
-    probe.removeAttribute('id');
-    probe.setAttribute('aria-hidden', 'true');
-    probe.style.cssText = 'position:fixed;inset:0 auto auto 0;visibility:hidden;pointer-events:none;' +
-      'overflow:hidden;contain:strict;height:1px;width:' + this.width + 'px';
-    // Preserve the assistant :first-child exception only for row zero.
-    if (this.cursor || this.known[0]) probe.append(document.createElement('div'));
-    const views: EmbeddedViewRef<Context>[] = [];
-    const start = performance.now();
-    parent.append(probe);
-    try {
-      const pending: number[] = [];
-      while (this.cursor < this.count && pending.length < 24) {
-        const index = this.cursor++;
-        if (this.known[index]) continue;
-        const view = this.template.createEmbeddedView({ $implicit: this.messages[index], index });
-        views.push(view);
-        view.detectChanges();
-        probe.append(...view.rootNodes);
-        pending.push(index);
-        if (performance.now() - start >= 4) break;
-      }
-      const rows = probe.querySelectorAll<HTMLElement>(':scope > chat-message');
-      if (rows.length === pending.length) {
-        pending.forEach((index, i) => this.readRow(rows[i], index));
-      }
-    } finally {
-      probe.remove();
-      for (const view of views) view.destroy();
-    }
-    if (this.cursor === this.count) {
-      this.correct();
-      this.list.removeAttribute('data-measuring');
-    } else {
-      if (this.cursor % 256 < views.length) this.correct();
-      this.batch = setTimeout(this.refine, 0);
-    }
-  };
-
-  private correct(reflow = false): void {
-    const scroll = this.list.parentElement;
-    if (!scroll) return;
-    // The scroll position changes before its event is delivered. Never let
-    // a pending measurement undo a new wheel gesture or scrollbar jump.
-    if (!reflow && this.anchor?.top !== scroll.scrollTop) this.update();
-    const atBottom = scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop <= 1;
-    for (let i = 0; i < this.count; i++) this.edges[i + 1] = this.edges[i] + this.sizes[i];
+    this.rebuildEdges(0);
     this.pad();
+    const scroll = this.list.parentElement;
     const anchor = this.anchor;
-    if (!reflow && atBottom) {
-      scroll.scrollTop = scroll.scrollHeight;
-    } else if (anchor?.row.parentElement === this.list) {
+    if (scroll && anchor?.row.parentElement === this.list) {
       const y = anchor.row.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
       if (Math.abs(y - anchor.y) > 0.5) scroll.scrollTop += y - anchor.y;
       anchor.top = scroll.scrollTop;
     }
-    if (reflow) this.follow();
+    this.follow();
     this.update();
+  };
+
+  // Newly mounted rows can invalidate the estimates above the current
+  // reading position. Preserve the offset into the first visible row.
+  private refineWindow(offset: number, scroll: HTMLElement): boolean {
+    const rows = this.list.querySelectorAll<HTMLElement>(':scope > chat-message');
+    const index = firstAfter(this.edges, offset);
+    const previous = this.edges[index];
+    let changed = false;
+    for (let i = 0; i < this.container.length; i++) {
+      const position = this.start + i;
+      const row = rows[i];
+      if (row?.dataset['messageId'] !== this.messages[position].id) continue;
+      const size = this.measure(row, position);
+      if (!size || size.height + size.margin === this.sizes[position]) continue;
+      this.sizes[position] = size.height + size.margin;
+      changed = true;
+    }
+    if (!changed) return false;
+    this.rebuildEdges(this.start);
+    this.pad();
+    scroll.scrollTop += this.edges[index] - previous;
+    return true;
   }
 
   private readonly update = () => {
     const scroll = this.list.parentElement;
     if (!scroll || !this.edges.length || this.list.clientWidth !== this.width) return;
     const top = scroll.getBoundingClientRect().top;
-    const offset = top - this.list.getBoundingClientRect().top - this.padding;
-    const [start, end] = historyRange(this.edges, offset, scroll.clientHeight);
-    if (start !== this.start || end !== start + this.container.length) {
+    const atEnd = scroll.scrollTop > 0 && scroll.scrollHeight - scroll.clientHeight - scroll.scrollTop <= 1;
+    // Recheck coverage when an overestimate left too few rows in view.
+    for (let pass = 0; pass < 3; pass++) {
+      const offset = top - this.list.getBoundingClientRect().top - this.padding;
+      const [start, end] = historyRange(this.edges, offset, scroll.clientHeight);
+      if (start === this.start && end === start + this.container.length) break;
       this.mount(start, end);
       this.pad();
+      const changed = this.refineWindow(offset, scroll);
+      if (atEnd) scroll.scrollTop = scroll.scrollHeight;
+      if (!changed) break;
+      if (pass === 2) this.frame = requestAnimationFrame(this.update);
     }
     // A jump can land in an unmeasured region. Anchor the actual visible
     // element, even if its estimated height was wrong.

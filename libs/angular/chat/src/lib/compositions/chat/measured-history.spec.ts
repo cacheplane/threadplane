@@ -33,9 +33,13 @@ describe('measured history window', () => {
     fixture.destroy();
   });
 
-  it('refines the estimated prefix with each actual row and disposes the measuring views', async () => {
+  it('measures only visited rows and reuses matching heights when a width returns', async () => {
+    let resize!: () => void;
     vi.stubGlobal('ResizeObserver', class {
-      observe() { /* measurement is driven by the initial frame */ }
+      constructor(private readonly callback: () => void) {}
+      observe(target: HTMLElement) {
+        if (target.localName === 'chat-message-list') resize = this.callback;
+      }
       unobserve() { /* no subscriptions */ }
       disconnect() { /* no subscriptions */ }
     });
@@ -44,17 +48,25 @@ describe('measured history window', () => {
       id: String(i), role: 'user', content: 'row ' + i, delivery: staticDelivery(String(i)),
     }));
     const fixture = TestBed.createComponent(ChatComponent);
-    fixture.componentRef.setInput('agent', rawMessagesAgent({ messages: history }));
+    const agent = rawMessagesAgent({ messages: history });
+    fixture.componentRef.setInput('agent', agent);
     fixture.detectChanges();
     const list: HTMLElement = fixture.nativeElement.querySelector('chat-message-list');
     const scroll = list.parentElement!;
     list.style.paddingTop = '0px';
-    Object.defineProperty(list, 'clientWidth', { value: 500 });
+    let width = 500;
+    Object.defineProperty(list, 'clientWidth', { get: () => width });
     Object.defineProperty(scroll, 'clientHeight', { value: 100 });
+    const measured: string[] = [];
+    const styleFor = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((node) => {
+      if (node.localName === 'chat-message') measured.push(node.getAttribute('data-message-id')!);
+      return styleFor(node);
+    });
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       if (this.localName !== 'chat-message') return new DOMRect(0, 0, 500, 100);
       this.style.marginTop = '0px';
-      const height = Number(this.dataset['messageId']) < 32 ? 150.5 : 100;
+      const height = width === 300 ? 200 : Number(this.dataset['messageId']) < 32 ? 150.5 : 100;
       return new DOMRect(0, 0, 500, height);
     });
     await new Promise(requestAnimationFrame);
@@ -66,9 +78,29 @@ describe('measured history window', () => {
     // The mocked scroller starts at the top. Two real rows are visible
     // while the other 62 are still estimated from the tail.
     expect(extent()).toBe(2 * 150.5 + 62 * 100);
-    await vi.waitFor(() => expect(list.hasAttribute('data-measuring')).toBe(false));
-    expect(extent()).toBe(32 * 150.5 + 32 * 100);
+    expect(list.hasAttribute('data-measuring')).toBe(false);
+    expect(measured).not.toContain('30');
+    expect(measured).toContain('0');
+    width = 300;
+    resize();
+    expect(extent()).toBe(64 * 200);
+    const reads = measured.length;
+    width = 500;
+    resize();
+    expect(extent()).toBe(2 * 150.5 + 62 * 100);
+    expect(measured.length).toBe(reads);
     expect(scroll.querySelectorAll('chat-message-list')).toHaveLength(1);
+    // Reusing a message ID must not keep the old content's measurement.
+    agent.messages.set([{ ...history[0], content: 'edited' }, ...history.slice(1)]);
+    fixture.detectChanges();
+    await new Promise(requestAnimationFrame);
+    expect(measured.slice(reads)).toEqual(['0']);
+    // Width 300 was least recently used. Loading two more evicts it.
+    for (width of [400, 450, 300]) {
+      measured.length = 0;
+      resize();
+      expect(measured).toContain('0');
+    }
   });
 
   it('remounts history by index without recreating the live answer', async () => {
