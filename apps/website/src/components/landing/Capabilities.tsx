@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { ExampleLink } from '../docs/FrameworkDocsLink';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
 import {
@@ -13,6 +13,7 @@ const capabilities: ReadonlyArray<{
   description: string;
   link: string;
   href: string;
+  reactHref?: string;
 }> = [
   {
     id: 'persistent',
@@ -21,7 +22,7 @@ const capabilities: ReadonlyArray<{
     description:
       'Return to saved threads with their messages, tools, and context intact.',
     link: 'Explore saved threads',
-    href: '/docs/angular/langgraph/guides/persistence',
+    href: '/durable-threads',
   },
   {
     id: 'durable',
@@ -30,7 +31,8 @@ const capabilities: ReadonlyArray<{
     description:
       'Bring checkpointed progress from your agent backend into the experience.',
     link: 'Understand checkpoints',
-    href: '/docs/angular/langgraph/guides/persistence#choosing-a-checkpointer',
+    href: '/docs/angular/langgraph/guides/durable-execution',
+    reactHref: '/docs/react/langgraph/guides/durable-execution',
   },
   {
     id: 'visible',
@@ -40,6 +42,7 @@ const capabilities: ReadonlyArray<{
       'Make tool calls, progress, and results part of the conversation.',
     link: 'See tool-call rendering',
     href: '/docs/angular/chat/components/chat-tool-calls',
+    reactHref: '/docs/react/chat/components/chat-tool-calls',
   },
   {
     id: 'reviewable',
@@ -48,7 +51,7 @@ const capabilities: ReadonlyArray<{
     description:
       'Let people approve or redirect an agent before the next action.',
     link: 'Explore human approval',
-    href: '/docs/angular/langgraph/guides/interrupts',
+    href: '/human-in-the-loop',
   },
   {
     id: 'resumable',
@@ -58,6 +61,7 @@ const capabilities: ReadonlyArray<{
       'Continue a paused thread with the context your agent retained.',
     link: 'Explore run recovery',
     href: '/docs/angular/langgraph/guides/persistence#checkpoint-recovery',
+    reactHref: '/docs/react/langgraph/guides/persistence',
   },
 ];
 
@@ -71,13 +75,10 @@ export function Capabilities() {
       <Container>
         <div className="capabilities-intro">
           <h2 id="capabilities-heading">Agent work, carried through.</h2>
-          <p>
-            Use the <Link href="/chat">Angular AI chat components</Link> to show
-            each step, from the first message to the final approval.
-          </p>
+          <p>From the first instruction to the final approval, every step stays connected.</p>
         </div>
         <div className="capabilities-grid">
-          {capabilities.map(({ id, title, lead, description, link, href }) => (
+          {capabilities.map(({ id, title, lead, description, link, href, reactHref }) => (
             <article
               key={id}
               id={`capability-${id}`}
@@ -90,10 +91,10 @@ export function Capabilities() {
                   <strong>{lead}</strong>
                   {description}
                 </p>
-                <Link href={href} className="capability-link">
+                <ExampleLink href={href} reactHref={reactHref} className="capability-link">
                   {link}
                   <span aria-hidden="true">›</span>
-                </Link>
+                </ExampleLink>
               </div>
               <CapabilityIllustration capability={id} />
             </article>

@@ -58,7 +58,7 @@ export function buildBlogRss(posts: Post[], origin: string): string {
     <title>${escapeXml('Threadplane Blog')}</title>
     <link>${origin}/blog</link>
     <atom:link href="${origin}/blog/rss.xml" rel="self" type="application/rss+xml" />
-    <description>${escapeXml('Writing on agent UI for Angular.')}</description>
+    <description>${escapeXml('Building interfaces for AI agents with React, Angular, LangGraph and AG-UI.')}</description>
     <language>en</language>
 ${items}
   </channel>

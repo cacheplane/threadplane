@@ -89,6 +89,7 @@ export default async function BlogPostPage({ params }: Params) {
         datePublished: published.toISOString(),
         dateModified: lastModified?.toISOString(),
         authorName: author.name,
+        organizationAuthor: post.frontmatter.author === 'threadplane',
         tags: post.frontmatter.tags,
         ogImage: post.frontmatter.ogImage,
       })

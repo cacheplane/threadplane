@@ -40,7 +40,9 @@ export function NavPanelItem({
   onNavigate?: () => void;
 }) {
   const framework = useDocsFramework(usePathname());
-  const href = item.frameworkEntry ? preferredDocsHref(framework) : item.href;
+  const href = item.frameworkEntry
+    ? preferredDocsHref(framework)
+    : framework === 'react' && item.reactHref ? item.reactHref : item.href;
   const Icon = item.icon;
   const body = (
     <>

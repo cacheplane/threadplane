@@ -26,6 +26,7 @@ describe('buildBlogRss', () => {
   it('keeps the channel and item fields', () => {
     const xml = buildBlogRss([post('Body.')], origin);
     expect(xml).toContain('<link>https://threadplane.ai/blog</link>');
+    expect(xml).toMatch(/<description>[^<]*React[^<]*Angular[^<]*<\/description>/);
     expect(xml).toContain('<atom:link href="https://threadplane.ai/blog/rss.xml" rel="self" type="application/rss+xml" />');
     expect(xml).toContain('<title><![CDATA[Threadplane 0.3.0]]></title>');
     expect(xml).toContain('<guid isPermaLink="true">https://threadplane.ai/blog/threadplane-0-3-0</guid>');

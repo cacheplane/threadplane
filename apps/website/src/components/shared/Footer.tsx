@@ -340,28 +340,28 @@ export function Footer({
               Chat
             </Link>
             <Link
-              href="/docs/angular/getting-started/quickstart"
+              href="/angular"
               className="transition-colors footer-link"
               onClick={() =>
                 trackFooterCta(
-                  'Angular guide',
-                  '/docs/angular/getting-started/quickstart'
+                  'Threadplane for Angular',
+                  '/angular'
                 )
               }
             >
-              Angular guide
+              Threadplane for Angular
             </Link>
             <Link
-              href="/docs/react/getting-started/quickstart"
+              href="/react"
               className="transition-colors footer-link"
               onClick={() =>
                 trackFooterCta(
-                  'React guide',
-                  '/docs/react/getting-started/quickstart'
+                  'Threadplane for React',
+                  '/react'
                 )
               }
             >
-              React guide
+              Threadplane for React
             </Link>
           </nav>
 

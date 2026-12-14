@@ -74,10 +74,10 @@ for (const width of [320, 375, 768, 1440, 1920]) {
     for (const target of geometry.targets)
       expect(target.height, target.name || 'input').toBeGreaterThanOrEqual(44);
     await expect(
-      footer.getByRole('link', { name: 'React guide', exact: true })
-    ).toHaveAttribute('href', '/docs/react/getting-started/quickstart');
+      footer.getByRole('link', { name: 'Threadplane for React', exact: true })
+    ).toHaveAttribute('href', '/react');
     await expect(
-      footer.getByRole('link', { name: 'Angular guide', exact: true })
-    ).toHaveAttribute('href', '/docs/angular/getting-started/quickstart');
+      footer.getByRole('link', { name: 'Threadplane for Angular', exact: true })
+    ).toHaveAttribute('href', '/angular');
   });
 }

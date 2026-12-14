@@ -1,0 +1,38 @@
+---
+title: 'What Is a Threadplane for AI Agents?'
+description: 'Follow a travel request across two runs, a human decision and a page reload. See which parts belong to the agent backend and which belong in your app.'
+date: 2026-12-14
+tags: [agentic-ui, architecture, langgraph]
+author: threadplane
+---
+
+A traveler asks an assistant to plan a trip. The assistant finds a flight, checks the travel policy and asks for permission to book. The traveler closes the laptop. On Monday, what should the application show?
+
+We use **threadplane** to describe the UI layer that keeps a person connected to work an agent does over time. Threadplane is our open-source implementation. It connects an application to an agent session and gives the application ways to present progress, collect decisions and return to saved work.
+
+## Follow the booking
+
+The traveler sees one trip. The system may see several requests. Keeping four concepts separate makes the screen much easier to design.
+
+| Concept | In the booking flow | Where it matters |
+| --- | --- | --- |
+| Thread | The Portland trip | Identifies the history to open |
+| Run | Search for flights | Reports progress and can pause |
+| Checkpoint | A saved plan with a pending choice | Tells the application what the backend retained |
+| View | A flight card and approval controls | Gives the traveler a way to act |
+
+The first run can finish its search while the trip still needs a decision. A spinner tied to the last HTTP request would miss that distinction. A useful trip screen can say “Search complete” and “Waiting for your approval” at the same time.
+
+## What survives a reload?
+
+Imagine the traveler writes “Can I leave later?” but never sends it. That text belongs to the application's draft. The last confirmed itinerary belongs to saved history. A pending booking request belongs to the backend that issued it.
+
+When the screen opens again, load the authorized thread and check whether the decision is still pending. A colleague may already have answered it. Show the current result, and keep any recovered draft separate from submitted messages.
+
+[Explore durable threads](/durable-threads) to see how a thread identifier and a checkpoint work together.
+
+## Where does the framework fit?
+
+The backend runs the agent and decides what to store. A [LangGraph or AG-UI adapter](/docs/choosing-an-adapter) exposes the session to the application. Angular can observe it through signals. React can observe snapshots of a session the application owns.
+
+The interface might be a conversation, an itinerary beside a map, or a list of [requests waiting for approval](/human-in-the-loop). A useful starting point is the first screen someone needs when they come back. Work backward from that screen to the state your backend must retain.

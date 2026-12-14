@@ -31,6 +31,10 @@ function catalogs(): { all: WebsiteCatalog; shell: WebsiteCatalog } {
     '/chat',
     '/render',
     '/ag-ui',
+    '/angular',
+    '/react',
+    '/human-in-the-loop',
+    '/durable-threads',
   ])
     add(path, 'getting_started');
   add('/pricing', 'pricing');

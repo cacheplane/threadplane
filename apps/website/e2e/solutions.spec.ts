@@ -14,6 +14,7 @@ test.describe('Solutions detail pages', () => {
       await expect(page.locator('#arch-heading')).toBeVisible();
       // Capabilities section heading
       await expect(page.locator('#capabilities-heading')).toBeVisible();
+      await expect(page.getByRole('link', { name: /View React code/ })).toHaveAttribute('href', /^\/docs\/react\/.+\?mode=code$/);
       // FinalCTA picks up the per-solution headline
       await expect(page.locator('#final-cta-heading')).toBeVisible();
     });

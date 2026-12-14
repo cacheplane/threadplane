@@ -1,3 +1,4 @@
+import { AGENT_INTRODUCTION } from '../../lib/agent-introduction';
 import { NextResponse } from 'next/server';
 import { INTERRUPT_GUIDANCE } from '../../lib/interrupt-guidance';
 import { ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from '../../lib/installation';
@@ -6,11 +7,12 @@ function buildLlmsTxt(): string {
   return [
     `# Threadplane v${ANGULAR_SDK_VERSION}`,
     '',
-    'Threadplane provides open-source Angular AI chat UI for LangGraph and AG-UI. Try the simulated conversation at https://threadplane.ai/chat. React examples use private source builds.',
+    AGENT_INTRODUCTION,
     '',
     '## Packages',
     '- Full generated Angular, React and shared API reference: https://threadplane.ai/docs/api',
     '- Unpublished development APIs are explicitly labeled in the reference; consult the exact import path and package status.',
+    '- @threadplane/react — experimental React bindings and components for app-owned sessions (source build only)',
     '- @threadplane/angular/chat — chat UI components (messages, input, tool calls, interrupt, debug, etc.) that read the injected Agent',
     '- @threadplane/angular — provideAgent(), injectAgent(), the Agent type, provideThreadDirectory(); the testing entry @threadplane/angular/testing has provideFakeAgent()',
     '- @threadplane/core — the framework-neutral AgentSession contract; @threadplane/core/testing has createFakeAgentSession()',
@@ -23,7 +25,7 @@ function buildLlmsTxt(): string {
     '- threadplane-middleware — Python LangGraph helpers for browser-executed client tools',
     '- @threadplane/telemetry — browser, Node, and shared instrumentation helpers',
     '',
-    '## Install',
+    '## Angular installation',
     ANGULAR_INSTALL_GUIDE,
     'Install optional browser tool middleware in the backend project. See https://threadplane.ai/docs/shared/middleware/getting-started/quickstart.',
     '',
@@ -38,7 +40,7 @@ function buildLlmsTxt(): string {
     '',
     INTERRUPT_GUIDANCE,
     '',
-    '## Minimal LangGraph example',
+    '## Minimal Angular example with LangGraph',
     "import { provideAgent, injectAgent } from '@threadplane/angular';",
     "import { createSession } from '@threadplane/langgraph';",
     "import { ChatComponent } from '@threadplane/angular/chat';",
@@ -46,7 +48,7 @@ function buildLlmsTxt(): string {
     '// Component: agent = injectAgent();',
     '// Template: <chat [agent]="agent" />',
     '',
-    '## Minimal AG-UI example',
+    '## Minimal Angular example with AG-UI',
     "import { provideAgent, injectAgent } from '@threadplane/angular';",
     "import { createSession } from '@threadplane/ag-ui';",
     "import { ChatComponent } from '@threadplane/angular/chat';",

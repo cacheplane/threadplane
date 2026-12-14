@@ -170,6 +170,7 @@ automatically; there is no second list to keep in sync.
 
 - Libraries panel — `nav_libraries_langgraph` `nav_libraries_ag_ui` `nav_libraries_chat`
   `nav_libraries_render` `nav_libraries_choosing_an_adapter`
+  `nav_libraries_approvals` `nav_libraries_threads` `nav_libraries_angular` `nav_libraries_react`
 - Docs panel — `nav_docs_documentation` `nav_docs_quick_start`
   `nav_docs_choosing_an_adapter` `nav_docs_guides` `nav_docs_concepts`
   `nav_docs_api_reference`
