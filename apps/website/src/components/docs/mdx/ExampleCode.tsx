@@ -7,7 +7,7 @@ import {
   sliceRegion,
   type ExampleCodeContext,
 } from '../../../lib/example-code';
-import { mdxCompileOptions } from '../mdx-options';
+import { mdxCompileComponents, mdxCompileOptions } from '../mdx-options';
 import { Pre } from './CodeBlock';
 
 export interface ExampleCodeProps {
@@ -56,7 +56,7 @@ export function createExampleCode(
         <div className="mdx-example-code-title">{heading}</div>
         <MDXRemote
           source={fenceFor(code, path)}
-          components={{ pre: Pre }}
+          components={{ ...mdxCompileComponents, pre: Pre }}
           options={mdxCompileOptions}
         />
       </div>
