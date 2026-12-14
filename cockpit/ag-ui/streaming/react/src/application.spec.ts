@@ -250,6 +250,24 @@ it('edit is refused with nothing sent for an unknown or assistant row, while bus
   expect(sessions[0].edit).not.toHaveBeenCalled();
   await app.dispose();
 });
+it('edit on a session without an edit command is refused before admission and leaves the conversation usable', async () => {
+  const { app, sessions } = fixture();
+  const first = app.submit('Alpha');
+  sessions[0].finish();
+  await first;
+  (sessions[0] as { edit?: unknown }).edit = undefined;
+  const settled = app.getSnapshot();
+  await expect(app.edit('human-1', 'Gamma')).resolves.toBe(false);
+  expect(app.getSnapshot()).toBe(settled);
+  expect(app.getSnapshot().canSubmit).toBe(true);
+  // The conversation continues: the next message is admitted.
+  const next = app.submit('Beta');
+  expect(sessions[0].submit).toHaveBeenCalledTimes(2);
+  sessions[0].finish();
+  await next;
+  expect(app.getSnapshot().canSubmit).toBe(true);
+  await app.dispose();
+});
 it('admits before notifications and rejects concurrent Send or New', async () => {
   const { app, sessions } = fixture();
   let called = false;

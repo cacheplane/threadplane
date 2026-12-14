@@ -19,7 +19,7 @@ The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation
 
 Choose **Run** and send **Show an airline operations dashboard with KPI cards, an on-time trend, flights by airline and recent disruptions.** The agent calls **render_spec** and the data tools. Six authored read-only views display the layout: a dashboard grid, a container, a statistic card, a line chart, a bar chart and a data grid. Charts include accessible data tables.
 
-The native AG-UI session owns requests, conversation identity, complete message history and shared state. **useAgent** observes the application, **TextTranscript** displays literal native text, **ToolObservation** exposes server-tool details, and **ChatInput** admits a new question. **RenderSpec** resolves validated bindings against the latest dashboard state. A sent message offers **Edit**: a **MessageEditor** opens on its text, the session's **edit** command replaces that turn and every turn after it, and the dashboard returns to the one the kept turns produced until the new response arrives.
+The native AG-UI session owns requests, conversation identity, complete message history and shared state. **useAgent** observes the application, the page draws literal native text inside a **MessageList**, **ToolActivityGroup** exposes server-tool details, and **ChatInput** admits a new question. **RenderSpec** resolves validated bindings against the latest dashboard state. A sent message offers **Edit**: a **MessageEditor** opens on its text, the session's **edit** command replaces that turn and every turn after it, and the dashboard returns to the one the kept turns produced until the new response arrives.
 
 <ExampleCode file="cockpit/ag-ui/json-render/react/src/app.tsx" />
 
