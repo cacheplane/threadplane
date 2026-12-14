@@ -35,7 +35,7 @@ In the invoice workspace, the browser sends an investigation request through an 
 
 A conversation may outlive a tab. A run may outlive a connection. A component may mount several times while observing the same run. These are separate lifetimes. Angular and React should render current observations without accidentally acquiring ownership of all three.
 
-Threadplane's native Angular observer returns a signal from an application-owned session. Its native React observer reads the session through an external-store subscription. Destroying either observer releases that subscription; it does not dispose the session. The application decides when to stop work, retain a session across navigation, or release its resources. Published Angular adapters use a different provider-based API, so implementation profiles must remain explicit.
+Threadplane's Angular observer returns a signal from an application-owned session. Its React observer reads the session through an external-store subscription. Destroying either observer releases that subscription; it does not dispose the session. The application decides when to stop work, retain a session across navigation, or release its resources. The Angular package also offers a provider-based API in which the provider creates and owns the session, so the chosen ownership model must remain explicit.
 
 See the local [Angular introduction](https://threadplane.ai/docs/angular/getting-started/introduction) and [React introduction](https://threadplane.ai/docs/react/getting-started/introduction) for the supported entry points. The broader integration argument is developed in the companion paper, Connecting Agents to Applications.
 
@@ -178,4 +178,4 @@ Qwen's downloadable artifacts and its described hosted offering are separate dep
 
 ### Framework and package baseline
 
-Upstream [Angular 22](https://angular.dev/reference/releases) and [React 19.3](https://react.dev/versions) were current in the checked release sources. The repository's native test baselines are Angular 21.1.6 and React 19.2.4; peer ranges are not a complete tested matrix. Published-line Angular packages are version 0.3.7. Native core, Angular, and React packages are private at 0.0.0 and use a source-build profile. This paper does not imply a public React npm installation or identical component coverage.
+Upstream [Angular 22](https://angular.dev/reference/releases) and [React 19.3](https://react.dev/versions) were current in the checked release sources. The repository's native test baselines are Angular 21.1.6 and React 19.2.4; peer ranges are not a complete tested matrix. Package availability was rechecked on 14 December 2026. Threadplane's core, content, and Angular packages are published on the 0.4 line; the current build at that check was the 0.4.0-rc.3 release candidate. The React package remains private at 0.0.0 and uses a source-build profile. This paper does not imply a public React npm installation or identical component coverage.
