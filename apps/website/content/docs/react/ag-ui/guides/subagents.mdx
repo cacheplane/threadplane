@@ -19,7 +19,7 @@ The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation
 
 Choose **Run** and send **Plan a fictional three-day trip from LAX to JFK next month. Ask research, booking and itinerary specialists for a short recommendation each.** Each card displays its specialist’s literal response and observed status beside the task that started it.
 
-The native AG-UI session owns requests, local conversation identity, complete message history and child lifecycle events. **useAgent** observes the application. **TextTranscript**, **ToolObservation** and **ChatInput** provide the conversation, task details and message controls.
+The native AG-UI session owns requests, local conversation identity, complete message history and child lifecycle events. **useAgent** observes the application. **TextTranscript**, **ToolObservation** and **ChatInput** provide the conversation, task details and message controls. A sent message offers **Edit** once every specialist has finished: a **MessageEditor** opens on its text, and the session's **edit** command replaces that turn, its specialist cards and every turn after it.
 
 <ExampleCode file="cockpit/ag-ui/subagents/react/src/app.tsx" />
 

@@ -45,6 +45,7 @@ function setup(
     },
     respond: vi.fn(async () => undefined),
     submit: vi.fn(async () => undefined),
+    edit: vi.fn(async () => true),
     stop: vi.fn(async () => undefined),
     newConversation: vi.fn(async () => undefined),
     dispose: vi.fn(async () => undefined),
@@ -282,3 +283,162 @@ it.each([
     expect(transcript.querySelector('.tp-approval-record')).toBeNull();
   }
 );
+const turns = [
+  { id: 'u1', role: 'user', content: 'Alpha' },
+  { id: 'd1', role: 'assistant', content: 'Draft ready.' },
+  { id: 'a1', role: 'assistant', content: 'Refund settled.' },
+  { id: 'u2', role: 'user', content: 'Beta' },
+  { id: 'd2', role: 'assistant', content: 'Draft ready.' },
+  { id: 'a2', role: 'assistant', content: 'Refund settled.' },
+] as const;
+it('a sent message offers Edit, which sends the new text for that message; Cancel sends nothing', () => {
+  const h = setup({ rows: turns });
+  const edits = () => h.view.getAllByRole('button', { name: 'Edit message' });
+  // User rows only.
+  expect(edits()).toHaveLength(2);
+  for (const edit of edits())
+    expect(edit.closest('li')?.textContent).toMatch(/^User/);
+  fireEvent.click(edits()[0]);
+  const field = h.view.getByRole('textbox', {
+    name: 'Message text',
+  }) as HTMLTextAreaElement;
+  expect(field.value).toBe('Alpha');
+  expect(h.view.getByText('Later messages will be removed.')).toBeTruthy();
+  fireEvent.click(h.view.getByRole('button', { name: 'Cancel' }));
+  expect(h.view.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+  expect(h.application.edit).not.toHaveBeenCalled();
+  fireEvent.click(edits()[1]);
+  // The latest message has no later message to remove.
+  expect(h.view.queryByText('Later messages will be removed.')).toBeNull();
+  fireEvent.change(h.view.getByRole('textbox', { name: 'Message text' }), {
+    target: { value: 'Gamma' },
+  });
+  fireEvent.keyDown(h.view.getByRole('textbox', { name: 'Message text' }), {
+    key: 'Enter',
+    ctrlKey: true,
+  });
+  expect(h.application.edit).toHaveBeenCalledExactlyOnceWith('u2', 'Gamma');
+  expect(h.application.submit).not.toHaveBeenCalled();
+  expect(h.view.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+});
+it('Edit is disabled while a response arrives, while an approval is pending or resuming, and when a new conversation is required', () => {
+  const h = setup({ rows: turns });
+  const edits = () =>
+    h.view.getAllByRole('button', {
+      name: 'Edit message',
+    }) as HTMLButtonElement[];
+  expect(edits().map((edit) => edit.disabled)).toEqual([false, false]);
+  act(() => h.update({ busy: true, canSubmit: false, activity: 'running' }));
+  expect(edits().map((edit) => edit.disabled)).toEqual([true, true]);
+  act(() =>
+    h.update({
+      busy: false,
+      activity: 'idle',
+      approval,
+      canRespond: true,
+      canSubmit: false,
+    })
+  );
+  expect(h.view.getByRole('status').textContent).toBe(
+    'Awaiting your decision.'
+  );
+  expect(edits().map((edit) => edit.disabled)).toEqual([true, true]);
+  act(() => h.update({ busy: true, canRespond: false, activity: 'running' }));
+  expect(edits().map((edit) => edit.disabled)).toEqual([true, true]);
+  act(() =>
+    h.update({ busy: false, activity: 'idle', approval: undefined })
+  );
+  expect(h.view.getByRole('status').textContent).toBe(
+    'Start a new conversation to continue.'
+  );
+  expect(edits().map((edit) => edit.disabled)).toEqual([true, true]);
+  fireEvent.click(edits()[0]);
+  expect(h.view.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+  expect(h.application.edit).not.toHaveBeenCalled();
+});
+it('an admitted edit removes the approval records of the turns it replaces and keeps earlier ones', () => {
+  const h = setup({
+    rows: turns.slice(0, 2),
+    approval,
+    canRespond: true,
+    canSubmit: false,
+  });
+  const transcript = h.view.getByRole('region', { name: 'Conversation' });
+  const recordRows = () =>
+    [...transcript.querySelectorAll('.tp-approval-record')].map(
+      (record) =>
+        `${record.closest('li')?.querySelector('p')?.textContent} > ${
+          record.textContent
+        }`
+    );
+  h.application.respond.mockImplementation(async () => {
+    h.update({ busy: true, canRespond: false, activity: 'running' });
+  });
+  const settle = (rows: InterruptsSnapshot['rows']) =>
+    act(() =>
+      h.update({
+        rows,
+        approval: undefined,
+        busy: false,
+        canSubmit: true,
+        activity: 'idle',
+        outcome: 'success',
+      })
+    );
+  fireEvent.click(h.view.getByRole('button', { name: 'Issue refund' }));
+  settle(turns.slice(0, 3));
+  act(() =>
+    h.update({
+      rows: turns.slice(0, 5),
+      approval: { ...approval, pause: 'second' as typeof approval.pause },
+      canRespond: true,
+      canSubmit: false,
+    })
+  );
+  fireEvent.click(h.view.getByRole('button', { name: "Don't refund" }));
+  settle(turns);
+  expect(recordRows()).toEqual([
+    'Draft ready. > Approved: Issue refund',
+    'Draft ready. > Declined: Issue refund',
+  ]);
+  const edit = (index: number, text: string) => {
+    fireEvent.click(
+      h.view.getAllByRole('button', { name: 'Edit message' })[index]
+    );
+    fireEvent.change(h.view.getByRole('textbox', { name: 'Message text' }), {
+      target: { value: text },
+    });
+    fireEvent.click(
+      h.view
+        .getByRole('textbox', { name: 'Message text' })
+        .closest('li')!
+        .querySelector<HTMLButtonElement>(
+          '.tp-message-editor__button--send'
+        )!
+    );
+  };
+  // A refused edit replaces nothing.
+  edit(1, 'Refused');
+  expect(h.application.edit).toHaveBeenLastCalledWith('u2', 'Refused');
+  expect(recordRows()).toHaveLength(2);
+  // An admitted edit of the second turn keeps the first turn's record.
+  h.application.edit.mockImplementation(async () => {
+    h.update({ busy: true, canSubmit: false, activity: 'running' });
+    return true;
+  });
+  edit(1, 'Gamma');
+  expect(h.application.edit).toHaveBeenLastCalledWith('u2', 'Gamma');
+  act(() =>
+    h.update({
+      rows: [...turns.slice(0, 3), { id: 'u3', role: 'user', content: 'Gamma' }],
+    })
+  );
+  expect(recordRows()).toEqual(['Draft ready. > Approved: Issue refund']);
+  expect(transcript.querySelector('ol + .tp-approval-record')).toBeNull();
+  act(() => h.update({ busy: false, canSubmit: true, activity: 'idle' }));
+  // An edit of the first turn leaves no record.
+  edit(0, 'Delta');
+  expect(h.application.edit).toHaveBeenLastCalledWith('u1', 'Delta');
+  act(() => h.update({ rows: [{ id: 'u4', role: 'user', content: 'Delta' }] }));
+  expect(transcript.querySelectorAll('.tp-approval-record')).toHaveLength(0);
+});

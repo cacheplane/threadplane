@@ -9,6 +9,12 @@ Shared runtime connects to `/ag-ui/tool-views/agent`. Developer settings can
 supply an AG-UI endpoint. New creates its next conversation lazily. Stop and
 uncertain outcomes require a new conversation; requests are never replayed.
 
+A sent message offers **Edit**. The new text replaces that turn and every turn
+after it through the session's `edit` command, and the server keeps the edited
+history. The weather cards of the replaced turns go with their messages; the
+tool calls and results of earlier turns stay. Edit is disabled while a response
+arrives and while the example requires a new conversation.
+
 From the repository root:
 
 ```sh

@@ -56,6 +56,7 @@ function fixture(update = {}) {
   const application = {
     getSnapshot: () => mocks.snapshot,
     submit: vi.fn(),
+    edit: vi.fn(async () => true),
     newConversation: vi.fn(),
     stop: vi.fn(),
     dispose: vi.fn(),
@@ -195,4 +196,68 @@ it('retained running observations show stopped or incomplete after execution end
   expect(
     screen.getByRole('region', { name: 'Research specialist' }).textContent
   ).toContain('Incomplete');
+});
+const turns = [
+  { id: 'human-1', role: 'user', content: 'Alpha' },
+  owner,
+  { id: 'call', role: 'tool', toolCallId: 'call', content: 'Found.' },
+  { id: 'final-1', role: 'assistant', content: 'Reply to Alpha' },
+  { id: 'human-2', role: 'user', content: 'Beta' },
+  { id: 'final-2', role: 'assistant', content: 'Reply to Beta' },
+];
+const done = { ...card, phase: 'complete', messages: [], answer: 'Found.' };
+const edits = () =>
+  screen.getAllByRole('button', { name: 'Edit message' }) as HTMLButtonElement[];
+it('a sent message offers Edit, which sends the new text for that message; Cancel sends nothing', () => {
+  const { application } = fixture({
+    cards: [done],
+    native: { transcript: turns },
+  });
+  // Only the two user messages; no assistant, tool or specialist row has one.
+  expect(edits()).toHaveLength(2);
+  expect(
+    edits().map((edit) =>
+      edit.closest('[data-parent-message]')!.getAttribute('data-parent-message')
+    )
+  ).toEqual(['human-1', 'human-2']);
+  fireEvent.click(edits()[0]);
+  const field = screen.getByRole('textbox', {
+    name: 'Message text',
+  }) as HTMLTextAreaElement;
+  expect(field.value).toBe('Alpha');
+  expect(screen.getByText('Later messages will be removed.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+  expect(screen.getByText('Alpha')).toBeTruthy();
+  expect(application.edit).not.toHaveBeenCalled();
+  fireEvent.click(edits()[1]);
+  // The latest message has nothing after it to remove.
+  expect(screen.queryByText('Later messages will be removed.')).toBeNull();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Message text' }), {
+    target: { value: 'Gamma' },
+  });
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Message text' }), {
+    key: 'Enter',
+    ctrlKey: true,
+  });
+  expect(application.edit).toHaveBeenCalledExactlyOnceWith('human-2', 'Gamma');
+  expect(application.submit).not.toHaveBeenCalled();
+  expect(screen.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+  // The specialist card of the kept turn is still drawn.
+  expect(screen.getByRole('region', { name: 'Research specialist' })).toBeTruthy();
+});
+it.each([
+  ['a response arrives', { busy: true, canSubmit: false }],
+  ['a new conversation is required', { canSubmit: false }],
+  ['a specialist is still running', { cards: [card] }],
+  ['a specialist could not finish', { cards: [{ ...card, phase: 'error' }] }],
+])('Edit is disabled while %s', (_name, update) => {
+  fixture({ cards: [done], native: { transcript: turns }, ...update });
+  expect(edits().map((edit) => edit.disabled)).toEqual([true, true]);
+  fireEvent.click(edits()[0]);
+  expect(screen.queryByRole('textbox', { name: 'Message text' })).toBeNull();
+});
+it('Edit is enabled once every specialist has completed', () => {
+  fixture({ cards: [done], native: { transcript: turns } });
+  expect(edits().map((edit) => edit.disabled)).toEqual([false, false]);
 });

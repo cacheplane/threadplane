@@ -237,10 +237,27 @@ export function createSubagentsApplication(options: {
       publish({ busy: false, activity: 'idle' });
     }
   }
-  async function execute(text: string) {
+  /**
+   * One admitted command: a new message, or with `editId` new text for the
+   * sent user message of that id, which replaces that turn and all after it.
+   * Resolves true once the native session has the command.
+   */
+  async function execute(text: string, editId?: string): Promise<boolean> {
     if (disposed || snapshot.busy || !snapshot.canSubmit || !text.trim())
-      return;
+      return false;
     const before = primary;
+    // An edit needs a session that can edit, names a confirmed parent user
+    // message, and waits for every child run: an unsettled card would outlive
+    // the turn that owns it.
+    if (
+      editId !== undefined &&
+      (!before?.session.edit ||
+        !before.confirmed.some(
+          (message) => message.id === editId && message.role === 'user'
+        ) ||
+        before.cards.some((card) => card.phase !== 'complete'))
+    )
+      return false;
     const initialValid = () =>
       !disposed &&
       !snapshot.busy &&
@@ -257,41 +274,62 @@ export function createSubagentsApplication(options: {
           error:
             'The specialist session is unavailable. Start a new conversation.',
         });
-      return;
+      return false;
     }
-    if (!initialValid()) return;
+    if (!initialValid()) return false;
     if (before && (before.unsafe || state?.blocked)) {
       publish({ canSubmit: false });
-      return;
+      return false;
     }
     const { admitted, valid } = admit('running', true);
+    let started = false;
     try {
-      if (!valid()) return;
+      if (!valid()) return started;
       const selected = primary ?? install(valid);
-      if (!selected || !valid()) return;
+      if (!selected || !valid()) return started;
       publish({ threadId: selected.threadId });
       const ownedValid = () => valid() && current(selected);
       const root = read(selected, ownedValid);
-      if (!root || !ownedValid()) return;
+      if (!root || !ownedValid()) return started;
       if (root.blocked || selected.unsafe) {
         selected.unsafe = true;
         publish({ canSubmit: false });
-        return;
+        return started;
       }
       selected.previousRunId = root.root.run?.id;
       selected.turn = undefined;
       selected.admittedText = text;
-      if (!ownedValid()) return;
-      const pending = selected.session.submit(text, {
-        signal: admitted.signal,
-      });
+      if (!ownedValid()) return started;
+      const signal = admitted.signal;
+      let pending: Promise<CompleteOutcome>;
+      if (editId === undefined)
+        pending = selected.session.submit(text, { signal });
+      else {
+        const edit = selected.session.edit;
+        if (!edit) return started;
+        // Parent messages before the edited one are the history the new turn
+        // keeps: earlier turns with their task calls and specialist results.
+        const at = selected.confirmed.findIndex(
+          (message) => message.id === editId
+        );
+        if (at < 0) return started;
+        const kept = selected.confirmed.slice(0, at);
+        const owners = new Set(kept.map((message) => message.id));
+        selected.confirmed = kept;
+        // A specialist card goes with the parent message that asked for it.
+        selected.cards = Object.freeze(
+          selected.cards.filter((card) => owners.has(card.ownerId))
+        );
+        pending = edit.call(selected.session, editId, text, { signal });
+      }
+      started = true;
       void pending.catch(() => undefined);
-      if (!ownedValid()) return;
+      if (!ownedValid()) return started;
       observe(selected);
       const outcome = await pending;
-      if (!ownedValid()) return;
+      if (!ownedValid()) return started;
       const result = capture(selected, ownedValid);
-      if (!result || !ownedValid()) return;
+      if (!result || !ownedValid()) return started;
       const safe =
         outcome === 'success' && !!result.confirmed && !selected.unsafe;
       if (safe) selected.confirmed = result.confirmed!;
@@ -314,6 +352,7 @@ export function createSubagentsApplication(options: {
     } finally {
       finish(admitted);
     }
+    return started;
   }
   async function newConversation() {
     if (disposed || snapshot.busy) return;
@@ -380,7 +419,11 @@ export function createSubagentsApplication(options: {
         listeners.delete(notify);
       };
     },
-    submit: execute,
+    async submit(text: string) {
+      await execute(text);
+    },
+    /** Replaces the turn of a sent message with new text; false when refused, with nothing sent. */
+    edit: (messageId: string, text: string) => execute(text, messageId),
     newConversation,
     stop,
     dispose,

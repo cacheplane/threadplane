@@ -31,7 +31,7 @@ Choose **Run** and ask for the weather in San Francisco. The agent calls **weath
 
 <ExampleCode file="cockpit/ag-ui/tool-views/react/src/weather-card.tsx" />
 
-The native AG-UI session owns requests, messages, state and run identity. **useAgent** observes it; **TextTranscript**, **ToolObservation** and **ChatInput** display native text and tools with an app-authored weather card. Each card belongs to the assistant that requested it. Markup remains literal text.
+The native AG-UI session owns requests, messages, state and run identity. **useAgent** observes it; **TextTranscript**, **ToolObservation** and **ChatInput** display native text and tools with an app-authored weather card. Each card belongs to the assistant that requested it. Markup remains literal text. A sent message offers **Edit**: a **MessageEditor** opens on its text, and the session's **edit** command replaces that turn and every turn after it, with their weather cards.
 
 ## Confirm the whole turn
 

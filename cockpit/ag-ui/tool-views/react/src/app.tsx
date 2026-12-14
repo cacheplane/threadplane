@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useAgent } from '@threadplane/react';
 import {
   ChatInput,
+  MessageEditor,
   TextTranscript,
   ToolActivity,
 } from '@threadplane/react/chat';
@@ -22,6 +23,8 @@ export function ToolViewsDemo({
 }) {
   const [application] = useState(() => createConnectedApplication(connection));
   const [draft, setDraft] = useState('');
+  // The sent message whose text is open in the editor, if any.
+  const [editing, setEditing] = useState<string | null>(null);
   const snapshot = useAgent(application);
   useEffect(() => {
     onReady();
@@ -34,6 +37,7 @@ export function ToolViewsDemo({
   );
   useEffect(() => {
     setDraft('');
+    setEditing(null);
   }, [snapshot.viewGeneration]);
   const status = snapshot.busy
     ? snapshot.activity === 'replacing'
@@ -68,13 +72,51 @@ export function ToolViewsDemo({
       </section>
       <section aria-label="Conversation" className="weather-conversation">
         <ol>
-          {snapshot.views.map((message) => (
+          {snapshot.views.map((message, index) => (
             <li key={message.id} data-weather-message={message.id}>
-              {message.text && (
-                <TextTranscript
-                  messages={[message.text]}
-                  label="Message text"
-                />
+              {/*
+                A sent message offers Edit: the new text replaces that turn and
+                every turn after it, with their weather cards, here and on the
+                server.
+              */}
+              {message.text && message.id === editing ? (
+                <div className="weather-conversation__editor">
+                  <span>User</span>
+                  <MessageEditor
+                    content={message.text.content}
+                    notice={
+                      snapshot.views
+                        .slice(index + 1)
+                        .some((later) => later.text?.role === 'user')
+                        ? 'Later messages will be removed.'
+                        : undefined
+                    }
+                    disabled={!snapshot.canSubmit}
+                    onCancel={() => setEditing(null)}
+                    onSend={(text) => {
+                      setEditing(null);
+                      void application.edit(message.id, text);
+                    }}
+                  />
+                </div>
+              ) : (
+                message.text && (
+                  <TextTranscript
+                    messages={[message.text]}
+                    label="Message text"
+                  />
+                )
+              )}
+              {message.text?.role === 'user' && message.id !== editing && (
+                <button
+                  type="button"
+                  className="weather-conversation__edit"
+                  aria-label="Edit message"
+                  disabled={!snapshot.canSubmit}
+                  onClick={() => setEditing(message.id)}
+                >
+                  Edit
+                </button>
               )}
               {message.tools.map((tool) => (
                 <div key={tool.id} data-weather-tool={tool.id}>

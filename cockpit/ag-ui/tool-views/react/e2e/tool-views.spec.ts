@@ -142,6 +142,147 @@ test('actual installed SDK retains causal zero, one, batch and multiple server-t
   expect(after[4].body.messages).toHaveLength(1);
   expect(after[4].body.threadId).not.toBe(before[0].body.threadId);
 });
+type WireMessage = {
+  id: string;
+  role: string;
+  content?: string;
+  toolCallId?: string;
+  toolCalls?: { id: string }[];
+};
+type Wire = { body: { threadId: string; messages: WireMessage[] } };
+const complete = (page: Page) =>
+  expect(page.getByRole('status', { name: 'Conversation status' })).toHaveText(
+    'Response complete.'
+  );
+const wireRequests = async (request: APIRequestContext): Promise<Wire[]> =>
+  (await request.get('/__requests')).json();
+/** The last model request's messages, without the system prompt. */
+async function modelMessages(request: APIRequestContext) {
+  const journal: { body: { messages?: { role: string; content?: unknown }[] } }[] =
+    await (await request.get('/__model-requests')).json();
+  return (journal.at(-1)?.body.messages ?? []).filter(
+    (message) => message.role !== 'system'
+  );
+}
+/** Opens the editor of the nth sent message and sends `text` in its place. */
+async function editMessage(page: Page, nth: number, from: string, text: string) {
+  const conversation = page.locator('.weather-conversation');
+  await conversation.getByRole('button', { name: 'Edit message' }).nth(nth).click();
+  const editor = conversation.getByRole('textbox', { name: 'Message text' });
+  await expect(editor).toHaveValue(from);
+  await editor.fill(text);
+  await editor.press('ControlOrMeta+Enter');
+}
+test('editing the first message replaces every turn and its weather cards here and on the server, and the next message continues from it', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/ag-ui/tool-views/react/');
+  const conversation = page.locator('.weather-conversation');
+  await send(page, 'One');
+  await complete(page);
+  await send(page, 'Batch');
+  await complete(page);
+  await expect(rows(page)).toHaveCount(6);
+  await expect(page.locator('[data-weather-tool]')).toHaveCount(3);
+
+  await editMessage(page, 0, 'One', 'Zero');
+  // The server streams back the history it now holds. An edit that was
+  // appended would leave both turns and their cards above it.
+  await expect(conversation).toContainText('Reply to Zero');
+  await complete(page);
+  await expect(rows(page)).toHaveText([/Zero/, /Reply to Zero/]);
+  await expect(page.locator('[data-weather-tool]')).toHaveCount(0);
+  await expect(page.locator('.weather-card')).toHaveCount(0);
+  for (const gone of ['One', 'Batch', 'San Francisco', 'Boston'])
+    await expect(conversation).not.toContainText(gone);
+  const wire = await wireRequests(request);
+  expect(wire).toHaveLength(3);
+  expect(wire[2].body.threadId).toBe(wire[0].body.threadId);
+  expect(
+    wire[2].body.messages.map((message) => [message.role, message.content])
+  ).toEqual([['user', 'Zero']]);
+  // What the model was asked: the edited message alone, with no tool history.
+  expect(
+    (await modelMessages(request)).map((message) => [message.role, message.content])
+  ).toEqual([['user', 'Zero']]);
+
+  await send(page, 'One');
+  await complete(page);
+  await expect(rows(page)).toHaveText([
+    /Zero/,
+    /Reply to Zero/,
+    /One/,
+    /San Francisco/,
+    /Reply to One/,
+  ]);
+  await expect(page.locator('[data-weather-tool]')).toHaveCount(1);
+  const after = await wireRequests(request);
+  expect(after).toHaveLength(4);
+  expect(after[3].body.messages.map((message) => message.content)).toEqual([
+    'Zero',
+    'Reply to Zero',
+    'One',
+  ]);
+});
+test('editing a later message keeps the tool calls, results and card of the turn before it', async ({
+  page,
+  request,
+}) => {
+  await page.goto('/ag-ui/tool-views/react/');
+  const conversation = page.locator('.weather-conversation');
+  await send(page, 'One');
+  await complete(page);
+  await send(page, 'Batch');
+  await complete(page);
+  await expect(page.locator('[data-weather-tool]')).toHaveCount(3);
+
+  await editMessage(page, 1, 'Batch', 'Zero');
+  await expect(conversation).toContainText('Reply to Zero');
+  await complete(page);
+  await expect(rows(page)).toHaveText([
+    /One/,
+    /San Francisco/,
+    /Reply to One/,
+    /Zero/,
+    /Reply to Zero/,
+  ]);
+  // The replaced turn's two cards are gone; the kept turn's card stays.
+  await expect(page.locator('[data-weather-tool]')).toHaveCount(1);
+  await expect(conversation).not.toContainText('Batch');
+  await expect(conversation).not.toContainText('Boston');
+  const wire = await wireRequests(request);
+  expect(wire).toHaveLength(3);
+  const sent = wire[2].body.messages;
+  expect(sent.map((message) => message.role)).toEqual([
+    'user',
+    'assistant',
+    'tool',
+    'assistant',
+    'user',
+  ]);
+  // The kept turn is the one the second request already carried.
+  expect(sent.slice(0, 4)).toEqual(wire[1].body.messages.slice(0, 4));
+  expect(sent[1].toolCalls?.map((call) => call.id)).toEqual([sent[2].toolCallId]);
+  expect(sent[4].content).toBe('Zero');
+  const asked = await modelMessages(request);
+  expect(asked.map((message) => message.role)).toEqual([
+    'user',
+    'assistant',
+    'tool',
+    'assistant',
+    'user',
+  ]);
+  expect(asked.at(-1)?.content).toBe('Zero');
+  expect(JSON.stringify(asked)).not.toContain('Boston');
+
+  await send(page, 'Batch');
+  await complete(page);
+  await expect(rows(page)).toHaveCount(8);
+  await expect(page.locator('[data-weather-tool]')).toHaveCount(3);
+  await expect(rows(page).last()).toContainText('Reply to Batch');
+  expect(await wireRequests(request)).toHaveLength(4);
+});
 for (const mode of ['Hold args', 'Hold call', 'Hold result', 'Hold final']) {
   test(`${mode} remains current work until root completion`, async ({
     page,
