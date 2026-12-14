@@ -3,6 +3,11 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GeneratedApiMode } from './GeneratedApiMode';
 import { ApiIndexView } from './ApiIndexView';
+import { readApiIndex } from '../../../lib/api-reference';
+import {
+  apiSymbolListing,
+  unpackApiSymbols,
+} from '../../../lib/api-reference-model';
 
 afterEach(cleanup);
 
@@ -63,14 +68,16 @@ describe('generated API mode', () => {
         : undefined;
     const { index } = find(tree).props;
     expect(Object.keys(index).sort()).toEqual(['entrypoints', 'symbols']);
-    expect(index.symbols.length).toBeGreaterThan(100);
-    for (const symbol of index.symbols)
-      expect(Object.keys(symbol).sort()).toEqual([
-        'entrypointId',
-        'href',
-        'isDeprecated',
-        'kind',
-        'name',
-      ]);
+    // Import paths by id, listings packed: no generated record crosses over.
+    for (const entry of index.entrypoints) expect(typeof entry).toBe('string');
+    expect(index.entrypoints).toContain('angular/chat');
+    const full = readApiIndex();
+    const symbols = unpackApiSymbols(index.symbols);
+    expect(symbols.length).toBeGreaterThan(100);
+    expect(symbols).toEqual(
+      full.symbols
+        .filter((symbol) => index.entrypoints.includes(symbol.entrypointId))
+        .map(apiSymbolListing)
+    );
   });
 });

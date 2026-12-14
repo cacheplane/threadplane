@@ -31,7 +31,7 @@ import {
   ToolFlow,
   PersistenceModel,
 } from './diagrams';
-import { mdxCompileOptions } from './mdx-options';
+import { mdxCompileComponents, mdxCompileOptions } from './mdx-options';
 import { createExampleCode } from './mdx/ExampleCode';
 import { StreamedFragmentScroll } from './StreamedFragmentScroll';
 import type { ExampleCodeContext } from '../../lib/example-code';
@@ -82,6 +82,7 @@ const mdxComponents = {
   ToolFlow,
   PersistenceModel,
   FeatureChips,
+  ...mdxCompileComponents,
   pre: Pre,
   // Explicit width/height let the browser reserve the box before the file
   // loads, which keeps layout shift at zero. Presentation stays in global.css
