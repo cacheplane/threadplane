@@ -114,6 +114,10 @@ function onFocusMovedAway(event: FocusEvent, moved: () => void): void {
   setTimeout(() => { if (target?.isConnected) moved(); }, 0);
 }
 
+function userMessages(messages: readonly Message[]): Message[] {
+  return messages.filter(message => message.role === 'user');
+}
+
 function matchesFocusVisible(target: EventTarget | null): boolean {
   try { return target instanceof Element && target.matches(':focus-visible'); } catch { return false; }
 }
@@ -937,7 +941,7 @@ export class ChatComponent {
     // A reply that completed after the stop (an adapter that could not stop,
     // or another thread with the same last prompt) is not a stopped turn.
     if (!stopped || (delivery?.phase === 'complete' && delivery.outcome === 'success')) return false;
-    const users = msgs.filter((m) => m.role === 'user');
+    const users = userMessages(msgs);
     const prompt = users[users.length - 1];
     return users.length === stopped.userCount && !!prompt && messageContent(prompt) === stopped.prompt;
   });
@@ -1309,7 +1313,8 @@ export class ChatComponent {
   }
 
   protected previousRole(messages: readonly Message[], index: number): ChatMessageRole | undefined {
-    return messages[index - 1]?.role;
+    const role = messages[index - 1]?.role;
+    return role === 'user' || role === 'assistant' || role === 'system' || role === 'tool' ? role : undefined;
   }
 
   protected onScroll(event?: Event): void {
@@ -1385,7 +1390,7 @@ export class ChatComponent {
   }
 
   protected onUserStopped(): void {
-    const users = this.agent().messages().filter((m) => m.role === 'user');
+    const users = userMessages(this.agent().messages());
     const prompt = users[users.length - 1];
     this.stoppedTurn.set(prompt ? { userCount: users.length, prompt: messageContent(prompt) } : null);
   }
@@ -1799,7 +1804,7 @@ export class ChatComponent {
    */
   protected editDropsLaterTurns(agent: Agent, messages: readonly Message[], messageId: string): boolean {
     if (!agent.edit || agent.selectVersion) return false;
-    const users = messages.filter((message) => message.role === 'user');
+    const users = userMessages(messages);
     const index = users.findIndex((message) => message.id === messageId);
     return index >= 0 && index < users.length - 1;
   }
@@ -1834,9 +1839,7 @@ export class ChatComponent {
   onEditSend(messageId: string, content: string): void {
     const agent = this.agent();
     if (!agent.edit || isAgentRunning(agent) || isAgentInputBlocked(agent)) return;
-    const position = agent.messages()
-      .filter((message) => message.role === 'user')
-      .findIndex((message) => message.id === messageId);
+    const position = userMessages(agent.messages()).findIndex(message => message.id === messageId);
     this.editingMessageId.set(null);
     this.editDraft.set(null);
     const wasPinned = this.pinned();
@@ -1894,9 +1897,7 @@ export class ChatComponent {
     const count = agent.versions()?.[messageId]?.count;
     const current = agent.versions()?.[messageId]?.index ?? index;
     const direction = index < current ? 'previous' : 'next';
-    const position = agent.messages()
-      .filter((message) => message.role === 'user')
-      .findIndex((message) => message.id === messageId);
+    const position = userMessages(agent.messages()).findIndex(message => message.id === messageId);
     agent.selectVersion(messageId, index).then(() => {
       this.followVersionSwitch(position, direction);
       // The switcher announces a change of version it sees itself. When the
@@ -1945,7 +1946,7 @@ export class ChatComponent {
   }
 
   private userId(position: number): string | undefined {
-    return this.agent().messages().filter((message) => message.role === 'user')[position]?.id;
+    return userMessages(this.agent().messages())[position]?.id;
   }
 
   /** Only a subset of the transcript may be mounted, and editors replace rows. */
