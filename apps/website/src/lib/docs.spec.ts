@@ -167,6 +167,10 @@ function isLabeledSourceBuildImport(id: string, pkg: string, content: string): b
 }
 
 function findPackageImports(content: string): string[] {
+  // Removed lines in migration diffs describe the pre-upgrade application.
+  content = content.replace(/```diff\n[\s\S]*?\n```/g, (diff) =>
+    diff.replace(/^- .*$/gm, '')
+  );
   const imports = Array.from(
     content.matchAll(/from\s+['"](?<pkg>@threadplane\/[^'"]+)['"]/g),
     (match) => match.groups?.pkg
@@ -496,8 +500,16 @@ describe('website docs bindings', () => {
       const doc = getDocBySlug(library, section, slug, scope);
       if (!doc) continue;
 
-      for (const pkg of findPackageImports(doc.content)) {
-        const id = `${library}/${section}/${slug}`;
+      const id = `${library}/${section}/${slug}`;
+      let current = doc.content;
+      if (id === 'chat/getting-started/installation') {
+        const stable = current.match(/^## Stable 0\.3\.7\n[\s\S]*?(?=^## )/m)?.[0];
+        if (!stable) throw new Error('Missing stable chat installation example');
+        expect(stable).toContain('@threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7');
+        expect(findPackageImports(stable)).toEqual(['@threadplane/chat', '@threadplane/langgraph']);
+        current = current.replace(stable, '');
+      }
+      for (const pkg of findPackageImports(current)) {
         if (!validPackages.has(pkg) && !isLabeledSourceBuildImport(id, pkg, doc.content)) {
           invalidImports.push(`${id} -> ${pkg}`);
         }
@@ -505,6 +517,16 @@ describe('website docs bindings', () => {
     }
 
     expect(invalidImports).toEqual([]);
+  });
+
+  it('checks added imports and ignores only the removed side of a migration diff', () => {
+    expect(findPackageImports([
+      '```diff',
+      "- import { ChatComponent } from '@threadplane/chat';",
+      "+ import { ChatComponent } from '@threadplane/angular/chat';",
+      '```',
+      "import { ChatComponent } from '@threadplane/chat';",
+    ].join('\n'))).toEqual(['@threadplane/angular/chat', '@threadplane/chat']);
   });
 
   it('limits private imports to the explicitly labeled comparison guide', () => {
