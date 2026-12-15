@@ -193,15 +193,6 @@ export function reviewEvidence(
           ? (current as Record<string, unknown>)[part]
           : undefined;
     }
-    // npm packages can omit the private flag. Other missing fields still count as drift.
-    if (
-      current === undefined &&
-      entry.file.endsWith('/package.json') &&
-      entry.pointer.length === 1 &&
-      entry.pointer[0] === 'private'
-    ) {
-      current = false;
-    }
     if (current !== entry.value)
       issues.push(
         `${entry.file}/${entry.pointer.join('/')} changed: ${JSON.stringify(

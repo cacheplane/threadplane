@@ -5,8 +5,14 @@ description: Highlight releases of @threadplane/chat since 0.0.19, from client t
 # Changelog
 
 <Callout type="info" title="Highlight releases only">
-This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.4`. The entries below cover the notable changes since `0.0.19`.
+This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.5`. The entries below cover the notable changes since `0.0.19`.
 </Callout>
+
+## 0.4.0-rc.5
+
+### A tool call that Stop interrupted gets an answer
+
+- On a LangGraph session, Stop during a tool call left the call without a result, so the next message on the thread failed. The session now writes a result for each unanswered call on the newest answer, and the chat shows such a call as Stopped, not Failed. `@threadplane/core` exports `STOPPED_TOOL_RESULT` and `isStoppedToolCall`.
 
 ## 0.4.0-rc.4
 

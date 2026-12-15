@@ -92,22 +92,6 @@ describe('whitepaper evidence review', () => {
       /date/i
     );
   });
-  it('recognizes an omitted private flag but still detects a return to private', () => {
-    const manifest = fixture();
-    manifest.packages[0].value = false;
-    const publicPackage = (file: string) =>
-      file.endsWith('.md')
-        ? source
-        : JSON.stringify({ name: '@threadplane/react' });
-    expect(reviewEvidence(manifest, publicPackage, '2026-11-08')).toEqual([]);
-    expect(reviewEvidence(manifest, read, '2026-11-08')).toContain(
-      'libs/react/package.json/private changed: false → true'
-    );
-    manifest.packages[0].pointer = ['missing'];
-    expect(reviewEvidence(manifest, publicPackage, '2026-11-08')).toContain(
-      'libs/react/package.json/missing changed: false → undefined'
-    );
-  });
 
   it.each([
     ['null manifest', null, 'Evidence manifest must be an object'],

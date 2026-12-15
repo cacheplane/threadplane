@@ -1,3 +1,26 @@
+## 0.4.0-rc.5 (2026-12-15)
+
+### ✨ Highlights
+
+- **`@threadplane/react` is published.** The React binding and chat UI join the release group as the eighth package and publish at the shared version, starting with this candidate. Its `core` and `content` peers are pinned to the release like the other packages ([#1772](https://github.com/cacheplane/threadplane/pull/1772)).
+- **A tool call that Stop interrupted gets an answer.** On LangGraph, Stop during a tool call left the thread on a tool call with no result, so the model rejected the next message on that thread. Once the backend reports the run stopped, the session writes a result for each unanswered call on the newest answer, saying the outcome is unknown. The Angular and React chats show such a call as Stopped, not Failed, and `@threadplane/core` exports `STOPPED_TOOL_RESULT` and `isStoppedToolCall` ([#1763](https://github.com/cacheplane/threadplane/pull/1763)).
+- **Agent context, READMEs and the upgrade guide match the 0.4.0 layout.** The agent-context samples use the asynchronous session factory `provideAgent` requires, and the upgrade guide covers turning math rendering back on with `provideChatMath` ([#1761](https://github.com/cacheplane/threadplane/pull/1761)).
+
+### 🚀 Features
+
+- **react:** make @threadplane/react a published package ([#1772](https://github.com/cacheplane/threadplane/pull/1772))
+- **website:** quieter, navigable API reference pages ([#1758](https://github.com/cacheplane/threadplane/pull/1758))
+- **website:** show agent workflows across React and Angular ([#1762](https://github.com/cacheplane/threadplane/pull/1762))
+
+### 🩹 Fixes
+
+- **langgraph:** answer the tool call a stop interrupted ([#1763](https://github.com/cacheplane/threadplane/pull/1763))
+- **whitepapers:** move the evidence ledger's package pins to 0.4.0-rc.4 ([#1778](https://github.com/cacheplane/threadplane/pull/1778))
+
+### 🔥 Performance
+
+- **website:** cut prerendered docs and API page weight by 62% ([#1765](https://github.com/cacheplane/threadplane/pull/1765))
+
 ## 0.4.0-rc.4 (2026-12-14)
 
 ### ✨ Highlights
