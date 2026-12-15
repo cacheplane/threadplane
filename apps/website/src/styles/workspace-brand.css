@@ -11,11 +11,16 @@
   --ds-text-muted: var(--color-text-muted);
   --ds-surface-tinted: var(--site-hover);
   font-family: var(--font-sans);
-  /* Top padding of guide and API pages; tighter than the marketing page top. */
+}
+/* Top padding of guide, API and examples pages; tighter than the marketing
+ * page top. On the root, not the workspace host: the server-rendered article
+ * uses it before the host exists, and for good without JavaScript, where an
+ * unset token would void the whole padding declaration, gutters included. */
+:root {
   --docs-page-top: var(--space-4);
 }
 @media (min-width: 768px) {
-  .website-workspace-host {
+  :root {
     --docs-page-top: var(--space-6);
   }
 }

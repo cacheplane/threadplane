@@ -30,7 +30,9 @@ export function Pre({ children, className, ...props }: React.HTMLAttributes<HTML
     await navigator.clipboard.writeText(text);
     observeInstallCopy(text);
     track(analyticsEvents.docsCopyCodeClick, {
-      surface: 'docs',
+      // API reference pages render declarations and doc-comment examples
+      // through this same block.
+      surface: ref.current?.closest('.api-reference-page') ? 'api' : 'docs',
       cta_id: 'copy_code',
     });
     setCopied(true);

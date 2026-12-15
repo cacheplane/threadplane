@@ -2272,10 +2272,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   display: contents;
 }
 /* The server-rendered article stands alone until the workspace mounts, and for
- * good without JavaScript. On phones nothing else clears the fixed site
- * header, so the first heading line sat under it. */
-@media (max-width: 47.999rem) {
-  .website-workspace-fallback > * {
-    padding-top: var(--nav-h);
-  }
+ * good without JavaScript. Nothing else clears the fixed site header, so the
+ * first heading line sat under it. */
+.website-workspace-fallback > * {
+  padding-top: var(--nav-h);
 }
