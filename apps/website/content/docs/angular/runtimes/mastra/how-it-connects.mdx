@@ -22,7 +22,9 @@ In an Angular compatibility application this is an ordinary `createSession({ url
 
 ## Interrupts arrive by both conventions
 
-Mastra is the only measured runtime that signals an interrupt twice: it emits a `CUSTOM` event named `on_interrupt` **and** finishes the run with the protocol-standard interrupt outcome.
+The Mastra example service is the only measured runtime that signals an interrupt twice: it emits a `CUSTOM` event named `on_interrupt` **and** finishes the run with the protocol-standard interrupt outcome.
+
+The outcome comes from the `@ag-ui/mastra` bridge. Since version 2 the bridge sends only the outcome and reads only a top-level `resume`, so the example service adds the `on_interrupt` notice and translates a command resume itself. A Mastra server without that layer signals once, and `interruptTransport: 'protocol'` is the setting that answers it.
 
 AWS Strands and Microsoft Agent Framework emit only the outcome. The LangGraph bridge emits only `on_interrupt`. The session observes both forms. With the explicit `mastra-command` profile, `interrupts()` lists the compatibility notice as one entry, and that entry's `value` carries the suspend details for the approval card. In `auto` or `protocol`, the native batch is what `interrupts()` lists instead.
 

@@ -10,10 +10,12 @@ Build a Mastra agent exposed over AG-UI:
   fixtures stay stable.
 - Make `reserve_campsite` a human-in-the-loop tool: give it a
   `suspendSchema`/`resumeSchema` pair and call `suspend(...)` on the first
-  invocation; the AG-UI bridge signals it as a `CUSTOM on_interrupt` payload
+  invocation; the service signals it as a `CUSTOM on_interrupt` payload
   followed by the protocol-standard `RUN_FINISHED` interrupt outcome, and
   the resume arrives as `forwardedProps.command = { resume,
-  interruptEvent: { toolCallId, runId } }`.
+  interruptEvent: { toolCallId, runId } }`. The `@ag-ui/mastra` 2.x bridge
+  emits only the outcome and reads only a top-level `resume`, so the
+  service writes the notice and translates the command itself.
 - Give the agent `Memory` with a `workingMemory` schema (`packing_list`)
   backed by file-based `LibSQLStore` storage. Working memory bridges to
   AG-UI shared state as a `STATE_SNAPSHOT` plus real JSON-Patch
