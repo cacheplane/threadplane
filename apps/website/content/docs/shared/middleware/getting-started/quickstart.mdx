@@ -122,10 +122,15 @@ export const graph = new StateGraph(State)
 
 ## Frontend pairing
 
-The frontend declares client tools and sends their specs through an adapter that forwards them into the run input. See the [Angular client tools guide](/docs/angular/chat/guides/client-tools) for `@threadplane/angular/chat` or the [React source example](/docs/react/chat/guides/client-tools) for the app-owned session. The middleware consumes those specs on the backend; the browser remains responsible for executing the actual local function, view, or ask tool.
+The frontend sends its tool definitions through the adapter. The middleware routes the request back to the browser, where your app runs the function, displays a view or asks the user for input.
 
 ## Next steps
 
 - [LangGraph Client Tools](/docs/shared/middleware/guides/langgraph-client-tools) - mixed server/client routing and helper behavior.
 - [Python LangGraph Middleware](/docs/shared/middleware/guides/python-langgraph) - the equivalent Python package and helper names.
 - [Client Tool Helpers](/docs/api/middleware/langgraph) - generated API details.
+
+## Connect the client
+
+Handle client tools in [Angular](/docs/angular/chat/guides/client-tools) or [React](/docs/react/chat/guides/client-tools).
+For progress updates over AG-UI, subscribe to custom events in [Angular](/docs/angular/ag-ui/guides/custom-events) or [React](/docs/react/ag-ui/guides/custom-events).

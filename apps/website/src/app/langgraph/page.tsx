@@ -65,12 +65,13 @@ export default async function LangGraphPage() {
       slug="langgraph"
       headline="Bring LangGraph agents into your app."
       description={description}
-      reactDocs="/docs/react/langgraph/guides/streaming"
+      reactDocs="/docs/react/langgraph/getting-started/quickstart"
+      reactExample="/docs/react/langgraph/guides/streaming"
       angularDocs="/docs/angular/langgraph/getting-started/introduction"
       features={FEATURES}
       panes={panes}
       code={<LangGraphCodeShowcase showIntroduction={false} />}
-      technicalNote="Watch a response arrive in stages. Angular exposes signals through an injected agent. React observes an application-owned session with useAgent."
+      technicalNote="Watch a response arrive in stages. In Angular, read the signals on the injected agent. In React, call useAgent() inside AgentProvider to read the latest snapshot."
       demoHref="/docs/angular/langgraph/guides/streaming?mode=run"
       guideHref="/docs/choosing-an-adapter"
       guideLabel="Choose an adapter"

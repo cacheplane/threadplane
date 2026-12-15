@@ -1,7 +1,7 @@
 import { AGENT_INTRODUCTION } from '../../lib/agent-introduction';
 import { NextResponse } from 'next/server';
 import { INTERRUPT_GUIDANCE } from '../../lib/interrupt-guidance';
-import { ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from '../../lib/installation';
+import { REACT_INSTALL_GUIDE, ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from '../../lib/installation';
 
 function buildLlmsTxt(): string {
   return [
@@ -12,7 +12,7 @@ function buildLlmsTxt(): string {
     '## Packages',
     '- Full generated Angular, React and shared API reference: https://threadplane.ai/docs/api',
     '- Unpublished development APIs are explicitly labeled in the reference; consult the exact import path and package status.',
-    '- @threadplane/react — experimental React bindings and components for app-owned sessions (source build only)',
+    '- @threadplane/react — AgentProvider, useAgent and useAgentSession. Import Chat from @threadplane/react/chat.',
     '- @threadplane/angular/chat — chat UI components (messages, input, tool calls, interrupt, debug, etc.) that read the injected Agent',
     '- @threadplane/angular — provideAgent(), injectAgent(), the Agent type, provideThreadDirectory(); the testing entry @threadplane/angular/testing has provideFakeAgent()',
     '- @threadplane/core — the framework-neutral AgentSession contract; @threadplane/core/testing has createFakeAgentSession()',
@@ -24,6 +24,12 @@ function buildLlmsTxt(): string {
     '- @threadplane/middleware — LangGraph.js helpers for browser-executed client tools',
     '- threadplane-middleware — Python LangGraph helpers for browser-executed client tools',
     '- @threadplane/telemetry — browser, Node, and shared instrumentation helpers',
+    '',
+    '## React installation',
+    REACT_INSTALL_GUIDE,
+    'Use AgentProvider from @threadplane/react with an async createSession factory. Read snapshots with useAgent() and commands with useAgentSession(). A caller that passes a session directly owns disposal.',
+    'Import Chat from @threadplane/react/chat and its styles from @threadplane/react/chat/styles.css. For a fake, use createFakeAgentSession from @threadplane/core/testing.',
+    'React hooks and examples at https://threadplane.ai/docs/react/langgraph/concepts/react-hooks and https://threadplane.ai/docs/react/chat/getting-started/coding-agents',
     '',
     '## Angular installation',
     ANGULAR_INSTALL_GUIDE,

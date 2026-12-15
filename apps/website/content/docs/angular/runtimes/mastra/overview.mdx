@@ -9,7 +9,7 @@ description: How the Mastra example is built, from the Node service that serves 
 
 ## What the demo does
 
-The default Angular example below is the full camping planner. Select React for an experimental private source-build reservation preview using the same actual Mastra service and canonical prompts. It supports fictional Approve/Decline decisions through a current correlated native pause and top-level native resume. Compatibility notices alone cannot authorize a decision. Only a current successful terminal outcome plus a correlated literal backend tool result confirms an outcome; assistant prose alone does not. Stop, New, and uncertain outcomes revoke old authority without replay. The React preview does not claim weather/subagent parity, public npm availability, or durable restoration across reloads.
+[Follow this example in React](/docs/react/runtimes/mastra/overview) to use the native AG-UI session with the same service.
 
 The Run tab shows the prebuilt `<chat>` composition beside a panel that mirrors the agent's packing list. Three welcome suggestions set it up: "Start a packing list" seeds a titled list with a tent and two sleeping bags and the panel fills in as the agent writes it, "Check trail conditions" makes the agent call a backend tool, and "Reserve the campsite" asks for two nights at North Pines.
 
@@ -83,7 +83,7 @@ The agent handed to the bridge is wrapped first, which is what makes the subagen
 
 ### The agent provider
 
-`provideAgent()` from `@threadplane/angular` registers the agent once for the whole Angular application, and its `createSession` factory builds the AG-UI session. This Angular compatibility example passes `interruptTransport: 'mastra-command'` to `createSession()` to send the legacy command shape alongside native interrupt observations. The native React reservation preview instead uses top-level native resume. The Angular example wraps the config in a factory because it resolves its endpoint at runtime from the host that serves the demo.
+`provideAgent()` from `@threadplane/angular` registers the agent once for the whole Angular application, and its `createSession` factory builds the AG-UI session. This Angular compatibility example passes `interruptTransport: 'mastra-command'` to `createSession()` to send the legacy command shape alongside native interrupt observations. The React reservation example instead uses top-level native resume. The Angular example wraps the config in a factory because it resolves its endpoint at runtime from the host that serves the demo.
 
 <ExampleCode file="app.config.ts" />
 

@@ -59,7 +59,7 @@ describe('InstallDialog', () => {
     expect(
       screen.getByRole('tab', { name: 'React' }).getAttribute('aria-selected')
     ).toBe('true');
-    expect(screen.getByText(/not published to npm/i)).toBeTruthy();
+    expect(screen.getByRole('link', {name: /Build and install/}).getAttribute('href')).toBe('/docs/react/chat/getting-started/installation');
     expect(
       screen
         .getByRole('link', { name: /React quickstart/ })

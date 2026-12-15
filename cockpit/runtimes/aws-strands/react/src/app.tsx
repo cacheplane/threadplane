@@ -64,7 +64,7 @@ export function StrandsDemo({
       onReady={onReady}
     />
   ) : (
-    <p role="status">Starting meeting preview…</p>
+    <p role="status">Starting meeting example…</p>
   );
 }
 
@@ -123,9 +123,9 @@ function StrandsPresentation({
     approved: 'Fictional meeting booked.',
     declined: 'Meeting declined.',
     unconfirmed: 'Meeting unconfirmed. Start a new conversation.',
-    'cleanup-failed': 'Conversation could not close. Reload the preview.',
+    'cleanup-failed': 'Conversation could not close. Reload the page.',
     replacing: 'Starting new conversation…',
-    disposed: 'Preview closed.',
+    disposed: 'Conversation closed.',
   }[snapshot.status];
   return (
     <ExampleLayout className="strands-demo">
@@ -153,7 +153,7 @@ function StrandsPresentation({
         Review a fictional meeting, then approve or decline it. No real meeting
         is booked.
       </p>
-      <p className="preview-note">Source-build preview · {label}</p>
+      <p className="preview-note">AG-UI · {label}</p>
       <button
         type="button"
         className="preset"

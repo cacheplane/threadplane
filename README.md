@@ -1,13 +1,13 @@
 <p align="center">
   <img
     src="https://threadplane.ai/assets/hero.svg"
-    alt="Threadplane — open-source Angular AI chat UI for LangGraph and AG-UI"
+    alt="Threadplane — open-source Angular and React AI chat UI for LangGraph and AG-UI"
     width="100%"
   />
 </p>
 
 <p align="center">
-  <em>Open-source Angular AI chat UI for LangGraph and AG-UI.</em>
+  <em>Open-source Angular and React AI chat UI for LangGraph and AG-UI.</em>
 </p>
 
 <p align="center">
@@ -36,20 +36,46 @@
 **[Try the Angular AI chat demo](https://threadplane.ai/chat)** or
 [send a simulated message without a backend](https://threadplane.ai/docs/angular/getting-started/quickstart).
 Threadplane streams replies, displays tool calls and collects human approvals
-in your Angular app. Connect LangGraph or AG-UI to resume threads stored by
+in your Angular or React app. Connect LangGraph or AG-UI to resume threads stored by
 your backend. Register your own components for generative UI.
 
-`MIT · Angular 20–22 · no account, no cloud`
+`MIT · Angular 20–22 · React 19 · no account, no cloud`
 
-Experimental native React previews are available through the docs' **Example UI**
-selector. The [AG-UI JSON Render preview](https://threadplane.ai/docs/react/ag-ui/guides/json-render)
-uses the existing airline agent, six authored read-only views and native shared
-state. These React packages remain private source builds; from a checkout, run
-`npx nx build cockpit-ag-ui-json-render-react` and the matching `npx nx e2e` target.
+## Start with React
 
----
+<!-- react-install:start -->
+[Install the React packages](https://threadplane.ai/docs/react/chat/getting-started/installation) from one checkout while we prepare 0.4.0.
+Use React and React DOM ^19.2.4.
+Start with [a simulated conversation](https://threadplane.ai/docs/react/getting-started/quickstart).
+Then connect [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) by changing the session factory.
+<!-- react-install:end -->
 
-## Install
+```tsx
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession() {
+  return createFakeAgentSession({
+    onSubmit(_, fake) {
+      const reply = fake.stream();
+      reply.append('Let’s start at Powell’s Books.');
+      reply.complete();
+    },
+  }).session;
+}
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat placeholder="Where would you like to go?" />
+    </AgentProvider>
+  );
+}
+```
+
+## Start with Angular
 
 <!-- angular-install:start -->
 Use the **0.4.0-rc.5 release candidate** in an Angular 20–22 app. Choose one command.
@@ -180,8 +206,9 @@ These are the packages used in the examples above. [Migrate from 0.3.7](https://
 | Package | Purpose | License |
 |---|---|---|
 | `@threadplane/angular` | Angular: `provideAgent()` / `injectAgent()` and an `Agent` of Signals; the chat UI at `/chat` (`<chat>`, headless primitives, compositions, interrupts, subagents, generative UI) and the `@json-render/core`-backed render engine at `/render` | MIT |
+| `@threadplane/react` | React hooks and providers, chat components, Markdown, Render, A2UI and debugging tools | MIT |
 | `@threadplane/core` | The framework-neutral `AgentSession` contract every backend session implements | MIT |
-| `@threadplane/content` | Incremental Markdown and JSON documents and A2UI surface accumulation, shared by the UI bindings; installed as a peer of `@threadplane/angular` | MIT |
+| `@threadplane/content` | Message projection, incremental Markdown and JSON documents, and A2UI surfaces shared by Angular and React | MIT |
 | `@threadplane/langgraph` | LangGraph session: `createSession()` streams a LangGraph run into the session contract | MIT |
 | `@threadplane/ag-ui` | AG-UI session: `createSession()` bridges any `@ag-ui/client`-compatible backend into the same contract | MIT |
 | `@threadplane/a2ui` | A2UI protocol types, streaming parser, and dynamic-value resolver; pure TypeScript, no Angular dependency | MIT |

@@ -1,0 +1,114 @@
+---
+title: Try without a backend
+description: Stream a canned Portland reply in two parts and test what happens when a reader presses Stop between them.
+---
+
+# Try React chat without a backend
+
+Let's slow down the reply in the [React quickstart](/docs/react/getting-started/quickstart) so we have time to click **Stop**.
+
+## Goals
+
+1. Display the first part of a reply right away.
+2. Add a second sentence to the same message.
+3. Check that a stopped reply stays stopped.
+
+## How do I delay the answer?
+
+After [setting up the local packages](/docs/react/chat/getting-started/installation), replace `src/App.tsx` with this component.
+
+~~~tsx
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession() {
+  const fake = createFakeAgentSession({
+    onSubmit(_, controls) {
+      const reply = controls.stream();
+      reply.append('Start at Powell’s Books.');
+      setTimeout(() => {
+        if (controls.disposed) return;
+        reply.append(' Walk to the food carts for lunch.');
+        reply.complete();
+      }, 3000);
+    },
+  });
+  return fake.session;
+}
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat welcome runStatus />
+    </AgentProvider>
+  );
+}
+~~~
+
+<Steps>
+<Step title="Wait for both sentences">
+
+Send **Plan a weekend in Portland.**
+Wait three seconds and you'll see the lunch suggestion appear in the same answer.
+
+</Step>
+<Step title="Stop after the first sentence">
+
+Send it again and click **Stop** after the first sentence.
+The timer still fires, but stopping the fake closes the stream.
+Later calls to `append` and `complete` on that stream have no effect.
+Here the submit handler returns before the timer fires, so watch the snapshot's status to see whether the reply's still streaming.
+
+</Step>
+</Steps>
+
+## Can I test this without waiting three seconds?
+
+Yes!
+In `src/trip.test.ts`, control the order of events directly with Vitest.
+
+~~~ts
+import { expect, it } from 'vitest';
+import { createFakeAgentSession } from '@threadplane/core/testing';
+
+it('keeps the partial answer after Stop', async () => {
+  const fake = createFakeAgentSession();
+  try {
+    await fake.session.submit('Plan a weekend in Portland.');
+    const reply = fake.stream();
+    reply.append('Start at Powell’s Books.');
+    await fake.session.stop();
+    reply.append(' Walk to the food carts for lunch.');
+    reply.complete();
+
+    const { status, messages } = fake.session.getSnapshot();
+    expect(status).toBe('idle');
+    expect(messages.at(-1)?.content).toBe('Start at Powell’s Books.');
+    expect(fake.stopCount).toBe(1);
+  } finally {
+    await fake.session.dispose();
+  }
+});
+~~~
+
+Run `npx vitest run src/trip.test.ts` in an app with Vitest installed.
+Move `stop()` below the second `append` and watch the text assertion fail.
+
+## Conclusion
+
+The fake keeps everything in memory.
+Reload the page and you'll start over.
+When you're ready to save a trip, [connect the same chat to LangGraph](/docs/react/chat/getting-started/quickstart).
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Connect the chat" href="/docs/react/chat/getting-started/quickstart">
+    Send a question and watch the network request for the next one.
+  </Card>
+  <Card title="Connect AG-UI" href="/docs/react/ag-ui/getting-started/quickstart">
+    Stream a suggestion from a local HTTP endpoint.
+  </Card>
+</CardGroup>

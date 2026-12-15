@@ -1,122 +1,133 @@
 # @threadplane/react
 
-React binding and chat UI for Threadplane agent sessions. It gives a React app
-hooks that observe a session, a complete `Chat` component, and the pieces behind
-it: streaming Markdown, generated UI, A2UI surfaces and a debug panel.
+Let's build a chat in React.
+We'll send a message, display a reply, and keep our UI when we're ready to connect an agent.
 
-The package talks to a session, not to a backend. A session comes from
-`@threadplane/langgraph`, `@threadplane/ag-ui`, or your own code that implements
-the `AgentSession` contract from `@threadplane/core`.
+## Install the packages
 
-## Install
+Use React and React DOM `^19.2.4`. Start with the [local installation guide](https://threadplane.ai/docs/react/chat/getting-started/installation) if you're working from a checkout.
 
-`@threadplane/react` is published from `0.4.0-rc.5`. While the release is a
-candidate, install it from the `next` tag. npm installs the required
-`@threadplane/core` and `@threadplane/content` peers.
+Once the `0.4.0-rc.5` packages are available on npm, install the three packages together so their versions match.
 
-```bash
-npm install @threadplane/react@next react react-dom
+```sh
+npm install --save-exact @threadplane/react@0.4.0-rc.5 @threadplane/core@0.4.0-rc.5 @threadplane/content@0.4.0-rc.5
 ```
 
-Add the backend package your agent uses:
+## Send your first message
 
-```bash
-npm install @threadplane/langgraph@next
-```
-
-```bash
-npm install @threadplane/ag-ui@next
-```
-
-All `@threadplane` packages ship at one version. Keep them on the same version
-in your app. React and React DOM `^19.2.4` are required peers.
-
-## Render a conversation
-
-Create the session outside rendering, pass it to `Chat`, and import the
-stylesheet once.
+Replace `src/App.tsx` in a Vite React TypeScript app with the following.
 
 ```tsx
-import { createSession } from '@threadplane/langgraph';
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
 import { Chat } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
-const session = createSession({
-  apiUrl: 'https://your-gateway.example.com',
-  assistantId: 'agent',
-});
-
-export function App() {
-  return <Chat session={session} placeholder="Ask anything" />;
-}
-```
-
-`Chat` renders the transcript and the composer, observes the session, and calls
-`submit` when the user sends a message. Your app owns the session and decides
-when to dispose it.
-
-## Let a component subtree own the session
-
-`AgentProvider` creates the session when it mounts and disposes it when it
-unmounts. Components below it read the session with `useAgentSession()` and its
-state with `useAgent()`.
-
-```tsx
-import { createSession } from '@threadplane/langgraph';
-import { AgentProvider, useAgent, useAgentSession } from '@threadplane/react';
-
-function Status() {
-  const snapshot = useAgent(useAgentSession());
-  return <p>{snapshot.status}</p>;
+async function createSession() {
+  return createFakeAgentSession({
+    onSubmit(_, fake) {
+      const reply = fake.stream();
+      reply.append('Let’s start at Powell’s Books.');
+      reply.complete();
+    },
+  }).session;
 }
 
-export function App() {
+export default function App() {
   return (
-    <AgentProvider
-      createSession={async (context) =>
-        createSession({ apiUrl: '/api/agent', assistantId: 'agent', ...context })
-      }
-    >
-      <Status />
+    <AgentProvider createSession={createSession}>
+      <Chat placeholder="Where would you like to go?" />
     </AgentProvider>
   );
 }
 ```
 
-`useAgent(session)` works with any object that has `getSnapshot()` and
-`subscribe(notify)`. It returns the session's own snapshot type, so
-backend-specific fields stay typed.
+Ask where to start a day in Portland.
+You should see **Let’s start at Powell’s Books.**
+Send a second message and you'll get the same reply.
+The fake lets us develop the UI without a model key or server.
+
+## Connect your server
+
+Ready to send that question to your agent? Keep `Chat` and replace the fake session factory.
+If you installed the release candidate from npm, run the command for your server.
+
+```sh
+# LangGraph
+npm install --save-exact @threadplane/langgraph@0.4.0-rc.5
+
+# AG-UI
+npm install --save-exact @threadplane/ag-ui@0.4.0-rc.5
+```
+
+If your agent returns A2UI surfaces, install the protocol package as well.
+
+```sh
+npm install --save-exact @threadplane/a2ui@0.4.0-rc.5
+```
+
+Copy the matching factory and pass it to `AgentProvider` as `createSession`.
+Set the URL and assistant ID to match your deployment.
+
+```ts
+import type { AgentSession } from '@threadplane/core';
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createLangGraphSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
+  const { createSession } = await import('@threadplane/langgraph');
+  return createSession({ ...context, apiUrl: '/api', assistantId: 'chat' });
+}
+
+export async function createAgUiSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
+  const { createSession } = await import('@threadplane/ag-ui');
+  return createSession({ ...context, url: '/api/agent' });
+}
+```
+
+## Who owns the conversation?
+
+Use `AgentProvider` from `@threadplane/react` to create and dispose a session.
+For a simulated reply, return `createFakeAgentSession({ onSubmit }).session` from an async factory using `@threadplane/core/testing`.
+For a server, forward the factory context to the adapter's `createSession`.
+Keep model credentials on the server.
+
+- Render `Chat` from `@threadplane/react/chat`. Import `@threadplane/react/chat/styles.css` once.
+- Read the snapshot with `useAgent()` and invoke commands with `useAgentSession()`. If you supply a session directly, the caller owns cleanup. See [React hooks](https://threadplane.ai/docs/react/langgraph/concepts/react-hooks).
+- Use [render props](https://threadplane.ai/docs/react/chat/guides/render-props) for custom rows and pending approvals. Check that the server supports a command before exposing it.
+- Use `@threadplane/react/markdown` for [Markdown](https://threadplane.ai/docs/react/chat/guides/markdown), `@threadplane/react/render` for [registered views](https://threadplane.ai/docs/react/render/getting-started/quickstart) and `@threadplane/react/a2ui` for [A2UI surfaces](https://threadplane.ai/docs/react/a2ui/getting-started/quickstart).
+- Keep [debug views](https://threadplane.ai/docs/react/chat/components/chat-debug) from `@threadplane/react/debug` behind appropriate access controls. State and tool results can include sensitive data.
 
 ## Entry points
 
 | Import | What it holds |
 | --- | --- |
 | `@threadplane/react` | `useAgent`, `useAgentState`, `AgentProvider`, `useAgentSession`. No DOM imports. |
-| `@threadplane/react/chat` | `Chat` and the components it is built from: message list, composer, tool calls, interrupts, subagent cards, thread list, panels. |
+| `@threadplane/react/chat` | `Chat` and its message list, composer, tool calls, interrupts, subagent cards, thread list and panels. |
 | `@threadplane/react/markdown` | Streaming Markdown rendering. |
 | `@threadplane/react/render` | `RenderSpec` for generated UI from a JSON spec. |
 | `@threadplane/react/a2ui` | A2UI surfaces and the default catalog. Needs `@threadplane/a2ui`. |
 | `@threadplane/react/debug` | `ChatDebug`, a development panel for session state. |
 
-Stylesheets are separate imports, so an app pays only for what it shows:
+Import the stylesheets you use once in your app.
 
 - `@threadplane/react/chat/styles.css`
 - `@threadplane/react/debug/styles.css`
 - `@threadplane/react/a2ui/styles.css`
-- `@threadplane/react/a2ui/themes/default-light.css`, `default-dark.css`,
-  `material-light.css`, `material-dark.css`
+- For A2UI, choose a theme under `@threadplane/react/a2ui/themes/`. The options are `default-light.css`, `default-dark.css`, `material-light.css` and `material-dark.css`.
 
-Every entry point is an ES module marked `'use client'`. Creating a session
-performs no network request, so the hooks can render on the server and
-subscribe in the browser.
+Each entry point is an ES module marked `'use client'`. If you're rendering on the server, put `AgentProvider` and the components that use its hooks inside a client boundary.
 
-## Documentation
+## Where should I start?
 
-- [React quickstart](https://threadplane.ai/docs/react/getting-started/quickstart)
-- [Chat components](https://threadplane.ai/docs/react/chat/getting-started/introduction)
-- [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/introduction)
-  and [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/introduction)
-- [API reference](https://threadplane.ai/docs/api)
+| I'd like to… | Guide |
+| --- | --- |
+| Render my own messages and composer | [Primitives and compositions](https://threadplane.ai/docs/react/chat/concepts/primitives-vs-compositions) |
+| Switch conversations and keep a draft | [Thread routing](https://threadplane.ai/docs/react/chat/guides/thread-routing) |
+| Let the user review a request | [Interrupts](https://threadplane.ai/docs/react/chat/components/chat-interrupt-panel) |
+| Execute a tool in the browser | [Client tools](https://threadplane.ai/docs/react/chat/guides/client-tools) |
+| Style the chat | [Theming](https://threadplane.ai/docs/react/chat/guides/theming) |
+| Use React Strict Mode or server rendering | [Client boundaries](https://threadplane.ai/docs/react/chat/guides/client-boundaries) |
+| Look up a component's props | [API reference](https://threadplane.ai/docs/api/react/chat) |
 
 ## License
 

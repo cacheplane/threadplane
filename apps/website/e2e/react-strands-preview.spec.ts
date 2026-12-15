@@ -49,7 +49,7 @@ test.describe('native Strands Website', () => {
       const response = await page.goto('/docs/react/runtimes/aws-strands/overview');
       expect(response?.status()).toBe(200);
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
-      await expect(page.getByRole('heading', { name: 'React AWS Strands meeting preview', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Schedule a meeting with AWS Strands', exact: true })).toBeVisible();
       await expect(page.locator('[data-example-file="cockpit/runtimes/aws-strands/react/src/approval-policy.ts"]')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath('docs.png') });

@@ -19,7 +19,7 @@ The UI should not care whether a response came from LangGraph Platform, AG-UI, a
 
 Reading `messages()` observes the conversation. Calling `submit('Plan a weekend in Portland.')` asks the backend to advance it. A template can render progress many times during one turn without starting another request. Keep that distinction when building a custom composer, tool card, or approval panel.
 
-Angular and React read the same `AgentSession`. In Angular, `provideAgent` owns the session and `injectAgent()` returns its snapshot fields as signals. In React, the application owns the session and `useAgent(session)` observes its immutable snapshot. The [conversation walkthrough](/docs/angular/langgraph/concepts/conversation-turns) shows both.
+Angular and React read the same `AgentSession`. In Angular, `provideAgent` owns the session and `injectAgent()` returns its snapshot fields as signals. In React, `AgentProvider` owns the session it creates and `useAgent()` reads the snapshot. If your app owns the session, pass it to `useAgent(session)`. The [conversation walkthrough](/docs/angular/langgraph/concepts/conversation-turns) shows both.
 
 ## The Contract Surface
 

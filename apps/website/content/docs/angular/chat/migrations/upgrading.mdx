@@ -13,9 +13,9 @@ The session provider is available in **0.4.0-rc.5**, a release candidate. This g
 | Angular chat | `@threadplane/angular/chat` components, `@threadplane/angular`, `@threadplane/core`, and the chosen backend package with its declared peers. |
 | LangGraph backend | Graph state, checkpoint storage, and the SDK protocol consumed by the session. |
 | AG-UI backend | Event shapes, protocol peers, and that runtime's interrupt/replay conventions. |
-| React source build | The private `@threadplane/react` binding over the same `@threadplane/core` sessions. |
+| React | The `@threadplane/react` binding over the same `@threadplane/core` sessions. |
 
-The Angular `Agent` is a signal view of an `AgentSession`: the same session contract serves both frameworks, and the bindings differ in ownership. `injectAgent()` returns an agent that creates and disposes its sessions; the React `useAgent` hook observes a session its application owns. Replacing one with the other is not a migration. Follow the [conversation guide](/docs/angular/langgraph/concepts/conversation-turns) when evaluating either path.
+Both frameworks use the same `AgentSession` contract. In Angular, call `injectAgent()` to read the snapshot fields as signals. In React, pass a session factory to [`AgentProvider`](/docs/react/getting-started/quickstart) and read the snapshot with `useAgent()`. If your application already owns the session, use `useAgent(session)`. The [conversation guide](/docs/angular/langgraph/concepts/conversation-turns) follows a turn through both frameworks.
 
 ## Move to the session provider
 

@@ -24,6 +24,8 @@ describe('Cross-framework discovery', () => {
       expect(intro).toContain('/docs/angular/getting-started/quickstart');
       expect(intro).toContain('/docs/react/getting-started/quickstart');
       expect(intro).toContain('source build');
+      expect(intro).toContain('AgentProvider');
+      expect(intro).not.toMatch(/experimental|React preview/i);
       expect(intro).not.toMatch(/npm (?:i|install) @threadplane\/react/);
     }
   });

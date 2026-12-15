@@ -1,4 +1,4 @@
-# Native React Render Spec preview
+# Native React Render Spec
 
 This local example streams three authored JSON samples through a partial parser
 and the installed `@threadplane/react/render` RenderSpec component. Four registered

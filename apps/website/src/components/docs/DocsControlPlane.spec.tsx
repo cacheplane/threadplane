@@ -89,7 +89,9 @@ describe('DocsContextContent', () => {
         .getAttribute('href')
     ).toBe('/docs/react/langgraph/guides/persistence');
     expect(screen.queryByRole('link', { name: 'Installation' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Migrations' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Migrations' }));
+    expect(screen.getByRole('link', { name: 'Upgrade an existing application' }).getAttribute('href'))
+      .toBe('/docs/react/chat/migrations/upgrading');
   });
 
   it.each([false, true])('offers one framework selector in documentation navigation (mobile=%s)', mobile => {

@@ -11,7 +11,7 @@ The LangGraph backend for [Threadplane](https://github.com/cacheplane/threadplan
   </a>
 </p>
 
-Use the framework-neutral session directly or connect it to [Threadplane's Angular AI chat UI](https://threadplane.ai/chat). The React preview uses private source builds.
+Use the framework-neutral session directly or connect it to [Angular](https://threadplane.ai/docs/angular/langgraph/getting-started/quickstart) or [React](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart).
 
 > Talking to a backend that is not LangGraph? See [`@threadplane/ag-ui`](https://www.npmjs.com/package/@threadplane/ag-ui): the same session contract over the AG-UI protocol.
 

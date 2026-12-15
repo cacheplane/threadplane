@@ -143,7 +143,7 @@ table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;line
         `<li><a href="#${chapter.id}">${escapeHtml(chapter.title)}</a></li>`
     )
     .join('')}</ol>
-<div class="scope"><p><strong>For senior engineers and technical leaders</strong></p><p>Framework-neutral architecture, with Angular and React examples. The Angular packages are published; the React binding is a private source-build profile, and each example identifies its scope. The React examples are not npm installation instructions.</p><p>Research and repository API review: November 7, 2026. Package availability rechecked December 14, 2026. Model catalogs and upstream specifications are dated observations, not a promise of Threadplane support. Threadplane is free and open source; you own your backend, data and deployment.</p></div></nav>
+<div class="scope"><p><strong>For senior engineers and technical leaders</strong></p><p>Follow the same invoice investigation in Angular and React. For the 0.4.0 examples, see the <a href="${SITE_ORIGIN}/docs/angular/getting-started/introduction">Angular guide</a> or <a href="${SITE_ORIGIN}/docs/react/chat/getting-started/installation">React setup</a>. The React examples use local packages built together.</p><p>We reviewed external sources on November 7, 2026, and checked the repository APIs on December 14, 2026. Check which features your installed packages support before relying on an upstream model or protocol.</p></div></nav>
 ${chapters
   .map(
     (chapter) =>

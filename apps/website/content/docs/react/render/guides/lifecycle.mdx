@@ -1,32 +1,93 @@
 ---
-title: Lifecycle
-description: Separate React rendered-view lifetime from application-owned parsing, state, readiness, and asynchronous playback.
+title: "Lifecycle"
+description: "Count spec and element mounts with createRenderLifecycle and inspect pending or hidden views with RenderDevtools."
 ---
 
-# Own render lifetime
+# When did my component mount?
 
-`RenderSpec` presents supplied data. The application owns the parser, state store, asynchronous playback, and any connection that produced that data.
+Let's count how often a stop mounts as we show and hide it.
 
-These are experimental, private React source-build APIs.
+~~~tsx
+'use client';
 
-## Prepare before presenting
+import { useState, useSyncExternalStore } from 'react';
+import {
+  createRenderLifecycle,
+  RenderDevtools,
+  RenderSpec,
+  type ReactRenderRegistry,
+  type RenderSpecData,
+} from '@threadplane/react/render';
 
-The [specification example](/docs/react/render/guides/specs) validates complete samples before playback. Its owner copies and freezes supported partial trees before publication. React receives that prepared tree, not a mutable parser object.
+const registry: ReactRenderRegistry = {
+  Stop: ({ props }) => <p>{String(props['name'])}</p>,
+};
+const spec: RenderSpecData = {
+  root: 'morning',
+  elements: {
+    morning: {
+      type: 'Stop',
+      props: { name: 'Portland Japanese Garden' },
+      visible: { $state: '/show' },
+    },
+  },
+};
 
-A null `spec` renders nothing. Unknown types use the optional fallback or render nothing. Missing child references and ancestor cycles do not recursively mount views. Duplicate child IDs and duplicate repeat identities are rejected.
+export function TripMeasurements() {
+  const [show, setShow] = useState(false);
+  const [lifecycle] = useState(createRenderLifecycle);
+  const { mountCount } = useSyncExternalStore(
+    lifecycle.subscribe, lifecycle.getSnapshot, lifecycle.getSnapshot,
+  );
+  return (
+    <>
+      <button onClick={() => setShow((value) => !value)}>Toggle stop</button>
+      <p>Mounts: {mountCount}</p>
+      <RenderDevtools surface="portland">
+        <RenderSpec spec={spec} registry={registry} state={{ show }}
+          onEvent={lifecycle.onEvent} />
+      </RenderDevtools>
+    </>
+  );
+}
+~~~
 
-These protections do not validate your application schema. Admit untrusted view types, props, and relationships before handing them to the renderer.
+Click **Toggle stop** three times.
+The count increases when the stop appears, stays put when it disappears, and increases again when it returns.
 
-## Keep identity stable
+## Why does the count start above zero?
 
-Use stable element keys and registry component identities across updates. Container views must place the provided `children` where they belong. [Repeat loops](/docs/react/render/guides/repeat-loops) need meaningful unique identities when items can reorder.
+`mountCount` includes the spec itself and every element mount, including each row of a repeat.
+Removing a view doesn't subtract from the count.
+In development, Strict Mode can run the mount effect again.
+I find it more useful to watch the change in the count than to expect a particular starting number.
 
-A registered component waits behind `RenderPendingFallback` while any resolved prop is undefined, and a readiness registry entry can defer its component until its synchronous predicate accepts the props. Follow the [registry guide](/docs/react/render/guides/registry) for that mounted-view boundary. Readiness is presentation admission, not a network completion signal.
+`firstMountAt` records the first mount's kind, time and optional element type.
+React runs child effects first, so an initially visible child can appear there before the spec.
+`lastMountAt`, `lastStateChangeAt` and `lastHandlerInvokedAt` track the latest mount, store write and reported action.
+Changing `show` in this example updates a React prop, so it won't record a store write.
 
-## Retire owned work
+A [pending placeholder](/docs/react/render/guides/registry) counts as the element mounting.
+Swapping in the actual view doesn't produce a second element mount.
+Create a new recorder when you want to start measuring a different trip.
 
-The playback owner cancels obsolete animation callbacks on Pause, Reset, sample selection, seek, and disposal. Seeking rebuilds the parser for the selected prefix. A stale callback cannot replace the newly selected sample.
+## Why can't I see a mounted element?
 
-The [Element Rendering composition](/docs/react/render/guides/element-rendering) separately owns playback and render state. Its page-exit cleanup disposes playback, unmounts the React root, disposes render state, and releases the runtime bridge.
+Wrap one `RenderSpec` in `RenderDevtools` to inspect it in the Threadplane DevTools extension during development.
+The report includes registry names and element keys, types and states.
+It leaves out prop values.
 
-Unmounting RenderSpec does not perform those owner operations. Keep effects and commands out of computed functions and rendering; use [explicit event handlers](/docs/react/render/guides/events) to request changes.
+| State | What to check |
+| --- | --- |
+| `mounted` | The view rendered. For a repeat, at least one row reached this state. |
+| `fallback` | A registered view is waiting for its props or readiness predicate. |
+| `unresolved` | The type is missing from the registry, even if you supplied a fallback. |
+| `hidden` | The registered element has no live view. Check visibility, children and empty lists. |
+
+In production the wrapper renders only its children.
+
+## Who cleans up?
+
+Unmounting `RenderSpec` removes its subscriptions.
+The code that created an external store, parser or playback loop still owns that work.
+In [Specs & Elements](/docs/react/render/guides/specs), seeking rebuilds the parser and cancels callbacks that could otherwise replace the new frame.

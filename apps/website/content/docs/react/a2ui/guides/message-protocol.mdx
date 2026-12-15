@@ -1,0 +1,78 @@
+---
+title: "Message Protocol"
+description: "Follow a single A2UI surface from catalog negotiation through creation, component and data updates, an action and deletion."
+---
+
+# How does an agent update a surface?
+
+An A2UI message carries one operation for a surface.
+Let's follow a Portland itinerary from the first message to the last.
+
+## Which catalog can the agent use?
+
+Advertise the catalogs your application can render.
+For the React basic catalog, include the following state in your AG-UI submission.
+
+~~~ts
+import { a2uiClientCapabilities } from '@threadplane/react/a2ui';
+
+export const request = {
+  message: 'Plan a weekend in Portland.',
+  state: { a2ui_client_capabilities: a2uiClientCapabilities() },
+};
+~~~
+
+Pass `request` to `session.submit`.
+The helper returns a fresh object with `supportedCatalogIds` containing the basic catalog URL.
+If your app accepts a smaller set of components, tell the agent about that restriction and validate its response.
+
+## What does the agent send?
+
+In a chat message, the marker tells the client which renderer to use.
+The lines after it are newline-delimited JSON, often called JSONL.
+
+~~~text
+---a2ui_JSON---
+{"version":"v0.9","createSurface":{"surfaceId":"trip","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}
+{"version":"v0.9","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Column","children":["city","save"]},{"id":"city","component":"TextField","label":"City","value":{"path":"/city"}},{"id":"save","component":"Button","child":"label","action":{"event":{"name":"saveTrip","context":{"city":{"path":"/city"}}}}},{"id":"label","component":"Text","text":"Save trip"}]}}
+{"version":"v0.9","updateDataModel":{"surfaceId":"trip","path":"/city","value":"Portland"}}
+~~~
+
+The surface ID stays the same on every line.
+A component ID, such as `city`, only has to be unique within that surface.
+The [store](/docs/react/chat/a2ui/surface-store) keeps early updates until it has both creation details and a component named `root`.
+
+Send another `updateComponents` with the same component ID to replace that component's definition.
+Send `updateDataModel` to change a value without resending any components.
+
+## What goes back when I press Save trip?
+
+If you change Portland to Bend, `onAction` receives a message like this one.
+
+~~~json
+{
+  "version": "v0.9",
+  "action": {
+    "name": "saveTrip",
+    "surfaceId": "trip",
+    "sourceComponentId": "save",
+    "timestamp": "2026-12-14T18:00:00.000Z",
+    "context": { "city": "Bend" },
+    "label": "Save trip"
+  }
+}
+~~~
+
+Your application decides how to deliver it.
+If `createSurface` included `sendDataModel: true`, the message also contains the entire model under `metadata.a2uiClientDataModel.surfaces.trip`.
+Check that you're comfortable sending every field before forwarding it.
+
+## How do I remove it?
+
+~~~json
+{ "version": "v0.9", "deleteSurface": { "surfaceId": "trip" } }
+~~~
+
+This removes the surface and any staged updates for that ID.
+Other surfaces keep their data.
+See the [schema reference](/docs/react/a2ui/reference/schema) for the fields on each operation.

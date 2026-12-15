@@ -183,8 +183,15 @@ Checked on 7 November 2026. This paper's invoice workflow and metrics are illust
 
 ### Framework scope
 
-Package availability was rechecked on 14 December 2026. Threadplane's core, content, and Angular packages are published on the 0.4 line; the current build at that check was the 0.4.0-rc.3 release candidate. The React package remains private at 0.0.0 and uses a source-build profile. The Angular and React observers borrow an application owner; component teardown releases only their subscription. The current React observer has no server snapshot and makes no SSR claim.
+In the 0.4.0 examples, `observeAgent(session)` in Angular and `useAgent(session)` in React both observe a session the application owns.
+You can close the status panel without stopping the run.
+If a React `AgentProvider` owns the session, keep the provider mounted for as long as the conversation needs it.
 
-The paired approval examples define an application decision contract. The core session declares `resume` as an optional command, so a view must check for it before offering a decision. React chat exports and Angular chat exports differ; a shared product journey does not imply universal widget parity. Start with the [Angular chat quickstart](https://threadplane.ai/docs/angular/chat/getting-started/quickstart) and [React introduction](https://threadplane.ai/docs/react/getting-started/introduction), then verify each required capability.
+The approval buttons in this paper tell the application what the analyst decided.
+If the session supports `resume`, the application can use the pending interrupt ID to send that decision.
+Try the [Angular chat quickstart](https://threadplane.ai/docs/angular/chat/getting-started/quickstart) or the [React chat quickstart](https://threadplane.ai/docs/react/chat/getting-started/quickstart) to see how the components connect to a session.
 
-The native repository baselines are Angular 21.1.6 and React 19.2.4. Checked upstream releases were Angular 22 and React 19.3. Release sources: [Angular](https://angular.dev/reference/releases) and [React](https://react.dev/versions). Connecting Agents to Applications covers the ownership and transport contracts beneath this experience; Generative Interfaces covers the controlled rendering of adaptive evidence views.
+The repository uses Angular 21.1.6 and React 19.2.4.
+The November review recorded [Angular 22](https://angular.dev/reference/releases) and [React 19.3](https://react.dev/versions) upstream.
+Connecting Agents to Applications covers session ownership and transport.
+Generative Interfaces looks at how to render an evidence comparison.

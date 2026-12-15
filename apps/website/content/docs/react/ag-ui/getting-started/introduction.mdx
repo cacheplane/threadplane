@@ -1,24 +1,35 @@
 ---
-title: Introduction
-description: Observe native AG-UI sessions in React while keeping protocol execution and display projection application-owned.
+title: "Introduction"
+description: "Find out what your AG-UI endpoint sends to React and when a session can reuse earlier messages."
 ---
 
-# AG-UI with React
+# Use AG-UI with React
 
-The React binding can observe the private native AG-UI session through the same structural `getSnapshot` and `subscribe` contract. The session owns protocol execution; the application selects how its observations become a conversation view.
+Let's ask an agent to plan a weekend in Portland.
+You'd like to read the first suggestion while the agent is still writing the rest of the itinerary.
+How do you do that if the agent runs on another server?
 
-These APIs are experimental, private source-build packages. The backend `createSession` used by the fixture is a private composition seam, not a public factory exported by `@threadplane/react`.
+## What does AG-UI give us?
 
-## Start with native observations
+AG-UI describes the events an agent sends to your application.
+One event starts an answer, several more carry the text and another ends the message.
+You might also see a tool call, a change to the itinerary or a request for approval before the run finishes.
 
-An AG-UI snapshot contains `transcript`, `state`, `subagents`, and root `run` evidence. These are native fields. They are not automatically a core `AgentSnapshot`, and observing them does not make every chat component compatible with that snapshot.
+`createSession` from `@threadplane/ag-ui` turns those events into a snapshot.
+Pass the session to React through `AgentProvider` and `Chat` can display the conversation.
+If you've completed the [React quickstart](/docs/react/getting-started/quickstart), you've already written that part.
 
-The streaming application projects root text rows for `TextTranscript` and supplies `ChatInput` with explicit admission and busy state. `useAgent(application)` observes the resulting application snapshot.
+## Can I ask a follow-up question?
 
-## Explore supported boundaries
+Yes!
+The session includes the conversation with the next request.
+Go ahead and ask **Can we spend Sunday at the coast?**
 
-Start with [Quickstart](/docs/react/ag-ui/getting-started/quickstart), then read [Architecture](/docs/react/ag-ui/concepts/architecture).
+Try reloading the page.
+Now you'll need a way to find the thread and restore its contents.
+The [deployment guide](/docs/react/ag-ui/guides/deployment) explains what you'll need to save.
 
-The dedicated guides demonstrate [interrupts](/docs/react/ag-ui/guides/interrupts), [tool observations](/docs/react/ag-ui/guides/tool-views), [client tools](/docs/react/ag-ui/guides/client-tools), [subagents](/docs/react/ag-ui/guides/subagents), and [JSON Render](/docs/react/ag-ui/guides/json-render). Each uses an authored protocol and application policy. A partial tool-argument string does not authorize execution.
+## Where should I start?
 
-Keep provider credentials in the backend. The browser chooses an allowed endpoint and sends user actions; it should not receive model credentials. Local thread identity also does not establish server-side saved-history support.
+[Install the adapter](/docs/react/ag-ui/getting-started/installation), then [stream an answer over HTTP](/docs/react/ag-ui/getting-started/quickstart).
+You can also [supply a fake agent](/docs/react/ag-ui/guides/fake-agent) and test the entire conversation in the browser.

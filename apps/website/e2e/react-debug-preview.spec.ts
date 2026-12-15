@@ -61,7 +61,7 @@ test.describe('native Debug Website', () => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
     expect((await page.goto(reactRoute))?.status()).toBe(200);
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
-    await expect(page.getByRole('heading', { name: 'React chat debug preview', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ChatDebug', exact: true })).toBeVisible();
     await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
     await page.screenshot({ path: info.outputPath('docs.png') });
     await mode(page, 'Code');
@@ -203,7 +203,7 @@ test.describe('native Debug Website', () => {
     await expect(page.getByRole('heading', { name: 'ChatDebugComponent', exact: true })).toBeVisible();
     await selectFramework(page, 'react');
     await expect(page).toHaveURL(/\/docs\/react\//);
-    await expect(page.getByRole('heading', { name: 'React chat debug preview', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'ChatDebug', exact: true })).toBeVisible();
     expect(await read(request, '/__requests')).toEqual([]);
     expect(observations.get(page)?.requests).toEqual([]);
   });

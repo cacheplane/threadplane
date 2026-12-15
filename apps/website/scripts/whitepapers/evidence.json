@@ -5,7 +5,7 @@
     "overview": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "e5b4b45edf58d690c25feb760573df6cd0ae6952f2291cf4ea85f28bf2807d1b",
+      "sourceSha256": "ef40513892274f0d990f30349ff33d97c28765dc92d90e04b53faa4a692e34ba",
       "sources": [
         "https://ai.google.dev/gemini-api/docs/function-calling",
         "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
@@ -35,7 +35,7 @@
     "angular": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "98006f61365887ba5efef8aad0ebba46d71f6750cf3b5160eebe09df81f89933",
+      "sourceSha256": "eab603aa1aa302f7e87901ae1e6067e2d30da4a73739f3af5672d85693b243b8",
       "sources": [
         "https://a2a-protocol.org/latest/specification/",
         "https://a2ui.org/specification/v1.0-a2ui/",
@@ -66,7 +66,7 @@
     "render": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "00a63d0a336c34e63acbea76d5fb09ec0efe52df3256d15dc34f97c289e2765f",
+      "sourceSha256": "931aa966cb44f25fdb6a4e43fd5457522e006dcd84260a74e59b337042f1a63f",
       "sources": [
         "https://a2ui.org/specification/v1.0-a2ui/",
         "https://angular.dev/reference/releases",
@@ -92,7 +92,7 @@
     "chat": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "0760ee09459eb85fbb83afb5adc283f33c8b819b9109367b05de9869ccede301",
+      "sourceSha256": "7efe2f60953f8d1e0ef64e941c069a625ed2ae16b9ef883b412f3c72468ac421",
       "sources": [
         "https://angular.dev/reference/releases",
         "https://docs.langchain.com/langsmith/observability",
@@ -223,6 +223,54 @@
         "version"
       ],
       "value": "0.16.0"
+    },
+    {
+      "file": "libs/react/package.json",
+      "pointer": [
+        "peerDependencies",
+        "@threadplane/core"
+      ],
+      "value": "0.4.0-rc.5"
+    },
+    {
+      "file": "libs/react/package.json",
+      "pointer": [
+        "peerDependencies",
+        "@threadplane/content"
+      ],
+      "value": "0.4.0-rc.5"
+    },
+    {
+      "file": "libs/react/package.json",
+      "pointer": [
+        "peerDependencies",
+        "react"
+      ],
+      "value": "^19.2.4"
+    },
+    {
+      "file": "libs/react/package.json",
+      "pointer": [
+        "peerDependencies",
+        "react-dom"
+      ],
+      "value": "^19.2.4"
+    },
+    {
+      "file": "libs/angular/package.json",
+      "pointer": [
+        "peerDependencies",
+        "@angular/core"
+      ],
+      "value": "^20.0.0 || ^21.0.0 || ^22.0.0"
+    },
+    {
+      "file": "libs/ag-ui/package.json",
+      "pointer": [
+        "peerDependencies",
+        "@ag-ui/client"
+      ],
+      "value": "^1.0.4"
     }
   ]
 }

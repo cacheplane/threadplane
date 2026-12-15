@@ -234,15 +234,13 @@ export function InstallDialog({ open, onClose }: InstallDialogProps) {
         ) : (
           <>
             <div className="install-dialog-react">
-              <h3>Build from source. Make it yours.</h3>
+              <h3>Start with a React conversation.</h3>
               <p>
-                The React SDK is experimental. Its React package is not
-                published to npm yet.
+                <a href="/docs/react/chat/getting-started/installation">Build and install the React packages</a> from one checkout.
               </p>
               <p>
-                The quickstart walks you through building and packing it from a
-                repository checkout, then rendering your first conversation.
-                No model key or backend needed.
+                Send two messages and try a simulated reply. You don’t need a
+                model key or a backend.
               </p>
             </div>
             <div className="install-dialog-footer">

@@ -4,6 +4,7 @@ import path from 'path';
 
 import {
   ANGULAR_INSTALL_GUIDE,
+  REACT_INSTALL_GUIDE,
   ANGULAR_SDK_VERSION as version,
 } from '../src/lib/installation';
 
@@ -20,6 +21,7 @@ function generate(templateFile: string, outFile: string): void {
   const output = template
     .replaceAll('@VERSION@', version)
     .replace('@AGENT_INTRODUCTION@', AGENT_INTRODUCTION)
+    .replace('@REACT_INSTALL@', REACT_INSTALL_GUIDE)
     .replace('@ANGULAR_INSTALL@', ANGULAR_INSTALL_GUIDE);
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });
   fs.writeFileSync(path.join(PUBLIC_DIR, outFile), output);
@@ -32,9 +34,16 @@ generate('AGENTS.md.template', 'AGENTS.md');
 // Keep the GitHub quickstart in sync without rewriting contributor-authored prose.
 const readmePath = path.join(__dirname, '../../../README.md');
 const readme = fs.readFileSync(readmePath, 'utf8');
-const section = /<!-- angular-install:start -->[\s\S]*?<!-- angular-install:end -->/;
-if (!section.test(readme)) throw new Error('Missing angular-install markers in README.md');
-fs.writeFileSync(readmePath, readme.replace(
-  section,
-  `<!-- angular-install:start -->\n${ANGULAR_INSTALL_GUIDE}\n<!-- angular-install:end -->`,
-));
+let updated = readme;
+for (const [framework, guide] of [
+  ['angular', ANGULAR_INSTALL_GUIDE],
+  ['react', REACT_INSTALL_GUIDE],
+]) {
+  const start = `<!-- ${framework}-install:start -->`;
+  const end = `<!-- ${framework}-install:end -->`;
+  const section = new RegExp(`${start}[\\s\\S]*?${end}`);
+  if (!section.test(updated))
+    throw new Error(`Missing ${framework}-install markers in README.md`);
+  updated = updated.replace(section, `${start}\n${guide}\n${end}`);
+}
+fs.writeFileSync(readmePath, updated);

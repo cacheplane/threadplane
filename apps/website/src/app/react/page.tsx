@@ -4,7 +4,7 @@ import { createPageMetadata } from '../../lib/site-metadata';
 export const metadata = createPageMetadata({
   title: 'React Agent UI for LangGraph and AG-UI | Threadplane',
   description:
-    'Build React interfaces for AI agents. Explore app-owned sessions, generated dashboards, streaming tool results and human approval with the React source build.',
+    'Build a React UI for LangGraph or AG-UI. Stream tool results, render a dashboard with your components and ask for approval before issuing a refund.',
   pathname: '/react',
   type: 'website',
 });
@@ -14,15 +14,15 @@ export default function Page() {
     <DiscoveryPage
       kind="react"
       title="Build agent UI with React."
-      intro="Connect your React components to a running agent. Observe a session with useAgent, render a dashboard or pause for review. The experimental SDK builds from source."
+      intro="What happens after you send a message? Follow the response as it streams in, render a dashboard and ask for approval before issuing a refund."
       actions={[
         ['React quickstart', '/docs/react/getting-started/quickstart'],
         ['Run a dashboard', '/docs/react/ag-ui/guides/json-render?mode=run'],
       ]}
       steps={[
         [
-          'Own the session',
-          'Create one session for the active thread. Your application controls when to submit and dispose. The hook gives your components a snapshot to render.',
+          'Read the session',
+          'Pass a session factory to AgentProvider. Call useAgent() to read the latest snapshot, or pass a session you already own to useAgent(session).',
           [
             'Observe streaming updates',
             '/docs/react/langgraph/guides/streaming',

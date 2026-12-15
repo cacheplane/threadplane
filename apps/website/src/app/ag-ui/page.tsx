@@ -64,7 +64,8 @@ export default async function AGUIPage() {
       slug="ag-ui"
       headline="Connect your app to AG-UI agents."
       description={description}
-      reactDocs="/docs/react/ag-ui/guides/interrupts"
+      reactDocs="/docs/react/ag-ui/getting-started/quickstart"
+      reactExample="/docs/react/ag-ui/guides/interrupts"
       angularDocs="/docs/angular/ag-ui/getting-started/quickstart"
       features={FEATURES}
       panes={panes}

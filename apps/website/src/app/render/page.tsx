@@ -65,12 +65,13 @@ export default async function RenderPage() {
       slug="render"
       headline="Turn agent output into interactive UI."
       description={description}
-      reactDocs="/docs/react/render/guides/specs"
+      reactDocs="/docs/react/render/getting-started/quickstart"
+      reactExample="/docs/react/render/guides/specs"
       angularDocs="/docs/angular/render/getting-started/introduction"
       features={FEATURES}
       panes={panes}
       code={<RenderCodeShowcase showIntroduction={false} />}
-      technicalNote="Follow a layout from structured data to registered components in Angular or React. See the framework guides for the supported features of the React A2UI preview."
+      technicalNote="Register the components your agent can use in Angular or React. Choose the Render guide for a JSON spec or the A2UI guide for a surface that changes over time."
       demoHref="/docs/angular/render/guides/specs?mode=run"
       guideHref="/docs/angular/render/guides/registry"
       reactGuideHref="/docs/react/render/guides/registry"

@@ -1,0 +1,40 @@
+---
+title: "Installation"
+description: "Add @threadplane/ag-ui and its AG-UI client and RxJS peers to an existing React chat."
+---
+
+# Install the AG-UI adapter
+
+Let's add the AG-UI client to the trip planner so it can read events from an HTTP endpoint.
+
+## What do I need?
+
+Start with [React installation](/docs/react/chat/getting-started/installation).
+Use that guide to pack the packages together, install the shared dependencies and set up React 19 and TypeScript.
+The commands below assume the archives are in `../threadplane-packages` relative to your app.
+
+## Which packages do I install?
+
+Run this from the React application directory.
+
+~~~sh
+npm install ../threadplane-packages/threadplane-ag-ui-*.tgz \
+  '@ag-ui/client@^1.0.4' 'rxjs@~7.8.0'
+npm ls @threadplane/ag-ui @threadplane/core @ag-ui/client rxjs
+~~~
+
+Check the installed versions against the adapter's peer dependencies.
+
+| Package | Required version |
+| --- | --- |
+| `@threadplane/core` | Match the adapter version exactly |
+| `@ag-ui/client` | `^1.0.4` |
+| `rxjs` | `~7.8.0` |
+
+If npm reports an RxJS conflict, check the client and adapter ranges before overriding the version.
+You need the client even if you supply your own agent.
+
+## How do I check the installation?
+
+Try [FakeAgent](/docs/react/ag-ui/guides/fake-agent) to check that two text events produce one answer.
+Then follow the [AG-UI quickstart](/docs/react/ag-ui/getting-started/quickstart) to connect the same component to a server.

@@ -57,10 +57,10 @@ test('a JavaScript-disabled hard load renders the selected React article and can
   try {
     const response = await page.goto(react);
     expect(response?.status()).toBe(200);
-    await expect(page.getByRole('heading', { name: 'React streaming preview', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://threadplane.ai${react}`);
     await expect(page.locator('[data-docs-framework="angular"]')).toHaveCount(0);
-    await expect(page.locator('article').first()).toContainText('experimental, private source-build packages');
+    await expect(page.locator('article').first()).toContainText('useAgent');
   } finally {
     await context.close();
   }
@@ -75,14 +75,14 @@ test('route identity wins over opposite storage and obsolete frontend queries wi
   await page.goto(`${react}?frontend=angular`);
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
   await expect(await frameworkControl(page)).toHaveAttribute('data-value', 'react');
-  await expect(page.getByRole('heading', { name: 'React streaming preview', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })).toBeVisible();
   await expect(page.locator('[data-example-file="cockpit/langgraph/streaming/react/src/app.tsx"]')).toBeVisible();
   expect(await page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBe('react');
   expect(executions).toEqual([]);
 });
 
 test('framework navigation remains reachable in Code and preserves supported modes while dropping missing anchors', async ({ page }) => {
-  await page.goto(`${react}?mode=code#build-from-source`);
+  await page.goto(`${react}?mode=code#how-many-times-do-i-call-submit`);
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-workspace-mode', 'Code');
   await selectFramework(page, 'angular');
   await expect(page).toHaveURL(`${angular}?mode=code`);
@@ -149,13 +149,13 @@ for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/docs/react/chat/getting-started/quickstart');
     await expect(page).toHaveURL('/docs/react/chat/getting-started/quickstart');
-    await expect(page.getByRole('heading', { name: 'Compose your first React chat', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connect a React chat to LangGraph', exact: true })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://threadplane.ai/docs/react/chat/getting-started/quickstart');
     await selectFramework(page, 'angular');
     await expect(page).toHaveURL('/docs/angular/chat/getting-started/quickstart');
     await selectFramework(page, 'react');
     await expect(page).toHaveURL('/docs/react/chat/getting-started/quickstart');
-    await expect(page.getByRole('heading', { name: 'Compose your first React chat', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Connect a React chat to LangGraph', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
