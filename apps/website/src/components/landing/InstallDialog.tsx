@@ -7,6 +7,8 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
+import { frameworkPreference } from '../../lib/framework-preference';
+import { useDocsFramework } from '../../lib/use-docs-framework';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { AngularMark, ReactMark } from '../ui/FrameworkMarks';
@@ -30,7 +32,8 @@ const COPY_FEEDBACK_MS = 1500;
 const TITLE_ID = 'install-dialog-title';
 
 export function InstallDialog({ open, onClose }: InstallDialogProps) {
-  const [framework, setFramework] = useState<'angular' | 'react'>('angular');
+  const framework = useDocsFramework();
+  const setFramework = frameworkPreference.setPreference;
   const [variant, setVariant] = useState<InstallVariant>('fake');
   const [copied, setCopied] = useState(false);
   const frameworkRefs = useRef<(HTMLButtonElement | null)[]>([]);

@@ -1,0 +1,40 @@
+---
+title: 'One Agent Backend, Two Frontends: Angular and React'
+description: 'Compare a shared LangGraph streaming example in Angular and React. Trace session ownership, rendering and cleanup while keeping the backend contract fixed.'
+date: 2026-12-14
+tags: [angular, react, langgraph, architecture]
+author: threadplane
+---
+
+Suppose the internal operations console uses Angular and the customer portal uses React. Both need the same itinerary planner. Which parts of the implementation can the two teams share?
+
+Start with one concrete behavior. A person sends a request, sees the answer arrive in stages and asks a follow-up in the same conversation.
+
+## Run the comparison
+
+Open the [Angular streaming example](/docs/angular/langgraph/guides/streaming?mode=run) and the [React streaming example](/docs/react/langgraph/guides/streaming?mode=run) in separate tabs. In each, ask for a weekend itinerary in Portland. Then ask to move the first activity indoors.
+
+The examples use the same streaming graph. They create separate conversations. Compare whether each follow-up retains context, how the response appears and when another request becomes available. Generated wording can differ between runs.
+
+## Trace one session
+
+| Responsibility | Angular | React |
+| --- | --- | --- |
+| Establish ownership | Provide the agent in an injection scope | Create a session in the owning application |
+| Read progress | Read the injected agent's signals | Observe the session snapshot with useAgent |
+| Send a request | Call the agent command or use the chat composition | Have the application or a bound component submit to the session |
+| Release resources | Let the provider manage its agent's lifetime | Dispose of the session when its owner is finished |
+
+Compare the [Angular implementation](/docs/angular/langgraph/guides/streaming?mode=code) with the [React implementation](/docs/react/langgraph/guides/streaming?mode=code). Find the point where each connects to LangGraph, then follow the status value into the view. React uses the experimental source build. Angular has [published installation instructions](/docs/angular/getting-started/quickstart).
+
+## Agree on the backend boundary
+
+For a shared product, document the assistant identifier, how the application obtains an authorized thread, which events represent progress and how the backend confirms completion. Each frontend can choose its own layout and component library.
+
+Sharing a graph does not grant access to someone else's conversations. If the operations team needs to open a customer thread, define that handoff and check permissions before loading the saved history. An internal note may need a separate record even when both applications refer to the same booking.
+
+## Test the same behavior twice
+
+Give both teams a short acceptance test. Submit one request. Verify that partial updates contribute to the same answer. Send a follow-up. Switch tasks and confirm that an update from the old task cannot appear in the new view.
+
+Those assertions can survive a redesign of either frontend. For the details unique to each framework, start with [Angular](/angular) or [React](/react).

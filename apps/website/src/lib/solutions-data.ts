@@ -79,6 +79,7 @@ export interface SolutionConfig {
   architectureLayers: ArchitectureLayer[];
   proofPoints: ProofPoint[];
   code: SolutionCodeBlocks;
+  reactExample: { href: string; label: string };
   /**
    * OPTIONAL, and it must stay optional. A clip belongs on an entry only when
    * it shows that entry's actual claim — the same footage under a heading it
@@ -95,6 +96,10 @@ export interface SolutionConfig {
 export const SOLUTIONS: SolutionConfig[] = [
   {
     slug: 'compliance',
+    reactExample: {
+      href: '/docs/react/langgraph/guides/interrupts',
+      label: 'Review a proposed action',
+    },
     eyebrow: 'Compliance & Audit',
     title: 'AI agents your compliance\nteam will actually approve',
     subtitle: 'Human-in-the-loop approvals, auditable thread history, and deterministic testing — built into the framework, not bolted on.',
@@ -186,6 +191,10 @@ export const SOLUTIONS: SolutionConfig[] = [
   },
   {
     slug: 'analytics',
+    reactExample: {
+      href: '/docs/react/ag-ui/guides/json-render',
+      label: 'Render a live dashboard',
+    },
     eyebrow: 'Analytics & BI',
     title: 'Natural language queries.\nReal-time dashboards.',
     subtitle: 'Your users ask questions in plain English. The agent queries, visualizes, and streams results — all inside your product.',
@@ -213,7 +222,7 @@ export const SOLUTIONS: SolutionConfig[] = [
       {
         library: 'json-render',
         pkg: '@threadplane/angular/render',
-        role: 'The agent emits chart specs, data tables, and KPI cards as structured render specs. Your Angular components render them with streaming JSON patches — live-updating visualizations as data arrives.',
+        role: 'The agent emits chart specs, data tables, and KPI cards as structured render specs. Your registered components turn that data into a dashboard that updates as results arrive.',
       },
       {
         library: 'Chat',
@@ -224,7 +233,7 @@ export const SOLUTIONS: SolutionConfig[] = [
     proofPoints: [
       { metric: 'Plain English', label: 'No SQL required — the agent generates queries from natural-language input' },
       { metric: 'Streaming', label: 'Token-level updates as the agent reasons over your data — first results visible before completion' },
-      { metric: 'Inline', label: 'Charts, tables, and KPI cards rendered into the conversation as Angular components you already own' },
+      { metric: 'Inline', label: 'Charts, tables, and KPI cards rendered into the conversation using your existing components' },
     ],
     code: [
       {
@@ -259,10 +268,14 @@ export class DashboardComponent {
     ctaHeadline: 'Turn your data into conversations',
     ctaSubtext: 'Download the field report or start a pilot. Ship a conversational BI experience in weeks, not quarters.',
     metaTitle: 'Analytics & BI — Threadplane Solutions',
-    metaDescription: 'Build conversational BI with natural language queries, streaming results, and generative UI — all in Angular.',
+    metaDescription: 'Build interactive dashboards with natural language queries, streaming results and generated charts using your own components.',
   },
   {
     slug: 'customer-support',
+    reactExample: {
+      href: '/docs/react/ag-ui/guides/interrupts',
+      label: 'Hand a refund decision to a person',
+    },
     eyebrow: 'Customer Support',
     title: 'AI agents that know when\nto escalate to a human',
     subtitle: 'Resolve routine tickets autonomously, surface context instantly, and hand off to humans seamlessly — with full conversation history.',
@@ -357,7 +370,7 @@ export class DashboardComponent {
     ctaHeadline: 'Support agents that make your team better',
     ctaSubtext: 'Download the field report or start a pilot. Resolve routine tickets, escalate the rest with full context, keep your customers happy.',
     metaTitle: 'Customer Support — Threadplane Solutions',
-    metaDescription: 'Build AI support agents with human escalation, full context handoff, and production-ready chat UI in Angular.',
+    metaDescription: 'Build support agents that resolve routine tickets and hand complex cases to a person with the conversation, tool results and next decision intact.',
   },
 ];
 

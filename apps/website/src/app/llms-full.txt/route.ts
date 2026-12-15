@@ -1,3 +1,4 @@
+import { AGENT_INTRODUCTION } from '../../lib/agent-introduction';
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
@@ -36,12 +37,13 @@ function loadAllPrompts(): string {
 export async function GET() {
   const sections = [
     '# Threadplane — Full Reference\n\nSee /llms.txt for a compact summary.\n',
+    AGENT_INTRODUCTION,
     '## Angular installation\n\n' + ANGULAR_INSTALL_GUIDE,
     '## API Reference (API Extractor)\n\n' + loadApiDocs(),
     '## Prompt Recipes\n\n' + loadAllPrompts(),
     INTERRUPT_GUIDANCE,
     [
-      '## Common Gotchas',
+      '## Angular gotchas',
       '',
       'injectAgent() MUST be called inside an Angular injection context.',
       'Do not call it in ngOnInit — use constructor or field initializer.',

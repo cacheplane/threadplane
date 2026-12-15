@@ -15,6 +15,11 @@ import {
 } from '../../../lib/api-reference';
 import { apiOutline } from '../../../lib/api-reference-outline';
 import { websiteContentCatalog } from '../../../lib/growth/website-content';
+import {
+  apiNavigationSymbol,
+  apiSymbolListing,
+  unpackApiSymbols,
+} from '../../../lib/api-reference-model';
 
 function find(node: ReactNode, match: (element: any) => boolean): any {
   if (Array.isArray(node))
@@ -48,19 +53,15 @@ describe('API reference page payload', () => {
       (symbol) => symbol.entrypointId === 'angular/chat'
     );
     expect(apiContext.symbolsEntrypointId).toBe('angular/chat');
-    expect(apiContext.symbols.map((symbol: any) => symbol.href)).toEqual(
-      own.map((symbol) => symbol.href)
-    );
-    expect(apiContext.symbols.length).toBeLessThan(index.symbols.length / 2);
-    for (const symbol of apiContext.symbols)
-      expect(Object.keys(symbol).sort()).toEqual([
-        'entrypointId',
-        'href',
-        'isDeprecated',
-        'name',
-      ]);
-    // The import-path list still drives the libraries panel and scope picker.
-    expect(apiContext.entrypoints).toEqual(index.entrypoints);
+    // Packed: one run for the import path, and what it unpacks to is exactly
+    // what the sidebar reads for each of its exports.
+    expect(apiContext.symbols).toHaveLength(1);
+    expect(apiContext.symbols[0][0]).toBe('angular/chat');
+    const symbols = unpackApiSymbols(apiContext.symbols);
+    expect(symbols).toEqual(own.map(apiNavigationSymbol));
+    expect(symbols.length).toBeLessThan(index.symbols.length / 2);
+    // The browser holds the import paths already, so the page sends none.
+    expect(apiContext).not.toHaveProperty('entrypoints');
     expect(apiContext.activeHref).toBe('/docs/api/angular/chat/ChatComponent');
   });
 
@@ -72,15 +73,21 @@ describe('API reference page payload', () => {
       const { apiContext } = workspace.props.docsContext;
       const view = find(workspace.props.docsSlot, (element) => element.type === ApiIndexView);
       expect(apiContext.symbolsEntrypointId).toBeUndefined();
-      expect(apiContext.symbols).toHaveLength(index.symbols.length);
+      expect(unpackApiSymbols(apiContext.symbols)).toEqual(
+        index.symbols.map(apiSymbolListing)
+      );
       // One array for the index and the sidebar: it is serialized once.
       expect(view.props.index.symbols).toBe(apiContext.symbols);
-      expect(Object.keys(view.props.index).sort()).toEqual([
-        'entrypoints',
-        'symbols',
-      ]);
-      for (const symbol of apiContext.symbols)
-        expect(symbol).not.toHaveProperty('summary');
+      // No import paths: both read them from the docs bundle.
+      expect(Object.keys(view.props.index)).toEqual(['symbols']);
+      expect(apiContext).not.toHaveProperty('entrypoints');
+      // A listing costs a few characters more than its name and kind.
+      expect(JSON.stringify(apiContext.symbols).length).toBeLessThan(
+        index.symbols.reduce(
+          (sum, symbol) => sum + symbol.name.length + symbol.kind.length + 4,
+          1500
+        )
+      );
     }
   );
 

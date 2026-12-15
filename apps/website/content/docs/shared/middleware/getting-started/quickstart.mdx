@@ -122,7 +122,7 @@ export const graph = new StateGraph(State)
 
 ## Frontend pairing
 
-On the frontend, declare client tools with `@threadplane/angular/chat` and send them through an adapter that forwards the tool specs into the run input. The middleware consumes those specs on the backend; the browser remains responsible for executing the actual local function, view, or ask tool.
+The frontend declares client tools and sends their specs through an adapter that forwards them into the run input. See the [Angular client tools guide](/docs/angular/chat/guides/client-tools) for `@threadplane/angular/chat` or the [React source example](/docs/react/chat/guides/client-tools) for the app-owned session. The middleware consumes those specs on the backend; the browser remains responsible for executing the actual local function, view, or ask tool.
 
 ## Next steps
 
