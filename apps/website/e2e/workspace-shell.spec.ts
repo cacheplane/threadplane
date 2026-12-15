@@ -734,7 +734,8 @@ test.describe('workspace shell', () => {
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('Browse', { exact: true })).toBeVisible();
     const panel = dialog.locator('.workspace-mobile-control-plane-panel');
-    await expect(panel).toHaveCSS('transform', 'none');
+    // The entry animation ends on the identity transform, which computes to a matrix.
+    await expect(panel).toHaveCSS('transform', /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
     const panelBox = await panel.boundingBox();
     expect(panelBox).toMatchObject({ x: 0, y: 0, width: 375, height: 812 });
 
@@ -792,6 +793,8 @@ test.describe('workspace shell', () => {
     dialog = page.getByRole('dialog', {
       name: 'Documentation control plane',
     });
+    // The phone menu shows one level at a time; the "More" links sit one level up.
+    await dialog.getByRole('button', { name: /All guides/ }).click();
     await dialog
       .getByRole('link', { name: 'Choosing an adapter', exact: true })
       .click();
@@ -812,9 +815,10 @@ test.describe('workspace shell', () => {
       const dialog = page.getByRole('dialog', {
         name: 'Documentation control plane',
       });
-      await expect(dialog.getByRole('button', { name: path === streamingDocsPath ? 'Guides' : 'Getting Started', exact: true })).toHaveAttribute('aria-expanded', 'true');
+      // The phone menu lists the current library's sections open, as headings rather than disclosures.
+      await expect(dialog.getByText(path === streamingDocsPath ? 'Guides' : 'Getting Started', { exact: true }).first()).toBeVisible();
       await expect(dialog.getByRole('link', { name: path === streamingDocsPath ? 'Streaming' : 'Installation', exact: true })).toHaveAttribute('aria-current', 'page');
-      await dialog.getByRole('button', { name: 'Search docs' }).click();
+      await dialog.getByRole('button', { name: 'Search docs and API' }).click();
       await expect(dialog).toHaveCount(0);
       await expect(
         page.getByRole('dialog', { name: 'Search documentation' })

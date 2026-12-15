@@ -49,16 +49,25 @@ for (const width of [320, 390, 768, 1440]) {
       'none'
     );
     const exportList = nav.locator('.api-navigation-items');
-    const exportScroll = await exportList.evaluate((el) => {
+    const exportScroll = await exportList.evaluate((list, phone) => {
+      // On phones the Browse panel scrolls the export list; elsewhere the list scrolls itself.
+      const el = (phone && list.closest('.docs-mobile-menu-panel')) || list;
       el.scrollTop = el.scrollHeight;
       return {
         top: el.scrollTop,
         client: el.clientHeight,
         height: el.scrollHeight,
       };
-    });
+    }, width < 768);
     expect(exportScroll.height).toBeGreaterThan(exportScroll.client);
     expect(exportScroll.top).toBeGreaterThan(0);
+    // On phones the back row is the first row of the scrolling panel (not pinned), so it is reached by scrolling up.
+    if (width < 768) {
+      await exportList.evaluate((list) => {
+        const panel = list.closest('.docs-mobile-menu-panel');
+        if (panel) panel.scrollTop = 0;
+      });
+    }
     await expect(
       nav.getByRole('button', { name: 'Back to Chat', exact: true })
     ).toBeInViewport();

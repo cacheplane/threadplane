@@ -640,8 +640,8 @@ describe('style contracts', () => {
 
   describe('full-screen docs menu on phones', () => {
     // Selectors wrap across lines in the source; declarationsFor matches whole selectors.
-    const shared = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css').replace(/\n\s+(?=[.\[])/g, ' ');
-    const docs = loadStylesheet('docs.css').replace(/\n\s+(?=[.\[])/g, ' ');
+    const shared = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css').replace(/\n\s+(?=[.[])/g, ' ');
+    const docs = loadStylesheet('docs.css').replace(/\n\s+(?=[.[])/g, ' ');
     const frame = ".workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane']";
     const panel = `${frame} .workspace-mobile-control-plane-panel`;
     const header = `${frame} .workspace-mobile-control-plane-header`;

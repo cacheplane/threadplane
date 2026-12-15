@@ -23,7 +23,9 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
     const picker = await frameworkControl(page);
     await expect(picker).toBeVisible();
     const library = page.locator('.docs-sidebar-library:not(.docs-framework-dropdown) .docs-sidebar-lib-trigger:visible');
-    for (const control of [picker, library]) {
+    // Phones list libraries as drill-down rows in the Browse menu, which has no
+    // library dropdown trigger; the picker (opened above) is still checked.
+    for (const control of width < 768 ? [picker] : [picker, library]) {
       await expect(control).toHaveCSS('min-height', '44px');
       const bounds = await control.boundingBox();
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
@@ -190,6 +192,10 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
             ? { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 2, 'column-gap': 2, 'padding-left': 6, 'padding-right': 6 }
             : { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 7, 'column-gap': 7 }],
           ['[data-workspace-toolbar-context] ol, [data-workspace-toolbar-context] li', { 'row-gap': 10, 'column-gap': 10 }],
+          // The phone header's 44px docs menu button pulls its 24px icon onto the page gutter.
+          ...(window.innerWidth < 768 ? [
+            ['.workspace-mobile-navigation-trigger', { 'margin-right': -10 }] as [string, Record<string, number>],
+          ] : []),
         ];
         for (const element of document.querySelectorAll('body *')) {
           // Inline ink, glyphs and authored diagram coordinate systems are

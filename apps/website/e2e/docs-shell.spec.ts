@@ -10,6 +10,18 @@ const PAGE_ACTION_LABELS = [
   'Edit on GitHub',
 ];
 
+/** Entry animations (sheet 200ms, Browse frame 250ms) move boxes; measure after they finish. */
+async function expectAnimationsSettled(page: import('@playwright/test').Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
+
 async function expectWorkspaceReady(page: import('@playwright/test').Page) {
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
     'data-hydrated',
@@ -185,6 +197,7 @@ test.describe('docs menu on phones (375px)', () => {
     const current = menu.locator('a[aria-current="page"]');
     await expect(current).toHaveCount(1);
     await expect(current).toBeInViewport();
+    await expectAnimationsSettled(page);
     // The footer never covers the last row of the list.
     const panel = menu.locator('.docs-mobile-menu-panel');
     const panelBox = await panel.boundingBox();
@@ -296,8 +309,23 @@ test.describe('Page actions', () => {
             .getByRole('menuitem')
             .evaluateAll((items) => items.map((item) => item.textContent?.trim())),
         )
-        .toEqual([...PAGE_ACTION_LABELS, 'Activity', 'Settings']);
+        .toEqual(
+          width < 768
+            ? [
+                // A phone sheet lists the outline headings directly instead of an "On this page" row.
+                ...(await menu.locator('.docs-page-actions-heading').allTextContents()).map((text) => text.trim()),
+                ...PAGE_ACTION_LABELS.slice(1),
+                'Activity',
+                'Settings',
+              ]
+            : [...PAGE_ACTION_LABELS, 'Activity', 'Settings'],
+        );
+      if (width < 768) {
+        await expect(menu).toHaveAttribute('data-presentation', 'sheet');
+        await expect(menu.locator('.docs-page-actions-heading').first()).toBeVisible();
+      }
       await expect(menu.getByRole('separator')).toHaveCount(1);
+      await expectAnimationsSettled(page);
 
       const menuBox = await menu.boundingBox();
       expect(menuBox).not.toBeNull();
@@ -308,7 +336,8 @@ test.describe('Page actions', () => {
         x: window.visualViewport?.offsetLeft ?? 0,
         y: window.visualViewport?.offsetTop ?? 0,
       }));
-      const safeInset = 8;
+      // A phone sheet is anchored to the viewport edges; a popover keeps a safe inset.
+      const safeInset = width < 768 ? 0 : 8;
       expect(menuBox.x).toBeGreaterThanOrEqual(viewport.x + safeInset);
       expect(menuBox.y).toBeGreaterThanOrEqual(viewport.y + safeInset);
       expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(
@@ -421,6 +450,7 @@ test.describe('Page actions', () => {
     const menu = page.getByRole('menu', { name: TOOLS, exact: true });
     await trigger.click();
     await expect(menu).toHaveAttribute('data-presentation', 'sheet');
+    await expectAnimationsSettled(page);
     const box = await menu.boundingBox();
     if (!box) throw new Error('Expected sheet geometry');
     expect(box.x).toBe(0);
