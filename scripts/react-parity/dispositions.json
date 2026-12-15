@@ -14263,6 +14263,19 @@
       "note": "Unique-ID readonly text rows, literal rendering and borrowed ownership are verified. Rich content, tools, custom templates, scrolling, SSR, publication and richer legacy migration tasks remain incomplete."
     },
     {
+      "id": "asset:libs/react/DEVELOPMENT.md",
+      "taskIds": [
+        "T02",
+        "T22",
+        "T20",
+        "T24"
+      ],
+      "treatment": "infrastructure",
+      "status": "in-progress",
+      "reason": "Private native observer and first plain-text feature surface; this records scoped source and packaging proof, not full chat parity. Bounded private T20/T24 React readiness admission: pure synchronous boolean over owned resolved props, pending fallback without children, successful real-view commit latch and explicit identity/lifetime resets. Direct registrations remain supported. Forms, schema validation, actions, catalog, SSR, public release and full legacy parity remain open. MessageActions documentation now covers six readonly action fields, unchanged four group fields, decorative noninteractive ReactNodes, exact absent-icon semantics, opt-in compact styling and real no-CSS labels, with a local SVG copy example and app-owned async errors. Full T28 and public release parity remain open.",
+      "note": "Unique-ID readonly text rows, literal rendering and borrowed ownership are verified. Rich content, tools, custom templates, scrolling, SSR, publication and richer legacy migration tasks remain incomplete."
+    },
+    {
       "id": "asset:libs/react/LICENSE.md",
       "taskIds": [
         "T02",
@@ -14276,15 +14289,12 @@
     {
       "id": "asset:libs/react/README.md",
       "taskIds": [
-        "T02",
-        "T22",
-        "T20",
-        "T24"
+        "T02"
       ],
       "treatment": "infrastructure",
       "status": "in-progress",
-      "reason": "Private native observer and first plain-text feature surface; this records scoped source and packaging proof, not full chat parity. Bounded private T20/T24 React readiness admission: pure synchronous boolean over owned resolved props, pending fallback without children, successful real-view commit latch and explicit identity/lifetime resets. Direct registrations remain supported. Forms, schema validation, actions, catalog, SSR, public release and full legacy parity remain open. MessageActions documentation now covers six readonly action fields, unchanged four group fields, decorative noninteractive ReactNodes, exact absent-icon semantics, opt-in compact styling and real no-CSS labels, with a local SVG copy example and app-owned async errors. Full T28 and public release parity remain open.",
-      "note": "Unique-ID readonly text rows, literal rendering and borrowed ownership are verified. Rich content, tools, custom templates, scrolling, SSR, publication and richer legacy migration tasks remain incomplete."
+      "reason": "Consumer guide shipped in the published package: install, a first conversation, provider-owned sessions and the entry points. The per-feature maintainer notes it replaced moved to DEVELOPMENT.md, which is not shipped.",
+      "note": "Packed README inclusion is verified by the package verifier. Full parity tasks are tracked on the development notes row."
     },
     {
       "id": "asset:libs/react/package.json",

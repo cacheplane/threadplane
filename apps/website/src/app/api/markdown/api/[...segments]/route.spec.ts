@@ -8,7 +8,7 @@ describe('generated API Markdown route', () => {
       segments: ['react', 'useAgent'],
       imported: '@threadplane/react',
       declaration: 'function useAgent',
-      published: false,
+      published: true,
     },
     {
       segments: ['angular', 'observeAgent'],
@@ -32,7 +32,7 @@ describe('generated API Markdown route', () => {
       segments: ['react', 'chat', 'ChatInput'],
       imported: '@threadplane/react/chat',
       declaration: 'ForwardRefExoticComponent',
-      published: false,
+      published: true,
     },
   ])(
     'serves extracted $imported declarations',
@@ -46,8 +46,8 @@ describe('generated API Markdown route', () => {
       const body = await response.text();
       expect(body).toContain(imported);
       expect(body).toContain(declaration);
-      // Only a private package is labelled; the Angular binding and the
-      // backend session packages are published.
+      // Only a private package is labelled. Every package here is published,
+      // so the label must not appear; its wording is covered in api-reference.spec.ts.
       if (published) expect(body).not.toContain('Unpublished development API');
       else expect(body).toContain('Unpublished development API');
     }

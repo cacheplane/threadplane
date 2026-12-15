@@ -16,9 +16,10 @@ export const finalPackageDependencies = {
 };
 // The shared foundations every binding is built from.
 export const foundationProjects = ['core', 'content', 'angular', 'react'];
-// Published to npm at one version. `react` is the only foundation not yet released.
-export const publishableProjects = ['core', 'content', 'angular', 'langgraph', 'ag-ui', 'a2ui', 'telemetry'];
-export const privateProjects = ['react'];
+// Published to npm at one version.
+export const publishableProjects = ['core', 'content', 'angular', 'langgraph', 'ag-ui', 'a2ui', 'telemetry', 'react'];
+// Foundations kept out of the release. None today.
+export const privateProjects = [];
 export const backendProjects = ['langgraph', 'ag-ui'];
 // Packages that are Angular by role: Angular imports are theirs to make, and
 // their source entry is an APF `public-api.ts`.

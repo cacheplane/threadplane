@@ -55,8 +55,8 @@ export function validatePackage(directory, { angularTransitions = angularTransit
   if (project === 'react' && (manifest.peerDependencies?.['react-dom'] !== '^19.2.4' || manifest.peerDependenciesMeta?.['react-dom']?.optional === true)) errors.push('React requires compatible nonoptional react-dom peer ^19.2.4.');
   const scaffold = foundationProjects.includes(project);
   errors.push(...manifestViolations(project, manifest, { angularTransitions, telemetryBrowserTransition }));
-  // React is the one foundation not yet released. Everything published ships
-  // at the release version with the metadata npm shows for it.
+  // Everything published ships at the release version with the metadata npm
+  // shows for it. A foundation held out of the release must stay private.
   if (privateProjects.includes(project) && manifest.private !== true) errors.push('Foundation package must remain private.');
   if (publishableProjects.includes(project)) {
     if (manifest.private === true) errors.push('Published package cannot be private.');
