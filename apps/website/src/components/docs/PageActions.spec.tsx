@@ -236,7 +236,7 @@ describe('ApiPageActions', () => {
     document.body.append(article);
     onTestFinished(() => article.remove());
     await openApi(null, true);
-    expect(labels()).toEqual(['On this page', 'Copy page as Markdown', 'View Markdown']);
+    expect(labels()).toEqual(['On this page', 'Copy page as Markdown', 'View as Markdown']);
     const onThisPage = screen.getByRole('menuitem', { name: 'On this page' });
     fireEvent.click(onThisPage);
     expect(closeMock).not.toHaveBeenCalled();
