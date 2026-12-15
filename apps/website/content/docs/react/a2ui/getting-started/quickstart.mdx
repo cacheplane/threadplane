@@ -16,17 +16,24 @@ We'll use one field and a button, and we'll display the action right below the f
 
 ## How do I render a form without an agent?
 
-[Install the React packages](/docs/react/chat/getting-started/installation), including `@threadplane/a2ui`.
-Replace `App.tsx` with the following code.
-The stylesheet is a separate import.
+Start with a React 19.2.4 or newer 19.x TypeScript app using Vite.
+Install the [React packages](/docs/react/chat/getting-started/installation) and the protocol library together.
+
+~~~sh
+npm install --save-exact @threadplane/react@0.4.0-rc.5 @threadplane/core@0.4.0-rc.5 @threadplane/content@0.4.0-rc.5 @threadplane/a2ui@0.4.0-rc.5
+~~~
+
+Replace `src/App.tsx` with the following code. The [Angular form](/docs/angular/a2ui/getting-started/quickstart) uses the same messages.
+Both examples target A2UI v0.9.1 and use `v0.9` on the wire.
+Use a v0.9 producer for this example. [A2UI v1.0](https://a2ui.org/specification/v1.0-a2ui/) uses different bindings such as `@path` and `@call`.
 
 ~~~tsx
 'use client';
 
 import { useState } from 'react';
-import { A2UI_BASIC_CATALOG_ID, type A2uiMessage } from '@threadplane/a2ui';
 import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
 import '@threadplane/react/a2ui/styles.css';
+import { A2UI_BASIC_CATALOG_ID, type A2uiMessage } from '@threadplane/a2ui';
 
 const surfaceId = 'portland';
 const guest = { path: '/guest' };
@@ -49,7 +56,7 @@ const messages: A2uiMessage[] = [
           }],
         },
         {
-          id: 'save', component: 'Button', child: 'label',
+          id: 'save', component: 'Button', child: 'label', variant: 'primary',
           action: { event: { name: 'saveGuest', context: { guest } } },
         },
         { id: 'label', component: 'Text', text: 'Save guest' },
@@ -72,6 +79,7 @@ export default function App() {
   const [output, setOutput] = useState('');
   return (
     <>
+      <h1>Portland guest list</h1>
       <A2uiMessageSurfaces
         content={content}
         onAction={(message) => setOutput(JSON.stringify(message, null, 2))}
@@ -88,9 +96,18 @@ Each object becomes one line in `source`.
 `updateComponents` supplies a `root` column, a field, a button and the button's label.
 `updateDataModel` starts the guest's name at an empty string.
 
+Replace the starter styles in `src/index.css` and keep its import in `src/main.tsx`.
+
+~~~css
+body { max-width: 30rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui; color: #172339; }
+h1 { font-size: 1.4rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; }
+pre:not(:empty) { background: #f3f6fa; padding: 1rem; border-radius: 0.6rem; }
+~~~
+
 ## What if I leave the field blank?
 
-Click **Save guest** without entering a name.
+Run `npm run dev`, open the local URL and click **Save guest** without entering a name.
 You should see **Enter a guest name.** and `VALIDATION_FAILED`.
 The button hasn't called `onAction`.
 
