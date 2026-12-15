@@ -678,6 +678,22 @@ describe('style contracts', () => {
     });
   });
 
+  describe('announcement toast on phone docs pages', () => {
+    it('sits above the bottom tab bar instead of over its tabs', () => {
+      const css = loadStylesheet('chrome.css').replace(/\/\*[\s\S]*?\*\//g, '');
+      const phone = css.match(
+        /@media \(max-width: 47\.999rem\)\s*\{\s*html:has\(\[data-website-workspace-host\] \[data-workspace-navigation-layout='toolbar'\]\) \.toast-root\s*\{([^}]*)\}/
+      );
+      expect(phone?.[1]).toContain(
+        'bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-4))'
+      );
+      // The offset follows the library's tab bar height.
+      expect(loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css')).toContain(
+        '--workspace-tabbar-height: 56px'
+      );
+    });
+  });
+
   describe('full-screen docs menu on phones', () => {
     // Selectors wrap across lines in the source; declarationsFor matches whole selectors.
     const shared = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css').replace(/\n\s+(?=[.[])/g, ' ');

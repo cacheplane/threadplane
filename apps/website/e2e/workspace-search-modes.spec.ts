@@ -11,6 +11,30 @@ const cases = [
   { route: '/docs/examples', mode: 'Run' },
 ] as const;
 
+// The development indicator sits over the phone tab bar's first tab.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    const hideDevelopmentIndicator = () => {
+      document
+        .querySelectorAll<HTMLElement>('nextjs-portal')
+        .forEach((portal) => {
+          portal.style.setProperty('display', 'none', 'important');
+        });
+    };
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => {
+        hideDevelopmentIndicator();
+        new MutationObserver(hideDevelopmentIndicator).observe(
+          document.documentElement,
+          { childList: true, subtree: true }
+        );
+      },
+      { once: true }
+    );
+  });
+});
+
 for (const width of [375, 1440]) {
   for (const { route, mode } of cases) {
     test(`workspace search works from ${route} at ${width}px`, async ({

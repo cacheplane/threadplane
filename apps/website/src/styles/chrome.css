@@ -378,6 +378,13 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
     padding: 16px var(--space-5);
   }
 }
+/* Phone docs pages pin the mode tabs to the bottom of the screen: the
+ * announcement sits above that bar instead of over its tabs. */
+@media (max-width: 47.999rem) {
+  html:has([data-website-workspace-host] [data-workspace-navigation-layout='toolbar']) .toast-root {
+    bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-4));
+  }
+}
 .toast-close {
   position: absolute;
   top: 10px;
