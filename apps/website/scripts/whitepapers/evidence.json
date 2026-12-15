@@ -119,56 +119,49 @@
       "pointer": [
         "version"
       ],
-      "value": "0.4.0-rc.4"
+      "value": "0.4.0-rc.5"
     },
     {
       "file": "libs/content/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0-rc.4"
+      "value": "0.4.0-rc.5"
     },
     {
       "file": "libs/angular/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0-rc.4"
+      "value": "0.4.0-rc.5"
     },
     {
       "file": "libs/react/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.0.0"
-    },
-    {
-      "file": "libs/react/package.json",
-      "pointer": [
-        "private"
-      ],
-      "value": true
+      "value": "0.4.0-rc.5"
     },
     {
       "file": "libs/langgraph/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0-rc.4"
+      "value": "0.4.0-rc.5"
     },
     {
       "file": "libs/ag-ui/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0-rc.4"
+      "value": "0.4.0-rc.5"
     },
     {
       "file": "libs/a2ui/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0-rc.4"
+      "value": "0.4.0-rc.5"
     },
     {
       "file": "libs/middleware/package.json",

@@ -1,4 +1,4 @@
-# Threadplane v0.4.0-rc.4
+# Threadplane v0.4.0-rc.5
 
 Threadplane is an open-source UI layer for AI agents. Use it to show tool progress, keep track of durable threads, request human approval and render interfaces with your own components. The backend owns execution, storage and authorization.
 
@@ -52,19 +52,19 @@ Experimental React examples are available at https://threadplane.ai/docs/react/l
 
 ## Install
 
-Use the **0.4.0-rc.4 release candidate** in an Angular 20–22 app. Choose one command.
+Use the **0.4.0-rc.5 release candidate** in an Angular 20–22 app. Choose one command.
 npm installs the required peers. Keep the lockfile and use matching versions
 of the Angular package and adapter. The npm `latest` tags can differ.
 
 ```bash
 # Try a simulated reply in the browser
-npm install --save-exact @threadplane/angular@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0-rc.5
 
 # Connect LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/langgraph@0.4.0-rc.5
 
 # Connect AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/ag-ui@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/ag-ui@0.4.0-rc.5
 ```
 
 `@threadplane/angular/chat` is an import path for `ChatComponent` inside
