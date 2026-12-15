@@ -29,7 +29,7 @@ for (const width of [375, 1440]) {
           .getByRole('button', { name: 'Open navigation', exact: true })
           .click();
       await page
-        .getByRole('button', { name: 'Search docs', exact: true })
+        .getByRole('button', { name: /^Search docs( and API)?$/ })
         .click();
       const dialog = page.getByRole('dialog', {
         name: 'Search documentation',

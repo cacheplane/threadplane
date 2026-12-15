@@ -348,7 +348,7 @@ export function WebsiteWorkspaceSurface({
   );
 
   const renderContextPane = useCallback<WorkspaceContextPaneRenderer>(
-    ({ onNavigate, onAction }) => {
+    ({ mobile, onNavigate, onAction }) => {
       if (!docsContext) return null;
       return (
         <DocsContextContent
@@ -367,6 +367,9 @@ export function WebsiteWorkspaceSurface({
             ) : undefined
           }
           mobile={Boolean(onAction)}
+          // The phone drawer (below 48rem) gets the menu built for phones; the
+          // tablet drawer and desktop keep the sidebar.
+          phoneMenu={mobile && toolbarLayout}
           onNavigate={onNavigate}
           onSearchHandoff={onAction ? () => onAction('search-docs') : undefined}
         />
@@ -376,8 +379,9 @@ export function WebsiteWorkspaceSurface({
   );
 
   const renderContextHeader = useCallback<WorkspaceContextPaneRenderer>(
-    ({ onNavigate }) =>
-      docsContext && !docsContext.apiContext ? (
+    ({ mobile, onNavigate }) =>
+      // The phone menu carries its own framework control in the footer.
+      docsContext && !docsContext.apiContext && !(mobile && toolbarLayout) ? (
         <FrameworkSelector
           scope={docsContext.scope}
           documentId={docsContext.documentId}
@@ -387,7 +391,7 @@ export function WebsiteWorkspaceSurface({
           onNavigate={onNavigate}
         />
       ) : null,
-    [docsContext, frameworkNavigationPending, navigateFramework]
+    [docsContext, toolbarLayout, frameworkNavigationPending, navigateFramework]
   );
 
   const handleContextAction = useCallback((action: string) => {

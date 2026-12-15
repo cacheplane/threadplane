@@ -156,7 +156,7 @@ test.describe('mobile nav drawer', () => {
     const drawer = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Framework', exact: true })).toBeVisible();
-    await expect(drawer.getByRole('button', { name: 'Choose a library' })).toBeVisible();
+    await expect(drawer.getByRole('tab', { name: 'Guides' })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Search docs' })).toBeVisible();
 
     // Documentation has its own workspace drawer rather than the site menu.

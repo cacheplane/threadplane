@@ -99,7 +99,7 @@ test('Angular search has a visible keyboard focus indicator', async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(angular);
-  const search = page.getByRole('button', { name: 'Search docs', exact: true });
+  const search = page.getByRole('button', { name: /^Search docs( and API)?$/ });
   await page.keyboard.press('Tab');
   await search.focus();
   await expect(search).toBeFocused();
@@ -185,6 +185,9 @@ for (const width of [320, 375, 768, 1440]) {
     await page.keyboard.press('Escape');
     await expect(frameworkMenu).not.toBeVisible();
     await expect(framework).toBeFocused();
+    // Phones browse libraries through the drill-down menu (docs-shell.spec.ts),
+    // so the library dropdown is not rendered below 768px.
+    if (width < 768) return;
     const trigger = page.locator('[data-docs-library-trigger]:visible');
     await trigger.click();
     const menu = page.getByRole('menu', { name: 'Libraries', exact: true });
@@ -227,20 +230,21 @@ for (const width of [320, 375, 768, 1440]) {
     );
     if (width < 1024) await frameworkControl(page);
     const search = page.getByRole('button', {
-      name: 'Search docs',
-      exact: true,
+      name: /^Search docs( and API)?$/,
     });
     if (width < 1024)
       expect((await search.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    const library = page.locator('[data-docs-library-trigger]:visible');
-    await library.press('ArrowDown');
-    const menu = page.locator('.docs-sidebar-lib-menu:visible');
-    await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
-    await page.keyboard.press('End');
-    await expect(menu.getByRole('menuitemradio').last()).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(library).toBeFocused();
+    if (width >= 768) {
+      const library = page.locator('[data-docs-library-trigger]:visible');
+      await library.press('ArrowDown');
+      const menu = page.locator('.docs-sidebar-lib-menu:visible');
+      await expect(menu).toBeVisible();
+      await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+      await page.keyboard.press('End');
+      await expect(menu.getByRole('menuitemradio').last()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(library).toBeFocused();
+    }
     await search.click();
     const dialog = page.getByRole('dialog', { name: 'Search documentation' });
     await expect(dialog).toBeVisible();

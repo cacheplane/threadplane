@@ -16,6 +16,7 @@ import { isDocsReadingRoute } from '../../lib/docs-presentation';
 import { FrameworkSelector, type FrameworkSelectorProps } from './FrameworkSelector';
 import { DocsNavigation } from './DocsSidebar';
 import { ApiNavigation, type ApiNavigationProps } from './api/ApiNavigation';
+import { DocsMobileMenu } from './DocsMobileMenu';
 
 export interface DocsControlPlaneProps {
   scope?: DocsScope;
@@ -44,6 +45,7 @@ export function DocsContextContent({
   documentId,
   frameworkTargets,
   mobile = false,
+  phoneMenu = false,
   showFrameworkSelector = true,
   frameworkSelector,
   onNavigate,
@@ -51,6 +53,11 @@ export function DocsContextContent({
   resolveHref,
 }: DocsControlPlaneProps & {
   mobile?: boolean;
+  /**
+   * Set by the host that renders the phone drawer (below 48rem). Chosen over a
+   * viewport query so server rendering and hydration agree.
+   */
+  phoneMenu?: boolean;
   showFrameworkSelector?: boolean;
   frameworkSelector?: ReactNode;
   onNavigate?: () => void;
@@ -74,6 +81,23 @@ export function DocsContextContent({
     onNavigate?.();
     window.requestAnimationFrame(dispatchSearch);
   };
+  if (phoneMenu) {
+    return (
+      <DocsMobileMenu
+        activeLibrary={activeLibrary}
+        activeSection={activeSection}
+        activeSlug={activeSlug}
+        apiContext={apiContext}
+        scope={scope}
+        documentId={documentId}
+        frameworkTargets={frameworkTargets}
+        frameworkSelector={frameworkSelector}
+        onNavigate={onNavigate}
+        onSearchHandoff={openSearch}
+        resolveHref={resolveHref}
+      />
+    );
+  }
   const navigation = apiContext ? (
     <ApiNavigation {...apiContext} onNavigate={onNavigate} resolveHref={resolveHref} />
   ) : (

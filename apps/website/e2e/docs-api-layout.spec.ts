@@ -35,9 +35,10 @@ for (const width of [320, 390, 768, 1440]) {
       .evaluate((el) => el.scrollTop);
     await entry.click();
     await expect(page).toHaveURL('/docs/api');
+    // Phones search through the menu's own search field instead.
     await expect(
       nav.getByRole('searchbox', { name: 'Filter exports' })
-    ).toBeVisible();
+    ).toHaveCount(width < 768 ? 0 : 1);
     const panelBounds = await nav.locator('[data-api-panel]').boundingBox();
     expect(panelBounds).not.toBeNull();
     expect(
@@ -78,11 +79,13 @@ for (const width of [320, 390, 768, 1440]) {
     ).toBeFocused();
     await page.keyboard.press('Enter');
     await entry.click();
-    const search = nav.getByRole('searchbox', { name: 'Filter exports' });
-    await search.fill('no-such-export');
-    await page.keyboard.press('Home');
-    await expect(search).toBeFocused();
-    await expect(nav.getByText('No matching exports.')).toBeVisible();
+    if (width >= 768) {
+      const search = nav.getByRole('searchbox', { name: 'Filter exports' });
+      await search.fill('no-such-export');
+      await page.keyboard.press('Home');
+      await expect(search).toBeFocused();
+      await expect(nav.getByText('No matching exports.')).toBeVisible();
+    }
     await page.locator('[data-api-scope]:visible').click();
     await page
       .getByRole('menuitemradio', { name: 'Angular', exact: true })

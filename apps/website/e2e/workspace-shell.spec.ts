@@ -358,7 +358,7 @@ test.describe('workspace shell', () => {
         await expect(page).toHaveURL(path);
         await expectMode(page, 'Docs');
       }
-      await expect(page.getByRole('button', { name: 'Search docs', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Search docs( and API)?$/ })).toBeVisible();
       await modeButton(page, 'Run').click();
       await expectMode(page, 'Run');
       await expect(page).toHaveURL(`${path}?mode=run`);

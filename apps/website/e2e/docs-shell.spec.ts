@@ -115,16 +115,103 @@ test.describe('neutral docs workspace navigation', () => {
       const drawer = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
       await expect(drawer).toBeVisible();
       await expect(drawer.getByRole('button', { name: 'Framework', exact: true })).toBeVisible();
-      await expect(drawer.getByRole('button', { name: 'Choose a library' })).toBeVisible();
+      await expect(drawer.getByRole('tab', { name: 'Guides' })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(drawer).not.toBeVisible();
       await expect(trigger).toBeFocused();
       await trigger.click();
-      await drawer.getByRole('button', { name: 'Search docs', exact: true }).click();
+      await drawer.getByRole('button', { name: /^Search docs( and API)?$/ }).click();
       await expect(drawer).not.toBeVisible();
       await expect(page.getByRole('dialog', { name: 'Search documentation' })).toBeVisible();
     });
   }
+});
+
+test.describe('docs menu on phones (375px)', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  async function openMenu(page: import('@playwright/test').Page, route: string) {
+    await page.goto(route);
+    await expectWorkspaceReady(page);
+    await page
+      .locator('nav[data-site-navigation]')
+      .getByRole('button', { name: 'Open navigation', exact: true })
+      .click();
+    const menu = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByText('Browse', { exact: true })).toBeVisible();
+    return menu;
+  }
+
+  test('opens on the API tab at the current export, and goes back, across tabs and to a guide', async ({ page }) => {
+    const menu = await openMenu(page, '/docs/api/angular/injectAgent');
+    await expect(menu.getByRole('tab', { name: 'API' })).toHaveAttribute('aria-selected', 'true');
+    await expect(menu.getByRole('searchbox', { name: 'Filter exports' })).toHaveCount(0);
+    const current = menu.getByRole('link', { name: 'injectAgent', exact: true });
+    await expect(current).toHaveAttribute('aria-current', 'page');
+    await expect(current).toBeInViewport();
+    const footer = menu.locator('footer.docs-mobile-menu-footer');
+    await expect(footer.getByRole('link', { name: 'Demos' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Pricing' })).toBeVisible();
+
+    // Back does not close the menu or navigate.
+    await menu.getByRole('button', { name: /^Back to / }).first().click();
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('[data-api-panel]')).toHaveAttribute('data-api-panel', /libraries|imports/);
+
+    // A group is drilled into and left again without closing the menu.
+    await menu.getByRole('tab', { name: 'Guides' }).click();
+    await expect(menu.getByRole('button', { name: /^LangGraph/ })).toBeVisible();
+    await menu.getByRole('button', { name: /^LangGraph/ }).click();
+    const back = menu.getByRole('button', { name: /All guides/ });
+    await expect(back).toBeFocused();
+    await back.click();
+    await expect(menu.getByRole('button', { name: /^LangGraph/ })).toBeFocused();
+    await expect(menu).toBeVisible();
+
+    // Picking a destination closes the menu and navigates.
+    await menu.getByRole('button', { name: /^LangGraph/ }).click();
+    const before = page.url();
+    await menu.getByRole('link').filter({ hasNotText: /Demos|Pricing/ }).first().click();
+    await expect(menu).toHaveCount(0);
+    await expect.poll(() => page.url()).not.toBe(before);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  });
+
+  test('opens on the Guides tab at the level with the current page marked', async ({ page }) => {
+    const menu = await openMenu(page, ARTICLE);
+    await expect(menu.getByRole('tab', { name: 'Guides' })).toHaveAttribute('aria-selected', 'true');
+    await expect(menu.getByRole('button', { name: /All guides/ })).toBeVisible();
+    const current = menu.locator('a[aria-current="page"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toBeInViewport();
+    // The footer never covers the last row of the list.
+    const panel = menu.locator('.docs-mobile-menu-panel');
+    const panelBox = await panel.boundingBox();
+    const footerBox = await menu.locator('footer.docs-mobile-menu-footer').boundingBox();
+    expect((panelBox?.y ?? 0) + (panelBox?.height ?? 0)).toBeLessThanOrEqual(footerBox?.y ?? 0);
+  });
+
+  test('switching to API and choosing an export closes the menu and changes the page', async ({ page }) => {
+    const menu = await openMenu(page, ARTICLE);
+    await menu.getByRole('tab', { name: 'API' }).click();
+    await menu.getByRole('link', { name: 'API reference' }).click();
+    await expect(menu).toHaveCount(0);
+    await expect(page).toHaveURL(/\/docs\/api$/);
+    await page
+      .locator('nav[data-site-navigation]')
+      .getByRole('button', { name: 'Open navigation', exact: true })
+      .click();
+    const reopened = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
+    await expect(reopened.getByRole('tab', { name: 'API' })).toHaveAttribute('aria-selected', 'true');
+    await reopened.getByRole('button', { name: 'Angular', exact: true }).first().click();
+    // A library with one import path opens its exports directly.
+    const entry = reopened.getByRole('button', { name: /^@threadplane\/angular$/ });
+    if (await entry.count()) await entry.first().click();
+    await reopened.getByRole('link', { name: 'injectAgent', exact: true }).click();
+    await expect(reopened).toHaveCount(0);
+    await expect(page).toHaveURL(/\/docs\/api\/angular\/injectAgent$/);
+  });
 });
 
 test.describe('docs shell layout', () => {

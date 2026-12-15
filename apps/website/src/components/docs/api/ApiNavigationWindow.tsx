@@ -69,6 +69,7 @@ export function ApiNavigationWindow({
   activeHref,
   resolveHref,
   onNavigate,
+  mobile,
 }: {
   libraries: Library[];
   symbols: ApiNavigationProps['symbols'];
@@ -77,6 +78,8 @@ export function ApiNavigationWindow({
   activeHref: string;
   resolveHref: (href: string) => string;
   onNavigate?: () => void;
+  /** Phone menu: no export filter, search covers it. */
+  mobile?: boolean;
 }) {
   const [panel, setPanel] = useState<Panel>(() => {
     const library = libraries.find((item) =>
@@ -204,7 +207,11 @@ export function ApiNavigationWindow({
   }
 
   return (
-    <div className="api-navigation-window" onKeyDown={navigateKeys}>
+    <div
+      className="api-navigation-window"
+      data-mobile={mobile || undefined}
+      onKeyDown={navigateKeys}
+    >
       <div
         key={key}
         className="api-navigation-panel"
@@ -247,7 +254,7 @@ export function ApiNavigationWindow({
                 }`}
           </p>
         </header>
-        {panel.kind === 'exports' && (
+        {panel.kind === 'exports' && !mobile && (
           <div className="api-navigation-search">
             <Search size={16} aria-hidden="true" />
             <input
