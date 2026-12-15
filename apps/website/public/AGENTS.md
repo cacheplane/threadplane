@@ -5,7 +5,7 @@ Threadplane is an open-source UI layer for AI agents. Use it to show tool progre
 LangGraph and AG-UI adapters implement the same AgentSession contract. Choose a backend at https://threadplane.ai/docs/choosing-an-adapter and try working examples at https://threadplane.ai/docs/examples.
 
 - Angular uses published packages and an injected agent. Start at https://threadplane.ai/docs/angular/getting-started/quickstart.
-- For React, follow the source build instructions at https://threadplane.ai/docs/react/getting-started/quickstart. Pass a session factory to AgentProvider and read the snapshot with useAgent(). If you already own a session, pass it to useAgent(session) and dispose of it when you’re done.
+- For React, install @threadplane/react from npm with matching versions of @threadplane/core and @threadplane/content. Start at https://threadplane.ai/docs/react/getting-started/quickstart. Pass a session factory to AgentProvider and read the snapshot with useAgent(). If you already own a session, pass it to useAgent(session) and dispose of it when you’re done.
 
 Supported Angular majors: 20, 21, and 22.
 Use React 19 for the React guides.
@@ -24,10 +24,27 @@ Docs teach the capability before walking focused application code. Stream comple
 
 ## React
 
-[Install the React packages](https://threadplane.ai/docs/react/chat/getting-started/installation) from one checkout while we prepare 0.4.0.
-Use React and React DOM ^19.2.4.
-Start with [a simulated conversation](https://threadplane.ai/docs/react/getting-started/quickstart).
-Then connect [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) by changing the session factory.
+Let's start with [a simulated conversation](https://threadplane.ai/docs/react/getting-started/quickstart).
+In a project with React and React DOM `^19.2.4`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same release candidate version.
+
+```sh
+npm install --save-exact @threadplane/react@0.4.0-rc.5 @threadplane/core@0.4.0-rc.5 @threadplane/content@0.4.0-rc.5
+```
+
+Ready to connect your agent? Keep the same chat and install the adapter for your server.
+
+```sh
+# LangGraph
+npm install --save-exact @threadplane/langgraph@0.4.0-rc.5
+
+# AG-UI
+npm install --save-exact @threadplane/ag-ui@0.4.0-rc.5
+
+# Add this if your agent returns A2UI surfaces
+npm install --save-exact @threadplane/a2ui@0.4.0-rc.5
+```
+
+Follow the [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) quickstart to change the session factory.
 
 Use `AgentProvider` from `@threadplane/react` to create and dispose a session.
 For a simulated reply, return `createFakeAgentSession({ onSubmit }).session` from an async factory using `@threadplane/core/testing`.

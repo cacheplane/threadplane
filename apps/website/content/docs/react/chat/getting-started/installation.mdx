@@ -16,47 +16,46 @@ You can add an adapter when you're ready to connect to your server.
 
 ## Install the packages
 
-<Callout type="info" title="Which version should I use?">
-While we're preparing 0.4.0, install the three packages from the same checkout.
-</Callout>
-
-Let's build the packages together from the [Threadplane repository](https://github.com/cacheplane/threadplane).
-That way the versions of core and content match the React package.
+Let's start with a React and TypeScript app.
+We'll use Vite in the [quickstart](/docs/react/getting-started/quickstart).
 
 <Steps>
-<Step title="Build and pack the libraries">
+<Step title="Check your React version">
 
-Use Node.js 22.12 or later and npm.
-From the repository root, run the following in a POSIX shell.
-Start with an empty `threadplane-packages` directory alongside the checkout so each pattern below matches one file.
+Run the following from your application directory.
 
 ~~~sh
-npm ci
-npx nx build react
-mkdir -p ../threadplane-packages
-npm pack ./dist/libs/core ./dist/libs/content ./dist/libs/react --pack-destination ../threadplane-packages
+npm ls react react-dom
 ~~~
 
-</Step>
-<Step title="Install the archives in your app">
-
-Now, in your Vite React TypeScript app, install the three files together.
-We're assuming the app is also a sibling of `threadplane-packages`.
-Adjust the path if you put the app somewhere else.
+Both React and React DOM need to satisfy `^19.2.4`.
+If you're using an earlier version of React 19, update both packages and their types together.
 
 ~~~sh
 npm install react@^19.2.4 react-dom@^19.2.4
 npm install -D @types/react@19 @types/react-dom@19
-npm install ../threadplane-packages/threadplane-core-*.tgz ../threadplane-packages/threadplane-content-*.tgz ../threadplane-packages/threadplane-react-*.tgz
 ~~~
 
 </Step>
-<Step title="Check the peer dependencies">
+<Step title="Install Threadplane">
 
-React and React DOM are peers.
-Both must satisfy `^19.2.4`.
-If npm reports a peer conflict, check `npm ls react react-dom @threadplane/core @threadplane/content` before continuing.
-Rebuild all three packages from the same revision if the core or content version differs.
+~~~sh
+npm install --save-exact @threadplane/react@0.4.0-rc.5 @threadplane/core@0.4.0-rc.5 @threadplane/content@0.4.0-rc.5
+~~~
+
+Why specify the version three times?
+We're using the `0.4.0-rc.5` release candidate.
+The React package expects that exact version of core and content, and the `latest` tag can point to a different version for each package.
+
+</Step>
+<Step title="Check the installed packages">
+
+~~~sh
+npm ls @threadplane/react @threadplane/core @threadplane/content
+~~~
+
+Look for `0.4.0-rc.5` next to each package.
+If you're switching from a local build, check the [upgrade guide](/docs/react/chat/migrations/upgrading) for any file references you need to remove.
 
 </Step>
 </Steps>
@@ -80,20 +79,22 @@ In the [quickstart](/docs/react/getting-started/quickstart) we'll let `AgentProv
 
 ## Add an adapter
 
-Choose the package that matches your server.
-To build both adapters and the optional A2UI protocol package, run the following from the checkout.
+You can try [two messages without a backend](/docs/react/chat/getting-started/try-without-a-backend) with what we've installed so far.
+When you're ready to connect your agent, run the command for your server.
 
 ~~~sh
-npx nx run-many -t build -p langgraph,ag-ui,a2ui
-npm pack ./dist/libs/langgraph ./dist/libs/ag-ui ./dist/libs/a2ui --pack-destination ../threadplane-packages
+# LangGraph
+npm install --save-exact @threadplane/langgraph@0.4.0-rc.5
+
+# AG-UI
+npm install --save-exact @threadplane/ag-ui@0.4.0-rc.5
 ~~~
 
-Run the line you need in your app.
+Does your agent return A2UI surfaces?
+Install the protocol package as well.
 
 ~~~sh
-npm install ../threadplane-packages/threadplane-langgraph-*.tgz
-npm install ../threadplane-packages/threadplane-ag-ui-*.tgz
-npm install ../threadplane-packages/threadplane-a2ui-*.tgz
+npm install --save-exact @threadplane/a2ui@0.4.0-rc.5
 ~~~
 
 - [LangGraph](/docs/react/langgraph/getting-started/installation) needs a deployment URL and an assistant ID.
@@ -103,9 +104,10 @@ npm install ../threadplane-packages/threadplane-a2ui-*.tgz
 ## Run the example app
 
 Already have a LangGraph server?
-Run the [native conversation example](https://github.com/cacheplane/threadplane/tree/main/examples/chat/native) from the checkout on macOS or Linux.
+Run the [native conversation example](https://github.com/cacheplane/threadplane/tree/main/examples/chat/native) from the root of the Threadplane repository on macOS or Linux.
 
 ~~~sh
+npm ci
 export NATIVE_LANGGRAPH_URL='http://127.0.0.1:2024'
 export NATIVE_ASSISTANT_ID='chat'
 npx nx serve native-conversation-react --configuration=development --port=4301

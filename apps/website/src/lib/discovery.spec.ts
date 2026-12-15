@@ -8,6 +8,7 @@ import { getSitemapRoutes } from './site-metadata';
 import { resolveWebsiteDir } from './website-dir';
 import { getWebsiteDocumentResolution } from './workspace-page';
 import { getAllPosts } from './blog';
+import { REACT_INSTALL_GUIDE } from './installation';
 
 describe('Cross-framework discovery', () => {
   it('identifies the product and both setup paths before framework-specific instructions', async () => {
@@ -23,10 +24,11 @@ describe('Cross-framework discovery', () => {
       expect(intro).toContain('Threadplane is an open-source UI');
       expect(intro).toContain('/docs/angular/getting-started/quickstart');
       expect(intro).toContain('/docs/react/getting-started/quickstart');
-      expect(intro).toContain('source build');
+      expect(intro).toContain('@threadplane/react');
+      expect(intro).not.toContain('source build');
       expect(intro).toContain('AgentProvider');
       expect(intro).not.toMatch(/experimental|React preview/i);
-      expect(intro).not.toMatch(/npm (?:i|install) @threadplane\/react/);
+      expect(content).toContain(REACT_INSTALL_GUIDE);
     }
   });
 

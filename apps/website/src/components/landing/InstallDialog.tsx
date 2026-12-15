@@ -7,6 +7,7 @@ import {
   useState,
   type KeyboardEvent,
 } from 'react';
+import { REACT_INSTALL_COMMANDS } from '../../lib/installation';
 import { frameworkPreference } from '../../lib/framework-preference';
 import { useDocsFramework } from '../../lib/use-docs-framework';
 import { Modal } from '../ui/Modal';
@@ -19,7 +20,6 @@ import {
   HERO_PRIMARY_LABEL,
   HERO_TRUST_LINE,
   INSTALL_OPTIONS,
-  GITHUB_REPO_URL,
   type InstallVariant,
 } from '../../lib/positioning';
 
@@ -27,6 +27,12 @@ interface InstallDialogProps {
   open: boolean;
   onClose: () => void;
 }
+
+const REACT_QUICKSTARTS = {
+  fake: '/docs/react/getting-started/quickstart',
+  langgraph: '/docs/react/langgraph/getting-started/quickstart',
+  ag_ui: '/docs/react/ag-ui/getting-started/quickstart',
+} as const;
 
 const COPY_FEEDBACK_MS = 1500;
 const TITLE_ID = 'install-dialog-title';
@@ -46,9 +52,11 @@ export function InstallDialog({ open, onClose }: InstallDialogProps) {
   const panelId = useId();
   const option =
     INSTALL_OPTIONS.find((o) => o.key === variant) ?? INSTALL_OPTIONS[0];
-  // One component for every variant: `injectAgent()` comes from
-  // `@threadplane/angular`, whichever backend the provider's session uses.
-  const componentSnippet = COMPONENT_SNIPPET;
+  const isReact = framework === 'react';
+  const command = isReact ? REACT_INSTALL_COMMANDS[variant] : option.command;
+  const quickstart = isReact
+    ? REACT_QUICKSTARTS[variant]
+    : option.quickstartHref;
 
   useEffect(() => {
     setCopied(false);
@@ -87,13 +95,14 @@ export function InstallDialog({ open, onClose }: InstallDialogProps) {
     trackCtaClick({
       cta_id: 'hero_install',
       adapter: option.key,
+      framework,
       track: 'developer',
       surface: 'home',
     });
     try {
       if (!navigator.clipboard?.writeText) return;
-      await navigator.clipboard.writeText(option.command);
-      observeInstallCopy(option.command);
+      await navigator.clipboard.writeText(command);
+      observeInstallCopy(command);
       if (copyContext.current !== context) return;
       setCopied(true);
       clearTimeout(feedbackTimer.current);
@@ -104,7 +113,7 @@ export function InstallDialog({ open, onClose }: InstallDialogProps) {
     } catch {
       // Clipboard blocked: the command is visible, the user can select it.
     }
-  }, [option]);
+  }, [command, framework, option]);
 
   return (
     <Modal
@@ -148,125 +157,100 @@ export function InstallDialog({ open, onClose }: InstallDialogProps) {
         id={panelId}
         aria-labelledby={`${panelId}-${framework}`}
       >
-        {framework === 'angular' ? (
-          <>
-            <div className="install-dialog-step">
-              <h3 className="install-dialog-step-title">
-                Pick how you want to start
-              </h3>
-              <div
-                role="radiogroup"
-                aria-label="Starting point"
-                className="install-dialog-seg"
+        <div className="install-dialog-step">
+          <h3 className="install-dialog-step-title">
+            Pick how you want to start
+          </h3>
+          <div
+            role="radiogroup"
+            aria-label="Starting point"
+            className="install-dialog-seg"
+          >
+            {INSTALL_OPTIONS.map((o, i) => (
+              <button
+                key={o.key}
+                ref={(el) => {
+                  radioRefs.current[i] = el;
+                }}
+                type="button"
+                role="radio"
+                aria-checked={o.key === variant}
+                tabIndex={o.key === variant ? 0 : -1}
+                className="install-dialog-seg-btn"
+                onClick={() => setVariant(o.key)}
+                onKeyDown={(e) => onRadioKey(e, i)}
               >
-                {INSTALL_OPTIONS.map((o, i) => (
-                  <button
-                    key={o.key}
-                    ref={(el) => {
-                      radioRefs.current[i] = el;
-                    }}
-                    type="button"
-                    role="radio"
-                    aria-checked={o.key === variant}
-                    tabIndex={o.key === variant ? 0 : -1}
-                    className="install-dialog-seg-btn"
-                    onClick={() => setVariant(o.key)}
-                    onKeyDown={(e) => onRadioKey(e, i)}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
-              <p className="install-dialog-step-note">{option.description}</p>
-            </div>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <p className="install-dialog-step-note">{option.description}</p>
+        </div>
 
-            <div className="install-dialog-step">
-              <h3 className="install-dialog-step-title">
-                Run this in your Angular project
-              </h3>
-              {/* The command is one shell line, not code with meaningful line
-              breaks — it wraps rather than scrolls, so the whole of it is
-              visible at every width. Copy takes `option.command` from state,
-              so the button still copies the single unwrapped string. */}
-              <pre className="install-dialog-code install-dialog-command">
-                <code data-testid="install-command">{option.command}</code>
-              </pre>
-              <p className="install-dialog-step-note">{option.peersNote}</p>
-            </div>
+        <div className="install-dialog-step">
+          <h3 className="install-dialog-step-title">
+            Run this in your {isReact ? 'React' : 'Angular'} project
+          </h3>
+          {/* Wrap long commands on screen and copy the original line. */}
+          <pre className="install-dialog-code install-dialog-command">
+            <code data-testid="install-command">{command}</code>
+          </pre>
+          <p className="install-dialog-step-note">
+            {isReact ? (
+              <>
+                Use React and React DOM ^19.2.4.{' '}
+                <a href="/docs/react/chat/getting-started/installation">
+                  Check the package versions
+                </a>
+                .
+              </>
+            ) : (
+              option.peersNote
+            )}
+          </p>
+        </div>
 
-            <details className="install-dialog-details">
-              <summary>See Angular setup</summary>
-              <p className="install-dialog-step-note">
-                Add the provider and the component.
-              </p>
-              <pre className="install-dialog-code">
-                <code data-testid="install-snippet">
-                  {option.providerSnippet}
-                </code>
-              </pre>
-              <pre className="install-dialog-code">
-                <code data-testid="install-component">{componentSnippet}</code>
-              </pre>
-            </details>
-
-            <div className="install-dialog-footer">
-              <Button
-                variant="ghost"
-                size="lg"
-                href={option.quickstartHref}
-                onClick={() =>
-                  trackCtaClick({
-                    cta_id: 'hero_quickstart',
-                    adapter: option.key,
-                    track: 'developer',
-                    surface: 'home',
-                  })
-                }
-              >
-                Open the full quickstart →
-              </Button>
-              <Button variant="primary" size="lg" onClick={copy}>
-                {copied ? 'Copied ✓' : 'Copy install command'}
-              </Button>
-            </div>
-            <p className="install-dialog-trust">{HERO_TRUST_LINE}</p>
-          </>
-        ) : (
-          <>
-            <div className="install-dialog-react">
-              <h3>Start with a React conversation.</h3>
-              <p>
-                <a href="/docs/react/chat/getting-started/installation">Build and install the React packages</a> from one checkout.
-              </p>
-              <p>
-                Send two messages and try a simulated reply. You don’t need a
-                model key or a backend.
-              </p>
-            </div>
-            <div className="install-dialog-footer">
-              <Button
-                size="lg"
-                href="/docs/react/getting-started/quickstart"
-                onClick={() =>
-                  trackCtaClick({
-                    cta_id: 'hero_quickstart',
-                    framework: 'react',
-                    track: 'developer',
-                    surface: 'home',
-                  })
-                }
-              >
-                Open the React quickstart →
-              </Button>
-              <Button variant="secondary" size="lg" href={GITHUB_REPO_URL}>
-                Explore the source ↗
-              </Button>
-            </div>
-            <p className="install-dialog-trust">
-              MIT · your infrastructure · no account, no cloud
+        {!isReact && (
+          <details className="install-dialog-details">
+            <summary>See Angular setup</summary>
+            <p className="install-dialog-step-note">
+              Add the provider and the component.
             </p>
-          </>
+            <pre className="install-dialog-code">
+              <code data-testid="install-snippet">
+                {option.providerSnippet}
+              </code>
+            </pre>
+            <pre className="install-dialog-code">
+              <code data-testid="install-component">{COMPONENT_SNIPPET}</code>
+            </pre>
+          </details>
         )}
+
+        <div className="install-dialog-footer">
+          <Button
+            variant="ghost"
+            size="lg"
+            href={quickstart}
+            onClick={() =>
+              trackCtaClick({
+                cta_id: 'hero_quickstart',
+                adapter: option.key,
+                framework,
+                track: 'developer',
+                surface: 'home',
+              })
+            }
+          >
+            Open the {isReact ? 'React' : 'full'} quickstart →
+          </Button>
+          <Button variant="primary" size="lg" onClick={copy}>
+            {copied ? 'Copied ✓' : 'Copy install command'}
+          </Button>
+        </div>
+        <p className="install-dialog-trust">
+          {isReact ? 'MIT · your infrastructure · no account, no cloud' : HERO_TRUST_LINE}
+        </p>
       </div>
     </Modal>
   );

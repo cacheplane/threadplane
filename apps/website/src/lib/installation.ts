@@ -31,21 +31,50 @@ ${INSTALL_COMMANDS.ag_ui}
 \`@threadplane/angular\`. For the older stable 0.3.7 packages and migration
 steps, see the [installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation).`;
 
-export const REACT_INSTALL_GUIDE = `[Install the React packages](https://threadplane.ai/docs/react/chat/getting-started/installation) from one checkout while we prepare 0.4.0.
-Use React and React DOM ^19.2.4.
-Start with [a simulated conversation](https://threadplane.ai/docs/react/getting-started/quickstart).
-Then connect [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) by changing the session factory.`;
+// Advance only after the clean React consumer passes against npm.
+export const REACT_SDK_VERSION = '0.4.0-rc.5';
 
-// Release verification only. Enable registry instructions in the guides after
-// the published packages pass the consumer checks in docs/RELEASE.md.
-const reactCandidate = '0.4.0';
-const candidateCommand = (...packages: string[]) =>
-  'npm install --save-exact ' +
-  packages.map((name) => `@threadplane/${name}@${reactCandidate}`).join(' ');
+function reactCommands(version: string) {
+  const install = (...packages: string[]) =>
+    'npm install --save-exact ' +
+    packages.map((name) => `@threadplane/${name}@${version}`).join(' ');
 
-export const REACT_CANDIDATE_COMMANDS = {
-  fake: candidateCommand('react', 'core', 'content'),
-  langgraph: candidateCommand('langgraph'),
-  ag_ui: candidateCommand('ag-ui'),
-  a2ui: candidateCommand('a2ui'),
+  return {
+    fake: install('react', 'core', 'content'),
+    langgraph: install('langgraph'),
+    ag_ui: install('ag-ui'),
+    a2ui: install('a2ui'),
+  } as const;
+}
+
+// Verify the stable release separately before updating the public commands.
+export const REACT_CANDIDATE_COMMANDS = reactCommands('0.4.0');
+
+const react = reactCommands(REACT_SDK_VERSION);
+export const REACT_INSTALL_COMMANDS = {
+  fake: react.fake,
+  langgraph: `${react.fake} @threadplane/langgraph@${REACT_SDK_VERSION}`,
+  ag_ui: `${react.fake} @threadplane/ag-ui@${REACT_SDK_VERSION}`,
 } as const;
+
+export const REACT_INSTALL_GUIDE = `Let's start with [a simulated conversation](https://threadplane.ai/docs/react/getting-started/quickstart).
+In a project with React and React DOM \`^19.2.4\`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same release candidate version.
+
+\`\`\`sh
+${react.fake}
+\`\`\`
+
+Ready to connect your agent? Keep the same chat and install the adapter for your server.
+
+\`\`\`sh
+# LangGraph
+${react.langgraph}
+
+# AG-UI
+${react.ag_ui}
+
+# Add this if your agent returns A2UI surfaces
+${react.a2ui}
+\`\`\`
+
+Follow the [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) quickstart to change the session factory.`;

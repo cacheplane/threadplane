@@ -120,6 +120,23 @@ describe('positioning: install options', () => {
     }
   });
 
+  it('keeps the React package README and installation pages in sync with the npm guide', () => {
+    const docs = path.join(resolveWebsiteDir(), 'content/docs/react');
+    const commands = REACT_INSTALL_GUIDE.split('\n').filter(line => line.startsWith('npm install'));
+    expect(commands).toHaveLength(4);
+    for (const command of commands) {
+      const adapter = command.match(/@threadplane\/(langgraph|ag-ui)@/)?.[1];
+      const files = [
+        path.join(libsDir, 'react/README.md'),
+        path.join(docs, 'chat/getting-started/installation.mdx'),
+      ];
+      if (adapter) files.push(path.join(docs, adapter, 'getting-started/installation.mdx'));
+      for (const file of files) {
+        expect(fs.readFileSync(file, 'utf8').split(/\r?\n/), file).toContain(command);
+      }
+    }
+  });
+
   it('keeps package READMEs and quickstarts in sync with the install dialog', () => {
     const website = resolveWebsiteDir();
     for (const opt of INSTALL_OPTIONS) {

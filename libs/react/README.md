@@ -5,9 +5,8 @@ We'll send a message, display a reply, and keep our UI when we're ready to conne
 
 ## Install the packages
 
-Use React and React DOM `^19.2.4`. Start with the [local installation guide](https://threadplane.ai/docs/react/chat/getting-started/installation) if you're working from a checkout.
-
-Once the `0.4.0-rc.5` packages are available on npm, install the three packages together so their versions match.
+Use React and React DOM `^19.2.4`.
+Let's [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) together so they use the same release candidate.
 
 ```sh
 npm install --save-exact @threadplane/react@0.4.0-rc.5 @threadplane/core@0.4.0-rc.5 @threadplane/content@0.4.0-rc.5
@@ -50,7 +49,7 @@ The fake lets us develop the UI without a model key or server.
 ## Connect your server
 
 Ready to send that question to your agent? Keep `Chat` and replace the fake session factory.
-If you installed the release candidate from npm, run the command for your server.
+Run the command for your server.
 
 ```sh
 # LangGraph
