@@ -78,11 +78,11 @@ npx nx e2e cockpit-runtimes-aws-strands-react
 
 The build installs private candidate artifacts. The e2e target prepares an owned frozen Python 3.12 fixture and runs the actual generated service with an offline model seam; it makes no live-provider or public npm availability claim.
 
-## About the bridge pin
+## About the bridge version
 
-`pyproject.toml` pins `ag-ui-strands` to a git reference of the [`ag-ui-protocol/ag-ui`](https://github.com/ag-ui-protocol/ag-ui) repository, subdirectory `integrations/aws-strands/python`, through `[tool.uv.sources]`. The exported requirements file carries the matching `git+https://...#subdirectory=...` line.
+`pyproject.toml` takes `ag-ui-strands` from PyPI and states the oldest release the example supports. The exported `requirements.txt` pins the exact release the example is tested with, and the deployment installs from that file.
 
-The published PyPI release, `ag-ui-strands` 0.3.0, is stale: it predates the interrupt and resume contract this example depends on, and it crashes on multi-agent routes. Installing from PyPI instead of the pin will not reproduce the behavior documented here.
+Releases older than that minimum predate the interrupt and resume contract this example depends on. Lowering the minimum will not reproduce the behavior documented here.
 
 ## Next steps
 
