@@ -37,6 +37,12 @@ const settle = (page: Page, frames = 5) =>
 const scroll = (page: Page) => page.locator('chat .chat-scroll');
 const row = (page: Page, i: number) => page.locator(`chat-message[data-message-id="m${i}"]`);
 const editor = (page: Page) => page.locator('chat-message-editor textarea');
+async function fillBeforeNavigation(page: Page, draft: string) {
+  await editor(page).fill(draft);
+  // Firefox can scroll the caret into view on the frame after fill().
+  // Finish that scroll before starting a separate navigation.
+  await settle(page);
+}
 const edit = (page: Page, i: number) =>
   row(page, i).getByRole('button', { name: 'Edit message', exact: true });
 const gap = (page: Page) => scroll(page).evaluate((s) => s.scrollHeight - s.scrollTop - s.clientHeight);
@@ -192,7 +198,7 @@ for (const renderer of ['full', 'measured']) {
     await expect(page.locator('[data-message-id="older0"]')).toBeInViewport();
     expect(await navigate(page, 'm121')).toBe('scrolled');
     await edit(page, 121).press('Enter');
-    await editor(page).fill('unfinished');
+    await fillBeforeNavigation(page, 'unfinished');
     expect(await navigate(page, 'm5')).toBe('scrolled');
     await expect(row(page, 5)).toBeInViewport();
     await expect(editor(page)).toBeFocused();
@@ -515,7 +521,7 @@ async function startEdit(page: Page, mode = 'same') {
   await edit(page, 121).press('Enter');
   await expect(editor(page)).toBeFocused();
   await expect(editor(page)).toHaveValue(/Question 121/);
-  await editor(page).fill('Revised draft');
+  await fillBeforeNavigation(page, 'Revised draft');
 }
 test('editor survives a distant scroll and Escape restores focus', async ({ page }) => {
   await startEdit(page);
