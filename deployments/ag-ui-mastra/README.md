@@ -70,6 +70,35 @@ Limits:
   resource id, so each thread has its own. A host that shares one resource
   across threads would rewind the other threads' working memory too.
 
+## Interrupts and resume (`@ag-ui/mastra` 2.x)
+
+The 2.x bridge speaks the protocol's interrupt dialect only. A tool suspend
+ends the run with `RUN_FINISHED.outcome = { type: 'interrupt', interrupts }`.
+There is at most one interrupt per run; its `id` is `${runId}::${toolCallId}`,
+its `reason` is `mastra:tool_suspend` (`mastra:tool_approval`, id prefixed
+`mastra-approval::`, for a `requireApproval` gate, which this agent does not
+use), and the round-trip data is under `metadata.mastra`. A resume is one
+top-level `RunAgentInput.resume` entry for that id: `resolved` with a `payload`
+(here `{ approved: boolean }`), or `cancelled`.
+
+The 1.x bridge also sent a `CUSTOM on_interrupt` notice ahead of that
+`RUN_FINISHED`, and accepted a resume as `forwardedProps.command`
+`{ resume, interruptEvent: { toolCallId, runId } }`. 2.x dropped both: it sends
+no notice and ignores the command, so a command resume would run the turn
+again and suspend a second call. This service keeps both on its own wire
+(`interrupt-compat.mjs`), so clients built against the 1.x shape keep working
+whatever order the service and the clients deploy in:
+
+- the notice is rebuilt from the interrupt outcome, field for field, and
+  written just ahead of `RUN_FINISHED`;
+- a command resume is rewritten into the top-level `resume` entry before the
+  bridge sees it (`resume: false` becomes a `cancelled` entry). Top-level
+  `resume` entries win when a request carries both.
+
+Both are compatibility only. A client that answers the interrupt outcome with
+top-level `resume` (the default `protocol` transport of `@threadplane/ag-ui`)
+needs neither.
+
 ## Storage (required for suspend/resume)
 
 Mastra persists memory and **suspended-run snapshots** to LibSQL file storage
