@@ -792,6 +792,12 @@ interface Attempt {
   /** A retry of an unanswered command: the thread is read for this turn's
    * message before anything is sent again. */
   verifyUnsent?: boolean;
+  /** A status check found the thread without this turn's message. Its retry
+   * sends again only after a fresh read still shows no trace of it. */
+  checkedAbsent?: boolean;
+  /** A retry of a command a status check found absent: an unreadable thread
+   * sends nothing, since the message may have arrived since the check. */
+  confirmUnsent?: boolean;
   /** For telemetry: when the command began. */
   startedAt?: number;
   /** For the development collector: what created the request. */
@@ -2595,8 +2601,10 @@ export function createSession(
       // thread is asked first: a turn it already holds is adopted or left to
       // a status check, and only a turn it does not hold is sent again.
       attempt.verifyUnsent = false;
+      const confirm = attempt.confirmUnsent;
+      attempt.confirmUnsent = false;
+      let history: ThreadState[] | undefined;
       if (getHistory && !script) {
-        let history: ThreadState[] | undefined;
         try {
           history = await getHistory(thread(), attempt.controller.signal);
         } catch {
@@ -2625,6 +2633,12 @@ export function createSession(
             return;
           }
         }
+      }
+      if (confirm && !history) {
+        // Fail closed: the message may have arrived since the status check,
+        // and an unreadable thread cannot show that it did not.
+        settle(attempt, 'interrupted', interruptionError(attemptCanCheck()));
+        return;
       }
     }
     try {
@@ -4448,6 +4462,7 @@ export function createSession(
         'retry'
       );
       if (previous.unanswered) attempt.verifyUnsent = true;
+      if (previous.checkedAbsent) attempt.confirmUnsent = true;
     });
     // No attempt means nothing ran: `aborted`, as for an ignored submit.
     return dispatch(beginning, () => attempt);
@@ -4543,6 +4558,7 @@ export function createSession(
           checkController = undefined;
           retained = undefined;
           captured.attempt.unanswered = true;
+          captured.attempt.checkedAbsent = true;
           replayable = { attempt: captured.attempt, state };
           publish('error', notSentError());
           return;

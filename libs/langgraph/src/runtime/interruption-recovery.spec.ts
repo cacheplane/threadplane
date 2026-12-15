@@ -819,6 +819,24 @@ describe('a status check that finds the submission is not on the thread', () => 
     expect(f.stream).toHaveBeenCalledTimes(1);
   });
 
+  it('sends nothing when Retry cannot read the thread again', async () => {
+    const f = proxyFailureFixture();
+    await f.session.submit('Are you still there?');
+    await f.session.checkStatus?.();
+    expect(f.session.getSnapshot().error?.recovery).toBe('retry');
+    // The original message may have arrived since the check; an unreadable
+    // thread cannot show that it did not.
+    f.getHistory.mockRejectedValue(new Error('down again'));
+    expect(await f.session.retry?.()).toBe('interrupted');
+    expect(f.stream).toHaveBeenCalledTimes(1);
+    expect(f.session.getSnapshot().error).toMatchObject({ recovery: 'check' });
+    // The settled error can be checked again once the thread is readable.
+    f.getHistory.mockImplementation(async () => [checkpoint(earlier)]);
+    await f.session.checkStatus?.();
+    expect(f.session.getSnapshot().error?.recovery).toBe('retry');
+    expect(f.stream).toHaveBeenCalledTimes(1);
+  });
+
   it('stays checkable when the thread already holds the message', async () => {
     const f = proxyFailureFixture();
     await f.session.submit('Are you still there?');
