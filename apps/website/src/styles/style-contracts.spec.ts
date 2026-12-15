@@ -682,7 +682,7 @@ describe('style contracts', () => {
     it('sits above the bottom tab bar instead of over its tabs', () => {
       const css = loadStylesheet('chrome.css').replace(/\/\*[\s\S]*?\*\//g, '');
       const phone = css.match(
-        /@media \(max-width: 47\.999rem\)\s*\{\s*html:has\(\[data-website-workspace-host\] \[data-workspace-navigation-layout='toolbar'\]\) \.toast-root\s*\{([^}]*)\}/
+        /@media \(max-width: 47\.999rem\)\s*\{\s*html:has\(nav\[data-site-navigation\]\[data-route='docs'\]\):not\(:has\(\.recovery-page\)\) \.toast-root\s*\{([^}]*)\}/
       );
       expect(phone?.[1]).toContain(
         'bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-4))'

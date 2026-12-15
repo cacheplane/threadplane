@@ -381,7 +381,7 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
 /* Phone docs pages pin the mode tabs to the bottom of the screen: the
  * announcement sits above that bar instead of over its tabs. */
 @media (max-width: 47.999rem) {
-  html:has([data-website-workspace-host] [data-workspace-navigation-layout='toolbar']) .toast-root {
+  html:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) .toast-root {
     bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-4));
   }
 }
