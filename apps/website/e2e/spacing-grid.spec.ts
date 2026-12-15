@@ -243,18 +243,29 @@ test.describe('code blocks on a touch screen', () => {
       await page.goto(route);
       const block = page.locator('.docs-workspace-article .mdx-pre-wrap').first();
       const copy = block.locator('.mdx-pre-copy');
-      const code = block.locator('pre');
       await expect(copy).toBeVisible();
-      const [copyBox, codeBox] = [await copy.boundingBox(), await code.boundingBox()];
-      if (!copyBox || !codeBox) throw new Error('Missing code block boxes');
-      expect(copyBox.width).toBeCloseTo(44, 0);
-      expect(copyBox.height).toBeCloseTo(44, 0);
-      const overlaps =
-        copyBox.x < codeBox.x + codeBox.width &&
-        copyBox.x + copyBox.width > codeBox.x &&
-        copyBox.y < codeBox.y + codeBox.height &&
-        copyBox.y + copyBox.height > codeBox.y;
-      expect(overlaps).toBe(false);
+      // A development render can replace the block while it streams in, so
+      // both boxes are read in one pass and the whole check is retried.
+      await expect(async () => {
+        const boxes = await block.evaluate((element) => {
+          const rect = (selector: string) => {
+            const box = element.querySelector(selector)?.getBoundingClientRect();
+            return box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null;
+          };
+          return { copy: rect('.mdx-pre-copy'), code: rect('pre') };
+        });
+        const { copy: copyBox, code: codeBox } = boxes;
+        if (!copyBox || !codeBox) throw new Error('Missing code block boxes');
+        expect(codeBox.width).toBeGreaterThan(0);
+        expect(copyBox.width).toBeCloseTo(44, 0);
+        expect(copyBox.height).toBeCloseTo(44, 0);
+        const overlaps =
+          copyBox.x < codeBox.x + codeBox.width &&
+          copyBox.x + copyBox.width > codeBox.x &&
+          copyBox.y < codeBox.y + codeBox.height &&
+          copyBox.y + copyBox.height > codeBox.y;
+        expect(overlaps).toBe(false);
+      }).toPass({ timeout: 15_000 });
     });
   }
 });
