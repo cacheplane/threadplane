@@ -156,6 +156,25 @@ for (const renderer of ['full', 'measured']) {
   const navigate = (page: Page, id: string, focus?: boolean) =>
     page.evaluate(({ id, focus }) => Reflect.get(window, 'jumpTo')(id, focus), { id, focus });
 
+  test('late answer growth follows only while pinned in ' + renderer, async ({ page }) => {
+    await start(page);
+    const expand = async () => {
+      await row(page, 240).evaluate((node) => {
+        const extension = document.createElement('div');
+        extension.style.height = '180px';
+        node.appendChild(extension);
+      });
+      await settle(page);
+    };
+    await expand();
+    expect(Math.abs(await gap(page))).toBeLessThanOrEqual(1);
+    expect(await navigate(page, 'm120')).toBe('scrolled');
+    await settle(page);
+    const before = await top(page, 120);
+    await expand();
+    expect(Math.abs((await top(page, 120)) - before)).toBeLessThanOrEqual(1);
+  });
+
   test('scrollToMessage reveals a search result and opts into focus in ' + renderer, async ({ page }) => {
     await start(page);
     const before = await mounted(page);
