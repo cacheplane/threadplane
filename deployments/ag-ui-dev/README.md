@@ -16,7 +16,7 @@ stages each into `deps/<topic>/`, and writes one framework-appropriate mount
 `add_strands_fastapi_endpoint`, per the entry's `framework`) at
 `/agent/<topic>` in `server.py`.
 
-The `microsoft-agent-framework` runtime is generated into `deployments/ag-ui-maf/` instead (see its README): its bridge caps `ag-ui-protocol` below 1.0.
+The `microsoft-agent-framework` runtime is generated into `deployments/ag-ui-maf/` instead (see its README). Its bridge used to cap `ag-ui-protocol` below 1.0; the pinned release no longer does, and the two deployments have not been merged yet.
 
 `requirements.txt` is a union of each example's direct deps.
 

@@ -3,9 +3,20 @@ name = "cockpit-runtimes-microsoft-agent-framework"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
-    "agent-framework-core>=1.16.0",
-    "agent-framework-openai>=1.14.1",
-    "agent-framework-ag-ui>=1.2.1",
+    "agent-framework-core>=1.27.0",
+    "agent-framework-openai>=1.18.2",
+    # 1.8.2 accepts ag-ui-protocol>=0.1.19,<1.1 (1.2.1 through 1.4.0 capped it
+    # below 0.2), so this runtime now runs on the same protocol 1.0 as the
+    # LangGraph and Strands runtimes.
+    "agent-framework-ag-ui>=1.8.2",
+    # Declared directly: src/ imports ag_ui.core, and the generated
+    # deployments/ag-ui-maf requirements carry only deps attributed to this
+    # cockpit-* project, so pip would otherwise choose the protocol version.
+    "ag-ui-protocol>=1.0.0",
+    # Declared directly so the generated deployments/ag-ui-maf requirements pin
+    # the locked client: agent-framework-openai 1.18.2 widened its range to
+    # openai<4, and pip would otherwise install an untested 3.x in the image.
+    "openai>=2.54.0,<3",
     "anyio>=4,<5",
     "fastapi>=0.110",
     "uvicorn[standard]>=0.29",

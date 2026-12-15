@@ -3,14 +3,17 @@
 FastAPI app hosting the Microsoft Agent Framework runtime on Railway, separately
 from `ag-ui-dev`.
 
-Why separate: `agent-framework-ag-ui` 1.2.1 (the pinned release; 1.4.0 still caps the same way)
-declares `ag-ui-protocol>=0.1.19,<0.2`,
-while every LangGraph and Strands runtime is on `ag-ui-protocol` 1.0.0. One Python
-process cannot import both, so the generator (`scripts/generate-ag-ui-deployment-config.ts`)
-writes this directory from the `microsoft-agent-framework` topic alone. When
-Microsoft publishes an integration that accepts 1.0, delete this directory, drop
-its entry from `DEPLOYMENTS` in the generator, and remove the `AG_UI_MAF_URL` route
-in `scripts/ag-ui-proxy.ts`.
+Why separate: `agent-framework-ag-ui` 1.2.1 through 1.4.0 declared
+`ag-ui-protocol>=0.1.19,<0.2` while every LangGraph and Strands runtime was on
+`ag-ui-protocol` 1.0.0. One Python process cannot import both, so the generator
+(`scripts/generate-ag-ui-deployment-config.ts`) writes this directory from the
+`microsoft-agent-framework` topic alone.
+
+That cap is gone: the pinned `agent-framework-ag-ui` 1.8.2 declares
+`ag-ui-protocol>=0.1.19,<1.1` and this service runs on 1.0.0. Merging it back is
+now possible but has not been done. To merge, delete this directory, drop its
+entry from `DEPLOYMENTS` in the generator, and remove the `AG_UI_MAF_URL` route in
+`scripts/ag-ui-proxy.ts`.
 
 | File / dir | Source | Edit? |
 | --- | --- | --- |

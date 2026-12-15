@@ -50,7 +50,7 @@ function upstreamBaseFor(topic: string): string | null {
     return process.env['AG_UI_MASTRA_URL'] ?? null;
   }
   if (topic === 'microsoft-agent-framework') {
-    // Hosted apart from ag-ui-dev: its bridge caps ag-ui-protocol below 1.0.
+    // Hosted apart from ag-ui-dev (deployments/ag-ui-maf).
     return process.env['AG_UI_MAF_URL'] ?? null;
   }
   return RAILWAY_BASE_URL;

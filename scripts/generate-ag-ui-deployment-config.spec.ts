@@ -355,6 +355,7 @@ describe('buildServerPy framework adapters', () => {
         '    app,\n' +
         '    microsoft_agent_framework_agent,\n' +
         '    path="/agent/microsoft-agent-framework",\n' +
+        '    single_user=True,\n' +
         ')'
     );
     // No LangGraph machinery when no langgraph topic is present.

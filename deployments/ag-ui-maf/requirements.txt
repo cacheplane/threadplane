@@ -1,7 +1,9 @@
 # GENERATED — do not edit. Source: scripts/generate-ag-ui-deployment-config.ts
-agent-framework-ag-ui==1.2.1
-agent-framework-core==1.16.0
-agent-framework-openai==1.14.1
+ag-ui-protocol==1.0.0
+agent-framework-ag-ui==1.8.2
+agent-framework-core==1.27.0
+agent-framework-openai==1.18.2
 anyio==4.14.2
 fastapi==0.139.2
+openai==2.54.0
 uvicorn==0.52.4
