@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import type { AgentTransport, SessionOptions } from '@threadplane/langgraph';
 import { useAgentSession } from '@threadplane/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -8,7 +14,11 @@ import { AgentRoot, Approval } from './approval';
 // replaced: it streams what the refund graph streams when it pauses.
 const fake = vi.hoisted(() => ({
   options: [] as unknown[],
-  streams: [] as { threadId: string | null; payload: unknown; options: unknown }[],
+  streams: [] as {
+    threadId: string | null;
+    payload: unknown;
+    options: unknown;
+  }[],
 }));
 vi.mock('@threadplane/langgraph', async (original) => {
   const actual = await original<typeof import('@threadplane/langgraph')>();
@@ -20,7 +30,11 @@ vi.mock('@threadplane/langgraph', async (original) => {
     },
   };
 });
-const human = { type: 'human', id: 'human', content: 'Refund $47.50 to cus_a8x2k.' };
+const human = {
+  type: 'human',
+  id: 'human',
+  content: 'Refund $47.50 to cus_a8x2k.',
+};
 const refund = {
   kind: 'refund_approval',
   amount: 47.5,

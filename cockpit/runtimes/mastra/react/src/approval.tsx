@@ -8,12 +8,7 @@ export function AgentRoot({ children }: { children: ReactNode }) {
   return (
     <AgentProvider
       createSession={async (context) =>
-        createSession({
-          ...context,
-          url: '/runtimes/mastra/agent',
-          // Mastra announces a suspended tool in its own way.
-          interruptTransport: 'mastra-command',
-        })
+        createSession({ ...context, url: '/runtimes/mastra/agent' })
       }
     >
       {children}

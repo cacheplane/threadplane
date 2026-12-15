@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { useAgentSession } from '@threadplane/react';
@@ -42,9 +48,12 @@ function serve() {
                 .replaceAll('83caa76f-b177-4c68-9b2b-ad1be07589e5', body.runId)
             )
           : finish(body);
-      return new Response(events.map((event) => `data: ${event}\n\n`).join(''), {
-        headers: { 'content-type': 'text/event-stream' },
-      });
+      return new Response(
+        events.map((event) => `data: ${event}\n\n`).join(''),
+        {
+          headers: { 'content-type': 'text/event-stream' },
+        }
+      );
     })
   );
   return bodies;
@@ -52,7 +61,9 @@ function serve() {
 function Ask() {
   const agent = useAgentSession();
   return (
-    <button onClick={() => void agent.submit('Plan the task: build a birdhouse.')}>
+    <button
+      onClick={() => void agent.submit('Plan the task: build a birdhouse.')}
+    >
       Ask
     </button>
   );

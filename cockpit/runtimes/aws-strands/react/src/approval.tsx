@@ -8,10 +8,7 @@ export function AgentRoot({ children }: { children: ReactNode }) {
   return (
     <AgentProvider
       createSession={async (context) =>
-        createSession({
-          ...context,
-          url: '/runtimes/aws-strands/agent',
-        })
+        createSession({ ...context, url: '/runtimes/aws-strands/agent' })
       }
     >
       {children}

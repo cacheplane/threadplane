@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { useAgentSession } from '@threadplane/react';
@@ -42,9 +48,12 @@ function serve() {
                 .replaceAll('run-hitl-1', body.runId)
             )
           : finish(body);
-      return new Response(events.map((event) => `data: ${event}\n\n`).join(''), {
-        headers: { 'content-type': 'text/event-stream' },
-      });
+      return new Response(
+        events.map((event) => `data: ${event}\n\n`).join(''),
+        {
+          headers: { 'content-type': 'text/event-stream' },
+        }
+      );
     })
   );
   return bodies;
@@ -75,7 +84,9 @@ it.each([true, false])(
     expect(screen.queryByRole('region', { name: 'Approval' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Ask' }));
     const card = await screen.findByRole('region', { name: 'Approval' });
-    expect(card.textContent).toContain('Meeting with Dana about the Q4 roadmap');
+    expect(card.textContent).toContain(
+      'Meeting with Dana about the Q4 roadmap'
+    );
     fireEvent.click(
       screen.getByRole('button', { name: approved ? 'Approve' : 'Decline' })
     );
@@ -84,16 +95,16 @@ it.each([true, false])(
       '/runtimes/mastra/agent',
       '/runtimes/mastra/agent',
     ]);
-    // mastra-command answers through forwardedProps.command, as the bridge requires.
-    expect(requests[1].body.forwardedProps).toEqual({
-      command: {
-        resume: { approved },
-        interruptEvent: {
-          toolCallId: 'call_Foj4SpskZ2aqeqPgqsm4FYq1',
-          runId: requests[0].body.runId,
-        },
+    // The protocol's own resume entry, keyed by the interrupt the run ended
+    // with; the Mastra bridge reopens the suspended tool from it.
+    expect(requests[1].body.resume).toEqual([
+      {
+        interruptId: `${requests[0].body.runId}::call_Foj4SpskZ2aqeqPgqsm4FYq1`,
+        status: 'resolved',
+        payload: { approved },
       },
-    });
+    ]);
+    expect(requests[1].body.forwardedProps).toEqual({});
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: 'Approval' })).toBeNull()
     );

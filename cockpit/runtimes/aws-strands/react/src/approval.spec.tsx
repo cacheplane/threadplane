@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { useAgentSession } from '@threadplane/react';
@@ -42,9 +48,12 @@ function serve() {
                 .replaceAll('run-1', body.runId)
             )
           : finish(body);
-      return new Response(events.map((event) => `data: ${event}\n\n`).join(''), {
-        headers: { 'content-type': 'text/event-stream' },
-      });
+      return new Response(
+        events.map((event) => `data: ${event}\n\n`).join(''),
+        {
+          headers: { 'content-type': 'text/event-stream' },
+        }
+      );
     })
   );
   return bodies;
@@ -87,7 +96,8 @@ it.each([true, false])(
     // The protocol's own resume entry, keyed by the interrupt the run ended with.
     expect(requests[1].body.resume).toEqual([
       {
-        interruptId: 'v1:tool_call:call_A9ckGX1LrvO82OhqZinzDsom:340a4daa-b874-5aad-8309-a63b92d507dd',
+        interruptId:
+          'v1:tool_call:call_A9ckGX1LrvO82OhqZinzDsom:340a4daa-b874-5aad-8309-a63b92d507dd',
         status: 'resolved',
         payload: { approved },
       },
