@@ -61,13 +61,8 @@ for (const width of [320, 390, 768, 1440]) {
     }, width < 768);
     expect(exportScroll.height).toBeGreaterThan(exportScroll.client);
     expect(exportScroll.top).toBeGreaterThan(0);
-    // On phones the back row is the first row of the scrolling panel (not pinned), so it is reached by scrolling up.
-    if (width < 768) {
-      await exportList.evaluate((list) => {
-        const panel = list.closest('.docs-mobile-menu-panel');
-        if (panel) panel.scrollTop = 0;
-      });
-    }
+    // The back row is pinned to the top of the scrolling panel, so it is still
+    // visible after scrolling the export list to its end.
     await expect(
       nav.getByRole('button', { name: 'Back to Chat', exact: true })
     ).toBeInViewport();

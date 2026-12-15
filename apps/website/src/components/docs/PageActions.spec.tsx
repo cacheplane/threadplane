@@ -277,6 +277,13 @@ describe('PageActions in a bottom sheet', () => {
     expect(onThisPage.getAttribute('aria-hidden')).toBe('true');
   });
 
+  it('names the outline list so its aria-hidden label is not the only name', async () => {
+    presentationMock.value = 'sheet';
+    await open();
+    const group = screen.getByRole('group', { name: 'On this page' });
+    expect(group.contains(screen.getByRole('menuitem', { name: 'Overview' }))).toBe(true);
+  });
+
   it('labels the API actions "Page" and lists the outline only when there is one', async () => {
     presentationMock.value = 'sheet';
     await openApi(null, false);

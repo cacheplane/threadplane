@@ -12,7 +12,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { useDocsFramework } from '../../lib/use-docs-framework';
-import { NAV_TRIGGERS } from '../shared/nav-config';
+import { NAV_TRIGGERS, TALK_TO_US_HREF } from '../shared/nav-config';
+import { GITHUB_REPO_URL } from '../../lib/positioning';
 import type { DocsControlPlaneProps } from './DocsControlPlane';
 import { DocsMobileGuides } from './DocsMobileGuides';
 import { FrameworkSelector } from './FrameworkSelector';
@@ -137,62 +138,89 @@ export function DocsMobileMenu({
         ))}
       </div>
 
-      <div
-        role="tabpanel"
-        id={`${id}-panel-${tab}`}
-        aria-labelledby={`${id}-tab-${tab}`}
-        className="docs-mobile-menu-panel"
-      >
-        {tab === 'guides' ? (
-          <DocsMobileGuides
-            framework={framework}
-            // An API page has no guide library to open at.
-            activeLibrary={apiContext ? null : activeLibrary}
-            activeSection={activeSection}
-            activeSlug={activeSlug}
-            onNavigate={onNavigate}
-            resolveHref={resolveHref}
-          />
-        ) : apiContext ? (
-          <ApiNavigation
-            {...apiContext}
-            mobile
-            onNavigate={onNavigate}
-            resolveHref={resolveHref}
-          />
-        ) : (
-          <Link
-            href={resolveHref('/docs/api')}
-            className="docs-mobile-row"
-            data-workspace-navigation-link
-            onClick={onNavigate}
+      <div className="docs-mobile-menu-panels">
+        {TABS.map((item) => (
+          <div
+            key={item.id}
+            role="tabpanel"
+            id={`${id}-panel-${item.id}`}
+            aria-labelledby={`${id}-tab-${item.id}`}
+            className="docs-mobile-menu-panel"
+            hidden={tab !== item.id}
           >
-            API reference
-          </Link>
-        )}
+            {tab !== item.id ? null : item.id === 'guides' ? (
+              <DocsMobileGuides
+                framework={framework}
+                // An API page has no guide library to open at.
+                activeLibrary={apiContext ? null : activeLibrary}
+                activeSection={activeSection}
+                activeSlug={activeSlug}
+                onNavigate={onNavigate}
+                resolveHref={resolveHref}
+              />
+            ) : apiContext ? (
+              <ApiNavigation
+                {...apiContext}
+                mobile
+                onNavigate={onNavigate}
+                resolveHref={resolveHref}
+              />
+            ) : (
+              <Link
+                href={resolveHref('/docs/api')}
+                className="docs-mobile-row"
+                data-workspace-navigation-link
+                onClick={onNavigate}
+              >
+                API reference
+              </Link>
+            )}
+          </div>
+        ))}
       </div>
 
       <footer className="docs-mobile-menu-footer">
-        {apiContext ? (
-          <Suspense fallback={null}>
-            <ApiScopeControl apiContext={apiContext} />
-          </Suspense>
-        ) : (
-          frameworkSelector ?? (
-            <FrameworkSelector
-              scope={scope}
-              documentId={documentId}
-              targets={frameworkTargets}
-              onNavigate={onNavigate}
-            />
-          )
-        )}
-        <Link href={resolveHref(DEMOS_HREF)} onClick={onNavigate}>
-          Demos
-        </Link>
-        <Link href={resolveHref(PRICING_HREF)} onClick={onNavigate}>
-          Pricing
-        </Link>
+        <div className="docs-mobile-menu-footer-primary">
+          <div className="docs-mobile-menu-footer-picker">
+            {apiContext ? (
+              <Suspense fallback={null}>
+                <ApiScopeControl apiContext={apiContext} />
+              </Suspense>
+            ) : (
+              frameworkSelector ?? (
+                <FrameworkSelector
+                  scope={scope}
+                  documentId={documentId}
+                  targets={frameworkTargets}
+                  onNavigate={onNavigate}
+                />
+              )
+            )}
+          </div>
+          <Link
+            href={resolveHref(TALK_TO_US_HREF)}
+            className="docs-mobile-menu-footer-cta"
+            onClick={onNavigate}
+          >
+            Talk to us
+          </Link>
+        </div>
+        <div className="docs-mobile-menu-footer-links">
+          <Link href={resolveHref(DEMOS_HREF)} onClick={onNavigate}>
+            Demos
+          </Link>
+          <Link href={resolveHref(PRICING_HREF)} onClick={onNavigate}>
+            Pricing
+          </Link>
+          <a
+            href={GITHUB_REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={onNavigate}
+          >
+            GitHub
+          </a>
+        </div>
       </footer>
     </div>
   );

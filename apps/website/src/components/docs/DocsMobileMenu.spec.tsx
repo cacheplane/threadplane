@@ -3,6 +3,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocsMobileMenu } from './DocsMobileMenu';
+import { GITHUB_REPO_URL } from '../../lib/positioning';
 import { DocsContextContent } from './DocsControlPlane';
 import type { ApiIndex } from '../../lib/api-reference-model';
 import { resetApiNavigationSymbols } from './api/api-navigation-symbols';
@@ -106,11 +107,58 @@ describe('DocsMobileMenu', () => {
     expect(screen.getByRole('tablist', { name: 'Browse' })).toBeTruthy();
   });
 
-  it('has Demos and Pricing links in the footer', () => {
+  it('has the framework control and Talk to us on row one, then Demos, Pricing and GitHub', () => {
     const { container } = render(<DocsMobileMenu {...base} apiContext={apiContext} />);
     const footer = container.querySelector('footer.docs-mobile-menu-footer') as HTMLElement;
-    expect(within(footer).getByRole('link', { name: 'Demos' }).getAttribute('href')).toBe('/docs/examples');
-    expect(within(footer).getByRole('link', { name: 'Pricing' }).getAttribute('href')).toBe('/pricing');
+    const primary = footer.querySelector('.docs-mobile-menu-footer-primary') as HTMLElement;
+    const links = footer.querySelector('.docs-mobile-menu-footer-links') as HTMLElement;
+    expect(primary.firstElementChild?.querySelector('[data-api-scope]')).not.toBeNull();
+    const talk = within(primary).getByRole('link', { name: 'Talk to us' });
+    expect(talk.getAttribute('href')).toBe('/contact');
+    expect(talk.className).toContain('docs-mobile-menu-footer-cta');
+    expect(within(links).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Demos',
+      'Pricing',
+      'GitHub',
+    ]);
+    expect(within(links).getByRole('link', { name: 'Demos' }).getAttribute('href')).toBe('/docs/examples');
+    expect(within(links).getByRole('link', { name: 'Pricing' }).getAttribute('href')).toBe('/pricing');
+    const github = within(links).getByRole('link', { name: 'GitHub' });
+    expect(github.getAttribute('href')).toBe(GITHUB_REPO_URL);
+    expect(github.getAttribute('target')).toBe('_blank');
+    expect(github.getAttribute('rel')).toBe('noopener noreferrer');
+  });
+
+  it('renders the same footer structure on guide and API pages', () => {
+    const shape = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll('footer *'))
+        .map((node) => node.className)
+        .filter((name) => typeof name === 'string' && name.startsWith('docs-mobile-menu-footer'));
+    const api = render(<DocsMobileMenu {...base} apiContext={apiContext} />);
+    const apiShape = shape(api.container);
+    api.unmount();
+    route.pathname = '/docs/angular/langgraph/guides/streaming';
+    const guide = render(<DocsMobileMenu activeLibrary="langgraph" activeSection="guides" activeSlug="streaming" />);
+    expect(shape(guide.container)).toEqual(apiShape);
+  });
+
+  it('scrolls the current export into view, centred, after the level renders', () => {
+    const spy = vi.fn();
+    Element.prototype.scrollIntoView = spy;
+    render(<DocsMobileMenu {...base} apiContext={apiContext} />);
+    const current = screen.getByRole('link', { name: 'ChatComponent' });
+    expect(spy).toHaveBeenCalledWith({ block: 'center' });
+    expect(spy.mock.contexts).toContain(current);
+  });
+
+  it('names the level heading as an h2 and points aria-controls only at rendered panels', () => {
+    const { container } = render(<DocsMobileMenu {...base} apiContext={apiContext} />);
+    expect(container.querySelector('h3')).toBeNull();
+    expect(container.querySelector('.api-navigation-header h2[data-api-panel-title]')).not.toBeNull();
+    for (const tab of screen.getAllByRole('tab')) {
+      const controls = tab.getAttribute('aria-controls');
+      expect(controls && container.ownerDocument.getElementById(controls), tab.textContent ?? '').toBeTruthy();
+    }
   });
 
   it('hands the search trigger to the host', () => {
@@ -131,7 +179,9 @@ describe('DocsMobileMenu', () => {
     fireEvent.click(screen.getByRole('link', { name: 'ChatComponent' }));
     expect(onNavigate).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('link', { name: 'Pricing' }));
-    expect(onNavigate).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('link', { name: 'GitHub' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Talk to us' }));
+    expect(onNavigate).toHaveBeenCalledTimes(4);
   });
 
   it('renders no export filter when drilling an API library', () => {
@@ -167,6 +217,28 @@ describe('phone menu stylesheet contract', () => {
   it('lets only the panel scroll so the footer stays pinned', () => {
     expect(declarationsFor(css, '.docs-mobile-menu-panel')).toMatch(/overflow-y:\s*auto/);
     expect(declarationsFor(css, '.docs-mobile-menu')).toMatch(/overflow:\s*hidden/);
+  });
+
+  it('pins the back row and level heading to the top of the scrolling panel', () => {
+    for (const selector of ['.docs-mobile-back', '.docs-mobile-menu [data-mobile] .api-navigation-header']) {
+      const rules = declarationsFor(css, selector);
+      expect(rules, selector).toMatch(/position:\s*sticky/);
+      expect(rules, selector).toMatch(/top:\s*0/);
+      expect(rules, selector).toMatch(/background:\s*var\(--color-bg\)/);
+    }
+  });
+
+  it('bounds the upward footer menus by the space above the footer', () => {
+    const rules = declarationsFor(css, '.docs-mobile-menu-footer .docs-sidebar-lib-menu');
+    expect(rules).toMatch(/max-height:\s*calc\(100dvh/);
+    expect(rules).toMatch(/overflow-y:\s*auto/);
+  });
+
+  it('lays out two 44px footer rows with a filled primary and plain links', () => {
+    expect(declarationsFor(css, '.docs-mobile-menu-footer-primary')).toMatch(/grid-template-columns/);
+    expect(declarationsFor(css, '.docs-mobile-menu-footer-cta')).toMatch(/background:\s*var\(--color-accent\)/);
+    expect(declarationsFor(css, '.docs-mobile-menu-footer-links > a')).toMatch(/min-height:\s*44px/);
+    expect(declarationsFor(css, '.docs-mobile-menu-footer-links > a')).not.toMatch(/background:\s*var\(--site-hover\)/);
   });
 
   it('turns level transitions off under reduced motion', () => {

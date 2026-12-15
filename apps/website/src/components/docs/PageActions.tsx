@@ -175,7 +175,8 @@ function OnThisPageAction({
         {sheetHeadings?.length ? (
           <>
             <SheetLabel>On this page</SheetLabel>
-            <div className="docs-page-actions-headings">
+            {/* The visible label is aria-hidden, so the list carries its own name. */}
+            <div role="group" aria-label="On this page" className="docs-page-actions-headings">
               {sheetHeadings.map((heading) => (
                 <a
                   key={heading.id}

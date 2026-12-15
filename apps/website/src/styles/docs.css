@@ -130,8 +130,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
  * breakpoint it is the sole modal control plane; the ordinary site drawer
  * remains available on non-workspace pages. */
 @media (max-width: 63.999rem) {
-  body:has([data-website-workspace-host]) .nav-hamburger,
-  body:has([data-website-workspace-host]) .nav-mobile-overlay {
+  body:has(nav[data-site-navigation][data-route='docs']) .nav-hamburger,
+  body:has(nav[data-site-navigation][data-route='docs']) .nav-mobile-overlay {
     display: none;
   }
 }
@@ -148,9 +148,14 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   }
   /* The toolbar copy renders first (server HTML) and moves into the header
    * after hydration; hiding it avoids a breadcrumb shift. */
-  [data-website-workspace-host]
+  body:has(nav[data-site-navigation][data-route='docs'])
     [data-workspace-toolbar]
     .workspace-mobile-navigation-trigger {
+    display: none;
+  }
+  /* The empty browse slot would otherwise add an 8px gap before the
+   * breadcrumb, pushing it off the 16px gutter. */
+  body:has(nav[data-site-navigation][data-route='docs']) [data-workspace-browse] {
     display: none;
   }
   [data-workspace-navigation-slot] .workspace-mobile-navigation-trigger {

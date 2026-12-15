@@ -228,6 +228,7 @@
 }
 @media (max-width: 767px) {
   .website-workspace-host [data-workspace-surface] > header[data-workspace-toolbar] {
+    box-sizing: border-box;
     min-height: 40px;
     padding: 0 var(--site-gutter);
   }

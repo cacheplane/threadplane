@@ -115,9 +115,9 @@ export function DocsMobileGuides({
           <ChevronLeft size={16} aria-hidden="true" />
           <span>All guides</span>
         </button>
-        <h3 className="docs-mobile-heading" data-docs-mobile-heading tabIndex={-1}>
+        <h2 className="docs-mobile-heading" data-docs-mobile-heading tabIndex={-1}>
           {library?.title}
-        </h3>
+        </h2>
         {sections.map((section) => (
           <section key={section.id} data-docs-mobile-section={section.id} aria-label={section.title}>
             <p className="docs-mobile-group" aria-hidden="true">{section.title}</p>
@@ -159,9 +159,9 @@ export function DocsMobileGuides({
   ];
   return (
     <div ref={root} className="docs-mobile-level" data-direction={direction} data-docs-mobile-level="libraries">
-      <h3 className="docs-mobile-group docs-mobile-heading" data-docs-mobile-heading tabIndex={-1}>
+      <h2 className="docs-mobile-group docs-mobile-heading" data-docs-mobile-heading tabIndex={-1}>
         {framework === 'react' ? 'React' : 'Angular'}
-      </h3>
+      </h2>
       {libraries.map((library) => (
         <button
           key={library.id}

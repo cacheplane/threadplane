@@ -151,14 +151,15 @@ export function WorkspaceToolbar({
         ? window.matchMedia(PHONE_QUERY)
         : null;
     const onChange = (event: { matches: boolean }) => {
-      if (!event.matches) setOpen(false);
+      // The same path as Escape, so focus returns to the menu button.
+      if (!event.matches) menuControls.close();
     };
     query?.addEventListener('change', onChange);
     return () => {
       document.body.style.overflow = previous;
       query?.removeEventListener('change', onChange);
     };
-  }, [isSheet]);
+  }, [isSheet, menuControls]);
 
   return (
     <header

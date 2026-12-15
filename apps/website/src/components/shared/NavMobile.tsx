@@ -20,7 +20,7 @@ import { GitHubIcon } from '../ui/GitHubIcon';
 import { GITHUB_REPO_URL } from '../../lib/positioning';
 import { DocsContextContent } from '../docs/DocsControlPlane';
 import { NavPanelBody } from './NavPanelBody';
-import { NAV_TRIGGERS } from './nav-config';
+import { NAV_TRIGGERS, TALK_TO_US_HREF } from './nav-config';
 
 const toAnalyticsLibrary = (library: LibraryId | null): AnalyticsLibrary => {
   switch (library) {
@@ -391,11 +391,11 @@ export function NavMobile({
                     <Button
                       variant="primary"
                       size="lg"
-                      href="/contact"
+                      href={TALK_TO_US_HREF}
                       onClick={() => {
                         trackCtaClick({
                           surface: 'mobile_nav',
-                          destination_url: '/contact',
+                          destination_url: TALK_TO_US_HREF,
                           cta_id: 'mobile_nav_talk_to_us',
                           cta_text: 'Talk to Us',
                         });

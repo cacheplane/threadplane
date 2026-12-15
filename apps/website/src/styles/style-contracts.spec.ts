@@ -508,12 +508,27 @@ describe('style contracts', () => {
     const chrome = loadStylesheet('chrome.css');
     const docs = loadStylesheet('docs.css');
 
-    it('makes the header 48px only while a docs workspace page is mounted', () => {
+    // The workspace host mounts after hydration; Nav renders data-route in the
+    // server HTML, so the first paint already has the 48px docs header.
+    const DOCS_NAV = "nav[data-site-navigation][data-route='docs']";
+
+    it('makes the header 48px on docs routes, keyed on the server-rendered nav attribute', () => {
       const phone = mediaBlock(chrome, '(max-width: 47.999rem)');
-      expect(declarationsFor(phone, ':root:has([data-website-workspace-host])')).toMatch(
+      expect(declarationsFor(phone, `:root:has(${DOCS_NAV})`)).toMatch(
         /--nav-h:\s*48px/,
       );
+      expect(phone).not.toMatch(/data-website-workspace-host/);
       expect(baseDeclarationsFor(chrome, ':root')).toMatch(/--nav-h:\s*64px/);
+    });
+
+    it('hides the site hamburger on docs routes keyed on the nav attribute, not the workspace host', () => {
+      const tablet = mediaBlock(docs, '(max-width: 63.999rem)');
+      expect(declarationsFor(tablet, `body:has(${DOCS_NAV}) .nav-hamburger`)).toMatch(/display:\s*none/);
+    });
+
+    it('drops the empty browse slot so the breadcrumb starts on the 16px gutter', () => {
+      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
+      expect(declarationsFor(phone, `body:has(${DOCS_NAV}) [data-workspace-browse]`)).toMatch(/display:\s*none/);
     });
 
     it('styles the portalled trigger as a 44px icon-only target on the gutter', () => {
@@ -634,7 +649,10 @@ describe('style contracts', () => {
         '.website-workspace-host [data-workspace-surface] > header[data-workspace-toolbar]',
       );
       expect(override).toMatch(/min-height:\s*40px/);
+      // The 1px bottom border counts inside the 40px.
+      expect(override).toMatch(/box-sizing:\s*border-box/);
       expect(override).toMatch(/padding:\s*0 var\(--site-gutter\)/);
+      expect(declarationsFor(phone, '[data-workspace-toolbar]')).toMatch(/box-sizing:\s*border-box/);
     });
   });
 
@@ -656,8 +674,6 @@ describe('style contracts', () => {
       // The site header is the fixed Tailwind z-50 nav in Nav.tsx.
       const nav = readFileSync(resolve(__dirname, '../components/shared/Nav.tsx'), 'utf8');
       expect(nav).toMatch(/className="fixed top-0 left-0 right-0 z-50 nav-bar"/);
-      const header = 50;
-      expect(header).toBe(50);
       expect(z).toBeGreaterThan(60);
     });
 
@@ -710,7 +726,7 @@ describe('style contracts', () => {
       expect(
         declarationsFor(
           phone,
-          '[data-website-workspace-host] [data-workspace-toolbar] .workspace-mobile-navigation-trigger',
+          "body:has(nav[data-site-navigation][data-route='docs']) [data-workspace-toolbar] .workspace-mobile-navigation-trigger",
         ),
       ).toMatch(/display:\s*none/);
       expect(docs).not.toMatch(/@media \(min-width: 48rem\)[^{]*{[^}]*\[data-workspace-toolbar\] \.workspace-mobile-navigation-trigger/);

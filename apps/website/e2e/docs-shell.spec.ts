@@ -165,11 +165,14 @@ test.describe('docs menu on phones (375px)', () => {
     const footer = menu.locator('footer.docs-mobile-menu-footer');
     await expect(footer.getByRole('link', { name: 'Demos' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Pricing' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute('target', '_blank');
+    await expect(footer.getByRole('link', { name: 'Talk to us' })).toHaveAttribute('href', '/contact');
 
-    // Back does not close the menu or navigate.
-    await menu.getByRole('button', { name: /^Back to / }).first().click();
+    // Back does not close the menu or navigate. The Angular library has two
+    // import paths, so the exports level goes back to its import list.
+    await menu.getByRole('button', { name: 'Back to Angular', exact: true }).click();
     await expect(menu).toBeVisible();
-    await expect(menu.locator('[data-api-panel]')).toHaveAttribute('data-api-panel', /libraries|imports/);
+    await expect(menu.locator('[data-api-panel]')).toHaveAttribute('data-api-panel', 'imports');
 
     // A group is drilled into and left again without closing the menu.
     await menu.getByRole('tab', { name: 'Guides' }).click();
@@ -183,10 +186,9 @@ test.describe('docs menu on phones (375px)', () => {
 
     // Picking a destination closes the menu and navigates.
     await menu.getByRole('button', { name: /^LangGraph/ }).click();
-    const before = page.url();
-    await menu.getByRole('link').filter({ hasNotText: /Demos|Pricing/ }).first().click();
+    await menu.getByRole('link', { name: 'Streaming', exact: true }).click();
     await expect(menu).toHaveCount(0);
-    await expect.poll(() => page.url()).not.toBe(before);
+    await expect(page).toHaveURL(/\/docs\/angular\/langgraph\/guides\/streaming$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   });
 
@@ -217,10 +219,8 @@ test.describe('docs menu on phones (375px)', () => {
       .click();
     const reopened = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
     await expect(reopened.getByRole('tab', { name: 'API' })).toHaveAttribute('aria-selected', 'true');
-    await reopened.getByRole('button', { name: 'Angular', exact: true }).first().click();
-    // A library with one import path opens its exports directly.
-    const entry = reopened.getByRole('button', { name: /^@threadplane\/angular$/ });
-    if (await entry.count()) await entry.first().click();
+    await reopened.getByRole('button', { name: 'Angular', exact: true }).click();
+    await reopened.getByRole('button', { name: '@threadplane/angular', exact: true }).click();
     await reopened.getByRole('link', { name: 'injectAgent', exact: true }).click();
     await expect(reopened).toHaveCount(0);
     await expect(page).toHaveURL(/\/docs\/api\/angular\/injectAgent$/);

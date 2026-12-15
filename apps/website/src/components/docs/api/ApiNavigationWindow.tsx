@@ -100,6 +100,8 @@ export function ApiNavigationWindow({
   const positions = useRef(new Map<string, number>());
   const focusTarget = useRef<string | 'heading' | null>(null);
   const key = panelKey(panel);
+  // The phone menu has no h2 above this level, and the dialog title is its label.
+  const Heading = mobile ? 'h2' : 'h3';
   const title =
     panel.kind === 'libraries'
       ? 'Libraries'
@@ -148,7 +150,11 @@ export function ApiNavigationWindow({
     else {
       // Reveal deep links inside this window without moving the article or stealing focus.
       const active = list.querySelector<HTMLElement>('[aria-current="page"]');
-      if (active) {
+      if (active && mobile) {
+        // On phones the Browse panel, not this list, is the scroller.
+        if (typeof active.scrollIntoView === 'function')
+          active.scrollIntoView({ block: 'center' });
+      } else if (active) {
         const item = active.getBoundingClientRect();
         const viewport = list.getBoundingClientRect();
         if (item.bottom > viewport.bottom || item.top < viewport.top)
@@ -230,7 +236,7 @@ export function ApiNavigationWindow({
               <span>{backLabel === 'libraries' ? 'Libraries' : backLabel}</span>
             </button>
           )}
-          <h3
+          <Heading
             ref={heading}
             tabIndex={-1}
             data-api-panel-title=""
@@ -239,7 +245,7 @@ export function ApiNavigationWindow({
             }
           >
             {panel.kind === 'exports' ? <ImportLabel path={title} /> : title}
-          </h3>
+          </Heading>
           <p>
             {panel.kind === 'libraries'
               ? `${libraries.length} libraries`

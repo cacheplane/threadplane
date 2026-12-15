@@ -219,6 +219,15 @@ body:has([data-docs-reading]) {
   outline-offset: 2px;
   border-radius: 8px;
 }
+.docs-mobile-menu-panels {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.docs-mobile-menu-panel[hidden] {
+  display: none;
+}
 .docs-mobile-menu-panel {
   flex: 1;
   min-height: 0;
@@ -322,6 +331,8 @@ body:has([data-docs-reading]) {
 }
 .docs-mobile-back,
 .docs-mobile-menu [data-mobile] .api-navigation-back {
+  /* Stays reachable while a long list scrolls underneath. */
+  background: var(--color-bg);
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -335,10 +346,17 @@ body:has([data-docs-reading]) {
   text-align: left;
   cursor: pointer;
 }
+.docs-mobile-back,
+.docs-mobile-menu [data-mobile] .api-navigation-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-bg);
+}
 .docs-mobile-menu [data-mobile] .api-navigation-header {
   padding: 0;
 }
-.docs-mobile-menu [data-mobile] .api-navigation-header h3 {
+.docs-mobile-menu [data-mobile] .api-navigation-header h2 {
   margin: 0;
   padding: var(--space-1) var(--space-4) 0;
   font-size: 17px;
@@ -366,34 +384,73 @@ body:has([data-docs-reading]) {
 }
 .docs-mobile-menu-footer {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  flex: none;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-4)
-    calc(var(--space-4) + env(safe-area-inset-bottom));
+  flex: none;
+  padding: var(--space-2) var(--space-4)
+    calc(var(--space-2) + env(safe-area-inset-bottom));
   border-top: 1px solid var(--color-border);
   background: var(--color-bg);
 }
-.docs-mobile-menu-footer > a,
-.docs-mobile-menu-footer :is(.docs-select-trigger, .docs-sidebar-lib-trigger) {
+/* Row 1: the framework control on the left, the primary action on the right. */
+.docs-mobile-menu-footer-primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+}
+.docs-mobile-menu-footer-picker {
+  position: relative;
+  min-width: 0;
+}
+.docs-mobile-menu-footer-cta {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-4);
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+/* Row 2: plain text links, no tiles. */
+.docs-mobile-menu-footer-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.docs-mobile-menu-footer-links > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.docs-mobile-menu-footer :is(.docs-mobile-menu-footer-cta, .docs-mobile-menu-footer-links > a):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+/* One treatment on guide and API pages: a filled 44px control on the gutter. */
+.docs-mobile-menu-footer-picker :is(.docs-select-trigger, .docs-sidebar-lib-trigger) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
   border: 0;
   border-radius: 10px;
   background: var(--site-hover);
   color: var(--color-text-primary);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  text-decoration: none;
 }
-.docs-mobile-menu-footer > a:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-.docs-mobile-menu-footer [data-framework-selector] {
+.docs-mobile-menu-footer-picker :is([data-framework-selector], .docs-select, .api-scope-picker, .docs-framework-dropdown, .docs-sidebar-library) {
+  margin: 0;
   padding: 0;
 }
 /* The control names itself; the visible label would cost a second line. */
@@ -406,11 +463,16 @@ body:has([data-docs-reading]) {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.docs-mobile-menu-footer :is(.docs-select-menu, .docs-sidebar-lib-menu) {
+/* Menus open upward and stay inside the frame: the space above the footer is
+ * the viewport less the footer (about 112px) and the frame header (48px). */
+.docs-mobile-menu-footer .docs-select-menu,
+.docs-mobile-menu-footer .docs-sidebar-lib-menu {
   inset-inline: 0 auto;
   top: auto;
   bottom: calc(100% + var(--space-2));
   min-width: 220px;
+  max-height: calc(100dvh - 112px - 48px - var(--space-4));
+  overflow-y: auto;
 }
 @media (prefers-reduced-motion: reduce) {
   .docs-mobile-level[data-direction] {

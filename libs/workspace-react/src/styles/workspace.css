@@ -426,7 +426,7 @@
   [data-workspace-navigation-layout='toolbar'] [data-workspace-browse] { display: block; }
 }
 @media (max-width: 47.999rem) {
-  [data-workspace-toolbar] { position: sticky; top: 0; flex-wrap: nowrap; gap: 8px; min-height: 40px; padding: 0 16px; }
+  [data-workspace-toolbar] { position: sticky; top: 0; box-sizing: border-box; flex-wrap: nowrap; gap: 8px; min-height: 40px; padding: 0 16px; }
   [data-workspace-browse] { display: block; order: 0; }
   [data-workspace-toolbar] .workspace-mobile-navigation-trigger { display: inline-flex; align-items: center; margin-block: -2px; }
   [data-workspace-toolbar-tools] > button { margin-block: -2px; }

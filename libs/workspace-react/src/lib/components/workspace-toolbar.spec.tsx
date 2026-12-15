@@ -338,6 +338,19 @@ describe('WorkspaceToolbar menu', () => {
       ).toBe(true);
     });
 
+    it('returns focus to the button when a resize past the phone range closes the sheet', () => {
+      mockPhone(true);
+      const { trigger } = renderToolbar({ pageActions: <PageItems /> });
+      fireEvent.click(trigger);
+      expect(screen.getByRole('menu')).toBeTruthy();
+      matches = false;
+      act(() => {
+        for (const listener of listeners) listener({ matches: false });
+      });
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    });
+
     it('closes from the scrim, returns focus to the button and restores scrolling', () => {
       mockPhone(true);
       document.body.style.overflow = 'auto';
