@@ -313,21 +313,62 @@ test.describe('Page actions', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await expect(page.locator('#docs-on-this-page')).toBeHidden();
     await trigger.click();
-    await menu.getByRole('menuitem', { name: 'On this page', exact: true }).click();
+    // On a phone the menu is a bottom sheet and the outline is listed directly.
+    await expect(menu).toHaveAttribute('data-presentation', 'sheet');
     const headings = menu.locator('.docs-page-actions-heading');
     await expect(headings.first()).toBeVisible();
-    await expect(menu.getByRole('menuitem', { name: 'Settings', exact: true })).toBeVisible();
-    const box = await menu.boundingBox();
-    if (!box) throw new Error('Expected expanded header menu geometry');
-    expect(box.x).toBeGreaterThanOrEqual(8);
-    expect(box.x + box.width).toBeLessThanOrEqual(375 - 8);
-    expect(box.y + box.height).toBeLessThanOrEqual(812 - 8);
+    await expect(menu.getByRole('menuitem', { name: 'On this page', exact: true })).toHaveCount(0);
 
     const target = await headings.first().getAttribute('href');
     expect(target).toMatch(/^#.+/);
     await headings.first().click();
     await expect(menu).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`${target}$`));
+  });
+
+  test('opens as a bottom sheet on a phone and stays a popover on a tablet', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(ARTICLE);
+    await expectWorkspaceReady(page);
+    const trigger = page.getByRole('button', { name: TOOLS, exact: true });
+    const menu = page.getByRole('menu', { name: TOOLS, exact: true });
+    await trigger.click();
+    await expect(menu).toHaveAttribute('data-presentation', 'sheet');
+    const box = await menu.boundingBox();
+    if (!box) throw new Error('Expected sheet geometry');
+    expect(box.x).toBe(0);
+    expect(Math.round(box.width)).toBe(375);
+    expect(Math.round(box.y + box.height)).toBe(812);
+    await expect(page.locator('[data-workspace-toolbar-scrim]')).toBeVisible();
+    // The sheet covers the site header and the tab bar.
+    const topmost = await page.evaluate(() => {
+      const element = document.elementFromPoint(187, 20);
+      return element?.hasAttribute('data-workspace-toolbar-scrim') ?? false;
+    });
+    expect(topmost).toBe(true);
+
+    const labels = await menu.locator('[data-workspace-toolbar-group-label]').allTextContents();
+    expect(labels.map((label) => label.trim())).toEqual(['On this page', 'Page', 'Workspace']);
+
+    // Tab stays inside the sheet.
+    const count = await menu.getByRole('menuitem').count();
+    for (let step = 0; step < count + 2; step += 1) {
+      await page.keyboard.press('Tab');
+      expect(await menu.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await page.locator('[data-workspace-toolbar-scrim]').click({ position: { x: 187, y: 20 } });
+    await expect(menu).toHaveCount(0);
+
+    await page.setViewportSize({ width: 768, height: 900 });
+    await trigger.click();
+    await expect(menu).toHaveAttribute('data-presentation', 'popover');
+    await expect(page.locator('[data-workspace-toolbar-scrim]')).toHaveCount(0);
   });
 
   test('keeps a visible system-color trigger boundary and focus indicator', async ({

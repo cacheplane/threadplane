@@ -2175,6 +2175,20 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   text-decoration: none;
 }
 [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading[data-level="3"] { padding-left: 16px; color: var(--color-text-muted); }
+/* In the phone sheet the whole sheet scrolls, so the outline grows with it. */
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] .docs-page-actions-headings {
+  max-height: none;
+  margin: 0;
+  padding-left: 0;
+  overflow-y: visible;
+}
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] [role='menuitem'].docs-page-actions-heading {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 0;
+  font-size: 14px;
+}
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] [role='menuitem'].docs-page-actions-heading[data-level="3"] { padding-left: 32px; }
 [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading:hover,
 [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading:focus-visible { background: var(--color-surface-dim); }
 [data-docs-control-plane-context] button:focus-visible,

@@ -675,6 +675,66 @@ describe('style contracts', () => {
       expect(headings).toMatch(/overflow-y:\s*auto/);
     });
 
+    describe('bottom sheet on phones', () => {
+      const sheet = "[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet']";
+      const item = `${sheet} [role='menuitem']`;
+
+      it('pins the menu to the bottom edge, scrolling as a whole', () => {
+        const rules = declarationsFor(menuCss, sheet);
+        expect(rules).toMatch(/position:\s*fixed/);
+        expect(rules).toMatch(/inset:\s*auto 0 0 0/);
+        expect(rules).toMatch(/max-width:\s*none/);
+        expect(rules).toMatch(/min-width:\s*0/);
+        expect(rules).toMatch(/max-height:\s*80dvh/);
+        expect(rules).toMatch(/border-radius:\s*16px 16px 0 0/);
+        expect(rules).toMatch(/padding:\s*8px 0 calc\(8px \+ env\(safe-area-inset-bottom\)\)/);
+        expect(rules).toMatch(/z-index:\s*60/);
+        expect(rules).toMatch(/overflow-y:\s*auto/);
+      });
+
+      it('draws a grab handle and keeps every row at a 44px target', () => {
+        const handle = declarationsFor(menuCss, `${sheet}::before`);
+        expect(handle).toMatch(/width:\s*36px/);
+        expect(handle).toMatch(/height:\s*4px/);
+        const rows = declarationsFor(menuCss, item);
+        expect(rows).toMatch(/min-height:\s*44px/);
+        expect(rows).toMatch(/padding:\s*10px 16px/);
+        expect(rows).toMatch(/border-radius:\s*0/);
+      });
+
+      it('styles the group labels and the scrim', () => {
+        const label = declarationsFor(menuCss, '[data-workspace-toolbar-group-label]');
+        expect(label).toMatch(/padding:\s*16px 16px 4px/);
+        expect(label).toMatch(/text-transform:\s*uppercase/);
+        expect(label).toMatch(/letter-spacing:\s*\.06em/);
+        const scrim = declarationsFor(menuCss, '[data-workspace-toolbar-scrim]');
+        expect(scrim).toMatch(/position:\s*fixed/);
+        expect(scrim).toMatch(/inset:\s*0/);
+        expect(scrim).toMatch(/z-index:\s*59/);
+        expect(scrim).toMatch(/color-mix\(in srgb, var\(--ds-text-primary\) 35%, transparent\)/);
+      });
+
+      it('lifts the toolbar above the site header while the sheet is open', () => {
+        expect(declarationsFor(menuCss, "[data-workspace-toolbar][data-workspace-toolbar-sheet-open]")).toMatch(
+          /z-index:\s*60/,
+        );
+      });
+
+      it('slides up, and holds still under reduced motion', () => {
+        expect(declarationsFor(menuCss, sheet)).toMatch(/animation:\s*workspace-sheet-in 200ms/);
+        expect(menuCss).toMatch(/@keyframes workspace-sheet-in/);
+        const reduced = mediaBlock(menuCss, '(prefers-reduced-motion: reduce)');
+        expect(declarationsFor(reduced, sheet)).toMatch(/animation:\s*none/);
+      });
+
+      it('lets the outline grow inside a sheet that scrolls as a whole', () => {
+        const headings = declarationsFor(css, `${sheet} .docs-page-actions-headings`);
+        expect(headings).toMatch(/max-height:\s*none/);
+        expect(headings).toMatch(/margin:\s*0/);
+        expect(declarationsFor(css, `${item}.docs-page-actions-heading`)).toMatch(/min-height:\s*44px/);
+      });
+    });
+
     it('leaves no separator behind a page-actions slot that renders nothing', () => {
       expect(
         declarationsFor(

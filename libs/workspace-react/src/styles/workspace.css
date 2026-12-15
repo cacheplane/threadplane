@@ -372,6 +372,36 @@
   font: 500 14px/20px var(--font-sans, sans-serif); color: inherit; text-align: left; text-decoration: none; cursor: pointer;
 }
 [data-workspace-toolbar-tools] [role='menuitem'] > svg { flex: none; }
+/* Phones: the menu is a bottom sheet over a scrim. The toolbar rises above the
+ * site header (z 50) while it is open so the scrim covers the whole viewport. */
+[data-workspace-toolbar][data-workspace-toolbar-sheet-open] { z-index: 60; }
+[data-workspace-toolbar-scrim] {
+  position: fixed; inset: 0; z-index: 59;
+  background: color-mix(in srgb, var(--ds-text-primary) 35%, transparent);
+}
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] {
+  position: fixed; inset: auto 0 0 0; z-index: 60;
+  max-width: none; min-width: 0; width: auto; max-height: 80dvh;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px #15253e26;
+  overflow-y: auto; animation: workspace-sheet-in 200ms ease-out;
+}
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet']::before {
+  content: ''; display: block; width: 36px; height: 4px; margin: 0 auto 8px;
+  border-radius: 2px; background: var(--ds-border);
+}
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] [role='menuitem'] {
+  min-height: 44px; padding: 10px 16px; border-radius: 0;
+}
+[data-workspace-toolbar-group-label] {
+  padding: 16px 16px 4px; font: 600 11px/16px var(--font-sans, sans-serif);
+  letter-spacing: .06em; text-transform: uppercase; color: var(--ds-text-muted);
+}
+@keyframes workspace-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] { animation: none; }
+}
+
 [data-workspace-toolbar-tools] a[role='menuitem']:hover,
 [data-workspace-toolbar-tools] [role='menuitem']:focus-visible { background: var(--ds-surface-dim, #f1f3f6); }
 /* Page actions lead the menu. A host slot that renders nothing leaves no rule behind. */
