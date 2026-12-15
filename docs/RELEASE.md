@@ -1,6 +1,6 @@
 # Release Process
 
-The seven publishable libraries (`@threadplane/core`, `@threadplane/content`, `@threadplane/angular`, `@threadplane/langgraph`, `@threadplane/ag-ui`, `@threadplane/a2ui`, `@threadplane/telemetry`) ship together at a synchronized version via Nx Release. A release with breaking changes bumps the **minor** (`0.2.0` → `0.3.0`); a release with only features and fixes bumps the **patch** (`0.3.0` → `0.3.1`). **Never cut `1.0.0` without explicit approval from the repository owner, every time.**
+The eight publishable libraries (`@threadplane/core`, `@threadplane/content`, `@threadplane/angular`, `@threadplane/react`, `@threadplane/langgraph`, `@threadplane/ag-ui`, `@threadplane/a2ui`, `@threadplane/telemetry`) ship together at a synchronized version via Nx Release. A release with breaking changes bumps the **minor** (`0.2.0` → `0.3.0`); a release with only features and fixes bumps the **patch** (`0.3.0` → `0.3.1`). **Never cut `1.0.0` without explicit approval from the repository owner, every time.**
 
 Nx updates internal dependency and peer ranges with the synchronized release. `preserveMatchingDependencyRanges` is disabled so a prior `^0.0.x` peer range cannot block the next patch or leave companion packages on incompatible versions. External dependency ranges remain unchanged.
 
@@ -33,7 +33,7 @@ git checkout -b release/X.Y.Z origin/main
 npm ci
 
 # 1. Version bump. Use --specifier=minor when the release has breaking
-#    changes, --specifier=patch otherwise (see Versioning policy). Runs preVersionCommand (builds all seven projects), rewrites every
+#    changes, --specifier=patch otherwise (see Versioning policy). Runs preVersionCommand (builds all eight projects), rewrites every
 #    package.json and the internal peer ranges, updates package-lock.json, and stages the result.
 npx nx release version --specifier=minor
 
@@ -48,18 +48,7 @@ sed -i '' 's/"<old>"/"X.Y.Z"/' \
   libs/{langgraph,ag-ui}/src/runtime/package-version.ts \
   libs/angular/{chat,render}/src/lib/package-version.ts
 
-# 4. Bump the private React package's exact peers. `@threadplane/react` is not
-#    in the release group, so step 1 skips it, and it pins `@threadplane/core`
-#    and `@threadplane/content` at an exact version. Edit both pins in
-#    libs/react/package.json and the two matching lines under
-#    "libs/react" > "peerDependencies" in package-lock.json by hand (do not
-#    reinstall on macOS; see the lockfile check below). Left at the old
-#    version, `verify-packages.mjs` fails the Website example builds and the
-#    AG-UI e2e with "does not satisfy react peerDependencies range".
-rg -n '"@threadplane/(core|content)": "<old>"' libs/react/package.json package-lock.json
-# must print nothing once both files are edited
-
-# 5. Preview the changelog. Do NOT run it for real: a real run tries to create a
+# 4. Preview the changelog. Do NOT run it for real: a real run tries to create a
 #    GitHub Release for a tag that does not exist yet. Pass the BARE version.
 npx nx release changelog X.Y.Z --git-commit=false --git-tag=false --dry-run
 
@@ -113,7 +102,7 @@ After the release PR merges:
 
    ```bash
    v=X.Y.Z
-   for p in core content angular a2ui telemetry ag-ui langgraph; do
+   for p in core content angular react a2ui telemetry ag-ui langgraph; do
      curl -s -H 'Cache-Control: no-cache' "https://registry.npmjs.org/-/package/@threadplane%2F$p/dist-tags"; echo " $p"
      curl -s -o /dev/null -w "%{http_code} $p-$v.tgz\n" "https://registry.npmjs.org/@threadplane/$p/-/$p-$v.tgz"
    done
@@ -126,7 +115,7 @@ After the release PR merges:
    Every tarball should report `200`. The tags are not enough: at `0.4.0-rc.3` they
    moved several minutes before the tarballs could be downloaded, and `npm install`
    failed with `E404` on the tarball URL until then. Announce the release, and start
-   any test that installs it, only after all seven tarballs answer `200`.
+   any test that installs it, only after all eight tarballs answer `200`.
 7. Merge the announcement post, if there is one, only after step 6.
 
 > [!WARNING]
@@ -146,9 +135,10 @@ Each of these shipped and had to be fixed afterwards. The steps above now cover 
   so its breaking changes never appeared under 0.2.0 in CHANGELOG.md.
 - **0.3.0:** the React-parity inventory gate (`inventory.mjs --check`, added after 0.2.0) failed the
   release PR until `baseline.json` was regenerated.
-- **0.4.0:** the private `@threadplane/react` package still pinned `core` and `content` at
+- **0.4.0:** `@threadplane/react`, then private and outside the release group, still pinned `core` and `content` at
   the old version, which failed four Website checks on the release PR (#1701). Changing
   the lockfile for that fix also meant refreshing the `lockHash` literal and the baseline again.
+  React joined the release group for `0.4.0-rc.5`, so the version step now rewrites those pins.
 - **0.4.0-rc.1:** `core`, `content` and `angular`, first published by hand for rc.0, had no
   trusted publisher. The tag's publish run put `a2ui` and `telemetry` on npm and failed at
   `core`. See [Adding a package to the release group](#adding-a-package-to-the-release-group).
@@ -156,7 +146,7 @@ Each of these shipped and had to be fixed afterwards. The steps above now cover 
   (#1068). Check `git log v<previous>..origin/main -- packages/threadplane-middleware`; if it
   changed, publish it with `publish-middleware-python.yml` (dry run first).
 
-If publishing locally instead of from the tag, first rebuild all seven packages
+If publishing locally instead of from the tag, first rebuild all eight packages
 and Growth, then run `telemetry:test-install-pack` and
 `telemetry:test-development-bundle` before `npx nx release publish --groups=publishable`.
 The version command's pre-build embeds the old runtime version; a rebuild after
@@ -189,7 +179,7 @@ its nonzero status before cleanup.
 
 Step 1 regenerates `package-lock.json`. On macOS that can drop the Linux
 `@next/swc-*` bindings and break CI. The diff should be **only** the version
-lines for the seven libs, plus the two React peer lines from step 4:
+lines for the eight libs and their internal peer ranges:
 
 ```bash
 git diff --cached package-lock.json | grep -E '^-' | grep -icE 'linux|darwin|musl|gnu'
@@ -200,8 +190,8 @@ If it prints anything else, revert the lockfile and re-apply the version lines b
 
 The native AG-UI A2UI application proof pins the root lockfile's exact SHA-256
 in `scripts/react-cockpit/ag-ui-a2ui-native-probe.mjs`. After reviewing the
-lockfile diff, refresh that fixed `lockHash` literal for the release. Do this after
-the React peer edit in step 4: any later lockfile change invalidates the hash. Keep the
+lockfile diff, refresh that fixed `lockHash` literal for the release. Do this last:
+any later lockfile change invalidates the hash. Keep the
 graph pin and both runtime hash assertions intact. The lightweight binding check
 must pass before the installed application proof runs:
 
@@ -217,7 +207,7 @@ The flow is the standard release with three differences:
 
 - **Version.** Pass the exact prerelease version in step 1:
   `npx nx release version 0.4.0-rc.0`. Internal ranges become `0.4.0-rc.0` and
-  `^0.4.0-rc.0`, so the seven packages only resolve each other at the candidate.
+  `^0.4.0-rc.0`, so the eight packages only resolve each other at the candidate.
   Use the same version everywhere the steps say `X.Y.Z`, including the CHANGELOG heading.
 - **npm tag.** `publish.yml` asks `scripts/verify-release-versions.mjs --dist-tag` for the
   tag: a version with a prerelease suffix publishes under `next`, anything else under
@@ -225,14 +215,15 @@ The flow is the standard release with three differences:
   prerelease with no tag. Install a candidate with `npm install @threadplane/angular@next`.
 - **GitHub Release.** Create it with `--prerelease` so it is not shown as the latest release.
 
-Verify the registry by the `next` tag for all seven packages with the loop in step 6 of
+Verify the registry by the `next` tag for all eight packages with the loop in step 6 of
 Phase 2, and confirm `latest` did not move.
 
 A package whose first ever publish is a candidate is the exception: the registry gives a
 new package a `latest` tag whatever `--tag` says. `core`, `content` and `angular` were
 first published at `0.4.0-rc.0`, so their `latest` is that candidate until `0.4.0` ships,
-while the other four stay on the last stable release. The first stable release moves all
-seven to the same `latest`.
+while `langgraph`, `ag-ui`, `a2ui` and `telemetry` stay on the last stable release.
+`react` was first published at `0.4.0-rc.5` and behaves the same way. The first stable
+release moves all eight to the same `latest`.
 
 The full release that follows is a normal release PR from the candidate version to
 `X.Y.Z`. Rename the candidate's CHANGELOG heading instead of adding a second section.
@@ -269,15 +260,16 @@ npm view @threadplane/ag-ui version
 npm view @threadplane/langgraph version
 ```
 
-After the first `@threadplane` release, configure npm trusted publishing for all seven packages against `.github/workflows/publish.yml`. Subsequent patch bumps use the one-shot flow above.
+After the first `@threadplane` release, configure npm trusted publishing for every package against `.github/workflows/publish.yml`. Subsequent patch bumps use the one-shot flow above.
 
 ## Adding a package to the release group
 
 A package that npm has never seen cannot publish from CI: trusted publishing is configured
 per package, and only after the package exists. Do both steps before the next tag.
 
-1. **First publish, by hand.** From the release tag, after `npm ci` and a fresh build of all
-   seven projects: `npm publish dist/libs/<name> --access public` (add `--tag next` for a
+1. **First publish, by hand.** From the release commit, before its tag is pushed (the tag's
+   publish run fails at a package npm has never seen), after `npm ci` and a fresh build of all
+   eight projects: `npm publish dist/libs/<name> --access public` (add `--tag next` for a
    release candidate). Run `npm whoami` first. An expired login makes `npm publish` fail
    with `E404 Not Found - PUT https://registry.npmjs.org/@threadplane%2f<name>`, the same
    message a missing permission gives; `npm login` fixes it.

@@ -1,9 +1,17 @@
 {
   "name": "@threadplane/react",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Private React binding for observing app-owned agent sessions.",
+  "version": "0.4.0-rc.4",
+  "description": "React binding and chat UI for Threadplane agent sessions: hooks, chat components, generative UI rendering, streaming Markdown and A2UI surfaces.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cacheplane/threadplane.git",
+    "directory": "libs/react"
+  },
+  "homepage": "https://github.com/cacheplane/threadplane#readme",
+  "bugs": {
+    "url": "https://github.com/cacheplane/threadplane/issues"
+  },
   "type": "module",
   "sideEffects": [
     "**/*.css"

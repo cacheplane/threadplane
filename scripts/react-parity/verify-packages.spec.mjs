@@ -1016,15 +1016,12 @@ test('installed native contracts reject the former empty scaffold exports', () =
 function fixture(t, change = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'threadplane-package-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const manifest = { name: '@threadplane/react', private: true, type: 'module', license: 'MIT', exports: { '.': { types: './src/index.d.ts', import: './src/index.js', default: './src/index.js' }, './markdown': reactMarkdown }, ...change.manifest };
+  const manifest = { name: '@threadplane/react', type: 'module', license: 'MIT', exports: { '.': { types: './src/index.d.ts', import: './src/index.js', default: './src/index.js' }, './markdown': reactMarkdown }, ...change.manifest };
   if (manifest.name === '@threadplane/react' && !Object.hasOwn(change.manifest ?? {}, 'peerDependencies')) manifest.peerDependencies = { 'react-dom': '^19.2.4' };
-  // React is the one private foundation. Every other package is published: public,
-  // at the release version, with its repository directory.
-  if (manifest.name !== '@threadplane/react') {
-    if (!Object.hasOwn(change.manifest ?? {}, 'private')) delete manifest.private;
-    manifest.version ??= '0.3.7';
-    manifest.repository ??= { type: 'git', directory: `libs/${manifest.name.slice('@threadplane/'.length)}` };
-  }
+  // Every package is published: public, at the release version, with its
+  // repository directory.
+  manifest.version ??= '0.3.7';
+  manifest.repository ??= { type: 'git', directory: `libs/${manifest.name.slice('@threadplane/'.length)}` };
   // Keep unrelated export mutations valid now that Markdown is mandatory.
   if (manifest.name === '@threadplane/react' && !change.omitMarkdown) manifest.exports = { './markdown': reactMarkdown, ...manifest.exports };
   if (manifest.name === '@threadplane/react' && !change.omitDebug) manifest.exports = { './debug': reactDebug, './debug/styles.css': './src/debug/styles.css', ...manifest.exports };
@@ -1032,7 +1029,7 @@ function fixture(t, change = {}) {
   for (const [path, text] of Object.entries(files)) if (text !== null) { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); }
   return directory;
 }
-test('accepts private ESM exports with declarations and client directive', (t) => assert.deepEqual(validatePackage(fixture(t)), []));
+test('accepts published ESM exports with declarations and client directive', (t) => assert.deepEqual(validatePackage(fixture(t)), []));
 for (const [peer, meta] of [[undefined, undefined], ['*', undefined], ['^18.0.0', undefined], ['^19.2.4', { 'react-dom': { optional: true } }]]) {
   test(`React requires compatible nonoptional react-dom peer ${peer} ${JSON.stringify(meta)}`, (t) => {
     assert.ok(validatePackage(fixture(t, { manifest: { peerDependencies: peer ? { 'react-dom': peer } : {}, peerDependenciesMeta: meta } })).some(error => /react-dom peer/.test(error)));
@@ -1055,20 +1052,17 @@ test('package validation rejects final-role manifest dependencies without import
 });
 const angularManifest = { name: '@threadplane/angular', exports: { './package.json': { default: './package.json' }, '.': { types: './types/threadplane-angular.d.ts', default: './fesm2022/threadplane-angular.mjs' } } };
 const angularFiles = { 'types/threadplane-angular.d.ts': 'export {};', 'fesm2022/threadplane-angular.mjs': 'export {};' };
-for (const name of ['core', 'content', 'angular']) {
+for (const name of ['core', 'content', 'angular', 'react']) {
   const manifest = name === 'angular' ? { name: '@threadplane/angular' } : { name: `@threadplane/${name}` };
   const files = name === 'angular' ? { 'types/threadplane-angular.d.ts': 'export {};', 'fesm2022/threadplane-angular.mjs': 'export {};' } : {};
   const exports = name === 'angular' ? { '.': { types: './types/threadplane-angular.d.ts', default: './fesm2022/threadplane-angular.mjs' } } : { '.': { types: './src/index.d.ts', import: './src/index.js', default: './src/index.js' } };
   test(`${name} is a published package: private, unversioned and unattributed manifests are rejected`, (t) => {
     assert.deepEqual(validatePackage(fixture(t, { manifest: { ...manifest, exports }, files })), []);
     assert.ok(validatePackage(fixture(t, { manifest: { ...manifest, exports, private: true }, files })).some((error) => error.includes('cannot be private')));
-    for (const change of [{ version: '0.0.0' }, { repository: { type: 'git' } }, { repository: { type: 'git', directory: 'libs/react' } }])
+    for (const change of [{ version: '0.0.0' }, { repository: { type: 'git' } }, { repository: { type: 'git', directory: 'libs/elsewhere' } }])
       assert.ok(validatePackage(fixture(t, { manifest: { ...manifest, exports, ...change }, files })).some((error) => error.includes('release version and repository directory')), JSON.stringify(change));
   });
 }
-test('React stays the one private foundation', (t) => {
-  assert.ok(validatePackage(fixture(t, { manifest: { private: false } })).some((error) => error.includes('must remain private')));
-});
 test('package validation accepts published Angular APF declarations and default ESM exports', (t) => {
   const directory = fixture(t, { manifest: angularManifest, files: angularFiles });
   assert.deepEqual(validatePackage(directory), []);
@@ -1236,7 +1230,7 @@ for (const entry of [null, 42, []]) {
   });
 }
 for (const [label, change] of [
-  ['public manifest', { manifest: { private: false } }],
+  ['private manifest', { manifest: { private: true } }],
   ['missing declaration target', { files: { 'src/index.d.ts': null } }],
   ['missing root export', { manifest: { exports: {} } }],
   ['non-declaration types target', { manifest: { exports: { '.': { types: './src/index.js', import: './src/index.js', default: './src/index.js' } } } }],
