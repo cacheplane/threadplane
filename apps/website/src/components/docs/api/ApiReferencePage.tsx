@@ -8,6 +8,7 @@ import {
 import {
   apiNavigationSymbol,
   apiSymbolListing,
+  packApiSymbols,
 } from '../../../lib/api-reference-model';
 import { websitePageCatalog } from '../../../lib/growth/website-content';
 import { getWebsiteWorkspacePage } from '../../../lib/workspace-page';
@@ -56,8 +57,11 @@ export async function ApiReferencePage({
   const outline = symbol ? apiOutline(symbol).length > 0 : false;
   // An index page searches every export, so it carries them all, once: the
   // sidebar reads the same array. A symbol page lists one import path in its
-  // sidebar and carries only that one.
-  const listings = symbol ? null : index.symbols.map(apiSymbolListing);
+  // sidebar and carries only that one. Either way the listings travel packed,
+  // and the import paths not at all: the docs bundle already holds them.
+  const listings = symbol
+    ? null
+    : packApiSymbols(index.symbols.map(apiSymbolListing));
   const contextTrail = [
     { label: 'Docs', href: '/docs' },
     {
@@ -104,10 +108,7 @@ export async function ApiReferencePage({
             <ApiIndexView
               standalone
               key={entrypoint?.id ?? 'all'}
-              index={{
-                entrypoints: index.entrypoints,
-                symbols: listings ?? [],
-              }}
+              index={{ symbols: listings ?? [] }}
               entrypointId={entrypoint?.id}
             />
           </article>
@@ -158,13 +159,14 @@ export async function ApiReferencePage({
           activeSection: 'api',
           activeSlug: segments.at(-1) ?? '',
           apiContext: {
-            entrypoints: index.entrypoints,
             ...(listings
               ? { symbols: listings }
               : {
-                  symbols: index.symbols
-                    .filter((item) => item.entrypointId === entrypoint?.id)
-                    .map(apiNavigationSymbol),
+                  symbols: packApiSymbols(
+                    index.symbols
+                      .filter((item) => item.entrypointId === entrypoint?.id)
+                      .map(apiNavigationSymbol)
+                  ),
                   symbolsEntrypointId: entrypoint?.id,
                 }),
             activeHref: pathname,

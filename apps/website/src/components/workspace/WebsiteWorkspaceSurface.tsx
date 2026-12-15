@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useTransition,
@@ -17,7 +18,6 @@ import {
   type WorkspaceResolution,
 } from '@threadplane/cockpit-registry';
 import type {
-  ContentBundle,
   NavigationProduct,
   WorkspacePresentation,
 } from '@threadplane/cockpit-shell';
@@ -46,6 +46,10 @@ import { FrameworkSelector } from '../docs/FrameworkSelector';
 import { DocsSearch } from '../docs/DocsSearch';
 import type { DocsFramework } from '@threadplane/cockpit-registry';
 import { isDocsReadingRoute, isFrameworkDocsRoute } from '../../lib/docs-presentation';
+import {
+  expandContentBundle,
+  type WebsiteContentBundle,
+} from '../../lib/workspace-content-bundle';
 
 /*
  * The docs workspace surface: the shell, its mode/navigation/runtime wiring and
@@ -59,7 +63,8 @@ import { isDocsReadingRoute, isFrameworkDocsRoute } from '../../lib/docs-present
 export interface WebsiteWorkspaceProps {
   readonly resolution: WorkspaceResolution;
   readonly presentation: WorkspacePresentation;
-  readonly contentBundle: ContentBundle;
+  /** Code files may arrive packed; see `browserContentBundle`. */
+  readonly contentBundle: WebsiteContentBundle;
   readonly navigationTree: NavigationProduct[];
   readonly routePath: string;
   /** Test/alternate-host override. Website routes normally read this in-browser. */
@@ -161,7 +166,7 @@ const resolveIdentityHref = (entry: CockpitManifestEntry): string =>
 export function WebsiteWorkspaceSurface({
   resolution,
   presentation,
-  contentBundle,
+  contentBundle: sentContentBundle,
   navigationTree,
   routePath,
   requestedMode,
@@ -174,6 +179,10 @@ export function WebsiteWorkspaceSurface({
   contextTrail,
   pageActions,
 }: WebsiteWorkspaceProps) {
+  const contentBundle = useMemo(
+    () => expandContentBundle(sentContentBundle),
+    [sentContentBundle]
+  );
   const readingLayout = isDocsReadingRoute(routePath);
   const toolbarLayout =
     readingLayout ||

@@ -3,6 +3,7 @@
 import {
   Suspense,
   useId,
+  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -13,6 +14,7 @@ import { usePathname } from 'next/navigation';
 import { Search } from 'lucide-react';
 import { useDocsFramework } from '../../lib/use-docs-framework';
 import { NAV_TRIGGERS, TALK_TO_US_HREF } from '../shared/nav-config';
+import { resolveApiEntrypoints } from '../../lib/api-entrypoints';
 import { GITHUB_REPO_URL } from '../../lib/positioning';
 import type { DocsControlPlaneProps } from './DocsControlPlane';
 import { DocsMobileGuides } from './DocsMobileGuides';
@@ -40,10 +42,11 @@ function ApiScopeControl({
 }: {
   apiContext: NonNullable<DocsControlPlaneProps['apiContext']>;
 }) {
-  const { scope, chooseScope } = useApiScope(
-    apiContext.entrypoints,
-    apiContext.activeHref
+  const entrypoints = useMemo(
+    () => resolveApiEntrypoints(apiContext.entrypoints),
+    [apiContext.entrypoints]
   );
+  const { scope, chooseScope } = useApiScope(entrypoints, apiContext.activeHref);
   return <ApiScopePicker value={scope} onChange={chooseScope} />;
 }
 

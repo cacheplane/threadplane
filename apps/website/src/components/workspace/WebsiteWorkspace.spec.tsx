@@ -64,6 +64,7 @@ vi.mock('@threadplane/workspace-react', async (importOriginal) => {
 });
 
 import { WebsiteWorkspace } from './WebsiteWorkspace';
+import { packShikiHtml } from '../../lib/packed-code';
 import { WebsiteWorkspaceRoot } from './WebsiteWorkspaceRoot';
 
 const emptyContent: ContentBundle = {
@@ -272,6 +273,27 @@ describe('WebsiteWorkspace', () => {
       </RuntimeTargetProvider>
     );
     await waitFor(() => expect(activeWorkspaceMode()).toBe('Run'));
+  });
+
+  it('shows the Code tab the highlighter markup rebuilt from the packed file the page sent', async () => {
+    const html =
+      '<pre class="shiki shiki-themes github-light tokyo-night" style="background-color:#fff;--shiki-dark-bg:#1a1b26" tabindex="0"><code>' +
+      '<span class="line"><span style="color:#D73A49;--shiki-dark:#BB9AF7">const</span><span style="color:#24292E;--shiki-dark:#C0CAF5"> a &#x3C; b &#x26;&#x26; c;</span></span>\n' +
+      '<span class="line"></span></code></pre>';
+    const packed = packShikiHtml(html);
+    expect(typeof packed).toBe('object');
+    const path = '/docs/angular/langgraph/guides/streaming';
+    const resolution = mappedResolution('streaming', 'streaming', ['Docs', 'Code']);
+    window.history.replaceState({}, '', `${path}?mode=code`);
+    renderWorkspace({ resolution, presentation: mappedPresentation(resolution), routePath: path,
+      requestedMode: 'code', contentBundle: { ...emptyContent, codeFiles: { 'example.ts': packed } } });
+    await waitFor(() => expect(activeWorkspaceMode()).toBe('Code'));
+    // The shell receives ordinary markup, as it did when the page sent it whole.
+    expect(mocks.latestProviderProps?.contentBundle.codeFiles['example.ts']).toBe(html);
+    const pane = document.querySelector('.workspace-code-pane');
+    expect(pane?.querySelector('pre.shiki')?.textContent).toBe('const a < b && c;\n');
+    expect(pane?.querySelectorAll('span.line')).toHaveLength(2);
+    expect(pane?.querySelector('span.line > span')?.getAttribute('style')).toBe('color:#D73A49;--shiki-dark:#BB9AF7');
   });
 
   it('keeps the frontend selector off ordinary Angular documentation pages', () => {

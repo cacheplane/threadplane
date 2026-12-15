@@ -1,8 +1,28 @@
-import { Fragment, type CSSProperties } from 'react';
 import { codeToTokens } from 'shiki';
-import Link from 'next/link';
 import type { ApiToken } from '../../../lib/api-reference-model';
 import { Pre } from '../mdx/CodeBlock';
+import { packCodeLines } from '../../../lib/packed-code';
+import {
+  ApiCodeLines,
+  type ApiCodeLinesProps,
+  type ApiCodeSegment,
+} from './ApiCodeLines';
+
+/** The packed form, or null when the tokens cannot be written that way. */
+export function packApiCode(
+  segments: ApiCodeSegment[][]
+): ApiCodeLinesProps | null {
+  const packed = packCodeLines(segments);
+  if (!packed) return null;
+  const hrefs: string[] = [];
+  const links: string[] = [];
+  segments.flat().forEach(({ href }, ordinal) => {
+    if (!href) return;
+    if (!hrefs.includes(href)) hrefs.push(href);
+    links.push(`${ordinal.toString(36)}:${hrefs.indexOf(href).toString(36)}`);
+  });
+  return { ...packed, hrefs, links: links.join(' ') };
+}
 
 /** Highlight exact declaration text, splitting syntax tokens at reference edges. */
 export async function ApiCode({
@@ -25,6 +45,30 @@ export async function ApiCode({
     lang: 'typescript',
     theme: 'tokyo-night',
   });
+  // Each syntax token, cut wherever a reference starts or ends inside it.
+  const segments: ApiCodeSegment[][] = highlighted.tokens.map((line) =>
+    line.flatMap((token) => {
+      const start = token.offset;
+      const end = start + token.content.length;
+      const boundaries = [
+        ...new Set([
+          start,
+          end,
+          ...ranges
+            .flatMap((range) => [range.start, range.end])
+            .filter((edge) => edge > start && edge < end),
+        ]),
+      ].sort((a, b) => a - b);
+      return boundaries.slice(0, -1).map((edge, index) => ({
+        style: token.color ?? null,
+        text: token.content.slice(edge - start, boundaries[index + 1] - start),
+        href: ranges.find(
+          (candidate) => candidate.start <= edge && candidate.end > edge
+        )?.href,
+      }));
+    })
+  );
+  const lines = packApiCode(segments) ?? { lines: segments };
   return (
     <Block
       className="api-reference-code"
@@ -32,55 +76,7 @@ export async function ApiCode({
       aria-label="TypeScript declaration"
     >
       <code>
-        {highlighted.tokens.map((line, lineIndex) => (
-          <Fragment key={lineIndex}>
-            {line.map((token, tokenIndex) => {
-              const start = token.offset;
-              const end = start + token.content.length;
-              const boundaries = [
-                ...new Set([
-                  start,
-                  end,
-                  ...ranges
-                    .flatMap((range) => [range.start, range.end])
-                    .filter((edge) => edge > start && edge < end),
-                ]),
-              ].sort((a, b) => a - b);
-              return (
-                <Fragment key={tokenIndex}>
-                  {boundaries.slice(0, -1).map((edge, segmentIndex) => {
-                    const text = token.content.slice(
-                      edge - start,
-                      boundaries[segmentIndex + 1] - start
-                    );
-                    const range = ranges.find(
-                      (candidate) =>
-                        candidate.start <= edge && candidate.end > edge
-                    );
-                    const content = (
-                      <span
-                        className="api-reference-highlight"
-                        style={
-                          { '--api-token-color': token.color } as CSSProperties
-                        }
-                      >
-                        {text}
-                      </span>
-                    );
-                    return range ? (
-                      <Link key={edge} href={range.href}>
-                        {content}
-                      </Link>
-                    ) : (
-                      <Fragment key={edge}>{content}</Fragment>
-                    );
-                  })}
-                </Fragment>
-              );
-            })}
-            {lineIndex < highlighted.tokens.length - 1 ? '\n' : ''}
-          </Fragment>
-        ))}
+        <ApiCodeLines {...lines} />
       </code>
     </Block>
   );
