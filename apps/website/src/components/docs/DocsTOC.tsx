@@ -10,7 +10,11 @@ export function DocsTOC({
   /** Hold the rail's place while its entries are still to come. */
   reserve?: boolean;
 }) {
-  const [activeId, setActiveId] = useState('');
+  const [measuredId, setActiveId] = useState('');
+  // A clicked entry stays current until the reader scrolls on their own: the
+  // jump leaves the section's first member above the reading line too.
+  const [pinnedId, setPinnedId] = useState('');
+  const activeId = pinnedId || measuredId;
   const tocRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -47,12 +51,34 @@ export function DocsTOC({
     observer.observe(scrollRoot ?? document.body, { childList: true, subtree: true });
     update();
     const scrollTarget = scrollRoot ?? window;
+    const unpin = () => setPinnedId('');
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        [
+          'PageUp',
+          'PageDown',
+          'Home',
+          'End',
+          'ArrowUp',
+          'ArrowDown',
+          ' ',
+          'Spacebar',
+        ].includes(event.key)
+      )
+        unpin();
+    };
+    scrollTarget.addEventListener('wheel', unpin, { passive: true });
+    scrollTarget.addEventListener('touchmove', unpin, { passive: true });
+    scrollTarget.addEventListener('keydown', onKey as EventListener);
     scrollTarget.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
     return () => {
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
       scrollTarget.removeEventListener('scroll', onScroll);
+      scrollTarget.removeEventListener('wheel', unpin);
+      scrollTarget.removeEventListener('touchmove', unpin);
+      scrollTarget.removeEventListener('keydown', onKey as EventListener);
       window.removeEventListener('resize', onScroll);
     };
   }, [headings]);
@@ -83,6 +109,7 @@ export function DocsTOC({
             href={`#${h.id}`}
             className="text-sm transition-colors block docs-toc-link"
             data-level={h.level === 3 ? '3' : undefined}
+            onClick={() => setPinnedId(h.id)}
             data-active={activeId === h.id || undefined}>
             {h.text}
           </a>

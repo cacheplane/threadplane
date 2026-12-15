@@ -489,7 +489,8 @@ describe('style contracts', () => {
 
     it('scrolls a long heading list inside the menu', () => {
       const headings = baseDeclarationsFor(css, '.docs-page-actions-headings');
-      expect(headings).toMatch(/max-height:\s*220px/);
+      expect(headings).toMatch(/max-height:\s*min\(40vh,\s*320px\)/);
+      expect(headings).toMatch(/margin:\s*0 0 var\(--space-1\)/);
       expect(headings).toMatch(/overflow-y:\s*auto/);
     });
 

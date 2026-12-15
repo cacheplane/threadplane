@@ -73,6 +73,44 @@ describe('DocsTOC', () => {
     ).toBe(true);
   });
 
+  it('keeps the clicked heading active until the reader scrolls', () => {
+    const pair = [
+      { id: 'properties', text: 'Properties', level: 2 as const },
+      { id: 'member-a', text: 'memberA', level: 3 as const },
+    ];
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+      function (this: HTMLElement) {
+        if (this.classList.contains('docs-workspace-article'))
+          return rectAt(80);
+        return rectAt(this.id === 'properties' ? 60 : 90);
+      }
+    );
+    const { container } = render(
+      <div className="docs-workspace-article">
+        <h2 id="properties">Properties</h2>
+        <h3 id="member-a">memberA</h3>
+        <DocsTOC headings={pair} />
+      </div>
+    );
+    const root = container.firstElementChild as HTMLElement;
+    const active = (name: string) =>
+      screen.getByRole('link', { name }).hasAttribute('data-active');
+    expect(active('memberA')).toBe(true);
+    act(() => {
+      screen.getByRole('link', { name: 'Properties' }).click();
+    });
+    act(() => {
+      root.dispatchEvent(new Event('scroll'));
+    });
+    expect(active('Properties')).toBe(true);
+    expect(active('memberA')).toBe(false);
+    act(() => {
+      root.dispatchEvent(new Event('wheel'));
+      root.dispatchEvent(new Event('scroll'));
+    });
+    expect(active('memberA')).toBe(true);
+  });
+
   it('falls back to window scrolling on legacy Docs pages', () => {
     Object.defineProperty(window, 'innerHeight', {
       configurable: true,
