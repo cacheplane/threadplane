@@ -1,4 +1,4 @@
-Write unit tests for my Angular component that uses angular, without hitting a real LangGraph server.
+Write unit tests for my Angular component that uses Threadplane, without hitting a real LangGraph server.
 
 Start with provideFakeAgent from '@threadplane/angular/testing'. It provides the same injected agent over an in-memory session that streams a canned reply:
 providers: [provideFakeAgent({ tokens: ['Hello', ' world'], delayMs: 0 })]
@@ -10,10 +10,10 @@ Use MockAgentTransport from '@threadplane/langgraph' only when the test has to r
 
 Test setup:
 const transport = new MockAgentTransport();
-providers: [provideAgent({ threadId: 'thread-1', createSession: (context) => createSession({ assistantId: 'test', transport, threadId: context.threadId, onThreadId: context.onThreadId }) })]
+providers: [provideAgent({ threadId: 'thread-1', createSession: async (context) => createSession({ assistantId: 'test', transport, ...context }) })]
 const chat = TestBed.runInInjectionContext(() => injectAgent());
 
-Import provideAgent and injectAgent from '@threadplane/angular', and createSession from '@threadplane/langgraph'. Give the agent a threadId: MockAgentTransport does not create threads.
+Import provideAgent and injectAgent from '@threadplane/angular', and createSession from '@threadplane/langgraph'. The createSession factory must return a Promise, so mark it async. Give the agent a threadId: MockAgentTransport does not create threads.
 
 To emit a streaming response, await every emit and end the run with a values event:
 const submitted = chat.submit('Hi');

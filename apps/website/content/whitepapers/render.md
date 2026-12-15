@@ -106,7 +106,7 @@ Angular and React can share catalog concepts while using different component con
 
 ### Published Angular registry
 
-The following example uses the published Angular rendering profile. It registers an authored Text component and supplies a literal specification. It does not contact a model or demonstrate an authorized business action.
+The following example uses the published Angular rendering entry point. It registers an authored Text component and supplies a literal specification. It does not contact a model or demonstrate an authorized business action.
 
 <!-- example:render -->
 
@@ -193,7 +193,7 @@ Research checked on 7 November 2026. The chapter links are primary protocol and 
 
 | Surface | Baseline and limitation |
 | --- | --- |
-| Published Angular rendering | Version 0.3.7 profile; verify exported registry and host APIs |
+| Published Angular rendering | 0.4 line profile; verify exported registry and host APIs |
 | Native React rendering | Private 0.0.0 source-build profile; no public npm-install claim |
 | Framework test baselines | Angular 21.1.6 and React 19.2.4 in the native repository profile |
 | Current upstream frameworks | Angular 22 and React 19.3 in checked release sources |

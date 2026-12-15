@@ -29,7 +29,7 @@ table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;line
 <div class="cover-panel"><h1>Generative Interfaces</h1><p class="subtitle">Let agents describe the interface. Keep your application in control.</p></div>
 <div class="cover-details"><p>Threadplane · Open source · Angular + React</p><p>Engineering guide · 2026 · Research reviewed November 7</p><a href="https://threadplane.ai">threadplane.ai</a></div></section>
 <nav class="contents" aria-label="Contents"><h2>Inside this guide</h2><p>Practical boundaries, current APIs, and decisions to make before you ship.</p><ol><li><a href="#choose-how-much-of-the-interface-to-generate">Choose how much of the interface to generate</a></li><li><a href="#design-a-catalog-around-user-decisions">Design a catalog around user decisions</a></li><li><a href="#match-the-rendering-protocol-to-the-host">Match the rendering protocol to the host</a></li><li><a href="#build-an-ingestion-pipeline-before-rendering">Build an ingestion pipeline before rendering</a></li><li><a href="#implement-framework-views-with-explicit-profiles">Implement framework views with explicit profiles</a></li><li><a href="#route-actions-through-an-accessible-application-contract">Route actions through an accessible application contract</a></li><li><a href="#test-invalid-surfaces-and-successful-recovery">Test invalid surfaces and successful recovery</a></li><li><a href="#dated-capability-and-reference-notes">Dated capability and reference notes</a></li></ol>
-<div class="scope"><p><strong>For senior engineers and technical leaders</strong></p><p>Framework-neutral architecture, with Angular and React examples. Published Angular adapters and native source-build bindings are distinct profiles; each example identifies its scope. Native packages remain private and are not npm installation instructions.</p><p>Research and repository API review: November 7, 2026. Model catalogs and upstream specifications are dated observations, not a promise of Threadplane support. Threadplane is free and open source; you own your backend, data and deployment.</p></div></nav>
+<div class="scope"><p><strong>For senior engineers and technical leaders</strong></p><p>Framework-neutral architecture, with Angular and React examples. The Angular packages are published; the React binding is a private source-build profile, and each example identifies its scope. The React examples are not npm installation instructions.</p><p>Research and repository API review: November 7, 2026. Package availability rechecked December 14, 2026. Model catalogs and upstream specifications are dated observations, not a promise of Threadplane support. Threadplane is free and open source; you own your backend, data and deployment.</p></div></nav>
 <section class="chapter" id="choose-how-much-of-the-interface-to-generate"><h2>Choose how much of the interface to generate</h2><p>Generative interfaces are useful when the best presentation depends on information discovered during a task. They are less useful when they make a familiar action unpredictable. The engineering question is how much choice to give the model while preserving the application&#39;s interaction rules, evidence quality, and operational boundaries.</p>
 <p>This paper follows a hypothetical invoice investigation. An assistant compares invoice INV-1042 with earlier records, explains discrepancies, and proposes an illustrative USD 480.00 credit. A generated evidence comparison may help the analyst understand the case. The final approval should retain a stable, recognizable contract, and a finance service must confirm the credit independently of what the generated surface displays.</p>
 <h3>Start with a fixed view when the job is known</h3>
@@ -137,7 +137,7 @@ table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;line
 </section>
 <section class="chapter" id="implement-framework-views-with-explicit-profiles"><h2>Implement framework views with explicit profiles</h2><p>Angular and React can share catalog concepts while using different component contracts. The smallest useful demonstration is a literal Text view. It isolates registry resolution from model output, transport, state binding, and action execution. Once it works, the application can introduce those concerns one at a time.</p>
 <h3>Published Angular registry</h3>
-<p>The following example uses the published Angular rendering profile. It registers an authored Text component and supplies a literal specification. It does not contact a model or demonstrate an authorized business action.</p>
+<p>The following example uses the published Angular rendering entry point. It registers an authored Text component and supplies a literal specification. It does not contact a model or demonstrate an authorized business action.</p>
 <pre><code class="language-typescript">import { Component, input } from &#39;@angular/core&#39;;
 import type { Spec } from &#39;@json-render/core&#39;;
 import {
@@ -273,7 +273,7 @@ export function GeneratedView() {
 </thead>
 <tbody><tr>
 <td>Published Angular rendering</td>
-<td>Version 0.3.7 profile; verify exported registry and host APIs</td>
+<td>0.4 line profile; verify exported registry and host APIs</td>
 </tr>
 <tr>
 <td>Native React rendering</td>

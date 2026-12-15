@@ -2,7 +2,7 @@ import { Component, inject, InjectionToken } from '@angular/core';
 import { observeAgent } from '@threadplane/angular';
 import type { AgentSession } from '@threadplane/core';
 
-// Source-build profile. The application provides an existing owner.
+// The application provides an existing owner.
 export const SESSION = new InjectionToken<AgentSession>('session');
 
 @Component({
