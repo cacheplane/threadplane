@@ -1,0 +1,43 @@
+---
+title: 'Durable Agent Interfaces: What Happens After a Refresh?'
+description: 'Design a reload path for saved work, drafts and pending decisions. Test the case where an agent completes a task just as the browser disconnects.'
+date: 2026-12-14
+tags: [architecture, langgraph, agentic-ui]
+author: threadplane
+---
+
+A project planner finishes its analysis, saves a plan and starts writing the final report. The browser loses its connection. The last word on the screen is halfway through a sentence.
+
+When the user returns, the agent might still be working. It might have finished. It might be waiting for a decision. Replaying the original prompt immediately can start a second job in all three cases.
+
+## Decide what the browser can safely remember
+
+Keep a stable reference to the task and its backend thread. If you retain an unsent draft, key it to the same user and task. On reload, ask the backend to authorize and load that thread before presenting its contents.
+
+A thread ID identifies a history. It cannot tell you whether the latest operation succeeded. Keep a separate request identity when the backend supports it, so you can distinguish two submissions with identical text.
+
+## Design the return screen
+
+| Evidence from the backend | Useful next action |
+| --- | --- |
+| A confirmed answer for this request | Display the answer and the saved steps |
+| A pending decision | Show the current proposal and allowed responses |
+| Work still running | Follow the existing run if supported |
+| An older checkpoint, with no confirmation for this request | Explain what is known and offer a status check |
+| Access denied | Clear the previous view and return to the task list |
+
+An older checkpoint can be useful evidence of progress. It cannot prove that a later action failed.
+
+## Observe checkpoints in a real example
+
+In the [React durable execution example](/docs/react/langgraph/guides/durable-execution?mode=run), request a plan for a fictional project. Watch the saved checkpoints for Analyze, Plan and Generate. A completed step means the application observed a saved version of that step. The graph may already have moved on.
+
+The [source](/docs/react/langgraph/guides/durable-execution?mode=code) shows how the application checks that the final answer belongs to the submitted question. The example illustrates checkpoint observation and conditional status checks. It does not simulate a server crash or persist a browser task list across reloads.
+
+## Test the uncertain interval
+
+Use a staging backend and a harmless test operation. Delay the final response until after the backend has recorded completion. Disconnect the browser, then reload the task. Count the original submissions on the server.
+
+A successful recovery displays the recorded result and leaves the submission count at one. Repeat with a pending approval. The screen should recover the decision without answering it.
+
+For implementation details, compare [Angular thread persistence](/docs/angular/langgraph/guides/persistence) with [loading saved conversations in React](/docs/react/langgraph/guides/persistence).

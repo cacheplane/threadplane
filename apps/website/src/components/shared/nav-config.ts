@@ -1,6 +1,8 @@
 import type { ComponentType } from 'react';
 import {
   BarChart3,
+  History,
+  ListChecks,
   BookOpen,
   Braces,
   Building2,
@@ -15,12 +17,14 @@ import {
   Users,
 } from 'lucide-react';
 import type { LibraryId } from '../../lib/docs-config';
+import { AngularMark, ReactMark } from '../ui/FrameworkMarks';
 import { DEMOS, demoCtaSuffix } from '../../lib/demos';
 
 export type NavIcon = ComponentType<{ size?: number; 'aria-hidden'?: boolean }>;
 
 export interface NavItem {
   readonly frameworkEntry?: boolean;
+  readonly reactHref?: string;
   readonly label: string;
   /** One whole literal — never assembled from interpolated fragments, so the
    *  rendered-copy scan in lib/public-copy.spec.ts can see all of it. */
@@ -53,32 +57,60 @@ const LIBRARIES: NavPanel = {
     {
       items: [
         {
-          label: '@threadplane/langgraph',
+          label: 'LangGraph',
           description: 'LangGraph and LangChain agents',
           href: '/langgraph',
           library: 'langgraph',
           ctaId: 'libraries_langgraph',
         },
         {
-          label: '@threadplane/ag-ui',
+          label: 'AG-UI',
           description: 'The AG-UI protocol — CrewAI, Mastra, MAF',
           href: '/ag-ui',
           library: 'ag-ui',
           ctaId: 'libraries_ag_ui',
         },
         {
-          label: '@threadplane/angular/chat',
+          label: 'Chat and conversations',
           description: 'Chat, timeline, and thread primitives',
           href: '/chat',
           library: 'chat',
           ctaId: 'libraries_chat',
         },
         {
-          label: '@threadplane/angular/render',
-          description: 'Generative UI from agent output',
+          label: 'Generative UI',
+          description: 'Render forms and dashboards',
           href: '/render',
           library: 'render',
           ctaId: 'libraries_render',
+        },
+        {
+          label: 'Human approvals',
+          description: 'Review and resume agent actions',
+          href: '/human-in-the-loop',
+          icon: ListChecks,
+          ctaId: 'libraries_approvals',
+        },
+        {
+          label: 'Durable threads',
+          description: 'Return to saved work',
+          href: '/durable-threads',
+          icon: History,
+          ctaId: 'libraries_threads',
+        },
+        {
+          label: 'Angular',
+          description: 'Use signals and dependency injection',
+          href: '/angular',
+          icon: AngularMark,
+          ctaId: 'libraries_angular',
+        },
+        {
+          label: 'React',
+          description: 'Observe an app-owned session',
+          href: '/react',
+          icon: ReactMark,
+          ctaId: 'libraries_react',
         },
       ],
     },
@@ -130,13 +162,15 @@ const DOCS: NavPanel = {
           description: 'Streaming, persistence, interrupts, memory',
           href: '/docs/angular/langgraph/guides/streaming',
           icon: MapIcon,
+          reactHref: '/docs/react/langgraph/guides/streaming',
           ctaId: 'docs_guides',
         },
         {
           label: 'Concepts',
-          description: 'The agent contract, signals, and state',
+          description: 'The session contract and agent state',
           href: '/docs/angular/langgraph/concepts/agent-contract',
           icon: Lightbulb,
+          reactHref: '/docs/react/langgraph/concepts/agent-contract',
           ctaId: 'docs_concepts',
         },
         {

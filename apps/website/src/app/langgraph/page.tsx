@@ -8,10 +8,11 @@ import { SECTION_MEDIA } from '../../lib/section-media';
 import { buildPanes } from '../../lib/build-panes';
 import { getFormPolicy } from '../../lib/growth/form-policy';
 
+const description = 'Build a LangGraph UI in React or Angular. Stream updates, open saved threads and let people review an action before the graph continues.';
+
 export const metadata = createPageMetadata({
-  title: 'LangGraph UI for Angular — Streaming Chat and Threads | Threadplane',
-  description:
-    'Build a chat interface for a LangGraph deployment. Load saved threads, show tool activity and resume a run after approval.',
+  title: 'LangGraph UI for React and Angular | Threadplane',
+  description,
   pathname: '/langgraph',
   type: 'website',
 });
@@ -62,14 +63,14 @@ export default async function LangGraphPage() {
     <LibraryLanding
       name="LangGraph"
       slug="langgraph"
-      headline="LangGraph chat UI for Angular"
-      description="Build a chat interface for a LangGraph deployment. Load saved threads, show tool activity and resume a run after approval."
+      headline="Bring LangGraph agents into your app."
+      description={description}
       reactDocs="/docs/react/langgraph/guides/streaming"
       angularDocs="/docs/angular/langgraph/getting-started/introduction"
       features={FEATURES}
       panes={panes}
       code={<LangGraphCodeShowcase showIntroduction={false} />}
-      technicalNote="These Angular examples connect directly to LangGraph. The React guide covers observing an app-owned session with useAgent."
+      technicalNote="Watch a response arrive in stages. Angular exposes signals through an injected agent. React observes an application-owned session with useAgent."
       demoHref="/docs/angular/langgraph/guides/streaming?mode=run"
       guideHref="/docs/choosing-an-adapter"
       guideLabel="Choose an adapter"

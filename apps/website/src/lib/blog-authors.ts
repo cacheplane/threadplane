@@ -19,6 +19,7 @@ export interface Author {
 }
 
 export const blogAuthors: Record<string, Author> = {
+  threadplane: { name: 'Threadplane' },
   brian: {
     name: 'Brian Love',
     role: 'Founder, Threadplane',

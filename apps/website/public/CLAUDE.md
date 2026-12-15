@@ -1,6 +1,11 @@
 # Threadplane v0.4.0-rc.4
 
-Open-source Angular AI chat UI for LangGraph and AG-UI. See https://threadplane.ai/chat for a demo.
+Threadplane is an open-source UI layer for AI agents. Use it to show tool progress, keep track of durable threads, request human approval and render interfaces with your own components. The backend owns execution, storage and authorization.
+
+LangGraph and AG-UI adapters implement the same AgentSession contract. Choose a backend at https://threadplane.ai/docs/choosing-an-adapter and try working examples at https://threadplane.ai/docs/examples.
+
+- Angular uses published packages and an injected agent. Start at https://threadplane.ai/docs/angular/getting-started/quickstart.
+- React uses an experimental source build. Your application owns the session and observes it with useAgent. Do not install @threadplane/react from npm. Start at https://threadplane.ai/docs/react/getting-started/quickstart.
 
 Supported Angular majors: 20, 21, and 22.
 
@@ -8,7 +13,7 @@ The generated API reference is https://threadplane.ai/docs/api. Choose the exact
 
 ## Learn through one conversation
 
-Start at https://threadplane.ai/docs/angular/langgraph/concepts/conversation-turns to follow a trip-planning conversation through submission, streaming, tools, generated UI, state, and persistence. The canonical application is `examples/chat`; cockpit examples isolate capabilities and retain their own domains and backend behavior.
+Use https://threadplane.ai/docs/react/langgraph/concepts/conversation-turns or https://threadplane.ai/docs/angular/langgraph/concepts/conversation-turns to follow a trip-planning conversation through submission, streaming, tools, generated UI, state, and persistence. The canonical application is `examples/chat`; cockpit examples isolate capabilities and retain their own domains and backend behavior.
 
 A user turn is one intention plus the work that answers it. It may span multiple model calls, backend runs, and HTTP requests. A thread identifies saved conversation state; a checkpoint is a saved state version; retaining an ID alone does not retain history. Keep unsent drafts and local selections separate from backend state.
 
@@ -42,7 +47,7 @@ Experimental React examples are available at https://threadplane.ai/docs/react/l
 
 ## License and deployment boundary
 - Every Threadplane package is MIT-licensed and free for commercial and noncommercial use.
-- Threadplane runs inside the customer's Angular application. Agent runtime, models, storage, checkpointing, retention, authorization, and hosting remain customer-operated.
+- Threadplane runs inside the customer's application. Agent runtime, models, storage, checkpointing, retention, authorization, and hosting remain customer-operated.
 - Package use requires no registration, activation, or runtime check.
 
 ## Install

@@ -82,6 +82,7 @@ export default async function ChatPage() {
       technicalNote="The examples below show Angular chat compositions and theming. React has its own components and integration guide; use the framework docs for the supported surface."
       demoHref={DEMO_HREF}
       guideHref="/docs/angular/chat/concepts/primitives-vs-compositions"
+      reactGuideHref="/docs/react/chat/concepts/message-model"
       guideLabel="Explore the primitives"
       paper="chat"
       formPolicy={getFormPolicy()}

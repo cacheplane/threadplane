@@ -178,6 +178,7 @@ export interface BlogPostingInput {
   /** ISO 8601 last-modified timestamp; falls back to `datePublished`. */
   dateModified?: string;
   authorName: string;
+  organizationAuthor?: boolean;
   tags?: string[];
   /** Frontmatter `ogImage`, when the post ships its own share card. */
   ogImage?: string;
@@ -202,7 +203,12 @@ export function blogPostingJsonLd(post: BlogPostingInput) {
     // one entity rather than two similarly-named nodes. The node stays inline
     // (rather than a bare `@id` reference) because nothing on a post page
     // defines the Person, and `url` is what makes the identity followable.
-    author: {
+    author: post.organizationAuthor ? {
+      '@type': 'Organization',
+      '@id': ORGANIZATION_ID,
+      name: post.authorName,
+      url: getCanonicalUrl('/'),
+    } : {
       '@type': 'Person',
       '@id': PERSON_ID,
       name: post.authorName,

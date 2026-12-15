@@ -69,7 +69,7 @@ export const specialDocsPages: SpecialDocsPage[] = [
     contentPath: 'choosing-an-adapter/index.mdx',
     title: 'Choosing an adapter',
     description:
-      'Decide between @threadplane/langgraph and @threadplane/ag-ui for your Angular agent UI.',
+      'Compare LangGraph and AG-UI for streaming, saved threads and human approvals. Choose a backend connection and follow Angular or React examples.',
   },
 ];
 
@@ -77,7 +77,7 @@ export const docsConfig: DocsLibrary[] = [
   {
     id: 'langgraph',
     title: 'LangGraph',
-    description: 'LangChain/LangGraph adapter for Angular UI',
+    description: 'Connect applications to LangGraph and LangChain agents',
     group: 'adapter',
     tagline: 'Talk to LangGraph directly',
     sections: [

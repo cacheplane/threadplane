@@ -2,6 +2,7 @@ import { codeToHtml } from 'shiki';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
 import type {
+  SolutionConfig,
   SolutionCode,
   SolutionCodeBlocks,
 } from '../../lib/solutions-data';
@@ -26,8 +27,10 @@ async function highlight(block: SolutionCode) {
 
 export async function SolutionCodeBlock({
   code,
+  reactExample,
 }: {
   code: SolutionCodeBlocks;
+  reactExample: SolutionConfig['reactExample'];
 }) {
   // Highlight every block up front: an async map inside JSX would give React
   // promises to render rather than markup.
@@ -43,12 +46,16 @@ export async function SolutionCodeBlock({
             Real code. Your starting point.
           </h2>
           <p className="solutions-code-intro">
-            A focused Angular example, using the components and agent APIs
-            behind this workflow.
+            Inspect the Angular implementation below or try a related React source example.
+          </p>
+          <p className="solutions-code-intro">
+            <a href={reactExample.href + '?mode=run'}>{reactExample.label} in React ↗</a>
+            {' · '}
+            <a href={reactExample.href + '?mode=code'}>View React code ↗</a>
           </p>
           <details className="solutions-code-disclosure">
             <summary>
-              Explore the implementation <span aria-hidden="true">+</span>
+              Explore the Angular implementation <span aria-hidden="true">+</span>
             </summary>
             {rendered.map((block, index) => (
               <div
