@@ -401,6 +401,27 @@ describe('style contracts', () => {
       expect(hover).not.toMatch(/display:\s*none|visibility:\s*hidden/);
     });
 
+    it('puts Copy beside the code, not over it, where a pointer cannot hover', () => {
+      const touch = mediaBlock(css, '(hover: none)');
+      expect(touch).not.toBe('');
+      const wrap = baseDeclarationsFor(touch, '.api-reference-detail .mdx-pre-wrap');
+      expect(wrap).toMatch(/display:\s*flex/);
+      expect(wrap).toMatch(/background:\s*var\(--docs-code-bg\)/);
+      const copy = baseDeclarationsFor(touch, '.api-reference-detail .mdx-pre-wrap > .mdx-pre-copy');
+      expect(copy).toMatch(/position:\s*static/);
+      expect(copy).toMatch(/flex:\s*none/);
+      expect(copy).toMatch(/align-self:\s*flex-start/);
+      expect(copy).toMatch(/margin:\s*var\(--space-2\)/);
+      // Outranks the docs-reading `pre` padding (0,4,2), which loads after this sheet.
+      const pre = baseDeclarationsFor(
+        touch,
+        'body:has([data-docs-reading]) .docs-workspace-article .api-reference-detail .mdx-pre-wrap > pre.mdx-pre',
+      );
+      expect(pre).toMatch(/flex:\s*1(?![\d.])/);
+      expect(pre).toMatch(/min-width:\s*0/);
+      expect(pre).toMatch(/padding-right:\s*var\(--space-4\)/);
+    });
+
     it('pushes kind and version to the end of the package line', () => {
       const end = baseDeclarationsFor(css, '.api-reference-meta-end');
       expect(end).toMatch(/margin-left:\s*auto/);
@@ -417,7 +438,10 @@ describe('style contracts', () => {
 
   describe('API reference spacing scale', () => {
     const css = loadStylesheet('api-reference.css').replace(/\/\*[\s\S]*?\*\//g, '');
-    const outOfScope = /api-navigation|api-scope-picker|api-reference-navigation/;
+    const leftMenu = /api-navigation|api-scope-picker|api-reference-navigation/;
+    // A rule is exempt only when every selector in its list belongs to the left menu
+    // (commas inside :is(...) do not separate selectors).
+    const outOfScope = { test: (selector: string) => selector.split(/,(?![^(]*\))/).every((part) => leftMenu.test(part)) };
     const allowed = /^(?:0|auto|var\(--(?:space-(?:1|2|4|6|8|12)|site-gutter|docs-page-top)\)|80px)$/;
 
     // Every `property: value` pair with its rule selector, nested @media included.
@@ -462,6 +486,17 @@ describe('style contracts', () => {
     it('sets the page padding from the shared page-top token', () => {
       expect(baseDeclarationsFor(css, '.api-reference-page')).toMatch(
         /padding:\s*var\(--docs-page-top\) var\(--site-gutter\) 80px/,
+      );
+    });
+  });
+
+  describe('outline rail and API tab top', () => {
+    const css = loadStylesheet('workspace-brand.css');
+
+    it('start level with the article', () => {
+      expect(baseDeclarationsFor(css, '.docs-toc')).toMatch(/padding:\s*var\(--docs-page-top\) /);
+      expect(baseDeclarationsFor(css, ".website-workspace-host [aria-label='API mode']")).toMatch(
+        /padding:\s*var\(--docs-page-top\) /,
       );
     });
   });

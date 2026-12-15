@@ -48,6 +48,7 @@ export type AnalyticsSurface =
   | 'home_stage'
   | 'pricing'
   | 'docs'
+  | 'api'
   | 'blog'
   | 'library_landing'
   | 'solution'

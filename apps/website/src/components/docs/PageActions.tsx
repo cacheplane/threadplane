@@ -57,7 +57,13 @@ function PageActionLink({
 }
 
 /** Copies the Markdown rendition served at `markdownUrl` to the clipboard. */
-function CopyMarkdownAction({ markdownUrl }: { markdownUrl: string }) {
+function CopyMarkdownAction({
+  markdownUrl,
+  surface = 'docs',
+}: {
+  markdownUrl: string;
+  surface?: 'docs' | 'api';
+}) {
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -74,7 +80,7 @@ function CopyMarkdownAction({ markdownUrl }: { markdownUrl: string }) {
       if (!response.ok) throw new Error(String(response.status));
       await navigator.clipboard.writeText(await response.text());
       track(analyticsEvents.docsCopyCodeClick, {
-        surface: 'docs',
+        surface,
         cta_id: 'copy_page_markdown',
       });
       setCopied(true);
@@ -227,9 +233,9 @@ export function ApiPageActions({
   return (
     <>
       {outline ? <OnThisPageAction headings={readApiOutline} /> : null}
-      <CopyMarkdownAction markdownUrl={markdownUrl} />
+      <CopyMarkdownAction markdownUrl={markdownUrl} surface="api" />
       <ViewMarkdownAction markdownUrl={markdownUrl}>
-        View Markdown
+        View as Markdown
       </ViewMarkdownAction>
       {sourceUrl ? (
         <PageActionLink

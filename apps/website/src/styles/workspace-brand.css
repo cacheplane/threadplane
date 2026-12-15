@@ -128,14 +128,14 @@
 .docs-sidebar-lib-trigger-label { font-size: 14px; }
 .docs-sidebar-lib-item { min-height: var(--site-control-sm); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
 .docs-sidebar-lib-group { font: 600 13px/18px var(--font-sans); letter-spacing: normal; text-transform: none; padding: var(--space-2) var(--space-3); }
-.docs-toc { width: 192px; padding: var(--site-page-top) var(--site-gutter) var(--space-6) 0; }
+.docs-toc { width: 192px; padding: var(--docs-page-top) var(--site-gutter) var(--space-6) 0; }
 .docs-toc-link,
 .docs-toc-link[data-level='3'] { padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); font-size: 13px; }
 .docs-toc-link[data-level='3'] { padding-left: var(--space-6); }
 
 /* The API tab and generated reference use the same prose scale. */
 .website-workspace-host [aria-label='API mode'] {
-  padding: var(--site-page-top) var(--site-gutter) var(--site-section-gap);
+  padding: var(--docs-page-top) var(--site-gutter) var(--site-section-gap);
 }
 .website-workspace-host .workspace-prose {
   font: 400 16px/1.7 var(--font-sans);

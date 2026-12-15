@@ -186,8 +186,8 @@ describe('PageActions', () => {
 describe('ApiPageActions', () => {
   it('offers the Markdown copy and view, and the source when the symbol has one', async () => {
     await openApi('https://github.com/cacheplane/threadplane/blob/abc/libs/angular/src/agent.ts#L12');
-    expect(labels()).toEqual(['Copy page as Markdown', 'View Markdown', 'View source']);
-    const markdown = screen.getByRole('menuitem', { name: 'View Markdown' });
+    expect(labels()).toEqual(['Copy page as Markdown', 'View as Markdown', 'View source']);
+    const markdown = screen.getByRole('menuitem', { name: 'View as Markdown' });
     expect(markdown.getAttribute('href')).toBe('/api/markdown/api/angular/injectAgent');
     const source = screen.getByRole('menuitem', { name: 'View source' });
     expect(source.getAttribute('href')).toBe(
@@ -202,7 +202,7 @@ describe('ApiPageActions', () => {
 
   it.each([null, undefined])('omits View source without a source URL (%s)', async (sourceUrl) => {
     await openApi(sourceUrl);
-    expect(labels()).toEqual(['Copy page as Markdown', 'View Markdown']);
+    expect(labels()).toEqual(['Copy page as Markdown', 'View as Markdown']);
   });
 
   it('leads with On this page and reads the outline from the rendered sections', async () => {
@@ -214,7 +214,7 @@ describe('ApiPageActions', () => {
     document.body.append(article);
     onTestFinished(() => article.remove());
     await openApi(null, true);
-    expect(labels()).toEqual(['On this page', 'Copy page as Markdown', 'View Markdown']);
+    expect(labels()).toEqual(['On this page', 'Copy page as Markdown', 'View as Markdown']);
     const onThisPage = screen.getByRole('menuitem', { name: 'On this page' });
     fireEvent.click(onThisPage);
     expect(closeMock).not.toHaveBeenCalled();
@@ -234,9 +234,15 @@ describe('ApiPageActions', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/markdown/api/angular/injectAgent');
     expect(trackMock).toHaveBeenCalledWith(
       'docs:copy_code_click',
-      expect.objectContaining({ surface: 'docs', cta_id: 'copy_page_markdown' }),
+      expect.objectContaining({ surface: 'api', cta_id: 'copy_page_markdown' }),
     );
     expect(await screen.findByRole('menuitem', { name: 'Copied' })).toBeTruthy();
     expect(closeMock).not.toHaveBeenCalled();
+  });
+
+  it('words the Markdown link as the guides do', async () => {
+    await openApi();
+    expect(screen.getByRole('menuitem', { name: 'View as Markdown' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'View Markdown' })).toBeNull();
   });
 });
