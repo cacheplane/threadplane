@@ -3,15 +3,15 @@ import { WEBSITE_SUPPORTED_ANGULAR_MAJORS } from '../components/pricing/angular-
 import { ANGULAR_SDK_RELEASE, INSTALL_COMMANDS } from './installation';
 
 export const HERO_EYEBROW = 'LangGraph & AG-UI';
-export const HERO_H1 = 'Open-source AI agent UI for Angular';
 /**
  * Shared phrase breaks for the homepage and fixed social-card frames.
  */
 export const HERO_H1_LINES: readonly string[] = [
-  'Open-source',
-  'AI agent UI',
-  'for Angular',
+  'The open source',
+  '(and free)',
+  'threadplane for agents',
 ];
+export const HERO_H1 = HERO_H1_LINES.join(' ');
 export const HERO_SUBHEAD =
   'Make agent work persistent, durable, visible, reviewable, and resumable.';
 
@@ -20,13 +20,13 @@ export const HERO_SECONDARY_LABEL = 'See it running in the docs →';
 export const HERO_SECONDARY_HREF = '/docs/angular/chat/guides/generative-ui?mode=run';
 
 /** Kept for layout.tsx default title and the OG image alt. */
-export const PRIMARY_TAGLINE = 'Threadplane — Open-Source AI Agent UI for Angular';
+export const PRIMARY_TAGLINE = 'Threadplane — Open-Source UI for AI Agents';
 export const HOME_TITLE = PRIMARY_TAGLINE;
 export const HOME_DESCRIPTION =
-  'Build streaming chat, tool views and human approvals in Angular. Connect to LangGraph or AG-UI and explore the React source preview.';
+  'Build agent interfaces with durable threads, live tool progress and human approvals. Explore React and Angular examples for LangGraph and AG-UI.';
 /** Longer form used by layout.tsx OG/Twitter defaults and the About page. */
 export const LONG_SUBHEAD =
-  'Threadplane is an open-source AI agent UI for Angular. Stream chat, show tool calls and request approvals with LangGraph and AG-UI. Your backend stores the threads.';
+  'Threadplane is an open-source UI for AI agents. Give people a place to follow tool calls, approve actions and resume work across sessions. Connect your app to LangGraph and AG-UI with your own backend and design system.';
 
 // ── Trust line (values verified by positioning.spec.ts + angular-support-copy.spec.ts) ──
 export function formatAngularRange(majors: readonly number[]): string {

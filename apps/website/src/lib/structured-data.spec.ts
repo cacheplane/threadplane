@@ -45,6 +45,7 @@ describe('organizationJsonLd', () => {
     const data = organizationJsonLd();
     expect(data['@type']).toBe('Organization');
     expect(data['name']).toBe('Threadplane');
+    expect(data['description']).toContain('React and Angular');
     expect(String(data['url'])).toBe('https://threadplane.ai/');
   });
 
@@ -193,7 +194,7 @@ describe('breadcrumbJsonLd', () => {
 });
 
 describe('softwareSourceCodeJsonLd', () => {
-  it('marks Threadplane as an Angular TypeScript library', () => {
+  it('identifies TypeScript as the source language', () => {
     const data = softwareSourceCodeJsonLd();
     expect(data['@type']).toBe('SoftwareSourceCode');
     expect(data['programmingLanguage']).toBe('TypeScript');

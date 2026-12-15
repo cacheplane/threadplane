@@ -33,7 +33,7 @@ export function Hero() {
             {HERO_H1_LINES.map((line, i) => (
               <React.Fragment key={line}>
                 {i > 0 ? ' ' : ''}
-                <span className="hero-heading-line">{line}</span>
+                <span className={line === '(and free)' ? 'hero-heading-line hero-heading-aside' : 'hero-heading-line'}>{line}</span>
               </React.Fragment>
             ))}
           </h1>
@@ -50,7 +50,7 @@ export function Hero() {
           <div className="hero-frameworks" role="group" aria-label="Frameworks and agent integrations">
             <Link className="hero-framework-link" href="/docs/react/getting-started/quickstart" aria-label="React quickstart">
               <ReactMark />
-              <span>React preview</span>
+              <span>React</span>
             </Link>
             <Link className="hero-framework-link" href="/docs/angular/getting-started/quickstart" aria-label="Angular quickstart">
               <AngularMark />

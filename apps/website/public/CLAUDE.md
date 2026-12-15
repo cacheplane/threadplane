@@ -1,4 +1,4 @@
-# Threadplane v0.4.0-rc.3
+# Threadplane v0.4.0-rc.4
 
 Open-source Angular AI chat UI for LangGraph and AG-UI. See https://threadplane.ai/chat for a demo.
 
@@ -47,19 +47,19 @@ Experimental React examples are available at https://threadplane.ai/docs/react/l
 
 ## Install
 
-Use the **0.4.0-rc.3 release candidate** in an Angular 20–22 app. Choose one command.
+Use the **0.4.0-rc.4 release candidate** in an Angular 20–22 app. Choose one command.
 npm installs the required peers. Keep the lockfile and use matching versions
 of the Angular package and adapter. The npm `latest` tags can differ.
 
 ```bash
 # Try a simulated reply in the browser
-npm install --save-exact @threadplane/angular@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0-rc.4
 
 # Connect LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/langgraph@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
 
 # Connect AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/ag-ui@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/ag-ui@0.4.0-rc.4
 ```
 
 `@threadplane/angular/chat` is an import path for `ChatComponent` inside

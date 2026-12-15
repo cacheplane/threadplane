@@ -1,3 +1,30 @@
+## 0.4.0-rc.4 (2026-12-14)
+
+### ✨ Highlights
+
+- **A version the session refuses to show is announced.** The Angular and React chat swallowed a rejected `selectVersion`, so the version switcher looked enabled and did nothing. The version on screen still stays, and the polite status region now says "That version cannot be shown." ([#1746](https://github.com/cacheplane/threadplane/pull/1746)).
+- **The standalone Angular markdown component shows a code block's title.** `<threadplane-markdown>` ignored the title in a fence's info string (` ```ts title="src/a.ts" `), which the chat markdown has shown since rc.3. It now renders the title above the block, and `<code>` carries the conventional `language-*` class. An untitled block is still a bare `<pre>` ([#1750](https://github.com/cacheplane/threadplane/pull/1750)).
+- **Inline code stands out on light themes.** Inline code used a fill that barely showed on a white page. It now shares the code block's fill and has a 1px border; dark themes look as they did ([#1743](https://github.com/cacheplane/threadplane/pull/1743)).
+- **Edit and regenerate keep a stopped answer on the AG-UI LangGraph example backends.** After Stop, the example's forking agent rebuilt history from a checkpoint that lacked the stopped answer, so the next regenerate or edit dropped it. The agent now keeps the request's records that the checkpoint lacks. Every React AG-UI example now offers message editing. These are changes to the examples, not to the published packages ([#1748](https://github.com/cacheplane/threadplane/pull/1748), [#1749](https://github.com/cacheplane/threadplane/pull/1749)).
+
+### 🚀 Features
+
+- **angular:** show a fenced code block's title in threadplane-markdown ([#1750](https://github.com/cacheplane/threadplane/pull/1750))
+- **cockpit:** open Angular examples in light mode ([#1751](https://github.com/cacheplane/threadplane/pull/1751))
+- **cockpit:** message editing on the remaining React AG-UI examples ([#1749](https://github.com/cacheplane/threadplane/pull/1749))
+- **website:** page actions live in the workspace header menu ([#1755](https://github.com/cacheplane/threadplane/pull/1755))
+- **website:** restore documentation links and guide Angular chat discovery ([#1756](https://github.com/cacheplane/threadplane/pull/1756))
+
+### 🩹 Fixes
+
+- **chat:** announce a version selection the session refuses ([#1746](https://github.com/cacheplane/threadplane/pull/1746))
+- **chat:** make inline code stand out on light themes ([#1743](https://github.com/cacheplane/threadplane/pull/1743))
+- **cockpit:** edit and regenerate keep history the fork checkpoint lacks ([#1748](https://github.com/cacheplane/threadplane/pull/1748))
+
+### 🔥 Performance
+
+- **website:** stop shipping the whole route table and API index in every page ([#1754](https://github.com/cacheplane/threadplane/pull/1754))
+
 ## 0.4.0-rc.3 (2026-12-13)
 
 ### ✨ Highlights
