@@ -2672,13 +2672,24 @@ it('runs the Angular list wrapper regression in Firefox on the first chat shard'
   assert.ok(job.indexOf(install) < job.indexOf(regression));
 });
 
+it('runs measured history in all three browsers on the first chat shard', async () => {
+  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
+  const install = readNamedStep(job, 'Install WebKit for measured history');
+  const regression = readNamedStep(job, 'Verify Angular measured history in Chromium, Firefox and WebKit');
+  for (const step of [install, regression]) assert.match(step, /if: matrix\.shard == 1/);
+  assert.match(install, browserInstallPattern('webkit'));
+  assert.ok(job.indexOf(install) < job.indexOf(regression));
+  assert.match(regression, /npx nx run examples-chat-angular:build-measured-history/);
+  assert.match(regression, /npx playwright test --config examples\/chat\/angular\/measured-history\/playwright.config.ts\s*$/);
+});
+
 it('bounds every Playwright dependency install and configures Ubuntu downloads first', async () => {
   for (const file of ['ci.yml', 'aimock-drift.yml']) {
     const workflow = withoutYamlCommentLines(await readFile(`.github/workflows/${file}`, 'utf8'));
     const steps = workflow.split(/(?=^      - )/m);
     const installs = steps.map((step, index) => ({ step, index })).filter(({ step }) => step.includes(BROWSER_INSTALL_ACTION));
     assert.doesNotMatch(workflow, /npx playwright install/, `${file} installs browsers only through ${BROWSER_INSTALL_ACTION}`);
-    assert.equal(installs.length, file === 'ci.yml' ? 12 : 1, `enumerate actual install callers in ${file}`);
+    assert.equal(installs.length, file === 'ci.yml' ? 13 : 1, `enumerate actual install callers in ${file}`);
     for (const { step, index } of installs) {
       assert.match(step, /timeout-minutes: 10/);
       assert.match(steps[index - 1], /name: Configure bounded Ubuntu package downloads/);

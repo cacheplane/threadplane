@@ -839,6 +839,21 @@ jobs:
       - name: Verify Angular list wrappers in Firefox
         if: matrix.shard == 1
         run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --browser=firefox --grep="ordinary list paragraphs"
+      - name: Configure bounded Ubuntu package downloads
+        if: matrix.shard == 1
+        run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
+      - name: Install WebKit for measured history
+        if: matrix.shard == 1
+        timeout-minutes: 10
+        uses: ./.github/actions/install-playwright-browser
+        with:
+          browser: webkit
+      - name: Verify Angular measured history in Chromium, Firefox and WebKit
+        if: matrix.shard == 1
+        run: |
+          npx tsc -p examples/chat/angular/measured-history/tsconfig.spec.json
+          npx nx run examples-chat-angular:build-measured-history
+          npx playwright test --config examples/chat/angular/measured-history/playwright.config.ts
       - name: Upload Playwright trace on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

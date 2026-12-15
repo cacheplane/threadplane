@@ -2045,6 +2045,13 @@
       "reason": "Native component. Thin native composition over content/execution services; slots, event correlation, scroll and message actions."
     },
     {
+      "id": "component:libs/angular/chat/src/lib/compositions/chat/chat-navigation.directive.ts#ChatNavigationDirective",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Experimental Angular directive for navigating the built-in transcript by message ID."
+    },
+    {
       "id": "component:libs/angular/chat/src/lib/compositions/chat/chat-activity-template.directive.ts#ChatActivityTemplateDirective",
       "taskIds": [
         "T23"
@@ -10189,6 +10196,27 @@
       "treatment": "internal",
       "status": "planned",
       "reason": "Private Angular embedded views and response anchor used by ChatComponent."
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-navigation.directive.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Opt-in Angular navigation waits for the transcript to render before locating the message."
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/primitives/disclosure-state.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private Angular injection token that preserves manual disclosure state across row eviction."
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/compositions/chat/measured-history.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private browser layout observation for the Angular transcript."
     },
     {
       "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-activity-template.directive.ts",
@@ -21530,6 +21558,16 @@
       "id": "source:libs/angular/chat/src/lib/styles/chat-runtime.ts",
       "taskIds": ["T17", "T22"], "treatment": "internal", "status": "planned",
       "reason": "Once-per-application chat setup (root style tokens and development collector registration) that chat components inject; it replaces load-time side effects so the chat entry point tree-shakes."
+    },
+    {
+      "id": "export:libs/angular/chat/src/public-api.ts#ɵChatNavigation",
+      "taskIds": ["T23"], "treatment": "internal", "status": "planned",
+      "reason": "Experimental Angular navigation directive for either built-in transcript renderer."
+    },
+    {
+      "id": "export:libs/angular/chat/src/public-api.ts#ɵprovideMeasuredHistory",
+      "taskIds": ["T23"], "treatment": "internal", "status": "planned",
+      "reason": "Experimental Angular opt-in for measuring history in the built-in transcript."
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#ɵCHAT_RUNTIME",
