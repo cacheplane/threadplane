@@ -94,8 +94,13 @@ export function DocsTOC({
     };
     scrollTarget.addEventListener('scroll', onPinScroll, { passive: true });
     scrollTarget.addEventListener('scrollend', settle);
-    scrollTarget.addEventListener('wheel', unpin, { passive: true });
-    scrollTarget.addEventListener('touchmove', unpin, { passive: true });
+    // Wheel or touch inside the rail scrolls the rail, not the article.
+    const unpinOutsideRail = (event: Event) => {
+      if (event.target instanceof Node && tocRef.current?.contains(event.target)) return;
+      unpin();
+    };
+    scrollTarget.addEventListener('wheel', unpinOutsideRail, { passive: true });
+    scrollTarget.addEventListener('touchmove', unpinOutsideRail, { passive: true });
     scrollTarget.addEventListener('keydown', onKey as EventListener);
     scrollTarget.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
@@ -106,8 +111,8 @@ export function DocsTOC({
       clearTimeout(settleRef.current);
       scrollTarget.removeEventListener('scroll', onPinScroll);
       scrollTarget.removeEventListener('scrollend', settle);
-      scrollTarget.removeEventListener('wheel', unpin);
-      scrollTarget.removeEventListener('touchmove', unpin);
+      scrollTarget.removeEventListener('wheel', unpinOutsideRail);
+      scrollTarget.removeEventListener('touchmove', unpinOutsideRail);
       scrollTarget.removeEventListener('keydown', onKey as EventListener);
       window.removeEventListener('resize', onScroll);
     };

@@ -176,6 +176,23 @@ describe('DocsTOC', () => {
       expect(active('Properties')).toBe(false);
     });
 
+    it('keeps the pin on wheel and touchmove inside the rail, releases them from the article', () => {
+      const { active, click, root } = setup();
+      const link = screen.getByRole('link', { name: 'memberA' });
+      click();
+      for (const type of ['wheel', 'touchmove']) {
+        act(() => {
+          link.dispatchEvent(new Event(type, { bubbles: true }));
+        });
+        expect(active('Properties'), type).toBe(true);
+      }
+      act(() => {
+        root.querySelector('h3')?.dispatchEvent(new Event('wheel', { bubbles: true }));
+      });
+      expect(active('Properties')).toBe(false);
+      expect(active('memberA')).toBe(true);
+    });
+
     it('drops a pin whose heading left the outline', () => {
       const { active, click, rerender, ui } = setup();
       click();

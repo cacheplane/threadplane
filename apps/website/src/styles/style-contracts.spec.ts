@@ -480,8 +480,14 @@ describe('style contracts', () => {
     }
 
     it('uses only scale tokens, the page gutter and the page bottom in content rules', () => {
-      const offenders = spacingDeclarations()
-        .filter(({ selector }) => !outOfScope.test(selector))
+      const declarations = spacingDeclarations();
+      const inScope = declarations.filter(({ selector }) => !outOfScope.test(selector));
+      // Guards against the parser silently matching nothing.
+      expect(inScope.length).toBeGreaterThan(50);
+      expect(declarations).toContainEqual(
+        expect.objectContaining({ selector: '.api-reference-page', property: 'padding' }),
+      );
+      const offenders = inScope
         .filter(({ value }) =>
           value.split(/\s+(?![^(]*\))/).some((length) => !allowed.test(length)),
         )

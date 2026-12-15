@@ -120,7 +120,7 @@ Browser events never fire unless the consumer explicitly opts in. See `libs/tele
 | ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------- |
 | `source_page`     | string | Stable pathname or surface id (`home`, `compare_langchain_angular`, `pricing`).                                     |
 | `source_section`  | string | Stable section/component id where known.                                                                            |
-| `surface`         | enum   | `nav` `mobile_nav` `footer` `home` `pricing` `docs` `blog` `library_landing` `solution` `toast` `cockpit` `contact` |
+| `surface`         | enum   | `nav` `mobile_nav` `footer` `home` `pricing` `docs` `api` `blog` `library_landing` `solution` `toast` `cockpit` `contact` |
 | `destination_url` | string | Clicked URL where applicable.                                                                                       |
 | `cta_id`          | string | Stable CTA id (see below).                                                                                          |
 | `cta_text`        | string | Visible label where stable.                                                                                         |
