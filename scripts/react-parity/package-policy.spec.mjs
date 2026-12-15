@@ -73,8 +73,8 @@ test('foundations, published packages and the remaining Angular exception are se
   assert.deepEqual(policy.backendProjects, ['langgraph', 'ag-ui']);
   // Chat and render are entry points of the one Angular package.
   assert.deepEqual(policy.angularProjects, ['angular']);
-  assert.deepEqual(policy.privateProjects, ['react']);
-  assert.deepEqual(policy.publishableProjects, ['core', 'content', 'angular', 'langgraph', 'ag-ui', 'a2ui', 'telemetry']);
+  assert.deepEqual(policy.privateProjects, []);
+  assert.deepEqual(policy.publishableProjects, ['core', 'content', 'angular', 'langgraph', 'ag-ui', 'a2ui', 'telemetry', 'react']);
   for (const retired of ['chat', 'render']) assert.ok(!policy.scanProjects.includes(retired), retired);
   for (const project of [...policy.publishableProjects, ...policy.privateProjects]) assert.ok(policy.scanProjects.includes(project), project);
   assert.equal(policy.sourceEntry('angular'), 'src/public-api.ts');
