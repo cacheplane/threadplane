@@ -189,7 +189,8 @@ test.describe('docs menu on phones (375px)', () => {
     await menu.getByRole('link', { name: 'Streaming', exact: true }).click();
     await expect(menu).toHaveCount(0);
     await expect(page).toHaveURL(/\/docs\/angular\/langgraph\/guides\/streaming$/);
-    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    // The workspace focuses its Docs panel heading (h2, tabindex -1), not the article h1.
+    await expect(page.locator('[data-workspace-panel-target="Docs"]:visible')).toBeFocused();
   });
 
   test('opens on the Guides tab at the level with the current page marked', async ({ page }) => {
@@ -201,7 +202,8 @@ test.describe('docs menu on phones (375px)', () => {
     await expect(current).toBeInViewport();
     await expectAnimationsSettled(page);
     // The footer never covers the last row of the list.
-    const panel = menu.locator('.docs-mobile-menu-panel');
+    // Both tab panels are in the DOM; the inactive one is hidden.
+    const panel = menu.locator('.docs-mobile-menu-panel:not([hidden])');
     const panelBox = await panel.boundingBox();
     const footerBox = await menu.locator('footer.docs-mobile-menu-footer').boundingBox();
     expect((panelBox?.y ?? 0) + (panelBox?.height ?? 0)).toBeLessThanOrEqual(footerBox?.y ?? 0);
