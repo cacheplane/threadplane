@@ -7,7 +7,7 @@ ag-ui-protocol==1.0.0
     # via
     #   ag-ui-strands
     #   cockpit-runtimes-aws-strands
-ag-ui-strands==0.4.1
+ag-ui-strands==1.2.0
     # via cockpit-runtimes-aws-strands
 annotated-doc==0.0.5
     # via fastapi
@@ -163,7 +163,7 @@ starlette==1.6.0
     #   fastapi
     #   mcp
     #   sse-starlette
-strands-agents==1.54.0
+strands-agents==1.69.0
     # via
     #   ag-ui-strands
     #   cockpit-runtimes-aws-strands

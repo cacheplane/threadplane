@@ -233,7 +233,7 @@ test(
         stats.ready.modules['threadplane.middleware.langgraph.middleware'],
         /packages\/threadplane-middleware\/src/
       );
-      assert.equal(stats.ready.versions['ag-ui-langgraph'], '0.0.45');
+      assert.equal(stats.ready.versions['ag-ui-langgraph'], '0.1.0');
       assert.deepEqual(stats.requests, []);
     } finally {
       await server.close();

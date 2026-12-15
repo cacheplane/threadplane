@@ -5,7 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "langgraph>=0.3",
     "langchain-openai>=0.3",
-    "ag-ui-langgraph>=0.0.45",
+    "ag-ui-langgraph>=0.1.0",
     "ag-ui-protocol>=1.0.0",
     "fastapi>=0.115",
     "uvicorn>=0.30",

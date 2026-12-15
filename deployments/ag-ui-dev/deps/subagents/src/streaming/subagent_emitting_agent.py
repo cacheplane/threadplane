@@ -77,10 +77,10 @@ def _message_id(tid: str, n: int) -> str:
 
 
 def _declare_version(event: BaseEvent) -> BaseEvent:
-    """ag-ui-langgraph 0.0.45 opens the run without a protocol version. The
-    spec says a 1.0 producer MUST declare one, and the SDK deliberately does
-    not default it, so it is stamped here on the way out. An explicit value
-    from the bridge is left alone."""
+    """The spec says a 1.0 producer MUST declare a protocol version, and the
+    SDK deliberately does not default it. ag-ui-langgraph 0.1.0 declares it on
+    RUN_STARTED itself (0.0.45 did not), so this only fills the field when a
+    bridge leaves it empty. An explicit value from the bridge is left alone."""
     if isinstance(event, RunStartedEvent) and event.protocol_version is None:
         return event.model_copy(update={"protocol_version": PROTOCOL_VERSION})
     return event

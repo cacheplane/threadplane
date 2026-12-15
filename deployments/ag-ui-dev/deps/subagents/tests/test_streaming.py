@@ -205,16 +205,19 @@ async def test_actual_nonstreaming_child_still_has_lifecycle_and_full_parent_res
 async def test_actual_child_failure_retains_native_evidence_for_authored_error_projection():
     module, emitter, _ = actual_modules()
     agent = emitter.SubagentEmittingAgent(name='subagents', graph=module.graph)
-    events = []
-    with pytest.raises(ValueError, match='private-provider-marker-14'):
-        await run_actual(agent, request(str(uuid4()), str(uuid4()), [{'id': 'failed-human', 'role': 'user', 'content': 'failure'}]), captured=events)
+    events = await run_actual(agent, request(str(uuid4()), str(uuid4()), [{'id': 'failed-human', 'role': 'user', 'content': 'failure'}]))
     failures = [event for event in events if event['type'] == 'SUBAGENT_ERROR']
     assert len(failures) == 1
     assert 'private-provider-marker-14' in failures[0]['message']
     assert failures[0]['subagentRunId'].endswith('-booking-sub')
-    # The existing bridge propagates this provider exception after child error;
-    # no root terminal is invented by the producer or its test fixture.
-    assert not any(event['type'] == 'RUN_FINISHED' for event in events)
+    # ag-ui-langgraph 0.1.0 no longer lets the provider exception escape `run`:
+    # the bridge closes the run with RUN_ERROR after the child error. That is
+    # the one root terminal; the producer adds none and never reports success.
+    terminals = [event for event in events if event['type'] in ('RUN_ERROR', 'RUN_FINISHED')]
+    assert [event['type'] for event in terminals] == ['RUN_ERROR']
+    assert 'private-provider-marker-14' in terminals[0]['message']
+    assert events[-1] is terminals[0]
+    assert events.index(failures[0]) < events.index(terminals[0])
 
 
 @pytest.mark.asyncio

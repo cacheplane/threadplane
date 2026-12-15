@@ -215,12 +215,13 @@ export async function startMastra() {
  * and keeps the events the backend produced, by thread, which is what a
  * session's `replay` and `persistence.reconcile` ask a server for.
  *
- * It can also stand in for three things that happen to a deployed server:
+ * It can also stand in for four things that happen to a deployed server:
  * `refuseNext()` makes it turn the next request away before any run starts,
  * `closeNext()` makes it end the next response before any event, without
- * asking the backend, and `dropTerminalNext()` makes the connection drop
+ * asking the backend, `dropTerminalNext()` makes the connection drop
  * before the client reads the next run's `RUN_FINISHED`, which the backend
- * still produced.
+ * still produced, and `dropConnectionNext()` breaks the connection right
+ * after the next run's `RUN_STARTED`, so the client reads no terminal event.
  */
 export async function startRecordingServer({ target, headers = {} }) {
   /** @type {Map<string, object[]>} */
@@ -229,6 +230,7 @@ export async function startRecordingServer({ target, headers = {} }) {
   let refuse = false;
   let close = false;
   let dropTerminal = false;
+  let dropConnection = false;
   const server = http.createServer(async (request, response) => {
     // What `httpReplay` reads: the thread's events, or 404 for none.
     if (request.method === 'GET') {
@@ -268,6 +270,8 @@ export async function startRecordingServer({ target, headers = {} }) {
     }
     const drop = dropTerminal;
     dropTerminal = false;
+    const breakAfterStart = dropConnection;
+    dropConnection = false;
     const upstream = await fetch(target + (request.url ?? '').slice(1), {
       method: 'POST',
       headers: {
@@ -304,11 +308,16 @@ export async function startRecordingServer({ target, headers = {} }) {
           }
           if (!dropped && !response.destroyed)
             response.write(`data: ${data}\n\n`);
+          if (breakAfterStart && event.type === 'RUN_STARTED') {
+            // Not `end()`: the client must see a broken stream, not a short one.
+            response.destroy();
+            return;
+          }
         }
       }
     } catch {
-      // The backend closed the connection without ending the stream, as the
-      // bridge does after it reports a failed run. The client sees the same.
+      // The backend closed the connection without ending the stream. The
+      // client sees the same.
       response.destroy();
       return;
     }
@@ -335,6 +344,9 @@ export async function startRecordingServer({ target, headers = {} }) {
     },
     dropTerminalNext() {
       dropTerminal = true;
+    },
+    dropConnectionNext() {
+      dropConnection = true;
     },
     async stop() {
       server.closeAllConnections();
