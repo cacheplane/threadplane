@@ -18,6 +18,7 @@ import {
   type TemplateRef,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { isStoppedToolCall } from '@threadplane/core';
 import { isAgentRunning, toolCallError, toolCallResult, type Agent, type AgentSubagent, type Message, type ToolCall } from '../../agent';
 import { stopAgent } from '../../client-tools/stop-agent';
 import type { ToolCallInfo } from '../../compositions/chat-tool-call-card/chat-tool-call-card.component';
@@ -631,7 +632,10 @@ export class ChatToolCallsComponent {
     // Read the agent's loading state only for a call still running after its message completed,
     // such as a browser client tool, so ordinary rows stay isolated from agent-wide state.
     const outlivesMessage = tc.status === 'running' && delivery?.phase === 'complete';
-    const phase = toolActivityPhase(tc.status, delivery, outlivesMessage && isAgentRunning(this.agent()));
+    // A call the session answered for a stop was stopped; it did not fail.
+    const phase = isStoppedToolCall(tc)
+      ? 'stopped'
+      : toolActivityPhase(tc.status, delivery, outlivesMessage && isAgentRunning(this.agent()));
     const literal = (value: unknown): string => {
       if (typeof value === 'string') return value;
       try {

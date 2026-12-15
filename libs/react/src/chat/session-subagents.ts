@@ -1,4 +1,8 @@
-import type { AgentSubagent, ToolCall } from '@threadplane/core';
+import {
+  isStoppedToolCall,
+  type AgentSubagent,
+  type ToolCall,
+} from '@threadplane/core';
 import type { SubagentInfo, SubagentMessageInfo } from './subagent-card.js';
 import { toolActivityPhase, type ToolActivityInfo } from './tool-activity.js';
 import {
@@ -37,7 +41,9 @@ function card(
         id: call.id,
         name: call.name,
         label: toolLabel?.(call.name, call.args),
-        phase: toolActivityPhase(call.status, message.delivery, running),
+        phase: isStoppedToolCall(call)
+          ? 'stopped'
+          : toolActivityPhase(call.status, message.delivery, running),
         argumentsText: literal(call.args),
         resultText:
           call.status === 'complete' ? literal(call.result) : undefined,

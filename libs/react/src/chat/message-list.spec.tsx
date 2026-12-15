@@ -5,6 +5,7 @@ import { subagentsFromEvidence } from './subagent-evidence.js';
 import { renderToString } from 'react-dom/server';
 import {
   streamingDelivery,
+  STOPPED_TOOL_RESULT,
   completeDelivery,
   type AgentSnapshot,
   type Message,
@@ -1851,6 +1852,26 @@ describe('MessageList', () => {
         .some((alert) => alert.closest('details') === null)
     ).toBe(true);
     expect(view.container.querySelector('details')!.open).toBe(false);
+  });
+
+  it('shows a call the session answered for a stop as stopped, not failed', () => {
+    const rows = createMessageContent().project(
+      snap([msg('a', 'x', { toolCallIds: ['c'] })], [
+        Object.freeze({
+          id: 'c',
+          name: 'lookup',
+          args: {},
+          status: 'error',
+          error: STOPPED_TOOL_RESULT,
+        }),
+      ] as AgentSnapshot['toolCalls'])
+    );
+    const view = render(<MessageList rows={rows} />);
+    const activity = view.container.querySelector('.tp-tool-activity')!;
+    expect(activity.getAttribute('data-phase')).toBe('stopped');
+    expect(activity.textContent).toContain('Stopped');
+    expect(activity.textContent).not.toContain('Failed');
+    expect(view.queryAllByRole('alert')).toHaveLength(0);
   });
 
   it('uses the default label and honours label and className', () => {

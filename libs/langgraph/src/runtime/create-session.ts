@@ -3,6 +3,7 @@ import {
   completeDelivery,
   projectErrorDiagnostic,
   readState,
+  STOPPED_TOOL_RESULT,
   type InferState,
   type StateDeclaration,
   type AgentClientTools,
@@ -685,6 +686,52 @@ const noTools: readonly ToolCall[] = Object.freeze([]);
  * going for a moment; after about three seconds the answer is not written.
  */
 const STOP_SETTLE_DELAYS_MS = [50, 100, 200, 400, 800, 1500] as const;
+
+/**
+ * Results for the tool calls a stopped run left unanswered on the thread.
+ * Nothing says how far a cancelled tool got, and a tool that had finished
+ * saves no result either, so every unanswered call is told the same. The
+ * message id comes from the call's, so writing it twice leaves one result.
+ * A browser tool is answered by the session that ran it and is skipped.
+ * Only the newest answer is looked at: a result has to follow its call, and
+ * the write can only add to the end of the thread.
+ */
+function stoppedResults(
+  held: readonly unknown[],
+  ownTool: (name: string) => boolean
+) {
+  const answered = new Set<unknown>();
+  const calls = new Map<string, string>();
+  const typeOf = (raw: unknown) => (raw as { type?: unknown } | null)?.type;
+  let newest = held.length - 1;
+  while (newest >= 0 && typeOf(held[newest]) === 'tool') newest -= 1;
+  if (newest < 0 || typeOf(held[newest]) !== 'ai') return [];
+  for (const raw of held.slice(newest)) {
+    const message = raw as {
+      type?: unknown;
+      tool_call_id?: unknown;
+      tool_calls?: unknown;
+    } | null;
+    if (message?.type === 'tool') answered.add(message.tool_call_id);
+    if (message?.type !== 'ai' || !Array.isArray(message.tool_calls)) continue;
+    for (const call of message.tool_calls as {
+      id?: unknown;
+      name?: unknown;
+    }[])
+      if (typeof call?.id === 'string' && typeof call.name === 'string')
+        calls.set(call.id, call.name);
+  }
+  return [...calls]
+    .filter(([id, name]) => !answered.has(id) && !ownTool(name))
+    .map(([id, name]) => ({
+      type: 'tool',
+      id: `stopped-${id}`,
+      tool_call_id: id,
+      name,
+      content: STOPPED_TOOL_RESULT,
+      status: 'error',
+    }));
+}
 
 /** The text of an assistant message a stopped run left unsaved. */
 interface StoppedAnswer {
@@ -2041,6 +2088,7 @@ export function createSession(
     // The backend drops what a cancelled run had not saved. The answer text
     // the session showed is written to the thread, so a reload still has it.
     const answers = stopped && attempt ? unsavedAnswers(attempt) : [];
+    const cutShort = stopped && attempt ? unansweredCalls(attempt) : false;
     if (stoppedFork)
       stoppedFork.state = uncertainCheckpoint(stoppedFork.state);
     retained = retainBranch ?? (branch ? previousRetained : undefined);
@@ -2049,7 +2097,7 @@ export function createSession(
     for (const entry of dropped) entry.resolve('aborted');
     if (dropped.length) void cancelRuns(dropped);
     const cancelling = stopped ? cancelStopped(stopped) : undefined;
-    if (stopped && cancelling && answers.length)
+    if (stopped && cancelling && (answers.length || cutShort))
       keepStoppedAnswers(
         stopped,
         cancelling,
@@ -2141,13 +2189,25 @@ export function createSession(
       .map((message) => ({ id: message.id, content: message.content }));
   }
 
+  /** Whether the stopped attempt shows a tool call the backend was running. */
+  function unansweredCalls(attempt: Attempt): boolean {
+    return state.toolCalls.some(
+      (call) =>
+        call.status === 'pending' &&
+        !definitions.has(call.name) &&
+        !!attempt.projection.toolCallIds?.includes(call.id)
+    );
+  }
+
   /**
    * Writes the text of a stopped answer to the thread once the backend has
    * stopped the run. A cancelled run saves nothing of the step it was in, so
    * without the write a reload shows the question with no answer and the next
-   * run does not know what was said. Only text is written: a tool call cut
-   * short has no result to go with it. A message the thread already holds is
+   * run does not know what was said. A message the thread already holds is
    * left alone, and so is a run that ended any other way than by the cancel.
+   * A stop during a tool leaves the thread on an answer whose tool call has
+   * no result, and a model rejects that history on the next run. Each such
+   * call gets a result saying the run was stopped; see `stoppedResults`.
    * The write goes on top of the newest checkpoint, which is the stopped
    * run's own, also on a branch; it is skipped when that checkpoint does not
    * hold the turn's prompt.
@@ -2195,7 +2255,10 @@ export function createSession(
           id: answer.id,
           content: answer.content,
         }));
-      if (messages.length) await updateState(id, { messages }, signal);
+      // A result follows its call, so the results come before any new text.
+      const results = stoppedResults(held, (name) => definitions.has(name));
+      if (results.length || messages.length)
+        await updateState(id, { messages: [...results, ...messages] }, signal);
     })()
       .catch(() => undefined)
       .finally(() => {
