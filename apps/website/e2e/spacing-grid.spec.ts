@@ -229,22 +229,26 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
   });
 }
 
-test.describe('API code blocks on a touch screen', () => {
+test.describe('code blocks on a touch screen', () => {
   test.use({ viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true });
 
-  test('the Copy button sits beside the import line, not over it', async ({ page }) => {
-    await page.goto('/docs/api/angular/injectAgent');
-    const block = page.locator('.api-reference-detail .mdx-pre-wrap').first();
-    const copy = block.locator('.mdx-pre-copy');
-    const code = block.locator('pre');
-    await expect(copy).toBeVisible();
-    const [copyBox, codeBox] = [await copy.boundingBox(), await code.boundingBox()];
-    if (!copyBox || !codeBox) throw new Error('Missing code block boxes');
-    const overlaps =
-      copyBox.x < codeBox.x + codeBox.width &&
-      copyBox.x + copyBox.width > codeBox.x &&
-      copyBox.y < codeBox.y + codeBox.height &&
-      copyBox.y + copyBox.height > codeBox.y;
-    expect(overlaps).toBe(false);
-  });
+  for (const route of ['/docs/api/angular/injectAgent', '/docs/angular/chat/getting-started/installation']) {
+    test(`the Copy button sits beside the code, not over it, on ${route}`, async ({ page }) => {
+      await page.goto(route);
+      const block = page.locator('.docs-workspace-article .mdx-pre-wrap').first();
+      const copy = block.locator('.mdx-pre-copy');
+      const code = block.locator('pre');
+      await expect(copy).toBeVisible();
+      const [copyBox, codeBox] = [await copy.boundingBox(), await code.boundingBox()];
+      if (!copyBox || !codeBox) throw new Error('Missing code block boxes');
+      expect(copyBox.width).toBeCloseTo(44, 0);
+      expect(copyBox.height).toBeCloseTo(44, 0);
+      const overlaps =
+        copyBox.x < codeBox.x + codeBox.width &&
+        copyBox.x + copyBox.width > codeBox.x &&
+        copyBox.y < codeBox.y + codeBox.height &&
+        copyBox.y + copyBox.height > codeBox.y;
+      expect(overlaps).toBe(false);
+    });
+  }
 });

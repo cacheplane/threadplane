@@ -354,6 +354,35 @@ body:has([data-docs-reading]) {
   .docs-workspace-article .docs-prose [data-rehype-pretty-code-figure] pre {
     padding-right: 64px;
   }
+  /* Where nothing hovers, Copy is always shown, so it sits in its own column
+   * inside the block instead of over the first line. The wrapper carries the
+   * block's box (background, border, radius) and the pre drops its own, so
+   * the two read as one. Declared after the 64px pre padding above, at the
+   * same specificity, so it wins. */
+  @media (hover: none) {
+    .docs-workspace-article .mdx-pre-wrap {
+      display: flex;
+      background: var(--docs-code-bg);
+      border: 1px solid var(--docs-code-border);
+    }
+    .docs-workspace-article .mdx-example-code .mdx-pre-wrap {
+      border-top: 0;
+    }
+    .docs-workspace-article .mdx-pre-wrap > .mdx-pre-copy {
+      position: static;
+      flex: none;
+      align-self: flex-start;
+      margin: var(--space-2);
+    }
+    .docs-workspace-article .mdx-pre-wrap > pre.mdx-pre {
+      flex: 1;
+      min-width: 0;
+      padding-right: var(--space-4);
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
   .docs-workspace-article .mdx-tab-button[data-active] {
     background: #fff4d6;
     color: var(--color-accent);

@@ -602,27 +602,6 @@
     opacity: 1;
   }
 }
-/* Where nothing hovers the button is always shown, so it sits in its own
- * column beside the code instead of over the first line. The wrap takes the
- * code block's background so the column matches. The pre rule repeats the
- * docs-reading selector plus one class so it outranks that sheet's padding. */
-@media (hover: none) {
-  .api-reference-detail .mdx-pre-wrap {
-    display: flex;
-    background: var(--docs-code-bg);
-  }
-  .api-reference-detail .mdx-pre-wrap > .mdx-pre-copy {
-    position: static;
-    flex: none;
-    align-self: flex-start;
-    margin: var(--space-2);
-  }
-  body:has([data-docs-reading]) .docs-workspace-article .api-reference-detail .mdx-pre-wrap > pre.mdx-pre {
-    flex: 1;
-    min-width: 0;
-    padding-right: var(--space-4);
-  }
-}
 @media (hover: hover) and (prefers-reduced-motion: reduce) {
   .api-reference-detail .mdx-pre-copy {
     transition: none;

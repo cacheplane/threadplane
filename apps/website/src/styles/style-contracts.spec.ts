@@ -401,25 +401,31 @@ describe('style contracts', () => {
       expect(hover).not.toMatch(/display:\s*none|visibility:\s*hidden/);
     });
 
-    it('puts Copy beside the code, not over it, where a pointer cannot hover', () => {
-      const touch = mediaBlock(css, '(hover: none)');
+    it('keeps the touch layout out of the API sheet, which docs-reading owns', () => {
+      expect(mediaBlock(css, '(hover: none)')).toBe('');
+    });
+
+    it('puts Copy inside the code block, beside the code, where a pointer cannot hover', () => {
+      const reading = loadStylesheet('docs-reading.css').replace(/\/\*[\s\S]*?\*\//g, '');
+      const touch = mediaBlock(reading, '(hover: none)');
       expect(touch).not.toBe('');
-      const wrap = baseDeclarationsFor(touch, '.api-reference-detail .mdx-pre-wrap');
+      const wrap = baseDeclarationsFor(touch, '.docs-workspace-article .mdx-pre-wrap');
       expect(wrap).toMatch(/display:\s*flex/);
       expect(wrap).toMatch(/background:\s*var\(--docs-code-bg\)/);
-      const copy = baseDeclarationsFor(touch, '.api-reference-detail .mdx-pre-wrap > .mdx-pre-copy');
+      expect(wrap).toMatch(/border:\s*1px solid var\(--docs-code-border\)/);
+      const copy = baseDeclarationsFor(touch, '.docs-workspace-article .mdx-pre-wrap > .mdx-pre-copy');
       expect(copy).toMatch(/position:\s*static/);
       expect(copy).toMatch(/flex:\s*none/);
       expect(copy).toMatch(/align-self:\s*flex-start/);
       expect(copy).toMatch(/margin:\s*var\(--space-2\)/);
-      // Outranks the docs-reading `pre` padding (0,4,2), which loads after this sheet.
-      const pre = baseDeclarationsFor(
-        touch,
-        'body:has([data-docs-reading]) .docs-workspace-article .api-reference-detail .mdx-pre-wrap > pre.mdx-pre',
-      );
+      const pre = baseDeclarationsFor(touch, '.docs-workspace-article .mdx-pre-wrap > pre.mdx-pre');
       expect(pre).toMatch(/flex:\s*1(?![\d.])/);
       expect(pre).toMatch(/min-width:\s*0/);
       expect(pre).toMatch(/padding-right:\s*var\(--space-4\)/);
+      expect(pre).toMatch(/border:\s*0/);
+      expect(pre).toMatch(/border-radius:\s*0/);
+      // Declared after the 64px pre padding it must beat, at equal specificity.
+      expect(reading.indexOf('@media (hover: none)')).toBeGreaterThan(reading.indexOf('padding-right: 64px'));
     });
 
     it('pushes kind and version to the end of the package line', () => {
