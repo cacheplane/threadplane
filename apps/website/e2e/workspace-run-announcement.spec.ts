@@ -1,4 +1,7 @@
-import { selectWorkspaceMode as mode } from './fixtures/workspace-controls';
+import {
+  hideDevelopmentIndicator,
+  selectWorkspaceMode as mode,
+} from './fixtures/workspace-controls';
 import { expect, test, type Page } from '@playwright/test';
 
 const toast = (page: Page) => page.locator('[data-announcement-toast]');
@@ -131,6 +134,7 @@ async function hidden(page: Page) {
 }
 
 test.beforeEach(async ({ page, context }) => {
+  await hideDevelopmentIndicator(page);
   // No public transport or authoring: previews are local static builds/fixtures.
   const unexpected: string[] = [];
   violations.set(page, unexpected);

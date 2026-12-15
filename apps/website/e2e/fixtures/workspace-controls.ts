@@ -30,3 +30,30 @@ export async function openWorkspaceTool(
     exact: tool !== 'Activity',
   }).click();
 }
+
+/**
+ * Hides the development indicator, which only a development server renders.
+ * It sits in the bottom left corner, over the first tab of the phone tab bar.
+ */
+export async function hideDevelopmentIndicator(page: Page) {
+  await page.addInitScript(() => {
+    const hide = () => {
+      document
+        .querySelectorAll<HTMLElement>('nextjs-portal')
+        .forEach((portal) => {
+          portal.style.setProperty('display', 'none', 'important');
+        });
+    };
+    document.addEventListener(
+      'DOMContentLoaded',
+      () => {
+        hide();
+        new MutationObserver(hide).observe(document.documentElement, {
+          childList: true,
+          subtree: true,
+        });
+      },
+      { once: true }
+    );
+  });
+}
