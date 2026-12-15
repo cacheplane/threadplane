@@ -136,7 +136,8 @@ export function createAgentCoreProxy({
 
     try {
       for await (const chunk of upstream.body) {
-        if (!res.write(chunk)) await new Promise((resolve) => res.once('drain', resolve));
+        if (res.destroyed) break;
+        if (!res.write(chunk)) await drainedOrClosed(res);
       }
     } catch {
       // The browser left or the upstream stream broke; either way the
@@ -145,6 +146,22 @@ export function createAgentCoreProxy({
       res.end();
     }
   };
+}
+
+/**
+ * Waits for the response to accept more data. A response that closes while
+ * it is backed up never emits `drain`, so `close` has to end the wait too.
+ */
+function drainedOrClosed(res) {
+  return new Promise((resolve) => {
+    const settle = () => {
+      res.off('drain', settle);
+      res.off('close', settle);
+      resolve();
+    };
+    res.once('drain', settle);
+    res.once('close', settle);
+  });
 }
 
 function readBody(req, maxBytes) {

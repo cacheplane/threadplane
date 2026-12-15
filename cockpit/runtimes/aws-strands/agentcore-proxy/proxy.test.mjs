@@ -256,3 +256,33 @@ test('aborts the upstream request when the browser disconnects', async () => {
     await proxy.close();
   }
 });
+
+test('releases the upstream stream when the browser disconnects under backpressure', async () => {
+  const { connect } = await import('node:net');
+  let cancelled;
+  const upstreamCancelled = new Promise((resolve) => (cancelled = resolve));
+  const megabyte = new Uint8Array(1024 * 1024);
+  const proxy = await start(
+    () =>
+      new Response(
+        // An endless stream: the proxy can only stop reading it by cancelling.
+        new ReadableStream({ pull: (controller) => controller.enqueue(megabyte), cancel: () => cancelled() }),
+        { status: 200, headers: { 'content-type': 'text/event-stream' } },
+      ),
+  );
+  try {
+    const { port } = new URL(proxy.base);
+    const body = JSON.stringify(RUN);
+    const socket = connect(Number(port), '127.0.0.1');
+    // Never read the response, so the proxy's writes back up, then vanish.
+    socket.pause();
+    socket.write(
+      `POST /agent HTTP/1.1\r\nhost: 127.0.0.1\r\norigin: ${ORIGIN}\r\ncontent-type: application/json\r\ncontent-length: ${Buffer.byteLength(body)}\r\n\r\n${body}`,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    socket.destroy();
+    await upstreamCancelled;
+  } finally {
+    await proxy.close();
+  }
+});
