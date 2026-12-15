@@ -602,7 +602,7 @@ it('partitions preview builds without weakening provenance or production assembl
   assert.doesNotMatch(readNamedStep(readJobBlock(workflow, 'deploy'), 'Build and assemble Angular examples'), /--skip-build|--build-artifacts/);
 });
 
-for (const jobName of ['deploy', 'ag-ui-demo-deploy']) {
+for (const jobName of ['deploy', 'ag-ui-demo-deploy', 'website-preview-e2e']) {
   it(`keeps Python setup without saving an empty uv cache in ${jobName}`, async () => {
     const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
     const setup = jobs[jobName].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
