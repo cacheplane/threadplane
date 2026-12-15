@@ -10,16 +10,15 @@ Let's add the LangGraph SDK to the trip planner so it can create a thread and st
 ## What do I need?
 
 Start with [React installation](/docs/react/chat/getting-started/installation).
-Use that guide to pack the packages together, install the shared dependencies and set up React 19 and TypeScript.
-The commands below assume the archives are in `../threadplane-packages` relative to your app.
+We'll use the same release candidate for the adapter and `@threadplane/core`.
 
 ## Which packages do I install?
 
-Run this from the React application directory.
+Run the following from the directory where you installed `@threadplane/react`.
+npm installs the adapter's required peers. Let's check which versions it picked.
 
 ~~~sh
-npm install ../threadplane-packages/threadplane-langgraph-*.tgz \
-  '@langchain/core@^1.1.33' '@langchain/langgraph-sdk@^1.7.4'
+npm install --save-exact @threadplane/langgraph@0.4.0-rc.5
 npm ls @threadplane/langgraph @threadplane/core @langchain/core @langchain/langgraph-sdk
 ~~~
 
