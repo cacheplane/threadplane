@@ -1399,6 +1399,74 @@
 .workspace-control-plane[data-mobile] [data-control-plane-pane] {
   border-right: 0;
 }
+/* Full-screen phone frame. Opt-in through data-layout='pane' (the toolbar
+ * layout); the rail layout keeps the narrow drawer above. The z-index clears
+ * the fixed site header (50) and the header while a page-menu sheet is open
+ * (60), and the panel pads the notch and home indicator. */
+.workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane'] {
+  inset: 0;
+  z-index: 70;
+  background: var(--ds-surface);
+  opacity: 1;
+  transition: none;
+}
+.workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane']
+  .workspace-mobile-control-plane-panel {
+  max-width: none;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
+  transition: transform 150ms ease-in;
+}
+.workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane'][data-state='open']
+  .workspace-mobile-control-plane-panel {
+  animation: workspace-menu-in 250ms ease-out;
+}
+.workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane'][data-state='closing']
+  .workspace-mobile-control-plane-panel {
+  transform: translateY(100%);
+}
+@keyframes workspace-menu-in {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane']
+  .workspace-mobile-control-plane-header {
+  min-height: 48px;
+  padding: 0 16px;
+}
+.workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane']
+  .workspace-mobile-control-plane-header > span {
+  color: var(--ds-text-primary);
+  font: 600 15px/20px var(--font-sans), var(--ds-font-sans);
+}
+.workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane']
+  .workspace-mobile-control-plane-header button {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+}
+.workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane']
+  .workspace-control-plane[data-mobile] {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane']
+    .workspace-mobile-control-plane-panel {
+    transition: none;
+  }
+  .workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane'][data-state='open']
+    .workspace-mobile-control-plane-panel {
+    animation: none;
+  }
+}
 @media (forced-colors: active) {
   .workspace-navigation-resize span {
     background: Highlight;

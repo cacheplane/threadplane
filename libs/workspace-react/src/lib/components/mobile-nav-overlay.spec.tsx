@@ -183,6 +183,16 @@ describe('MobileNavOverlay', () => {
     vi.unstubAllGlobals();
   });
 
+  it('marks the layout so the toolbar layout can opt into the full-screen frame', () => {
+    renderOverlay({ controlPlaneLayout: 'pane' });
+    expect(screen.getByRole('dialog').getAttribute('data-layout')).toBe('pane');
+  });
+
+  it('leaves the rail-layout drawer unmarked as a full-screen frame', () => {
+    renderOverlay({ controlPlaneLayout: 'full' });
+    expect(screen.getByRole('dialog').getAttribute('data-layout')).toBe('full');
+  });
+
   it('renders nothing when initially closed without stealing focus', () => {
     const sentinel = document.createElement('button');
     document.body.appendChild(sentinel);

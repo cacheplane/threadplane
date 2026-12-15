@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { declarationsFor, loadStylesheet } from './style-contract';
 
@@ -633,6 +635,85 @@ describe('style contracts', () => {
       );
       expect(override).toMatch(/min-height:\s*40px/);
       expect(override).toMatch(/padding:\s*0 var\(--site-gutter\)/);
+    });
+  });
+
+  describe('full-screen docs menu on phones', () => {
+    // Selectors wrap across lines in the source; declarationsFor matches whole selectors.
+    const shared = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css').replace(/\n\s+(?=[.\[])/g, ' ');
+    const docs = loadStylesheet('docs.css').replace(/\n\s+(?=[.\[])/g, ' ');
+    const frame = ".workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane']";
+    const panel = `${frame} .workspace-mobile-control-plane-panel`;
+    const header = `${frame} .workspace-mobile-control-plane-header`;
+
+    it('lets the panel fill the viewport', () => {
+      expect(declarationsFor(shared, panel)).toMatch(/max-width:\s*none/);
+      expect(declarationsFor(shared, frame)).toMatch(/inset:\s*0/);
+    });
+
+    it('covers the fixed site header and a sheet-open toolbar', () => {
+      const z = Number(declarationsFor(shared, frame).match(/z-index:\s*(\d+)/)?.[1]);
+      // The site header is the fixed Tailwind z-50 nav in Nav.tsx.
+      const nav = readFileSync(resolve(__dirname, '../components/shared/Nav.tsx'), 'utf8');
+      expect(nav).toMatch(/className="fixed top-0 left-0 right-0 z-50 nav-bar"/);
+      const header = 50;
+      expect(header).toBe(50);
+      expect(z).toBeGreaterThan(60);
+    });
+
+    it('sizes the header row and its title', () => {
+      const rules = declarationsFor(shared, header);
+      expect(rules).toMatch(/min-height:\s*48px/);
+      expect(rules).toMatch(/padding:\s*0 16px/);
+      expect(declarationsFor(shared, `${header} > span`)).toMatch(/font:\s*600 15px\/20px/);
+      expect(declarationsFor(shared, `${header} button`)).toMatch(/margin-right:\s*-10px/);
+      expect(declarationsFor(shared, `${header} button`)).toMatch(/width:\s*44px/);
+    });
+
+    it('keeps the header fixed, scrolls the content, and pads the safe areas', () => {
+      const rules = declarationsFor(shared, panel);
+      expect(rules).toMatch(/padding-top:\s*env\(safe-area-inset-top\)/);
+      expect(rules).toMatch(/padding-bottom:\s*env\(safe-area-inset-bottom\)/);
+      expect(rules).toMatch(/overflow:\s*hidden/);
+      expect(declarationsFor(shared, `${frame} .workspace-control-plane[data-mobile]`)).toMatch(
+        /overflow-y:\s*auto/,
+      );
+    });
+
+    it('renders the control plane as a single column in the toolbar layout', () => {
+      expect(
+        declarationsFor(shared, `${frame} .workspace-control-plane[data-mobile]`),
+      ).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/);
+    });
+
+    it('slides up over 250ms and drops the motion under reduced motion', () => {
+      expect(declarationsFor(shared, `${frame}[data-state='open'] .workspace-mobile-control-plane-panel`)).toMatch(
+        /animation:\s*workspace-menu-in 250ms/,
+      );
+      expect(shared).toMatch(
+        /@keyframes workspace-menu-in\s*{\s*from\s*{\s*transform:\s*translateY\(100%\)[^}]*}\s*to\s*{\s*transform:\s*translateY\(0\)/,
+      );
+      const reduced = mediaBlock(shared, '(prefers-reduced-motion: reduce)');
+      expect(declarationsFor(reduced, `${frame}[data-state='open'] .workspace-mobile-control-plane-panel`)).toMatch(
+        /animation:\s*none/,
+      );
+      expect(declarationsFor(reduced, panel)).toMatch(/transition:\s*none/);
+    });
+
+    it('leaves the library default (cockpit) drawer untouched', () => {
+      expect(declarationsFor(shared, '.workspace-mobile-control-plane-panel')).toMatch(/max-width:\s*360px/);
+      expect(declarationsFor(shared, ".workspace-mobile-control-plane[data-variant='mobile']")).not.toMatch(/z-index/);
+    });
+
+    it('hides the toolbar copy of the menu trigger on phones only', () => {
+      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
+      expect(
+        declarationsFor(
+          phone,
+          '[data-website-workspace-host] [data-workspace-toolbar] .workspace-mobile-navigation-trigger',
+        ),
+      ).toMatch(/display:\s*none/);
+      expect(docs).not.toMatch(/@media \(min-width: 48rem\)[^{]*{[^}]*\[data-workspace-toolbar\] \.workspace-mobile-navigation-trigger/);
     });
   });
 

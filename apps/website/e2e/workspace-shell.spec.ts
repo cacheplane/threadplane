@@ -713,6 +713,55 @@ test.describe('workspace shell', () => {
     await lateAnnouncement.evaluate((element) => element.remove());
   });
 
+  test('opens the docs menu as a full-screen Browse frame on phones', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(streamingDocsPath);
+    const trigger = page.getByRole('button', { name: 'Open navigation' });
+    await expect(trigger).toBeVisible();
+    // The toolbar copy is hidden, so the only trigger lives in the site header.
+    await expect(
+      page.locator('[data-workspace-toolbar] .workspace-mobile-navigation-trigger')
+    ).toBeHidden();
+    const triggerBox = await trigger.boundingBox();
+    if (!triggerBox) throw new Error('Expected the menu trigger to have a box');
+    await trigger.click();
+
+    const dialog = page.getByRole('dialog', {
+      name: 'Documentation control plane',
+    });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText('Browse', { exact: true })).toBeVisible();
+    const panel = dialog.locator('.workspace-mobile-control-plane-panel');
+    await expect(panel).toHaveCSS('transform', 'none');
+    const panelBox = await panel.boundingBox();
+    expect(panelBox).toMatchObject({ x: 0, y: 0, width: 375, height: 812 });
+
+    const close = dialog.getByRole('button', { name: 'Close navigation' });
+    const closeBox = await close.boundingBox();
+    if (!closeBox) throw new Error('Expected the close button to have a box');
+    expect(closeBox.width).toBeGreaterThanOrEqual(44);
+    expect(closeBox.height).toBeGreaterThanOrEqual(44);
+    const centre = (box: { x: number; y: number; width: number; height: number }) => ({
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+    });
+    expect(Math.abs(centre(closeBox).x - centre(triggerBox).x)).toBeLessThanOrEqual(2);
+    expect(Math.abs(centre(closeBox).y - centre(triggerBox).y)).toBeLessThanOrEqual(2);
+
+    // The frame covers the site header and the bottom tab bar.
+    const topmost = await page.evaluate(() => [
+      document.elementFromPoint(40, 24)?.closest('[role="dialog"]') !== null,
+      document.elementFromPoint(187, 800)?.closest('[role="dialog"]') !== null,
+    ]);
+    expect(topmost).toEqual([true, true]);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+
   test('defers mobile documentation navigation and focuses each destination heading', async ({
     page,
   }) => {

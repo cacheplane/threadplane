@@ -146,6 +146,13 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
     display: flex;
     align-items: center;
   }
+  /* The toolbar copy renders first (server HTML) and moves into the header
+   * after hydration; hiding it avoids a breadcrumb shift. */
+  [data-website-workspace-host]
+    [data-workspace-toolbar]
+    .workspace-mobile-navigation-trigger {
+    display: none;
+  }
   [data-workspace-navigation-slot] .workspace-mobile-navigation-trigger {
     display: inline-flex;
     align-items: center;

@@ -451,9 +451,19 @@ export function WebsiteWorkspaceSurface({
   // the first client render matches the server markup (trigger in the toolbar).
   const [navigationSlot, setNavigationSlot] = useState<Element | null>(null);
   useLayoutEffect(() => {
-    setNavigationSlot(
-      document.querySelector('[data-workspace-navigation-slot]')
-    );
+    const sync = () =>
+      setNavigationSlot(
+        document.querySelector('[data-workspace-navigation-slot]')
+      );
+    sync();
+    // The header lives in the root layout and renders the slot only on docs
+    // routes. After client navigation it can commit after this surface, or
+    // replace the slot element, so watch the header until the slot settles.
+    const header = document.querySelector('nav[data-site-navigation]');
+    if (!header || typeof MutationObserver === 'undefined') return undefined;
+    const observer = new MutationObserver(sync);
+    observer.observe(header, { childList: true, subtree: true });
+    return () => observer.disconnect();
   }, [routePath]);
 
   return (
@@ -522,7 +532,8 @@ export function WebsiteWorkspaceSurface({
             modeNavigationLabel="Documentation modes"
             contextPaneLabel="Documentation context"
             mobileDialogLabel="Documentation control plane"
-            mobileTitle="Documentation"
+            mobileTitle="Browse"
+            tabletContextTitle="Documentation context"
             renderContextPane={docsContext ? renderContextPane : undefined}
             renderContextHeader={
               docsContext && !toolbarLayout ? renderContextHeader : undefined

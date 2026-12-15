@@ -125,6 +125,8 @@ export interface WorkspaceShellProps {
   readonly contextPaneLabel?: string;
   readonly mobileDialogLabel?: string;
   readonly mobileTitle?: string;
+  /** Title of the tablet context surface; defaults to `${mobileTitle} context`. */
+  readonly tabletContextTitle?: string;
   readonly renderContextPane?: WorkspaceContextPaneRenderer;
   readonly renderContextHeader?: WorkspaceContextPaneRenderer;
   readonly onContextAction?: (action: string) => void;
@@ -154,6 +156,7 @@ export function WorkspaceShell({
   contextPaneLabel = 'Workspace context',
   mobileDialogLabel = 'Workspace control plane',
   mobileTitle = 'Workspace',
+  tabletContextTitle,
   renderContextPane,
   renderContextHeader,
   onContextAction,
@@ -483,7 +486,7 @@ export function WorkspaceShell({
       <MobileNavOverlay
         controlPlaneProps={controlPlaneProps}
         dialogLabel={`${mobileDialogLabel} context`}
-        title={`${mobileTitle} context`}
+        title={tabletContextTitle ?? `${mobileTitle} context`}
         variant="tablet"
         controlPlaneLayout="pane"
         isOpen={isTabletContextOpen}
