@@ -14,7 +14,20 @@ export function DocsTOC({
   // A clicked entry stays current until the reader scrolls on their own: the
   // jump leaves the section's first member above the reading line too.
   const [pinnedId, setPinnedId] = useState('');
-  const activeId = pinnedId || measuredId;
+  const activeId =
+    pinnedId && headings.some((h) => h.id === pinnedId) ? pinnedId : measuredId;
+  const pinRef = useRef('');
+  pinRef.current = pinnedId;
+  // True while the jump a click started is still scrolling.
+  const jumpingRef = useRef(false);
+  const settleRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const settle = () => {
+    jumpingRef.current = false;
+  };
+  const armSettle = () => {
+    clearTimeout(settleRef.current);
+    settleRef.current = setTimeout(settle, 150);
+  };
   const tocRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -51,7 +64,19 @@ export function DocsTOC({
     observer.observe(scrollRoot ?? document.body, { childList: true, subtree: true });
     update();
     const scrollTarget = scrollRoot ?? window;
-    const unpin = () => setPinnedId('');
+    setPinnedId('');
+    const unpin = () => {
+      clearTimeout(settleRef.current);
+      jumpingRef.current = false;
+      setPinnedId('');
+    };
+    // Scrolls during the jump keep the pin; once it settles, any scroll (a
+    // dragged scrollbar fires nothing else) releases it.
+    const onPinScroll = () => {
+      if (!pinRef.current) return;
+      if (jumpingRef.current) armSettle();
+      else setPinnedId('');
+    };
     const onKey = (event: KeyboardEvent) => {
       if (
         [
@@ -67,6 +92,8 @@ export function DocsTOC({
       )
         unpin();
     };
+    scrollTarget.addEventListener('scroll', onPinScroll, { passive: true });
+    scrollTarget.addEventListener('scrollend', settle);
     scrollTarget.addEventListener('wheel', unpin, { passive: true });
     scrollTarget.addEventListener('touchmove', unpin, { passive: true });
     scrollTarget.addEventListener('keydown', onKey as EventListener);
@@ -76,6 +103,9 @@ export function DocsTOC({
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
       scrollTarget.removeEventListener('scroll', onScroll);
+      clearTimeout(settleRef.current);
+      scrollTarget.removeEventListener('scroll', onPinScroll);
+      scrollTarget.removeEventListener('scrollend', settle);
       scrollTarget.removeEventListener('wheel', unpin);
       scrollTarget.removeEventListener('touchmove', unpin);
       scrollTarget.removeEventListener('keydown', onKey as EventListener);
@@ -109,7 +139,20 @@ export function DocsTOC({
             href={`#${h.id}`}
             className="text-sm transition-colors block docs-toc-link"
             data-level={h.level === 3 ? '3' : undefined}
-            onClick={() => setPinnedId(h.id)}
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0 ||
+                event.defaultPrevented
+              )
+                return;
+              jumpingRef.current = true;
+              armSettle();
+              setPinnedId(h.id);
+            }}
             data-active={activeId === h.id || undefined}>
             {h.text}
           </a>
