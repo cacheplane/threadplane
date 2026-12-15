@@ -8,6 +8,15 @@ export async function selectWorkspaceMode(
   page: Page,
   mode: 'Docs' | 'Run' | 'Code' | 'API'
 ) {
+  // A development server draws its indicator over the first tab of the phone
+  // tab bar. Hide it here so every spec that switches modes can tap that tab.
+  await page.evaluate(() => {
+    document
+      .querySelectorAll<HTMLElement>('nextjs-portal')
+      .forEach((portal) => {
+        portal.style.setProperty('display', 'none', 'important');
+      });
+  });
   await documentationModes(page)
     .getByRole('button', {
       name: mode === 'Run' ? /^Run(?:,|$)/ : mode,
