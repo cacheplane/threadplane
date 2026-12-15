@@ -1,16 +1,18 @@
 {
   "name": "@threadplane/ag-ui",
-  "version": "0.4.0-rc.3",
-  "description": "Framework-neutral AG-UI agent sessions: createSession() runs any AG-UI-compatible backend behind the Threadplane AgentSession contract.",
+  "version": "0.4.0-rc.4",
+  "description": "AG-UI sessions for Threadplane. Stream messages and tool calls from an AG-UI endpoint to Angular AI chat or a custom UI.",
   "keywords": [
     "ag-ui",
+    "chat-ui",
+    "angular",
     "agent",
     "session",
     "threadplane"
   ],
   "type": "module",
   "peerDependencies": {
-    "@threadplane/core": "0.4.0-rc.3",
+    "@threadplane/core": "0.4.0-rc.4",
     "@ag-ui/client": "^1.0.4",
     "rxjs": "~7.8.0"
   },
@@ -20,7 +22,7 @@
     "url": "https://github.com/cacheplane/threadplane.git",
     "directory": "libs/ag-ui"
   },
-  "homepage": "https://github.com/cacheplane/threadplane#readme",
+  "homepage": "https://threadplane.ai/ag-ui",
   "bugs": {
     "url": "https://github.com/cacheplane/threadplane/issues"
   },

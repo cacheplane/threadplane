@@ -8,67 +8,20 @@ featured: false
 draft: false
 ---
 
-Let's build an Angular chat _app_ on LangGraph.
-Not a single chat surface, but the whole thing: a conversation sidebar, threads that keep their history, and URLs you can bookmark.
+Keep the active thread ID in Angular's router and load its checkpoint from the LangGraph server.
+That gives you a bookmarkable [Angular chat UI](/chat) with a conversation sidebar and the right history after a refresh.
 
-One conversation is a demo.
-A list of them, each restoring on reload, is a product.
+The two views read different data. `<chat>` renders the active conversation. `<chat-thread-sidebar>` reads a directory of threads.
+For me, that split is the thing to hold onto. A sidebar full of titles can look fine even when the server has lost every message.
 
-The difference is smaller than you'd think, because the durable part lives on the server.
-LangGraph already checkpoints every thread and exposes a thread API.
-Our job in Angular is mostly to stop throwing that away.
-
-## Goals
-
-- Get a LangGraph server running with a graph that streams.
-- Bind it to Angular with `@threadplane/langgraph` and `@threadplane/chat`.
-- Add a conversation sidebar backed by the server's own thread list.
-- Make reload, back/forward, and shared links land in the right conversation.
-- Name the parts that still aren't production-ready.
-- Have fun!
-
-<Callout type="info" title="MIT-licensed packages">
-  `@threadplane/langgraph` and `@threadplane/chat` are MIT-licensed for
-  commercial and noncommercial use. The [chat installation
-  guide](/docs/angular/chat/getting-started/installation) covers setup.
-</Callout>
-
-If you only want the streaming surface and none of the app around it, read [Build a Streaming Chat UI in Angular with LangGraph](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph) instead.
-This post picks up where that one stops.
-
-## What are we building?
-
-Here's the whole path:
-
-```text
-Angular <chat> + <chat-sidenav>
-  -> @threadplane/langgraph
-  -> @langchain/langgraph-sdk
-  -> langgraph dev (thread store + checkpoints)
-  -> your graph
-  -> ChatOpenAI
-```
-
-Two Angular pieces, and they read from different places.
-`<chat>` renders the active conversation from the agent. `<chat-sidenav>` renders the thread _list_ from the LangGraph thread API.
-
-For me, that split is the thing to hold onto.
-The agent knows about one conversation.
-The thread adapter knows about all of them.
-
-![chat-sidenav renders every conversation from LangGraphThreadsAdapter while chat renders the active one from the @threadplane/langgraph agent; selecting a row sets the ACTIVE_THREAD signal, the agent adapter watches that signal and switches conversations, and onThreadId writes a newly created thread id back into it.](/blog/diagrams/langgraph-threads-and-runs.svg)
+If you only want the streaming surface, start with [Build a Streaming Chat UI in Angular with LangGraph](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph).
+This post adds thread selection, server-generated titles and URL restoration on **Threadplane 0.4.0-rc.3**.
+For existing apps, the [migration guide](/docs/angular/chat/migrations/upgrading) maps the old thread adapter to its directory replacement.
 
 ## How do we get a LangGraph server running?
 
-The backend comes first, because the Angular side has nothing to bind to without it.
-
-Install the CLI and the model package into a virtualenv:
-
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install "langgraph-cli[inmem]" langgraph langgraph-sdk langchain-openai
-```
+Use a server with a thread API and retained checkpoints.
+The [thread example project](https://github.com/cacheplane/threadplane/tree/main/cockpit/chat/threads/python) includes the Python dependencies and a complete title generator. Here is a shorter graph for this tutorial.
 
 Now let's write `graph.py`.
 It has a generate node, and a second node that gives the thread a title:
@@ -82,7 +35,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph_sdk import get_client
 
-llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
+llm = ChatOpenAI(model=os.environ["OPENAI_MODEL"])
 
 SYSTEM = SystemMessage(
     content="You are a concise assistant for an Angular chat app. Keep answers short."
@@ -114,7 +67,8 @@ async def title_thread(state: MessagesState, config: RunnableConfig) -> dict:
             *state["messages"],
         ]
     )
-    await client.threads.update(thread_id, metadata={"title": titled.text().strip()})
+    if isinstance(titled.content, str):
+        await client.threads.update(thread_id, metadata={"title": titled.content.strip()})
     return {}
 
 
@@ -148,109 +102,77 @@ Add `langgraph.json`:
 }
 ```
 
-Put `OPENAI_API_KEY=…` in `.env`, then start it:
-
-```bash
-langgraph dev --no-browser --port 2024
-```
+Set `OPENAI_MODEL` and `OPENAI_API_KEY` on the server and serve the graph through your LangGraph development server on port 2024.
 
 The `chat` key in `graphs` is what you'll pass to Angular as `assistantId`.
 That mapping is easy to forget later when the id doesn't match and every run 404s.
 
 ## How do we bind Angular to it?
 
-```bash
-npm install @threadplane/chat @threadplane/langgraph @langchain/core @langchain/langgraph-sdk marked
-```
-
-Now `app.config.ts`.
-This is the file that does the most work in the whole app:
+Use the [LangGraph package and peer versions](/docs/angular/langgraph/getting-started/installation).
+This browser-only example uses one signal per application injector so the provider and sidebar share the same selection.
+Put the following in `app.config.ts`. The route table below belongs in `app.routes.ts`.
 
 ```ts
-import {
-  ApplicationConfig,
-  provideBrowserGlobalErrorListeners,
-  provideZoneChangeDetection,
-  signal,
-} from '@angular/core';
+import { inject, InjectionToken, signal, type ApplicationConfig } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { LANGGRAPH_THREADS_CONFIG, provideAgent } from '@threadplane/langgraph';
-
+import { provideAgent, provideThreadDirectory } from '@threadplane/angular';
+import { createSession, createLangGraphThreadDirectory } from '@threadplane/langgraph';
 import { routes } from './app.routes';
 
-const API_URL = 'http://localhost:2024';
-
-/** The active conversation. Module scope, so `provideAgent()` can reference it. */
-export const ACTIVE_THREAD = signal<string | null>(null);
+const apiUrl = 'http://localhost:2024';
+export const ACTIVE_THREAD = new InjectionToken('active thread', {
+  factory: () => signal<string | null>(null),
+});
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideBrowserGlobalErrorListeners(),
-    provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideAgent({
-      apiUrl: API_URL,
-      assistantId: 'chat',
-      threadId: ACTIVE_THREAD,
-      onThreadId: (id) => ACTIVE_THREAD.set(id),
+    provideAgent(() => {
+      const active = inject(ACTIVE_THREAD);
+      return {
+        threadId: active,
+        onThreadId: (id) => active.set(id),
+        createSession: async (context) =>
+          createSession({ ...context, apiUrl, assistantId: 'chat' }),
+      };
     }),
-    { provide: LANGGRAPH_THREADS_CONFIG, useValue: { apiUrl: API_URL } },
+    provideThreadDirectory({
+      createDirectory: (context) =>
+        createLangGraphThreadDirectory({ ...context, apiUrl, titleFallback: 'Untitled' }),
+    }),
   ],
 };
 ```
 
-`ACTIVE_THREAD` sits at module scope on purpose.
-`provideAgent()` runs when providers are registered (before any component exists), so it can't reference a class field.
-
-Here are the two options that make this an app rather than a demo:
-
-- `threadId: ACTIVE_THREAD` — the adapter _watches_ this signal.
-  Set it, and the conversation switches.
-  You never call a "load thread" method.
-- `onThreadId` — fires when the adapter creates a thread on the first submit. Writing it back into the same signal is what closes the loop.
-
-`LANGGRAPH_THREADS_CONFIG` is separate because the thread list is a separate concern from the agent.
-It's the config for `LangGraphThreadsAdapter`, which wraps `client.threads.*`.
+`threadId` tells the agent which thread to follow. `onThreadId` goes in the other direction.
+When the session creates a thread on first submit, the callback writes the new ID back into the same signal.
 
 ## How do we render the sidebar?
 
-`<chat-sidenav>` is the conversation list.
-One thing to know before you write the template: it has named projection slots for its own regions, but no default slot.
-The chat goes _beside_ it, not inside it.
+The sidebar refreshes the directory when it mounts and after a run. Row actions like rename and archive use that directory too.
+Here is `shell.component.ts`.
 
 ```ts
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import {
-  ChatComponent,
-  ChatSidenavComponent,
-  injectThreadRouting,
-  type ThreadActionAdapter,
-} from '@threadplane/chat';
-import {
-  injectAgent,
-  LangGraphThreadsAdapter,
-  refreshOnRunEnd,
-} from '@threadplane/langgraph';
-
+import { Component, inject } from '@angular/core';
+import { injectAgent, injectThreadDirectory } from '@threadplane/angular';
+import { ChatComponent, injectThreadRouting } from '@threadplane/angular/chat';
+import { ChatThreadSidebarComponent } from '@threadplane/angular/chat/threads';
 import { ACTIVE_THREAD } from './app.config';
 
 @Component({
   selector: 'app-shell',
-  imports: [ChatComponent, ChatSidenavComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ChatComponent, ChatThreadSidebarComponent],
   template: `
-    <chat-sidenav
-      [threads]="threads.threads()"
-      [archivedThreads]="threads.archivedThreads()"
-      [activeThreadId]="activeThread()"
-      [actions]="threadActions"
+    <chat-thread-sidebar
+      [directory]="threads.directory"
       [agent]="agent"
+      [activeThreadId]="activeThread()"
       (newChat)="activeThread.set(null)"
+      (activeThreadRemoved)="activeThread.set(null)"
       (threadSelected)="activeThread.set($event)"
     />
-    <main class="chat-pane">
-      <chat [agent]="agent" />
-    </main>
+    <main class="chat-pane"><chat [agent]="agent" /></main>
   `,
   styles: `
     :host { display: flex; height: 100dvh; }
@@ -258,52 +180,22 @@ import { ACTIVE_THREAD } from './app.config';
   `,
 })
 export class ShellComponent {
-  protected readonly agent = injectAgent();
-  protected readonly threads = inject(LangGraphThreadsAdapter);
-  protected readonly activeThread = ACTIVE_THREAD;
-
-  protected readonly threadActions: ThreadActionAdapter = {
-    rename: async (id, title) => {
-      await this.threads.rename(id, title);
-      await this.threads.refresh();
-    },
-    delete: async (id) => {
-      await this.threads.delete(id);
-      await this.threads.refresh();
-    },
-    archive: async (id) => {
-      await this.threads.archive(id);
-      await this.threads.refresh();
-    },
-    unarchive: async (id) => {
-      await this.threads.unarchive(id);
-      await this.threads.refresh();
-    },
-  };
+  readonly activeThread = inject(ACTIVE_THREAD);
+  readonly threads = injectThreadDirectory();
+  readonly agent = injectAgent();
 
   constructor() {
     injectThreadRouting({
-      threadId: ACTIVE_THREAD,
+      threadId: this.activeThread,
       validate: (id) => this.threads.getThread(id).then(Boolean),
     });
-    refreshOnRunEnd(this.agent, () => this.threads.refresh());
-    void this.threads.refresh();
   }
 }
 ```
 
-Notice how little of this is thread _logic_.
-
 Selecting a conversation is `activeThread.set($event)`.
 Starting a new one is `activeThread.set(null)`.
-Both work because the adapter is watching the signal.
-The sidebar doesn't talk to the agent at all.
-
-`ThreadActionAdapter` is the right-click menu contract: rename, delete, archive, unarchive, pin, move to a project.
-`LangGraphThreadsAdapter` already implements each of those against the SDK, so wiring them is mostly forwarding.
-The `refresh()` after each call matters: the framework clears its optimistic override in a `finally` block, so an action that doesn't change the input list will re-render the old row.
-
-`refreshOnRunEnd` re-fetches the list when a run finishes, which is how a brand-new conversation shows up in the sidebar.
+Both work because the agent watches that signal.
 
 ## How do links survive a refresh?
 
@@ -314,30 +206,38 @@ It restores the thread id from the URL on load, stamps signal changes back into 
 
 The `validate` callback earns its place the first time someone pastes a stale link.
 It runs on any id that appears in the URL; returning `false` redirects to the bare path with `replaceUrl: true`, so the dead URL doesn't sit in history.
-`LangGraphThreadsAdapter.getThread()` returns `null` on a 404 and rethrows genuine network errors, so `.then(Boolean)` is the whole implementation.
+`threads.getThread()` returns `null` on a 404 and rethrows genuine network errors, so `.then(Boolean)` is the whole implementation.
 
-Your routes just need both shapes:
+Use one route matcher for both URL shapes so stamping the ID during the first run keeps the same shell mounted.
+This example assumes a dedicated app with a root router outlet.
 
 ```ts
-export const routes: Routes = [
-  { path: '', component: ShellComponent },
-  { path: ':threadId', component: ShellComponent },
-];
+import type { Routes } from '@angular/router';
+
+export const routes: Routes = [{
+  matcher: (segments) => segments.length <= 1 ? { consumed: segments } : null,
+  loadComponent: () => import('./shell.component').then((m) => m.ShellComponent),
+}];
 ```
 
-Bare path means no thread, which is the welcome state.
+Try it with two conversations.
+
+1. Send “Remember the word juniper.” Save the URL once the reply finishes.
+2. Start a new conversation and ask about something else. The URL should change to a different ID.
+3. Return to the saved URL, then reload. Check that the first transcript returns and the second is absent.
+4. Archive or delete a test thread according to your server's policy. A missing thread should redirect to the bare route. A connection error should surface as a failure.
 
 ## Where do thread titles come from?
 
 The server, which is why `title_thread` is in the graph at all.
 
-`LangGraphThreadsAdapter` maps each SDK thread to the framework's `Thread` type and reads the label from `metadata.title`.
-Threads that don't have one yet render as `Untitled` (configurable with `titleFallback` on `LANGGRAPH_THREADS_CONFIG`).
+The LangGraph directory reads the label from `metadata.title`.
+Threads that don't have one yet render as `Untitled` (configurable with `titleFallback` on `createLangGraphThreadDirectory`).
 
 There's a wrinkle worth knowing, and it shows up on the very first conversation.
 
 A new conversation appears in the sidebar as **Untitled** and _stays_ Untitled for a while.
-The title node writes `metadata.title` during the run, but the thread list keeps returning the old value for several seconds after the run ends, so the `refreshOnRunEnd` fetch reads a thread that isn't titled yet.
+The title node writes `metadata.title` during the run, but the thread list keeps returning the old value for several seconds after the run ends, so the sidebar refresh reads a thread that isn't titled yet.
 
 My first instinct was to refresh a second time on a delay.
 That doesn't work, and I'd rather save you the detour: against `langgraph dev` I tried a 1.5s follow-up, then a 4s one, then a bounded poll refreshing five times at 1.5s intervals.
@@ -355,35 +255,17 @@ The title is a nicety, and the conversation shouldn't wait on it.
 
 ## What about the bundle?
 
-One practical note, because it'll probably be your first failed build. 😆
-
-A fresh `ng new` sets a 500 kB warning and 1 MB error budget.
-A chat UI plus the LangGraph SDK lands around 1.4 MB raw, so `ng build` fails on budget before it fails on anything real.
-Raise it in `angular.json`:
-
-```json
-{
-  "type": "initial",
-  "maximumWarning": "2mb",
-  "maximumError": "3mb"
-}
-```
-
-You'll also see a warning that `p-queue`, used by `@langchain/core`, isn't ESM.
-It's a bailout warning, not an error.
+Measure your app with the SDK included. If you want to load the backend package on demand, use dynamic imports for the session and directory factories. The [session migration guide](/docs/angular/chat/migrations/upgrading) shows the async factory pattern.
 
 ## What still needs work before production?
 
 The app runs now, but it isn't finished.
 
-- **The checkpointer has to be durable.** `langgraph dev` keeps threads in memory.
-  Bookmarkable URLs against an in-memory store are a lie: the link survives, the conversation doesn't.
-  Move to Postgres before you ship the sidebar.
-  Persistence UI should match what the backend can actually restore.
+- **The checkpointer has to be durable.** Verify [checkpoint persistence](/docs/angular/langgraph/guides/persistence) across server restarts. A bookmarked URL can outlive the data it points at.
 - **Threads need owners.** A `threadId` in a URL is an identifier, not proof the caller may read that conversation. Bind threads to the authenticated user on the server; `client.threads.search()` will happily list everything otherwise.
 - **The API key can't live in the browser.** Right now Angular talks to `localhost:2024` directly. In production put a same-origin backend-for-frontend in front, and make `apiUrl` point at that.
 - **A buffering proxy breaks streaming.** If a gateway sits in the path, disable response buffering and preserve the streaming content type, or your token-by-token UI becomes a spinner.
-- **Errors need a path back.** The `Agent` contract has `retry()` and `regenerate()`; `<chat>` wires both. Decide what a failed run should look like before a user finds out for you.
+- **Errors need a path back.** The `Agent` contract offers optional `retry()` and `regenerate()` commands; `<chat>` wires both. Decide what a failed run should look like before a user finds out for you.
 
 ## Conclusion
 

@@ -2,12 +2,14 @@
 description: Install @threadplane/angular and a LangGraph or AG-UI backend package, confirm the Angular and peer requirements, and render a first chat surface.
 ---
 
-# Installation
+# Install Angular chat components
 
-Install `@threadplane/angular`, a backend package, and the markdown parser. The chat UI
-is the package's `@threadplane/angular/chat` entry point. Every
-Threadplane package is MIT-licensed; setup requires no registration, activation,
-or runtime key.
+Install `@threadplane/angular` for the 0.4.0-rc.4 release candidate. Import
+`ChatComponent` from `@threadplane/angular/chat`. This is an import path inside
+the Angular package. The [stable 0.3.7 example](#stable-037) uses the older package names.
+
+Every Threadplane package is MIT-licensed. No Threadplane license key,
+registration or activation is required, including in CI and offline environments.
 
 ## Prerequisites
 
@@ -33,25 +35,41 @@ Both export `createSession()`, and `provideAgent()` from `@threadplane/angular` 
 
 ## 1. Install the packages
 
-```bash
-# LangGraph backend
-npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk marked
+Choose one command in your Angular application. These examples use **0.4.0-rc.4**
+release candidates. The npm `latest` tags for Angular and the adapters can
+point to different generations. Pin matching versions and commit the lockfile.
 
-# AG-UI-compatible backend
-npm install @threadplane/angular @threadplane/core @threadplane/ag-ui @ag-ui/client rxjs marked
+| Setup | Package versions | Import paths |
+|---|---|---|
+| Browser simulation | Angular binding 0.4.0-rc.4 | `@threadplane/angular/testing` for `provideFakeAgent` |
+| LangGraph | Binding and adapter 0.4.0-rc.4 | `@threadplane/langgraph` for `createSession` |
+| AG-UI | Binding and adapter 0.4.0-rc.4 | `@threadplane/ag-ui` for `createSession` |
+| Stable LangGraph | Chat and adapter 0.3.7 | `@threadplane/chat` for `ChatComponent` and `@threadplane/langgraph` for the Angular providers |
+
+On December 13, 2026, we verified the simulated reply in clean Angular CLI
+projects with Angular 20.3.36, 21.2.27 and 22.3.3, Node.js 24.20.0 and npm
+11.19.0. Both the release candidate and the stable example below passed
+production builds and browser message tests without a model key.
+
+```bash
+# Browser simulation
+npm install --save-exact @threadplane/angular@0.4.0-rc.4
+
+# LangGraph
+npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
+
+# AG-UI
+npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/ag-ui@0.4.0-rc.4
 ```
 
-`@threadplane/angular` holds `provideAgent()` and `injectAgent()`, and
-`@threadplane/core` holds the session contract both backend packages implement.
-Your application imports from both, so list them in its own dependencies.
-
-The chat UI also uses `@threadplane/telemetry`, `@threadplane/a2ui`, `@json-render/core`,
-RxJS, and Zod, which `@threadplane/angular` declares as peer dependencies. npm 7 and later
-install required peers automatically. Math rendering uses KaTeX, which your application
-installs and passes to `provideChatMath()` from `@threadplane/angular/chat/math` only if it wants math.
+npm installs the required peers, including the matching `@threadplane/core`
+session contract and `marked`. If your code directly imports another package,
+declare it in your own dependencies too. For a browser simulation, continue
+with [Try without a backend](/docs/angular/chat/getting-started/try-without-a-backend).
+For a live session, follow the provider example below.
 
 <Callout type="info" title="Full peer dependency list">
-These are the peers `@threadplane/angular@0.4.0-rc.3` declares. npm 7 and later install
+These are the peers `@threadplane/angular@0.4.0-rc.4` declares. npm 7 and later install
 every required peer for you, so the install command above is enough.
 
 | Peer | Range | Required |
@@ -60,10 +78,10 @@ every required peer for you, so the install command above is enough.
 | `@angular/common` | `^20.0.0 \|\| ^21.0.0 \|\| ^22.0.0` | yes |
 | `@angular/platform-browser` | `^20.0.0 \|\| ^21.0.0 \|\| ^22.0.0` | yes |
 | `@angular/router` | `^20.0.0 \|\| ^21.0.0 \|\| ^22.0.0` | yes |
-| `@threadplane/telemetry` | `^0.4.0-rc.3` | yes |
-| `@threadplane/core` | `0.4.0-rc.3` | yes |
-| `@threadplane/content` | `0.4.0-rc.3` | yes |
-| `@threadplane/a2ui` | `0.4.0-rc.3` | yes |
+| `@threadplane/telemetry` | `^0.4.0-rc.4` | yes |
+| `@threadplane/core` | `0.4.0-rc.4` | yes |
+| `@threadplane/content` | `0.4.0-rc.4` | yes |
+| `@threadplane/a2ui` | `0.4.0-rc.4` | yes |
 | `@json-render/core` | `^0.16.0` | yes |
 | `rxjs` | `~7.8.0` | yes |
 | `marked` | `^15.0.0 \|\| ^16.0.0` | yes |
@@ -137,6 +155,48 @@ For a component test that needs no injector, `mockAgent()` from
 `@threadplane/angular/chat` builds an `Agent` with writable fields. The
 `@threadplane/angular/chat/testing` entry point re-exports both, and adds the session
 conformance runners and fixtures.
+
+## Stable 0.3.7
+
+For an application staying on the stable LangGraph integration, use this pair
+**instead of** the release candidate above.
+
+```bash
+npm install --save-exact @threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7
+```
+
+To verify the install without a server, add this route to the standard Angular
+CLI router configuration. Loading it on demand keeps the adapter out of the
+initial bundle.
+
+```ts
+// app.routes.ts
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [
+  { path: '', loadComponent: () => import('./chat-page') },
+];
+```
+
+```ts
+// chat-page.ts
+import { Component } from '@angular/core';
+import { ChatComponent } from '@threadplane/chat';
+import { injectAgent, provideFakeAgent } from '@threadplane/langgraph';
+
+@Component({
+  providers: [provideFakeAgent({ tokens: ['Hello', ' from', ' Threadplane.'] })],
+  imports: [ChatComponent],
+  template: `<chat [agent]="agent" />`,
+})
+export default class ChatPage {
+  protected readonly agent = injectAgent();
+}
+```
+
+Run `npx ng serve`, open the root route and send a message. The reply is
+**Hello from Threadplane.** To use `@threadplane/angular`, follow the
+[migration guide](/docs/angular/chat/migrations/upgrading).
 
 ## Troubleshooting
 

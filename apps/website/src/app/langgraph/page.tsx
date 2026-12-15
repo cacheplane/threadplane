@@ -9,9 +9,9 @@ import { buildPanes } from '../../lib/build-panes';
 import { getFormPolicy } from '../../lib/growth/form-policy';
 
 export const metadata = createPageMetadata({
-  title: 'LangGraph \u2014 Threadplane',
+  title: 'LangGraph UI for Angular — Streaming Chat and Threads | Threadplane',
   description:
-    'Bring streaming, persistent threads, and human decisions into your application. Keep LangGraph in charge of the agent and your team in charge of the experience.',
+    'Build a chat interface for a LangGraph deployment. Load saved threads, show tool activity and resume a run after approval.',
   pathname: '/langgraph',
   type: 'website',
 });
@@ -62,13 +62,8 @@ export default async function LangGraphPage() {
     <LibraryLanding
       name="LangGraph"
       slug="langgraph"
-      headline={
-        <>
-          Your graph.
-          <br />A UI that keeps up.
-        </>
-      }
-      description="Bring streaming, persistent threads, and human decisions into your application. Keep LangGraph in charge of the agent and your team in charge of the experience."
+      headline="LangGraph chat UI for Angular"
+      description="Build a chat interface for a LangGraph deployment. Load saved threads, show tool activity and resume a run after approval."
       reactDocs="/docs/react/langgraph/guides/streaming"
       angularDocs="/docs/angular/langgraph/getting-started/introduction"
       features={FEATURES}

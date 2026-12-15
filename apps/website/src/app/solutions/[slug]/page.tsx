@@ -1,3 +1,4 @@
+import { createPageMetadata } from '../../../lib/site-metadata';
 import { notFound } from 'next/navigation';
 import {
   getSolutionBySlug,
@@ -31,7 +32,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: PageProps) {
   const solution = getSolutionBySlug((await params).slug);
   if (!solution) return {};
-  return { title: solution.metaTitle, description: solution.metaDescription };
+  return createPageMetadata({
+    title: solution.metaTitle,
+    description: solution.metaDescription,
+    pathname: `/solutions/${solution.slug}`,
+    type: 'website',
+  });
 }
 
 export default async function SolutionPage({ params }: PageProps) {

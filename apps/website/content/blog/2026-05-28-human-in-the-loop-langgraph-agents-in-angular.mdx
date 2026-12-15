@@ -1,253 +1,143 @@
 ---
 title: "Human-in-the-Loop LangGraph Agents in Angular"
-description: "Build a human-in-the-loop LangGraph agent in Angular — pause runs before money moves with a structured approval dialog from the Threadplane libraries."
+description: "Pause a LangGraph refund with interrupt(), show the request in Angular and resume the same thread with an approval or rejection."
 date: 2026-05-28
 tags: [tutorial, langgraph, angular, agents, hitl, interrupts]
 author: brian
 featured: true
 ---
 
-Let's pause a LangGraph agent in Angular for human approval before it runs a high-stakes tool, using LangGraph's `interrupt()` and the `<chat-approval-card>` composition from `@threadplane/chat`.
+LangGraph pauses a run when a node calls `interrupt()`. The backend retains the pending request in a checkpoint.
+Angular displays it from `agent.interrupts()` and sends a decision with `agent.resume()` on the same thread.
 
-The example is a refund agent: it drafts a refund, then stops and asks an operator to approve, edit, or cancel before any charge is reversed.
-
-Everything below is running code from the workspace example at `cockpit/langgraph/interrupts`.
-Clone the repo, run `nx serve cockpit-langgraph-interrupts-angular`, and follow along.
-
-<div style={{ marginTop: 40, marginBottom: 44 }}>
-<CardGroup cols={2}>
-  <Card title="Run the live demo" href="/docs/angular/langgraph/guides/interrupts?mode=run">
-    The refund agent running in the docs workspace. Walk the approve / edit / cancel flow yourself.
-  </Card>
-  <Card title="View the source" external href="https://github.com/cacheplane/threadplane/tree/main/cockpit/langgraph/interrupts">
-    The exact graph.py and Angular component from this post.
-  </Card>
-</CardGroup>
-</div>
-
-## Goals
-
-- Wire a refund-approval gate using LangGraph's `interrupt()` primitive.
-- Render the approval dialog in Angular with the `<chat-approval-card>` composition.
-- Resume, reject, or edit-then-resume, with a distinct path for each.
-
-## When should you use an interrupt?
-
-Most tool calls don't need approval.
-Reads, searches, and lookups can run unattended.
-Reach for an interrupt when a tool does something the operator wouldn't want to undo by hand: moves money, sends a customer-facing message, deletes a record, or triggers a deploy.
-
-For me, there are two practical reasons.
-It caps the cost of a misfiring agent looping over a write API.
-And it gives the operator a checkpoint to catch a wrong action before it lands.
-
-## What does the architecture look like?
-
-There are three pieces:
-
-- **LangGraph backend.** A node calls `interrupt({ kind: 'refund_approval', amount, customer_id, reason })` instead of calling Stripe directly.
-  The run pauses and the thread checkpointer persists the pending interrupt until something resumes it.
-- **`@threadplane/langgraph` adapter.** Surfaces the pending interrupt on an `agent.interrupt()` signal.
-  `agent.submit({ resume })` writes a value back to the paused graph.
-- **`@threadplane/chat` UI.** `<chat-approval-card>` reads the pending interrupt, opens a native `<dialog>` modal, and emits `'approve' | 'edit' | 'cancel'`.
-
-The LangGraph node doesn't know how the UI renders, and the Angular component doesn't know which graph it's paused inside.
-I like that, because it lets you reuse one approval dialog across multiple agents.
+In the [refund example](/docs/angular/langgraph/guides/interrupts?mode=run), ask for a $47.50 refund for customer `cus_a8x2k`. The agent drafts a request. You can approve, edit or decline it before the graph produces a simulated receipt.
 
 <figure>
   <img src="/blog/2026-05-28-human-in-the-loop-langgraph-agents-in-angular/1.png" alt="The refund agent's welcome screen with two suggestion chips: 'Refund a duplicate charge' and 'Refund a chargeback.'" width="1280" height="800" />
-  <figcaption>The live refund workspace.</figcaption>
+  <figcaption>The original workspace offered two fictional refund requests.</figcaption>
 </figure>
 
-## Scaffold
+## Where should the graph pause?
 
-Let's build it.
-Three files.
-
-<Steps>
-<Step title="The LangGraph node">
-
-A structured-output call populates the fields the approval card displays.
-Then `request_approval` pauses with `interrupt()`:
+Place the pause after preparing the draft and before issuing the refund.
+The [Python source](https://github.com/cacheplane/threadplane/blob/main/cockpit/langgraph/interrupts/python/src/graph.py) has a separate node for each step.
+The first step extracts a draft. If you use a model for this, ask for structured output and keep the acknowledgement in the transcript separate from the fields that drive the approval.
 
 ```python
-# graph.py — cockpit/langgraph/interrupts/python/src/graph.py
-from langgraph.types import interrupt
 from pydantic import BaseModel, Field
 
 class RefundDraft(BaseModel):
     customer_id: str = Field(description="Customer id, e.g. cus_a8x2k.")
     amount: float = Field(description="Refund amount in USD.")
-    reason: str = Field(description="One sentence: why it's justified.")
+    reason: str = Field(description="One sentence explaining the refund.")
+```
 
-extractor = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none").with_structured_output(RefundDraft)
+The graph calls `with_structured_output(RefundDraft)` on the model and writes those fields into the state.
+A well-formed draft can still name the wrong customer. That's why I like to show the actual ID and amount together on the approval card.
 
-async def draft_refund(state: RefundState) -> dict:
-    draft = await extractor.ainvoke(
-        [SystemMessage(content="Extract the refund fields."), *state["messages"]]
-    )
-    ack = await llm.ainvoke([system_message, *state["messages"]])
-    return {
-        "messages": [ack],
-        "customer_id": draft.customer_id,
-        "amount": draft.amount,
-        "reason": draft.reason,
-    }
+Here is a shorter version of the decision node for an approve-or-decline flow.
 
-def request_approval(state: RefundState) -> dict:
+```python
+from langgraph.types import interrupt
+
+def request_approval(state):
     decision = interrupt({
         "kind": "refund_approval",
         "amount": state["amount"],
         "customer_id": state["customer_id"],
         "reason": state["reason"],
     })
-    if not isinstance(decision, dict) or not decision.get("approved"):
-        return {"decision_approved": False}
-    edited = decision.get("amount")
-    return {
-        "decision_approved": True,
-        "amount": float(edited) if edited is not None else state["amount"],
-    }
+    approved = isinstance(decision, dict) and decision.get("approved") is True
+    return {"decision_approved": approved}
 ```
 
-`interrupt()` pauses the graph and persists its payload.
-The graph stays paused until `agent.submit({ resume })` runs against the same thread, and that value becomes the return value of `interrupt()` when the node re-executes.
-That's why `request_approval` can branch on `decision["approved"]` and pick up an edited `amount`.
+On resume the node runs again from the top. This time `interrupt()` returns the submitted value.
+Route to the write node only when `decision_approved` is true. Keep side effects out of the code before the pause.
 
-</Step>
-<Step title="Wire the providers">
+## Connect Angular to the graph
+
+Follow the [LangGraph installation guide](/docs/angular/langgraph/getting-started/installation) for **Threadplane 0.4.0-rc.3**.
+The graph in this example is registered as `interrupts` on a local LangGraph server.
 
 ```ts
-// app.config.ts
-import { provideAgent } from '@threadplane/langgraph';
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { createSession } from '@threadplane/langgraph';
 
 export const appConfig: ApplicationConfig = {
   providers: [
-    provideAgent({ apiUrl: environment.langGraphApiUrl }),
+    provideAgent({
+      createSession: async (context) =>
+        createSession({ ...context, apiUrl: 'http://localhost:2024', assistantId: 'interrupts' }),
+    }),
   ],
 };
 ```
 
-The adapter discovers interrupts at runtime from the thread state.
+Use the [Angular refund component](https://github.com/cacheplane/threadplane/blob/main/cockpit/langgraph/interrupts/angular/src/app/interrupts.component.ts) for the full card and editor.
+The [AG-UI walkthrough](/blog/human-in-the-loop-ag-ui-agents-in-angular) includes a smaller `RefundComponent` that also works with the provider above.
+Both adapters expose the decision through the Angular binding.
 
-</Step>
-<Step title="The component">
+<figure>
+  <img src="/blog/2026-05-28-human-in-the-loop-langgraph-agents-in-angular/2.png" alt="The approval dialog, centered over a blurred chat, showing Amount $47.50, Customer cus_a8x2k, a reason line, and Cancel / Edit / Approve buttons." width="1280" height="800" />
+  <figcaption>The original dialog presentation. The current example puts the approval in the transcript.</figcaption>
+</figure>
+
+### Send a typed decision
+
+The complete component offers an inline editor. If you already have your own template, this is the decision logic to put in your component class.
+It expects a single pending refund and the interrupt ID captured when the operator opened the editor.
 
 ```ts
-// interrupts.component.ts
-import {
-  ChatComponent,
-  ChatApprovalCardComponent,
-  type ChatApprovalAction,
-} from '@threadplane/chat';
-import { agent } from '@threadplane/langgraph';
+import { injectAgent } from '@threadplane/angular';
+import type { LangGraphSession } from '@threadplane/langgraph';
 
-@Component({
-  selector: 'app-interrupts',
-  standalone: true,
-  imports: [ChatComponent, ChatApprovalCardComponent, CurrencyPipe],
-  template: `
-    <chat [agent]="agent" />
+type RefundDecision = { approved: false } | { approved: true; amount?: number };
 
-    <chat-approval-card
-      [agent]="agent"
-      matchKind="refund_approval"
-      title="Refund approval required"
-      [showEdit]="true"
-      (action)="onAction($event)"
-    >
-      <ng-template #body let-payload>
-        <div>Amount <strong>{{ payload.amount | currency }}</strong></div>
-        <div>Customer <code>{{ payload.customer_id }}</code></div>
-      </ng-template>
-    </chat-approval-card>
-  `,
-})
-export class InterruptsComponent {
-  protected readonly agent = agent({ assistantId: 'interrupts' });
+export class RefundActions {
+  readonly agent = injectAgent<LangGraphSession>();
 
-  protected onAction(action: ChatApprovalAction): void {
-    if (action === 'approve') {
-      this.agent.submit({ resume: { approved: true } });
-    } else if (action === 'cancel') {
-      this.agent.submit({ resume: { approved: false } });
+  async answer(id: string, value: RefundDecision) {
+    const pending = this.agent.interrupts();
+    if (pending.length !== 1 || pending[0].id !== id) {
+      throw new Error('The refund request changed. Reload the thread.');
     }
-    // 'edit' reveals an inline editor in the body slot; see below.
+    return this.agent.resume([{ interruptId: id, status: 'resolved', value }]);
   }
 }
 ```
 
-`<chat-approval-card>` reads `agent.interrupt()`, matches the `kind` you pass to `matchKind`, opens a native `<dialog>`, and emits an action on each button click.
-The body is a content-projected template, so render whatever fits the payload.
-
-Approve and Cancel are terminal: they resolve the interrupt and close the dialog.
-Edit isn't.
-Clicking Edit leaves the dialog open so you can reveal an inline editor and submit the resume yourself.
-That distinction lives in the composition.
-
-</Step>
-</Steps>
-
-<figure>
-  <img src="/blog/2026-05-28-human-in-the-loop-langgraph-agents-in-angular/2.png" alt="The approval dialog, centered over a blurred chat, showing Amount $47.50, Customer cus_a8x2k, a reason line, and Cancel / Edit / Approve buttons." width="1280" height="800" />
-  <figcaption>The native &lt;dialog&gt; modal. The structured payload renders through the body template slot.</figcaption>
-</figure>
+Use this class in an Angular injection context. Disable the form while the promise is pending and reconcile any failed delivery with the backend before accepting a retry.
+In the full example, Edit reveals the input and Save calls the handler with the chosen amount.
 
 ## What does the round trip look like?
 
-1. User: "Refund $47.50 to customer cus_a8x2k — they were charged twice."
-2. `draft_refund` extracts `amount`, `customer_id`, `reason` into state and posts an acknowledgement.
-3. `request_approval` calls `interrupt()`. The graph pauses; the checkpointer persists the payload.
-4. The adapter exposes it on `agent.interrupt()`.
-5. `<chat-approval-card>` matches the `kind` and calls `dialog.showModal()`.
-6. The operator clicks Approve.
-7. The handler runs `agent.submit({ resume: { approved: true } })`.
-8. `request_approval` re-runs; `interrupt()` returns `{ approved: true }` instead of pausing.
-9. The graph continues to `issue_refund` and finishes.
+The ID of the question goes into `interruptId`. The answer goes into `value`.
+For example, for a single interrupt with ID `refund-17`, the argument to `resume()` after a rejection is the following array.
 
-It's one thread and one persisted state.
-If the operator returns to the same thread and its server checkpoint is retained, the interrupt can still be pending.
-Preserve the thread ID and use durable backend storage (closing the tab doesn't itself configure restoration).
+```json
+[{"interruptId":"refund-17","status":"resolved","value":{"approved":false}}]
+```
+
+| Operator action | Value returned to the graph | Expected outcome in the full demo |
+| --- | --- | --- |
+| Approve | `{ approved: true }` | Issue the simulated refund for the proposed amount. |
+| Edit, then Save | `{ approved: true, amount: 40 }` | Issue it for the revised amount. Edit alone leaves the request open. |
+| Decline | `{ approved: false }` | End the run without issuing a refund. |
 
 <figure>
   <img src="/blog/2026-05-28-human-in-the-loop-langgraph-agents-in-angular/3.png" alt="The chat after approval, showing the agent's draft summary and a confirmation: 'Refund of $47.50 issued to cus_a8x2k. Refund ID: re_demo__a8x2k.'" width="1280" height="800" />
   <figcaption>After Approve, the run continues into issue_refund and posts confirmation.</figcaption>
 </figure>
 
-## What does production need?
+## Can the operator resume after a refresh?
 
-### Idempotency
+Yes, if the checkpoint still exists and the same request is pending.
+[Keep the thread ID in the URL](/blog/angular-chat-app-tutorial-with-langchain-langgraph) and configure [durable checkpoint storage](/docs/angular/langgraph/guides/persistence).
+Pause a test run, reload, and compare the restored interrupt ID and draft with what the operator saw before the reload.
 
-`interrupt()` re-executes the node on resume.
-Side effects before the call have already run; side effects after run again on resume.
-Put the write (the Stripe `refund.create`) on the resumed side, and pass an idempotency key through state so a double-click doesn't issue two refunds.
+If another operator answered or the server expired the request, discard the stale decision.
+After a lost response, check the server's record before retrying. Enforce authorization, validate any edited amount and use a stable idempotency key on the server.
+Record which operator approved which draft and what the write actually did.
 
-### Audit trail
-
-Log who approved, when, and what payload they saw.
-Do it in the action handler, before `agent.submit`:
-
-```ts
-protected async onAction(action: ChatApprovalAction): Promise<void> {
-  if (action === 'approve') {
-    await this.audit.record({
-      actor: this.currentUser(),
-      payload: this.agent.interrupt()?.value,
-    });
-    this.agent.submit({ resume: { approved: true } });
-  }
-}
-```
-
-### What not to interrupt
-
-My rule is simple: interrupt on writes the operator wouldn't want to undo by hand (money movement, customer-facing messages, destructive deletes).
-If you can undo it with a script in under a minute, let the agent run.
-
-## Conclusion
-
-LangGraph's `interrupt()` pauses the run and persists the payload, `@threadplane/langgraph` surfaces it on `agent.interrupt()`, and `<chat-approval-card>` gives the operator approve, edit, and cancel paths before any money moves.
-For me, the line is simple: gate the writes you can't easily undo, and let the rest run.
-
-The next post covers durable threads, so the conversation and any pending interrupt survive a reload or a different device.
-In the meantime, run the example and let me know how the approval flow feels.
+For older Angular integrations, see the [migration from submit to resume](/docs/angular/chat/migrations/upgrading).

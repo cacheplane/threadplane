@@ -87,8 +87,9 @@ describe('Hero', () => {
   it('offers both framework quickstarts without release-status copy', async () => {
     const { Hero } = await import('./Hero');
     render(<Hero />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('The open source (and free) threadplane for agents');
-    expect(screen.getByRole('link', { name: 'Angular quickstart' }).getAttribute('href')).toBe('/docs/langgraph/getting-started/quickstart');
+    expect(screen.getByRole('link', { name: 'Angular quickstart' }).textContent).toBe('Angular');
+    expect(screen.getByRole('link', { name: 'React quickstart' }).textContent).toBe('React');
+    expect(screen.getByRole('link', { name: 'Angular quickstart' }).getAttribute('href')).toBe('/docs/angular/getting-started/quickstart');
     expect(screen.getByRole('link', { name: 'React quickstart' }).getAttribute('href')).toBe('/docs/react/getting-started/quickstart');
     expect(screen.queryByText(/coming soon/i)).toBeNull();
     expect(screen.getByRole('link', { name: 'LangGraph integration' }).getAttribute('href')).toBe('/langgraph');

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { INTERRUPT_GUIDANCE } from '../../lib/interrupt-guidance';
+import { ANGULAR_INSTALL_GUIDE } from '../../lib/installation';
 import { readApiIndex, readApiSymbol, apiSymbolMarkdown } from '../../lib/api-reference';
 
 function loadApiDocs(): string {
@@ -35,6 +36,7 @@ function loadAllPrompts(): string {
 export async function GET() {
   const sections = [
     '# Threadplane — Full Reference\n\nSee /llms.txt for a compact summary.\n',
+    '## Angular installation\n\n' + ANGULAR_INSTALL_GUIDE,
     '## API Reference (API Extractor)\n\n' + loadApiDocs(),
     '## Prompt Recipes\n\n' + loadAllPrompts(),
     INTERRUPT_GUIDANCE,

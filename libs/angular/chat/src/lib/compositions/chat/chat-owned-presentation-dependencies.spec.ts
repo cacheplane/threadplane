@@ -34,7 +34,10 @@ describe('Chat owned presentation reactive dependency bounds', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [ChatComponent] }));
   afterEach(() => vi.restoreAllMocks());
 
-  it.each(['stable', 'fresh'] as const)('keeps the real parent consumer bounded at H20/40/80 for %s tail updates', async wrappers => {
+  // Each case mounts the full chat three times (20, 40 and 80 rows) and
+  // re-renders it, and the first case also compiles the @defer chunks on
+  // demand: about 0.6 s idle, past the 5 s default when the machine is busy.
+  it.each(['stable', 'fresh'] as const)('keeps the real parent consumer bounded at H20/40/80 for %s tail updates', { timeout: 30_000 }, async wrappers => {
     const observations: Array<{ history: number; count: number; rootCount: number; shape: string }> = [];
     for (const history of [20, 40, 80]) {
       const messages: Message[] = [

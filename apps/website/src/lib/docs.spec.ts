@@ -167,6 +167,10 @@ function isLabeledSourceBuildImport(id: string, pkg: string, content: string): b
 }
 
 function findPackageImports(content: string): string[] {
+  // Removed lines in migration diffs describe the pre-upgrade application.
+  content = content.replace(/```diff\n[\s\S]*?\n```/g, (diff) =>
+    diff.replace(/^- .*$/gm, '')
+  );
   const imports = Array.from(
     content.matchAll(/from\s+['"](?<pkg>@threadplane\/[^'"]+)['"]/g),
     (match) => match.groups?.pkg
@@ -251,24 +255,34 @@ describe('website docs bindings', () => {
   it('loads a doc by library, section and slug', () => {
     const doc = getDocBySlug('langgraph', 'getting-started', 'introduction');
     expect(doc).not.toBeNull();
-    expect(doc?.title).toBe('Introduction');
+    expect(doc?.title).toBe('LangGraph for Angular');
+  });
+
+  it('gives each framework guide a distinct title and avoids repeated docs labels', () => {
+    const titles = new Set<string>();
+    for (const page of getAllDocSlugs()) {
+      const title = String(getDocMetadata(page.library, page.section, page.slug, page.scope)?.title);
+      expect(title, page.href).not.toContain('Docs Docs');
+      expect(titles.has(title), title).toBe(false);
+      titles.add(title);
+    }
   });
 
   it('resolves page metadata for configured docs', () => {
     const metadata = getDocMetadata('ag-ui', 'reference', 'event-mapping');
 
     expect(metadata).toMatchObject({
-      title: 'Event Mapping — AG-UI Docs — Threadplane',
+      title: 'Event Mapping — AG-UI for Angular — Threadplane',
       alternates: {
         canonical: '/docs/angular/ag-ui/reference/event-mapping',
       },
       openGraph: {
-        title: 'Event Mapping — AG-UI Docs — Threadplane',
+        title: 'Event Mapping — AG-UI for Angular — Threadplane',
         url: '/docs/angular/ag-ui/reference/event-mapping',
       },
       twitter: {
         card: 'summary_large_image',
-        title: 'Event Mapping — AG-UI Docs — Threadplane',
+        title: 'Event Mapping — AG-UI for Angular — Threadplane',
       },
     });
     expect(metadata?.description).toContain('AG-UI protocol events');
@@ -486,8 +500,16 @@ describe('website docs bindings', () => {
       const doc = getDocBySlug(library, section, slug, scope);
       if (!doc) continue;
 
-      for (const pkg of findPackageImports(doc.content)) {
-        const id = `${library}/${section}/${slug}`;
+      const id = `${library}/${section}/${slug}`;
+      let current = doc.content;
+      if (id === 'chat/getting-started/installation') {
+        const stable = current.match(/^## Stable 0\.3\.7\n[\s\S]*?(?=^## )/m)?.[0];
+        if (!stable) throw new Error('Missing stable chat installation example');
+        expect(stable).toContain('@threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7');
+        expect(findPackageImports(stable)).toEqual(['@threadplane/chat', '@threadplane/langgraph']);
+        current = current.replace(stable, '');
+      }
+      for (const pkg of findPackageImports(current)) {
         if (!validPackages.has(pkg) && !isLabeledSourceBuildImport(id, pkg, doc.content)) {
           invalidImports.push(`${id} -> ${pkg}`);
         }
@@ -495,6 +517,16 @@ describe('website docs bindings', () => {
     }
 
     expect(invalidImports).toEqual([]);
+  });
+
+  it('checks added imports and ignores only the removed side of a migration diff', () => {
+    expect(findPackageImports([
+      '```diff',
+      "- import { ChatComponent } from '@threadplane/chat';",
+      "+ import { ChatComponent } from '@threadplane/angular/chat';",
+      '```',
+      "import { ChatComponent } from '@threadplane/chat';",
+    ].join('\n'))).toEqual(['@threadplane/angular/chat', '@threadplane/chat']);
   });
 
   it('limits private imports to the explicitly labeled comparison guide', () => {

@@ -11,15 +11,19 @@ The AG-UI backend for [Threadplane](https://github.com/cacheplane/threadplane), 
   </a>
 </p>
 
-This package contains no UI framework code. A binding observes the session it creates: `@threadplane/angular` for Angular, `@threadplane/react` for React.
+Use the framework-neutral session directly or connect it to [Threadplane's Angular AI chat UI](https://threadplane.ai/chat). The React preview uses private source builds.
 
 > Running on LangGraph Platform? See [`@threadplane/langgraph`](https://www.npmjs.com/package/@threadplane/langgraph): the same session contract with checkpoints, branches and saved threads.
 
 ## Install
 
+For an Angular app, install the matching 0.4.0-rc.4 release candidates. npm installs the required peers.
+
 ```bash
-npm install @threadplane/ag-ui @threadplane/core @ag-ui/client rxjs
+npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/ag-ui@0.4.0-rc.4
 ```
+
+For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/ag-ui/getting-started/installation) for the Angular provider.
 
 **Peer dependencies:**
 

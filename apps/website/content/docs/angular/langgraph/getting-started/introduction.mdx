@@ -2,7 +2,7 @@
 description: The end-to-end LangGraph workflow — build a Python graph, run it locally, connect an Angular app with injectAgent(), and deploy to LangGraph Cloud.
 ---
 
-# Introduction
+# LangGraph for Angular
 
 > **Picking an adapter?** This guide covers `@threadplane/langgraph`, the LangChain/LangGraph backend package. If your backend speaks the AG-UI protocol (CrewAI, Mastra, Microsoft Agent Framework, and so on), reach for [`@threadplane/ag-ui`](/ag-ui) instead. [Choosing an adapter](/docs/choosing-an-adapter) puts them side by side.
 
@@ -148,10 +148,10 @@ Now connect your Angular app to the running agent using `injectAgent()`.
 <Step title="Install the packages">
 
 ```bash
-npm install @threadplane/angular @threadplane/core @threadplane/langgraph @langchain/core @langchain/langgraph-sdk
+npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
 ```
 
-npm 7 and newer install peer dependencies automatically, so this command also brings in the peers `@threadplane/angular/chat` declares: `@threadplane/telemetry`, `@threadplane/angular/render`, `@threadplane/a2ui`, `zod`, `@json-render/core`, and `marked`.
+The command pins the matching release candidates. npm installs the required peers. See the [installation guide](/docs/angular/langgraph/getting-started/installation) for details.
 
 </Step>
 <Step title="Configure the provider">

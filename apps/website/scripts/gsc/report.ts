@@ -3,6 +3,7 @@ import path from 'node:path';
 import type { InspectionFailure, InspectionResult, SearchAnalyticsRow } from './api';
 import {
   capList,
+  summarizePerformance,
   describeInspectionCoverage,
   findCanonicalMismatches,
   findStrikingDistance,
@@ -54,13 +55,10 @@ function main(): void {
   // failed URL still reaches the zero-impression analysis instead of vanishing.
   const sitemapUrls = [...inspections.map((i) => i.url), ...failures.map((f) => f.url)];
 
-  const totals = queries.reduce(
-    (acc, row) => ({
-      clicks: acc.clicks + row.clicks,
-      impressions: acc.impressions + row.impressions,
-    }),
-    { clicks: 0, impressions: 0 },
-  );
+  // Date rows retain anonymized searches and avoid counting multiple URLs per result.
+  const totals = summarizePerformance(read<SearchAnalyticsRow[]>(DIR, 'dates.json'));
+  const angularChat = queries.filter((row) => /angular.*chat|chat.*angular/i.test(row.keys[0]));
+  const cluster = summarizePerformance(angularChat);
 
   const unindexed = findUnindexed(inspections);
   const mismatches = findCanonicalMismatches(inspections);
@@ -71,7 +69,9 @@ function main(): void {
     ``,
     `Window: ${meta.startDate} → ${meta.endDate}. Total clicks ${totals.clicks}, impressions ${totals.impressions}.`,
     ``,
-    `> Google's AI Overviews / AI Mode impressions are NOT included — that report is UI-only.`,
+    `Property CTR ${(totals.ctr * 100).toFixed(2)}%, average position ${totals.position?.toFixed(2) ?? 'n/a'}.`,
+    ``,
+    `> Web data cannot isolate AI Overviews or AI Mode. Use the separate generative AI performance report.`,
     `> See docs/gtm/ai-search-measurement.md.`,
     ``,
     `## Index health`,
@@ -121,6 +121,12 @@ function main(): void {
       'CTR',
       'Pos',
     ]),
+    ``,
+    `## Angular and chat queries`,
+    ``,
+    `Visible queries only. ${cluster.clicks} clicks on ${cluster.impressions} impressions, average position ${cluster.position?.toFixed(2) ?? 'n/a'}.`,
+    ``,
+    table(angularChat.sort((a, b) => b.impressions - a.impressions), ['Query', 'Clicks', 'Impr', 'CTR', 'Pos']),
     ``,
     `## Top pages`,
     ``,

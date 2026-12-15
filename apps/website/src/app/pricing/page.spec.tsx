@@ -14,7 +14,7 @@ describe('PricingPage', () => {
   it('answers the software and hosting questions above the comparison', () => {
     render(<PricingPage />);
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Made you look!' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'MIT license and production support' })).toBeTruthy();
     expect(screen.getByText(/Every package is MIT/i)).toBeTruthy();
     expect(screen.getByText(/commercial products, internal tools, and client work/i)).toBeTruthy();
     expect(screen.getByText(/No Threadplane cloud/i)).toBeTruthy();

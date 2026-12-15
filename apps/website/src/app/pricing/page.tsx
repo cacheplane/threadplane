@@ -10,7 +10,7 @@ import { createPageMetadata } from '../../lib/site-metadata';
 import '../../styles/pricing.css';
 
 export const metadata = createPageMetadata({
-  title: 'Pricing — Threadplane',
+  title: 'Threadplane Pricing — MIT License and Production Support',
   description:
     'Every Threadplane package is MIT-licensed. Hire our team for Production Assurance, Pilot-to-Prod, and agent builds and integrations in your own stack.',
   pathname: '/pricing',
@@ -24,12 +24,12 @@ export default function PricingPage() {
         <Container>
           <div className="pricing-page-hero-inner">
             <h1 id="pricing-heading" className="pricing-page-h1">
-              Made you look!
+              MIT license and production support
             </h1>
-            <p className="pricing-hero-punchline">It’s free. All of it.</p>
+            <p className="pricing-hero-punchline">Free to use, including in commercial apps.</p>
             <p className="pricing-page-subtitle">
-              We gave away the framework. Forgot to build a cloud to lock you
-              into. Honestly, we should have thought this through.
+              Run Threadplane on your infrastructure. Hire our team for a pilot,
+              a custom integration or ongoing production support.
             </p>
           </div>
         </Container>

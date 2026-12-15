@@ -35,6 +35,11 @@
   border-radius: 5px;
   padding: 2px 8px;
 }
+.home-page .capabilities-intro a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
 .home-page .home-adapter-detail .home-runtime-logos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -52,7 +52,7 @@ export function Hero() {
               <ReactMark />
               <span>React</span>
             </Link>
-            <Link className="hero-framework-link" href="/docs/langgraph/getting-started/quickstart" aria-label="Angular quickstart">
+            <Link className="hero-framework-link" href="/docs/angular/getting-started/quickstart" aria-label="Angular quickstart">
               <AngularMark />
               <span>Angular</span>
             </Link>

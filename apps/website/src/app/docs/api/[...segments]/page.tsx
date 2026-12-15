@@ -26,6 +26,13 @@ export async function generateMetadata({ params }: Props) {
   const { segments } = await params;
   const page = resolveApiPage(segments, readApiIndex());
   if (!page) notFound();
+  if (page.kind === 'symbol' && page.entrypoint.importPath === '@threadplane/angular' && page.symbol.name === 'injectAgent') {
+    return createPageMetadata({
+      title: 'injectAgent() in Angular — Return Value and Example | Threadplane',
+      description: 'Import injectAgent from @threadplane/angular. See the signals and commands it returns, the provider it needs and where to call it.',
+      pathname: '/docs/api/angular/injectAgent',
+    });
+  }
   const title =
     page.kind === 'symbol'
       ? `${page.symbol.name} — ${page.entrypoint.importPath}`
@@ -34,7 +41,7 @@ export async function generateMetadata({ params }: Props) {
     title: `${title} — Threadplane API`,
     description:
       page.kind === 'symbol' && page.symbol.summary
-        ? page.symbol.summary.replace(/[`*_]/gu, '').slice(0, 155)
+        ? page.symbol.summary.replace(/[`*_]/gu, '')
         : `API reference for ${page.entrypoint?.importPath ?? 'Threadplane'}.`,
     pathname: `/docs/api/${segments.map(encodeURIComponent).join('/')}`,
   });

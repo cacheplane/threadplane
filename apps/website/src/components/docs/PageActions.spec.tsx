@@ -227,6 +227,28 @@ describe('ApiPageActions', () => {
     expect(closeMock).toHaveBeenCalledWith();
   });
 
+  it('leads with On this page and reads the outline from the rendered sections', async () => {
+    const article = document.createElement('article');
+    article.className = 'api-reference-detail';
+    article.innerHTML =
+      '<section id="overview"><h2>Overview</h2><section id="details"><h3>Details</h3>' +
+      '<section><h4>Returns</h4></section></section></section>';
+    document.body.append(article);
+    onTestFinished(() => article.remove());
+    await openApi(null, true);
+    expect(labels()).toEqual(['On this page', 'Copy page as Markdown', 'View Markdown']);
+    const onThisPage = screen.getByRole('menuitem', { name: 'On this page' });
+    fireEvent.click(onThisPage);
+    expect(closeMock).not.toHaveBeenCalled();
+    expect(onThisPage.getAttribute('aria-expanded')).toBe('true');
+    expect(labels().slice(0, 4)).toEqual(['On this page', 'Overview', 'Details', 'Copy page as Markdown']);
+    const member = screen.getByRole('menuitem', { name: 'Details' });
+    expect(member.getAttribute('href')).toBe('#details');
+    expect(member.getAttribute('data-level')).toBe('3');
+    fireEvent.click(member);
+    expect(closeMock).toHaveBeenCalledWith();
+  });
+
   it('copies the API Markdown route with the docs copy logic', async () => {
     await openApi();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Copy page as Markdown' }));

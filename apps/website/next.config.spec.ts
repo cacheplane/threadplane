@@ -55,15 +55,15 @@ describe('website next.config redirects', () => {
     }
   });
 
-  it('permanently redirects the moved chat and render reference to @threadplane/angular', async () => {
+  it('permanently redirects the moved chat and render package indexes to @threadplane/angular', async () => {
     const redirects = await config.redirects!();
     for (const entry of ['chat', 'render'])
       for (const prefix of ['/docs/api', '/api/markdown/api']) {
         const rule = redirects.find(
-          (r: { source: string }) => r.source === `${prefix}/${entry}/:path*`
+          (r: { source: string }) => r.source === `${prefix}/${entry}`
         );
         expect(rule, `${prefix}/${entry}`).toMatchObject({
-          destination: `${prefix}/angular/${entry}/:path*`,
+          destination: `${prefix}/angular/${entry}`,
           permanent: true,
         });
       }
