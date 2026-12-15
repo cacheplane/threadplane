@@ -63,7 +63,7 @@ StrandsAgentConfig(
 )
 ```
 
-`state_from_result` fires after the tool returns. `state_from_args` fires as the tool call's arguments finish streaming, which is what puts a pending booking into state *before* the interrupt pauses the run.
+`state_from_result` fires after the tool returns. `state_from_args` fires as the tool call's arguments finish streaming, which is what puts a pending booking into state *before* the interrupt pauses the run. The booking tool registers both, so the pending snapshot is replaced by the decided one when the tool returns.
 
 Because the session applies a snapshot as a full replacement, both hooks return the complete state object. A hook that returns a partial object silently drops whatever the other hook had written.
 

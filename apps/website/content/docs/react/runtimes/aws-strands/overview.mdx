@@ -31,7 +31,7 @@ The application preserves the original opaque pause id and calls native `session
 
 Confirmation requires the distinct resumed run, its matching normal root **RUN_FINISHED**, a settled continuation, and the matching canonical tool result decoded through exactly one JSON layer. **Observed backend result** displays the tool's exact text separately from assistant prose. HTTP completion, assistant text, a wrong run, an error terminal, or an absent result cannot confirm a meeting. An unconfirmed outcome requires **New conversation** with no automatic business retry or replay.
 
-**Last observed schedule** is a separate read-only snapshot. It may remain pending after a sequential booking, or become final when a later batch availability lookup publishes state. Neither snapshot shape is required confirmation evidence. The fictional calendar is process-global, shared across conversations; a new thread does not isolate or reset it.
+**Last observed schedule** is a separate read-only snapshot. It reads pending while the approval waits, and booked or declined after the meeting tool returns. The snapshot is an observation, not confirmation evidence. The fictional calendar is process-global, shared across conversations; a new thread does not isolate or reset it.
 
 <ExampleCode file="cockpit/runtimes/aws-strands/react/src/schedule-projection.ts" />
 

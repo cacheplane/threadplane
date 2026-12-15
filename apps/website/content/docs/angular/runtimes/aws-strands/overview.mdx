@@ -130,7 +130,9 @@ Because the session applies a `STATE_SNAPSHOT` as a full replacement, every hook
 
 The booking hook shows what that costs in practice. It fires on the tool-call arguments, before the interrupt pauses the run, so the approval card can render a pending booking from shared state — and it still has to return both keys, not just the one it touched.
 
-<ExampleCode file="agent.py" region="booking-state" title="agent.py — the state_from_args hook" />
+<ExampleCode file="agent.py" region="booking-state" title="agent.py — the booking hooks" />
+
+The second hook in that region fires on the tool's result. The tool records `booked` or `declined` itself, but the bridge emits state only from a hook, so without the result hook the panel would keep the pending snapshot after the decision.
 
 Shared state does work on Strands. It is snapshot-only, it is opt-in per tool, and it puts the burden of assembling the whole object on each hook. That is a real constraint to design around, not a rounding error, which is why the measured matrix records it as partial rather than green.
 

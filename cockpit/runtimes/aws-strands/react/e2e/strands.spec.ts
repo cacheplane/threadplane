@@ -262,11 +262,7 @@ for (const scenario of ['approval', 'batch'])
         ).toContainText('The Q3 roadmap review booking decision is complete.');
         await expect(observed).toContainText(
           `Observed booking status: ${
-            scenario === 'approval'
-              ? 'pending'
-              : decision === 'Approve'
-              ? 'booked'
-              : 'declined'
+            decision === 'Approve' ? 'booked' : 'declined'
           }`
         );
         await expect(

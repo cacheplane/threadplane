@@ -35,6 +35,8 @@ test.describe('cockpit runtimes/aws-strands: meeting booking approval', () => {
     await expect(panel).toBeVisible({ timeout: 30_000 });
     await panel.getByRole('button', { name: 'Approve' }).click();
     await expect(page.getByText(/is booked for Tuesday 10:00/i)).toBeVisible({ timeout: 30_000 });
+    // book_meeting's state_from_result snapshot replaces the pending one.
+    await expect(page.getByTestId('booking-state')).toContainText('booked', { timeout: 30_000 });
   });
 });
 

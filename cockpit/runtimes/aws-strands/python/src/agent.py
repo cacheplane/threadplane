@@ -8,7 +8,8 @@ contract surfaces measured in the 2026-08-31 runtime-portability matrix:
 - shared state: SNAPSHOT-only, and honestly so. The Strands bridge never
   emits STATE_DELTA; outbound state exists only where a tool opts in via
   per-tool ``ToolBehavior`` hooks (``state_from_result`` on
-  ``check_availability``, ``state_from_args`` on ``book_meeting``), each of
+  ``check_availability``, ``state_from_args`` and ``state_from_result`` on
+  ``book_meeting``), each of
   which emits a full STATE_SNAPSHOT. Because our adapter applies snapshots
   with replacement semantics, a PARTIAL snapshot would clobber sibling
   state keys — so every hook here returns the COMPLETE state object.
@@ -150,6 +151,16 @@ async def booking_state(context) -> dict | None:
         "status": "pending",
     }
     return _complete_state()
+
+
+async def booking_result_state(context) -> dict | None:
+    """state_from_result hook: publish the decided booking once the tool
+    returns. ``book_meeting`` records ``booked`` or ``declined`` itself, but
+    the bridge only emits state from a hook, so without this the frontend
+    keeps the ``pending`` snapshot from ``booking_state`` after the decision."""
+    if _state["booking"] is None:
+        return None
+    return _complete_state()
 # endregion
 
 
@@ -257,7 +268,10 @@ agent = StrandsAgent(
     config=StrandsAgentConfig(
         tool_behaviors={
             "check_availability": ToolBehavior(state_from_result=availability_state),
-            "book_meeting": ToolBehavior(state_from_args=booking_state),
+            "book_meeting": ToolBehavior(
+                state_from_args=booking_state,
+                state_from_result=booking_result_state,
+            ),
             "research_availability": ToolBehavior(
                 tool_stream_event_handler=emit_subagent_events,
             ),
