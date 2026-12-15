@@ -69,7 +69,7 @@ it('shows every documented overload even when the first declaration has no summa
   expect(screen.getAllByText('Read a number.').length).toBeGreaterThan(0);
   expect(screen.queryByText(/has no source documentation/)).toBeNull();
   // Page actions live in the workspace header menu, not in the reference body.
-  expect(screen.queryByRole('link', { name: 'View Markdown' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'View as Markdown' })).toBeNull();
   expect(screen.queryByRole('link', { name: 'View source' })).toBeNull();
 });
 
@@ -138,6 +138,19 @@ describe('symbol page structure', () => {
     method('open'),
     method('close'),
   ];
+
+  it('groups kind and version at the end of the package line', async () => {
+    const { container } = render(await ApiSymbolView({ symbol: panel(many), entrypoint }));
+    const meta = container.querySelector('.api-reference-meta');
+    const end = container.querySelector('.api-reference-meta > .api-reference-meta-end');
+    expect(end?.querySelector('.api-reference-badge')).not.toBeNull();
+    expect(end?.querySelector('.api-reference-version')).not.toBeNull();
+    const link = meta?.querySelector(':scope > a');
+    expect(link).not.toBeNull();
+    expect(
+      link!.compareDocumentPosition(end!) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+  });
 
   it('renders every outline target once, under a heading of its level', async () => {
     const symbol = panel(many);
