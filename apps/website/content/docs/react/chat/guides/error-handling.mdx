@@ -32,29 +32,31 @@ For a message that's finished streaming, you can also read `message.delivery.out
 
 [Chat](/docs/react/chat/components/chat) forwards a supported `session.checkStatus` when the error asks for a check.
 That reads the status without replaying the request.
-If a check isn't available, wait until you can confirm what happened.
+If the check finds that the message never reached the thread, the error becomes retryable.
+If a check is not available, wait until you can confirm what happened.
 
-Here's how to opt into a retry for a session that explicitly allows it.
+When the error is retryable, `Chat` shows **Retry response** and calls `session.retry()`.
+The session knows which failed request to repeat, including a resume that did not contain a message.
+It sends again only what the backend shows never ran, and it reads the thread once more before resending a message.
+
+Pass `onRetry` to handle the retry yourself, for example to report a rejection.
 
 ~~~tsx
 import type { AgentSession } from '@threadplane/core';
-import { useAgent } from '@threadplane/react';
 import { Chat } from '@threadplane/react/chat';
 
 export function TripChat({ session, report }: {
   session: AgentSession;
   report: (reason: unknown) => void;
 }) {
-  const { error, status } = useAgent(session);
-  const retry = error?.recovery === 'retry' && session.retry && status !== 'running'
+  const retry = session.retry
     ? () => { void session.retry?.().catch(report); }
     : undefined;
   return <Chat session={session} onRetry={retry} />;
 }
 ~~~
 
-`Chat` checks that the error's still current before invoking the callback.
-The session knows which failed request to repeat, including a resume that didn't contain a message.
+`Chat` checks that the error is still current before invoking the callback.
 Keep provider diagnostics and credentials out of the alert.
 
 ## Conclusion

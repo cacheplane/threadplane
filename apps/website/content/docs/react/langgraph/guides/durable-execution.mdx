@@ -43,7 +43,7 @@ export function RecoveryStatus({ session }: { session: LangGraphSession }) {
 | --- | --- |
 | The session retained the disconnected run | Call `session.reconnect()` to rejoin that stream. |
 | You kept the thread and run IDs across a refresh | On that thread, use `joinStream(runId, lastEventId)` if the server supports joining. Replaying from the start requires a resumable stream. |
-| The outcome is uncertain and the session supports checking | Call `checkStatus()` and read the updated snapshot. |
+| The outcome is uncertain and the session supports checking | Call `checkStatus()` and read the updated snapshot. If the message never reached the thread, the error becomes retryable. |
 | The server reported a retryable failure | Offer `retry()` if available and `error.recovery` is `retry`. |
 | The graph paused for input | [Answer the interrupt](/docs/react/langgraph/guides/interrupts). |
 

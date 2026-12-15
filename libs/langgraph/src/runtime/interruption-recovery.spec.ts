@@ -718,3 +718,116 @@ describe('automatic read-only recovery when the stream throws', () => {
     expect(f.stream).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('a status check that finds the submission is not on the thread', () => {
+  const earlier = [
+    { type: 'human', id: 'earlier-user', content: 'Hello' },
+    { type: 'ai', id: 'earlier-answer', content: 'Hi' },
+  ];
+  // A proxy in front of the server answered the run-creation request itself
+  // (a 502 while the backend was down): something answered, so the failure is
+  // not the default transport's unanswered case, and no run id was reported.
+  function proxyFailureFixture() {
+    let failNext = true;
+    const stream = vi.fn<AgentTransport['stream']>(async function* (
+      _a,
+      _t,
+      _input,
+      _signal,
+      settings
+    ) {
+      if (failNext) {
+        failNext = false;
+        yield* [];
+        throw Object.assign(new Error('Bad Gateway'), { status: 502 });
+      }
+      settings?.onRunCreated?.({ run_id: 'run-2', thread_id: 't' });
+      yield chunk('Back again');
+      yield { type: 'values', data: { done: true } } as StreamEvent;
+    });
+    const joinStream = vi.fn<NonNullable<AgentTransport['joinStream']>>(
+      async function* () {
+        yield* [];
+      }
+    );
+    const getRunStatus = vi.fn<NonNullable<AgentTransport['getRunStatus']>>(
+      async () => 'success'
+    );
+    const getHistory = vi.fn(async (): Promise<ThreadState[]> => [
+      checkpoint(earlier),
+    ]);
+    const session = createSession({
+      assistantId: 'a',
+      threadId: 't',
+      transport: { stream, joinStream, getRunStatus, getHistory },
+    });
+    const submitted = () =>
+      (stream.mock.calls[0]?.[2] as { messages: { id: string }[] }).messages[0];
+    return { session, stream, getRunStatus, getHistory, submitted };
+  }
+
+  it('reports the message as not sent and lets Retry send it once', async () => {
+    const f = proxyFailureFixture();
+    expect(await f.session.submit('Are you still there?')).toBe('error');
+    expect(f.session.getSnapshot().error).toMatchObject({ recovery: 'check' });
+
+    await f.session.checkStatus?.();
+
+    expect(f.getRunStatus).not.toHaveBeenCalled();
+    expect(f.session.getSnapshot()).toMatchObject({
+      status: 'error',
+      error: { kind: 'connection', retryable: true, recovery: 'retry' },
+    });
+    expect(f.session.getSnapshot().error?.message).toMatch(/not sent/i);
+
+    // Retry reads the thread once more before it sends anything.
+    const reads = f.getHistory.mock.calls.length;
+    expect(await f.session.retry?.()).toBe('success');
+    expect(f.getHistory.mock.calls.length).toBeGreaterThan(reads);
+    expect(f.stream).toHaveBeenCalledTimes(2);
+    const resent = (
+      f.stream.mock.calls[1]?.[2] as { messages: { id: string }[] }
+    ).messages[0];
+    expect(resent?.id).toBe(f.submitted()?.id);
+    const users = f.session
+      .getSnapshot()
+      .messages.filter((message) => message.role === 'user');
+    expect(users.map((message) => message.content)).toEqual([
+      'Are you still there?',
+    ]);
+    expect(f.session.getSnapshot().error).toBeUndefined();
+  });
+
+  it('does not resend when the thread gained the message before Retry', async () => {
+    const f = proxyFailureFixture();
+    await f.session.submit('Are you still there?');
+    await f.session.checkStatus?.();
+    f.getHistory.mockImplementation(async () => [
+      checkpoint([...earlier, f.submitted()]),
+    ]);
+    await f.session.retry?.();
+    expect(f.stream).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays checkable when the thread cannot be read', async () => {
+    const f = proxyFailureFixture();
+    await f.session.submit('Are you still there?');
+    f.getHistory.mockRejectedValue(new Error('still down'));
+    await f.session.checkStatus?.().catch(() => undefined);
+    expect(f.session.getSnapshot().error).toMatchObject({ recovery: 'check' });
+    await expect(f.session.retry?.()).rejects.toThrow();
+    expect(f.stream).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays checkable when the thread already holds the message', async () => {
+    const f = proxyFailureFixture();
+    await f.session.submit('Are you still there?');
+    // The message landed, and its run is still writing: no answer yet.
+    f.getHistory.mockImplementation(async () => [
+      checkpoint([...earlier, f.submitted()], { paused: false }),
+    ]);
+    await f.session.checkStatus?.();
+    expect(f.session.getSnapshot().error?.recovery).not.toBe('retry');
+    expect(f.stream).toHaveBeenCalledTimes(1);
+  });
+});

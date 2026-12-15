@@ -231,6 +231,7 @@ import {
   finalizeProjection,
   interruptionError,
   unansweredError,
+  notSentError,
   isTranscriptEvent,
   projectStream,
   record,
@@ -2401,6 +2402,22 @@ export function createSession(
 
   /** Whether any saved checkpoint in the page holds this turn's own user
    * message: proof the backend received the request that carried it. */
+  /** A plain submission no run was ever reported for: no stream answered it
+   * and no run id or unsafe evidence was seen, so sending the same command
+   * again cannot duplicate a run the session knows of. */
+  function resendable(attempt: Attempt) {
+    return (
+      !!getRunStatus &&
+      attempt.input.kind === 'submit' &&
+      attempt.groups === 0 &&
+      !attempt.branch &&
+      attempt.projection.userId !== undefined &&
+      !attempt.physical?.received &&
+      !attempt.physical?.evidence.runId &&
+      !attempt.physical?.evidence.unsafe
+    );
+  }
+
   function holdsTurn(attempt: Attempt, history: ThreadState[]) {
     const userId = attempt.projection.userId;
     if (userId === undefined) return false;
@@ -3066,15 +3083,7 @@ export function createSession(
       // creation request rejected with no response from anything. Nothing
       // answered, so there is no run to ask about, and `retry()` can send the
       // same command again once the thread shows no trace of it.
-      let unanswered =
-        !!getRunStatus &&
-        attempt.input.kind === 'submit' &&
-        attempt.groups === 0 &&
-        !attempt.branch &&
-        !attempt.physical?.received &&
-        !attempt.physical?.evidence.runId &&
-        !attempt.physical?.evidence.unsafe &&
-        isUnansweredRunCreation(raw);
+      let unanswered = resendable(attempt) && isUnansweredRunCreation(raw);
       let error = unanswered
         ? unansweredError()
         : failureProjection(raw, protectedTransport, false, attemptCanCheck());
@@ -4521,7 +4530,23 @@ export function createSession(
       await publication.command(() => {
         if (disposed || captured.revision !== revision || !history) return;
         const recovered = reconcile(captured.attempt, history);
-        if (!recovered) return;
+        if (!recovered) {
+          // No run was ever reported for this plain submission and the thread
+          // holds no trace of it: there is nothing left to wait for. Offer the
+          // same command again; `retry()` reads the thread once more first.
+          if (
+            !resendable(captured.attempt) ||
+            holdsTurn(captured.attempt, history)
+          )
+            return;
+          recoveryAttempt = undefined;
+          checkController = undefined;
+          retained = undefined;
+          captured.attempt.unanswered = true;
+          replayable = { attempt: captured.attempt, state };
+          publish('error', notSentError());
+          return;
+        }
         // Interrupted deliveries are already complete: recovered canonical
         // history carries the conclusive success stamp in this aggregate.
         const recoveredState = {
