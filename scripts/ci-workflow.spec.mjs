@@ -602,7 +602,7 @@ it('partitions preview builds without weakening provenance or production assembl
   assert.doesNotMatch(readNamedStep(readJobBlock(workflow, 'deploy'), 'Build and assemble Angular examples'), /--skip-build|--build-artifacts/);
 });
 
-for (const jobName of ['deploy', 'ag-ui-demo-deploy']) {
+for (const jobName of ['deploy', 'ag-ui-demo-deploy', 'website-preview-e2e']) {
   it(`keeps Python setup without saving an empty uv cache in ${jobName}`, async () => {
     const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
     const setup = jobs[jobName].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
@@ -2481,6 +2481,30 @@ describe('guarded current-main manual recovery', () => {
     assert.match(scope, /^ {4}permissions:\n {6}contents: read\n {6}actions: read$/m);
     assert.match(readNamedStep(readJobBlock(workflow, 'ci-guards'), 'Test CI scope classifier'), /scripts\/ci-queue-evidence\.spec\.mjs/);
     assert.match(await readFile('scripts/vite.config.mts', 'utf8'), /'ci-queue-evidence\.spec\.mjs'/);
+  });
+  it('runs production smoke after successful deployments even when the queue already verified their prerequisites', async () => {
+    const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+    const job = readJobBlock(workflow, 'production-smoke');
+    // An explicit status function overrides the implicit success() on skipped ancestors.
+    assert.match(readJobFieldBlock(job, 'if'), /!cancelled\(\)/);
+    const github = { ref: 'refs/heads/main', event_name: 'push' };
+    const needs = Object.fromEntries(readJobNeeds(job).map(name => [name, { result: 'success' }]));
+    needs['ci-scope'].outputs = { main_run: 'true', queue_verified: 'true' };
+    const run = (overrides = {}) => evaluateJobIf(workflow, 'production-smoke', { github, needs, ...overrides });
+    assert.equal(run(), true);
+    assert.equal(run({ cancelled: true }), false);
+    assert.equal(run({ github: { ...github, event_name: 'merge_group' } }), false);
+    assert.equal(run({ github: { ...github, ref: 'refs/heads/other' } }), false);
+    for (const name of Object.keys(needs)) {
+      for (const result of ['skipped', 'failure', 'cancelled']) {
+        assert.equal(run({ needs: { ...needs, [name]: { ...needs[name], result } } }), false, `${name} ${result}`);
+      }
+    }
+    needs['ci-scope'].outputs.queue_verified = 'false';
+    assert.equal(run(), true);
+    assert.equal(run({ github: { ...github, event_name: 'workflow_dispatch' } }), true);
+    needs['ci-scope'].outputs.main_run = 'false';
+    assert.equal(run(), false);
   });
   it('deploys only after full success in this run or merge-queue evidence for this commit', async () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');

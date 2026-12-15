@@ -1509,6 +1509,7 @@ jobs:
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
+          enable-cache: false
       - run: npm ci
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
@@ -2381,7 +2382,14 @@ jobs:
     name: Production smoke
     needs: [ci-scope, deploy, demo-deploy, ag-ui-demo-deploy]
     runs-on: ubuntu-24.04
-    if: needs.ci-scope.result == 'success' && needs.ci-scope.outputs.main_run == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # Queue-verified pushes skip upstream checks. Override the implicit success()
+    # and require every deployment to have succeeded in this run.
+    if: >-
+      needs.ci-scope.result == 'success' && needs.ci-scope.outputs.main_run == 'true' &&
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.deploy.result == 'success' && needs.demo-deploy.result == 'success' &&
+      needs.ag-ui-demo-deploy.result == 'success'
     permissions:
       contents: write
     steps:
