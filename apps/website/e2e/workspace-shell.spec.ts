@@ -506,6 +506,71 @@ test.describe('workspace shell', () => {
     });
   }
 
+  test('pins a 40px sub-bar to the top and the mode tabs to the bottom on phones', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(streamingDocsPath);
+    await expectNoHorizontalOverflow(page, 'mobile sub-bar');
+
+    const modes = page.locator('[data-workspace-toolbar-modes]');
+    const modesBox = await modes.boundingBox();
+    expect(modesBox).not.toBeNull();
+    expect(Math.abs(modesBox!.y + modesBox!.height - 812)).toBeLessThanOrEqual(1);
+    expect(modesBox!.height).toBeGreaterThanOrEqual(56);
+
+    const widths: number[] = [];
+    for (const mode of ['Docs', 'Run', 'Code', 'API'] as const) {
+      const box = await modeButton(page, mode).boundingBox();
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+      widths.push(box!.width);
+    }
+    expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+
+    const toolbar = page.locator('[data-workspace-toolbar]');
+    const toolbarBox = await toolbar.boundingBox();
+    expect(toolbarBox?.height).toBe(40);
+
+    // Scroll whichever ancestor owns the article scroll, plus the page itself.
+    await page.evaluate(() => {
+      const scrollers = [
+        document.scrollingElement,
+        ...document.querySelectorAll('[data-workspace-panel-target="Docs"], [data-workspace-panel-target="Docs"] *'),
+      ].filter((element): element is Element => !!element && element.scrollHeight > element.clientHeight + 1);
+      for (const element of scrollers) element.scrollTop += 600;
+    });
+    const afterScroll = await toolbar.boundingBox();
+    expect(afterScroll?.y).toBeLessThanOrEqual(1);
+
+    // The end of the article can be scrolled fully above the tab bar.
+    await page.evaluate(() => {
+      document.scrollingElement?.scrollTo(0, document.scrollingElement.scrollHeight);
+      document
+        .querySelectorAll('[data-workspace-panel-target="Docs"], [data-workspace-panel-target="Docs"] *')
+        .forEach((element) => {
+          if (element.scrollHeight > element.clientHeight + 1) element.scrollTop = element.scrollHeight;
+        });
+    });
+    const last = await page
+      .locator('[data-workspace-panel-target="Docs"] article')
+      .first()
+      .evaluate((article) => {
+        const leaf = article.lastElementChild ?? article;
+        return leaf.getBoundingClientRect().bottom;
+      });
+    expect(last).toBeLessThanOrEqual(modesBox!.y + 1);
+  });
+
+  test('keeps the tools button inside the viewport at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto(streamingDocsPath);
+    const tools = await page
+      .getByRole('button', { name: 'Page and workspace tools', exact: true })
+      .boundingBox();
+    expect(tools).not.toBeNull();
+    expect(tools!.x + tools!.width).toBeLessThanOrEqual(320 - 8);
+  });
+
   test('uses tablet disclosure, focuses destinations, and restores utility focus', async ({
     page,
   }) => {

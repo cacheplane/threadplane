@@ -502,6 +502,92 @@ describe('style contracts', () => {
     });
   });
 
+  describe('mobile sub-bar and bottom tab bar', () => {
+    const shared = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css');
+    const brand = loadStylesheet('workspace-brand.css');
+    const phone = mediaBlock(shared, '(max-width: 47.999rem)');
+    const toolbar = '[data-workspace-toolbar]';
+    const context = '[data-workspace-toolbar-context]';
+    const modes = '[data-workspace-toolbar-modes]';
+    const mode = '[data-workspace-toolbar-mode]';
+
+    it('finds the phone block', () => {
+      expect(phone).toContain(toolbar);
+    });
+
+    it('declares the tab bar height on the shell', () => {
+      expect(baseDeclarationsFor(shared, '.workspace-shell')).toMatch(/--workspace-tabbar-height:\s*56px/);
+    });
+
+    it('turns the toolbar into a sticky 40px sub-bar', () => {
+      const rules = declarationsFor(phone, toolbar);
+      expect(rules).toMatch(/position:\s*sticky/);
+      expect(rules).toMatch(/top:\s*0(?![\w.])/);
+      expect(rules).toMatch(/min-height:\s*40px/);
+      expect(rules).toMatch(/padding:\s*0 16px/);
+      expect(rules).toMatch(/flex-wrap:\s*nowrap/);
+    });
+
+    it('shows a truncating breadcrumb on the left', () => {
+      const rules = declarationsFor(phone, context);
+      expect(rules).toMatch(/display:\s*block/);
+      expect(rules).toMatch(/margin-left:\s*0/);
+      expect(rules).toMatch(/min-width:\s*0/);
+      expect(rules).toMatch(/flex:\s*1(?![\w.])/);
+      expect(declarationsFor(phone, `${context} li:nth-last-child(n + 3)`)).toMatch(/display:\s*none/);
+      const last = declarationsFor(phone, `${context} li:last-child`);
+      expect(last).toMatch(/overflow:\s*hidden/);
+      expect(last).toMatch(/text-overflow:\s*ellipsis/);
+      expect(last).toMatch(/white-space:\s*nowrap/);
+    });
+
+    it('pins the mode nav to the bottom edge as a four-column tab bar', () => {
+      const rules = declarationsFor(phone, modes);
+      expect(rules).toMatch(/position:\s*fixed/);
+      expect(rules).toMatch(/inset:\s*auto 0 0 0/);
+      expect(rules).toMatch(/z-index:\s*40/);
+      expect(rules).toMatch(/display:\s*grid/);
+      expect(rules).toMatch(/grid-template-columns:\s*repeat\(4, 1fr\)/);
+      expect(rules).toMatch(/height:\s*calc\(var\(--workspace-tabbar-height\) \+ env\(safe-area-inset-bottom\)\)/);
+      expect(rules).toMatch(/padding:\s*0 0 env\(safe-area-inset-bottom\)/);
+      expect(rules).toMatch(/border-radius:\s*0/);
+      expect(rules).toMatch(/border-top:\s*1px solid var\(--ds-border\)/);
+      expect(rules).toMatch(/background:\s*var\(--ds-surface, #fff\)/);
+    });
+
+    it('stacks each tab icon over its label', () => {
+      const rules = declarationsFor(phone, mode);
+      expect(rules).toMatch(/flex-direction:\s*column/);
+      expect(rules).toMatch(/gap:\s*2px/);
+      expect(rules).toMatch(/min-height:\s*56px/);
+      expect(rules).toMatch(/font-size:\s*11px/);
+      expect(rules).toMatch(/border-radius:\s*0/);
+      const pressed = declarationsFor(phone, `${mode}[aria-pressed='true']`);
+      expect(pressed).toMatch(/box-shadow:\s*none/);
+      const icon = declarationsFor(phone, `${mode}[aria-pressed='true'] svg`);
+      expect(icon).toMatch(/background:\s*var\(--site-highlight\)/);
+      expect(icon).toMatch(/border-radius:\s*8px/);
+      expect(icon).toMatch(/padding:\s*2px 12px/);
+      expect(icon).toMatch(/box-sizing:\s*content-box/);
+    });
+
+    it('keeps the last line of the article above the tab bar', () => {
+      expect(declarationsFor(phone, '[data-workspace-panels]')).toMatch(
+        /padding-bottom:\s*calc\(var\(--workspace-tabbar-height\) \+ env\(safe-area-inset-bottom\)\)/,
+      );
+    });
+
+    it('does not apply the tablet 72px toolbar height on phones', () => {
+      expect(mediaBlock(brand, '(max-width: 1023px)')).not.toMatch(/data-workspace-surface\] > header/);
+      const override = declarationsFor(
+        mediaBlock(brand, '(max-width: 767px)'),
+        '.website-workspace-host [data-workspace-surface] > header[data-workspace-toolbar]',
+      );
+      expect(override).toMatch(/min-height:\s*40px/);
+      expect(override).toMatch(/padding:\s*0 var\(--site-gutter\)/);
+    });
+  });
+
   describe('outline rail and API tab top', () => {
     const css = loadStylesheet('workspace-brand.css');
 
