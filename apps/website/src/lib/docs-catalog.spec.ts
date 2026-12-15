@@ -33,10 +33,10 @@ describe('explicit narrative document catalog', () => {
   });
 
   it('keeps logical identities and canonical variant destinations unique', () => {
-    expect(documentCatalog).toHaveLength(123);
+    expect(documentCatalog).toHaveLength(124);
     expect(new Set(documentCatalog.map(doc => doc.id)).size).toBe(documentCatalog.length);
     const variants = getNarrativeDocuments();
-    expect(variants).toHaveLength(195);
+    expect(variants).toHaveLength(196);
     expect(getDocumentVariant('chat/components/chat-message', 'react')).toMatchObject({
       source: 'react/chat/components/chat-message.mdx',
       apiEntrypointIds: ['react/chat'],

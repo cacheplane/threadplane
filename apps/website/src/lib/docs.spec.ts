@@ -188,7 +188,7 @@ describe('website docs bindings', () => {
   it('lists all authored variants from the catalog', () => {
     const slugs = getAllDocSlugs();
     expect(slugs).toEqual(getNarrativeDocuments());
-    expect(slugs).toHaveLength(195);
+    expect(slugs).toHaveLength(196);
     expect(slugs).toContainEqual(expect.objectContaining({
       library: 'langgraph',
       section: 'getting-started',

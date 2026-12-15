@@ -3897,6 +3897,15 @@
       "status": "planned"
     },
     {
+      "id": "doc:apps/website/content/docs/angular/runtimes/aws-strands/agentcore.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
       "id": "doc:apps/website/content/docs/angular/runtimes/aws-strands/how-it-connects.mdx",
       "taskIds": [
         "T34",

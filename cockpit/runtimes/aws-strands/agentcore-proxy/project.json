@@ -1,0 +1,23 @@
+{
+  "name": "cockpit-runtimes-aws-strands-agentcore-proxy",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "cockpit/runtimes/aws-strands/agentcore-proxy",
+  "projectType": "application",
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "cockpit/runtimes/aws-strands/agentcore-proxy",
+        "command": "node --test"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "cwd": "cockpit/runtimes/aws-strands/agentcore-proxy",
+        "command": "node server.mjs"
+      }
+    }
+  }
+}

@@ -1,0 +1,387 @@
+---
+title: Bedrock and AgentCore
+description: Run the AWS Strands example on Amazon Bedrock, deploy it to AgentCore Runtime over AG-UI, and connect a browser through a signing proxy or a JWT authorizer.
+---
+
+# Bedrock and AgentCore
+
+Run the Strands example on an Amazon Bedrock model, deploy it to Amazon Bedrock AgentCore Runtime, and put the same Angular chat in front of it.
+
+## Goals
+
+- Switch the example from OpenAI to a Bedrock model with one environment variable.
+- Deploy the agent to AgentCore Runtime without writing any protocol code.
+- Choose how the browser reaches the runtime, and know what each choice costs.
+- Keep approvals and shared state working once the agent is hosted.
+
+<Callout type="info" title="Prerequisites">
+Complete the [Quickstart](/docs/angular/runtimes/aws-strands/quickstart) first. You also need an AWS account with access to a Bedrock model, the AWS CLI, and Docker with `buildx`.
+</Callout>
+
+## What changes, and what does not
+
+The Angular application does not change.
+It still calls `createSession({ url })` from `@threadplane/ag-ui`, and the same `<chat>` renders the same approval card.
+
+Two things change on the server.
+The model moves from OpenAI to Bedrock, and the process that serves the agent moves from your machine to a managed runtime.
+Neither one touches the AG-UI contract.
+
+One thing is new, and it is the part worth your attention.
+A hosted runtime wants proof of who is calling it, and a browser cannot hold AWS credentials.
+Most of this guide is about that.
+
+## Run the agent on Bedrock
+
+Strands treats Bedrock as its default model provider, so the example needs configuration and not code.
+
+```bash
+export STRANDS_MODEL_PROVIDER=bedrock
+export BEDROCK_MODEL_ID=us.anthropic.claude-haiku-4-5-20251001-v1:0
+export AWS_REGION=us-east-1
+```
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `STRANDS_MODEL_PROVIDER` | Yes | `bedrock` selects Amazon Bedrock. The default is `openai`. |
+| `BEDROCK_MODEL_ID` | No | A model id or an inference profile id. Use one your account has access to. |
+| `AWS_REGION` | Yes | The region the model is called in. |
+
+Credentials come from the standard AWS chain: environment variables, a named profile, or the execution role when the agent is hosted.
+
+Start the agent in the shape AgentCore expects.
+
+```bash
+cd cockpit/runtimes/aws-strands/python
+uv run uvicorn src.agentcore:app --port 8080
+```
+
+Then check both routes.
+
+```bash
+curl http://localhost:8080/ping
+```
+
+A healthy process answers `{"status":"healthy"}`.
+The agent itself is on `POST /invocations`.
+
+<Callout type="warning" title="Bedrock resolves credentials at startup">
+Strands builds its Bedrock client when the agent is constructed. A process with no AWS credentials fails to start, and does not wait for the first request to tell you. If your profile comes from a browser-based `aws login` session, the Python SDK needs the `botocore[crt]` extra to read it. Exporting the session to environment variables with `aws configure export-credentials --format env` avoids the extra dependency.
+</Callout>
+
+## What AgentCore Runtime expects
+
+AgentCore Runtime hosts a container and gives it a protocol.
+For AG-UI the contract is short.
+
+- The container is built for `linux/arm64`.
+- It listens on port `8080`.
+- It accepts runs on `POST /invocations` and answers a Server-Sent Events stream.
+- It answers `GET /ping` for health checks.
+
+The whole entry point for that contract is one call.
+
+```python
+# cockpit/runtimes/aws-strands/python/src/agentcore.py
+from ag_ui_strands import create_strands_app
+
+from .agent import agent
+
+app = create_strands_app(agent, path="/invocations", ping_path="/ping")
+```
+
+`create_strands_app` comes from the Strands AG-UI bridge.
+It mounts the agent, adds the health route, and nothing in it is specific to AgentCore.
+That is why the same module runs on your machine first.
+
+## Build and deploy
+
+<Steps>
+<Step title="Push the image">
+
+Create a repository and push an ARM64 image to it.
+
+```bash
+aws ecr create-repository --repository-name strands-agui-agent
+
+aws ecr get-login-password | docker login --username AWS \
+  --password-stdin <account-id>.dkr.ecr.<region>.amazonaws.com
+
+docker buildx build --platform linux/arm64 \
+  -f Dockerfile.agentcore \
+  -t <account-id>.dkr.ecr.<region>.amazonaws.com/strands-agui-agent:v1 \
+  --push .
+```
+
+</Step>
+<Step title="Create the execution role">
+
+The runtime assumes a role to pull the image, write logs, and call the model.
+Trust the AgentCore service, and scope the trust to your own account.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Principal": { "Service": "bedrock-agentcore.amazonaws.com" },
+      "Action": "sts:AssumeRole",
+      "Condition": {
+        "StringEquals": { "aws:SourceAccount": "<account-id>" },
+        "ArnLike": { "aws:SourceArn": "arn:aws:bedrock-agentcore:<region>:<account-id>:*" }
+      }
+    }
+  ]
+}
+```
+
+Then grant only what this agent uses.
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"],
+      "Resource": "arn:aws:ecr:<region>:<account-id>:repository/strands-agui-agent"
+    },
+    { "Effect": "Allow", "Action": "ecr:GetAuthorizationToken", "Resource": "*" },
+    {
+      "Effect": "Allow",
+      "Action": ["logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams", "logs:DescribeLogGroups"],
+      "Resource": "arn:aws:logs:<region>:<account-id>:log-group:/aws/bedrock-agentcore/runtimes/*"
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"],
+      "Resource": [
+        "arn:aws:bedrock:*::foundation-model/<model-id>",
+        "arn:aws:bedrock:<region>:<account-id>:inference-profile/<inference-profile-id>"
+      ]
+    }
+  ]
+}
+```
+
+An inference profile routes a call to more than one region, which is why the foundation model resource carries a wildcard region.
+
+</Step>
+<Step title="Create the runtime">
+
+```bash
+aws bedrock-agentcore-control create-agent-runtime \
+  --agent-runtime-name strands_agui_agent \
+  --agent-runtime-artifact "containerConfiguration={containerUri=<account-id>.dkr.ecr.<region>.amazonaws.com/strands-agui-agent:v1}" \
+  --role-arn arn:aws:iam::<account-id>:role/<execution-role> \
+  --network-configuration networkMode=PUBLIC \
+  --protocol-configuration serverProtocol=AGUI
+```
+
+`serverProtocol=AGUI` is the line that matters.
+It tells the runtime to expect the port and the two routes above.
+Wait for the runtime status to read `READY` before you call it.
+
+</Step>
+</Steps>
+
+The runtime is now reachable at one URL.
+
+```text
+https://bedrock-agentcore.<region>.amazonaws.com/runtimes/<url-encoded-runtime-arn>/invocations?qualifier=DEFAULT
+```
+
+The runtime ARN is one path segment, so it has to be URL-encoded.
+
+## How does the browser reach it?
+
+A runtime accepts one kind of caller, and you choose which when you create it.
+The default is AWS Signature Version 4.
+The alternative is a JSON Web Token from your identity provider.
+
+A browser can do the second and cannot do the first.
+So there are two ways to connect a chat, and they are alternatives on one runtime, not layers.
+
+| | Signing proxy | JWT authorizer |
+|---|---|---|
+| Who the runtime trusts | Your server's AWS role | Your identity provider's tokens |
+| What the browser holds | Nothing | A short-lived user token |
+| What you run | One route on your server | Nothing extra |
+| What the browser calls | Your own origin | The AWS endpoint |
+
+### Option one: a signing proxy
+
+The proxy is a route on the server that already serves your application.
+The browser posts the run to its own origin, the route signs the request with the server's AWS credentials, and the stream comes back through it.
+
+The example ships one in `cockpit/runtimes/aws-strands/agentcore-proxy`.
+It has no dependencies beyond Node.
+
+```js
+import { createAgentCoreProxy } from './proxy.mjs';
+
+const proxy = createAgentCoreProxy({
+  runtimeArn: process.env.AGENTCORE_RUNTIME_ARN,
+  region: process.env.AWS_REGION,
+  allowedOrigins: ['https://app.example.com'],
+});
+
+// Mount it on any Node HTTP server.
+server.on('request', (req, res) => {
+  if (req.url === '/agent') return proxy(req, res);
+});
+```
+
+It does five things, and each one is there for a reason.
+
+- It refuses a request with a missing or unlisted `Origin` before it calls AWS.
+- It caps the request body, so the route cannot be used to forward arbitrary payloads.
+- It signs only the headers it sets itself, and forwards no cookie or browser header upstream.
+- It passes the stream through as it arrives, and stops the upstream request when the browser disconnects.
+- It replaces an AWS error body with a short code, because those bodies name your account and role.
+
+The Angular side is the code you already have.
+
+```ts
+provideAgent({
+  createSession: (context) =>
+    import('@threadplane/ag-ui').then(({ createSession }) =>
+      createSession({ ...context, url: '/agent' }),
+    ),
+});
+```
+
+**Authenticate the user on that route before you sign anything.**
+The example proxy checks the origin, and an origin check is not authentication.
+In your application the route should verify the session cookie or token the way your other API routes do.
+
+The cost is one more piece to run and one more hop for every token.
+I think it is the right default anyway, because the browser holds no credential and never learns the runtime address.
+
+### Option two: a JWT authorizer
+
+Create the runtime with a JWT authorizer, and it accepts a bearer token in place of a signature.
+
+```bash
+aws bedrock-agentcore-control create-agent-runtime \
+  ... \
+  --authorizer-configuration "customJWTAuthorizer={discoveryUrl=https://<your-identity-provider>/.well-known/openid-configuration,allowedClients=[<client-id>]}"
+```
+
+The runtime needs two facts about your provider: its OpenID Connect discovery URL, and which clients or audiences it should accept.
+Any provider that publishes a discovery document works.
+Amazon Cognito is one, and it is not the only one.
+
+The browser then calls the runtime directly, with the signed-in user's access token.
+
+```ts
+import { inject } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { AuthService } from './auth.service';
+import { environment } from '../environments/environment';
+
+provideAgent({
+  createSession: (context) => {
+    const auth = inject(AuthService);
+    return import('@threadplane/ag-ui').then(({ createSession }) =>
+      createSession({
+        ...context,
+        url: environment.agentRuntimeUrl,
+        headers: { Authorization: `Bearer ${auth.accessToken()}` },
+      }),
+    );
+  },
+});
+```
+
+The runtime answers cross-origin requests, so no proxy is needed for CORS.
+
+This option costs you three things.
+The runtime URL, which contains your account id, is public.
+Token lifetime becomes your problem: a session captures its `headers` when it is created, so a token that expires during a long conversation needs a `fetch` option that reads the current token for each request.
+And you lose the place where you would add a rate limit or an allowlist of your own.
+
+A missing or invalid token is refused with `401`.
+The session reports it as an error whose `kind` is `'auth'`, and `<chat-error>` renders it.
+
+## Keep one conversation on one runtime session
+
+AgentCore routes requests that carry the same session id to the same isolated session.
+The header is `X-Amzn-Bedrock-AgentCore-Runtime-Session-Id`, and its value must be at least 33 characters.
+
+This matters for approvals.
+The example keeps a paused `book_meeting` call in process memory, and the resume request has to arrive where the pause is waiting.
+
+The proxy derives the session id from the AG-UI `threadId`, so every run of a conversation carries the same value.
+On the JWT path the browser sends the header itself.
+A UUID is 36 characters, so an application that assigns UUID thread ids can send the thread id as it is.
+
+```ts
+createSession({
+  ...context,
+  url: environment.agentRuntimeUrl,
+  headers: {
+    Authorization: `Bearer ${auth.accessToken()}`,
+    // The application assigns this thread a UUID before the first run.
+    'X-Amzn-Bedrock-AgentCore-Runtime-Session-Id': threadId,
+  },
+});
+```
+
+A runtime session does not live forever.
+An agent that must survive an idle timeout or a redeploy needs its conversation and its pending approvals in a store outside the process, which is a Strands session manager and not something the chat can supply.
+
+## What we verified
+
+We ran this guide end to end before publishing it.
+I would rather tell you what that covered than let the word *verified* do more work than it should.
+
+| Check | Result |
+|---|---|
+| Example on a Bedrock model, local | Availability lookup, shared state, approval pause, resume, and a final answer. |
+| Same image on AgentCore Runtime, signed from Node | The same flow, through `createSession()` with a signing `fetch`. |
+| Signing proxy, from the Angular example in a browser | The same flow, including the approval card. |
+| JWT authorizer, `createSession()` with a bearer header | The same flow. A missing token and a tampered token both returned `401`. |
+| JWT authorizer, `fetch` from a browser page on another origin | The stream completed, so cross-origin calls work. |
+
+The versions were `ag-ui-strands` 1.2.0, `strands-agents` 1.69.0 and `ag-ui-protocol` 1.0.0, with an Anthropic model through a Bedrock inference profile.
+
+We did not run a load test, a VPC network configuration, or a conversation that outlives its runtime session.
+None of this runs in our continuous integration, so treat the table as a dated observation.
+
+## Troubleshooting
+
+| Symptom | Cause |
+|---|---|
+| The process exits at startup with a credentials error. | Bedrock resolves credentials when the agent is constructed. Provide them before the process starts. |
+| `AccessDeniedException` on the first model call. | The execution role lacks `bedrock:InvokeModelWithResponseStream` on the model, or on the inference profile and the foundation model behind it. |
+| `AccessDeniedException` when creating the repository or the runtime. | An organization policy may restrict the region or the service. Check which regions your account permits. |
+| The proxy answers `403` with `origin_not_allowed`. | The page origin is not in `allowedOrigins`, or the request carried no `Origin` header. |
+| The proxy answers `502` with `upstream_rejected`. | AWS refused the signed request. The status is in the response; the reason is in your server logs and in the runtime's log group. |
+| Approve does nothing after a long pause. | The runtime session ended, and the pending call went with it. |
+
+## Conclusion
+
+The chat did not change, and that is the point of a protocol.
+What you decided was where the trust sits: on a route you run, or in tokens your identity provider issues.
+
+My recommendation is the proxy until you have a reason to remove it.
+It is a small price for a browser that holds nothing worth stealing.
+
+## What's Next
+
+<CardGroup cols={2}>
+  <Card title="How It Connects" href="/docs/angular/runtimes/aws-strands/how-it-connects">
+    The events this agent sends, and how the session maps them.
+  </Card>
+  <Card title="Deployment" href="/docs/angular/ag-ui/guides/deployment">
+    Endpoints, authentication, error handling and recovery for any AG-UI server.
+  </Card>
+  <Card title="Interrupts" href="/docs/angular/ag-ui/guides/interrupts">
+    Approval pauses, resume, and what survives a reload.
+  </Card>
+  <Card title="Troubleshooting" href="/docs/angular/ag-ui/guides/troubleshooting">
+    Diagnose a stream that never starts, never stops, or hides its errors.
+  </Card>
+</CardGroup>

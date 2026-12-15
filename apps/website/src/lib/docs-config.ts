@@ -628,6 +628,11 @@ export const docsConfig: DocsLibrary[] = [
             slug: 'how-it-connects',
             section: 'aws-strands',
           },
+          {
+            title: 'Bedrock and AgentCore',
+            slug: 'agentcore',
+            section: 'aws-strands',
+          },
         ],
       },
       {
