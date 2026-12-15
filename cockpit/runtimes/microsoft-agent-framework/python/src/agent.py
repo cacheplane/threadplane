@@ -37,6 +37,7 @@ from pydantic import BaseModel, Field
 
 from . import subagent_emitter
 from .snapshot_compat import HistoricalToolSnapshotAgent
+from .tool_adjacency_compat import ToolAdjacencyMiddleware
 
 _POLICIES = {
     "meals": {"limit_usd": 300, "receipt_required_over_usd": 25, "notes": "Team meals require attendee count in the memo."},
@@ -232,6 +233,9 @@ agent = HistoricalToolSnapshotAgent(
         client=build_chat_client(),
         default_options=chat_options(),
         tools=[lookup_expense_policy, research_policy, submit_expense],
+        # Bridge 1.8.2 strands its state-context message between an approved
+        # tool call and its result; see src/tool_adjacency_compat.py.
+        middleware=[ToolAdjacencyMiddleware()],
     ),
     name="ExpenseApprovalCopilot",
     description="Files expense reports with policy lookup, shared state, and human approval.",

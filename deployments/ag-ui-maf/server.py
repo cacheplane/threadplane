@@ -36,4 +36,5 @@ add_agent_framework_fastapi_endpoint(
     app,
     microsoft_agent_framework_agent,
     path="/agent/microsoft-agent-framework",
+    single_user=True,
 )

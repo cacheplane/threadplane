@@ -69,15 +69,21 @@ With that mapping in place the bridge streams the `expense` argument of `submit_
 
 ### Historical tool snapshot compatibility
 
-The example uses `HistoricalToolSnapshotAgent`, a small subclass of the public `AgentFrameworkAgent`. The pinned `agent-framework-ag-ui` 1.2.1 bridge can repeat a historical policy tool result in the final approval-resume message snapshot. This helper removes only later identical copies of a unique root tool message already present in the request history. Conflicting, new, assistant, or child identities pass through unchanged for the client's identity checks. It preserves literal approval and rejection results and emits no replacement tool-result or terminal events. This is an example-owned compatibility correction; it does not establish an upstream fixed version.
+The example uses `HistoricalToolSnapshotAgent`, a small subclass of the public `AgentFrameworkAgent`. The `agent-framework-ag-ui` 1.2.1 bridge repeated a historical policy tool result in the final approval-resume message snapshot. The pinned 1.8.2 bridge did not repeat it in the example's replayed approval flows, and the helper stays in place as a guard. It removes only later identical copies of a unique root tool message already present in the request history. Conflicting, new, assistant, or child identities pass through unchanged for the client's identity checks. It preserves literal approval and rejection results and emits no replacement tool-result or terminal events. This is an example-owned compatibility correction; it does not establish an upstream fixed version.
 
 <ExampleCode file="snapshot_compat.py" />
+
+### Tool result adjacency on resume
+
+`agent.py` also registers `ToolAdjacencyMiddleware`, from `src/tool_adjacency_compat.py`, on the framework agent. Chat Completions requires each tool result to follow its tool call directly. When an approved call resumes, the pinned 1.8.2 bridge places its shared-state context message between the assistant tool call and the tool result. The middleware runs before each model request and moves that message back in front of the user message that opened the turn, which is where the bridge puts it on every other turn. It reorders nothing else and drops nothing. This is also an example-owned compatibility correction.
 
 ### Serving the agent
 
 The backend is a FastAPI application, and `add_agent_framework_fastapi_endpoint` mounts the agent at a path that speaks the AG-UI event stream.
 
 <ExampleCode file="server.py" />
+
+The bridge requires every endpoint to declare an authorization mode. The example has no per-caller identity, so it passes `single_user=True`. A service with real users provides `authorization_scope_resolver` instead, so that server-side approval state is scoped to the authenticated caller.
 
 The agent handed to the endpoint is the wrapped one, because the wrapper is the seam where the delegation events are merged into the stream the endpoint consumes.
 

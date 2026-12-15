@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "types": [], "outDir": "../../../../dist/out-tsc" },
+  "files": ["main.ts"]
+}

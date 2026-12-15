@@ -114,6 +114,10 @@ function onFocusMovedAway(event: FocusEvent, moved: () => void): void {
   setTimeout(() => { if (target?.isConnected) moved(); }, 0);
 }
 
+function userMessages(messages: readonly Message[]): Message[] {
+  return messages.filter(message => message.role === 'user');
+}
+
 function matchesFocusVisible(target: EventTarget | null): boolean {
   try { return target instanceof Element && target.matches(':focus-visible'); } catch { return false; }
 }
@@ -937,21 +941,20 @@ export class ChatComponent {
     // A reply that completed after the stop (an adapter that could not stop,
     // or another thread with the same last prompt) is not a stopped turn.
     if (!stopped || (delivery?.phase === 'complete' && delivery.outcome === 'success')) return false;
-    const users = msgs.filter((m) => m.role === 'user');
+    const users = userMessages(msgs);
     const prompt = users[users.length - 1];
     return users.length === stopped.userCount && !!prompt && messageContent(prompt) === stopped.prompt;
   });
 
   /** Polite status text for the end of a run; emptied when a run starts so a repeat is re-announced. */
   protected readonly runAnnouncement = signal('');
-  private readonly messageCount = computed(() => this.agent().messages().length);
   private prevMessageCount = 0;
   private wasLoading = false;
   protected readonly pinned = signal<boolean>(true);
   private programmaticScrollCount = 0;
   private programmaticScrollTop = 0;
+  private navigation = 0;
   private upwardWheel: { events: WheelEvent[]; scrollTop: number; settled: boolean; supported: boolean; followDeferred: boolean } | undefined;
-  private static readonly PIN_TOLERANCE_PX = 150;
 
   /**
    * True iff the current (last-index) assistant message owns an active
@@ -1113,8 +1116,7 @@ export class ChatComponent {
           // follows the reply, as a submit does.
           const msgs = this.agent().messages();
           if (startsRun && msgs[msgs.length - 1]?.role === 'user' && !this.pinned()) {
-            this.upwardWheel = undefined;
-            this.pinned.set(true);
+            this.repin();
             this.followIfPinned();
           }
         });
@@ -1189,25 +1191,22 @@ export class ChatComponent {
     // and produces visibly jerky scroll. Direct `scrollTop = scrollHeight`
     // is instant, free, and only repaints when the value actually changes.
     effect(() => {
-      let count: number;
       let msgs: ReturnType<ReturnType<typeof this.agent>['messages']>;
-      try { count = this.messageCount(); msgs = this.agent().messages(); } catch { return; }
-      const lastContent = msgs.length > 0 ? (msgs[msgs.length - 1] as unknown as Record<string, unknown>)['content'] : undefined;
-      void lastContent;
-      const el = this.scrollContainer()?.nativeElement;
-      if (!el) return;
+      try { msgs = this.agent().messages(); } catch { return; }
+      if (!this.scrollContainer()) return;
+      const count = msgs.length;
       const previousCount = this.prevMessageCount;
       const isNewMessage = count !== previousCount;
       this.prevMessageCount = count;
       // Re-pin for the person's own turn or a replaced transcript: a thread
       // switch or load empties the list first, a rollback shrinks it. A reply
       // arriving is not a reason to move a reader who scrolled up while it
-      // was pending; the bubble offers the way back. (Ids are not compared:
-      // a history refresh can re-key optimistic ids.)
+      // was pending. In a measured window, adding or removing older history
+      // can also change the count while leaving the latest turn in place.
       const replaced = previousCount === 0 || count < previousCount;
-      if (isNewMessage && (replaced || msgs[msgs.length - 1]?.role === 'user')) {
-        this.upwardWheel = undefined;
-        untracked(() => this.pinned.set(true));
+      if (isNewMessage && (replaced || msgs[count - 1]?.role === 'user') &&
+          !this.transcript()?.history?.keepsTail(msgs)) {
+        untracked(() => this.repin());
       }
       if (isNewMessage || this.pinned()) this.followIfPinned();
     });
@@ -1314,15 +1313,8 @@ export class ChatComponent {
   }
 
   protected previousRole(messages: readonly Message[], index: number): ChatMessageRole | undefined {
-    if (index === 0) return undefined;
-    const prev = messages[index - 1];
-    if (!prev) return undefined;
-    const role = (prev as unknown as { role?: string }).role;
-    if (role === 'user') return 'user';
-    if (role === 'assistant') return 'assistant';
-    if (role === 'system') return 'system';
-    if (role === 'tool') return 'tool';
-    return undefined;
+    const role = messages[index - 1]?.role;
+    return role === 'user' || role === 'assistant' || role === 'system' || role === 'tool' ? role : undefined;
   }
 
   protected onScroll(event?: Event): void {
@@ -1333,8 +1325,30 @@ export class ChatComponent {
     const userScrolledUp = intent && intent.supported && el.scrollTop < intent.scrollTop;
     if (intent && el.scrollTop !== intent.scrollTop) this.upwardWheel = undefined;
     if (this.programmaticScrollCount > 0 && !userScrolledUp) return;
-    const nextPinned = isPinned(el.scrollHeight, el.scrollTop, el.clientHeight, ChatComponent.PIN_TOLERANCE_PX);
-    if (nextPinned !== this.pinned()) this.pinned.set(nextPinned);
+    this.syncPin(el);
+  }
+
+  private syncPin(el: HTMLElement): void {
+    this.pinned.set(isPinned(el.scrollHeight, el.scrollTop, el.clientHeight));
+  }
+
+  private repin(): void {
+    this.upwardWheel = undefined;
+    this.pinned.set(true);
+  }
+
+  /** @internal Bridge for the opt-in navigation directive. */
+  ɵnavigation() {
+    return {
+      scroll: this.scrollContainer()?.nativeElement,
+      version: this.navigation,
+      rowFor: (id: string) => this.transcript()?.rowFor(id),
+      moved: (el: HTMLElement) => {
+        this.upwardWheel = undefined;
+        this.programmaticScrollTop = el.scrollTop;
+        this.syncPin(el);
+      },
+    };
   }
 
   /**
@@ -1347,14 +1361,9 @@ export class ChatComponent {
    * the scroll event it raises does not read as the user unpinning.
    */
   scrollToBottom(): void {
-    this.upwardWheel = undefined;
-    const el = this.scrollContainer()?.nativeElement;
-    if (!el) return;
-    this.programmaticScrollCount++;
-    el.scrollTop = el.scrollHeight;
-    this.programmaticScrollTop = el.scrollTop;
-    requestAnimationFrame(() => { this.programmaticScrollCount--; });
-    this.pinned.set(true);
+    this.navigation++;
+    this.repin();
+    this.followIfPinned();
   }
 
   /** Scrolls to the newest content when the view is pinned to the bottom. */
@@ -1381,7 +1390,7 @@ export class ChatComponent {
   }
 
   protected onUserStopped(): void {
-    const users = this.agent().messages().filter((m) => m.role === 'user');
+    const users = userMessages(this.agent().messages());
     const prompt = users[users.length - 1];
     this.stoppedTurn.set(prompt ? { userCount: users.length, prompt: messageContent(prompt) } : null);
   }
@@ -1418,8 +1427,7 @@ export class ChatComponent {
   }
 
   protected onUserSubmitted(): void {
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    this.repin();
     this.recordSubmit();
   }
 
@@ -1589,14 +1597,17 @@ export class ChatComponent {
     for (let i = tailOnly ? messages.length - 1 : 0; i < messages.length; i++) {
       const message = messages[i];
       if (getMessageType(message) !== 'ai') continue;
-      liveIds?.add(message.id);
+      // The bridge can outlive a snapshot, especially when a session reuses
+      // IDs. Capture just the ID so old messages and blocks can be collected.
+      const { id } = message;
+      liveIds?.add(id);
       const content = messageContent(message);
       const generation = message.delivery.generation;
-      let entry = this.ownedMarkdownBodies.get(message.id);
+      let entry = this.ownedMarkdownBodies.get(id);
       if (!entry) {
         const classifier = signal(this.classifyMessage(content, message));
         const contentSignal = signal(content);
-        const delivery = signal<Pick<Message, 'id' | 'delivery'>>({ id: message.id, delivery: { ...message.delivery } });
+        const delivery = signal<Pick<Message, 'id' | 'delivery'>>({ id, delivery: { ...message.delivery } });
         const document = computed(() => {
           const markdown = classifier().markdown();
           return markdown ? this.markdownDocumentFor(markdown, delivery()) : null;
@@ -1608,15 +1619,15 @@ export class ChatComponent {
           },
           classifier, content: contentSignal, delivery, generation, classifiedContent: content,
         };
-        this.ownedMarkdownBodies.set(message.id, entry);
-        this.transcript()?.invalidate(message.id);
+        this.ownedMarkdownBodies.set(id, entry);
+        this.transcript()?.invalidate(id);
         const row = entry;
         // Embedded row views share their ancestor's reactive consumer. Keep
         // per-row signal dependencies here instead of enrolling every row in
         // that consumer. The body component still tracks its own document.
         entry.bridge = effect(() => {
           if (this.refreshOwnedMarkdownPresentation(row.context, row.content(), row.classifier())) {
-            this.transcript()?.invalidate(message.id);
+            this.transcript()?.invalidate(id);
             this.changeDetector?.markForCheck();
           }
         }, { injector: this.injector, manualCleanup: true });
@@ -1631,13 +1642,13 @@ export class ChatComponent {
         }
         const prior = entry.delivery();
         if (prior.delivery.generation !== generation || prior.delivery.phase !== message.delivery.phase) {
-          entry.delivery.set({ id: message.id, delivery: { ...message.delivery } });
-          this.transcript()?.invalidate(message.id);
+          entry.delivery.set({ id, delivery: { ...message.delivery } });
+          this.transcript()?.invalidate(id);
         }
         // Normal message updates already check this template. Commit first so
         // the scheduled bridge does not mark it again for the same snapshot.
         if (this.refreshOwnedMarkdownPresentation(entry.context, content, entry.classifier())) {
-          this.transcript()?.invalidate(message.id);
+          this.transcript()?.invalidate(id);
         }
       }
     }
@@ -1768,8 +1779,7 @@ export class ChatComponent {
     const agent = this.agent();
     const message = agent.messages()[messageIndex];
     if (!message || !agent.regenerate) return;
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    this.repin();
     // A rejected regeneration (during a run, say) is not an unhandled failure.
     agent.regenerate(message.id).catch(() => undefined);
     this.regenerate.emit();
@@ -1794,7 +1804,7 @@ export class ChatComponent {
    */
   protected editDropsLaterTurns(agent: Agent, messages: readonly Message[], messageId: string): boolean {
     if (!agent.edit || agent.selectVersion) return false;
-    const users = messages.filter((message) => message.role === 'user');
+    const users = userMessages(messages);
     const index = users.findIndex((message) => message.id === messageId);
     return index >= 0 && index < users.length - 1;
   }
@@ -1811,7 +1821,7 @@ export class ChatComponent {
     this.editingMessageId.set(null);
     this.editDraft.set(null);
     this.focusAfterRender(() =>
-      this.userRows().find((row) => row.dataset['messageId'] === messageId)
+      this.userRow(messageId)
         ?.querySelector<HTMLElement>('button[aria-label="Edit message"]'),
     );
   }
@@ -1829,15 +1839,11 @@ export class ChatComponent {
   onEditSend(messageId: string, content: string): void {
     const agent = this.agent();
     if (!agent.edit || isAgentRunning(agent) || isAgentInputBlocked(agent)) return;
-    const userId = (index: number) =>
-      this.agent().messages().filter((message) => message.role === 'user')[index]?.id;
-    const position = agent.messages()
-      .filter((message) => message.role === 'user')
-      .findIndex((message) => message.id === messageId);
+    const position = userMessages(agent.messages()).findIndex(message => message.id === messageId);
     this.editingMessageId.set(null);
     this.editDraft.set(null);
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    const wasPinned = this.pinned();
+    this.repin();
     const pending = { messageId, content, position };
     this.pendingEditRowId = messageId;
     this.pendingEdit.set(pending);
@@ -1852,7 +1858,7 @@ export class ChatComponent {
       this.edit.emit({ messageId, content });
       // An edited turn kept as a version starts with a new user message, so a
       // new switcher mounts and announces nothing: the chat announces it.
-      const editedId = userId(position);
+      const editedId = this.userId(position);
       const entry = editedId !== undefined && editedId !== messageId ? this.agent().versions()?.[editedId] : undefined;
       if (entry) this.announce(`Showing version ${entry.index + 1} of ${entry.count}`);
     }, () => {
@@ -1861,10 +1867,11 @@ export class ChatComponent {
       // on the message, holding the text, so nothing typed is lost.
       if (this.editingMessageId() !== null) return;
       if (!this.agent().messages().some((message) => message.id === messageId)) return;
+      this.pinned.set(wasPinned);
       this.editDraft.set(content);
       this.editingMessageId.set(messageId);
     });
-    this.focusAfterRender(() => this.userRows()[position]);
+    this.focusAfterRender(() => this.userRow(this.userId(position)));
   }
 
   /**
@@ -1873,13 +1880,13 @@ export class ChatComponent {
    * the person has moved focus elsewhere.
    */
   private followEditedRow(position: number): void {
-    const id = this.agent().messages().filter((message) => message.role === 'user')[position]?.id;
+    const id = this.userId(position);
     if (id === undefined || id === this.pendingEditRowId) return;
     this.pendingEditRowId = id;
     this.focusAfterRender(() => {
       const active = this.composerDocument.activeElement;
       if (active && active !== this.composerDocument.body && active.isConnected) return null;
-      return this.userRows()[position];
+      return this.userRow(id);
     });
   }
 
@@ -1890,9 +1897,7 @@ export class ChatComponent {
     const count = agent.versions()?.[messageId]?.count;
     const current = agent.versions()?.[messageId]?.index ?? index;
     const direction = index < current ? 'previous' : 'next';
-    const position = agent.messages()
-      .filter((message) => message.role === 'user')
-      .findIndex((message) => message.id === messageId);
+    const position = userMessages(agent.messages()).findIndex(message => message.id === messageId);
     agent.selectVersion(messageId, index).then(() => {
       this.followVersionSwitch(position, direction);
       // The switcher announces a change of version it sees itself. When the
@@ -1920,7 +1925,7 @@ export class ChatComponent {
       const lost = !active || active === this.composerDocument.body || !active.isConnected
         || (active as HTMLButtonElement).disabled === true;
       if (!lost) return null;
-      const row = this.userRows()[position];
+      const row = this.userRow(this.userId(position));
       const group = row?.querySelector<HTMLElement>('chat-message-versions');
       if (!group) return row;
       const button = (name: string) => group.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
@@ -1940,10 +1945,14 @@ export class ChatComponent {
     setTimeout(() => this.runAnnouncement.set(text), 0);
   }
 
-  /** The rendered user message rows, in transcript order. */
-  private userRows(): HTMLElement[] {
-    const transcript = this.scrollContainer()?.nativeElement;
-    return transcript ? Array.from(transcript.querySelectorAll<HTMLElement>('chat-message[data-role="user"]')) : [];
+  private userId(position: number): string | undefined {
+    return userMessages(this.agent().messages())[position]?.id;
+  }
+
+  /** Only a subset of the transcript may be mounted, and editors replace rows. */
+  private userRow(id: string | undefined): HTMLElement | undefined {
+    const rows = this.scrollContainer()?.nativeElement.querySelectorAll<HTMLElement>('chat-message[data-role="user"]');
+    return Array.from(rows ?? []).find(row => row.dataset['messageId'] === id);
   }
 
   private focusAfterRender(target: () => HTMLElement | null | undefined): void {
@@ -1963,6 +1972,8 @@ export class ChatComponent {
   // Keep the composition's protected helpers private to its own row template.
   protected readonly transcriptContext = {
     host: this as ChatComponent,
+    followIfPinned: () => this.followIfPinned(),
+    pinned: this.pinned,
     running: this.running,
     // Only the controls subscribe. A run transition must not refresh every row.
     actionsDisabled: computed(() => this.running() || this.inputBlocked()),
