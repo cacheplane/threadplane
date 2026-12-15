@@ -101,16 +101,21 @@ export function AgentProvider<TSession extends HostedSession = AgentSession>(
 /**
  * The session of the nearest `AgentProvider`: one stable object that behaves
  * as whichever session is current. Pass it anywhere a session is taken.
+ *
+ * It is an `AgentSession` unless the call names a backend's session type or
+ * is assigned to one. The type parameter admits `null` and `undefined` only so
+ * an optional target, such as `<Chat session={useAgentSession()} />`, infers
+ * the session type; the hook never returns either.
  */
 export function useAgentSession<
-  TSession extends object = AgentSession,
->(): TSession {
+  TSession extends object | null | undefined = AgentSession,
+>(): NonNullable<TSession> {
   const session = useContext(AgentSessionContext);
   if (!session)
     throw new Error(
       'useAgentSession() needs an <AgentProvider> above it, or pass a session explicitly.'
     );
-  return session as unknown as TSession;
+  return session as unknown as NonNullable<TSession>;
 }
 
 /** The provider's session, or null outside one. */
