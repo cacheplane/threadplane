@@ -414,34 +414,62 @@ const UPSTREAM = process.env[&#39;AGENT_SERVER_URL&#39;] ?? &#39;&#39;;
 const API_KEY = process.env[&#39;AGENT_SERVER_API_KEY&#39;] ?? &#39;&#39;;
 const ALLOWED = /^\/api\/(threads|runs|assistants)(\/|$)/;
 
+// Check the decoded path: fetch() resolves an encoded `%2e%2e` as a parent
+// segment, which would step outside the allow-list.
+function permitted(path: string): boolean {
+  try {
+    const decoded = decodeURIComponent(path);
+    return (
+      ALLOWED.test(decoded) &amp;&amp;
+      !/[\\\s]/.test(decoded) &amp;&amp;
+      !decoded.includes(&#39;//&#39;) &amp;&amp;
+      !decoded.split(&#39;/&#39;).some((part) =&gt; part === &#39;.&#39; || part === &#39;..&#39;)
+    );
+  } catch {
+    return false;
+  }
+}
+
 createServer(async (req, res) =&gt; {
-  const path = req.url ?? &#39;&#39;;
-  if (!ALLOWED.test(path) || path.includes(&#39;..&#39;)) {
+  const [path, query] = (req.url ?? &#39;&#39;).split(&#39;?&#39;, 2);
+  if (!permitted(path)) {
     res.writeHead(404).end();
     return;
   }
   // Authenticate your own user here, before spending the deployment key.
-  const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  const upstream = await fetch(UPSTREAM + path.slice(&#39;/api&#39;.length), {
-    method: req.method,
-    headers: {
-      &#39;content-type&#39;: req.headers[&#39;content-type&#39;] ?? &#39;application/json&#39;,
-      &#39;x-api-key&#39;: API_KEY,
-    },
-    body: chunks.length ? Buffer.concat(chunks) : undefined,
-  });
-  res.writeHead(upstream.status, {
-    &#39;content-type&#39;: upstream.headers.get(&#39;content-type&#39;) ?? &#39;application/json&#39;,
-    &#39;cache-control&#39;: &#39;no-store&#39;,
-  });
-  // Pipe, never buffer: the reply is a server-sent event stream.
-  if (upstream.body) Readable.fromWeb(upstream.body as never).pipe(res);
-  else res.end();
+  try {
+    const chunks: Buffer[] = [];
+    for await (const chunk of req) chunks.push(chunk as Buffer);
+    const target = UPSTREAM + path.slice(&#39;/api&#39;.length) + (query ? `?${query}` : &#39;&#39;);
+    const upstream = await fetch(target, {
+      method: req.method,
+      headers: {
+        &#39;content-type&#39;: req.headers[&#39;content-type&#39;] ?? &#39;application/json&#39;,
+        &#39;x-api-key&#39;: API_KEY,
+      },
+      body: chunks.length ? Buffer.concat(chunks) : undefined,
+    });
+    res.writeHead(upstream.status, {
+      &#39;content-type&#39;: upstream.headers.get(&#39;content-type&#39;) ?? &#39;application/json&#39;,
+      &#39;cache-control&#39;: &#39;no-store&#39;,
+    });
+    if (!upstream.body) {
+      res.end();
+      return;
+    }
+    // Pipe, never buffer: the reply is a server-sent event stream.
+    Readable.fromWeb(upstream.body as never)
+      .on(&#39;error&#39;, () =&gt; res.destroy())
+      .pipe(res);
+  } catch {
+    // One unreachable upstream must fail one request, not the process.
+    if (res.headersSent) res.destroy();
+    else res.writeHead(502).end();
+  }
 }).listen(8787);
 </code></pre>
-<p>Four properties make this route safe, and each is a line in the example.</p>
-<p>It forwards an allow-list of paths, not anything under the deployment. It reads the deployment address from its own configuration and never from the request. It streams the response instead of buffering it, because the reply is a server-sent event stream that may last minutes. It marks the response as not cacheable.</p>
+<p>Five properties make this route safe, and each is visible in the example.</p>
+<p>It forwards an allow-list of paths, not anything under the deployment, and it checks the decoded path, because an encoded parent segment would otherwise step outside the list. It reads the deployment address from its own configuration and never from the request. It streams the response instead of buffering it, because the reply is a server-sent event stream that may last minutes. It marks the response as not cacheable. It turns an unreachable agent server into one failed request; without the <code>catch</code>, a single upstream failure rejects out of the handler and stops the process for every user.</p>
 <p>The comment in the middle is the part only you can write. Before the route spends the deployment key, it must know who is asking: check your session cookie or token, and reject requests you cannot attribute. The trip planner&#39;s own proxy in the repository adds stricter path validation and tests for each rejection.</p>
 <h3>Give each user their own threads</h3>
 <p>A proxy with one shared key gives every user the same authority. If thread identifiers are the only barrier between users, any user who learns an identifier can read the conversation.</p>

@@ -5,7 +5,7 @@
     "overview": {
       "reviewedAt": "2026-12-14",
       "reviewDue": "2027-03-14",
-      "sourceSha256": "e85df6694798642a50ab01d227cc12e1a4cadfe00ab2504418d872bdada00dcd",
+      "sourceSha256": "93582906aca989007724e54b7b2a6ac5661c9d65e0a2cfe4d7641c13dd966ca4",
       "sources": [
         "https://aistudio.google.com/docs/models",
         "https://angular.dev/reference/releases",

@@ -212,9 +212,9 @@ The fix is the address you already wrote in chapter two: `apiUrl: '/api'`. The b
 
 <!-- example:guide-proxy -->
 
-Four properties make this route safe, and each is a line in the example.
+Five properties make this route safe, and each is visible in the example.
 
-It forwards an allow-list of paths, not anything under the deployment. It reads the deployment address from its own configuration and never from the request. It streams the response instead of buffering it, because the reply is a server-sent event stream that may last minutes. It marks the response as not cacheable.
+It forwards an allow-list of paths, not anything under the deployment, and it checks the decoded path, because an encoded parent segment would otherwise step outside the list. It reads the deployment address from its own configuration and never from the request. It streams the response instead of buffering it, because the reply is a server-sent event stream that may last minutes. It marks the response as not cacheable. It turns an unreachable agent server into one failed request; without the `catch`, a single upstream failure rejects out of the handler and stops the process for every user.
 
 The comment in the middle is the part only you can write. Before the route spends the deployment key, it must know who is asking: check your session cookie or token, and reject requests you cannot attribute. The trip planner's own proxy in the repository adds stricter path validation and tests for each rejection.
 

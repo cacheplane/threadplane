@@ -23,7 +23,7 @@ export const FIELD_REPORT = {
   /** The cover's date line. */
   year: '2026',
   /** Verified against the file, and asserted against it in the spec. */
-  pages: 35,
+  pages: 36,
   /** The table of contents, in document order. */
   chapters: [
     'Know what you are shipping',
