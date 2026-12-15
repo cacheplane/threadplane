@@ -52,19 +52,19 @@ state. These React packages remain private source builds; from a checkout, run
 ## Install
 
 <!-- angular-install:start -->
-Use the **0.4.0-rc.4 release candidate** in an Angular 20–22 app. Choose one command.
+Use the **0.4.0-rc.5 release candidate** in an Angular 20–22 app. Choose one command.
 npm installs the required peers. Keep the lockfile and use matching versions
 of the Angular package and adapter. The npm `latest` tags can differ.
 
 ```bash
 # Try a simulated reply in the browser
-npm install --save-exact @threadplane/angular@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0-rc.5
 
 # Connect LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/langgraph@0.4.0-rc.5
 
 # Connect AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/ag-ui@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/ag-ui@0.4.0-rc.5
 ```
 
 `@threadplane/angular/chat` is an import path for `ChatComponent` inside
