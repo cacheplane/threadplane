@@ -10,6 +10,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   cockpitManifest,
   type CockpitManifestEntry,
@@ -128,6 +129,13 @@ export interface WorkspaceShellProps {
   readonly renderContextHeader?: WorkspaceContextPaneRenderer;
   readonly onContextAction?: (action: string) => void;
   readonly onMobileModalPresenceChange?: (present: boolean) => void;
+  /**
+   * Where the toolbar layout renders its phone navigation trigger. A host with
+   * a persistent header (the website) supplies a slot there so the control
+   * lives in the header instead of the sub-bar. Absent or null, the trigger
+   * stays in the toolbar. The tablet trigger is unaffected.
+   */
+  readonly mobileNavigationTriggerContainer?: Element | null;
 }
 
 export function WorkspaceShell({
@@ -150,6 +158,7 @@ export function WorkspaceShell({
   renderContextHeader,
   onContextAction,
   onMobileModalPresenceChange,
+  mobileNavigationTriggerContainer,
 }: WorkspaceShellProps) {
   const toolbarLayout = navigationLayout === 'toolbar';
   const defaultNavigationWidth = toolbarLayout ? 264 : undefined;
@@ -378,6 +387,24 @@ export function WorkspaceShell({
     </h2>
   );
 
+  const mobileNavigationTrigger = (
+    <button
+      ref={mobileNavigationTriggerRef}
+      type="button"
+      className="workspace-mobile-navigation-trigger"
+      aria-label="Open navigation"
+      aria-expanded={isNavigationOpen}
+      onClick={() => {
+        setActiveUtility(null);
+        setUtilityOpenedOverlay(false);
+        setIsNavigationOpen(true);
+      }}
+    >
+      <Menu size={18} aria-hidden="true" />
+      <span data-workspace-navigation-label="">Browse docs</span>
+    </button>
+  );
+
   return (
     <RootElement
       ref={rootRef}
@@ -511,21 +538,12 @@ export function WorkspaceShell({
             }}
             navigationTriggers={
               <>
-                <button
-                  ref={mobileNavigationTriggerRef}
-                  type="button"
-                  className="workspace-mobile-navigation-trigger"
-                  aria-label="Open navigation"
-                  aria-expanded={isNavigationOpen}
-                  onClick={() => {
-                    setActiveUtility(null);
-                    setUtilityOpenedOverlay(false);
-                    setIsNavigationOpen(true);
-                  }}
-                >
-                  <Menu size={18} aria-hidden="true" />
-                  <span>Browse docs</span>
-                </button>
+                {mobileNavigationTriggerContainer
+                  ? createPortal(
+                      mobileNavigationTrigger,
+                      mobileNavigationTriggerContainer
+                    )
+                  : mobileNavigationTrigger}
                 <button
                   ref={tabletContextTriggerRef}
                   type="button"

@@ -146,7 +146,11 @@ test.describe('mobile nav drawer', () => {
     await page.goto('/docs');
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
-    const trigger = page.getByRole('button', { name: 'Open navigation', exact: true });
+    // On phones the docs menu button lives in the site header, not the toolbar.
+    const trigger = page
+      .locator('nav[data-site-navigation]')
+      .getByRole('button', { name: 'Open navigation', exact: true });
+    await expect(trigger).toBeVisible();
     await trigger.click();
 
     const drawer = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });

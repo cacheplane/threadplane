@@ -136,6 +136,37 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   }
 }
 
+/* The docs menu button is portalled into the site header on phones: icon
+ * only, a 44px target whose 24px icon sits on the page gutter. */
+[data-workspace-navigation-slot] {
+  display: none;
+}
+@media (max-width: 47.999rem) {
+  [data-workspace-navigation-slot] {
+    display: flex;
+    align-items: center;
+  }
+  [data-workspace-navigation-slot] .workspace-mobile-navigation-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: -10px;
+    color: var(--color-text-primary);
+  }
+  [data-workspace-navigation-slot] .workspace-mobile-navigation-trigger svg {
+    width: 24px;
+    height: 24px;
+  }
+  [data-workspace-navigation-slot] [data-workspace-navigation-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (min-width: 48rem) and (max-width: 63.999rem) {
   .website-workspace-host .workspace-tablet-context-surface {
     top: var(--nav-h);

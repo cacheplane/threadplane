@@ -48,6 +48,11 @@ export function Nav({ githubStars = null }: { githubStars?: number | null }) {
           activeSlug={activeSlug}
           navRef={navRef}
         />
+
+        {/* Portal target for the docs workspace menu button on phones. Always
+            present on docs routes so server and client markup agree; empty
+            (and zero-width) until a workspace page fills it. */}
+        {isDocsPage ? <div data-workspace-navigation-slot="" /> : null}
       </div>
     </nav>
   );

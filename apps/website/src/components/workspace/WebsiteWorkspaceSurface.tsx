@@ -447,6 +447,15 @@ export function WebsiteWorkspaceSurface({
     document.getElementById(id)?.scrollIntoView({ block: 'start' });
   }, [framework, routePath, routeMode]);
 
+  // The site header owns the phone menu button; resolve its slot after mount so
+  // the first client render matches the server markup (trigger in the toolbar).
+  const [navigationSlot, setNavigationSlot] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    setNavigationSlot(
+      document.querySelector('[data-workspace-navigation-slot]')
+    );
+  }, [routePath]);
+
   return (
     <ThemeProvider theme="light">
       {docsContext ? (
@@ -520,6 +529,9 @@ export function WebsiteWorkspaceSurface({
             }
             onContextAction={handleContextAction}
             onMobileModalPresenceChange={handleMobileModalPresenceChange}
+            mobileNavigationTriggerContainer={
+              toolbarLayout ? navigationSlot : null
+            }
           />
         </WorkspaceProvider>
       </div>

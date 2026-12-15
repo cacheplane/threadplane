@@ -502,6 +502,37 @@ describe('style contracts', () => {
     });
   });
 
+  describe('docs menu button in the site header on phones', () => {
+    const chrome = loadStylesheet('chrome.css');
+    const docs = loadStylesheet('docs.css');
+
+    it('makes the header 48px only while a docs workspace page is mounted', () => {
+      const phone = mediaBlock(chrome, '(max-width: 47.999rem)');
+      expect(declarationsFor(phone, ':root:has([data-website-workspace-host])')).toMatch(
+        /--nav-h:\s*48px/,
+      );
+      expect(baseDeclarationsFor(chrome, ':root')).toMatch(/--nav-h:\s*64px/);
+    });
+
+    it('styles the portalled trigger as a 44px icon-only target on the gutter', () => {
+      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
+      const trigger = declarationsFor(
+        phone,
+        '[data-workspace-navigation-slot] .workspace-mobile-navigation-trigger',
+      );
+      expect(trigger).toMatch(/margin-right:\s*-10px/);
+      expect(
+        declarationsFor(
+          phone,
+          '[data-workspace-navigation-slot] .workspace-mobile-navigation-trigger svg',
+        ),
+      ).toMatch(/width:\s*24px/);
+      expect(
+        declarationsFor(phone, '[data-workspace-navigation-slot] [data-workspace-navigation-label]'),
+      ).toMatch(/clip-path:\s*inset\(50%\)/);
+    });
+  });
+
   describe('mobile sub-bar and bottom tab bar', () => {
     const shared = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css');
     const brand = loadStylesheet('workspace-brand.css');
