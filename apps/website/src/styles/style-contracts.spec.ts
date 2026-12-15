@@ -596,16 +596,33 @@ describe('style contracts', () => {
       const pressed = declarationsFor(phone, `${mode}[aria-pressed='true']`);
       expect(pressed).toMatch(/box-shadow:\s*none/);
       const icon = declarationsFor(phone, `${mode}[aria-pressed='true'] svg`);
-      expect(icon).toMatch(/background:\s*var\(--site-highlight\)/);
+      expect(icon).toMatch(/background:\s*var\(--site-highlight, /);
       expect(icon).toMatch(/border-radius:\s*8px/);
       expect(icon).toMatch(/padding:\s*2px 12px/);
       expect(icon).toMatch(/box-sizing:\s*content-box/);
     });
 
-    it('keeps the last line of the article above the tab bar', () => {
-      expect(declarationsFor(phone, '[data-workspace-panels]')).toMatch(
-        /padding-bottom:\s*calc\(var\(--workspace-tabbar-height\) \+ env\(safe-area-inset-bottom\)\)/,
-      );
+    it('keeps the last line of the article above the tab bar, only under the toolbar layout', () => {
+      expect(
+        declarationsFor(phone, "[data-workspace-navigation-layout='toolbar'] [data-workspace-panels]"),
+      ).toMatch(/padding-bottom:\s*calc\(var\(--workspace-tabbar-height\) \+ env\(safe-area-inset-bottom\)\)/);
+      // The rail layout (cockpit) renders no tab bar, so it must reserve nothing.
+      expect(declarationsFor(phone, '[data-workspace-panels]')).toBe('');
+      expect(declarationsFor(shared, '[data-workspace-panels]')).not.toMatch(/padding-bottom/);
+    });
+
+    it('keeps the pressed tab distinguishable without the pill', () => {
+      const pill = declarationsFor(phone, `${mode}[aria-pressed='true'] svg`);
+      expect(pill).toMatch(/background:\s*var\(--site-highlight, var\(--ds-accent-surface\)\)/);
+      const pressed = declarationsFor(phone, `${mode}[aria-pressed='true']`);
+      expect(pressed).toMatch(/color:\s*var\(--ds-text-primary\)/);
+      expect(pressed).toMatch(/font-weight:\s*600/);
+      const forced = mediaBlock(shared, '(forced-colors: active)');
+      expect(declarationsFor(forced, `${mode}[aria-pressed='true']`)).toMatch(/outline:\s*2px solid Highlight/);
+    });
+
+    it('stacks the open tools menu above the tab bar on phones', () => {
+      expect(declarationsFor(phone, "[data-workspace-toolbar-tools] [role='menu']")).toMatch(/z-index:\s*50/);
     });
 
     it('does not apply the tablet 72px toolbar height on phones', () => {
