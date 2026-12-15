@@ -7,24 +7,64 @@ interface FlowDiagram {
 
 const diagrams: Record<string, FlowDiagram> = {
   architecture: {
-    title: 'Own the boundaries',
+    title: 'Who owns what',
     nodes: [
-      ['Angular / React', 'Intent and observable progress'],
-      ['Application server', 'Identity, policy and commands'],
-      ['Agent runtime', 'Bounded execution and recovery'],
-      ['Model API', 'Proposals, not business authority'],
-      ['Durable records', 'Threads and operation outcomes'],
-      ['Tools and systems', 'Authorized external effects'],
+      ['Angular or React', 'Intent and presentation'],
+      ['Your server', 'Identity, policy and credentials'],
+      ['Agent runtime', 'Model loop, tools and pauses'],
+      ['Model provider', 'Proposes text and tool calls'],
+      ['Checkpoint store', 'Threads outlive the tab'],
+      ['Tools and systems', 'Authorized effects'],
     ],
     edges: [
-      [0, 1, 'intent'],
-      [1, 2, 'authorized work'],
-      [2, 3, 'context / proposal'],
-      [2, 4, 'persist'],
+      [0, 1, 'request on your own origin'],
+      [1, 2, 'authorized run'],
+      [2, 3, 'context and proposals'],
+      [2, 4, 'save and restore'],
       [2, 5, 'invoke'],
     ],
     caption:
-      'The application authorizes intent; the runtime consults models and invokes tools. Models propose actions; runtime and server policy control execution. Durable records survive the view.',
+      'The interface sends intent to a server you own. That server decides who may run what and holds the backend credential. The runtime executes, saves checkpoints and calls tools.',
+  },
+  proxy: {
+    title: 'What the route does before it spends the key',
+    nodes: [
+      ['Browser', 'Calls /api on your origin'],
+      ['Your route', 'Authenticates the user'],
+      ['Allow-list', 'Threads, runs and assistants only'],
+      ['Add the credential', 'Read from server configuration'],
+      ['Agent server', 'Runs the graph'],
+      ['Event stream', 'Piped back, never buffered'],
+    ],
+    edges: [
+      [0, 1, 'no credential'],
+      [1, 2, 'known user'],
+      [2, 3, 'permitted path'],
+      [3, 4, 'forward'],
+      [4, 5, 'respond'],
+    ],
+    caption:
+      'The browser never sees the deployment address or its key. The route rejects unknown users and unlisted paths before it spends the credential, then streams the reply.',
+  },
+  agentcore: {
+    title: 'Two ways for a browser to reach AgentCore Runtime',
+    nodes: [
+      ['Your server signs', 'Design one: browser calls your route'],
+      ['Browser sends a token', 'Design two: from your identity provider'],
+      ['AWS request signing', 'Runtime checks the signature'],
+      ['Token authorizer', 'Runtime checks issuer and client'],
+      ['AgentCore Runtime', 'POST /invocations on port 8080'],
+      ['Isolated session', 'Chosen by the session header'],
+    ],
+    edges: [
+      [0, 2, 'signed with the server role'],
+      [1, 3, 'bearer header'],
+      [2, 4, 'accepted'],
+      [3, 4, 'accepted'],
+      [4, 5, 'route by session'],
+    ],
+    caption:
+      'A runtime accepts signed requests or bearer tokens, not both. The choice is made when the runtime is created and decides whether you operate a proxy.',
   },
   ownership: {
     title: 'One owner, multiple observers',
@@ -147,13 +187,13 @@ export function renderDiagram(id: string): string {
   const nodes = diagram.nodes
     .map(([title, detail], index) => {
       const { x, y } = position(index);
-      return `<g><rect x="${x}" y="${y}" width="252" height="80" rx="10" fill="#F2F2F0" stroke="#D8DBDE"/><rect x="${
+      return `<g><rect x="${x}" y="${y}" width="252" height="80" rx="10" fill="#F5F5F5" stroke="#E5E5E5"/><rect x="${
         x + 16
       }" y="${
         y + 18
       }" width="18" height="3" rx="1.5" fill="#FFAF00"/><text x="${
         x + 16
-      }" y="${y + 42}" font-size="16" font-weight="600">${escape(
+      }" y="${y + 42}" font-size="15" font-weight="600">${escape(
         title
       )}</text><text x="${x + 16}" y="${
         y + 63

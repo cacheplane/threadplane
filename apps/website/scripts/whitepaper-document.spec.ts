@@ -97,6 +97,7 @@ describe('published whitepapers', () => {
   const fonts = {
     regular: font('Archivo-Regular.ttf'),
     semibold: font('Archivo-SemiBold.ttf'),
+    display: font('ArchivoBlack-Regular.ttf'),
     mono: font('JetBrainsMono-Bold.ttf'),
     logo: readFileSync(join(website, 'src/app/icon.svg')).toString('base64'),
   };
