@@ -80,6 +80,58 @@ describe('DocsMobileGuides', () => {
     expect(screen.getByRole('button', { name: /^LangGraph/ })).toBeTruthy();
   });
 
+  it('does not mark a same-named page in another library as current', () => {
+    // Every library has getting-started/introduction.
+    render(<DocsMobileGuides {...props} activeSection="getting-started" activeSlug="introduction" />);
+    expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /All guides/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Chat/ }));
+    expect(screen.getByRole('heading', { level: 2, name: 'Chat' })).toBeTruthy();
+    expect(document.querySelectorAll('[aria-current="page"]')).toHaveLength(0);
+  });
+
+  describe('scroll position of the Browse panel', () => {
+    const renderInPanel = (ui: React.ReactElement) => {
+      const panel = document.createElement('div');
+      panel.setAttribute('data-docs-mobile-scroller', '');
+      document.body.appendChild(panel);
+      render(ui, { container: panel });
+      return panel;
+    };
+    afterEach(() => {
+      document.querySelectorAll('[data-docs-mobile-scroller]').forEach((node) => node.remove());
+    });
+
+    it('starts a drilled-in level at the top and restores the list offset on the way back', () => {
+      const panel = renderInPanel(
+        <DocsMobileGuides {...props} activeLibrary={null} activeSection="" activeSlug="" />
+      );
+      panel.scrollTop = 120;
+      fireEvent.click(screen.getByRole('button', { name: /^Chat/ }));
+      expect(panel.scrollTop).toBe(0);
+      panel.scrollTop = 300;
+      scrollIntoView.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: /All guides/ }));
+      expect(panel.scrollTop).toBe(120);
+      // The focused row is brought into view, without centring on the current page.
+      const row = screen.getByRole('button', { name: /^Chat/ });
+      expect(document.activeElement).toBe(row);
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+      expect(scrollIntoView.mock.contexts).toEqual([row]);
+    });
+
+    it('centres the current page when drilling into its library', () => {
+      const panel = renderInPanel(<DocsMobileGuides {...props} />);
+      fireEvent.click(screen.getByRole('button', { name: /All guides/ }));
+      panel.scrollTop = 80;
+      scrollIntoView.mockClear();
+      fireEvent.click(screen.getByRole('button', { name: /^LangGraph/ }));
+      expect(panel.scrollTop).toBe(0);
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+      expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('link', { name: 'Streaming' }));
+    });
+  });
+
   it('marks the quickstart link when it is the current page', () => {
     route.pathname = '/docs/angular/getting-started/quickstart';
     render(<DocsMobileGuides {...props} activeLibrary={null} activeSection="getting-started" activeSlug="quickstart" />);

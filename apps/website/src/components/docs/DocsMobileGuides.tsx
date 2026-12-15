@@ -61,29 +61,46 @@ export function DocsMobileGuides({
   const [direction, setDirection] = useState<'forward' | 'back' | 'none'>('none');
   const root = useRef<HTMLDivElement>(null);
   const focusRequest = useRef<FocusRequest>(null);
+  // Scroll offsets of the levels left by drilling in, restored on the way back.
+  const positions = useRef(new Map<string, number>());
   const levelKey = level.kind === 'libraries' ? 'libraries' : level.id;
+  // On phones the Browse panel around this level is the scroller.
+  const scroller = () =>
+    root.current?.closest<HTMLElement>('[data-docs-mobile-scroller]') ?? null;
 
-  // Reveal the current page, and move focus after a level change so keyboard
-  // and screen-reader users are not left on an element that was removed.
+  // Place the new level and move focus after a level change so keyboard and
+  // screen-reader users are not left on an element that was removed. Drilling
+  // in starts at the top, or centred on the current page; going back returns
+  // to where the reader left the level, with the focused row in view.
   useLayoutEffect(() => {
     const container = root.current;
     if (!container) return;
     const request = focusRequest.current;
     focusRequest.current = null;
+    // Every request other than 'back' comes from the back button.
+    const returning = request !== null && request !== 'back';
+    const panel = scroller();
+    if (panel && request) {
+      panel.scrollTop = returning ? positions.current.get(levelKey) ?? 0 : 0;
+    }
+    let focused: HTMLElement | undefined;
     if (request === 'back') {
-      container
-        .querySelector<HTMLElement>('[data-docs-mobile-back]')
-        ?.focus({ preventScroll: true });
+      focused =
+        container.querySelector<HTMLElement>('[data-docs-mobile-back]') ?? undefined;
     } else if (request === 'heading') {
-      container
-        .querySelector<HTMLElement>('[data-docs-mobile-heading]')
-        ?.focus({ preventScroll: true });
+      focused =
+        container.querySelector<HTMLElement>('[data-docs-mobile-heading]') ?? undefined;
     } else if (request) {
-      Array.from(
+      focused = Array.from(
         container.querySelectorAll<HTMLElement>('[data-docs-mobile-row]')
-      )
-        .find((row) => row.dataset.docsMobileRow === request.row)
-        ?.focus({ preventScroll: true });
+      ).find((row) => row.dataset.docsMobileRow === request.row);
+    }
+    focused?.focus({ preventScroll: true });
+    if (returning) {
+      if (typeof focused?.scrollIntoView === 'function') {
+        focused.scrollIntoView({ block: 'nearest' });
+      }
+      return;
     }
     const current = container.querySelector<HTMLElement>('[aria-current="page"]');
     if (typeof current?.scrollIntoView === 'function') {
@@ -92,6 +109,8 @@ export function DocsMobileGuides({
   }, [levelKey]);
 
   const drill = (id: LibraryId) => {
+    const panel = scroller();
+    if (panel) positions.current.set(levelKey, panel.scrollTop);
     focusRequest.current = 'back';
     setDirection('forward');
     setLevel({ kind: 'library', id });
@@ -123,10 +142,15 @@ export function DocsMobileGuides({
             <p className="docs-mobile-group" aria-hidden="true">{section.title}</p>
             {section.pages.map((page) => {
               if (!page.href) return null;
+              // Page slugs repeat across libraries ("Introduction"), so the
+              // library must match too. Migrations belong to Chat and are
+              // listed under every library.
               const current =
                 page.section === activeSection &&
                 page.slug === activeSlug &&
-                (section.id !== 'migrations' || activeLibrary === 'chat');
+                (section.id === 'migrations'
+                  ? activeLibrary === 'chat'
+                  : level.id === activeLibrary);
               return (
                 <Link
                   key={`${page.section}/${page.slug}`}

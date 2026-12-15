@@ -84,7 +84,7 @@ async function openSettings(page: Page): Promise<void> {
 async function navigateToAgUiStreaming(page: Page): Promise<void> {
   // Search performs a single client navigation, preserving the previous
   // LangGraph history entry and the in-memory custom target slots.
-  await page.getByRole('button', { name: /^Search docs( and API)?$/ }).click();
+  await page.getByRole('button', { name: 'Search docs', exact: true }).click();
   const search = page.getByRole('dialog', { name: 'Search documentation' });
   await search.getByRole('combobox').fill('event mapping');
   await search.getByRole('option', { name: /^Event Mapping\b/ }).click();

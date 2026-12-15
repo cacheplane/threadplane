@@ -235,6 +235,8 @@ body:has([data-docs-reading]) {
   flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Keyboard focus moving up stops below the 44px sticky back row. */
+  scroll-padding-top: 44px;
   /* Keeps the last row clear of the pinned footer. */
   padding-bottom: var(--space-4);
 }
@@ -277,6 +279,14 @@ body:has([data-docs-reading]) {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+}
+/* Text starts after the current-page dot; a trailing chevron or count is
+ * pushed to the right edge. */
+.docs-mobile-menu [data-mobile] .api-navigation-items :is(a, button) {
+  justify-content: flex-start;
+}
+.docs-mobile-menu [data-mobile] .api-navigation-items :is(a, button) > svg {
+  margin-left: auto;
 }
 .docs-mobile-row-label {
   flex: 1;
@@ -322,7 +332,7 @@ body:has([data-docs-reading]) {
 .docs-mobile-heading {
   outline: none;
 }
-.docs-mobile-level > h3.docs-mobile-heading:not(.docs-mobile-group) {
+.docs-mobile-level > h2.docs-mobile-heading:not(.docs-mobile-group) {
   margin: 0;
   padding: var(--space-1) var(--space-4) 0;
   color: var(--color-text-primary);
@@ -346,15 +356,25 @@ body:has([data-docs-reading]) {
   text-align: left;
   cursor: pointer;
 }
+/* Only the 44px back row sticks, leaving the rest of the panel for rows. A
+ * sticky element stays put only while its parent is on screen, so the back
+ * row's parent must be as tall as the whole level: the guides level is, and
+ * on the API side the header is flattened into the level panel, which grows
+ * with its list instead of shrinking to the scrolling panel's height. */
 .docs-mobile-back,
-.docs-mobile-menu [data-mobile] .api-navigation-header {
+.docs-mobile-menu [data-mobile] .api-navigation-back {
   position: sticky;
   top: 0;
   z-index: 1;
   background: var(--color-bg);
 }
 .docs-mobile-menu [data-mobile] .api-navigation-header {
-  padding: 0;
+  display: contents;
+}
+.docs-mobile-menu .api-reference-navigation,
+.docs-mobile-menu [data-mobile].api-navigation-window,
+.docs-mobile-menu [data-mobile] .api-navigation-panel {
+  flex: none;
 }
 .docs-mobile-menu [data-mobile] .api-navigation-header h2 {
   margin: 0;
@@ -374,9 +394,6 @@ body:has([data-docs-reading]) {
 .docs-mobile-menu [data-mobile] .api-navigation-items {
   padding: 0;
   overflow: visible;
-}
-.docs-mobile-menu [data-mobile] .api-navigation-items :is(a, button) {
-  justify-content: space-between;
 }
 .docs-mobile-menu .api-reference-navigation {
   margin-top: 0;
@@ -434,8 +451,11 @@ body:has([data-docs-reading]) {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
-/* One treatment on guide and API pages: a filled 44px control on the gutter. */
-.docs-mobile-menu-footer-picker :is(.docs-select-trigger, .docs-sidebar-lib-trigger) {
+/* One treatment on guide and API pages: a filled 44px control on the gutter.
+ * The .docs-mobile-menu prefix outranks the reading-route rules nested under
+ * body:has([data-docs-reading]) (for example the selector's 16px 12px
+ * padding), which otherwise moved the guide picker 12px in and 16px down. */
+.docs-mobile-menu .docs-mobile-menu-footer-picker :is(.docs-select-trigger, .docs-sidebar-lib-trigger) {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -449,12 +469,12 @@ body:has([data-docs-reading]) {
   font-size: 14px;
   font-weight: 500;
 }
-.docs-mobile-menu-footer-picker :is([data-framework-selector], .docs-select, .api-scope-picker, .docs-framework-dropdown, .docs-sidebar-library) {
+.docs-mobile-menu .docs-mobile-menu-footer-picker :is([data-framework-selector], .docs-select, .api-scope-picker, .docs-framework-dropdown, .docs-sidebar-library) {
   margin: 0;
   padding: 0;
 }
 /* The control names itself; the visible label would cost a second line. */
-.docs-mobile-menu-footer :is([data-framework-selector], .docs-select) > label {
+.docs-mobile-menu .docs-mobile-menu-footer :is([data-framework-selector], .docs-select) > label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -473,6 +493,24 @@ body:has([data-docs-reading]) {
   min-width: 220px;
   max-height: calc(100dvh - 112px - 48px - var(--space-4));
   overflow-y: auto;
+}
+/* Forced colors drop backgrounds and shadows, which are all that mark the
+ * selected tab and the current-page dot. */
+@media (forced-colors: active) {
+  .docs-mobile-menu-tabs [role='tab'][aria-selected='true'] > span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .docs-mobile-row[aria-current='page']::before,
+  .docs-mobile-menu [data-mobile] .api-navigation-items [aria-current='page']::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  /* The footer controls are fills without a border. */
+  .docs-mobile-menu .docs-mobile-menu-footer-picker :is(.docs-select-trigger, .docs-sidebar-lib-trigger),
+  .docs-mobile-menu-footer-cta {
+    border: 1px solid CanvasText;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .docs-mobile-level[data-direction] {

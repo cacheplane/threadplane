@@ -29,7 +29,11 @@ for (const width of [375, 1440]) {
           .getByRole('button', { name: 'Open navigation', exact: true })
           .click();
       await page
-        .getByRole('button', { name: /^Search docs( and API)?$/ })
+        .getByRole('button', {
+          // The phone menu searches the API too and says so.
+          name: width < 768 ? 'Search docs and API' : 'Search docs',
+          exact: true,
+        })
         .click();
       const dialog = page.getByRole('dialog', {
         name: 'Search documentation',

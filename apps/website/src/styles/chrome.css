@@ -23,9 +23,11 @@
  * renders in the server HTML for every /docs route (the same routes that get
  * the toolbar layout and the menu slot), so the first paint is already 48px
  * and there is no jump at hydration. Every offset built on --nav-h follows.
- * Other pages keep the 64px header. */
+ * A /docs URL that renders the not-found or error page (.recovery-page) has
+ * no docs menu, so it keeps the 64px header and the site menu, like every
+ * other page. */
 @media (max-width: 47.999rem) {
-  :root:has(nav[data-site-navigation][data-route='docs']) {
+  :root:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) {
     --nav-h: 48px;
   }
 }

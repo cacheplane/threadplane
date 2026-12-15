@@ -130,8 +130,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
  * breakpoint it is the sole modal control plane; the ordinary site drawer
  * remains available on non-workspace pages. */
 @media (max-width: 63.999rem) {
-  body:has(nav[data-site-navigation][data-route='docs']) .nav-hamburger,
-  body:has(nav[data-site-navigation][data-route='docs']) .nav-mobile-overlay {
+  body:has([data-website-workspace-host]) .nav-hamburger,
+  body:has([data-website-workspace-host]) .nav-mobile-overlay {
     display: none;
   }
 }
@@ -146,16 +146,24 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
     display: flex;
     align-items: center;
   }
+  /* On phones the docs menu button replaces the site menu from the first
+   * paint. The workspace host mounts after hydration, so this keys on the
+   * nav's server-rendered data-route. A /docs URL that renders the not-found
+   * or error page (.recovery-page) has no docs menu and keeps the site menu. */
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) .nav-hamburger,
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) .nav-mobile-overlay {
+    display: none;
+  }
   /* The toolbar copy renders first (server HTML) and moves into the header
    * after hydration; hiding it avoids a breadcrumb shift. */
-  body:has(nav[data-site-navigation][data-route='docs'])
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page))
     [data-workspace-toolbar]
     .workspace-mobile-navigation-trigger {
     display: none;
   }
   /* The empty browse slot would otherwise add an 8px gap before the
    * breadcrumb, pushing it off the 16px gutter. */
-  body:has(nav[data-site-navigation][data-route='docs']) [data-workspace-browse] {
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) [data-workspace-browse] {
     display: none;
   }
   [data-workspace-navigation-slot] .workspace-mobile-navigation-trigger {
@@ -2262,4 +2270,12 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 
 .website-workspace-fallback {
   display: contents;
+}
+/* The server-rendered article stands alone until the workspace mounts, and for
+ * good without JavaScript. On phones nothing else clears the fixed site
+ * header, so the first heading line sat under it. */
+@media (max-width: 47.999rem) {
+  .website-workspace-fallback > * {
+    padding-top: var(--nav-h);
+  }
 }

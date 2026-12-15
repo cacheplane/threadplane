@@ -146,6 +146,8 @@ export function DocsMobileMenu({
             id={`${id}-panel-${item.id}`}
             aria-labelledby={`${id}-tab-${item.id}`}
             className="docs-mobile-menu-panel"
+            // The scroller for both levels; they manage its offset on level changes.
+            data-docs-mobile-scroller
             hidden={tab !== item.id}
           >
             {tab !== item.id ? null : item.id === 'guides' ? (
@@ -206,7 +208,11 @@ export function DocsMobileMenu({
           </Link>
         </div>
         <div className="docs-mobile-menu-footer-links">
-          <Link href={resolveHref(DEMOS_HREF)} onClick={onNavigate}>
+          <Link
+            href={resolveHref(DEMOS_HREF)}
+            data-workspace-navigation-link
+            onClick={onNavigate}
+          >
             Demos
           </Link>
           <Link href={resolveHref(PRICING_HREF)} onClick={onNavigate}>

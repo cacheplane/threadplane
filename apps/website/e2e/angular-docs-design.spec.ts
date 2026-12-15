@@ -99,7 +99,7 @@ test('Angular search has a visible keyboard focus indicator', async ({
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(angular);
-  const search = page.getByRole('button', { name: /^Search docs( and API)?$/ });
+  const search = page.getByRole('button', { name: 'Search docs', exact: true });
   await page.keyboard.press('Tab');
   await search.focus();
   await expect(search).toBeFocused();
@@ -153,6 +153,32 @@ test('framework reading treatment stays consistent on Angular and React navigati
   await selectFramework(page, 'react');
   await expect(heading).toHaveCSS('font-size', before.size);
   await expect(heading).toHaveCSS('color', before.color);
+});
+
+test('the phone menu footer framework menu opens upward inside a 320x568 viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(angular);
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
+    'data-hydrated',
+    'true'
+  );
+  const control = await frameworkControl(page);
+  await expect(
+    control.locator('xpath=ancestor::footer[contains(@class, "docs-mobile-menu-footer")]')
+  ).toHaveCount(1);
+  await control.click();
+  const menu = page.getByRole('menu', { name: 'Frameworks', exact: true });
+  await expect(menu).toBeVisible();
+  const bounds = await menu.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds?.x ?? -1).toBeGreaterThanOrEqual(0);
+  expect(bounds?.y ?? -1).toBeGreaterThanOrEqual(0);
+  expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(320);
+  expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(568);
+  for (const item of await menu.getByRole('menuitemradio').all())
+    await expect(item).toBeInViewport({ ratio: 1 });
 });
 
 for (const width of [320, 375, 768, 1440]) {
@@ -230,7 +256,9 @@ for (const width of [320, 375, 768, 1440]) {
     );
     if (width < 1024) await frameworkControl(page);
     const search = page.getByRole('button', {
-      name: /^Search docs( and API)?$/,
+      // The phone menu searches the API too and says so.
+      name: width < 768 ? 'Search docs and API' : 'Search docs',
+      exact: true,
     });
     if (width < 1024)
       expect((await search.boundingBox())?.height).toBeGreaterThanOrEqual(44);

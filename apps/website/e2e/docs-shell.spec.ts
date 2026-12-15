@@ -209,6 +209,89 @@ test.describe('docs menu on phones (375px)', () => {
     expect((panelBox?.y ?? 0) + (panelBox?.height ?? 0)).toBeLessThanOrEqual(footerBox?.y ?? 0);
   });
 
+  test('renders 44px rows, tabs and back row, and the library heading on the gutter', async ({ page }) => {
+    const menu = await openMenu(page, ARTICLE);
+    await expectAnimationsSettled(page);
+    const heights = await menu.evaluate((root) => {
+      const height = (el: Element) => el.getBoundingClientRect().height;
+      const panel = root.querySelector('.docs-mobile-menu-panel:not([hidden])');
+      return {
+        rows: Array.from(panel?.querySelectorAll('.docs-mobile-row') ?? []).map(height),
+        tabs: Array.from(root.querySelectorAll('[role="tab"]')).map(height),
+        back: Array.from(panel?.querySelectorAll('.docs-mobile-back') ?? []).map(height),
+      };
+    });
+    expect(heights.rows.length).toBeGreaterThan(3);
+    expect(heights.tabs).toHaveLength(2);
+    expect(heights.back).toHaveLength(1);
+    for (const [kind, values] of Object.entries(heights))
+      for (const value of values) expect(value, kind).toBeGreaterThanOrEqual(44);
+    const heading = menu.locator('h2.docs-mobile-heading:not(.docs-mobile-group)');
+    await expect(heading).toHaveCSS('font-size', '17px');
+    await expect(heading).toHaveCSS('font-weight', '600');
+    const text = await heading.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().left;
+    });
+    expect(Math.round(text)).toBe(16);
+  });
+
+  test('starts a drilled-in level at the top and restores the offset on the way back', async ({ page }) => {
+    // Short enough that the library list scrolls.
+    await page.setViewportSize({ width: 320, height: 568 });
+    const menu = await openMenu(page, ARTICLE);
+    await menu.getByRole('button', { name: /All guides/ }).click();
+    const panel = menu.locator('.docs-mobile-menu-panel:not([hidden])');
+    const chat = menu.getByRole('button', { name: /^Chat/ });
+    // Scroll the list, keeping the Chat row on screen so focus does not move it.
+    const offset = await chat.evaluate((row) => {
+      const scroller = row.closest('.docs-mobile-menu-panel') as HTMLElement;
+      const top =
+        row.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      scroller.scrollTop = Math.min(scroller.scrollHeight - scroller.clientHeight, top - 44);
+      return scroller.scrollTop;
+    });
+    expect(offset).toBeGreaterThan(0);
+    await chat.click();
+    await expect(menu.getByRole('heading', { level: 2, name: 'Chat', exact: true })).toBeVisible();
+    expect(await panel.evaluate((el) => el.scrollTop)).toBe(0);
+    await panel.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await menu.getByRole('button', { name: /All guides/ }).click();
+    await expect(chat).toBeFocused();
+    await expect(chat).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await panel.evaluate((el) => el.scrollTop)) - offset)).toBeLessThanOrEqual(1);
+  });
+
+  test('draws the same two-row footer on guide and API pages', async ({ page }) => {
+    const measure = async (route: string) => {
+      const menu = await openMenu(page, route);
+      await expectAnimationsSettled(page);
+      return menu.locator('footer.docs-mobile-menu-footer').evaluate((footer) => {
+        const box = (el: Element | null) => {
+          const rect = el?.getBoundingClientRect();
+          return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+        };
+        return {
+          footer: box(footer),
+          picker: box(footer.querySelector('.docs-mobile-menu-footer-picker button[aria-haspopup="menu"]')),
+          cta: box(footer.querySelector('.docs-mobile-menu-footer-cta')),
+        };
+      });
+    };
+    const guide = await measure(ARTICLE);
+    const api = await measure('/docs/api/angular/injectAgent');
+    for (const footer of [guide, api]) {
+      expect(footer.picker?.x).toBe(16);
+      expect(footer.picker?.height).toBe(44);
+      expect(footer.cta?.height).toBe(44);
+      expect(footer.picker?.y).toBe(footer.cta?.y);
+    }
+    expect(guide).toEqual(api);
+  });
+
   test('switching to API and choosing an export closes the menu and changes the page', async ({ page }) => {
     const menu = await openMenu(page, ARTICLE);
     await menu.getByRole('tab', { name: 'API' }).click();

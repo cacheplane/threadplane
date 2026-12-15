@@ -531,33 +531,42 @@ test.describe('workspace shell', () => {
     const toolbarBox = await toolbar.boundingBox();
     expect(toolbarBox?.height).toBe(40);
 
-    // Scroll whichever ancestor owns the article scroll, plus the page itself.
-    await page.evaluate(() => {
+    // Scroll whichever element owns the article scroll, plus the page itself.
+    // The Docs panel target is the panel's heading; the panel is its parent.
+    const scrolled = await page.evaluate(() => {
+      const panel = document.querySelector('[data-workspace-panel-target="Docs"]')?.parentElement;
       const scrollers = [
         document.scrollingElement,
-        ...document.querySelectorAll('[data-workspace-panel-target="Docs"], [data-workspace-panel-target="Docs"] *'),
+        ...(panel ? [panel, ...panel.querySelectorAll('*')] : []),
       ].filter((element): element is Element => !!element && element.scrollHeight > element.clientHeight + 1);
-      for (const element of scrollers) element.scrollTop += 600;
+      let moved = 0;
+      for (const element of scrollers) {
+        const before = element.scrollTop;
+        element.scrollTop += 600;
+        moved += element.scrollTop - before;
+      }
+      return moved;
     });
+    expect(scrolled).toBeGreaterThan(0);
+    // Pinned directly under the fixed 48px site header.
+    const headerBox = await page.locator('nav[data-site-navigation]').boundingBox();
     const afterScroll = await toolbar.boundingBox();
-    expect(afterScroll?.y).toBeLessThanOrEqual(1);
+    expect(afterScroll?.y).toBe(toolbarBox?.y);
+    expect(Math.abs((afterScroll?.y ?? 0) - ((headerBox?.y ?? 0) + (headerBox?.height ?? 0)))).toBeLessThanOrEqual(1);
 
     // The end of the article can be scrolled fully above the tab bar.
-    await page.evaluate(() => {
+    const last = await page.evaluate(() => {
       document.scrollingElement?.scrollTo(0, document.scrollingElement.scrollHeight);
-      document
-        .querySelectorAll('[data-workspace-panel-target="Docs"], [data-workspace-panel-target="Docs"] *')
-        .forEach((element) => {
-          if (element.scrollHeight > element.clientHeight + 1) element.scrollTop = element.scrollHeight;
-        });
-    });
-    const last = await page
-      .locator('[data-workspace-panel-target="Docs"] article')
-      .first()
-      .evaluate((article) => {
-        const leaf = article.lastElementChild ?? article;
-        return leaf.getBoundingClientRect().bottom;
+      const panel = document.querySelector('[data-workspace-panel-target="Docs"]')?.parentElement;
+      if (!panel) return Number.POSITIVE_INFINITY;
+      [panel, ...panel.querySelectorAll('*')].forEach((element) => {
+        if (element.scrollHeight > element.clientHeight + 1) element.scrollTop = element.scrollHeight;
       });
+      const article = panel.querySelector('article');
+      if (!article) return Number.POSITIVE_INFINITY;
+      const leaf = article.lastElementChild ?? article;
+      return leaf.getBoundingClientRect().bottom;
+    });
     expect(last).toBeLessThanOrEqual(modesBox!.y + 1);
   });
 
@@ -816,7 +825,12 @@ test.describe('workspace shell', () => {
         name: 'Documentation control plane',
       });
       // The phone menu lists the current library's sections open, as headings rather than disclosures.
-      await expect(dialog.getByText(path === streamingDocsPath ? 'Guides' : 'Getting Started', { exact: true }).first()).toBeVisible();
+      await expect(
+        dialog.getByRole('region', {
+          name: path === streamingDocsPath ? 'Guides' : 'Getting Started',
+          exact: true,
+        })
+      ).toBeVisible();
       await expect(dialog.getByRole('link', { name: path === streamingDocsPath ? 'Streaming' : 'Installation', exact: true })).toHaveAttribute('aria-current', 'page');
       await dialog.getByRole('button', { name: 'Search docs and API' }).click();
       await expect(dialog).toHaveCount(0);

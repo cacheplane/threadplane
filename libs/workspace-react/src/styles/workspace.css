@@ -386,10 +386,6 @@
   border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: 0 -8px 30px #15253e26;
   overflow-y: auto; animation: workspace-sheet-in 200ms ease-out;
 }
-[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet']::before {
-  content: ''; display: block; width: 36px; height: 4px; margin: 0 auto 8px;
-  border-radius: 2px; background: var(--ds-border);
-}
 [data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] [role='menuitem'] {
   min-height: 44px; padding: 10px 16px; border-radius: 0;
 }
@@ -426,10 +422,12 @@
   [data-workspace-navigation-layout='toolbar'] [data-workspace-browse] { display: block; }
 }
 @media (max-width: 47.999rem) {
-  [data-workspace-toolbar] { position: sticky; top: 0; box-sizing: border-box; flex-wrap: nowrap; gap: 8px; min-height: 40px; padding: 0 16px; }
+  /* 40px including the 1px bottom border: the 44px buttons take 36px of
+   * layout height, so they never stretch the bar. */
+  [data-workspace-toolbar] { position: sticky; top: 0; box-sizing: border-box; flex-wrap: nowrap; gap: 8px; min-height: 40px; height: 40px; padding: 0 16px; }
   [data-workspace-browse] { display: block; order: 0; }
-  [data-workspace-toolbar] .workspace-mobile-navigation-trigger { display: inline-flex; align-items: center; margin-block: -2px; }
-  [data-workspace-toolbar-tools] > button { margin-block: -2px; }
+  [data-workspace-toolbar] .workspace-mobile-navigation-trigger { display: inline-flex; align-items: center; margin-block: -4px; }
+  [data-workspace-toolbar-tools] > button { margin-block: -4px; }
   [data-workspace-toolbar-context] { display: block; margin-left: 0; min-width: 0; flex: 1; order: 1; }
   [data-workspace-toolbar-context] ol { flex-wrap: nowrap; gap: 10px; }
   [data-workspace-toolbar-context] li { flex: none; }

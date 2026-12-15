@@ -137,24 +137,45 @@ export function ApiNavigationWindow({
           .sort((a, b) => a.name.localeCompare(b.name))
       : [];
 
+  // On phones the Browse panel around this window, not the list, is the scroller.
+  const scroller = () => {
+    const list = scroll.current;
+    return (
+      (mobile
+        ? list?.closest<HTMLElement>('[data-docs-mobile-scroller]')
+        : null) ?? list
+    );
+  };
+
   useLayoutEffect(() => {
     const list = scroll.current;
     if (!list) return;
-    list.scrollTop = positions.current.get(key) ?? 0;
     const target = focusTarget.current;
+    // A focus target other than the heading means the back button was used.
+    const returning = target !== null && target !== 'heading';
+    const container = scroller() ?? list;
+    // On phones drilling in starts the level at the top; going back returns
+    // to where the reader left it.
+    container.scrollTop =
+      mobile && !returning ? 0 : positions.current.get(key) ?? 0;
     if (target === 'heading') heading.current?.focus({ preventScroll: true });
-    else if (target)
-      Array.from(list.querySelectorAll<HTMLElement>('[data-api-item]'))
-        .find((item) => item.dataset.apiItem === target)
-        ?.focus({ preventScroll: true });
-    else {
+    else if (target) {
+      const item = Array.from(
+        list.querySelectorAll<HTMLElement>('[data-api-item]')
+      ).find((candidate) => candidate.dataset.apiItem === target);
+      item?.focus({ preventScroll: true });
+      if (mobile && typeof item?.scrollIntoView === 'function')
+        item.scrollIntoView({ block: 'nearest' });
+    }
+    if (mobile) {
+      // A level that holds the current page opens centred on it.
+      const active = list.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!returning && typeof active?.scrollIntoView === 'function')
+        active.scrollIntoView({ block: 'center' });
+    } else if (!target) {
       // Reveal deep links inside this window without moving the article or stealing focus.
       const active = list.querySelector<HTMLElement>('[aria-current="page"]');
-      if (active && mobile) {
-        // On phones the Browse panel, not this list, is the scroller.
-        if (typeof active.scrollIntoView === 'function')
-          active.scrollIntoView({ block: 'center' });
-      } else if (active) {
+      if (active) {
         const item = active.getBoundingClientRect();
         const viewport = list.getBoundingClientRect();
         if (item.bottom > viewport.bottom || item.top < viewport.top)
@@ -166,7 +187,7 @@ export function ApiNavigationWindow({
   }, [key]);
 
   function changePanel(next: Panel, backTo?: string) {
-    positions.current.set(key, scroll.current?.scrollTop ?? 0);
+    positions.current.set(key, scroller()?.scrollTop ?? 0);
     focusTarget.current = backTo ?? 'heading';
     setDirection(backTo ? 'back' : 'forward');
     setQuery('');

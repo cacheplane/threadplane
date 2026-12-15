@@ -511,24 +511,43 @@ describe('style contracts', () => {
     // The workspace host mounts after hydration; Nav renders data-route in the
     // server HTML, so the first paint already has the 48px docs header.
     const DOCS_NAV = "nav[data-site-navigation][data-route='docs']";
+    // A /docs URL can render the not-found or error page, which has no docs
+    // menu: those keep the 64px header and the site menu.
+    const DOCS_PAGE = `:has(${DOCS_NAV}):not(:has(.recovery-page))`;
 
     it('makes the header 48px on docs routes, keyed on the server-rendered nav attribute', () => {
       const phone = mediaBlock(chrome, '(max-width: 47.999rem)');
-      expect(declarationsFor(phone, `:root:has(${DOCS_NAV})`)).toMatch(
+      expect(declarationsFor(phone, `:root${DOCS_PAGE}`)).toMatch(
         /--nav-h:\s*48px/,
       );
       expect(phone).not.toMatch(/data-website-workspace-host/);
       expect(baseDeclarationsFor(chrome, ':root')).toMatch(/--nav-h:\s*64px/);
     });
 
-    it('hides the site hamburger on docs routes keyed on the nav attribute, not the workspace host', () => {
+    it('hides the site hamburger on phone docs pages keyed on the nav attribute, but not on recovery pages', () => {
+      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
+      expect(declarationsFor(phone, `body${DOCS_PAGE} .nav-hamburger`)).toMatch(/display:\s*none/);
+      expect(declarationsFor(phone, `body${DOCS_PAGE} .nav-mobile-overlay`)).toMatch(/display:\s*none/);
+      expect(declarationsFor(phone, `body:has(${DOCS_NAV}) .nav-hamburger`)).toBe('');
+    });
+
+    it('hides the site hamburger from 768px to 1023px only where the workspace renders, as before the phone shell', () => {
       const tablet = mediaBlock(docs, '(max-width: 63.999rem)');
-      expect(declarationsFor(tablet, `body:has(${DOCS_NAV}) .nav-hamburger`)).toMatch(/display:\s*none/);
+      expect(declarationsFor(tablet, 'body:has([data-website-workspace-host]) .nav-hamburger')).toMatch(/display:\s*none/);
+      expect(declarationsFor(tablet, 'body:has([data-website-workspace-host]) .nav-mobile-overlay')).toMatch(/display:\s*none/);
+      expect(tablet).not.toMatch(/data-route/);
+    });
+
+    it('keeps the server-rendered article below the header on phones until the workspace mounts', () => {
+      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
+      expect(declarationsFor(phone, '.website-workspace-fallback > *')).toMatch(/padding-top:\s*var\(--nav-h\)/);
+      // Unchanged from 768px up.
+      expect(baseDeclarationsFor(docs, '.website-workspace-fallback > *')).toBe('');
     });
 
     it('drops the empty browse slot so the breadcrumb starts on the 16px gutter', () => {
       const phone = mediaBlock(docs, '(max-width: 47.999rem)');
-      expect(declarationsFor(phone, `body:has(${DOCS_NAV}) [data-workspace-browse]`)).toMatch(/display:\s*none/);
+      expect(declarationsFor(phone, `body${DOCS_PAGE} [data-workspace-browse]`)).toMatch(/display:\s*none/);
     });
 
     it('styles the portalled trigger as a 44px icon-only target on the gutter', () => {
@@ -572,6 +591,8 @@ describe('style contracts', () => {
       expect(rules).toMatch(/position:\s*sticky/);
       expect(rules).toMatch(/top:\s*0(?![\w.])/);
       expect(rules).toMatch(/min-height:\s*40px/);
+      // A fixed height: the 44px buttons inside must not stretch the bar.
+      expect(rules).toMatch(/(?<![\w-])height:\s*40px/);
       expect(rules).toMatch(/padding:\s*0 16px/);
       expect(rules).toMatch(/flex-wrap:\s*nowrap/);
     });
@@ -649,6 +670,7 @@ describe('style contracts', () => {
         '.website-workspace-host [data-workspace-surface] > header[data-workspace-toolbar]',
       );
       expect(override).toMatch(/min-height:\s*40px/);
+      expect(override).toMatch(/(?<![\w-])height:\s*40px/);
       // The 1px bottom border counts inside the 40px.
       expect(override).toMatch(/box-sizing:\s*border-box/);
       expect(override).toMatch(/padding:\s*0 var\(--site-gutter\)/);
@@ -726,7 +748,7 @@ describe('style contracts', () => {
       expect(
         declarationsFor(
           phone,
-          "body:has(nav[data-site-navigation][data-route='docs']) [data-workspace-toolbar] .workspace-mobile-navigation-trigger",
+          "body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) [data-workspace-toolbar] .workspace-mobile-navigation-trigger",
         ),
       ).toMatch(/display:\s*none/);
       expect(docs).not.toMatch(/@media \(min-width: 48rem\)[^{]*{[^}]*\[data-workspace-toolbar\] \.workspace-mobile-navigation-trigger/);
@@ -789,10 +811,8 @@ describe('style contracts', () => {
         expect(rules).toMatch(/overflow-y:\s*auto/);
       });
 
-      it('draws a grab handle and keeps every row at a 44px target', () => {
-        const handle = declarationsFor(menuCss, `${sheet}::before`);
-        expect(handle).toMatch(/width:\s*36px/);
-        expect(handle).toMatch(/height:\s*4px/);
+      it('draws no grab handle, since the sheet has no swipe gesture, and keeps every row at a 44px target', () => {
+        expect(declarationsFor(menuCss, `${sheet}::before`)).toBe('');
         const rows = declarationsFor(menuCss, item);
         expect(rows).toMatch(/min-height:\s*44px/);
         expect(rows).toMatch(/padding:\s*10px 16px/);

@@ -32,6 +32,7 @@ export * from './lib/workspace-shell';
 export {
   useWorkspaceToolbarMenu,
   type WorkspaceToolbarMenu,
+  type WorkspaceToolbarPresentation,
 } from './lib/components/workspace-toolbar';
 export * from './lib/navigation-labels';
 

@@ -378,10 +378,11 @@ export function WebsiteWorkspaceSurface({
     [docsContext, toolbarLayout, frameworkNavigationPending, navigateFramework]
   );
 
+  // Passed to the shell only outside the toolbar layout (see below), so the
+  // phone menu, which carries its own framework control, never renders it.
   const renderContextHeader = useCallback<WorkspaceContextPaneRenderer>(
-    ({ mobile, onNavigate }) =>
-      // The phone menu carries its own framework control in the footer.
-      docsContext && !docsContext.apiContext && !(mobile && toolbarLayout) ? (
+    ({ onNavigate }) =>
+      docsContext && !docsContext.apiContext ? (
         <FrameworkSelector
           scope={docsContext.scope}
           documentId={docsContext.documentId}
@@ -391,7 +392,7 @@ export function WebsiteWorkspaceSurface({
           onNavigate={onNavigate}
         />
       ) : null,
-    [docsContext, toolbarLayout, frameworkNavigationPending, navigateFramework]
+    [docsContext, frameworkNavigationPending, navigateFramework]
   );
 
   const handleContextAction = useCallback((action: string) => {
@@ -462,7 +463,9 @@ export function WebsiteWorkspaceSurface({
     sync();
     // The header lives in the root layout and renders the slot only on docs
     // routes. After client navigation it can commit after this surface, or
-    // replace the slot element, so watch the header until the slot settles.
+    // replace the slot element even after one was found, so the header stays
+    // observed for as long as this route is mounted. Each mutation costs one
+    // selector lookup, and setState ignores an unchanged slot.
     const header = document.querySelector('nav[data-site-navigation]');
     if (!header || typeof MutationObserver === 'undefined') return undefined;
     const observer = new MutationObserver(sync);

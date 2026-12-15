@@ -121,7 +121,10 @@ describe('DocsMobileMenu', () => {
       'Pricing',
       'GitHub',
     ]);
-    expect(within(links).getByRole('link', { name: 'Demos' }).getAttribute('href')).toBe('/docs/examples');
+    const demos = within(links).getByRole('link', { name: 'Demos' });
+    expect(demos.getAttribute('href')).toBe('/docs/examples');
+    // An in-workspace destination: the drawer defers it until it has closed.
+    expect(demos.hasAttribute('data-workspace-navigation-link')).toBe(true);
     expect(within(links).getByRole('link', { name: 'Pricing' }).getAttribute('href')).toBe('/pricing');
     const github = within(links).getByRole('link', { name: 'GitHub' });
     expect(github.getAttribute('href')).toBe(GITHUB_REPO_URL);
@@ -184,6 +187,20 @@ describe('DocsMobileMenu', () => {
     expect(onNavigate).toHaveBeenCalledTimes(4);
   });
 
+  it('starts a drilled-in API level at the top of the Browse panel and restores the offset on the way back', () => {
+    const { container } = render(
+      <DocsMobileMenu {...base} apiContext={{ ...apiContext, activeHref: '/docs/api' }} />
+    );
+    const panel = container.querySelector('[data-docs-mobile-scroller]:not([hidden])') as HTMLElement;
+    panel.scrollTop = 50;
+    fireEvent.click(screen.getByRole('button', { name: /^Chat/ }));
+    expect(panel.scrollTop).toBe(0);
+    panel.scrollTop = 200;
+    fireEvent.click(screen.getByRole('button', { name: 'Back to libraries' }));
+    expect(panel.scrollTop).toBe(50);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Chat/ }));
+  });
+
   it('renders no export filter when drilling an API library', () => {
     render(<DocsMobileMenu {...base} apiContext={{ ...apiContext, activeHref: '/docs/api' }} />);
     expect(screen.queryByLabelText('Filter exports')).toBeNull();
@@ -219,13 +236,52 @@ describe('phone menu stylesheet contract', () => {
     expect(declarationsFor(css, '.docs-mobile-menu')).toMatch(/overflow:\s*hidden/);
   });
 
-  it('pins the back row and level heading to the top of the scrolling panel', () => {
-    for (const selector of ['.docs-mobile-back', '.docs-mobile-menu [data-mobile] .api-navigation-header']) {
+  it('pins the back row to the top of the scrolling panel', () => {
+    for (const selector of ['.docs-mobile-back', '.docs-mobile-menu [data-mobile] .api-navigation-back']) {
       const rules = declarationsFor(css, selector);
       expect(rules, selector).toMatch(/position:\s*sticky/);
       expect(rules, selector).toMatch(/top:\s*0/);
       expect(rules, selector).toMatch(/background:\s*var\(--color-bg\)/);
     }
+    // The sticky row's containing block must span the whole list: the API
+    // header is flattened into the level panel, and the panel and its
+    // ancestors grow with the list rather than shrinking to the scroller.
+    expect(declarationsFor(css, '.docs-mobile-menu [data-mobile] .api-navigation-header')).toMatch(/display:\s*contents/);
+    for (const selector of [
+      '.docs-mobile-menu .api-reference-navigation',
+      '.docs-mobile-menu [data-mobile].api-navigation-window',
+      '.docs-mobile-menu [data-mobile] .api-navigation-panel',
+    ]) {
+      expect(declarationsFor(css, selector), selector).toMatch(/flex:\s*none/);
+    }
+    expect(declarationsFor(css, '.docs-mobile-menu-panel')).toMatch(/scroll-padding-top:\s*44px/);
+  });
+
+  it('starts API row text after the current-page dot, with any chevron at the right edge', () => {
+    // declarationsFor splits selector lists on commas, which `:is(a, button)` contains.
+    const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = (selector: string) =>
+      [...bare.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter((match) => match[1].trim() === selector)
+        .map((match) => match[2])
+        .join(';');
+    const rows = rules('.docs-mobile-menu [data-mobile] .api-navigation-items :is(a, button)');
+    expect(rows).toMatch(/justify-content:\s*flex-start/);
+    expect(rows).not.toMatch(/justify-content:\s*space-between/);
+    expect(rules('.docs-mobile-menu [data-mobile] .api-navigation-items :is(a, button) > svg')).toMatch(/margin-left:\s*auto/);
+  });
+
+  it('styles the h2 level heading', () => {
+    const rules = declarationsFor(css, '.docs-mobile-level > h2.docs-mobile-heading:not(.docs-mobile-group)');
+    expect(rules).toMatch(/font-size:\s*17px/);
+    expect(rules).toMatch(/padding:\s*var\(--space-1\) var\(--space-4\) 0/);
+  });
+
+  it('keeps the selected tab and the current-page dot visible in forced colors', () => {
+    const block = css.slice(css.indexOf('@media (forced-colors: active)'));
+    expect(block).toMatch(/\[aria-selected='true'\] > span \{[^}]*outline:\s*2px solid Highlight/);
+    expect(block).toMatch(/\[aria-current='page'\]::before \{[^}]*forced-color-adjust:\s*none[^}]*background:\s*Highlight/);
+    expect(block).toMatch(/\.docs-mobile-menu-footer-cta \{[^}]*border:\s*1px solid CanvasText/);
   });
 
   it('bounds the upward footer menus by the space above the footer', () => {
