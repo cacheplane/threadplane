@@ -202,7 +202,7 @@ export function DocsMobileMenu({
             className="docs-mobile-menu-footer-cta"
             onClick={onNavigate}
           >
-            Talk to us
+            Talk to Us
           </Link>
         </div>
         <div className="docs-mobile-menu-footer-links">

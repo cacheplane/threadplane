@@ -166,7 +166,7 @@ test.describe('docs menu on phones (375px)', () => {
     await expect(footer.getByRole('link', { name: 'Demos' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'Pricing' })).toBeVisible();
     await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute('target', '_blank');
-    await expect(footer.getByRole('link', { name: 'Talk to us' })).toHaveAttribute('href', '/contact');
+    await expect(footer.getByRole('link', { name: 'Talk to Us' })).toHaveAttribute('href', '/contact');
 
     // Back does not close the menu or navigate. The Angular library has two
     // import paths, so the exports level goes back to its import list.

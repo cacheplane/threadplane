@@ -107,13 +107,13 @@ describe('DocsMobileMenu', () => {
     expect(screen.getByRole('tablist', { name: 'Browse' })).toBeTruthy();
   });
 
-  it('has the framework control and Talk to us on row one, then Demos, Pricing and GitHub', () => {
+  it('has the framework control and Talk to Us on row one, then Demos, Pricing and GitHub', () => {
     const { container } = render(<DocsMobileMenu {...base} apiContext={apiContext} />);
     const footer = container.querySelector('footer.docs-mobile-menu-footer') as HTMLElement;
     const primary = footer.querySelector('.docs-mobile-menu-footer-primary') as HTMLElement;
     const links = footer.querySelector('.docs-mobile-menu-footer-links') as HTMLElement;
     expect(primary.firstElementChild?.querySelector('[data-api-scope]')).not.toBeNull();
-    const talk = within(primary).getByRole('link', { name: 'Talk to us' });
+    const talk = within(primary).getByRole('link', { name: 'Talk to Us' });
     expect(talk.getAttribute('href')).toBe('/contact');
     expect(talk.className).toContain('docs-mobile-menu-footer-cta');
     expect(within(links).getAllByRole('link').map((link) => link.textContent)).toEqual([
@@ -180,7 +180,7 @@ describe('DocsMobileMenu', () => {
     expect(onNavigate).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('link', { name: 'Pricing' }));
     fireEvent.click(screen.getByRole('link', { name: 'GitHub' }));
-    fireEvent.click(screen.getByRole('link', { name: 'Talk to us' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Talk to Us' }));
     expect(onNavigate).toHaveBeenCalledTimes(4);
   });
 
