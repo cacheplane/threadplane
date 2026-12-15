@@ -3,10 +3,15 @@
 Let's build a chat in React.
 We'll send a message, display a reply, and keep our UI when we're ready to connect an agent.
 
-[Install the React packages](https://threadplane.ai/docs/react/chat/getting-started/installation) from one checkout while we prepare 0.4.0.
-Use React and React DOM ^19.2.4.
-Start with [a simulated conversation](https://threadplane.ai/docs/react/getting-started/quickstart).
-Then connect [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) by changing the session factory.
+## Install the packages
+
+Use React and React DOM `^19.2.4`. Start with the [local installation guide](https://threadplane.ai/docs/react/chat/getting-started/installation) if you're working from a checkout.
+
+Once the `0.4.0-rc.5` packages are available on npm, install the three packages together so their versions match.
+
+```sh
+npm install --save-exact @threadplane/react@0.4.0-rc.5 @threadplane/core@0.4.0-rc.5 @threadplane/content@0.4.0-rc.5
+```
 
 ## Send your first message
 
@@ -44,8 +49,24 @@ The fake lets us develop the UI without a model key or server.
 
 ## Connect your server
 
-Install the adapter for your backend.
-Choose one factory below and pass it to `AgentProvider` in place of the fake.
+Ready to send that question to your agent? Keep `Chat` and replace the fake session factory.
+If you installed the release candidate from npm, run the command for your server.
+
+```sh
+# LangGraph
+npm install --save-exact @threadplane/langgraph@0.4.0-rc.5
+
+# AG-UI
+npm install --save-exact @threadplane/ag-ui@0.4.0-rc.5
+```
+
+If your agent returns A2UI surfaces, install the protocol package as well.
+
+```sh
+npm install --save-exact @threadplane/a2ui@0.4.0-rc.5
+```
+
+Copy the matching factory and pass it to `AgentProvider` as `createSession`.
 Set the URL and assistant ID to match your deployment.
 
 ```ts
@@ -75,6 +96,26 @@ Keep model credentials on the server.
 - Use [render props](https://threadplane.ai/docs/react/chat/guides/render-props) for custom rows and pending approvals. Check that the server supports a command before exposing it.
 - Use `@threadplane/react/markdown` for [Markdown](https://threadplane.ai/docs/react/chat/guides/markdown), `@threadplane/react/render` for [registered views](https://threadplane.ai/docs/react/render/getting-started/quickstart) and `@threadplane/react/a2ui` for [A2UI surfaces](https://threadplane.ai/docs/react/a2ui/getting-started/quickstart).
 - Keep [debug views](https://threadplane.ai/docs/react/chat/components/chat-debug) from `@threadplane/react/debug` behind appropriate access controls. State and tool results can include sensitive data.
+
+## Entry points
+
+| Import | What it holds |
+| --- | --- |
+| `@threadplane/react` | `useAgent`, `useAgentState`, `AgentProvider`, `useAgentSession`. No DOM imports. |
+| `@threadplane/react/chat` | `Chat` and its message list, composer, tool calls, interrupts, subagent cards, thread list and panels. |
+| `@threadplane/react/markdown` | Streaming Markdown rendering. |
+| `@threadplane/react/render` | `RenderSpec` for generated UI from a JSON spec. |
+| `@threadplane/react/a2ui` | A2UI surfaces and the default catalog. Needs `@threadplane/a2ui`. |
+| `@threadplane/react/debug` | `ChatDebug`, a development panel for session state. |
+
+Import the stylesheets you use once in your app.
+
+- `@threadplane/react/chat/styles.css`
+- `@threadplane/react/debug/styles.css`
+- `@threadplane/react/a2ui/styles.css`
+- For A2UI, choose a theme under `@threadplane/react/a2ui/themes/`. The options are `default-light.css`, `default-dark.css`, `material-light.css` and `material-dark.css`.
+
+Each entry point is an ES module marked `'use client'`. If you're rendering on the server, put `AgentProvider` and the components that use its hooks inside a client boundary.
 
 ## Where should I start?
 

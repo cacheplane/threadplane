@@ -90,7 +90,8 @@ After the release PR merges:
 
 1. Wait for the release commit's `CI` run on `main` to go green.
 2. Dry-run the publish path: `gh workflow run publish.yml --ref main -f dry-run=true`, and watch it pass.
-3. Tag the release commit itself, not a later one: `git tag -s vX.Y.Z -m vX.Y.Z <release-commit-sha>`.
+   For the first candidate that includes React, complete the [first publish and trusted publisher setup](#adding-a-package-to-the-release-group) from the release commit before pushing its tag.
+3. Tag the release commit with `git tag -s vX.Y.Z -m vX.Y.Z <release-commit-sha>`.
 4. `git push origin vX.Y.Z`. The tag push fires `publish.yml`, which publishes to npm with
    provenance via OIDC trusted publishing. This is the irreversible step.
 5. `gh release create vX.Y.Z --title vX.Y.Z --notes-file <the CHANGELOG section>`
@@ -222,7 +223,7 @@ A package whose first ever publish is a candidate is the exception: the registry
 new package a `latest` tag whatever `--tag` says. `core`, `content` and `angular` were
 first published at `0.4.0-rc.0`, so their `latest` is that candidate until `0.4.0` ships,
 while `langgraph`, `ag-ui`, `a2ui` and `telemetry` stay on the last stable release.
-`react` was first published at `0.4.0-rc.5` and behaves the same way. The first stable
+Expect the same behavior when `react` first ships with `0.4.0-rc.5`. The first stable
 release moves all eight to the same `latest`.
 
 The full release that follows is a normal release PR from the candidate version to
@@ -264,20 +265,18 @@ After the first `@threadplane` release, configure npm trusted publishing for eve
 
 ## Verify React for 0.4.0
 
-The guides use local packages while React is private.
-Keep the current release group intact for candidates that omit React.
-For the first release that includes React, coordinate these changes in the release PR.
+The first React candidate is `0.4.0-rc.5`. Keep the local installation instructions until the registry checks pass.
 
 1. Check the version, public access, exports, CSS files and exact core and content peers in the packed React manifest.
-   Include React in the Nx release group, publish target, lockfile, package policy, version checks and both publish and provenance workflows.
-   Retire the separate private-peer bump in step 4 for that release.
+   The Nx release group now includes React. The version step rewrites both peers.
 2. Build React and both adapters. In a clean Vite app outside the workspace, install the packed files together with normal npm peer resolution.
    Run the [React quickstart](../apps/website/content/docs/react/getting-started/quickstart.mdx) in Strict Mode and send two messages.
    Check the LangGraph and AG-UI factories separately. Load chat, debug, Markdown, Render and A2UI, including the CSS exports.
    Type-check and build the app.
-3. Follow the first-publish and trusted-publisher instructions below.
-   Check `npm view @threadplane/react@0.4.0 version peerDependencies exports` and `npm dist-tag ls @threadplane/react`.
-   Repeat step 2 in a fresh app using the exact registry commands in `REACT_CANDIDATE_COMMANDS` in [installation.ts](../apps/website/src/lib/installation.ts).
+3. For the first publish, follow the instructions below **before pushing the release tag**.
+   Once the publish workflow finishes, check all eight downloads and run `npm view @threadplane/react@0.4.0-rc.5 version peerDependencies exports` and `npm dist-tag ls @threadplane/react`.
+   Repeat step 2 in a fresh app using the exact candidate versions from the [React README](../libs/react/README.md).
+   For stable 0.4.0, repeat the check with `REACT_CANDIDATE_COMMANDS` in [installation.ts](../apps/website/src/lib/installation.ts).
 4. After the registry checks pass, switch the installation pages, dialog and `REACT_INSTALL_GUIDE` to the verified commands.
    Run `npm run generate-agent-context` and build the website. Check the API status for all six React entry points, the README and both llms routes before deploying.
 

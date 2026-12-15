@@ -140,14 +140,14 @@
       "pointer": [
         "version"
       ],
-      "value": "0.0.0"
+      "value": "0.4.0-rc.4"
     },
     {
       "file": "libs/react/package.json",
       "pointer": [
         "private"
       ],
-      "value": true
+      "value": false
     },
     {
       "file": "libs/langgraph/package.json",
