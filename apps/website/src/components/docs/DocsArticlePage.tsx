@@ -29,6 +29,7 @@ import {
   getWebsiteDocumentResolution,
 } from '../../lib/workspace-page';
 import { websitePageCatalog } from '../../lib/growth/website-content';
+import { browserContentBundle } from '../../lib/workspace-content-bundle';
 
 /** One server-selected article, with the same identity in metadata, exports, and examples. */
 export async function DocsArticlePage({ pathname }: { pathname: string }) {
@@ -153,6 +154,7 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
       <WebsiteSignals catalog={websitePageCatalog(pathname)} />
       <WebsiteWorkspace
         {...workspacePage}
+        contentBundle={browserContentBundle(workspacePage.contentBundle)}
         routePath={pathname}
         framework={framework}
         docsSlot={docsSlot}

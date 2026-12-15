@@ -1,6 +1,11 @@
-# Threadplane v0.4.0-rc.3
+# Threadplane v0.4.0-rc.4
 
-Open-source Angular and React AI chat UI for LangGraph and AG-UI. See https://threadplane.ai/chat for a demo.
+Threadplane is an open-source UI layer for AI agents. Use it to show tool progress, keep track of durable threads, request human approval and render interfaces with your own components. The backend owns execution, storage and authorization.
+
+LangGraph and AG-UI adapters implement the same AgentSession contract. Choose a backend at https://threadplane.ai/docs/choosing-an-adapter and try working examples at https://threadplane.ai/docs/examples.
+
+- Angular uses published packages and an injected agent. Start at https://threadplane.ai/docs/angular/getting-started/quickstart.
+- For React, follow the source build instructions at https://threadplane.ai/docs/react/getting-started/quickstart. Pass a session factory to AgentProvider and read the snapshot with useAgent(). If you already own a session, pass it to useAgent(session) and dispose of it when you’re done.
 
 Supported Angular majors: 20, 21, and 22.
 Use React 19 for the React guides.
@@ -9,7 +14,7 @@ The generated API reference is https://threadplane.ai/docs/api. Choose the exact
 
 ## Learn through one conversation
 
-Start at https://threadplane.ai/docs/angular/langgraph/concepts/conversation-turns to follow a trip-planning conversation through submission, streaming, tools, generated UI, state, and persistence. The canonical application is `examples/chat`; cockpit examples isolate capabilities and retain their own domains and backend behavior.
+Use https://threadplane.ai/docs/react/langgraph/concepts/conversation-turns or https://threadplane.ai/docs/angular/langgraph/concepts/conversation-turns to follow a trip-planning conversation through submission, streaming, tools, generated UI, state, and persistence. The canonical application is `examples/chat`; cockpit examples isolate capabilities and retain their own domains and backend behavior.
 
 A user turn is one intention plus the work that answers it. It may span multiple model calls, backend runs, and HTTP requests. A thread identifies saved conversation state; a checkpoint is a saved state version; retaining an ID alone does not retain history. Keep unsent drafts and local selections separate from backend state.
 
@@ -44,24 +49,24 @@ For a pending [runtime decision](https://threadplane.ai/docs/react/runtimes/gett
 
 ## License and deployment boundary
 - Every Threadplane package is MIT-licensed and free for commercial and noncommercial use.
-- Threadplane runs inside the customer's Angular application. Agent runtime, models, storage, checkpointing, retention, authorization, and hosting remain customer-operated.
+- Threadplane runs inside the customer's application. Agent runtime, models, storage, checkpointing, retention, authorization, and hosting remain customer-operated.
 - Package use requires no registration, activation, or runtime check.
 
 ## Angular installation
 
-Use the **0.4.0-rc.3 release candidate** in an Angular 20–22 app. Choose one command.
+Use the **0.4.0-rc.4 release candidate** in an Angular 20–22 app. Choose one command.
 npm installs the required peers. Keep the lockfile and use matching versions
 of the Angular package and adapter. The npm `latest` tags can differ.
 
 ```bash
 # Try a simulated reply in the browser
-npm install --save-exact @threadplane/angular@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0-rc.4
 
 # Connect LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/langgraph@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
 
 # Connect AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/ag-ui@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/ag-ui@0.4.0-rc.4
 ```
 
 `@threadplane/angular/chat` is an import path for `ChatComponent` inside
@@ -104,18 +109,20 @@ Standalone render also accepts `provideRender({ telemetry: false })`.
 // app.config.ts
 import type { ApplicationConfig } from '@angular/core';
 import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/langgraph';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideAgent({
       // Called once when the agent is built and again for each thread it opens.
+      // It must return a Promise; the dynamic import loads the backend on demand.
       createSession: (context) =>
-        createSession({
-          ...context,
-          apiUrl: 'http://localhost:2024',
-          assistantId: 'chat_agent',
-        }),
+        import('@threadplane/langgraph').then(({ createSession }) =>
+          createSession({
+            ...context,
+            apiUrl: 'http://localhost:2024',
+            assistantId: 'chat_agent',
+          })
+        ),
     }),
   ],
 };
@@ -140,14 +147,15 @@ For an AG-UI backend only the factory changes; the component is identical:
 
 ```typescript
 import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/ag-ui';
 
 provideAgent({
   createSession: (context) =>
-    createSession({
-      ...context,
-      url: 'http://localhost:8000/agent',
-    }),
+    import('@threadplane/ag-ui').then(({ createSession }) =>
+      createSession({
+        ...context,
+        url: 'http://localhost:8000/agent',
+      })
+    ),
 });
 ```
 
@@ -159,7 +167,7 @@ provideAgent({
 - For backend-specific fields, name the session type: `injectAgent<LangGraphSession>()` (type from `@threadplane/langgraph`) or `injectAgent<Session>()` (type from `@threadplane/ag-ui`). For several agents, use `createAgentRef<LangGraphSession>('name')`, `provideAgent(ref, config)` and `injectAgent(ref)`.
 
 ## Key patterns
-- Thread selection: `provideAgent({ threadId: signal(localStorage.getItem('t')), onThreadId: (id) => localStorage.setItem('t', id), createSession })`, and pass `context.threadId` and `context.onThreadId` to `createSession()`. `threadId` accepts a string, `null` or a signal the agent follows. Actual durability and cross-device persistence depend on the connected runtime and persistence layer.
+- Thread selection: `provideAgent({ threadId: signal(localStorage.getItem('t')), onThreadId: (id) => localStorage.setItem('t', id), createSession })`, and pass `context.threadId` and `context.onThreadId` to `createSession()`. The `createSession` factory must return a Promise: `(context) => import('@threadplane/langgraph').then(({ createSession }) => createSession({ ...context, apiUrl, assistantId }))`. `threadId` accepts a string, `null` or a signal the agent follows. Actual durability and cross-device persistence depend on the connected runtime and persistence layer.
 - Global config: `provideAgent({ createSession })` in app.config.ts.
 - Scoped config: re-provide `provideAgent({ createSession })` in a component `providers` array for a subtree.
 - Injected values: pass a factory, `provideAgent(() => ({ createSession: ... }))`. It runs once in an injection context, and `createSession` itself may call `inject()`.

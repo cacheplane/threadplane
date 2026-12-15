@@ -2,6 +2,7 @@ import { ANGULAR_SDK_RELEASE, INSTALL_COMMANDS } from '../../lib/installation';
 import { Container } from '../../components/ui/Container';
 import { Button } from '../../components/ui/Button';
 import { AngularMark, ReactMark } from '../../components/ui/FrameworkMarks';
+import { ExampleLink } from '../../components/docs/FrameworkDocsLink';
 import { CopyButton } from '../../components/docs/CopyButton';
 import { WebsiteWorkspace } from '../../components/workspace/WebsiteWorkspace';
 import { getWebsiteWorkspacePage } from '../../lib/workspace-page';
@@ -179,7 +180,7 @@ export default async function DocsLandingPage() {
           <div className="docs-entry-section-heading">
             <h2 id="genui-heading">Generative UI.</h2>
             <Button
-              href="/docs/angular/render/concepts/json-render-vs-a2ui"
+              href="/blog/json-render-vs-a2ui-choosing"
               variant="secondary"
               trailingIcon="↗"
             >
@@ -247,16 +248,16 @@ export default async function DocsLandingPage() {
         >
           <h2 id="further-heading">Go a little further.</h2>
           <div className="docs-entry-grid docs-entry-resources">
-            <a href="/docs/angular/runtimes/getting-started/introduction">
+            <ExampleLink href="/docs/angular/runtimes/getting-started/introduction" reactHref="/docs/react/runtimes/mastra/overview">
               <h3>Agent runtimes</h3>
               <p>Connect Mastra, Strands, and Microsoft Agent Framework.</p>
               <span aria-hidden="true">↗</span>
-            </a>
-            <a href="/docs/angular/deep-agents/getting-started/introduction">
+            </ExampleLink>
+            <ExampleLink href="/docs/angular/deep-agents/getting-started/introduction" reactHref="/docs/react/deep-agents/capabilities/planning">
               <h3>Deep Agents</h3>
               <p>Work with planning, files, memory, and specialist agents.</p>
               <span aria-hidden="true">↗</span>
-            </a>
+            </ExampleLink>
             <a href="/docs/shared/middleware/getting-started/introduction">
               <h3>Backend middleware</h3>
               <p>Route client tools from JavaScript and Python backends.</p>

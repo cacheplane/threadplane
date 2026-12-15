@@ -39,12 +39,18 @@ The same conversation can keep streaming in `Chat`.
 
 | Command | What it does |
 | --- | --- |
-| `submit(input, options)` | Sends a string or a message with optional blocks and state. You can pass an abort signal in the options. |
-| `stop()` | Stops current work locally. Check the backend before assuming it rolled back an action. |
+| `submit(input, options)` | Sends a string or a message with optional blocks and state. Returns a promise for the turn’s `CompleteOutcome`. You can pass an abort signal in the options. |
+| `stop()` | Stops the current response. A LangGraph session also asks the server to cancel the run. |
 | `dispose()` | Releases the session permanently. Leave this to `AgentProvider` for sessions it creates. |
 | `resume`, `runWithoutMessage` | Optional commands to answer a pause or run without a new user message. |
 | `edit`, `regenerate`, `selectVersion` | Optional commands to replace a prompt, answer again or choose a previous version. |
 | `checkStatus`, `retry` | Optional commands to check an uncertain result or repeat a failed request. |
+
+What happens if you click **Stop** while a tool is running?
+The LangGraph adapter saves the answer you've seen so far.
+If a tool call still needs a result, the adapter records that the run stopped and the outcome is unknown.
+That lets you send the next message.
+The chat shows **Stopped**. Check with the service before you retry an action like issuing a refund.
 
 Check for the method before you offer a control.
 For example, offer a retry when `session.retry` exists and `snapshot.error?.recovery === 'retry'`.

@@ -75,13 +75,15 @@ export default async function ChatPage() {
         </div>
       }
       reactDocs="/docs/react/chat/getting-started/quickstart"
+      reactExample="/docs/react/chat/guides/generative-ui"
       angularDocs="/docs/angular/chat/getting-started/introduction"
       features={FEATURES}
       panes={panes}
       code={<ChatLandingCodeShowcase showIntroduction={false} />}
-      technicalNote="The examples below show Angular chat compositions and theming. React has its own components and integration guide; use the framework docs for the supported surface."
+      technicalNote="Follow a tool call from a chat message to a component you register. Try the Angular or React example, then open the code to see how the component receives its data."
       demoHref={DEMO_HREF}
       guideHref="/docs/angular/chat/concepts/primitives-vs-compositions"
+      reactGuideHref="/docs/react/chat/concepts/message-model"
       guideLabel="Explore the primitives"
       paper="chat"
       formPolicy={getFormPolicy()}

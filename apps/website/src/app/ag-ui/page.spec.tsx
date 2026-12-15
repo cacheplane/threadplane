@@ -19,6 +19,9 @@ describe('AgUiPage', () => {
       screen.getByRole('link', { name: 'React docs' }).getAttribute('href')
     ).toBe('/docs/react/ag-ui/getting-started/quickstart');
     expect(
+      screen.getByRole('link', { name: /View React code/ }).getAttribute('href')
+    ).toBe('/docs/react/ag-ui/guides/interrupts?mode=code');
+    expect(
       screen.getByRole('link', { name: 'Angular docs' }).getAttribute('href')
     ).toBe('/docs/angular/ag-ui/getting-started/quickstart');
     expect(

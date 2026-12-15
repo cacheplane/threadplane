@@ -22,6 +22,9 @@ describe('LangGraphPage', () => {
       screen.getByRole('link', { name: 'React docs' }).getAttribute('href')
     ).toBe('/docs/react/langgraph/getting-started/quickstart');
     expect(
+      screen.getByRole('link', { name: /View React code/ }).getAttribute('href')
+    ).toBe('/docs/react/langgraph/guides/streaming?mode=code');
+    expect(
       screen.getByRole('link', { name: 'Angular docs' }).getAttribute('href')
     ).toBe('/docs/angular/langgraph/getting-started/introduction');
     expect(

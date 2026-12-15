@@ -22,6 +22,9 @@ describe('RenderPage', () => {
       screen.getByRole('link', { name: 'React docs' }).getAttribute('href')
     ).toBe('/docs/react/render/getting-started/quickstart');
     expect(
+      screen.getByRole('link', { name: /View React code/ }).getAttribute('href')
+    ).toBe('/docs/react/render/guides/specs?mode=code');
+    expect(
       screen.getByRole('link', { name: 'Angular docs' }).getAttribute('href')
     ).toBe('/docs/angular/render/getting-started/introduction');
     expect(

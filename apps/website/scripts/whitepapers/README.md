@@ -7,9 +7,9 @@ The four papers are authored in `apps/website/content/whitepapers`. Their HTML a
 `evidence.json` retains the **7 November 2026** external research baseline, its publication revision and the next manual review dates.
 Each paper record lists the source URLs and the hash of the current Markdown.
 
-The **14 December 2026** repository review used revision `126289825c6cce32df253f812d43c6881f531e61` to check the 0.4.0 examples, package manifests and lockfile.
-Core, content, Angular, LangGraph, AG-UI and A2UI were at `0.4.0-rc.3`.
-React was still private at `0.0.0` and used matching local packages.
+The **14 December 2026** repository review used revision `c7eae62e0a0e843e185550f7c648452ad7da3c9b` to check the 0.4.0 examples, package manifests and lockfile.
+Core, content, Angular, LangGraph, AG-UI and A2UI were at `0.4.0-rc.4`.
+React was private at `0.0.0` and required core and content at `0.4.0-rc.4`.
 The repository check did not verify npm availability or refresh the external research.
 
 Run from the repository root:

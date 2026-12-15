@@ -1,3 +1,4 @@
+import { AGENT_INTRODUCTION } from '../../lib/agent-introduction';
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
@@ -36,6 +37,8 @@ function loadAllPrompts(): string {
 export async function GET() {
   const sections = [
     '# Threadplane — Full Reference\n\nSee /llms.txt for a compact summary.\n',
+    AGENT_INTRODUCTION,
+    '',
     '## React installation',
     REACT_INSTALL_GUIDE,
     'Use AgentProvider from @threadplane/react with an async createSession factory. Read snapshots with useAgent() and commands with useAgentSession(). A caller that passes a session directly owns disposal.',
@@ -47,7 +50,7 @@ export async function GET() {
     '## Prompt Recipes\n\n' + loadAllPrompts(),
     INTERRUPT_GUIDANCE,
     [
-      '## Common Gotchas',
+      '## Angular gotchas',
       '',
       'injectAgent() MUST be called inside an Angular injection context.',
       'Do not call it in ngOnInit — use constructor or field initializer.',

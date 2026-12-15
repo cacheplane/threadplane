@@ -2,22 +2,26 @@ import {
   cockpitManifest,
   getFrontendCapabilityDescriptor,
   resolveDocsWorkspace,
-  type DocsFramework,
 } from '@threadplane/cockpit-registry';
 import { getNarrativeDocuments } from './docs-catalog';
 import { getLibraryConfig, type LibraryId } from './docs-config';
+import type { DocsExample } from './docs-examples-wire';
 
-export interface DocsExample {
-  href: string;
-  title: string;
-  description: string;
-  framework: DocsFramework;
-  library: string;
-  libraryLabel: string;
+export type { DocsExample } from './docs-examples-wire';
+
+let cached: readonly DocsExample[] | undefined;
+
+/**
+ * Only publish destinations whose framework has an actual registered runtime.
+ *
+ * Server only: it reads the capability manifest, which no page outside the
+ * workspace loads. A page sends the list through `packDocsExamples`.
+ */
+export function getDocsExamples(): readonly DocsExample[] {
+  return (cached ??= buildDocsExamples());
 }
 
-/** Only publish destinations whose framework has an actual registered runtime. */
-export function getDocsExamples(): DocsExample[] {
+function buildDocsExamples(): DocsExample[] {
   const seen = new Set<string>();
   return getNarrativeDocuments()
     .flatMap((document) => {

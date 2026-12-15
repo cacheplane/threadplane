@@ -527,12 +527,30 @@
   line-height: 1.7;
   font-size: 14px;
 }
-.api-reference-declaration {
+.api-reference-declaration,
+.api-reference-detail section[id] {
   scroll-margin-top: 24px;
 }
 .api-reference-members > .api-reference-declaration {
   border-top: 1px solid var(--color-border);
   padding: 8px 0 16px;
+}
+/* A member is named in code, one step below the section that lists it. */
+.api-reference-members > .api-reference-declaration > h3 {
+  margin-top: 24px;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+/* Symbol pages share the docs "On this page" rail: the article scroller lays
+ * the reference and the rail side by side, and the rail, capped at the
+ * scroller's height, scrolls on its own when a class has many members. */
+.api-reference-article {
+  display: flex;
+  align-items: flex-start;
+}
+.api-reference-article > .api-reference-page {
+  min-width: 0;
 }
 .mdx-pre-wrap:has(> .api-reference-code) {
   margin-block: 16px;
@@ -564,8 +582,77 @@
 .api-reference-highlight {
   color: var(--api-token-color);
 }
-.api-reference-detail .mdx-pre-copy {
-  opacity: 1;
+/* A reference page can hold dozens of code blocks. Where a pointer can hover,
+ * a block's Copy button waits until the block is hovered or holds keyboard
+ * focus; it stays in the tab order throughout. Touch devices cannot hover, so
+ * there it is always shown. */
+@media (hover: hover) {
+  .api-reference-detail .mdx-pre-copy {
+    opacity: 0;
+    transition: opacity 0.15s, background 0.15s, color 0.15s;
+  }
+  .api-reference-detail .mdx-pre-wrap:is(:hover, :focus-within) > .mdx-pre-copy,
+  .api-reference-detail .mdx-pre-copy:is(:focus-visible, [data-copied]) {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .api-reference-detail .mdx-pre-copy {
+    transition: none;
+  }
+}
+/* The summary leads into the import line with the gap a section opens with. */
+.api-reference-import {
+  margin-block: 24px 0;
+}
+/* A long class or interface opens on its head line; the full text, which
+ * repeats the members documented below, sits behind a native disclosure. */
+.api-reference-declaration-code {
+  margin-block: 16px;
+}
+.api-reference-declaration-code .mdx-pre-wrap:has(> .api-reference-code) {
+  margin-block: 0;
+}
+.api-reference-declaration-short:has(+ details[open]) {
+  display: none;
+}
+.api-reference-declaration-full > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-inline: 4px;
+  border-radius: 8px;
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.api-reference-declaration-full > summary::-webkit-details-marker {
+  display: none;
+}
+.api-reference-declaration-full > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.api-reference-declaration-full[open] > summary::before {
+  transform: rotate(45deg);
+}
+.api-reference-declaration-full > summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.api-reference-declaration-full > summary .api-reference-muted {
+  font-weight: 400;
+}
+.api-reference-declaration-full:not([open]) [data-when='open'],
+.api-reference-declaration-full[open] [data-when='closed'] {
+  display: none;
 }
 .api-reference-prose {
   font-size: 16px;

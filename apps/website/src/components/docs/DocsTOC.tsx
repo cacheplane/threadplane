@@ -2,7 +2,14 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DocHeading } from '../../lib/extract-headings';
 
-export function DocsTOC({ headings }: { headings: DocHeading[] }) {
+export function DocsTOC({
+  headings,
+  reserve = false,
+}: {
+  headings: Pick<DocHeading, 'id' | 'text' | 'level'>[];
+  /** Hold the rail's place while its entries are still to come. */
+  reserve?: boolean;
+}) {
   const [activeId, setActiveId] = useState('');
   const tocRef = useRef<HTMLElement>(null);
 
@@ -50,7 +57,21 @@ export function DocsTOC({ headings }: { headings: DocHeading[] }) {
     };
   }, [headings]);
 
-  if (headings.length === 0) return null;
+  // Keep the current entry in view when the outline is taller than the rail.
+  // The rail's own scrollTop moves; scrollIntoView would move the article too.
+  useEffect(() => {
+    const rail = tocRef.current;
+    if (!rail || !activeId || rail.scrollHeight <= rail.clientHeight) return;
+    const link = rail.querySelector<HTMLElement>('a[data-active]');
+    if (!link) return;
+    const railBox = rail.getBoundingClientRect();
+    const linkBox = link.getBoundingClientRect();
+    if (linkBox.top < railBox.top || linkBox.bottom > railBox.bottom)
+      rail.scrollTop +=
+        linkBox.top - railBox.top - (rail.clientHeight - linkBox.height) / 2;
+  }, [activeId]);
+
+  if (headings.length === 0 && !reserve) return null;
 
   return (
     <aside ref={tocRef} id="docs-on-this-page" tabIndex={-1} className="hidden xl:block w-56 shrink-0 py-8 pl-8 pr-6 docs-toc">

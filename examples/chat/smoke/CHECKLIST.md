@@ -2,14 +2,14 @@
 
 Scope: validates the **published** `@threadplane/*` packages render and behave
 correctly in a fresh consumer. Run after any release or whenever
-changes land in libs/angular, libs/core, libs/chat, libs/langgraph,
-libs/render, libs/ag-ui.
+changes land in libs/angular, libs/core, libs/content, libs/langgraph,
+libs/ag-ui, libs/a2ui.
 
 ## Pre-flight
 
 - [ ] Node >=22.22.3 and exactly npm 11.6.0 for installation; run the generator with `npm exec --yes --package=npm@11.6.0 -- node examples/chat/smoke/cli.mjs` to select npm for this command.
 
-- [ ] `OPENAI_API_KEY` present in the repository root `.env`
+- [ ] `OPENAI_API_KEY` present in `examples/chat/python/.env` (copy `.env.example`)
 - [ ] `nx run examples-chat-python:serve` running on :2024 — `curl localhost:2024/ok` returns `{"ok":true}`
 - [ ] Smoke consumer started — page loads at :4200
 - [ ] No console errors on initial load (telemetry DNS failure OK)
@@ -50,7 +50,7 @@ renders correctly both during streaming and after completion.
 > **Known regressions** documented in the chat 0.0.20 partial-markdown
 > swap: tables and task lists may not match the previous (marked-based)
 > rendering exactly. If a check fails, file an issue against
-> `libs/chat` rather than skipping — the smoke checklist is the
+> `libs/angular/chat` rather than skipping — the smoke checklist is the
 > canonical "what should work" list.
 
 - [ ] **Headings** — `# H1`, `## H2`, `### H3` all render at distinct sizes
@@ -212,12 +212,12 @@ renders correctly both during streaming and after completion.
 
 ---
 
-# Phase 2+ sections (intentionally empty in Phase 1)
+# Feature sections
 
 ## Reasoning blocks
 
 - [ ] Palette "Effort" dropdown lists 5 options
-      (model default / minimal (fast) / low / medium / high (visible reasoning))
+      (model default / none (fast) / low / medium / high (visible reasoning))
 - [ ] Default value is `model default` on first load, and the submitted
       state carries `reasoning_effort: null` (the model's own default applies)
 - [ ] Effort selection persists across reload
@@ -227,7 +227,7 @@ renders correctly both during streaming and after completion.
   - [ ] Reasoning body auto-expands during streaming (markdown rendered)
   - [ ] After completion, pill collapses to "Thought for {duration}"
   - [ ] Click pill — body expands; click again — collapses
-- [ ] With effort = minimal, same prompt — pill appears briefly or not at all
+- [ ] With effort = none, same prompt — pill appears briefly or not at all
       (first-token latency low)
 - [ ] Switch effort mid-conversation, send again — new message reflects new effort
 - [ ] Cross-mode: send in /embed with effort=high, navigate to /popup,

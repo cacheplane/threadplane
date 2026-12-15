@@ -1,3 +1,4 @@
+import { AGENT_INTRODUCTION } from '../src/lib/agent-introduction';
 import fs from 'fs';
 import path from 'path';
 
@@ -19,6 +20,7 @@ function generate(templateFile: string, outFile: string): void {
   const template = fs.readFileSync(templatePath, 'utf8');
   const output = template
     .replaceAll('@VERSION@', version)
+    .replace('@AGENT_INTRODUCTION@', AGENT_INTRODUCTION)
     .replace('@REACT_INSTALL@', REACT_INSTALL_GUIDE)
     .replace('@ANGULAR_INSTALL@', ANGULAR_INSTALL_GUIDE);
   fs.mkdirSync(PUBLIC_DIR, { recursive: true });

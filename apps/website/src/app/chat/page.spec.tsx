@@ -36,6 +36,9 @@ describe('ChatPage', () => {
       screen.getByRole('link', { name: 'React docs' }).getAttribute('href')
     ).toBe('/docs/react/chat/getting-started/quickstart');
     expect(
+      screen.getByRole('link', { name: /View React code/ }).getAttribute('href')
+    ).toBe('/docs/react/chat/guides/generative-ui?mode=code');
+    expect(
       screen.getByRole('link', { name: 'Angular docs' }).getAttribute('href')
     ).toBe('/docs/angular/chat/getting-started/introduction');
     expect(
