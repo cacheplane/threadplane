@@ -1,4 +1,4 @@
-Configure token-by-token streaming in my Angular component that uses angular.
+Configure token-by-token streaming in my Angular component that uses Threadplane.
 
 The component already has injectAgent() from '@threadplane/angular' set up from a configured provideAgent({ createSession }) provider. Now:
 

@@ -49,7 +49,7 @@ export function TeamsBlock({ formPolicy }: { formPolicy: PublicFormPolicy }) {
           </p>
           <a
             className="teams-contact-link"
-            href="/contact?source=home_enterprise&track=enterprise"
+            href="/contact?intent=enterprise&entry=home_enterprise"
             onClick={() =>
               trackCtaClick({
                 cta_id: 'hero_talk_to_engineers',

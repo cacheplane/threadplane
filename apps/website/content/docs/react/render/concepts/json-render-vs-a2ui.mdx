@@ -1,0 +1,62 @@
+---
+title: "json-render vs A2UI"
+description: "Compare two ways to describe a Portland itinerary and decide who should manage the layout, edits and actions."
+---
+
+# Should I use json-render or A2UI?
+
+For me, the first question is what the agent sends.
+Let's use the same stop on a weekend trip to Portland and look at the two messages.
+
+## What does a json-render spec look like?
+
+~~~json
+{
+  "root": "trip",
+  "elements": {
+    "trip": { "type": "Card", "props": { "title": "Portland" }, "children": ["stop"] },
+    "stop": { "type": "Stop", "props": { "name": { "$state": "/morning" } } }
+  },
+  "state": { "morning": "Portland Japanese Garden" }
+}
+~~~
+
+You register `Card` and `Stop` and pass this object to `RenderSpec`.
+Want to change the stop?
+If you've supplied a [store](/docs/react/render/guides/state-store) with the trip data, write a new value to `/morning`.
+Your application decides how to translate a later response into that write.
+
+I like this approach for a tool result.
+I can check the entire spec before rendering it, and I can reuse components I've already written.
+
+## What does A2UI send?
+
+A2UI gives the itinerary an ID and defines messages for changing it.
+Each line below is a separate JSON object.
+
+~~~jsonl
+{"version":"v0.9","createSurface":{"surfaceId":"trip","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}
+{"version":"v0.9","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Column","children":["city","stop"]},{"id":"city","component":"Text","text":"Portland","variant":"h2"},{"id":"stop","component":"Text","text":{"path":"/morning"}}]}}
+{"version":"v0.9","updateDataModel":{"surfaceId":"trip","path":"/morning","value":"Portland Japanese Garden"}}
+~~~
+
+The agent can send another `updateDataModel` with **Powell's City of Books** at the same path.
+The heading stays in place and the stop changes.
+You and the agent have to agree on a catalog and keep track of which surface an update belongs to.
+
+## Who handles the edits?
+
+| Question | json-render | A2UI |
+| --- | --- | --- |
+| Who builds the tree? | `RenderSpec` looks up element types in your registry. | `A2uiSurface` turns components into a render tree using the selected catalog. |
+| Where does an edit go? | A view calls `set` on a supplied or seeded store. A `state` prop is read-only. | A bound input writes to the surface's data model. A later update can replace that path. |
+| What happens on a click? | A view calls `emit` and your named handler runs. | A button delivers an action message to `onAction` or calls a local function. |
+| What if data is missing? | A registered view can show a placeholder until its props resolve. | The basic catalog also waits for bound values, with an exception for an input's own `value`. |
+
+## How does chat tell the difference?
+
+With [generative UI](/docs/react/chat/guides/generative-ui) configured, an assistant message beginning with `{` can use your `registry`.
+A message beginning with `---a2ui_JSON---` goes to `renderA2ui`, which receives the lines after the marker.
+Ordinary prose stays in Markdown.
+
+Try the [React Render quickstart](/docs/react/render/getting-started/quickstart) for a single layout or the [A2UI quickstart](/docs/react/a2ui/getting-started/quickstart) for an editable surface.

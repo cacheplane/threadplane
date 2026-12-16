@@ -13,12 +13,15 @@ Take a streaming agent response, turn it into typed A2UI messages, narrow the dy
 The parser is fed-by-chunk and line-oriented. Hand each chunk of the response to `push`; it returns the `A2uiMessage[]` it could complete from everything buffered so far.
 
 ```ts
-import { createA2uiMessageParser } from '@threadplane/a2ui';
+import { A2UI_WIRE_VERSION, createA2uiMessageParser } from '@threadplane/a2ui';
 
 const parser = createA2uiMessageParser();
 
 for await (const chunk of streamChunks) {
   for (const message of parser.push(chunk)) {
+    if (message.version !== A2UI_WIRE_VERSION) {
+      throw new Error('Unsupported A2UI version: ' + message.version);
+    }
     applyToSurfaceStore(message);
   }
 }
@@ -27,7 +30,7 @@ for await (const chunk of streamChunks) {
 The posture (straight from `parser.ts`) is conservative fallback:
 
 - Malformed lines are skipped silently — partial JSONL is normal mid-stream.
-- Lines whose object has no known envelope key are ignored (including future v1.0 envelope kinds).
+- Lines with no recognized envelope key are ignored. For a recognized key, check `version` and validate the payload before rendering.
 - A missing `version` field defaults to `'v0.9'`.
 - Incomplete JSON buffers until a newline arrives.
 
@@ -95,11 +98,12 @@ function renderText(props: { text: unknown }, model: Record<string, unknown>) {
 
 The full mechanics — component resolution, event dispatch, action emission, surface store — are exactly what Threadplane's own Angular renderer, `@threadplane/angular/a2ui`'s [`<a2ui-surface>`](/docs/angular/chat/a2ui/surface-component), already implements. If you are on Angular, use it rather than re-deriving it. A custom renderer makes sense when you are on another platform or have rendering needs the component does not cover.
 
-## A tradeoff: the parser swallows parse errors
+## When should I validate the raw stream?
 
-The parser's silent-skip behavior is the right default: it is what lets a half-streamed line avoid blowing up a live render, and it is what makes feeding raw agent output straight through work. The cost is real: the parser is not a validator. It will quietly drop a malformed line and ignore an unknown envelope, so a structurally-wrong payload simply produces fewer messages, not an error you can catch.
+The version check above catches a recognized envelope carrying an incompatible version.
+It cannot detect a missing version after the parser supplies the default, a second envelope key that was discarded or a line that was skipped.
 
-So the rule of thumb: if you need strictness, validate the parsed `A2uiMessage[]` *after* `push` returns — assert the envelope kinds and shapes you expect, rather than counting on the parser to reject bad input. The parser optimizes for streaming resilience; strict validation is your boundary's job.
+For strict input, buffer complete lines first. Parse each line as JSON and validate the original object against the [v0.9 message schema](https://a2ui.org/specification/v0_9/server_to_client.json) with the selected catalog before applying it. Check that the surface exists before accepting updates and validate action values on the server. Keep incomplete lines buffered until a delimiter arrives.
 
 ## Next
 

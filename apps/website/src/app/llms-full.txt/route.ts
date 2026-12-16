@@ -1,8 +1,9 @@
+import { AGENT_INTRODUCTION } from '../../lib/agent-introduction';
 import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { INTERRUPT_GUIDANCE } from '../../lib/interrupt-guidance';
-import { ANGULAR_INSTALL_GUIDE } from '../../lib/installation';
+import { REACT_INSTALL_GUIDE, ANGULAR_INSTALL_GUIDE } from '../../lib/installation';
 import { readApiIndex, readApiSymbol, apiSymbolMarkdown } from '../../lib/api-reference';
 
 function loadApiDocs(): string {
@@ -36,12 +37,20 @@ function loadAllPrompts(): string {
 export async function GET() {
   const sections = [
     '# Threadplane — Full Reference\n\nSee /llms.txt for a compact summary.\n',
+    AGENT_INTRODUCTION,
+    '',
+    '## React installation',
+    REACT_INSTALL_GUIDE,
+    'Use AgentProvider from @threadplane/react with an async createSession factory. Read snapshots with useAgent() and commands with useAgentSession(). A caller that passes a session directly owns disposal.',
+    'Import Chat from @threadplane/react/chat and its styles from @threadplane/react/chat/styles.css. For a fake, use createFakeAgentSession from @threadplane/core/testing.',
+    'React hooks and examples at https://threadplane.ai/docs/react/langgraph/concepts/react-hooks and https://threadplane.ai/docs/react/chat/getting-started/coding-agents',
+    '',
     '## Angular installation\n\n' + ANGULAR_INSTALL_GUIDE,
     '## API Reference (API Extractor)\n\n' + loadApiDocs(),
     '## Prompt Recipes\n\n' + loadAllPrompts(),
     INTERRUPT_GUIDANCE,
     [
-      '## Common Gotchas',
+      '## Angular gotchas',
       '',
       'injectAgent() MUST be called inside an Angular injection context.',
       'Do not call it in ngOnInit — use constructor or field initializer.',

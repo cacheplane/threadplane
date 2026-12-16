@@ -136,7 +136,7 @@ updateDataModel
 deleteSurface
 ```
 
-When a line parses and has one of those envelope keys, it is returned as an `A2uiMessage`. Every envelope carries `"version": "v0.9"`; a missing `version` defaults to `v0.9`. Unknown envelope keys — including future v1.0 messages — are ignored. Malformed lines are skipped. Incomplete JSON waits in the internal buffer until a newline arrives.
+When a line parses and has one of those envelope keys, the parser returns an `A2uiMessage`. A missing `version` defaults to `v0.9`. Unknown keys and malformed lines are skipped. Incomplete JSON waits for a newline. Check the version before applying a message because v1.0 reuses some envelope names with different semantics.
 
 ```ts
 import { createA2uiMessageParser } from '@threadplane/a2ui';
@@ -177,7 +177,7 @@ This makes the protocol layer suitable for streaming, but it is not a full schem
 ## Install
 
 ```bash
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.4
+npm install --save-exact @threadplane/a2ui@0.4.0-rc.6
 ```
 
 The package has no peer dependencies.

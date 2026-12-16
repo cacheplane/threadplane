@@ -37,6 +37,7 @@ aimock e2e harness intercepts model calls. See .env.example.
 
 import json
 import os
+from functools import lru_cache
 
 # Strands wires OpenTelemetry unconditionally and logs exporter noise when
 # no collector is listening. Disable the SDK before strands imports. (Env
@@ -61,17 +62,16 @@ _SLOTS = {
 }
 
 # region demo-state
-# Per-process demo state. The Strands bridge is SNAPSHOT-only: every
-# outbound state emission replaces the whole frontend state object, so each
-# ToolBehavior hook below composes and returns this COMPLETE object rather
-# than just the key it changed — a partial return would wipe the sibling
-# key. (Module-level state keeps the demo honest and simple; a real
-# deployment would key this per thread.)
-_state: dict = {"availability": None, "booking": None}
+# Bounded display cache only. Each hook replaces the entire snapshot.
+@lru_cache(maxsize=256)
+def _schedule(thread_id: str) -> dict:
+    return {"availability": None, "booking": None}
 
 
-def _complete_state() -> dict:
-    return {"availability": _state["availability"], "booking": _state["booking"]}
+def _update(context, **change) -> dict:
+    schedule = _schedule(context.input_data.thread_id)
+    schedule.update(change)
+    return schedule.copy()
 # endregion
 
 
@@ -100,14 +100,13 @@ async def availability_state(context) -> dict | None:
             return None
     if not isinstance(result, dict):
         return None
-    _state["availability"] = {"day": result.get("day"), "slots": result.get("slots", [])}
-    return _complete_state()
+    return _update(context, availability={"day": result.get("day"), "slots": result.get("slots", [])})
 # endregion
 
 
 # region book-meeting
 @tool(context=True)
-def book_meeting(topic: str, slot: str, tool_context: ToolContext) -> str:
+def book_meeting(topic: str, slot: str, tool_context: ToolContext) -> dict:
     """Book a meeting after a human approves it.
 
     Args:
@@ -115,20 +114,35 @@ def book_meeting(topic: str, slot: str, tool_context: ToolContext) -> str:
         slot: The chosen slot, e.g. 'Tuesday 10:00'.
 
     Returns:
-        A confirmation (or rejection) sentence.
+        A fictional booking receipt correlated with the tool call.
     """
     answer = tool_context.interrupt(
         "book_meeting",
         reason={"topic": topic, "slot": slot},
     )
-    payload = answer.get("response") or {}
-    approved = bool(payload.get("approved")) and not (
-        answer.get("cancelled") or payload.get("cancelled")
-    )
-    _state["booking"] = {"topic": topic, "slot": slot, "status": "booked" if approved else "declined"}
-    if not approved:
-        return f"The human declined. Meeting NOT booked: {topic}"
-    return f"Meeting booked for {slot}: {topic}"
+    return _receipt(topic, slot, tool_context.tool_use["toolUseId"], answer)
+
+
+def _receipt(topic, slot, call_id, answer):
+    payload = answer.get("response") if isinstance(answer, dict) else None
+    if (not isinstance(payload, dict) or set(payload) != {"approved"}
+            or type(payload["approved"]) is not bool or answer.get("cancelled")):
+        raise ValueError("An explicit Boolean decision is required")
+    if not isinstance(topic, str) or not topic.strip() or not isinstance(slot, str):
+        raise ValueError("Invalid meeting")
+    day, _, time = slot.partition(" ")
+    if time not in _SLOTS.get(day.lower(), ()):
+        raise ValueError("Slot unavailable")
+    approved = payload["approved"]
+    return {
+        "decisionId": call_id,
+        "topic": topic,
+        "slot": slot,
+        "status": "booked" if approved else "declined",
+        "reservation": f"demo-{call_id}" if approved else None,
+        "message": (f"Meeting booked for {slot}: {topic}" if approved
+                    else f"The human declined. Meeting NOT booked: {topic}"),
+    }
 # endregion
 
 
@@ -145,22 +159,30 @@ async def booking_state(context) -> dict | None:
             return None
     if not isinstance(tool_input, dict):
         return None
-    _state["booking"] = {
+    return _update(context, booking={
         "topic": tool_input.get("topic"),
         "slot": tool_input.get("slot"),
+        "decisionId": context.tool_use_id,
         "status": "pending",
-    }
-    return _complete_state()
+    })
 
 
 async def booking_result_state(context) -> dict | None:
-    """state_from_result hook: publish the decided booking once the tool
-    returns. ``book_meeting`` records ``booked`` or ``declined`` itself, but
-    the bridge only emits state from a hook, so without this the frontend
-    keeps the ``pending`` snapshot from ``booking_state`` after the decision."""
-    if _state["booking"] is None:
+    """Publish only a receipt for this thread's current pending proposal."""
+    result = context.result_data
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except ValueError:
+            return None
+    pending = _schedule(context.input_data.thread_id)["booking"]
+    if not pending or pending["status"] != "pending" or pending["decisionId"] != context.tool_use_id:
         return None
-    return _complete_state()
+    if not isinstance(result, dict) or result.get("status") not in ("booked", "declined"):
+        return None
+    if any(result.get(key) != pending[key] for key in ("topic", "slot", "decisionId")):
+        return None
+    return _update(context, booking={**pending, "status": result["status"]})
 # endregion
 
 

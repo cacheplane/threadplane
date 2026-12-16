@@ -7,7 +7,7 @@ const reactRoute = '/docs/react/render/guides/specs';
 const reactFrame =
   /(?:localhost:4614(?:[/?#]|$)|\/render\/spec-rendering\/react\/?(?:[?#]|$))/;
 const iframe = (page: Page) =>
-  page.locator('iframe[title="Render Spec (React preview) live example"]');
+  page.locator('iframe[title="Render Spec (React) live example"]');
 const frame = (page: Page) => iframe(page).contentFrame();
 
 test.beforeEach(async ({ page }) => {
@@ -85,7 +85,7 @@ test('React Render Spec keeps local Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Render Spec preview',
+      name: 'How does a spec describe a React component tree?',
       exact: true,
     })
   ).toBeVisible();

@@ -70,7 +70,7 @@ export function MafDemo({
       onReady={onReady}
     />
   ) : (
-    <p role="status">Starting expense preview…</p>
+    <p role="status">Starting expense example…</p>
   );
 }
 
@@ -130,9 +130,9 @@ function MafPresentation({
     declined: 'Expense declined.',
     unconfirmed: 'Expense unconfirmed. Start a new conversation.',
     'cleanup-failed':
-      'Conversation cleanup failed. Reload the preview to continue.',
+      'Conversation cleanup failed. Reload the example to continue.',
     replacing: 'Starting new conversation…',
-    disposed: 'Preview closed.',
+    disposed: 'Conversation closed.',
   }[snapshot.status];
   return (
     <ExampleLayout className="maf-demo">
@@ -160,7 +160,7 @@ function MafPresentation({
         Review a fictional expense, then approve or decline it. No real expense
         is submitted.
       </p>
-      <p className="preview-note">Source-build preview · {label}</p>
+      <p className="preview-note">AG-UI · {label}</p>
       <button
         type="button"
         className="preset"

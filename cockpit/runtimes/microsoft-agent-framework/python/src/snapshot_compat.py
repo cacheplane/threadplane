@@ -2,6 +2,11 @@
 
 Only exact repeats of an unambiguous request-history root tool record can
 be removed. Conflicting or novel identities remain for the client to reject.
+
+Measured against agent-framework-ag-ui 1.2.1, which repeated the historical
+policy result in the approval-resume MESSAGES_SNAPSHOT. 1.8.2 did not repeat
+it in the example's replayed approval flows; the repair is then a no-op and
+stays as a guard.
 """
 import json
 from collections import Counter, defaultdict

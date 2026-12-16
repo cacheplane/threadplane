@@ -1,40 +1,39 @@
 ---
-title: Installation
-description: Prepare the repository and build the private React LangGraph example with its installed runtime dependencies.
+title: "Installation"
+description: "Add @threadplane/langgraph and its LangChain peers to an existing React chat."
 ---
 
-# Prepare a React source build
+# Install the LangGraph adapter
 
-The React binding and native runtime composition are experimental, private source-build packages. `@threadplane/react` is unpublished at `0.0.0`; there is no supported public npm installation command for this guide.
+Let's add the LangGraph SDK to the trip planner so it can create a thread and start a run.
 
-## Use the repository toolchain
+## What do I need?
 
-Use Node.js 22, the major used by the repository's React CI lanes, and npm at the workspace root. React 19.2.4 is the tested runtime; the React package declares React and React DOM `^19.2.4` peers. React DOM supports the chat presentation's portals; the headless root does not import it.
+Start with [React installation](/docs/react/chat/getting-started/installation).
+We'll use the same release candidate for the adapter and `@threadplane/core`.
 
-From a Threadplane checkout:
+## Which packages do I install?
 
-~~~sh
-npm ci
-npx nx build react
-npx nx build cockpit-langgraph-streaming-react
-~~~
-
-The example build prepares its private LangGraph runtime and builds the core, content, and React dependencies through Nx. It assembles an isolated consumer using local package artifacts. A workspace source alias alone does not reproduce that packaged boundary.
-
-## Verify the binding and example
+Run the following from the directory where you installed `@threadplane/react`.
+npm installs the adapter's required peers. Let's check which versions it picked.
 
 ~~~sh
-npx nx test react
-npx nx run react:type-tests
-npx nx test cockpit-langgraph-streaming-react
+npm install --save-exact @threadplane/langgraph@0.4.0-rc.5
+npm ls @threadplane/langgraph @threadplane/core @langchain/core @langchain/langgraph-sdk
 ~~~
 
-Browser coverage uses the example's `e2e` target with its fixture prerequisites. Follow the [streaming guide](/docs/react/langgraph/guides/streaming) for the runnable preview and source files; the project has no standalone Nx `serve` target.
+Check the installed versions against the adapter's peer dependencies.
 
-## Configure the backend separately
+| Package | Required version |
+| --- | --- |
+| `@threadplane/core` | Match the adapter version exactly |
+| `@langchain/core` | `^1.1.33` |
+| `@langchain/langgraph-sdk` | `^1.7.4` |
 
-The preview's runtime bridge selects the shared development target or a developer LangGraph target. `connection.ts` disables SDK retries and checks the exact created thread ID. It is example composition, not a backend constructor exported by `@threadplane/react`.
+The JavaScript SDK makes requests to your LangGraph server.
+You'll run the graph separately.
 
-Keep model and provider credentials server-side. If your production browser needs authenticated access, supply an application-controlled endpoint and an appropriate user authentication boundary. Do not bundle provider secrets into React source.
+## How do I check the installation?
 
-Continue with [Quickstart](/docs/react/langgraph/getting-started/quickstart). Creating a session performs no network I/O, so `useAgent` can render on the server: it renders the snapshot the session holds at that moment and subscribes only in the browser. Hydration matches only when the browser session holds the same snapshot as the server session, which is normally the empty initial snapshot.
+Try the [offline transport test](/docs/react/langgraph/guides/testing) to check that a session can stream two answers.
+Then follow the [LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart) to connect the same component to a server.

@@ -1,3 +1,4 @@
+import { ExampleButton } from '../../components/docs/FrameworkDocsLink';
 import { Container } from '../../components/ui/Container';
 import { Section } from '../../components/ui/Section';
 import { Button } from '../../components/ui/Button';
@@ -140,13 +141,14 @@ export default function PilotToProdPage() {
                 in your repository, your infrastructure, and your engineers’
                 hands.
               </p>
-              <Button
+              <ExampleButton
                 variant="secondary"
                 size="lg"
                 href="/docs/angular/langgraph/guides/deployment"
+                reactHref="/docs/react/langgraph/guides/deployment"
               >
                 Explore production patterns <span aria-hidden="true">↗</span>
-              </Button>
+              </ExampleButton>
             </div>
             <ul className="pilot-outcomes">
               <li>

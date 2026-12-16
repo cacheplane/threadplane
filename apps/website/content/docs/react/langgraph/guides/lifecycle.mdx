@@ -1,0 +1,66 @@
+---
+title: "Lifecycle"
+description: "Read LangGraph lifecycle milestones in React, from the first streamed event to the latest error or accepted resume."
+---
+
+# When did the first event arrive?
+
+Your agent took a few seconds to answer.
+Did it take that long to send the first event, or was it busy calling a tool?
+Let's add a few timestamps to the chat.
+
+## How do I subscribe to the lifecycle?
+
+A `LangGraphSession` has a `lifecycle` object with its own snapshot and subscription.
+Pass the concrete session to this component, just as you'd pass it to `Chat`.
+
+~~~tsx
+import type { LangGraphSession } from '@threadplane/langgraph';
+import { useAgent } from '@threadplane/react';
+
+function time(at: number | null) {
+  return at === null ? 'Waiting' : new Date(at).toLocaleTimeString();
+}
+
+export function RunTimes({ session }: { session: LangGraphSession }) {
+  const events = useAgent(session.lifecycle);
+  return (
+    <dl>
+      <dt>First event</dt><dd>{time(events.streamStartedAt)}</dd>
+      <dt>First tool call</dt><dd>{time(events.toolCallStartedAt)}</dd>
+      <dt>First tool result or error</dt><dd>{time(events.toolCallCompletedAt)}</dd>
+      <dt>Last failure</dt><dd>{events.streamErrorAt?.kind ?? 'None'}</dd>
+    </dl>
+  );
+}
+~~~
+
+Try the [weather graph](/docs/react/langgraph/concepts/agent-architecture) with the raincoat question.
+You'll see the first event and the first tool call.
+Ask a second question.
+The first event time stays put.
+
+## What do the timestamps mean?
+
+Every timestamp starts at `null` and uses the local clock in milliseconds since the epoch.
+
+| Field | When it changes |
+| --- | --- |
+| `streamStartedAt` | First stream event, which can precede the first word. |
+| `streamErrorAt` | Most recent published failure, with `at` and `kind`. |
+| `threadCreatedAt` | The session creates a thread. Supplying a thread ID leaves this empty. |
+| `threadPersistedAt` | The first history read that returns saved checkpoints. |
+| `toolCallStartedAt` | The first observed call, including one loaded from history. |
+| `toolCallCompletedAt` | The first observed call with a complete or error status. |
+| `interruptReceivedAt` | The first pending interrupt. |
+| `interruptResolvedAt` | The most recent accepted resume, before you know its outcome. |
+
+## Can I use these values to time every request?
+
+The timestamps belong to one session.
+The first start and first completion could even belong to different tools when several run in parallel.
+For per-request timing, record the start when you call `submit` and match the response to that request.
+
+The hook unsubscribes on unmount.
+Creating a new session starts a fresh set of timestamps.
+See [React hooks](/docs/react/langgraph/concepts/react-hooks) for session ownership and [streaming](/docs/react/langgraph/guides/streaming) for progress events.

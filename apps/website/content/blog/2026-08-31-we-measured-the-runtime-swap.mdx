@@ -103,7 +103,7 @@ It failed silently, which only means it took longer to notice.
 
 The fix was small once the cause was clear, and it landed in [#888](https://github.com/cacheplane/threadplane/pull/888).
 Both conventions are now recognized.
-Updated September 9, 2026: the adapter retains both forms in one session. Native batches take precedence in `auto` mode regardless of arrival order; the Mastra integration explicitly selects `mastra-command` so the resume includes its decision and suspended-tool correlation.
+Updated September 9, 2026: the adapter retains both forms in one session. Native batches take precedence in `auto` mode regardless of arrival order; the Mastra integration explicitly selects `mastra-command` so the resume includes its decision and suspended-tool correlation. Updated December 15, 2026: the Mastra integration now uses the default `protocol` transport. Its bridge accepts the top-level `resume` entry, whose interrupt ID carries the same correlation, and `mastra-command` stays available as an option.
 
 I want to name the mistake precisely, because "we had a bug" isn't the lesson.
 We built a protocol adapter and then tested it exclusively against one bridge implementation of that protocol.

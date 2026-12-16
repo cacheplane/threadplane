@@ -38,17 +38,17 @@ describe('ContactPage', () => {
     expect(discord.getAttribute('href')).toBe('https://discord.gg/cacheplane');
   });
 
-  it('renders the enterprise variant from the intent query and passes the entry point through', async () => {
+  it.each([
+    { intent: 'enterprise', entry: 'pricing_tier_enterprise' },
+    { track: 'enterprise', source: 'blog_streaming_pillar' },
+  ])('renders the enterprise form and attributes the link for %o', async (params) => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue({ ok: true, status: 200 })
     );
     render(
       await ContactPage({
-        searchParams: Promise.resolve({
-          intent: 'enterprise',
-          entry: 'pricing_tier_enterprise',
-        }),
+        searchParams: Promise.resolve(params),
       })
     );
     expect(
@@ -76,7 +76,7 @@ describe('ContactPage', () => {
       'marketing:lead_form_submit',
       expect.objectContaining({
         surface: 'pricing',
-        entry_point: 'pricing_tier_enterprise',
+        entry_point: params.entry ?? params.source,
       })
     );
   });

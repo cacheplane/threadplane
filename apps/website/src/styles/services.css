@@ -477,6 +477,13 @@
   }
 }
 @media (max-width: 374px) {
+  .pilot-ownership [data-ui='button'] {
+    width: 100%;
+    padding-inline: 8px;
+    white-space: normal;
+    height: auto;
+    min-height: var(--site-control-lg);
+  }
   .services-hero-copy h1 {
     font-size: 40px;
   }

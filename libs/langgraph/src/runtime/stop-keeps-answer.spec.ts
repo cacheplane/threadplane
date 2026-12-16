@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Run, ThreadState } from '@langchain/langgraph-sdk';
+import { STOPPED_TOOL_RESULT } from '@threadplane/core';
 import { createSession } from './create-session';
 import type { AgentTransport, StreamEvent } from './transport.types';
 import { controlledTransport } from './testing/controlled-transport';
@@ -135,6 +136,9 @@ async function streaming(f: ReturnType<typeof fixture>, text = 'Partial') {
   // Wrapped: returning the promise itself would make the caller await the run.
   return { run };
 }
+
+const contentsOf = (f: ReturnType<typeof fixture>) =>
+  f.session.getSnapshot().messages.map((message) => message.content);
 
 /** Lets the stop's background work run to its end. */
 async function settled(f: ReturnType<typeof fixture>) {
@@ -312,6 +316,137 @@ describe('stop keeps the answer it interrupted', () => {
     for (let turn = 0; turn < 20; turn++) await Promise.resolve();
     expect(f.cancelRun).not.toHaveBeenCalled();
     expect(f.updateState).not.toHaveBeenCalled();
+  });
+});
+
+describe('stop answers the tool call it interrupted', () => {
+  const call = (id: string) => ({ id, name: 'search', args: { q: id } });
+  /** The thread as the model step saved it: the answer and its tool calls. */
+  const asked = (question: string, ...ids: string[]) => [
+    { type: 'human', id: question, content: 'Question' },
+    {
+      type: 'ai',
+      id: 'answer',
+      content: 'Looking that up.',
+      tool_calls: ids.map(call),
+    },
+  ];
+  const held = (messages: unknown[]): ThreadState[] => [
+    { values: { messages } } as unknown as ThreadState,
+  ];
+  const stoppedResult = (id: string) => ({
+    type: 'tool',
+    id: `stopped-${id}`,
+    tool_call_id: id,
+    name: 'search',
+    content: STOPPED_TOOL_RESULT,
+    status: 'error',
+  });
+
+  /** Streams the saved model step, so the session shows the pending calls. */
+  async function inTools(f: ReturnType<typeof fixture>, ...ids: string[]) {
+    const run = f.session.submit('Question');
+    await vi.waitFor(() => expect(f.stream).toHaveBeenCalled());
+    const question = f.session.getSnapshot().messages[0].id;
+    f.streams[0].release({
+      type: 'values',
+      data: { messages: asked(question, ...ids) },
+    });
+    await vi.waitFor(() =>
+      expect(f.session.getSnapshot().toolCalls.map((c) => c.id)).toEqual(ids)
+    );
+    return { run };
+  }
+
+  it('writes a result for the call the stop left unanswered', async () => {
+    const f = fixture({ history: async (q) => held(asked(q, 'call')) });
+    const { run } = await inTools(f, 'call');
+    await f.session.stop();
+    expect(await run).toBe('aborted');
+    await vi.waitFor(() => expect(f.updateState).toHaveBeenCalledTimes(1));
+    expect(f.updateState).toHaveBeenCalledWith(
+      'thread',
+      { messages: [stoppedResult('call')] },
+      expect.any(AbortSignal)
+    );
+    expect(contentsOf(f)).toEqual(['Question', 'Looking that up.']);
+  });
+
+  it('answers every call of a parallel batch the thread has no result for', async () => {
+    const f = fixture({
+      history: async (q) =>
+        held([
+          ...asked(q, 'one', 'two', 'three'),
+          { type: 'tool', id: 't2', tool_call_id: 'two', content: 'Found' },
+        ]),
+    });
+    await inTools(f, 'one', 'two', 'three');
+    await f.session.stop();
+    await vi.waitFor(() => expect(f.updateState).toHaveBeenCalledTimes(1));
+    expect(f.updateState.mock.calls[0][1]).toEqual({
+      messages: [stoppedResult('one'), stoppedResult('three')],
+    });
+  });
+
+  it('writes nothing when the thread holds every result', async () => {
+    const f = fixture({
+      history: async (q) =>
+        held([
+          ...asked(q, 'call'),
+          { type: 'tool', id: 't', tool_call_id: 'call', content: 'Found' },
+        ]),
+    });
+    await inTools(f, 'call');
+    await f.session.stop();
+    await settled(f);
+    expect(f.getHistory).toHaveBeenCalled();
+    expect(f.updateState).not.toHaveBeenCalled();
+  });
+
+  it('leaves alone an unanswered call that is not at the end of the thread', async () => {
+    const f = fixture({
+      history: async (q) =>
+        held([
+          ...asked(q, 'call'),
+          { type: 'human', id: 'later', content: 'Never mind' },
+        ]),
+    });
+    await inTools(f, 'call');
+    await f.session.stop();
+    await settled(f);
+    expect(f.getHistory).toHaveBeenCalled();
+    expect(f.updateState).not.toHaveBeenCalled();
+  });
+
+  it('writes the text alone when the thread never saved the call', async () => {
+    const f = fixture();
+    await inTools(f, 'call');
+    await f.session.stop();
+    await vi.waitFor(() => expect(f.updateState).toHaveBeenCalledTimes(1));
+    expect(f.updateState.mock.calls[0][1]).toEqual({
+      messages: [{ type: 'ai', id: 'answer', content: 'Looking that up.' }],
+    });
+  });
+
+  it('starts the next run only after the result is written', async () => {
+    const writing = deferred<void>();
+    const updateState = vi.fn<NonNullable<AgentTransport['updateState']>>(
+      () => writing.promise
+    );
+    const f = fixture({
+      updateState,
+      history: async (q) => held(asked(q, 'call')),
+    });
+    await inTools(f, 'call');
+    await f.session.stop();
+    await vi.waitFor(() => expect(updateState).toHaveBeenCalledTimes(1));
+    const next = f.session.submit('Again');
+    for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+    expect(f.stream).toHaveBeenCalledTimes(1);
+    writing.resolve();
+    await vi.waitFor(() => expect(f.stream).toHaveBeenCalledTimes(2));
+    f.streams[1].finish();
+    await next;
   });
 });
 

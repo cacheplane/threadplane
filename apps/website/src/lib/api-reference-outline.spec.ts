@@ -142,7 +142,13 @@ describe('API symbol outline', () => {
       'Remarks',
     ]);
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids[1]).toBe(`${ids[0]}-returns`);
+    expect(ids[1]).toBe('overload-1-returns');
+    expect(ids[4]).toBe('overload-2-returns');
+    expect(ids[0]).toBe(apiMemberAnchor(overload(1), 0));
+    expect(ids[3]).toBe(apiMemberAnchor(overload(2), 1));
+    expect(
+      apiOutline({ declarations: [overload(1)] }).map((item) => item.id)[1]
+    ).toBe('returns');
   });
 
   it('files members that are neither property nor method under their own section', () => {

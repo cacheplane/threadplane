@@ -2,7 +2,7 @@ import { Component, inject, InjectionToken } from '@angular/core';
 import { observeAgent } from '@threadplane/angular';
 import type { AgentSession } from '@threadplane/core';
 
-// Source-build profile. The application provides an existing owner.
+// The application provides an existing session.
 export const SESSION = new InjectionToken<AgentSession>('session');
 
 @Component({
@@ -13,5 +13,5 @@ export const SESSION = new InjectionToken<AgentSession>('session');
 export class AgentStatus {
   readonly session = inject(SESSION);
   readonly snapshot = observeAgent(this.session);
-  // Destroying this view releases its subscription, not the session.
+  // Destroying this view releases its subscription.
 }

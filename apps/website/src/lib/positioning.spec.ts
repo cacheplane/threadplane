@@ -4,7 +4,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { GET as getLlmsText } from '../app/llms.txt/route';
-import { ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from './installation';
+import { REACT_INSTALL_GUIDE, ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from './installation';
 import {
   CODING_AGENT_PROMPT,
   COMPONENT_SNIPPET,
@@ -110,10 +110,30 @@ describe('positioning: install options', () => {
 
   it('publishes the same installation guide for developers and coding agents', async () => {
     const response = await getLlmsText();
-    expect(await response.text()).toContain(ANGULAR_INSTALL_GUIDE);
+    const summary = await response.text();
+    expect(summary).toContain(ANGULAR_INSTALL_GUIDE);
+    expect(summary).toContain(REACT_INSTALL_GUIDE);
     for (const file of ['README.md', 'apps/website/public/AGENTS.md', 'apps/website/public/CLAUDE.md']) {
       const text = fs.readFileSync(path.join(repoRoot, file), 'utf8');
       expect(text.includes(ANGULAR_INSTALL_GUIDE), file).toBe(true);
+      expect(text.includes(REACT_INSTALL_GUIDE), file).toBe(true);
+    }
+  });
+
+  it('keeps the React package README and installation pages in sync with the npm guide', () => {
+    const docs = path.join(resolveWebsiteDir(), 'content/docs/react');
+    const commands = REACT_INSTALL_GUIDE.split('\n').filter(line => line.startsWith('npm install'));
+    expect(commands).toHaveLength(4);
+    for (const command of commands) {
+      const adapter = command.match(/@threadplane\/(langgraph|ag-ui)@/)?.[1];
+      const files = [
+        path.join(libsDir, 'react/README.md'),
+        path.join(docs, 'chat/getting-started/installation.mdx'),
+      ];
+      if (adapter) files.push(path.join(docs, adapter, 'getting-started/installation.mdx'));
+      for (const file of files) {
+        expect(fs.readFileSync(file, 'utf8').split(/\r?\n/), file).toContain(command);
+      }
     }
   });
 

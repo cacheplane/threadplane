@@ -65,6 +65,7 @@ export const DOCS_AUDIT_ROUTES: readonly {
   { path: '/docs/react/render/guides/specs', video: true },
   { path: '/docs/react/langgraph/guides/interrupts' },
   { path: '/docs/react/ag-ui/guides/client-tools' },
+  { path: '/docs/react/chat/migrations/upgrading' },
   { path: '/docs/shared/middleware/getting-started/introduction' },
   { path: '/docs/shared/middleware/getting-started/quickstart' },
   { path: '/docs/shared/middleware/guides/langgraph-client-tools' },

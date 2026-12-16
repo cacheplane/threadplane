@@ -74,7 +74,7 @@ test('native Chat Threads keeps canonical Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat threads preview',
+      name: 'Give each trip its own URL',
       exact: true,
     })
   ).toBeVisible();
@@ -114,14 +114,14 @@ test('the canonical thread-routing guide keeps Angular as its default frontend',
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat threads preview',
+      name: 'Give each trip its own URL',
       exact: true,
     })
   ).toHaveCount(0);
   await selectFramework(page, 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat threads preview',
+      name: 'Give each trip its own URL',
       exact: true,
     })
   ).toBeVisible();

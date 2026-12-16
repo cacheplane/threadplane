@@ -458,7 +458,7 @@ core, content and React. It compiles the type-only `RenderReadinessEntry` agains
 installed declarations and observes the actual owner in development React
 StrictMode. Pending fallback, real-view commit, retained DOM/local state,
 contract replacement, repeated keys and abandoned suspension are checked through
-explicit application controls. See the [render contract](../../libs/react/README.md#read-only-render-trees).
+explicit application controls. See the [render contract](../../libs/react/DEVELOPMENT.md#read-only-render-trees).
 
 ```sh
 npx nx run-many -t build --projects=core,content,react --parallel=1 --skip-nx-cache

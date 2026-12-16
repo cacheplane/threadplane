@@ -1,91 +1,100 @@
 ---
-title: Agent Contract
-description: Separate the React observer contract from session commands and application-owned lifetime.
+title: "Agent Contract"
+description: "Learn what AgentSession promises to Chat, how to observe a snapshot and when a command like retry is available."
 ---
 
-# The React agent contract
+# What does React need from an agent?
 
-The React observer contract is deliberately small: an object supplies `getSnapshot()` and `subscribe(notify)`, and `useAgent` returns its concrete snapshot. The owner can be a core session, a content owner, or an application facade with its own fields.
+How can the same `Chat` talk to LangGraph, an AG-UI endpoint and a fake?
+Each one implements the `AgentSession` contract from `@threadplane/core`.
 
-These APIs are experimental, private source-build packages. The [streaming source](/docs/react/langgraph/guides/streaming) shows the real composition.
+## What do I need to display a message?
 
-## Observation borrows an owner
-
-This client component uses only the private source-build entries and an injected owner. The application creates and disposes the session outside this observer:
+Let's build a status line you can use with either adapter.
 
 ~~~tsx
 import type { AgentSession } from '@threadplane/core';
 import { useAgent } from '@threadplane/react';
 
-export function SessionStatus({ session }: { readonly session: AgentSession }) {
-  const snapshot = useAgent(session);
-  return <p role="status">{snapshot.status}</p>;
+export function SessionStatus({ session }: { session: AgentSession }) {
+  const { messages, status, inputBlocked } = useAgent(session);
+  return (
+    <p role="status">
+      {messages.length} messages. {inputBlocked?.message ?? inputBlocked?.reason ?? status}
+    </p>
+  );
 }
 ~~~
 
-`getSnapshot()` must return the same aggregate reference between changes. Publish a new immutable aggregate when data changes, then notify subscribers. React compares snapshots with `Object.is`; mutating an existing object does not establish a new observation.
+`useAgent` reads `getSnapshot()` and subscribes to changes with `subscribe(listener)`.
+That's all an observer needs.
+If you're writing an adapter, keep the same snapshot reference until a value changes.
+Publish a new immutable snapshot, then notify listeners.
+React compares the two with `Object.is`.
 
-`subscribe` registers change notifications and returns an idempotent release function. Reading or subscribing must not start commands. The hook preserves method receivers and the authored snapshot type; it does not freeze mutable data or infer an application schema.
+Unmounting `SessionStatus` removes the subscription.
+The same conversation can keep streaming in `Chat`.
 
-Unmounting releases that observer's subscription. Replacing the observed object transfers the subscription. Neither action stops or disposes the old owner. Several views can borrow one session.
+## Which commands can I call?
 
-## Commands belong to the application
-
-A core-compatible `AgentSession` adds these operations:
-
-| Operation | Meaning |
+| Command | What it does |
 | --- | --- |
-| `submit(text, { signal })` | Request a response and return its `CompleteOutcome`. |
-| `stop()` | Ask the owned session to stop current work. A LangGraph session also asks the backend to cancel the active run, and writes the answer text it had shown to the thread so a reload keeps it. |
-| Optional `checkStatus()` | Reconcile observed status without replaying an uncertain submission. |
-| `dispose()` | Release the session when its application owner retires it. |
+| `submit(input, options)` | Sends a string or a message with optional blocks and state. Returns a promise for the turn’s `CompleteOutcome`. You can pass an abort signal in the options. |
+| `stop()` | Stops the current response. A LangGraph session also asks the server to cancel the run. |
+| `dispose()` | Releases the session permanently. Leave this to `AgentProvider` for sessions it creates. |
+| `resume`, `runWithoutMessage` | Optional commands to answer a pause or run without a new user message. |
+| `edit`, `regenerate`, `selectVersion` | Optional commands to replace a prompt, answer again or choose a previous version. |
+| `checkStatus`, `retry` | Optional commands to check an uncertain result or repeat a failed request. |
 
-A fulfilled submission can return `error`, `aborted`, `interrupted`, or `paused`, as well as `success`. An application facade may return no value and publish its outcome instead. Read the contract of the object you actually call.
+What happens if you click **Stop** while a tool is running?
+The LangGraph adapter saves the answer you've seen so far.
+If a tool call still needs a result, the adapter records that the run stopped and the outcome is unknown.
+That lets you send the next message.
+The chat shows **Stopped**. Check with the service before you retry an action like issuing a refund.
 
-Backend-native snapshots are not interchangeable. AG-UI's native transcript is observed structurally but is not automatically a core display snapshot.
+Check for the method before you offer a control.
+For example, offer a retry when `session.retry` exists and `snapshot.error?.recovery === 'retry'`.
+Calling `submit` can reject if the command isn't allowed.
+When it resolves, check the [outcome](/docs/react/langgraph/concepts/conversation-turns) before you report success.
 
-## Own the lifetime explicitly
+## Can I test this without a server?
 
-Create connections and content owners at the application's lifetime boundary. Fence obsolete callbacks, release subscriptions, and dispose owners when that boundary ends. Keep commands out of rendering. See [Lifecycle](/docs/react/chat/guides/lifecycle) and [State management](/docs/react/langgraph/concepts/state-management).
-
-## Test with a fake session
-
-`@threadplane/core/testing` exports `createFakeAgentSession`, an in-memory `AgentSession` with no transport. Pass its `session` to `Chat` or `useAgent`, then drive snapshots from the test:
+Yes!
+Try this in a Vitest project with React Testing Library and jsdom.
 
 ~~~tsx
-import { act, fireEvent, render } from '@testing-library/react';
+// @vitest-environment jsdom
+import { fireEvent, render } from '@testing-library/react';
 import { createFakeAgentSession } from '@threadplane/core/testing';
 import { Chat } from '@threadplane/react/chat';
 import { expect, it } from 'vitest';
 
-it('shows a streamed reply', async () => {
+it('sends the question and shows a reply', async () => {
   const fake = createFakeAgentSession({
-    onSubmit: (input, fake) => {
-      const reply = fake.stream();
-      reply.append(`Echo: ${input}`);
+    onSubmit(input, controls) {
+      const text = typeof input === 'string' ? input : input.message;
+      const reply = controls.stream();
+      reply.append('You asked about ' + text);
       reply.complete();
     },
   });
   const view = render(<Chat session={fake.session} />);
-  fireEvent.change(view.getByRole('textbox', { name: 'Message' }), {
-    target: { value: 'Hello' },
-  });
-  await act(async () => {
+  try {
+    fireEvent.change(view.getByRole('textbox', { name: 'Message' }), {
+      target: { value: 'Portland' },
+    });
     fireEvent.click(view.getByRole('button', { name: 'Send' }));
-  });
-  expect(fake.submits.map((call) => call.input)).toEqual(['Hello']);
-  expect(view.getByText('Echo: Hello')).toBeTruthy();
+    expect(await view.findByText('You asked about Portland')).toBeTruthy();
+    expect(fake.submits).toHaveLength(1);
+  } finally {
+    view.unmount();
+    await fake.session.dispose();
+  }
 });
 ~~~
 
-By default `submit` records the call, appends the user message, and resolves `success`. An `onSubmit` handler can stream a reply, return another `CompleteOutcome`, or throw to reject the submission. The controls cover the rest of the snapshot:
+By default the fake records each submit, adds the user's message and resolves with `success`.
+You can also `push` a message, call `setError` or `setToolCalls`, or replace several fields with `set`.
+Wrap changes you make directly to a mounted component's fake in React's `act`.
 
-| Control | Effect |
-| --- | --- |
-| `push(message)` | Append a message. The id and a complete delivery are filled in when omitted. |
-| `stream({ id, text })` | Start a streaming assistant message and set status to `running`. Call `append(text)` and then `complete(outcome)` on the returned handle. |
-| `set(patch)` | Replace status, messages, tool calls, error, or plan in one change. |
-| `setStatus`, `setError`, `setToolCalls` | Replace one field. An error also sets status to `error`. |
-| `submits`, `stopCount`, `disposed` | Inspect the commands the view sent. |
-
-Every snapshot is frozen, and unchanged messages keep their references. Subscribers are notified synchronously, so wrap control calls in `act` when a React tree observes the session.
+To test how a backend event becomes a message, try the [LangGraph transports](/docs/react/langgraph/guides/testing) or the [AG-UI test agent](/docs/react/ag-ui/guides/testing).

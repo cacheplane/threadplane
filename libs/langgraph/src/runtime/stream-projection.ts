@@ -539,6 +539,21 @@ export function unansweredError(): AgentError {
   };
 }
 
+/** Shown when a status check finds the thread holds no trace of the turn. */
+export const NOT_SENT_COPY = 'Your message was not sent. Try again.';
+
+/** A status check read the thread and found no trace of a plain submission
+ * whose run was never reported: nothing to wait for, so `retry()` can send the
+ * same command again, after reading the thread once more. */
+export function notSentError(): AgentError {
+  return {
+    kind: 'connection',
+    message: NOT_SENT_COPY,
+    retryable: true,
+    recovery: 'retry',
+  };
+}
+
 /** Classifies a raw stream failure into the plain display projection.
  *
  * What a thrown value says about itself never makes a failure retryable. A

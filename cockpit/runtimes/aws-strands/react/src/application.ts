@@ -83,7 +83,7 @@ export function createStrandsApplication(options: {
     result: null,
     status: 'cleanup-failed',
     error:
-      'The conversation could not close safely. Reload the preview to continue.',
+      'The conversation could not close safely. Reload the example to continue.',
   });
   function failCleanup() {
     // Failure is permanent even if a later best-effort teardown succeeds.
@@ -554,7 +554,7 @@ export function createStrandsApplication(options: {
             value: { approved: p.approved },
           },
         ],
-        { signal: controller.signal }
+        { pause: approval.pause, signal: controller.signal }
       );
       void pending.catch(() => undefined);
       if (!ownedValid()) return;

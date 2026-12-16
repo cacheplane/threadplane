@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/langgraph",
-  "version": "0.4.0-rc.4",
+  "version": "0.4.0-rc.6",
   "description": "LangGraph sessions for Threadplane. Stream messages, restore threads and resume approvals in Angular AI chat or a custom UI.",
   "keywords": [
     "langgraph",
@@ -13,7 +13,7 @@
   ],
   "type": "module",
   "peerDependencies": {
-    "@threadplane/core": "0.4.0-rc.4",
+    "@threadplane/core": "0.4.0-rc.6",
     "@langchain/core": "^1.1.33",
     "@langchain/langgraph-sdk": "^1.7.4"
   },

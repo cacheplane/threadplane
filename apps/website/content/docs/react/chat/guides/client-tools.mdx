@@ -1,19 +1,24 @@
 ---
-title: "Client Tools"
-description: "Give the agent access to a capability in the browser, such as reading a selected itinerary day or showing a weather card."
+title: Client tools
+description: Read a selection in the browser, ask someone to choose an itinerary day and return their answer to a React chat session.
 ---
 
-# React client-tools preview
+# Run a client tool in React
+
+Let's give the agent a way to find out which day you're looking at in the trip planner.
 
 <DocsDemoVideo demo="tools" frontend="react" />
 
-Give the agent access to a capability in the browser, such as reading a selected itinerary day or showing a weather card. The model asks for a named tool; application code handles its finalized arguments and returns a result.
+## Goals
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+1. Read a value the browser already has.
+2. Ask the traveler for a value we don't have.
+3. Stop a pending decision without sending a late answer.
 
-## Declare the function you can execute
+## How does the agent read my selection?
 
-The native catalog uses `FunctionTool<Arguments, Result>`. Its JSON Schema describes arguments to the model; TypeScript types do not validate received JSON at runtime. Validate inside the handler, and use its abort signal for cancellable work. This small tool reads a caller-owned selection. The running example below adds weather results and booking decisions.
+Declare a function tool and add it to the session's `tools` under a name such as `selected_day`.
+Your server has to accept the tool catalog and support client tool calls.
 
 <ToolFlow />
 
@@ -35,84 +40,142 @@ export function selectedDayTool(readDay: () => string): FunctionTool<Record<stri
 }
 ~~~
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+The schema describes the arguments to the model.
+Check the actual input inside the handler and pass the abort signal to any cancellable work.
 
-## Try browser tools
+<Callout type="warning" title="Where should I run the tool?">
+Run the tool in its handler.
+A row can render several times as the arguments arrive, or again when you reopen a saved trip.
+</Callout>
 
-Choose **Run** and ask for weather in a city, a slow status check, a weather card, a weather snapshot, or confirmation of a fictional booking. The graph receives the authored catalog and requests a function. The browser handles its finalized arguments after the model run finishes.
+## What if I need to ask the traveler?
 
-Normal tools return results to another model run in the same confirmed conversation. Weather cards publish literal finalized details and return a shown acknowledgement. A standalone **weather snapshot** publishes its panel and persists that acknowledgement into the same thread without another model run. The composer remains busy until persistence completes. In a mixed batch, any normal tool makes the whole batch follow up.
-
-<ExampleCode file="cockpit/langgraph/client-tools/react/src/tools.ts" />
-
-## Progress and the plan
-
-Ask for **Trip** in the local preview. The model calls `get_weather` and `confirm_booking` together, and the graph state declares a plan in the `todos` shape that a deep-agents style to-do tool writes. While the browser runs the calls, `Chat` shows the progress view on the tool group: the current step, the elapsed time and a **Stop** button that stops the run like the composer. Open the group and its heading reads **Working · 1 of 2 done**, followed by the plan's pending steps, dimmed. The deployed client-tools graph writes this plan whenever one response requests two or more browser tools: one step per call while the browser runs it, then **Summarize the results**. The answer after the results completes the plan, and a new message clears it. In the live preview, ask it to plan a trip to a place to see the same view.
-
-## Booking decisions and ownership
-
-A fictional booking is an ask tool: `confirm_booking` is declared with `ask`, and `Chat` draws its `ApprovalCard` through `clientTools`. The card waits below the message's tool calls with named actions, `Confirm booking` and `Don't book`, and the composer reads "Answer the booking to continue". The call keeps its row in the tool group, so the group's progress, **Stop** and plan stay visible while the booking waits. These actions stay available while chat is busy. Parallel cards resolve independently, including identical summaries, and only the oldest takes focus. When one of several is answered, `Chat` moves focus to the next card still waiting. An answered booking leaves a one-line record in the transcript, **Approved: Booking** or **Declined: Booking**, through `approvalRecords`. `Chat` returns focus to the composer once no booking waits and the composer is enabled again. A booking that **Stop** revokes was never answered, so it leaves no record. Completed weather panels and booking records remain visible until **New conversation**.
-
-<ExampleCode file="cockpit/langgraph/client-tools/react/src/booking.tsx" />
-
-React borrows snapshots through useAgent and renders `Chat`. The application exposes itself to `Chat` as a core session through `application.agent`: its run status, the thread's messages and tool calls, and the declared plan. It passes the booking ask tool as `application.clientTools`. Admission stays with the application, which sets `disabled` on `Chat` while it cannot accept a message. Weather details and booking summaries render as literal text, and the booking handler checks its arguments before the card is shown. The other tools are authored functions with example-owned presentation; this preview does not implement render-only view tools or infer schemas from TypeScript.
-
-<ExampleCode file="cockpit/langgraph/client-tools/react/src/app.tsx" />
-
-The application confirms one conversation before dispatch and blocks duplicate commands synchronously. **Stop** cancels active work and revokes pending decisions. Failures, uncertain requests, unexpected pauses, and unresolved or unsupported tool requests require **New conversation**. Leaving the example releases its session and prevents late handlers from continuing the model.
-
-<ExampleCode file="cockpit/langgraph/client-tools/react/src/application.ts" />
-
-The existing shared backend is used by default. A developer LangGraph target can be configured through runtime settings; credentials travel in SDK headers. Keep credentials out of messages and source code.
-
-<ExampleCode file="cockpit/langgraph/client-tools/react/src/connection.ts" />
-
-## Ask the person in the transcript
-
-An ask tool is a function tool that the person answers. Declare it with `ask`, collect the declarations with `createClientTools`, pass `clientTools.tools` to the session, and pass the whole object to `Chat` as `clientTools`. While a call waits, your view is drawn below the message's tool calls, and the call keeps its row and its place in the tool group. The value you pass to `answer` becomes the tool result, the view goes, and focus returns to the composer. When other calls still wait, focus moves to the next waiting view instead.
+Let's say the backend requests `pick_day` to ask which day to plan.
+Use `ask` to render a choice and `createClientTools` to turn that choice into a function tool.
 
 ~~~tsx
-import type { AgentSession } from '@threadplane/core';
+import { useState } from 'react';
+import { AgentProvider } from '@threadplane/react';
 import { Chat, ask, createClientTools } from '@threadplane/react/chat';
 
-const clientTools = createClientTools({
-  pick_day: ask<{ days: string[] }, { day: string }>({
-    description: 'Ask which itinerary day to plan.',
-    parameters: {
-      type: 'object',
-      properties: { days: { type: 'array', items: { type: 'string' } } },
-      required: ['days'],
-    },
-    render: ({ args, answer }) => (
-      <fieldset>
-        <legend>Which day?</legend>
-        {args.days.map((day) => (
-          <button key={day} type="button" onClick={() => answer({ day })}>
-            {day}
-          </button>
-        ))}
-      </fieldset>
-    ),
-  }),
-});
+function dayTools() {
+  return createClientTools({
+    pick_day: ask<{ days: string[] }, { day: string } | { declined: true }>({
+      description: 'Ask which day to plan.',
+      parameters: {
+        type: 'object',
+        properties: { days: { type: 'array', items: { type: 'string' } } },
+        required: ['days'],
+      },
+      render: ({ args, answer }) => {
+        const days = args?.days;
+        if (!Array.isArray(days) || days.length === 0 || days.length > 7 ||
+            !days.every(day => typeof day === 'string' && day.trim().length > 0)) {
+          return <button type="button" onClick={() => answer({ declined: true })}>
+            Decline invalid choices
+          </button>;
+        }
+        return (
+          <fieldset>
+            <legend>Which day?</legend>
+            {[...new Set(days)].map(day =>
+              <button key={day} type="button" onClick={() => answer({ day })}>{day}</button>
+            )}
+          </fieldset>
+        );
+      },
+    }),
+  });
+}
 
-// Create the session once, with these tools beside any other function tools:
-// createSession({ ...options, tools: { ...clientTools.tools, ...otherTools } })
-
-export function Planner({ session }: { session: AgentSession }) {
-  return <Chat session={session} clientTools={clientTools} />;
+export function Planner() {
+  const [clientTools] = useState(dayTools);
+  return (
+    <AgentProvider createSession={async context => {
+      const { createSession } = await import('@threadplane/langgraph');
+      return createSession({
+        ...context, apiUrl: '/api', assistantId: 'chat', tools: clientTools.tools,
+      });
+    }}>
+      <Chat clientTools={clientTools} />
+    </AgentProvider>
+  );
 }
 ~~~
 
-Create `clientTools` once, outside the component, like the session. Only the first answer counts, and **Stop** cancels a waiting call. `Chat` shows these views only when `clientTools` is set, and `renderToolCall` still decides how the call itself is drawn. Arguments are not validated before `render` runs, so check them in your view. A call observed from saved history has no handler waiting and keeps its built-in row. With `MessageList`, pass `useClientToolCalls(clientTools)` as `renderToolCallPrompt`.
+Use a separate catalog per independent conversation.
+Pass the executable `clientTools.tools` to the session and the whole object to `Chat`.
+The prompt appears below the call, keeping its group, progress and Stop button.
+Only the first answer counts.
+Stop cancels a waiting call and a late answer returns false.
 
-The session does not tell a handler its call ID. A waiting call is paired with the transcript call of the same name and equal arguments, and a view always answers the arguments it was drawn with. Render-only view tools, schema-derived argument types, and a continuation limit are not part of this API.
+The view matches a waiting handler by tool name and equal arguments.
+A call in history has no waiting handler on its own.
+Only present prompts for live work and validate the finalized arguments before displaying choices.
 
-## Build from source
+## What if I've built my own transcript?
 
-~~~sh
-npx nx build cockpit-langgraph-client-tools-react
-npx nx e2e cockpit-langgraph-client-tools-react
+~~~tsx
+import type { MessageRow } from '@threadplane/content/messages';
+import {
+  MessageList, useClientToolCalls, usePendingClientToolCalls, type ChatClientTools,
+} from '@threadplane/react/chat';
+
+export function Questions({ rows, tools }: {
+  rows: readonly MessageRow[];
+  tools: ChatClientTools;
+}) {
+  const prompt = useClientToolCalls(tools);
+  const waiting = usePendingClientToolCalls(tools);
+  return (
+    <>
+      <p>Questions waiting: {waiting.length}</p>
+      <MessageList rows={rows} renderToolCallPrompt={prompt} />
+    </>
+  );
+}
 ~~~
 
-The isolated build installs local candidate packages and checks strict declarations and emitted browser modules. Browser tests use real SDK HTTP and SSE against a local fixture. Docs, Code, and Run select this same React implementation.
+The pending list is ordered oldest first.
+With `Chat`, focus moves to the next waiting card after each answer and returns to the composer once it's enabled again.
+
+## How can I try it?
+
+Choose **Run** and ask for weather in Portland.
+Try a **weather snapshot** next.
+The demo saves a standalone snapshot's acknowledgement without another model run.
+A batch that contains a normal follow-up tool continues the model for the whole batch.
+
+<ExampleCode file="cockpit/langgraph/client-tools/react/src/tools.ts" />
+
+Ask it to plan a trip that needs weather and a fictional booking.
+When the model requests multiple tools, expand the group to see the plan and pending steps.
+Answer **Confirm booking** or **Don't book**.
+The app leaves a record of the decision.
+Stopping an unanswered request leaves no approval record.
+
+<ExampleCode file="cockpit/langgraph/client-tools/react/src/booking.tsx" />
+<ExampleCode file="cockpit/langgraph/client-tools/react/src/app.tsx" />
+
+This example checks the current thread before running a tool.
+If an operation fails, can't be confirmed or pauses unexpectedly, choose **New conversation**.
+Leaving the page prevents a late handler from continuing the model.
+
+<ExampleCode file="cockpit/langgraph/client-tools/react/src/application.ts" />
+<ExampleCode file="cockpit/langgraph/client-tools/react/src/connection.ts" />
+
+## Conclusion
+
+Use a function for a value you can read and `ask` for a value the traveler supplies.
+If the backend already paused its own work, see [session interrupts](/docs/react/chat/components/chat-interrupt-panel).
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Display a tool call" href="/docs/react/chat/components/chat-tool-calls">
+    Show the arguments and result alongside the answer.
+  </Card>
+  <Card title="Handle a failed request" href="/docs/react/chat/guides/error-handling">
+    Decide when it's safe to try again.
+  </Card>
+</CardGroup>

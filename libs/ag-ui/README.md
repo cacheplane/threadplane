@@ -11,16 +11,16 @@ The AG-UI backend for [Threadplane](https://github.com/cacheplane/threadplane), 
   </a>
 </p>
 
-Use the framework-neutral session directly or connect it to [Threadplane's Angular AI chat UI](https://threadplane.ai/chat). The React preview uses private source builds.
+Use the framework-neutral session directly or connect it to [Angular](https://threadplane.ai/docs/angular/ag-ui/getting-started/quickstart) or [React](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart).
 
 > Running on LangGraph Platform? See [`@threadplane/langgraph`](https://www.npmjs.com/package/@threadplane/langgraph): the same session contract with checkpoints, branches and saved threads.
 
 ## Install
 
-For an Angular app, install the matching 0.4.0-rc.4 release candidates. npm installs the required peers.
+For an Angular app, install the matching 0.4.0-rc.6 release candidates. npm installs the required peers.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/ag-ui@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/ag-ui@0.4.0-rc.6
 ```
 
 For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/ag-ui/getting-started/installation) for the Angular provider.
