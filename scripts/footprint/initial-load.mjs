@@ -367,16 +367,21 @@ export function ensureRollupNative(
 }
 
 export async function measureApplication(framework, temporary, helpers) {
-  const { packLocalArtifacts, runConsumer } = helpers;
+  const { packLocalArtifacts, reactConsumerPackages, runConsumer } = helpers;
   const directory = join(temporary, framework);
   const packed = join(temporary, `${framework}-packed`);
   mkdirSync(directory, { recursive: true });
   mkdirSync(packed, { recursive: true });
-  const tarballs = packLocalArtifacts(
+  const artifacts = packLocalArtifacts(
     root,
     packed,
-    APPLICATIONS[framework].projects
+    APPLICATIONS[framework].projects,
+    { optionalPeers: framework === 'react' ? ['a2ui'] : [] }
   );
+  const { dependencies: tarballs, overrides } =
+    framework === 'react'
+      ? reactConsumerPackages(artifacts)
+      : { dependencies: artifacts };
   const manifests = Object.keys(tarballs).map((name) =>
     json(
       join(
@@ -392,6 +397,7 @@ export async function measureApplication(framework, temporary, helpers) {
     name: `footprint-${framework}`,
     private: true,
     type: 'module',
+    overrides,
     dependencies: {
       ...tarballs,
       ...pinnedVersions(lock, [

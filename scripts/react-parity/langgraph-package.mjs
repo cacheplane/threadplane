@@ -20,6 +20,7 @@ import ts from 'typescript';
 import { satisfies, validRange } from 'semver';
 import {
   installFootprint,
+  reactConsumerPackages,
   runConsumer,
   localDependencyProjects,
 } from './verify-packages.mjs';
@@ -680,10 +681,14 @@ export function vendorOverrides(
 export function installCandidateConsumer(
   consumer,
   manifest,
-  tarballs,
+  packed,
   rootLock,
   kind
 ) {
+  const { dependencies: tarballs, overrides: peerOverrides } =
+    kind === 'react'
+      ? reactConsumerPackages(packed)
+      : { dependencies: packed, overrides: {} };
   const records = localArtifactRecords(tarballs);
   const localManifests = Object.fromEntries(
     Object.entries(records).map(([name, record]) => [name, record.manifest])
@@ -712,6 +717,7 @@ export function installCandidateConsumer(
   ];
   const options = { edgeRanges: lockedEdgeRanges(rootLock), rootPins };
   const overrides = {
+    ...peerOverrides,
     ...vendorOverrides(vendors, undefined, options),
     ...vendorOverrides(localVendors, externalRoots, options),
   };

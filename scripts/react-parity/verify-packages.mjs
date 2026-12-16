@@ -157,6 +157,15 @@ export function packLocalArtifacts(root, temporary, projects, { optionalPeers = 
   return dependencies;
 }
 
+// React and Content both declare A2UI as optional. npm can look up that shared
+// peer even when the app omits it. Resolve the unpublished version locally
+// without adding A2UI to the dependencies of a plain React consumer.
+export function reactConsumerPackages(packed) {
+  const { '@threadplane/a2ui': a2ui, ...dependencies } = packed;
+  if (!/^file:.+\.tgz$/.test(a2ui)) throw new Error('Expected a local @threadplane/a2ui tarball');
+  return { dependencies, overrides: { '@threadplane/a2ui': a2ui } };
+}
+
 export function installGraphViolations(lock, kind) {
   const errors = [];
   for (const [path, entry] of Object.entries(lock.packages ?? {})) {
