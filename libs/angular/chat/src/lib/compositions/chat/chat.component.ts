@@ -1234,7 +1234,7 @@ export class ChatComponent {
     // the full transcript once. Measured history already observes its list.
     effect((onCleanup) => {
       const regions = [
-        this.transcript()?.history ? undefined : this.transcriptElement()?.nativeElement,
+        this.transcript()?.resizeTarget,
         this.runActivityRegion()?.nativeElement,
         this.interruptRegion()?.nativeElement,
       ].filter((el): el is HTMLElement => !!el);
@@ -1584,7 +1584,6 @@ export class ChatComponent {
   }
 
   private readonly transcript = viewChild(ChatTranscriptComponent);
-  private readonly transcriptElement = viewChild(ChatTranscriptComponent, { read: ElementRef<HTMLElement> });
   private markdownMessages?: readonly Message[];
 
   private reconcileOwnedMarkdownRows(agent: Agent, messages: readonly Message[]): void {

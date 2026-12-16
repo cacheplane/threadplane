@@ -3,6 +3,7 @@ import {
   Component,
   contentChild,
   effect,
+  ElementRef,
   EmbeddedViewRef,
   inject,
   input,
@@ -294,6 +295,8 @@ export class ChatTranscriptComponent {
   private readonly invalid = new Set<string>();
   private readonly revision = signal(0);
   readonly history = inject(MEASURED_HISTORY, { optional: true })?.(this.chat);
+  // A windowed transcript already watches the list through its history observer.
+  readonly resizeTarget = this.history ? undefined : inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   rowFor(id: string): HTMLElement | undefined {
     if (this.history) return this.history.rowFor(id);
