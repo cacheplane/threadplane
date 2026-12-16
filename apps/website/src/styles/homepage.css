@@ -53,6 +53,11 @@
   filter: grayscale(1);
   opacity: 0.65;
 }
+@media (max-width: 359px) {
+  .home-page .home-adapter-detail .home-runtime-logos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .home-page .hero-stack {
   padding-top: 48px;
 }
