@@ -1,0 +1,29 @@
+{
+  "name": "strands-approval",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@angular/common": "21.1.6",
+    "@angular/compiler": "21.1.6",
+    "@angular/core": "21.1.6",
+    "@angular/platform-browser": "21.1.6",
+    "@threadplane/ag-ui": "0.4.0-rc.5",
+    "@threadplane/core": "0.4.0-rc.5",
+    "@ag-ui/client": "1.0.5",
+    "rxjs": "7.8.2",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.1"
+  }
+}

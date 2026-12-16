@@ -18,6 +18,7 @@ function buildLlmsTxt(): string {
     '- @threadplane/core — the framework-neutral AgentSession contract; @threadplane/core/testing has createFakeAgentSession()',
     '- @threadplane/langgraph — createSession() for LangGraph / LangGraph Platform; no framework code',
     '- @threadplane/ag-ui — createSession() for AG-UI-compatible backends including CrewAI, Mastra, Microsoft AF, AG2, Pydantic AI, and AWS Strands; no framework code',
+    '- Strands Agents with FastAPI, Angular, React or TypeScript https://threadplane.ai/integrations/strands-agents',
     '- @threadplane/content — framework-neutral Markdown, message, JSON and A2UI content models',
     '- @threadplane/angular/render — generative UI runtime (Vercel json-render + Google A2UI)',
     '- @threadplane/a2ui — protocol types, JSONL parser, dynamic value resolver, and pointer helpers for A2UI streams',
