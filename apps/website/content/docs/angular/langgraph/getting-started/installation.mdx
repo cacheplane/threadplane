@@ -24,10 +24,10 @@ A running LangGraph agent reachable over HTTP. Local (`langgraph dev`) or deploy
 
 ## Install the packages
 
-Use the matching 0.4.0-rc.5 release candidates. If you use 0.3.7, follow the [migration guide](/docs/angular/chat/migrations/upgrading) before switching.
+Use the matching 0.4.0-rc.6 release candidates. If you use 0.3.7, follow the [migration guide](/docs/angular/chat/migrations/upgrading) before switching.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/langgraph@0.4.0-rc.5
+npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/langgraph@0.4.0-rc.6
 ```
 
 `@threadplane/angular` provides `provideAgent()` and `injectAgent()`. `@threadplane/langgraph` provides `createSession()`, which runs a LangGraph deployment behind the session contract that `@threadplane/core` defines. It contains no Angular code. `@threadplane/angular/chat` provides the chat UI, which works with any backend. The LangChain packages are required peers: the session uses their message types and the LangGraph SDK client.
@@ -38,7 +38,7 @@ npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/langgraph@
 
 | Package | Version |
 |---------|---------|
-| `@threadplane/core` | `0.4.0-rc.5` |
+| `@threadplane/core` | `0.4.0-rc.6` |
 | `@langchain/core` | `^1.1.33` |
 | `@langchain/langgraph-sdk` | `^1.7.4` |
 
@@ -46,8 +46,8 @@ npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/langgraph@
 
 | Package | Version |
 |---------|---------|
-| `@threadplane/core` | `0.4.0-rc.5` |
-| `@threadplane/content` | `0.4.0-rc.5` |
+| `@threadplane/core` | `0.4.0-rc.6` |
+| `@threadplane/content` | `0.4.0-rc.6` |
 | `@angular/core` | `^20.0.0 \|\| ^21.0.0 \|\| ^22.0.0` |
 
 The pins on the `@threadplane` packages are exact, because the packages are released together; the other ranges are ordinary semver.

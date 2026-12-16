@@ -1,3 +1,25 @@
+## 0.4.0-rc.6 (2026-12-16)
+
+### ✨ Highlights
+
+- **Can I send that message again?** If LangGraph never reported a run, choose **Check status**. When the thread has no record of the message, React chat offers **Retry response**. The session reads the thread again before it resends anything.
+- **Pass the session straight to Chat.** In React, `<Chat session={useAgentSession()} />` now type-checks without a type argument. If you render A2UI surfaces, install `@threadplane/a2ui` at the same version as `@threadplane/react`. It’s an optional peer.
+- **Find a message in a long conversation.** Angular chat can now scroll to a loaded message by ID. You can also opt into rendering a window of measured rows. Both APIs are experimental. The default still renders the full transcript.
+
+### 🚀 Features
+
+- **Angular** adds experimental measured history and message navigation ([#1766](https://github.com/cacheplane/threadplane/pull/1766)).
+- **React examples** show how to approve or decline a request with four different runtimes ([#1789](https://github.com/cacheplane/threadplane/pull/1789)).
+- **Documentation** uses a consistent page header and spacing ([#1767](https://github.com/cacheplane/threadplane/pull/1767)).
+
+### 🩹 Fixes
+
+- **Angular** avoids a `ResizeObserver` loop when measuring history ([#1785](https://github.com/cacheplane/threadplane/pull/1785)) and follows late changes to an answer only while you're at the bottom of the chat ([#1790](https://github.com/cacheplane/threadplane/pull/1790)).
+- **React examples** limit how long tests wait for the mock backend to shut down ([#1784](https://github.com/cacheplane/threadplane/pull/1784)).
+- **LangGraph and React** let you retry a send after **Check status** confirms the message never reached the thread ([#1786](https://github.com/cacheplane/threadplane/pull/1786)).
+- **React** infers the session type for optional props ([#1775](https://github.com/cacheplane/threadplane/pull/1775)) and declares `@threadplane/a2ui` as an optional peer ([#1787](https://github.com/cacheplane/threadplane/pull/1787)).
+- **The website** fixes navigation, responsive layouts, documentation links and API identification ([#1792](https://github.com/cacheplane/threadplane/pull/1792)).
+
 ## 0.4.0-rc.5 (2026-12-15)
 
 ### ✨ Highlights

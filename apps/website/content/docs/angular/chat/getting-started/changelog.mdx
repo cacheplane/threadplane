@@ -5,8 +5,16 @@ description: Highlight releases of @threadplane/chat since 0.0.19, from client t
 # Changelog
 
 <Callout type="info" title="Highlight releases only">
-This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.5`. The entries below cover the notable changes since `0.0.19`.
+This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.6`. The entries below cover the notable changes since `0.0.19`.
 </Callout>
+
+## 0.4.0-rc.6
+
+### Find a message in a long conversation
+
+- Use the experimental `ɵChatNavigation` directive to scroll to a loaded message by ID. Pass `{ focus: true }` to move keyboard focus to the message as well.
+- Try `ɵprovideMeasuredHistory()` to keep a window of rows mounted as you scroll. The [example](https://github.com/cacheplane/threadplane/tree/main/examples/chat/angular/measured-history) shows how to try both renderers.
+- When an answer grows after streaming finishes, the chat follows it if you are still at the bottom. If you scrolled up to read an earlier message, you keep your place.
 
 ## 0.4.0-rc.5
 

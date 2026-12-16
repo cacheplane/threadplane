@@ -59,14 +59,14 @@ describe('InstallDialog', () => {
     expect(
       screen.getByRole('tab', { name: 'React' }).getAttribute('aria-selected')
     ).toBe('true');
-    const base = 'npm install --save-exact @threadplane/react@0.4.0-rc.5 @threadplane/core@0.4.0-rc.5 @threadplane/content@0.4.0-rc.5';
+    const base = 'npm install --save-exact @threadplane/react@0.4.0-rc.6 @threadplane/core@0.4.0-rc.6 @threadplane/content@0.4.0-rc.6';
     for (const [label, adapter] of [
       ['Try without a backend', ''],
       ['LangGraph', 'langgraph'],
       ['AG-UI', 'ag-ui'],
     ]) {
       fireEvent.click(screen.getByRole('radio', { name: label }));
-      const command = adapter ? `${base} @threadplane/${adapter}@0.4.0-rc.5` : base;
+      const command = adapter ? `${base} @threadplane/${adapter}@0.4.0-rc.6` : base;
       expect(screen.getByTestId('install-command').textContent).toBe(command);
       expect(screen.getByRole('link', { name: /React quickstart/ }).getAttribute('href')).toBe(
         `/docs/react/${adapter ? adapter + '/' : ''}getting-started/quickstart`
