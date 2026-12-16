@@ -14,4 +14,5 @@ from ag_ui_strands import create_strands_app
 
 from .agent import agent
 
-app = create_strands_app(agent, path="/invocations", ping_path="/ping")
+# The container receives requests from the runtime, never directly from a browser.
+app = create_strands_app(agent, path="/invocations", ping_path="/ping", cors_enabled=False)

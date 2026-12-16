@@ -1,6 +1,9 @@
 """The model provider is chosen by STRANDS_MODEL_PROVIDER, and the AgentCore
 entry serves the two routes AgentCore Runtime's AG-UI contract requires."""
 
+import json
+
+import httpx
 import pytest
 
 from src import agent as agent_module
@@ -33,9 +36,36 @@ def test_unknown_provider_is_rejected(monkeypatch):
         agent_module.build_model()
 
 
-def test_agentcore_entry_serves_the_runtime_contract():
+@pytest.mark.asyncio
+async def test_agentcore_serves_health_and_streams_locally(monkeypatch):
+    from strands.models.openai import OpenAIModel
+
     from src.agentcore import app
 
-    routes = {(route.path, method) for route in app.routes for method in getattr(route, "methods", ())}
-    assert ("/invocations", "POST") in routes
-    assert ("/ping", "GET") in routes
+    async def stream(self, *args, **kwargs):
+        yield {"messageStart": {"role": "assistant"}}
+        yield {"contentBlockDelta": {"contentBlockIndex": 0, "delta": {"text": "Local reply"}}}
+        yield {"contentBlockStop": {"contentBlockIndex": 0}}
+        yield {"messageStop": {"stopReason": "end_turn"}}
+
+    monkeypatch.setattr(OpenAIModel, "stream", stream)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as client:
+        ping = await client.get("/ping", headers={"origin": "https://other.example"})
+        assert ping.json()["status"] == "healthy"
+        assert "access-control-allow-origin" not in ping.headers
+        response = await client.post(
+            "/invocations",
+            headers={"accept": "text/event-stream"},
+            json={
+                "threadId": "agentcore-test", "runId": "local",
+                "state": {}, "tools": [], "context": [], "forwardedProps": {},
+                "messages": [{"role": "user", "content": "Hello", "id": "u"}],
+            },
+        )
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    events = [json.loads(line[5:]) for line in response.text.splitlines() if line.startswith("data:")]
+    assert events[0]["type"] == "RUN_STARTED"
+    assert events[-1]["type"] == "RUN_FINISHED"
+    assert events[-1]["threadId"] == "agentcore-test"
+    assert any(event.get("delta") == "Local reply" for event in events)

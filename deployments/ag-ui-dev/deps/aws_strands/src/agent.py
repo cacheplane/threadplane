@@ -255,9 +255,8 @@ def _build_bedrock_model() -> Model:
 
     BEDROCK_MODEL_ID is a model id or an inference profile id. The region
     comes from AWS_REGION; the credentials come from the usual AWS chain (a
-    profile locally, the execution role on AgentCore Runtime). Strands builds
-    the Bedrock client here, so credentials are resolved at import: a
-    process with none fails to start instead of failing its first request.
+    profile locally, the execution role on AgentCore Runtime). Client construction
+    alone does not verify permission to invoke the chosen model.
     """
     from strands.models import BedrockModel
 

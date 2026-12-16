@@ -23,8 +23,8 @@ export function invocationUrl({ runtimeArn, region, qualifier = 'DEFAULT' }) {
  * reaches the same session. The header must be at least 33 characters and a
  * thread id can be any length, so the id is hashed to a fixed 64.
  */
-export function runtimeSessionId(threadId) {
-  return createHash('sha256').update(`agent-thread:${threadId}`).digest('hex');
+export function runtimeSessionId(principal, threadId) {
+  return createHash('sha256').update(JSON.stringify([principal, threadId])).digest('hex');
 }
 
 /** Reads AWS credentials from the standard environment variables. */
@@ -44,6 +44,8 @@ export function credentialsFromEnv(env = process.env) {
  * @param {string} options.region The runtime's AWS region.
  * @param {string} [options.qualifier] The runtime endpoint name.
  * @param {string[]} options.allowedOrigins Origins allowed to call the proxy.
+ * @param {(req: import('node:http').IncomingMessage, threadId: string) => Promise<string | null>} options.authorizeThread
+ *   Verify ownership and return a stable, tenant-scoped user ID, or null to refuse.
  * @param {() => Promise<{accessKeyId: string, secretAccessKey: string, sessionToken?: string}>} [options.credentials]
  *   Resolved for every request so rotated credentials are picked up.
  * @param {number} [options.maxBodyBytes]
@@ -56,6 +58,7 @@ export function createAgentCoreProxy({
   region,
   qualifier,
   allowedOrigins,
+  authorizeThread,
   credentials = credentialsFromEnv(),
   maxBodyBytes = DEFAULT_MAX_BODY_BYTES,
   fetch: fetchImpl = globalThis.fetch,
@@ -63,6 +66,7 @@ export function createAgentCoreProxy({
 }) {
   if (!runtimeArn || !region) throw new Error('runtimeArn and region are required');
   if (!allowedOrigins?.length) throw new Error('allowedOrigins must list at least one origin');
+  if (typeof authorizeThread !== 'function') throw new Error('authorizeThread is required');
   const target = invocationUrl({ runtimeArn, region, qualifier });
   const origins = new Set(allowedOrigins);
 
@@ -91,6 +95,17 @@ export function createAgentCoreProxy({
       return sendJson(res, 400, { error: 'thread_id_required' });
     }
 
+    let principal;
+    try {
+      principal = await authorizeThread(req, threadId);
+    } catch {
+      return sendJson(res, 503, { error: 'authorization_unavailable' });
+    }
+    if (typeof principal !== 'string' || !principal.trim()) {
+      return sendJson(res, 403, { error: 'thread_access_denied' });
+    }
+    if (res.destroyed) return;
+
     // Stop the upstream run's stream when the browser goes away.
     const upstreamAbort = new AbortController();
     res.on('close', () => {
@@ -106,14 +121,14 @@ export function createAgentCoreProxy({
           headers: {
             'content-type': 'application/json',
             accept: 'text/event-stream',
-            [SESSION_HEADER]: runtimeSessionId(threadId),
+            [SESSION_HEADER]: runtimeSessionId(principal, threadId),
           },
           body,
         },
         await credentials(),
         { region, service: 'bedrock-agentcore', now: now() },
       );
-      upstream = await fetchImpl(target, { method: 'POST', headers, body, signal: upstreamAbort.signal });
+      upstream = await fetchImpl(target, { method: 'POST', headers, body, redirect: 'error', signal: upstreamAbort.signal });
     } catch {
       if (res.destroyed) return;
       // The reason stays on the server: it can name the account or the role.

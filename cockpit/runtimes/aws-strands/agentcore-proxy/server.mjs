@@ -14,6 +14,8 @@ const proxy = createAgentCoreProxy({
   region: AWS_REGION,
   qualifier: AGENTCORE_QUALIFIER,
   allowedOrigins,
+  // One trusted developer on loopback. Never deploy this stub.
+  authorizeThread: async () => 'local-demo',
 });
 
 createServer((req, res) => {
@@ -28,9 +30,9 @@ createServer((req, res) => {
     res.writeHead(204, { 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, accept' });
     return res.end();
   }
-  if (new URL(req.url, 'http://localhost').pathname !== '/agent') {
+  if (req.url?.split('?')[0] !== '/agent') {
     res.writeHead(404).end();
     return;
   }
   proxy(req, res);
-}).listen(Number(PORT), () => console.log(`AgentCore proxy on http://localhost:${PORT}/agent`));
+}).listen(Number(PORT), '127.0.0.1', () => console.log(`AgentCore proxy on http://127.0.0.1:${PORT}/agent`));

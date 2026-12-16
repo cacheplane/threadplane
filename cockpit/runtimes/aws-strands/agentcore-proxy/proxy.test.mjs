@@ -50,9 +50,10 @@ test('builds the invocation URL with the ARN encoded as one path segment', () =>
 });
 
 test('derives a stable runtime session id of at least 33 characters', () => {
-  assert.equal(runtimeSessionId('t'), runtimeSessionId('t'));
-  assert.notEqual(runtimeSessionId('t'), runtimeSessionId('u'));
-  assert.ok(runtimeSessionId('t').length >= 33);
+  assert.equal(runtimeSessionId('alice', 't'), runtimeSessionId('alice', 't'));
+  assert.notEqual(runtimeSessionId('alice', 't'), runtimeSessionId('alice', 'u'));
+  assert.notEqual(runtimeSessionId('alice', 't'), runtimeSessionId('bob', 't'));
+  assert.ok(runtimeSessionId('alice', 't').length >= 33);
 });
 
 test('credentialsFromEnv fails without a key pair', async () => {
@@ -76,6 +77,7 @@ async function start(upstreamFetch, overrides = {}) {
     runtimeArn: ARN,
     region: 'us-east-2',
     allowedOrigins: [ORIGIN],
+    authorizeThread: async () => 'alice',
     credentials: async () => CREDENTIALS,
     now: () => new Date('2026-01-02T03:04:05Z'),
     fetch: async (url, init) => {
@@ -95,6 +97,29 @@ const post = (base, body, headers = { origin: ORIGIN }) =>
 
 const sse = (text) => new Response(text, { status: 200, headers: { 'content-type': 'text/event-stream; charset=utf-8' } });
 
+test('requires authorization before reading credentials or forwarding a thread', async () => {
+  assert.throws(() => createAgentCoreProxy({ runtimeArn: ARN, region: 'us-east-2', allowedOrigins: [ORIGIN] }), /authorizeThread/);
+  let credentialsRead = false;
+  const proxy = await start(() => sse(''), {
+    authorizeThread: async (req, thread) => {
+      if (thread !== RUN.threadId) throw new Error('auth offline');
+      return null;
+    },
+    credentials: async () => {
+      credentialsRead = true;
+      return CREDENTIALS;
+    },
+  });
+  try {
+    assert.equal((await post(proxy.base, RUN)).status, 403);
+    assert.equal((await post(proxy.base, { ...RUN, threadId: 'other' })).status, 503);
+    assert.equal(credentialsRead, false);
+    assert.equal(proxy.calls.length, 0);
+  } finally {
+    await proxy.close();
+  }
+});
+
 test('forwards a signed run and returns the event stream', async () => {
   const proxy = await start(() => sse('data: {"type":"RUN_STARTED"}\n\n'));
   try {
@@ -105,8 +130,9 @@ test('forwards a signed run and returns the event stream', async () => {
 
     const [{ url, init }] = proxy.calls;
     assert.equal(String(url), String(invocationUrl({ runtimeArn: ARN, region: 'us-east-2' })));
+    assert.equal(init.redirect, 'error');
     assert.equal(init.body, JSON.stringify(RUN));
-    assert.equal(init.headers['x-amzn-bedrock-agentcore-runtime-session-id'], runtimeSessionId('thread-1'));
+    assert.equal(init.headers['x-amzn-bedrock-agentcore-runtime-session-id'], runtimeSessionId('alice', 'thread-1'));
     assert.match(init.headers.authorization, /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/20260102\/us-east-2\/bedrock-agentcore\/aws4_request, /);
     assert.match(init.headers.authorization, /SignedHeaders=accept;content-type;host;x-amz-date;x-amzn-bedrock-agentcore-runtime-session-id,/);
   } finally {
