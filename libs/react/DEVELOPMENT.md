@@ -587,9 +587,11 @@ results. Check recovery requires its callback and never falls through to retry;
 explicit `none` suppresses every action. Retry requires retryable metadata and
 its explicit callback. `disabled` retains the action without activation.
 Default `Chat` forwards supported session `checkStatus`, checks the latest error
-identity before recovery, and accepts an optional app-owned `onRetry` intent.
-It never replays submit. The native example supplies no execution recovery
-callbacks; selection Retry remains a separate selection reload.
+identity before recovery, and retries through supported session `retry`
+unless an app-owned `onRetry` replaces it. It never calls `submit` again; the
+session's `retry` sends only what the backend shows never ran. The native
+example supplies no execution recovery callbacks; selection Retry remains a
+separate selection reload.
 
 Without a `content` prop, Chat owns one message projection per session and releases
 it on unmount or session change. To keep the projection across remounts, create it
