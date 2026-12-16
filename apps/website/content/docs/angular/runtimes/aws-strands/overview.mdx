@@ -5,6 +5,8 @@ description: How the AWS Strands example books meetings over AG-UI, and why its 
 
 # AWS Strands Overview
 
+[Connect your own Strands agent to Angular or React](/docs/angular/runtimes/aws-strands/quickstart) or follow the scheduler walkthrough below.
+
 [AWS Strands](https://strandsagents.com) is an open-source Python agent SDK from AWS. Its AG-UI bridge, `ag-ui-strands`, turns a Strands `Agent` into an AG-UI event stream, which is all `@threadplane/ag-ui` needs in order to bind it to `<chat>`. The running example is a meeting scheduler that looks up open slots, pauses for human approval before it books anything, and delegates research to a specialist, and this page walks the files that make it work. The Angular component it renders is the same UI code the LangGraph-backed examples use; only the provider and the backend behind it differ.
 
 ## What the demo does
@@ -138,7 +140,7 @@ Strands wraps every value an async-generator tool yields as a `tool_stream_event
 
 The handler registered on `research_availability` closes that gap. `subagent_emitter.py` translates the specialist's stream into `SUBAGENT_STARTED`, attributed `TEXT_MESSAGE_*` deltas carrying `subagentRunId`, and `SUBAGENT_FINISHED`, deriving every identifier from the tool call identifier the bridge already put on the wire. The session keeps those attributed events as the child agent's own records instead of adding them to the parent transcript, which is why the card streams the specialist's tokens live.
 
-The wire capture behind that matrix cell is committed beside the backend at [`docs/wire-capture-subagents.md`](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md), before and after the emitter. Multi-agent routes crash the stale published wheel, which is one reason the example pins the bridge to a git reference instead.
+The wire capture behind that matrix cell is committed beside the backend at [`docs/wire-capture-subagents.md`](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md), before and after the emitter. The example uses the published `ag-ui-strands` 0.4.1 bridge.
 
 ## Model access
 

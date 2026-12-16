@@ -2125,8 +2125,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 /* Page actions live in the workspace header menu, which styles its own rows
  * (workspace.css). Only the "On this page" heading list is docs-specific. */
 .docs-page-actions-headings {
-  max-height: 220px;
-  margin: 0 4px 4px var(--space-7);
+  max-height: min(40vh, 320px);
+  margin: 0 0 var(--space-1);
   padding-left: var(--space-2);
   overflow-y: auto;
 }

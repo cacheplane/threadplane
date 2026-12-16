@@ -125,7 +125,20 @@ export class HistoryWindow {
   private readonly before = document.createElement('div');
   private readonly after = document.createElement('div');
   private observed = new Map<HTMLElement, number>();
+  // Set while a ResizeObserver delivery runs. Mounting rows then would resize
+  // the list after its own notification was gathered, which browsers report
+  // as "ResizeObserver loop completed with undelivered notifications".
+  private observing = false;
   private readonly resize = new ResizeObserver((entries = []) => {
+    this.observing = true;
+    try {
+      this.resized(entries);
+    } finally {
+      this.observing = false;
+    }
+  });
+
+  private resized(entries: readonly ResizeObserverEntry[]): void {
     // The live answer is outside the measured rows. A list-only resize can
     // be its Markdown or media settling after the message effect has run.
     if (entries.some(entry => entry.target === this.list)) this.chat().followIfPinned();
@@ -150,7 +163,7 @@ export class HistoryWindow {
     }
     if (changed) this.applySizes();
     else this.update();
-  });
+  }
 
   // The inline editor replaces the message element inside an existing view.
   private readonly edits = new MutationObserver(records => {
@@ -622,6 +635,12 @@ export class HistoryWindow {
       const offset = top - this.list.getBoundingClientRect().top - this.padding;
       const [start, end] = historyRange(this.edges, offset, scroll.clientHeight);
       if (start === this.start && end === this.end) break;
+      // The window already covers a viewport on either side. Extend it on
+      // the next frame, outside the delivery, rather than resize the list now.
+      if (this.observing) {
+        this.frame = requestAnimationFrame(this.update);
+        break;
+      }
       this.mount(start, end);
       this.pad();
       const changed = this.refineWindow(offset, scroll);

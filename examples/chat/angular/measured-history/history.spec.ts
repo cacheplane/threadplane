@@ -229,6 +229,27 @@ for (const renderer of ['full', 'measured']) {
     expect(await navigate(page, 'm5')).toBe('unavailable');
   });
 
+  test('scrollToMessage in the frame of an editor resize stays within one observer pass in ' + renderer, async ({ page }) => {
+    await start(page);
+    expect(await navigate(page, 'm121')).toBe('scrolled');
+    await edit(page, 121).press('Enter');
+    await expect(editor(page)).toBeFocused();
+    await settle(page);
+    // Shrink the editor and navigate before the next frame. In WebKit both
+    // reach one ResizeObserver delivery. Growing the window inside it was
+    // reported as an undelivered-notifications error (checked in afterEach).
+    const result = await page.evaluate(() => {
+      document.querySelector<HTMLTextAreaElement>('chat-message-editor textarea')?.select();
+      document.execCommand('insertText', false, 'unfinished');
+      return Reflect.get(window, 'jumpTo')('m5');
+    });
+    expect(result).toBe('scrolled');
+    await settle(page);
+    // No viewport check: Firefox reveals the caret on its next refresh tick,
+    // which can undo a scroll made before it. The previous test settles first.
+    await expect(editor(page)).toHaveValue('unfinished');
+  });
+
   test('scrollToMessage respects newer navigation and thread changes in ' + renderer, async ({ page }) => {
     await start(page);
     const race = (action: string) => page.evaluate((action) => {
