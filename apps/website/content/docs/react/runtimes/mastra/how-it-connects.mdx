@@ -53,6 +53,6 @@ If the connection drops, verify the outcome with the service before submitting a
 
 Compare the literal JSON string returned by the tool with the site, nights, total, and confirmation code.
 The decline message ends with `Nothing was booked.`
-The service accepts the native top-level `resume` array used here. The Angular compatibility example sends `forwardedProps.command.resume` instead. Don’t send both.
+The service accepts the native top-level `resume` array used here, and the Angular example sends the same array. The service also accepts `forwardedProps.command.resume`, which the optional `mastra-command` transport sends. Don’t send both.
 
 Return to the [quickstart](/docs/react/runtimes/mastra/quickstart) and try declining the request.

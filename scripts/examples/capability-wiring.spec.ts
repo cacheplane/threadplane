@@ -517,12 +517,7 @@ const expectedRuntimeWiring: ExpectedRuntimeWiring[] = [
         'MicrosoftAgentFrameworkComponent',
       ],
       ['cockpit-runtimes-aws-strands-angular', 'AwsStrandsComponent'],
-      [
-        'cockpit-runtimes-mastra-angular',
-        'MastraComponent',
-        // This runtime resumes a pause only through its own command.
-        { interruptTransport: "'mastra-command'" },
-      ],
+      ['cockpit-runtimes-mastra-angular', 'MastraComponent'],
     ] as ReadonlyArray<
       readonly [string, string, Readonly<Record<string, string>>?]
     >
@@ -4312,9 +4307,8 @@ describe('cockpit capability wiring', () => {
     expect(
       reporterOptionNames['ag-ui'].map((name) => agUi[0].sessionProperties[name])
     ).toContain('context.reportOperationFailure');
-    expect(mastra[0].sessionProperties['interruptTransport']).toBe(
-      "'mastra-command'"
-    );
+    // Mastra answers the protocol interrupt like the other AG-UI runtimes.
+    expect(mastra[0].sessionProperties['interruptTransport']).toBeUndefined();
     expect(subagents[0].sessionProperties['subagentToolNames']).toBe(
       "['task']"
     );
