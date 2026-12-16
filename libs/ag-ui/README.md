@@ -23,6 +23,12 @@ For an Angular app, install the matching 0.4.0-rc.5 release candidates. npm inst
 npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/ag-ui@0.4.0-rc.5
 ```
 
+The website install dialog tracks the repository’s release candidate. Use its command only after `npm view @threadplane/ag-ui@0.4.0-rc.6 version` and `npm view @threadplane/angular@0.4.0-rc.6 version` both resolve in your registry.
+
+```bash
+npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/ag-ui@0.4.0-rc.6
+```
+
 For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/ag-ui/getting-started/installation) for the Angular provider.
 
 **Peer dependencies:**
