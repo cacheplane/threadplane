@@ -83,7 +83,7 @@ The agent handed to the bridge is wrapped first, which is what makes the subagen
 
 ### The agent provider
 
-`provideAgent()` from `@threadplane/angular` registers the agent once for the whole Angular application, and its `createSession` factory builds the AG-UI session. This Angular compatibility example passes `interruptTransport: 'mastra-command'` to `createSession()` to send the legacy command shape alongside native interrupt observations. The React reservation example instead uses top-level native resume. The Angular example wraps the config in a factory because it resolves its endpoint at runtime from the host that serves the demo.
+`provideAgent()` from `@threadplane/angular` registers the agent once for the whole Angular application, and its `createSession` factory builds the AG-UI session. The example uses the default `protocol` transport, so it answers Mastra's native interrupt outcome the same way the React reservation example does. The Angular example wraps the config in a factory because it resolves its endpoint at runtime from the host that serves the demo.
 
 <ExampleCode file="app.config.ts" />
 
@@ -98,7 +98,6 @@ provideAgent({
     createSession({
       ...context,
       url: 'https://your-backend.example.com/agent',
-      interruptTransport: 'mastra-command',
     }),
 });
 ```
@@ -123,7 +122,7 @@ The class supplies that payload and maps the two actions onto `resume` calls.
 
 <ExampleCode file="mastra.component.ts" region="approval-actions" title="mastra.component.ts — reading the interrupt and resuming" />
 
-In this Angular compatibility example, the pending interrupt's `value`, read as `agent.interrupts()?.[0]?.value`, is the parsed `CUSTOM on_interrupt` payload; the native interrupt outcome that follows it on the wire does not replace it. The session is created with `interruptTransport: 'mastra-command'`, so `agent.resume(responses)` goes back out as `forwardedProps.command = { resume, interruptEvent: { toolCallId, runId } }` — the compatibility shape the Mastra bridge reads to reopen the suspended run.
+The pending interrupt's `value`, read as `agent.interrupts()?.[0]?.value`, is the native interrupt's metadata. The Mastra bridge places the suspend details under its `mastra` key, so the component reads `value.mastra`. `agent.resume(responses)` goes back out as a top-level `resume` entry with the observed interrupt ID, `status: 'resolved'`, and `payload: { approved }`, which the Mastra bridge reads to reopen the suspended run.
 
 ## What the integration demonstrates
 
