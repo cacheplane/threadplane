@@ -925,18 +925,6 @@ test('A2UI feature exposes exactly its owned factory', () => {
   assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {}, evaluateA2uiChecks() {}, resolveA2uiValue() {} }));
   assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {}, evaluateA2uiChecks() {}, resolveA2uiValue() {}, createOwner() {} }), /unexpected/);
 });
-test('React consumer resolves optional A2UI locally without installing it as a dependency', () => {
-  const dependencies = {
-    '@threadplane/react': 'file:/packed/react.tgz',
-    '@threadplane/content': 'file:/packed/content.tgz',
-    '@threadplane/langgraph': 'file:/packed/langgraph.tgz',
-    '@threadplane/core': 'file:/packed/core.tgz',
-  };
-  const overrides = { '@threadplane/a2ui': 'file:/packed/a2ui.tgz' };
-  assert.deepEqual(packageVerifier.reactConsumerPackages({ ...dependencies, ...overrides }), { dependencies, overrides });
-  assert.throws(() => packageVerifier.reactConsumerPackages(dependencies), /a2ui/);
-});
-
 test('optional local peers require explicit selection and validate selected artifacts independent of traversal order', () => {
   const manifests = {
     content: { version: '0.0.0', peerDependencies: { '@threadplane/a2ui': '^0.3.2' }, peerDependenciesMeta: { '@threadplane/a2ui': { optional: true } } },

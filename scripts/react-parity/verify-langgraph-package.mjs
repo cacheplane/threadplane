@@ -227,8 +227,7 @@ async function frameworkConsumer(
   const selected = Object.fromEntries(
     localDependencyProjects(
       ['core', kind, 'langgraph'],
-      (name) => records[`@threadplane/${name}`]?.manifest,
-      { optionalPeers: kind === 'react' ? ['a2ui'] : [] }
+      (name) => records[`@threadplane/${name}`]?.manifest
     ).map((name) => [`@threadplane/${name}`, tarballs[`@threadplane/${name}`]])
   );
   const installation = kind === 'angular' ? installPresentationConsumer(
@@ -241,7 +240,8 @@ async function frameworkConsumer(
     manifest,
     selected,
     lock,
-    kind
+    kind,
+    tarballs
   );
   installedMatches(consumer, candidate, installation.artifacts);
   prepareInstalledTypes(root, consumer, kind);

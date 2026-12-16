@@ -20,7 +20,6 @@ import ts from 'typescript';
 import { satisfies, validRange } from 'semver';
 import {
   installFootprint,
-  reactConsumerPackages,
   runConsumer,
   localDependencyProjects,
 } from './verify-packages.mjs';
@@ -678,17 +677,33 @@ export function vendorOverrides(
     })
   );
 }
+// npm resolves an optional peer that two installed packages declare, even when
+// nothing installs it. Before a release is published its version is not on the
+// registry, so the install fails with ERESOLVE. Point such a peer at its local
+// tarball: npm reads the manifest there and still leaves the peer uninstalled.
+export function optionalPeerOverrides(records, available = {}) {
+  return Object.fromEntries(
+    Object.values(records).flatMap(({ manifest }) =>
+      Object.keys(manifest.peerDependencies ?? {})
+        .filter(
+          (name) =>
+            name.startsWith('@threadplane/') &&
+            manifest.peerDependenciesMeta?.[name]?.optional &&
+            !records[name] &&
+            available[name]
+        )
+        .map((name) => [name, available[name]])
+    )
+  );
+}
 export function installCandidateConsumer(
   consumer,
   manifest,
-  packed,
+  tarballs,
   rootLock,
-  kind
+  kind,
+  available = {}
 ) {
-  const { dependencies: tarballs, overrides: peerOverrides } =
-    kind === 'react'
-      ? reactConsumerPackages(packed)
-      : { dependencies: packed, overrides: {} };
   const records = localArtifactRecords(tarballs);
   const localManifests = Object.fromEntries(
     Object.entries(records).map(([name, record]) => [name, record.manifest])
@@ -717,7 +732,6 @@ export function installCandidateConsumer(
   ];
   const options = { edgeRanges: lockedEdgeRanges(rootLock), rootPins };
   const overrides = {
-    ...peerOverrides,
     ...vendorOverrides(vendors, undefined, options),
     ...vendorOverrides(localVendors, externalRoots, options),
   };
@@ -739,6 +753,7 @@ export function installCandidateConsumer(
         dependencies: direct,
         overrides: {
           ...overrides,
+          ...optionalPeerOverrides(records, available),
           ...Object.fromEntries(
             Object.keys(tarballs).map((name) => [name, `$${name}`])
           ),

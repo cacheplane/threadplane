@@ -367,21 +367,16 @@ export function ensureRollupNative(
 }
 
 export async function measureApplication(framework, temporary, helpers) {
-  const { packLocalArtifacts, reactConsumerPackages, runConsumer } = helpers;
+  const { packLocalArtifacts, runConsumer } = helpers;
   const directory = join(temporary, framework);
   const packed = join(temporary, `${framework}-packed`);
   mkdirSync(directory, { recursive: true });
   mkdirSync(packed, { recursive: true });
-  const artifacts = packLocalArtifacts(
+  const tarballs = packLocalArtifacts(
     root,
     packed,
-    APPLICATIONS[framework].projects,
-    { optionalPeers: framework === 'react' ? ['a2ui'] : [] }
+    APPLICATIONS[framework].projects
   );
-  const { dependencies: tarballs, overrides } =
-    framework === 'react'
-      ? reactConsumerPackages(artifacts)
-      : { dependencies: artifacts };
   const manifests = Object.keys(tarballs).map((name) =>
     json(
       join(
@@ -393,11 +388,44 @@ export async function measureApplication(framework, temporary, helpers) {
     )
   );
   const lock = json(join(root, 'package-lock.json'));
+  // An optional release-group peer the application does not install still has
+  // to resolve, and before a release is published only its local tarball has
+  // that version. It is packed for the resolver, never installed or measured.
+  const { optionalPeerOverrides } = await import(
+    '../react-parity/langgraph-package.mjs'
+  );
+  const records = Object.fromEntries(
+    Object.keys(tarballs).map((name, index) => [
+      name,
+      { manifest: manifests[index] },
+    ])
+  );
+  const optional = [
+    ...new Set(
+      manifests.flatMap((manifest) =>
+        Object.keys(manifest.peerDependencies ?? {}).filter(
+          (name) =>
+            name.startsWith('@threadplane/') &&
+            manifest.peerDependenciesMeta?.[name]?.optional &&
+            !tarballs[name]
+        )
+      )
+    ),
+  ];
+  const overrides = optional.length
+    ? optionalPeerOverrides(
+        records,
+        packLocalArtifacts(
+          root,
+          packed,
+          optional.map((name) => name.slice('@threadplane/'.length))
+        )
+      )
+    : {};
   write(join(directory, 'package.json'), {
     name: `footprint-${framework}`,
     private: true,
     type: 'module',
-    overrides,
     dependencies: {
       ...tarballs,
       ...pinnedVersions(lock, [
@@ -405,6 +433,7 @@ export async function measureApplication(framework, temporary, helpers) {
         ...TOOLS[framework],
       ]),
     },
+    ...(Object.keys(overrides).length ? { overrides } : {}),
   });
   const application =
     framework === 'angular'
