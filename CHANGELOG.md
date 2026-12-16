@@ -1,3 +1,27 @@
+## 0.4.0-rc.6 (2026-12-16)
+
+### ✨ Highlights
+
+- **A message that never reached the server can be sent again.** When a LangGraph request failed before the server answered, the chat offered only Check status. If the check now finds the message is not on the thread, the error changes to "Your message was not sent. Try again." and Retry sends it once with the same message ID. If the thread cannot be read when Retry runs, nothing is sent. React `Chat` offers Retry through the session by default, and `onRetry` still overrides it ([#1786](https://github.com/cacheplane/threadplane/pull/1786)).
+- **Angular chat can measure long histories (experimental).** An opt-in measured history keeps the reading position while answers stream, and message navigation reveals a loaded message by ID ([#1766](https://github.com/cacheplane/threadplane/pull/1766), [#1785](https://github.com/cacheplane/threadplane/pull/1785), [#1790](https://github.com/cacheplane/threadplane/pull/1790)).
+- **`@threadplane/react` declares `@threadplane/a2ui` as an optional peer** at the release version, so npm resolves a matching A2UI package when an app installs it ([#1787](https://github.com/cacheplane/threadplane/pull/1787)).
+
+### 🚀 Features
+
+- **angular:** add experimental measured history and message navigation ([#1766](https://github.com/cacheplane/threadplane/pull/1766))
+- **cockpit:** add compact React approval examples for four runtimes ([#1789](https://github.com/cacheplane/threadplane/pull/1789))
+- **website:** tighter, consistent docs page head and spacing ([#1767](https://github.com/cacheplane/threadplane/pull/1767))
+
+### 🩹 Fixes
+
+- **angular:** keep measured history inside one ResizeObserver delivery ([#1785](https://github.com/cacheplane/threadplane/pull/1785))
+- **angular:** follow late answer growth only while pinned ([#1790](https://github.com/cacheplane/threadplane/pull/1790))
+- **cockpit:** bound the React cockpit aimock backend teardown ([#1784](https://github.com/cacheplane/threadplane/pull/1784))
+- **langgraph,react:** let a failed send be retried once Check status finds it never landed ([#1786](https://github.com/cacheplane/threadplane/pull/1786))
+- **react:** let useAgentSession() fill an optional session target ([#1775](https://github.com/cacheplane/threadplane/pull/1775))
+- **react:** declare @threadplane/a2ui as an optional peer ([#1787](https://github.com/cacheplane/threadplane/pull/1787))
+- **website:** repair navigation, responsive layouts, docs links and API identity ([#1792](https://github.com/cacheplane/threadplane/pull/1792))
+
 ## 0.4.0-rc.5 (2026-12-15)
 
 ### ✨ Highlights

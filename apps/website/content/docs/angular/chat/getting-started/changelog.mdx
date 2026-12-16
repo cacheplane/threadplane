@@ -5,8 +5,18 @@ description: Highlight releases of @threadplane/chat since 0.0.19, from client t
 # Changelog
 
 <Callout type="info" title="Highlight releases only">
-This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.5`. The entries below cover the notable changes since `0.0.19`.
+This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.6`. The entries below cover the notable changes since `0.0.19`.
 </Callout>
+
+## 0.4.0-rc.6
+
+### A message that never reached the server can be sent again
+
+- On a LangGraph session, a request that failed before the server answered offered only Check status. When the check finds the message is not on the thread, the chat now says "Your message was not sent. Try again." and Retry sends it once. If the thread cannot be read when Retry runs, nothing is sent.
+
+### Measured history (experimental)
+
+- An opt-in measured history keeps the reading position in long transcripts while answers stream, and message navigation reveals a loaded message by ID.
 
 ## 0.4.0-rc.5
 

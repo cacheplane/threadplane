@@ -1,6 +1,6 @@
 // Advance only after testing the published packages together in clean Angular apps.
 // Workspace manifests can move ahead of npm, and npm's latest tags can disagree.
-export const ANGULAR_SDK_VERSION = '0.4.0-rc.5';
+export const ANGULAR_SDK_VERSION = '0.4.0-rc.6';
 export const ANGULAR_SDK_RELEASE = ANGULAR_SDK_VERSION.includes('-rc.')
   ? `${ANGULAR_SDK_VERSION} release candidate`
   : ANGULAR_SDK_VERSION;
