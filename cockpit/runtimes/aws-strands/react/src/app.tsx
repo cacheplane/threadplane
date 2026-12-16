@@ -197,8 +197,9 @@ function StrandsPresentation({
       >
         <h2>Last observed schedule</h2>
         <p>
-          The last snapshot can still show pending after the meeting tool
-          finishes. See the separate backend result for the confirmed decision.
+          The last snapshot the backend published. It shows the decision once
+          the meeting tool returns. The separate backend result is what
+          confirms it.
         </p>
         {snapshot.schedule?.availability ? (
           <p>
@@ -227,7 +228,7 @@ function StrandsPresentation({
           className="backend-result"
         >
           <h2>Observed backend result</h2>
-          <p>The meeting tool returned this exact text:</p>
+          <p>Confirmed from the meeting receipt</p>
           <pre>{snapshot.result}</pre>
         </section>
       )}

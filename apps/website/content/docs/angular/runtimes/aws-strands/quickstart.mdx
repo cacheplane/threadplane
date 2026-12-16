@@ -38,12 +38,12 @@ For [session persistence](https://strandsagents.com/docs/user-guide/sdk/agents/s
 
 ## Choose a client
 
-Both clients use the same adapter. Pin matching Threadplane release candidates in your app.
+Both clients use the same adapter. Pin matching published Threadplane release candidates. The default npm tags can differ.
 
 **Angular** — Install the binding and adapter, then add the provider to your application config.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/ag-ui@0.4.0-rc.6
+npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/ag-ui@0.4.0-rc.5
 ```
 
 ```ts
@@ -67,7 +67,7 @@ The scheduler uses a longer proxy path because it shares a host with other examp
 1. Send a message and confirm that the browser receives a streaming POST response from `/agent`. A plain agent can stream without publishing any shared state.
 2. For a tool that calls `tool_context.interrupt`, handle the interrupt outcome on `RUN_FINISHED`. Show the proposal and let the user approve or decline it once. See the [Angular approval card](/docs/angular/runtimes/aws-strands/overview) or [React controls](/docs/react/runtimes/getting-started/introduction).
 3. Resume on the same thread with the pending interrupt ID and the payload your tool expects. The scheduler accepts `{ approved: true }` or `{ approved: false }`. Other tools can use different shapes.
-4. Match the returned result to the original tool call and confirm successful completion of the resumed run. The scheduler returns `Meeting booked for` or `Meeting NOT booked`. Its latest state snapshot can still say pending. If the stream breaks, check the backend outcome before retrying.
+4. Match the returned result to the original tool call and confirm successful completion of the resumed run. Check the scheduler receipt’s `decisionId`, `topic`, `slot`, `status` and `reservation`. The schedule panel is a display snapshot. If the stream breaks, check the backend outcome before retrying.
 
 ## Run the meeting scheduler
 
@@ -126,7 +126,7 @@ Visit `http://localhost:4331`. The backend answers on `http://localhost:5331/age
 The app opens with two welcome suggestions, and one of them covers the tool call, the shared state, and the interrupt in a single turn.
 
 1. Send **Book the Q3 roadmap review**, which submits *"Book a Q3 roadmap review meeting with the platform team on Tuesday."* The agent calls `check_availability` first, and the requested day and its open slots appear in the "Shared state — schedule" panel beside the transcript. Then it calls `book_meeting`, the run stops, and a card titled "Booking approval required" shows the topic and the chosen slot above Cancel and Approve.
-2. Approve or cancel the card. The run resumes and the agent confirms in one sentence either that the meeting is booked or that nothing was booked. The panel may retain the pending snapshot; a later batch lookup may publish final state. The canonical tool result is separate from that observation.
+2. Approve or cancel the card. The run resumes and the agent confirms in one sentence either that the meeting is booked or that nothing was booked. The panel then shows the booking as booked or declined. The canonical tool result is separate from that observation.
 3. The second suggestion, **Book a design critique**, runs the same two steps for the web team on Thursday.
 4. For the subagent surface, type a research request instead: *"Find a slot for Ada and Grace next week — research their availability first."* The agent calls `research_availability`, and the specialist's answer streams token by token inside a subagent card rather than into the parent bubble.
 
