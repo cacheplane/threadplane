@@ -1,8 +1,21 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 import { DocsExamples } from './DocsExamples';
+import { getDocsExamples } from '../../lib/docs-examples';
+import { packDocsExamples } from '../../lib/docs-examples-wire';
 
 afterEach(cleanup);
+it('finds the advertised approvals by framework and interrupt terminology', () => {
+  render(<DocsExamples examples={packDocsExamples(getDocsExamples())} />);
+  fireEvent.change(screen.getByLabelText('Find an example'), {
+    target: { value: '  React approvals AG-UI ' },
+  });
+  const results = screen.getAllByRole('link');
+  expect(results.some((link) => link.textContent?.includes('AG-UI Interrupts'))).toBe(true);
+  for (const link of results)
+    expect(link.getAttribute('href')).toMatch(/^\/docs\/react\//);
+});
+
 it('combines framework, library and name filters and recovers from an empty result', () => {
   render(
     <DocsExamples
@@ -52,4 +65,19 @@ it('combines framework, library and name filters and recovers from an empty resu
   expect(
     screen.getByRole('button', { name: 'Framework' }).textContent
   ).toContain('All frameworks');
+});
+
+it('lists every runnable example from the compact form a page sends', () => {
+  const all = getDocsExamples();
+  expect(all.length).toBeGreaterThan(20);
+  const packed = packDocsExamples(all);
+  expect(packed.every(Array.isArray)).toBe(true);
+  render(<DocsExamples examples={packed} framework="react" />);
+  const react = all.filter((example) => example.framework === 'react');
+  expect(screen.getByRole('status').textContent).toBe(
+    `${react.length} examples`
+  );
+  expect(
+    screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+  ).toEqual(react.map((example) => example.href));
 });

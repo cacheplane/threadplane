@@ -40,26 +40,9 @@ it('resolves Theming Docs Code and Run with authored sources and canonical Pytho
     ),
     'utf8'
   );
-  for (const token of [
-    'text',
-    'muted',
-    'border',
-    'surface',
-    'accent',
-    'on-accent',
-    'danger',
-    'gap',
-  ])
-    expect(guide).toContain('--tp-chat-' + token);
   for (const claim of [
-    'MessageList',
-    'Markdown',
-    'ChatInput',
-    'TAG_NOSTREAM',
-    'saved-history confirmation',
-    'demo-local bridge',
-    'private source-build',
-    'Angular remains the default',
-  ])
-    expect(guide).toContain(claim);
+    '--tp-chat-accent', '--tp-chat-on-accent', '--tplane-chat-',
+    'Ocean', 'Forest', 'Response saved', 'New conversation',
+    'cockpit/chat/theming/react/src/styles.css',
+  ]) expect(guide).toContain(claim);
 });

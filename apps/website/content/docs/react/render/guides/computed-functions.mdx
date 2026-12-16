@@ -1,67 +1,116 @@
 ---
 title: "Computed Functions"
-description: "Transform values in a generated layout using a small set of functions your application provides."
+description: "Calculate a trip total from changing React state with a named function in a render spec."
 ---
 
-# React Computed Functions preview
+# How do I calculate a value in a spec?
 
-Transform values in a generated layout using a small set of functions your application provides. A specification can name a calculation without carrying executable code.
-
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
-
-## Supply pure synchronous functions
-
-The `functions` prop maps names to `RenderComputedFunction` implementations. They receive owned, frozen arguments and return plain render values. Keep them pure: React may evaluate them again during rendering. Network requests and state writes belong in explicit application actions, not a computed expression.
+Let's calculate the cost of staying in Portland.
+If a room costs $150 a night, how much will two nights cost?
 
 ~~~tsx
-import type { ReactRenderFunctions } from '@threadplane/react/render';
+'use client';
 
-export const tripFunctions: ReactRenderFunctions = {
-  uppercase: ({ text }) => typeof text === 'string' ? text.toUpperCase() : '',
+import { useState } from 'react';
+import {
+  RenderSpec,
+  type ReactRenderFunctions,
+  type ReactRenderRegistry,
+  type RenderSpecData,
+} from '@threadplane/react/render';
+
+const functions: ReactRenderFunctions = {
+  total: ({ rate, nights }) =>
+    typeof rate === 'number' && typeof nights === 'number'
+      ? '$' + (rate * nights).toFixed(2)
+      : 'Choose your dates',
 };
+
+const registry: ReactRenderRegistry = {
+  Total: ({ props }) => <output>{String(props['amount'])}</output>,
+};
+
+const spec: RenderSpecData = {
+  root: 'cost',
+  elements: {
+    cost: {
+      type: 'Total',
+      props: {
+        amount: {
+          $computed: 'total',
+          args: { rate: 150, nights: { $state: '/nights' } },
+        },
+      },
+    },
+  },
+};
+
+export function HotelCost() {
+  const [nights, setNights] = useState(2);
+  return (
+    <>
+      <RenderSpec spec={spec} registry={registry} functions={functions} state={{ nights }} />
+      <button onClick={() => setNights((n) => n + 1)}>Add a night</button>
+    </>
+  );
+}
 ~~~
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+You should see **$300.00**.
+Click **Add a night** and the amount changes to **$450.00**.
 
-## Play a local sample
+## What does the function receive?
 
-Choose **Run**, select **Text Transforms**, **Data Display** or **Mixed Functions**, then press **Play**. **Pause** holds the current position. Move **Playback position** to rewind or advance, **Finish** displays the complete sample, and **Reset** clears playback for the selected sample. Playing a completed sample starts it again from zero. Changing samples starts fresh and paused.
+`$computed` names a function in the `functions` prop.
+`RenderSpec` resolves the arguments before calling it.
+Our `rate` is a literal and `nights` comes from state.
+In a [repeat](/docs/react/render/guides/repeat-loops), you can use `$item` and `$index` in the arguments as well.
 
-Text Transforms produces **HELLO WORLD** and **gnimaerts**. Data Display multiplies 7 by 6 to produce **42** and formats its date. Mixed Functions produces **60**, **COMPUTED FUNCTIONS** and a second date. Date formatting follows the viewer’s browser locale and time zone.
+The arguments are frozen, including nested objects.
+Return plain data synchronously.
+React may repeat the calculation, so put a reservation request or a state change in an [action handler](/docs/react/render/guides/events).
+
+## What happens while an argument is incomplete?
+
+Choose **Run**, pick a sample and press **Play**.
+Pause while a number is arriving, then drag **Playback position** forward and back.
+Imagine displaying a nightly rate of $1 while you're still waiting for the 5 and the 0!
 
 <ExampleCode file="cockpit/render/computed-functions/react/src/specs.ts" />
 
-## Supply pure functions
+The three samples use four named functions.
+Press **Finish** and compare the results.
 
-The caller passes an owned function map through **RenderSpec.functions**. A JSON value names a function with **$computed** and supplies its **args**. The native resolver resolves those arguments, invokes the registered function and supplies its returned value to the registered view. These samples preserve those expressions as data throughout playback.
+- **Text Transforms** displays **HELLO WORLD** and **gnimaerts**.
+- **Data Display** multiplies 7 by 6 to get **42** and formats a date.
+- **Mixed Functions** displays **60**, **COMPUTED FUNCTIONS** and another date.
 
-Functions must be pure and synchronous. The renderer may evaluate them repeatedly. It supplies recursively owned, frozen arguments and accepts plain render-data results; async work and side effects belong outside these callbacks.
+Dates depend on your browser's locale and time zone.
 
 <ExampleCode file="cockpit/render/computed-functions/react/src/functions.ts" />
 
 <ExampleCode file="cockpit/render/computed-functions/react/src/app.tsx" />
 
-Heading, Card and Value display the resolved props and authored child order.
-
 <ExampleCode file="cockpit/render/computed-functions/react/src/views.tsx" />
 
-## Stream complete calculations
-
-This preview admits only its three authored samples, their four computation names and declared argument values. The controls select from three bounded authored samples. A calculation waits until its expression and all arguments are complete, so a numeric or date prefix cannot briefly display an incorrect result. The copied display tree is frozen independently of the private parser.
+This example waits for a complete expression and all of its arguments before giving the calculation to `RenderSpec`.
+The demo makes that decision while preparing the partial spec.
 
 <ExampleCode file="cockpit/render/computed-functions/react/src/projection.ts" />
 
-Seeking rebuilds the parser from the selected prefix. Pause, sample changes, Reset and page exit cancel the current playback generation. Completion requires the parser’s final copied output to match the validated authored source.
+**Reset** clears the display.
+Changing samples starts a fresh, paused playback.
+Playing a completed sample starts it over.
 
 <ExampleCode file="cockpit/render/computed-functions/react/src/playback.ts" />
 
-## Source build and verification
+## What's next?
 
-From a Threadplane checkout with dependencies installed:
-
-~~~sh
-npx nx build cockpit-render-computed-functions-react
-npx nx e2e cockpit-render-computed-functions-react
-~~~
-
-The isolated build installs local React, core and content package artifacts plus root-locked presentation dependencies. Browser coverage exercises all computed samples, partial playback, rewind, cancellation and narrow screens. Select **Angular** to read and run the existing Angular implementation.
+<CardGroup cols={2}>
+  <Card title="Handle an action" href="/docs/react/render/guides/events">
+    Follow a click from a rendered button to your application.
+  </Card>
+  <Card title="Show a result in chat" href="/docs/react/chat/guides/generative-ui">
+    Put an interactive view beside the agent's answer.
+  </Card>
+</CardGroup>

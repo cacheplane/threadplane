@@ -1,23 +1,11 @@
 ---
-title: Message List
-description: Render prepared React message rows with stable identity, custom presentation, and bottom-pinned scrolling.
+title: MessageList
+description: Render projected messages in React, customize rows and keep the transcript in place when someone scrolls up.
 ---
 
 # MessageList
 
-`MessageList` renders readonly `MessageRow` values prepared by an application-owned content projection. It does not subscribe, submit, parse session events, or dispose the projection.
-
-This component belongs to the experimental, private React source-build package.
-
-## Prepare rows before rendering
-
-The [messages example](/docs/react/chat/concepts/message-model) projects session observations in its application owner, then publishes `rows`. React reads that snapshot and passes the rows to `MessageList`.
-
-Each row keeps a stable `id`, role, original message, Markdown snapshot, and associated tool observations. Preserve unique IDs and immutable row references so keyed, memoized rows can retain their presentation between updates.
-
-## Choose default or custom presentation
-
-This private source-build view borrows already prepared rows:
+Let's render [prepared rows](/docs/react/chat/concepts/message-model) with the default layout and then change how each message looks.
 
 ~~~tsx
 import type { MessageRow } from '@threadplane/content/messages';
@@ -48,30 +36,37 @@ export function CustomTranscript({ rows }: { readonly rows: readonly MessageRow[
 }
 ~~~
 
-The default renderer displays role labels, Markdown, assistant reasoning, resolved sources, and tool observations. A tool-role row whose call an earlier row already shows is skipped, because that call's activity, or the subagent card in its place, already carries the result. A tool-role row that answers no shown call keeps its content as literal text. A stable `renderMessage(row, context)` callback replaces that entire presentation; it must explicitly include anything you want to retain. Existing one-argument callbacks remain compatible, and generic row inference preserves authored fields.
+## Which rows do I get?
 
-The exported `MessageListRowContext` has two readonly fields: required boolean `current` and optional `prevRole: ChatMessageRole`. `current` is true exactly for the final supplied row, regardless of role. `prevRole` is `rows[index - 1]?.role`: the immediately preceding projected row's role, including system and tool rows, rather than its message payload role. The first row receives undefined. The default [ChatMessage](/docs/react/chat/components/chat-message) receives both values, counted over the rows it renders, so a skipped tool row is neither `current` nor anyone's `prevRole`. It also receives `streaming` from `row.message.delivery.phase === 'streaming'`; only a current streaming assistant shows a decorative caret. Historical streaming rows and final non-assistant rows have no caret.
+The default view renders Markdown, reasoning, citations and tool activity.
+If all you need is a plain transcript, use `TextTranscript` with a `messages` array containing `id`, `role` and `content`.
+That component doesn't need a Markdown projection.
+When an earlier call already displays a tool result, the list skips its separate tool row.
+Unmatched tool content appears as literal text.
 
-Appending, removing or reordering rows updates this positional context. Replacing a preceding immutable row with a different projected role rerenders the following row even if the following row reference is retained. Appending rerenders the former final row because `current` changes. With unchanged row references and stable callbacks, unrelated historical rows retain memoized rendering. Each of the ten current/previous-role combinations shares a frozen context object, so retained contexts never change. Custom rendering bypasses default labels, outcomes and Markdown work, and owns forwarding `prevRole`, `current` and delivery-derived `streaming`, as in the custom literal-text example above.
+`renderMessage` replaces the whole row.
+It receives every projected row, including those tool results.
+The second argument tells you whether it's the last row (`current`) and what role immediately preceded it (`prevRole`).
+The first row has no previous role.
 
-Undefined `prevRole` omits the article attribute. Explicit assistant-to-user context preserves the stylesheet's 1.5rem spacing through wrappers; omitted context keeps the adjacent-sibling fallback, while explicit other roles override it. Existing assistant `:first-child` spacing remains DOM-dependent. Full T23 parity remains open.
+Forward both values and the delivery phase to [ChatMessage](/docs/react/chat/components/chat-message).
+Only the current streaming assistant gets a caret.
+Append a user message and the former last row loses its caret, even if its object hasn't changed.
 
-Default assistant rows pass their provider citations to inline Markdown references and merge Sources with the same accepted Markdown snapshot. Whole provider records win exact-ID collisions, including missing or blocked URLs; Markdown-only sources are included. Combined Sources use stable ascending index order. Metadata-only corrections update both views while preserving unchanged Markdown snapshots.
+## Why define the callback outside my component?
 
-Provider metadata is supplied only to assistant rows. User and system rows retain their own Markdown definitions, and tool content stays literal. Default citation links use the shared destination policy; inline previews remain an explicit choice in a custom renderer.
+`MessageList` memoizes rows.
+A fresh callback on every token makes every row render again.
+Define it once or use `useCallback` and put hooks in the component you return.
 
-Define the callback outside rendering or stabilize it with `useCallback`. Put hooks in a component returned by the callback. Recreating the callback on every token defeats row memoization.
+To keep the default answer and change a tool result, use a narrower [render prop](/docs/react/chat/guides/render-props).
+Pass `running` while the session works to include the [typing indicator](/docs/react/chat/components/typing-indicator).
+Children such as approval controls appear after the rows inside the scrolling region.
 
-Pass `running` while the session works (`snapshot.status === 'running'`). The list then shows a [TypingIndicator](/docs/react/chat/components/typing-indicator) after the rows until the last row has assistant text, using the same rule as `isTyping`, so a run that is waiting on a tool or a subagent still shows progress in the transcript. This holds with a custom `renderMessage`, because the indicator follows the rows rather than rendering one. Pass `typingIndicator={false}` to render your own, or `typingIndicator={{ label, announce: false }}` to change the wording or keep it out of the polite status region when the application already announces progress.
+## What happens when I scroll up?
 
-Optional `children` appear after the rows inside the same scrolling region, useful for application-owned approval controls. `label` names the region and defaults to “Conversation”; `className` customizes its root.
-
-## Respect the reader's position
-
-The list follows updates while pinned at the bottom. Scrolling upward releases that pin; returning within 32 pixels of the bottom restores it. Resize observation follows content growth, including later layout changes, while pinned.
-
-Give the list a constrained height through the surrounding layout and import the chat stylesheet. The component owns scrolling presentation only. It does not mark a response successful, authorize a tool, or load older history.
-
-Optional `renderScrollControl(controls)` renders a sibling after the unchanged region. The readonly controls expose `pinned`, `scrollToLatest()` and `focus()`; attach them to explicit event handlers. The first restores pinned following and directly scrolls to the bottom, and the second focuses the current region with `preventScroll: true`. Context identity stays stable while pinned stays unchanged, and retained methods are inert before commit and after unmount. See [ScrollBubble](/docs/react/chat/components/scroll-bubble) for a compiled composition example. The callback never enters memoized row props or changes row inference.
-
-See [Reasoning](/docs/react/chat/components/chat-reasoning) and [Markdown](/docs/react/chat/guides/markdown) for the borrowed content views.
+Give the transcript a constrained height and import `@threadplane/react/chat/styles.css`.
+New content follows the bottom while the list is pinned.
+Scroll up and it releases the pin.
+Return within 32 pixels of the bottom to follow again.
+Try [ScrollBubble](/docs/react/chat/components/scroll-bubble) to give keyboard users the same choice.

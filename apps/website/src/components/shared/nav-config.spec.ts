@@ -50,6 +50,9 @@ describe('nav-config', () => {
       .map((item) => `${item.label} → ${item.href}`);
 
     expect(unresolved).toEqual([]);
+    for (const { reactHref } of navItems()) {
+      if (reactHref) expect(docsHrefResolves(reactHref), reactHref).toBe(true);
+    }
   });
 
   it('sends every external link somewhere over https', () => {

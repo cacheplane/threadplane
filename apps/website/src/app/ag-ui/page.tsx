@@ -7,10 +7,11 @@ import { SECTION_MEDIA } from '../../lib/section-media';
 import { buildPanes } from '../../lib/build-panes';
 import { getFormPolicy } from '../../lib/growth/form-policy';
 
+const description = 'Stream agent events, display tool activity and handle approval requests in React or Angular with an AG-UI-compatible backend.';
+
 export const metadata = createPageMetadata({
-  title: 'AG-UI for Angular — Connect an AI Agent to Chat | Threadplane',
-  description:
-    'Connect an AG-UI endpoint to Angular. Stream a response, render tool calls and send a human decision back to the agent.',
+  title: 'AG-UI Integration for React and Angular | Threadplane',
+  description,
   pathname: '/ag-ui',
   type: 'website',
 });
@@ -61,13 +62,18 @@ export default async function AGUIPage() {
     <LibraryLanding
       name="AG-UI"
       slug="ag-ui"
-      headline="Connect Angular to an AG-UI agent"
-      description="Connect an AG-UI endpoint to Angular. Stream a response, render tool calls and send a human decision back to the agent."
-      reactDocs="/docs/react/ag-ui/guides/interrupts"
+      headline={
+        <>
+          Connect your app to <span className="whitespace-nowrap">AG-UI</span> agents.
+        </>
+      }
+      description={description}
+      reactDocs="/docs/react/ag-ui/getting-started/quickstart"
+      reactExample="/docs/react/ag-ui/guides/interrupts"
       angularDocs="/docs/angular/ag-ui/getting-started/quickstart"
       features={FEATURES}
       panes={panes}
-      technicalNote="These Angular examples use the AG-UI adapter. React guides cover the source-build integration. Thread history and checkpoints depend on your backend; choose the native adapter for LangGraph thread APIs."
+      technicalNote="Follow a refund request from the first event to a decision in Angular or React. Thread history and checkpoints depend on your backend."
       demoHref="/docs/angular/ag-ui/guides/interrupts?mode=run"
       guideHref="/docs/choosing-an-adapter"
       guideLabel="Choose an adapter"

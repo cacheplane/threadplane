@@ -3,6 +3,7 @@ import {
   Component,
   contentChild,
   effect,
+  ElementRef,
   EmbeddedViewRef,
   inject,
   input,
@@ -14,6 +15,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
+import { MEASURED_HISTORY } from './measured-history';
 import { ɵsameMessageHistory } from '@threadplane/core';
 import type { ChatComponent } from './chat.component';
 import type { Message } from '../../agent';
@@ -39,7 +41,6 @@ interface Row {
   view: EmbeddedViewRef<RowContext>;
   container: ViewContainerRef;
   previousRole: Message['role'] | undefined;
-  last: boolean;
   content: Message['content'];
   role: Message['role'];
 }
@@ -128,6 +129,7 @@ interface Row {
           <chat-message
             [chatOwnedMarkdownContext]="body"
             [role]="'assistant'"
+            [attr.data-message-id]="message.id"
             [message]="message"
             [prevRole]="ctx.previousRole(currentMessages, i)"
             [streaming]="message.delivery.phase === 'streaming'"
@@ -292,9 +294,19 @@ export class ChatTranscriptComponent {
   private initialized = false;
   private readonly invalid = new Set<string>();
   private readonly revision = signal(0);
+  readonly history = inject(MEASURED_HISTORY, { optional: true })?.(this.chat);
+  // A windowed transcript already watches the list through its history observer.
+  readonly resizeTarget = this.history ? undefined : inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  rowFor(id: string): HTMLElement | undefined {
+    if (this.history) return this.history.rowFor(id);
+    // Angular's switch also contributes comment anchors. An inline editor
+    // replaces its message, and a grouped tool result has no element.
+    return this.rows.get(id)?.view.rootNodes.find(node => node.nodeType === 1);
+  }
 
   invalidate(id: string): void {
-    if (!this.rows.has(id) || this.invalid.has(id)) return;
+    if ((!this.history && !this.rows.has(id)) || this.invalid.has(id)) return;
     this.invalid.add(id);
     this.revision.update((value) => value + 1);
   }
@@ -303,6 +315,7 @@ export class ChatTranscriptComponent {
     effect(() => {
       this.revision();
       const messages = this.chat().host.agent().messages();
+      this.history?.trackSession();
       const container = this.container();
       const template = this.template();
       const response = this.responseContainer();
@@ -316,79 +329,69 @@ export class ChatTranscriptComponent {
     response: ViewContainerRef,
     template: TemplateRef<RowContext>
   ): void {
+    const { rows, invalid, history, currentMessages } = this;
+    this.currentMessages = messages;
+    if (history) return history.render(messages, container, response, template, invalid);
     // A classifier may invalidate an older view independently of the stream.
-    const tailOnly = ɵsameMessageHistory(this.currentMessages, messages) &&
-      (this.invalid.size === 0 ||
-        (this.invalid.size === 1 && this.invalid.has(messages[messages.length - 1].id)));
+    const tailOnly = ɵsameMessageHistory(currentMessages, messages) &&
+      (!invalid.size || (invalid.size === 1 && invalid.has(messages[messages.length - 1].id)));
     const structural = !tailOnly && (
-      this.rows.size !== messages.length ||
+      rows.size !== messages.length ||
       messages.some(
         (message, index) =>
-          this.rows.get(message.id)?.view.context.index !== index
+          rows.get(message.id)?.view.context.index !== index
       ));
-    this.currentMessages = messages;
     if (structural) {
       const live = new Set(messages.map((message) => message.id));
-      for (const [id, row] of this.rows) {
+      for (const [id, row] of rows) {
         if (live.has(id)) continue;
         row.container.remove(row.container.indexOf(row.view));
-        this.rows.delete(id);
-        this.invalid.delete(id);
+        rows.delete(id);
+        invalid.delete(id);
       }
     }
     for (let index = tailOnly ? messages.length - 1 : 0; index < messages.length; index++) {
       const message = messages[index];
+      const { id, role, content } = message;
       const previousRole = messages[index - 1]?.role;
       const last =
-        message.role === 'assistant' && index === messages.length - 1;
+        role === 'assistant' && index === messages.length - 1;
       const target = last ? response : container;
       const position = last ? 0 : index;
-      const row = this.rows.get(message.id);
+      const row = rows.get(id);
       if (!row) {
         const view = target.createEmbeddedView(
           template,
           { $implicit: message, index },
           position
         );
-        this.rows.set(message.id, {
-          view,
-          container: target,
-          previousRole,
-          last,
-          role: message.role,
-          content: message.content,
-        });
+        rows.set(id, { view, container: target, previousRole, role, content });
         // Angular checks newly inserted views during the initial component render.
         if (this.initialized) view.detectChanges();
         continue;
       }
-      const context = row.view.context;
-      const moved = context.index !== index;
+      const { view, container: owner } = row;
+      const context = view.context;
       const changed =
-        this.invalid.delete(message.id) ||
-        row.role !== message.role ||
-        moved ||
-        row.last !== last ||
+        invalid.delete(id) ||
+        row.role !== role ||
+        context.index !== index ||
+        owner !== target ||
         row.previousRole !== previousRole ||
         context.$implicit !== message ||
-        row.content !== message.content;
-      if (row.container !== target) {
-        row.container.detach(row.container.indexOf(row.view));
-        target.insert(row.view, position);
+        row.content !== content;
+      if (owner !== target) {
+        owner.detach(owner.indexOf(view));
+        target.insert(view, position);
         row.container = target;
-      } else if (structural && target.get(position) !== row.view) {
-        target.move(row.view, position);
+      } else if (structural && target.get(position) !== view) {
+        target.move(view, position);
       }
       if (!changed) continue;
       context.$implicit = message;
       context.index = index;
-      Object.assign(row, {
-        previousRole,
-        last,
-        role: message.role,
-        content: message.content,
-      });
-      row.view.detectChanges();
+      Object.assign(row, { previousRole, role, content });
+      view.detectChanges();
     }
     this.initialized = true;
   }

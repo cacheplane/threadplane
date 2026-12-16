@@ -83,7 +83,7 @@ export function createMafApplication(options: {
     result: null,
     status: 'cleanup-failed',
     error:
-      'The conversation could not close safely. Reload the preview to continue.',
+      'The conversation could not close safely. Reload the example to continue.',
   });
   function failCleanup() {
     // A successful fallback cannot erase an earlier owned cleanup failure.

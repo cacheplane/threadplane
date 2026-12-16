@@ -5,8 +5,38 @@ description: Highlight releases of @threadplane/chat since 0.0.19, from client t
 # Changelog
 
 <Callout type="info" title="Highlight releases only">
-This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.3`. The entries below cover the notable changes since `0.0.19`.
+This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.6`. The entries below cover the notable changes since `0.0.19`.
 </Callout>
+
+## 0.4.0-rc.6
+
+### A message that never reached the server can be sent again
+
+- On a LangGraph session, a request that failed before the server answered offered only Check status. When the check finds the message is not on the thread, the chat now says "Your message was not sent. Try again." and Retry sends it once. If the thread cannot be read when Retry runs, nothing is sent.
+
+### Measured history (experimental)
+
+- An opt-in measured history keeps the reading position in long transcripts while answers stream, and message navigation reveals a loaded message by ID.
+
+## 0.4.0-rc.5
+
+### A tool call that Stop interrupted gets an answer
+
+- On a LangGraph session, Stop during a tool call left the call without a result, so the next message on the thread failed. The session now writes a result for each unanswered call on the newest answer, and the chat shows such a call as Stopped, not Failed. `@threadplane/core` exports `STOPPED_TOOL_RESULT` and `isStoppedToolCall`.
+
+## 0.4.0-rc.4
+
+### A version that cannot be shown is announced
+
+- When the session refuses a version selection, the version on screen stays and the status region says "That version cannot be shown." Before, the switcher did nothing and said nothing.
+
+### Inline code stands out on light themes
+
+- Inline code shares the code block fill and has a thin border, so it is visible on a white page. Dark themes look as they did.
+
+### The standalone markdown component shows code block titles
+
+- `<threadplane-markdown>` renders the title from a fence's info string above the block, as the chat markdown does, and `<code>` carries a `language-*` class. A block without a title is unchanged.
 
 ## 0.4.0-rc.3
 
@@ -55,7 +85,7 @@ This changelog tracks selected highlight releases, not every release. The publis
 - Breaking change, action required for every Angular application: `provideAgent()` and `injectAgent()` move to `@threadplane/angular`, and take a `createSession` factory from the backend package. `@threadplane/langgraph` and `@threadplane/ag-ui` are framework-neutral and export `createSession()`; their Angular adapters (`LangGraphAgent`, `AgUiAgent`, `toAgent`, `LangGraphThreadsAdapter`, `mockLangGraphAgent` and their own `provideAgent`, `injectAgent` and `provideFakeAgent`) are removed. Install `@threadplane/angular` and `@threadplane/core`. See [Upgrade an integration](/docs/angular/chat/migrations/upgrading#move-to-the-session-provider).
 - The injected `Agent` is the session's snapshot fields as signals plus its commands. `isLoading()` becomes `status() === 'running'`, `interrupt()` becomes `interrupts()?.[0]`, `submit({ resume })` becomes `resume(responses)`, `regenerate(index)` takes a message `id`, `history()` becomes `checkpoints()`, `subagents()` is a list, and `events$` becomes `onCustomEvent()` and `customEvents()`.
 - Threads move to `provideThreadDirectory({ createDirectory })` and `injectThreadDirectory()` in `@threadplane/angular`, over `createLangGraphThreadDirectory()` from `@threadplane/langgraph`.
-- Testing: `provideFakeAgent()` ships in `@threadplane/angular/testing` and is re-exported by `@threadplane/chat/testing`. `mockAgent()` builds an `Agent` with writable fields, and the conformance runners take a session factory.
+- Testing: `provideFakeAgent()` ships in `@threadplane/angular/testing` and is re-exported by `@threadplane/angular/chat/testing`. `mockAgent()` builds an `Agent` with writable fields, and the conformance runners take a session factory.
 - Chat components keep their selectors and take the new `Agent`. `<chat-subagent-card>` and `<chat-subagents>` read the core `AgentSubagent` list.
 - LangGraph `throttle`, `historyState`, `restoreSubagents`, `rawMessages`, `transcriptNodeNames`, `subagentToolNames` and `autoLoad` are opt-in `createSession()` options, and per-run settings go under `options.run`. AG-UI `interruptTransport` defaults to `'protocol'` instead of `'auto'`.
 

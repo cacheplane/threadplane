@@ -82,9 +82,9 @@ The app opens with three welcome suggestions, one per surface.
 </Step>
 </Steps>
 
-## Configure the resume transport
+## Configure the session
 
-The Angular example config selects the compatibility command transport explicitly. Use the same selection in an Angular application that answers through the command format; the [native React reservation preview](/docs/angular/runtimes/mastra/overview?frontend=react) uses top-level native resume with the current opaque pause correlation:
+The default transport answers Mastra's native interrupt outcome, so the session needs only its URL. The [React reservation example](/docs/react/runtimes/mastra/overview) uses the same native resume:
 
 ```typescript
 import { provideAgent } from '@threadplane/angular';
@@ -95,12 +95,11 @@ provideAgent({
     createSession({
       ...context,
       url: '/agent',
-      interruptTransport: 'mastra-command',
     }),
 });
 ```
 
-After an approval becomes pending, answer it with `agent.resume([{ interruptId, status: 'resolved', value: { approved: true } }])`, or with `value: { approved: false }`, using the `id` of the entry in `agent.interrupts()`. The session adds the observed tool-call and run IDs to the command.
+After an approval becomes pending, answer it with `agent.resume([{ interruptId, status: 'resolved', value: { approved: true } }])`, or with `value: { approved: false }`, using the `id` of the entry in `agent.interrupts()`. The session sends that ID in a top-level `resume` entry. A backend that reads only the Mastra command format can select `interruptTransport: 'mastra-command'` instead, and the session then adds the observed tool-call and run IDs to `forwardedProps.command`.
 
 ## Running the service's own tests
 

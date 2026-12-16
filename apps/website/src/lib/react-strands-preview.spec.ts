@@ -11,7 +11,11 @@ it('resolves bounded Strands React Docs Code and Run with the unchanged canonica
   for (const file of ['agent.py', 'server.py', 'subagent_emitter.py']) expect(sources[`cockpit/runtimes/aws-strands/python/src/${file}`]).toBeTruthy();
   expect(Object.keys(sources).join(' ')).not.toMatch(/fixture|\.spec\.|type-test|model|probe|helper/);
   const overview = readFileSync(resolve(import.meta.dirname, '../../content/docs/angular/runtimes/aws-strands/overview.mdx'), 'utf8');
-  expect(overview).toContain('the next Send creates a fresh thread');
+  expect(overview).toContain('/docs/react/runtimes/aws-strands/overview');
   const guide = readFileSync(resolve(import.meta.dirname, '../../content/docs/react/runtimes/aws-strands/overview.mdx'), 'utf8');
-  for (const claim of ['generic interrupt', 'metadata.reason', 'opaque pause', 'canonical tool result', 'process-global', 'cleanup fails', 'private source-build', 'snapshot', 'navigation preserves the mounted iframe']) expect(guide).toContain(claim);
+  expect(guide).toContain('shared by the entire example process');
+  const continuation = readFileSync(resolve(import.meta.dirname, '../../content/docs/react/runtimes/aws-strands/how-it-connects.mdx'), 'utf8');
+  for (const claim of ['book_meeting', 'pause ID opaque', 'Meeting NOT booked', 'RUN_FINISHED', 'session.resume(']) {
+    expect(continuation).toContain(claim);
+  }
 });

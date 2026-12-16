@@ -13,8 +13,8 @@ import {
 import {
   apiSymbolHref,
   type ApiEntrypoint,
+  type ApiNavigationSymbol,
 } from '../../../lib/api-reference-model';
-import type { ApiNavigationProps } from './ApiNavigation';
 import {
   loadApiNavigationSymbols,
   useApiNavigationSymbols,
@@ -71,7 +71,7 @@ export function ApiNavigationWindow({
   onNavigate,
 }: {
   libraries: Library[];
-  symbols: ApiNavigationProps['symbols'];
+  symbols: ApiNavigationSymbol[];
   symbolsEntrypointId?: string;
   activeEntryId?: string;
   activeHref: string;

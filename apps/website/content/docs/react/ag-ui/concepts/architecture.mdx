@@ -1,32 +1,53 @@
 ---
-title: Architecture
-description: Trace AG-UI events through a native session, application policy, and borrowed React presentation.
+title: "Architecture"
+description: "See how the AG-UI session builds a React snapshot and when to render the underlying transcript yourself."
 ---
 
-# AG-UI React architecture
+# How does React read an AG-UI stream?
 
-The AG-UI path has three boundaries: native protocol state, application policy, and React presentation. Keeping them separate prevents a visible protocol event from becoming an unintended command.
+Let's follow the first two pieces of a reply from the [quickstart](/docs/react/ag-ui/getting-started/quickstart).
+Where do **Let’s** and **visit** become one message?
 
-This architecture describes experimental, private source-build packages.
+## Who builds the answer?
 
-## Native session
+`createSession` from `@threadplane/ag-ui` starts an HTTP request when you submit a message.
+If you supply an `agent`, the session calls its `run(input)` instead.
+Each input includes the current conversation, thread ID and a new run ID.
 
-The private session owns the request and protocol reduction. Its snapshot includes native `transcript`, `state`, `subagents`, and root `run` evidence. Tool arguments can remain partial protocol strings.
+A `TEXT_MESSAGE_START` event names the assistant message.
+The session appends each delta for that ID.
+After the second delta, `messages` contains a single assistant reply with the text **Let’s visit**.
+Its delivery can still be `streaming`.
 
-`useAgent` can borrow this object directly because it only needs snapshot and subscription methods. It preserves the concrete native type; it does not translate the snapshot to core messages or invent execution states.
+## Which snapshot do I read?
 
-## Application owner
+The same `SessionSnapshot` gives you the fields `Chat` uses and the protocol details behind them.
 
-The [streaming fixture](/docs/react/ag-ui/getting-started/quickstart) wraps that session to publish rows, busy state, submission permission, and an outcome. It projects root text with the native text projection and confirms terminal history against the owned turn.
+~~~tsx
+import type { Session } from '@threadplane/ag-ui';
+import { useAgent } from '@threadplane/react';
 
-The application also owns stop, replacement, disposal, and stale-result checks. A matching success outcome alone is insufficient if the transcript no longer represents the admitted question and prior conversation.
+export function RunDetails({ session }: { session: Session }) {
+  const { messages, run, transcript, status } = useAgent(session);
+  return (
+    <details>
+      <summary>{messages.length} messages · {status}</summary>
+      <p>Run: {run?.id ?? 'Waiting for a question'}</p>
+      <p>Transcript records: {transcript.length}</p>
+    </details>
+  );
+}
+~~~
 
-Different examples deliberately admit different evidence. The [subagents example](/docs/react/ag-ui/guides/subagents) preserves explicit child attribution; the [client-tools example](/docs/react/ag-ui/guides/client-tools) owns supported execution. Root text selection must not silently mix child output into canonical history.
+A protocol record can represent reasoning, tool activity or a child agent.
+Don't assume that record number three belongs to the third visible message.
+Match tools by call ID and children by their [parent relationship](/docs/react/ag-ui/guides/subagents).
 
-## React view
+## Do I need to build a transcript?
 
-`TextTranscript` displays supplied structural text rows. `ToolObservation` displays literal supplied name, arguments, and optional result text. Neither executes a tool, parses partial arguments, or decides whether a follow-up is safe.
+`Chat` reads the session directly through `AgentProvider`.
+For a plain-text conversation, `projectTextTranscript` and `TextTranscript` give you a smaller view.
+`ToolObservation` displays the literal arguments and result you supply.
+You choose which details to include and which commands to offer.
 
-`ChatInput` forwards explicit user actions to the application. Unmounting an observer releases its subscription; the application separately retires the native session.
-
-The protocol is backend-neutral, but the fixture's private constructor is not a public React adapter API. Use the exact example contracts and [event mapping](/docs/react/ag-ui/reference/event-mapping) when investigating how native evidence reaches the UI.
+See the [event mapping](/docs/react/ag-ui/reference/event-mapping) to follow an entire run, including the final saved message IDs.

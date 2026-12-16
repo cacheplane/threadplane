@@ -1,9 +1,18 @@
 # examples/chat — canonical demo for `@threadplane/angular/chat`
 
-Full-stack demo of `@threadplane/angular/chat` against a tiny LangGraph backend. Three
-chat compositions (embed, popup, sidebar), regenerate, model picker,
-debug overlay — all in one page, switchable via a floating control
-palette.
+Full-stack demo of `@threadplane/angular/chat` against a LangGraph backend.
+It's a trip planner with three chat compositions (embed, popup, sidebar),
+all in one page and switchable from a floating control palette.
+
+Here's what it exercises:
+
+- Streaming markdown, reasoning, regenerate and stop
+- Server tools with citations, and client tools that run in the browser
+- Interrupts with an approval panel
+- Generative UI in two modes: A2UI and json-render
+- A research subagent
+- Thread history and projects
+- A model picker, a reasoning effort picker, themes and the debug panel
 
 This example serves two audiences:
 
@@ -32,29 +41,43 @@ cp examples/chat/python/.env.example examples/chat/python/.env
 npx nx run examples-chat:serve
 ```
 
-Open http://localhost:4200, click a welcome suggestion, watch a markdown
+Open http://localhost:4200, click a welcome suggestion, and watch the
 response stream in. Use the floating palette top-right to switch between
-embed / popup / sidebar modes, change the model, or open the debug overlay.
+embed / popup / sidebar modes, change the model or the reasoning effort,
+and pick the generative UI mode.
+
+App mode renders a Google Map, which needs a key.
+Add `GOOGLE_MAPS_API_KEY` (and optionally `GOOGLE_MAPS_MAP_ID`) to the
+repo-root `.env`; `angular/scripts/inject-env.mjs` reads it before the app
+builds. Without a key the map stays off and the rest of the demo still works.
 
 ## Architecture
 
 ```
 examples/chat/
 ├── angular/   # Workspace-linked dev demo (Angular 21)
-├── python/    # Tiny LangGraph backend (uv + langgraph dev)
+├── python/    # LangGraph backend (uv + langgraph dev)
+├── native/    # Private React and Angular examples on the native runtime
 └── smoke/     # Interactive CLI: scaffolds an npm-installed consumer
 ```
 
 The Angular app (`angular/`) consumes `@threadplane/*` via workspace TS paths
 (fast iteration: edit a lib, demo reloads). The Python graph (`python/`)
-is a single-node `__start__ → generate → __end__` LangGraph; the demo
-sets `state.model` on every submit so the model picker takes effect
-without reconnecting. The app provides its agents with `provideAgent` from
+loops `generate → tools → generate` until the model stops calling tools,
+then attaches citations and generates a thread title. The demo
+sets `state.model` and `state.reasoning_effort` on every submit so the
+pickers take effect without reconnecting. The app provides its agents with `provideAgent` from
 `@threadplane/angular`, over sessions created by `createSession` from
 `@threadplane/langgraph` (`angular/src/app/shell/demo-session.ts`). The smoke generator (`smoke/cli.mjs`) creates a
 **second** consumer at `~/tmp/threadplane` (default) with `@threadplane/*` resolved
 from npm — used to validate the published packages match the workspace
 behavior.
+
+Two more routes, `/hero` and `/stage`, replay recorded runs from
+`angular/public/`, so they need no backend. The website's hero embeds `/hero`.
+
+`native/` is a separate pair of contributor examples. See
+[native/README.md](native/README.md).
 
 ## Working on the demo
 
@@ -90,14 +113,3 @@ cd ~/tmp/threadplane && npm start
 
 The CLI captures `SMOKE_RUN.md` in the generated dir — versions, git
 SHA, node/npm — so a failure can be reported with one paste.
-
-## Roadmap
-
-Phase 1 (this version) covers: three chat compositions, regenerate,
-markdown surfaces, model picker, debug overlay.
-
-Later phases layer in: reasoning blocks, tool calls, interrupts,
-citations, generative UI (A2UI), subagents, time travel, multi-thread.
-Each lands as its own spec → plan → PR cycle. See
-`docs/superpowers/specs/2026-05-08-canonical-chat-demo-design.md` for
-the roadmap table.

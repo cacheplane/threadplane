@@ -65,6 +65,10 @@ export type {
   AgentErrorKind,
   AgentRecovery,
 } from './contracts/error.js';
+export {
+  STOPPED_TOOL_RESULT,
+  isStoppedToolCall,
+} from './contracts/tool.js';
 export type {
   DeepReadonly,
   PlainValue,

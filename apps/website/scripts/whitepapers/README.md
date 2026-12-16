@@ -4,7 +4,13 @@ The four papers are authored in `apps/website/content/whitepapers`. Their HTML a
 
 ## Review evidence
 
-`evidence.json` records the papers' existing **7 November 2026** research baseline and the publication revision that contains it. Adding this ledger did not re-verify external sources. Each record identifies the authored content hash, cited third-party sources, and the next manual review date. Package records distinguish the private native bindings from published Angular adapters and record installed dependency versions from the lockfile.
+`evidence.json` retains the **7 November 2026** external research baseline, its publication revision and the next manual review dates.
+Each paper record lists the source URLs and the hash of the current Markdown.
+
+On **16 December 2026** we checked the package manifests and lockfile for the `0.4.0-rc.6` release.
+All eight packages in the release group use `0.4.0-rc.6`. React requires that exact version of core and content.
+The React examples use locally built packages. The ledger checks versions in the checkout. It doesn't verify availability on npm.
+This package review leaves the external research dates unchanged.
 
 Run from the repository root:
 

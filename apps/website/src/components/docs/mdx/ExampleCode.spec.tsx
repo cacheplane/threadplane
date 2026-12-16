@@ -6,7 +6,7 @@ import {
   type ExampleCodeContext,
 } from '../../../lib/example-code';
 import { createExampleCode } from './ExampleCode';
-import { mdxCompileOptions } from '../mdx-options';
+import { mdxCompileComponents, mdxCompileOptions } from '../mdx-options';
 
 const context: ExampleCodeContext = {
   docsPath: '/docs/angular/langgraph/guides/streaming',
@@ -83,7 +83,11 @@ describe('ExampleCode', () => {
         ] +
         '\n```'
     );
-    expect(Object.keys(mdx?.props.components ?? {})).toEqual(['pre']);
+    // The page's own `pre`, plus whatever the compile options need rendered.
+    expect(Object.keys(mdx?.props.components ?? {})).toEqual([
+      ...Object.keys(mdxCompileComponents),
+      'pre',
+    ]);
     expect(mdx?.props.options).toBe(mdxCompileOptions);
     expect(findTitle(element)?.props.children).toBe('streaming.component.ts');
     expect(element.props['aria-label']).toBe('streaming.component.ts');

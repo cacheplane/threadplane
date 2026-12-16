@@ -1,0 +1,99 @@
+---
+title: "Testing"
+description: "Compare the core fake, FakeStreamTransport and MockAgentTransport with Vitest tests for two turns and a broken stream."
+---
+
+# Test a LangGraph conversation
+
+What happens if the connection closes just as your agent finishes writing **Portland**?
+Let's test that without disconnecting your laptop.
+
+## Goals
+
+- Choose a test double for the behavior you're testing.
+- Send two messages to the same thread.
+- Close a stream before the graph sends its final state.
+
+## Which fake should I use?
+
+| When you want to test | Use |
+| --- | --- |
+| What a button sends or how React displays an error | `createFakeAgentSession` from `@threadplane/core/testing` |
+| An automatic reply through the LangGraph adapter | `FakeStreamTransport` from `@threadplane/langgraph` |
+| Exact events, saved history or a dropped connection | `MockAgentTransport` from `@threadplane/langgraph` |
+
+The [core fake](/docs/react/langgraph/concepts/agent-contract) lets you set the snapshot directly.
+For these tests we want the adapter to build it.
+
+## Does the second question replace the first?
+
+[Install the adapter](/docs/react/langgraph/getting-started/installation), run `npm install -D vitest` and save this as `trip.test.ts`.
+
+~~~ts
+import { createSession, FakeStreamTransport } from '@threadplane/langgraph';
+import { expect, it } from 'vitest';
+
+it('keeps both turns on one thread', async () => {
+  const session = createSession({
+    assistantId: 'trip',
+    transport: new FakeStreamTransport({ tokens: ['Port', 'land'], delayMs: 5 }),
+  });
+  try {
+    expect(await session.submit('Where should we go?')).toBe('success');
+    const threadId = session.threadId;
+    expect(threadId).toBeTruthy();
+    expect(await session.submit('Where else?')).toBe('success');
+    expect(session.threadId).toBe(threadId);
+    expect(session.getSnapshot().messages.map(m => m.content)).toEqual([
+      'Where should we go?', 'Portland', 'Where else?', 'Portland',
+    ]);
+  } finally {
+    await session.dispose();
+  }
+});
+~~~
+
+Our travel agent could use a few more ideas!
+The fake sends the same tokens for each run, then publishes the updated conversation.
+Its history endpoint returns an empty list, so use a different test for reloading the page.
+
+## What happens if the stream ends early?
+
+Save this as `connection.test.ts`.
+
+~~~ts
+import { createSession, MockAgentTransport } from '@threadplane/langgraph';
+import { expect, it } from 'vitest';
+
+it('distinguishes a partial reply from a completed turn', async () => {
+  const transport = new MockAgentTransport();
+  const session = createSession({ assistantId: 'trip', transport });
+  try {
+    const turn = session.submit('Where should we go?');
+    await transport.emit([{
+      type: 'messages',
+      messages: [{ id: 'a1', type: 'ai', content: 'Port' }],
+    }]);
+    expect(session.getSnapshot().messages.at(-1)?.content).toBe('Port');
+    await transport.close();
+    expect(await turn).toBe('interrupted');
+  } finally {
+    await session.dispose();
+  }
+});
+~~~
+
+Notice that we save the promise from `submit`.
+If we awaited it immediately, we'd never get to the line that sends the first event.
+Closing without a final `values` event leaves the turn incomplete.
+Try `transport.fail()` to simulate a backend that reports failure, or `emitError(new Error('Offline'))` to throw from the stream.
+
+~~~sh
+npx vitest run trip.test.ts connection.test.ts
+~~~
+
+## Conclusion
+
+An automatic reply makes a good test for conversation history.
+A stream you control lets you test the exact moment a connection drops.
+Now let's [check what the server saved](/docs/react/langgraph/guides/durable-execution).

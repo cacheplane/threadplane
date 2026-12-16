@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useEffect, useId, useRef, useState } from 'react';
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { DocsSelect } from '../DocsSelect';
 import { apiEntrypointDescription } from '../../../lib/api-entrypoint-descriptions';
@@ -9,9 +9,12 @@ import {
   apiSymbolHref,
   filterApiSymbols,
   matchesApiFramework,
+  unpackApiSymbols,
   type ApiEntrypoint,
   type ApiSymbolListing,
+  type PackedApiSymbols,
 } from '../../../lib/api-reference-model';
+import { resolveApiEntrypoints } from '../../../lib/api-entrypoints';
 import {
   API_SCOPES,
   apiRouteScope,
@@ -27,8 +30,39 @@ interface ApiIndexProps {
   defaultView?: 'entrypoints' | 'symbols';
 }
 
+/**
+ * The index as a page sends it: import paths by id, or left out when it is
+ * all of them, and listings packed. Plain records are accepted as they are.
+ */
+export interface ApiIndexViewProps extends Omit<ApiIndexProps, 'index'> {
+  index: {
+    entrypoints?: readonly (ApiEntrypoint | string)[];
+    symbols: readonly ApiSymbolListing[] | PackedApiSymbols;
+  };
+}
+
+const isPacked = (
+  symbols: readonly ApiSymbolListing[] | PackedApiSymbols
+): symbols is PackedApiSymbols => Array.isArray(symbols[0]);
+
 /** Searchable SDK index; deprecated and unpublished declarations stay visible. */
-export function ApiIndexView(props: ApiIndexProps) {
+export function ApiIndexView({ index: sent, ...rest }: ApiIndexViewProps) {
+  const entrypoints = useMemo(
+    () => resolveApiEntrypoints(sent.entrypoints),
+    [sent.entrypoints]
+  );
+  const symbols = useMemo(
+    () =>
+      isPacked(sent.symbols)
+        ? unpackApiSymbols<ApiSymbolListing>(sent.symbols)
+        : (sent.symbols as ApiSymbolListing[]),
+    [sent.symbols]
+  );
+  const index = useMemo(
+    () => ({ entrypoints, symbols }),
+    [entrypoints, symbols]
+  );
+  const props: ApiIndexProps = { ...rest, index };
   if (!props.standalone) return <ApiIndexContent {...props} />;
   const initialScope = props.entrypointId
     ? apiRouteScope(props.index.entrypoints, apiSymbolHref(props.entrypointId))

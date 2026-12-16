@@ -383,6 +383,136 @@ describe('style contracts', () => {
     });
   }
 
+  describe('API reference code blocks', () => {
+    const css = loadStylesheet('api-reference.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const hover = css.match(/@media \(hover: hover\) \{([\s\S]*?)\n\}/)?.[1] ?? '';
+
+    it('hides Copy only where a pointer can hover', () => {
+      expect(hover).toMatch(/\.api-reference-detail \.mdx-pre-copy \{[^}]*opacity:\s*0/);
+      // Outside that block nothing hides it: a touch device always shows it.
+      expect(css.replace(hover, '')).not.toMatch(/\.mdx-pre-copy[^{]*\{[^}]*opacity:\s*0/);
+    });
+
+    it('reveals Copy on block hover, keyboard focus in the block and while it reads Copied', () => {
+      const reveal = hover.match(/([^{}]+)\{\s*opacity:\s*1;?\s*\}/)?.[1] ?? '';
+      expect(reveal).toContain('.mdx-pre-wrap:is(:hover, :focus-within) > .mdx-pre-copy');
+      expect(reveal).toContain('.mdx-pre-copy:is(:focus-visible, [data-copied])');
+      // Hidden by opacity, so the button keeps its place in the tab order.
+      expect(hover).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+    });
+
+    it('keeps the touch layout out of the API sheet, which docs-reading owns', () => {
+      expect(mediaBlock(css, '(hover: none)')).toBe('');
+    });
+
+    it('puts Copy inside the code block, beside the code, where a pointer cannot hover', () => {
+      const reading = loadStylesheet('docs-reading.css').replace(/\/\*[\s\S]*?\*\//g, '');
+      const touch = mediaBlock(reading, '(hover: none)');
+      expect(touch).not.toBe('');
+      const wrap = baseDeclarationsFor(touch, '.docs-workspace-article .mdx-pre-wrap');
+      expect(wrap).toMatch(/display:\s*flex/);
+      expect(wrap).toMatch(/background:\s*var\(--docs-code-bg\)/);
+      expect(wrap).toMatch(/border:\s*1px solid var\(--docs-code-border\)/);
+      const copy = baseDeclarationsFor(touch, '.docs-workspace-article .mdx-pre-wrap > .mdx-pre-copy');
+      expect(copy).toMatch(/position:\s*static/);
+      expect(copy).toMatch(/flex:\s*none/);
+      expect(copy).toMatch(/align-self:\s*flex-start/);
+      expect(copy).toMatch(/margin:\s*var\(--space-2\)/);
+      const pre = baseDeclarationsFor(touch, '.docs-workspace-article .mdx-pre-wrap > pre.mdx-pre');
+      expect(pre).toMatch(/flex:\s*1(?![\d.])/);
+      expect(pre).toMatch(/min-width:\s*0/);
+      expect(pre).toMatch(/padding-right:\s*var\(--space-4\)/);
+      expect(pre).toMatch(/border:\s*0/);
+      expect(pre).toMatch(/border-radius:\s*0/);
+      // Declared after the 64px pre padding it must beat, at equal specificity.
+      expect(reading.indexOf('@media (hover: none)')).toBeGreaterThan(reading.indexOf('padding-right: 64px'));
+    });
+
+    it('pushes kind and version to the end of the package line', () => {
+      const end = baseDeclarationsFor(css, '.api-reference-meta-end');
+      expect(end).toMatch(/margin-left:\s*auto/);
+      expect(end).toMatch(/display:\s*flex/);
+      expect(end).toMatch(/gap:\s*var\(--space-2\)/);
+    });
+
+    it('swaps the short declaration for the full one without script', () => {
+      expect(css).toMatch(
+        /\.api-reference-declaration-short:has\(\+ details\[open\]\) \{\s*display:\s*none/,
+      );
+    });
+  });
+
+  describe('API reference spacing scale', () => {
+    const css = loadStylesheet('api-reference.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    const leftMenu = /api-navigation|api-scope-picker|api-reference-navigation/;
+    // A rule is exempt only when every selector in its list belongs to the left menu
+    // (commas inside :is(...) do not separate selectors).
+    const outOfScope = { test: (selector: string) => selector.split(/,(?![^(]*\))/).every((part) => leftMenu.test(part)) };
+    const allowed = /^(?:0|auto|var\(--(?:space-(?:1|2|4|6|8|12)|site-gutter|docs-page-top)\)|80px)$/;
+
+    // Every `property: value` pair with its rule selector, nested @media included.
+    function spacingDeclarations(): { selector: string; property: string; value: string }[] {
+      const found: { selector: string; property: string; value: string }[] = [];
+      let depth = 0;
+      let start = 0;
+      let selector = '';
+      for (let index = 0; index < css.length; index += 1) {
+        const character = css[index];
+        if (character === '{') {
+          const prelude = css.slice(start, index).trim();
+          if (!prelude.startsWith('@')) selector = prelude;
+          depth += 1;
+          start = index + 1;
+        } else if (character === '}') {
+          const body = css.slice(start, index);
+          if (selector && body.trim()) {
+            for (const part of body.split(';')) {
+              const match = part.match(/^\s*((?:margin|padding)[\w-]*|gap|column-gap|row-gap)\s*:\s*([^]+?)\s*$/);
+              if (match) found.push({ selector, property: match[1], value: match[2] });
+            }
+          }
+          depth -= 1;
+          selector = '';
+          start = index + 1;
+        }
+      }
+      return found;
+    }
+
+    it('uses only scale tokens, the page gutter and the page bottom in content rules', () => {
+      const declarations = spacingDeclarations();
+      const inScope = declarations.filter(({ selector }) => !outOfScope.test(selector));
+      // Guards against the parser silently matching nothing.
+      expect(inScope.length).toBeGreaterThan(50);
+      expect(declarations).toContainEqual(
+        expect.objectContaining({ selector: '.api-reference-page', property: 'padding' }),
+      );
+      const offenders = inScope
+        .filter(({ value }) =>
+          value.split(/\s+(?![^(]*\))/).some((length) => !allowed.test(length)),
+        )
+        .map(({ selector, property, value }) => `${selector} { ${property}: ${value} }`);
+      expect(offenders).toEqual([]);
+    });
+
+    it('sets the page padding from the shared page-top token', () => {
+      expect(baseDeclarationsFor(css, '.api-reference-page')).toMatch(
+        /padding:\s*var\(--docs-page-top\) var\(--site-gutter\) 80px/,
+      );
+    });
+  });
+
+  describe('outline rail and API tab top', () => {
+    const css = loadStylesheet('workspace-brand.css');
+
+    it('start level with the article', () => {
+      expect(baseDeclarationsFor(css, '.docs-toc')).toMatch(/padding:\s*var\(--docs-page-top\) /);
+      expect(baseDeclarationsFor(css, ".website-workspace-host [aria-label='API mode']")).toMatch(
+        /padding:\s*var\(--docs-page-top\) /,
+      );
+    });
+  });
+
   describe('page actions in the workspace header menu', () => {
     const css = loadStylesheet('docs.css');
     const menuCss = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css');
@@ -406,7 +536,8 @@ describe('style contracts', () => {
 
     it('scrolls a long heading list inside the menu', () => {
       const headings = baseDeclarationsFor(css, '.docs-page-actions-headings');
-      expect(headings).toMatch(/max-height:\s*220px/);
+      expect(headings).toMatch(/max-height:\s*min\(40vh,\s*320px\)/);
+      expect(headings).toMatch(/margin:\s*0 0 var\(--space-1\)/);
       expect(headings).toMatch(/overflow-y:\s*auto/);
     });
 

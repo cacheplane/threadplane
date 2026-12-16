@@ -54,7 +54,7 @@ test('generated API mode uses the same article padding as its reading view', asy
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
   const reading = page.locator('.docs-article-layout article');
   await expect(reading).toBeVisible();
-  await expect(reading).toHaveCSS('padding-top', '48px');
+  await expect(reading).toHaveCSS('padding-top', '24px');
   await expect(reading).toHaveCSS('padding-left', '32px');
   await page.goto('/docs/angular/langgraph/guides/streaming?mode=api');
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
@@ -62,7 +62,7 @@ test('generated API mode uses the same article padding as its reading view', asy
   await expect(mode).toBeVisible();
   const article = mode.locator('.api-reference-page');
   await expect(article.getByRole('heading', { name: 'API reference', exact: true })).toBeVisible();
-  await expect(article).toHaveCSS('padding-top', '48px');
+  await expect(article).toHaveCSS('padding-top', '24px');
   await expect(article).toHaveCSS('padding-left', '32px');
 });
 
@@ -228,3 +228,38 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
     }
   });
 }
+
+test.describe('code blocks on a touch screen', () => {
+  test.use({ viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true });
+
+  for (const route of ['/docs/api/angular/injectAgent', '/docs/angular/chat/getting-started/installation']) {
+    test(`the Copy button sits beside the code, not over it, on ${route}`, async ({ page }) => {
+      await page.goto(route);
+      const block = page.locator('.docs-workspace-article .mdx-pre-wrap').first();
+      const copy = block.locator('.mdx-pre-copy');
+      await expect(copy).toBeVisible();
+      // A development render can replace the block while it streams in, so
+      // both boxes are read in one pass and the whole check is retried.
+      await expect(async () => {
+        const boxes = await block.evaluate((element) => {
+          const rect = (selector: string) => {
+            const box = element.querySelector(selector)?.getBoundingClientRect();
+            return box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null;
+          };
+          return { copy: rect('.mdx-pre-copy'), code: rect('pre') };
+        });
+        const { copy: copyBox, code: codeBox } = boxes;
+        if (!copyBox || !codeBox) throw new Error('Missing code block boxes');
+        expect(codeBox.width).toBeGreaterThan(0);
+        expect(copyBox.width).toBeCloseTo(44, 0);
+        expect(copyBox.height).toBeCloseTo(44, 0);
+        const overlaps =
+          copyBox.x < codeBox.x + codeBox.width &&
+          copyBox.x + copyBox.width > codeBox.x &&
+          copyBox.y < codeBox.y + codeBox.height &&
+          copyBox.y + copyBox.height > codeBox.y;
+        expect(overlaps).toBe(false);
+      }).toPass({ timeout: 15_000 });
+    });
+  }
+});

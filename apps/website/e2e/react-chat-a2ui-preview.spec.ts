@@ -53,7 +53,7 @@ test('native Chat A2UI keeps canonical Docs, Code and Run aligned', async ({ pag
   await page.goto(reactRoute, { waitUntil: 'domcontentloaded' });
   await hydrated(page, 'Docs');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
-  await expect(page.getByRole('heading', { name: 'React chat A2UI preview', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How do I render A2UI in chat?', exact: true })).toBeVisible();
   await expect(page.locator('[data-example-file="libs/cockpit-a2ui-react/src/protocol.ts"]')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('react-chat-a2ui-docs-desktop.png') });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -97,9 +97,9 @@ test('native Chat A2UI retains Angular as the canonical default', async ({ page 
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   await hydrated(page, 'Docs');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
-  await expect(page.getByRole('heading', { name: 'React chat A2UI preview', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'How do I render A2UI in chat?', exact: true })).toHaveCount(0);
   await selectFramework(page, 'react');
-  await expect(page.getByRole('heading', { name: 'React chat A2UI preview', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'How do I render A2UI in chat?', exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/docs\/react\//);
 });
 
