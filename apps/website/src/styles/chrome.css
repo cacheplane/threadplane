@@ -487,6 +487,12 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .nav-mobile-overlay,
+  .nav-mobile-overlay * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
   .nav-panel {
     animation: none;
   }

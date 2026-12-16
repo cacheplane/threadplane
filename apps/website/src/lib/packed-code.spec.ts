@@ -84,6 +84,18 @@ describe('packed highlighted code', () => {
       text: '🙂é <&>"\'x',
       runs: 'b3ac5  b',
     });
+    // Before highlighting, keep the same escaped text, blank line and padding.
+    expect(
+      unpackCode(
+        { open: '[', close: ']', line: '<span data-line="">', ...packed },
+        escapeLikeReact,
+        false
+      )
+    ).toBe(
+      '[<span data-line="">🙂é &lt;&amp;&gt;&quot;&#x27;</span>\n' +
+        '<span data-line=""></span>\n' +
+        '<span data-line="">x</span>]'
+    );
     expect(
       unpackCode(
         { open: '[', close: ']', line: '<span data-line="">', ...packed },
