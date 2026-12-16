@@ -473,9 +473,7 @@ test.describe('Production: live AG-UI provider canaries', () => {
             : "Don't refund";
         await dialog.getByRole('button', { name: label, exact: true }).click();
         const response = await resumedResponse;
-        const command = response.request().postDataJSON()
-          .forwardedProps.command;
-        expect(command.resume.approved).toBe(approved);
+        const body = response.request().postDataJSON();
         const events = await completedAgentEvents(response);
         await expect(dialog).not.toBeVisible();
         const reply = page
@@ -483,13 +481,32 @@ test.describe('Production: live AG-UI provider canaries', () => {
           .last();
 
         if (mastra) {
-          expect(command.interruptEvent.toolCallId).toEqual(expect.any(String));
-          expect(command.interruptEvent.runId).toEqual(expect.any(String));
+          // Mastra resumes the protocol interrupt by <runId>::<toolCallId>.
+          expect(body.resume).toEqual([
+            {
+              interruptId: expect.stringMatching(/^[^:]+::[^:]+$/),
+              status: 'resolved',
+              payload: { approved },
+            },
+          ]);
+          const { interruptId } = body.resume[0];
+          const [, toolCallId] = interruptId.split('::');
+          expect(initialEvents).toContainEqual(
+            expect.objectContaining({
+              type: 'RUN_FINISHED',
+              outcome: expect.objectContaining({
+                type: 'interrupt',
+                interrupts: [
+                  expect.objectContaining({ id: interruptId, toolCallId }),
+                ],
+              }),
+            })
+          );
           expect(events).toEqual(
             expect.arrayContaining([
               expect.objectContaining({
                 type: 'TOOL_CALL_RESULT',
-                toolCallId: command.interruptEvent.toolCallId,
+                toolCallId,
                 content: expect.stringContaining(
                   approved ? 'Reserved North Pines' : 'Nothing was booked.'
                 ),
@@ -504,6 +521,7 @@ test.describe('Production: live AG-UI provider canaries', () => {
           if (approved) await expect(reply).not.toContainText(cancellation);
           else await expect(reply).not.toContainText('TP-0288');
         } else {
+          expect(body.forwardedProps.command.resume.approved).toBe(approved);
           await expect(reply).toContainText(
             approved
               ? 'Refund of $47.50 issued to'
