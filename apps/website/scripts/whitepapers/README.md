@@ -7,8 +7,8 @@ The four papers are authored in `apps/website/content/whitepapers`. Their HTML a
 `evidence.json` retains the **7 November 2026** external research baseline, its publication revision and the next manual review dates.
 Each paper record lists the source URLs and the hash of the current Markdown.
 
-On **14 December 2026** we checked the package manifests and lockfile at `a109dadc1d13ee538af2aff208d55677a7c57121`.
-All eight packages in the release group use `0.4.0-rc.5`. React requires that exact version of core and content.
+On **16 December 2026** we checked the package manifests and lockfile for the `0.4.0-rc.6` release.
+All eight packages in the release group use `0.4.0-rc.6`. React requires that exact version of core and content.
 The React examples use locally built packages. The ledger checks versions in the checkout. It doesn't verify availability on npm.
 This package review leaves the external research dates unchanged.
 

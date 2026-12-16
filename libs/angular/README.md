@@ -5,10 +5,10 @@ Stream messages, show tool calls and request human approval in an Angular 20–2
 
 ## Try a simulated reply
 
-Install the 0.4.0-rc.5 release candidate in your Angular app.
+Install the 0.4.0-rc.6 release candidate in your Angular app.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.5
+npm install --save-exact @threadplane/angular@0.4.0-rc.6
 ```
 
 Import `ChatComponent` from `@threadplane/angular/chat`, an entry point inside
