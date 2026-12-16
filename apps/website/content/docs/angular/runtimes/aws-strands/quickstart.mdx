@@ -15,7 +15,7 @@ In a Python 3.12+ environment, install the versions from the [scheduler requirem
 Keep the model provider dependencies your agent already uses. These pins reproduce the scheduler. The [1.x bridge](https://pypi.org/project/ag-ui-strands/1.2.0/) requires Strands 1.55.0 or newer. Test saved sessions and interrupt recovery before upgrading the pair.
 
 ```bash
-uv pip install strands-agents==1.54.0 ag-ui-strands==0.4.1 ag-ui-protocol==1.0.0 fastapi==0.139.2 uvicorn==0.52.4
+uv pip install strands-agents==1.70.0 ag-ui-strands==1.2.0 ag-ui-a2ui-toolkit==0.0.6 ag-ui-protocol==1.0.0 fastapi==0.139.2 uvicorn==0.52.4
 ```
 
 Create `server.py`. Replace the `my_agent` import with your configured Strands `Agent` instance.
