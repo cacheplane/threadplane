@@ -20,7 +20,7 @@ $ uv run python -c "from ag_ui.core import SubagentStartedEvent, TextMessageCont
 annotation=Union[str, NoneType] required=False default=None alias='subagentRunId' alias_priority=1
 ```
 
-`ag-ui-protocol` 1.0.0 ships the `SUBAGENT_*` events and the `RUN_STARTED.protocolVersion` field. The `ag-ui-langgraph` 0.0.45 bridge opens the run without a version; `SubagentEmittingAgent` stamps `"1.0"` on its way out, so the capture below carries it. The protocol defines `SubagentStartedEvent` (`subagent_run_id`,
+`ag-ui-protocol` 1.0.0 ships the `SUBAGENT_*` events and the `RUN_STARTED.protocolVersion` field. The `ag-ui-langgraph` 0.1.0 bridge declares the version on `RUN_STARTED` itself (0.0.45 opened the run without one and `SubagentEmittingAgent` stamped `"1.0"` on its way out; it still fills the field when a bridge leaves it empty), so the capture below carries it. The protocol defines `SubagentStartedEvent` (`subagent_run_id`,
 `name`, `description`, `parent_subagent_run_id`, `parent_tool_call_id`,
 `parent_message_id`), `SubagentFinishedEvent` (`subagent_run_id`, `result`,
 `outcome` = `SubagentFinishedSuccessOutcome | SubagentFinishedSuspendedOutcome`)

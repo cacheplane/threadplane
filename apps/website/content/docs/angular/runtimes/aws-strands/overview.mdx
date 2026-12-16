@@ -140,7 +140,7 @@ Strands wraps every value an async-generator tool yields as a `tool_stream_event
 
 The handler registered on `research_availability` closes that gap. `subagent_emitter.py` translates the specialist's stream into `SUBAGENT_STARTED`, attributed `TEXT_MESSAGE_*` deltas carrying `subagentRunId`, and `SUBAGENT_FINISHED`, deriving every identifier from the tool call identifier the bridge already put on the wire. The session keeps those attributed events as the child agent's own records instead of adding them to the parent transcript, which is why the card streams the specialist's tokens live.
 
-The wire capture behind that matrix cell is committed beside the backend at [`docs/wire-capture-subagents.md`](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md), before and after the emitter. The example uses the published `ag-ui-strands` 0.4.1 bridge.
+The wire capture behind that matrix cell is committed beside the backend at [`docs/wire-capture-subagents.md`](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md), before and after the emitter. The example uses the published `ag-ui-strands` 1.2.0 bridge.
 
 ## Model access
 
