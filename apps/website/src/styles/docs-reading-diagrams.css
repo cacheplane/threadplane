@@ -1,8 +1,3 @@
-/* The shared wrapper keeps its existing kind label outside framework articles. */
-.tp-diagram-figure-title {
-  display: none;
-}
-
 body:has(
     [data-website-workspace-host][data-docs-reading]
   ) .docs-workspace-article {

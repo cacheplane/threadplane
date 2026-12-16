@@ -1,5 +1,37 @@
 import { expect, test } from '@playwright/test';
 
+for (const width of [390, 768, 1440]) {
+  test(`docs title clears the nav and stays in place through hydration at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    let release: () => void = () => undefined;
+    const scripts = new Promise<void>((resolve) => { release = resolve; });
+    await page.route('**/_next/**', async (route) => {
+      if (route.request().resourceType() === 'script') await scripts;
+      await route.continue();
+    });
+    const title = page.locator('main h1');
+    const position = () => title.evaluate(async (el) => {
+      await document.fonts.ready;
+      const { x, y, height } = el.getBoundingClientRect();
+      return { x, y, height };
+    });
+    try {
+      await page.goto('/docs/angular/getting-started/quickstart', { waitUntil: 'commit' });
+      await expect(title).toBeVisible();
+      const initial = await position();
+      const navBottom = await page.locator('[data-site-navigation]').evaluate(
+        (nav) => nav.getBoundingClientRect().bottom
+      );
+      expect(initial.y).toBeGreaterThanOrEqual(navBottom);
+      release();
+      await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+      expect(await position()).toEqual(initial);
+    } finally {
+      release();
+    }
+  });
+}
+
 for (const width of [1440, 390]) {
   test(`initial docs article links survive workspace handoff at ${width}px`, async ({
     page,

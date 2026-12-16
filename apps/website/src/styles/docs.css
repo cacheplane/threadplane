@@ -2119,9 +2119,7 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   padding: var(--space-3) 12px 24px;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-docs-control-plane-context] *,
-  .nav-mobile-overlay,
-  .nav-mobile-overlay * {
+  [data-docs-control-plane-context] * {
     scroll-behavior: auto !important;
     transition: none !important;
     animation: none !important;
@@ -2232,4 +2230,37 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 
 .website-workspace-fallback {
   display: contents;
+}
+
+/* The article is readable before the workspace registers. Keep it below
+ * the fixed site nav even if scripts never run. */
+.website-workspace-fallback[data-docs-reading] {
+  display: block;
+  padding-top: var(--nav-h);
+}
+
+/* Reserve the default toolbar and rail without mounting a second set of
+ * controls. docs-initial-links.spec.ts checks the handoff at each width. */
+@media (scripting: enabled) {
+  .website-workspace-fallback[data-docs-reading]::before {
+    content: '';
+    display: block;
+    height: 129px; /* Two rows on phones, including the divider. */
+    border-bottom: 1px solid var(--color-border);
+    background: linear-gradient(#f6f7f9 0 0) var(--site-gutter) center /
+      min(20rem, 80%) 44px no-repeat;
+  }
+}
+@media (scripting: enabled) and (min-width: 48rem) {
+  .website-workspace-fallback[data-docs-reading]::before {
+    height: 72px;
+  }
+}
+@media (scripting: enabled) and (min-width: 64rem) {
+  .website-workspace-fallback[data-docs-reading] {
+    padding-inline-start: var(--workspace-navigation-width, 264px);
+  }
+  .website-workspace-fallback[data-docs-reading]::before {
+    height: 69px;
+  }
 }
