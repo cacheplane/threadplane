@@ -559,7 +559,8 @@ Let's break this down:
 - Finally, `useAgentSession()` gives you the session that sends the answer, and `resume()` takes exactly the same array as in Angular.
 
 For LangGraph, swap `createSession` for the one from `@threadplane/langgraph`, pass `apiUrl` and `assistantId` instead of `url`, and type the session as `LangGraphSession`.
-The card itself doesn't change.
+The card's layout doesn't change, but its answer has to match what the graph reads.
+The backup cleanup's `is_approval()` only accepts a word such as `"approved"`, so for that graph send `value: approved ? 'approved' : 'declined'` instead of `{ approved }`.
 
 The `value` you send back is the backend's contract, not Threadplane's.
 Strands reads whatever JSON you send, and Mastra validates it against the tool's `resumeSchema`, so keep the card and the tool in agreement.
