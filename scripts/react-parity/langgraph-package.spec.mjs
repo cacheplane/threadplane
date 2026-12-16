@@ -30,6 +30,7 @@ import {
   fileHashes,
   localArtifactRecords,
   assertLocalResolutions,
+  optionalPeerOverrides,
 } from './langgraph-package.mjs';
 import {
   checkTypes,
@@ -868,4 +869,47 @@ test('review abort during startup never opens its second server and closes the o
   );
   assert.equal(opened, 1);
   assert.equal(closed, 1);
+});
+
+test('optional release-group peers resolve from local tarballs without being installed', () => {
+  const manifest = (peers, optional) => ({
+    manifest: {
+      peerDependencies: peers,
+      peerDependenciesMeta: Object.fromEntries(
+        optional.map((name) => [name, { optional: true }])
+      ),
+    },
+  });
+  const records = {
+    '@threadplane/react': manifest(
+      {
+        '@threadplane/a2ui': '0.4.0-rc.6',
+        '@threadplane/core': '0.4.0-rc.6',
+        react: '^19.2.4',
+      },
+      ['@threadplane/a2ui']
+    ),
+    '@threadplane/content': manifest(
+      { '@threadplane/a2ui': '^0.4.0-rc.6', '@threadplane/core': '0.4.0-rc.6' },
+      ['@threadplane/a2ui']
+    ),
+    '@threadplane/core': manifest({}, []),
+  };
+  const available = {
+    '@threadplane/a2ui': 'file:/packed/threadplane-a2ui-0.4.0-rc.6.tgz',
+    '@threadplane/core': 'file:/packed/threadplane-core-0.4.0-rc.6.tgz',
+  };
+  // Only the optional peer nothing installs is pointed at its tarball; a
+  // required peer, an installed package and a third-party peer are left alone.
+  assert.deepEqual(optionalPeerOverrides(records, available), {
+    '@threadplane/a2ui': 'file:/packed/threadplane-a2ui-0.4.0-rc.6.tgz',
+  });
+  assert.deepEqual(optionalPeerOverrides(records), {});
+  assert.deepEqual(
+    optionalPeerOverrides(
+      { ...records, '@threadplane/a2ui': manifest({}, []) },
+      available
+    ),
+    {}
+  );
 });
