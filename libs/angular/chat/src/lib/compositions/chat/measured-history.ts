@@ -139,6 +139,9 @@ export class HistoryWindow {
   });
 
   private resized(entries: readonly ResizeObserverEntry[]): void {
+    // The live answer is outside the measured rows. A list-only resize can
+    // be its Markdown or media settling after the message effect has run.
+    if (entries.some(entry => entry.target === this.list)) this.chat().followIfPinned();
     if (!this.count) return;
     if (this.list.clientWidth !== this.width) return this.reflow();
     if (!this.edges.length) return;

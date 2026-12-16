@@ -1229,14 +1229,15 @@ export class ChatComponent {
       }
     });
 
-    // Keep the run-activity and interrupt regions in view while pinned. They
-    // sit below the last message and change size without a message change
-    // (a slow first model call, an approval card arriving), so the message
-    // effects above never see them. A ResizeObserver also fires once on
-    // observe, which covers the region appearing.
+    // The answer can grow after the message effect runs (Markdown layout,
+    // images), as can the activity and interrupt regions below it. Observe
+    // the full transcript once. Measured history already observes its list.
     effect((onCleanup) => {
-      const regions = [this.runActivityRegion()?.nativeElement, this.interruptRegion()?.nativeElement]
-        .filter((el): el is HTMLElement => !!el);
+      const regions = [
+        this.transcript()?.resizeTarget,
+        this.runActivityRegion()?.nativeElement,
+        this.interruptRegion()?.nativeElement,
+      ].filter((el): el is HTMLElement => !!el);
       if (regions.length === 0) return;
       if (typeof ResizeObserver === 'undefined') {
         requestAnimationFrame(() => this.followIfPinned());
