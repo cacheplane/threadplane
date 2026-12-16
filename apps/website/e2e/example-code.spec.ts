@@ -54,15 +54,17 @@ test.describe('ExampleCode on a docs page', () => {
     // this count would then need `span[style*="--shiki"]`.
     const pre = block.locator('pre').first();
     await expect(pre).toBeVisible();
-    await pre.scrollIntoViewIfNeeded();
-    await expect(pre.locator('span[style*="color"]').nth(10)).toBeAttached();
     await expect(pre).toContainText('export class StreamingComponent');
-
-    // Copy after hydration, then read only once the button acknowledges it.
+    // The workspace replaces the server article. Scroll the mounted block
+    // so the highlighting observer and Playwright see the same element.
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
       'data-hydrated',
       'true'
     );
+    await pre.scrollIntoViewIfNeeded();
+    await expect(pre.locator('span[style*="color"]').nth(10)).toBeAttached();
+
+    // Read only once the button acknowledges the copy.
     await block.locator('button[aria-label="Copy code"]').click();
     await expect(
       block.getByRole('button', { name: 'Copied', exact: true })
