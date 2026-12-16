@@ -1,0 +1,100 @@
+---
+title: "Agent Architecture"
+description: "Add a server weather tool to the trip planner and follow the request, tool result and final answer through the graph and React."
+---
+
+# How does the agent call a tool?
+
+Let's ask **Will I need a raincoat in Portland?**
+The graph needs a forecast to answer that question.
+We'll use a fixed forecast so we can follow the call without a model key.
+
+## How do I connect the tool to the graph?
+
+Replace `graph.py` from the [quickstart](/docs/react/langgraph/getting-started/quickstart) with this example.
+Keep the same `trip` assistant and restart your local server.
+
+~~~python
+from uuid import uuid4
+from langchain_core.messages import AIMessage, ToolMessage
+from langgraph.graph import END, MessagesState, StateGraph
+
+
+def decide(state: MessagesState):
+    question = state["messages"][-1].content.lower()
+    if "rain" not in question:
+        return {"messages": [AIMessage(content="Try a walk by the river.")]}
+    call = {"id": str(uuid4()), "name": "forecast", "args": {"city": "Portland"}}
+    return {"messages": [AIMessage(content="", tool_calls=[call])]}
+
+
+def forecast(state: MessagesState):
+    call = state["messages"][-1].tool_calls[0]
+    city = call["args"]["city"]
+    result = ToolMessage(content=f"{city}: showers", tool_call_id=call["id"])
+    return {"messages": [result]}
+
+
+def answer(state: MessagesState):
+    reading = state["messages"][-1].content
+    return {"messages": [AIMessage(content=f"{reading}. Pack a raincoat.")]}
+
+
+builder = StateGraph(MessagesState)
+builder.add_node("decide", decide)
+builder.add_node("forecast", forecast)
+builder.add_node("answer", answer)
+builder.set_entry_point("decide")
+builder.add_conditional_edges(
+    "decide",
+    lambda state: "forecast" if state["messages"][-1].tool_calls else END,
+    ["forecast", END],
+)
+builder.add_edge("forecast", "answer")
+builder.add_edge("answer", END)
+graph = builder.compile()
+~~~
+
+Ask about a raincoat and look for **Portland: showers. Pack a raincoat.**
+Then ask **Where should I walk?**
+That question takes the short path through `decide` to `END`.
+
+## How do I know which call produced the result?
+
+1. `decide` adds an assistant message containing a call with a unique ID.
+2. The conditional edge sees the call and routes the graph to `forecast`.
+3. `forecast` writes a `ToolMessage` with the same ID in `tool_call_id`.
+4. `answer` uses that result to write the reply.
+
+The graph runs the tool on the server.
+In a model-driven graph, the model can choose from registered tools and read their results before deciding whether to make another call.
+Validate each request before executing it, especially when a tool can change a reservation.
+
+## What does React display?
+
+`createSession` from `@threadplane/langgraph` publishes messages and tool calls together.
+Render this alongside `Chat` inside the same provider to inspect the calls.
+
+~~~tsx
+import { useAgent } from '@threadplane/react';
+
+export function ForecastCalls() {
+  const { toolCalls } = useAgent();
+  return (
+    <ul>
+      {toolCalls.map(call => (
+        <li key={call.id}>{call.name} · {call.status}</li>
+      ))}
+    </ul>
+  );
+}
+~~~
+
+The server checkpoints the messages, including the tool result.
+Displaying a saved result doesn't call the tool again.
+Starting a new run from before that call can.
+
+## Conclusion
+
+Use the call ID to relate a tool to its result.
+For tools that need the traveler's permission, let's [pause the graph for approval](/docs/react/langgraph/guides/interrupts).

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 const trackMock = vi.hoisted(() => vi.fn());
 const writeTextMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
@@ -47,11 +47,15 @@ async function open() {
   );
 }
 
-async function openApi(sourceUrl?: string | null) {
+async function openApi(sourceUrl?: string | null, outline?: boolean) {
   const { ApiPageActions } = await import('./PageActions');
   render(
     <div role="menu">
-      <ApiPageActions markdownUrl="/api/markdown/api/angular/injectAgent" sourceUrl={sourceUrl} />
+      <ApiPageActions
+        markdownUrl="/api/markdown/api/angular/injectAgent"
+        sourceUrl={sourceUrl}
+        outline={outline}
+      />
     </div>,
   );
 }
@@ -182,8 +186,8 @@ describe('PageActions', () => {
 describe('ApiPageActions', () => {
   it('offers the Markdown copy and view, and the source when the symbol has one', async () => {
     await openApi('https://github.com/cacheplane/threadplane/blob/abc/libs/angular/src/agent.ts#L12');
-    expect(labels()).toEqual(['Copy page as Markdown', 'View Markdown', 'View source']);
-    const markdown = screen.getByRole('menuitem', { name: 'View Markdown' });
+    expect(labels()).toEqual(['Copy page as Markdown', 'View as Markdown', 'View source']);
+    const markdown = screen.getByRole('menuitem', { name: 'View as Markdown' });
     expect(markdown.getAttribute('href')).toBe('/api/markdown/api/angular/injectAgent');
     const source = screen.getByRole('menuitem', { name: 'View source' });
     expect(source.getAttribute('href')).toBe(
@@ -198,7 +202,29 @@ describe('ApiPageActions', () => {
 
   it.each([null, undefined])('omits View source without a source URL (%s)', async (sourceUrl) => {
     await openApi(sourceUrl);
-    expect(labels()).toEqual(['Copy page as Markdown', 'View Markdown']);
+    expect(labels()).toEqual(['Copy page as Markdown', 'View as Markdown']);
+  });
+
+  it('leads with On this page and reads the outline from the rendered sections', async () => {
+    const article = document.createElement('article');
+    article.className = 'api-reference-detail';
+    article.innerHTML =
+      '<section id="overview"><h2>Overview</h2><section id="details"><h3>Details</h3>' +
+      '<section><h4>Returns</h4></section></section></section>';
+    document.body.append(article);
+    onTestFinished(() => article.remove());
+    await openApi(null, true);
+    expect(labels()).toEqual(['On this page', 'Copy page as Markdown', 'View as Markdown']);
+    const onThisPage = screen.getByRole('menuitem', { name: 'On this page' });
+    fireEvent.click(onThisPage);
+    expect(closeMock).not.toHaveBeenCalled();
+    expect(onThisPage.getAttribute('aria-expanded')).toBe('true');
+    expect(labels().slice(0, 4)).toEqual(['On this page', 'Overview', 'Details', 'Copy page as Markdown']);
+    const member = screen.getByRole('menuitem', { name: 'Details' });
+    expect(member.getAttribute('href')).toBe('#details');
+    expect(member.getAttribute('data-level')).toBe('3');
+    fireEvent.click(member);
+    expect(closeMock).toHaveBeenCalledWith();
   });
 
   it('copies the API Markdown route with the docs copy logic', async () => {
@@ -208,9 +234,15 @@ describe('ApiPageActions', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/markdown/api/angular/injectAgent');
     expect(trackMock).toHaveBeenCalledWith(
       'docs:copy_code_click',
-      expect.objectContaining({ surface: 'docs', cta_id: 'copy_page_markdown' }),
+      expect.objectContaining({ surface: 'api', cta_id: 'copy_page_markdown' }),
     );
     expect(await screen.findByRole('menuitem', { name: 'Copied' })).toBeTruthy();
     expect(closeMock).not.toHaveBeenCalled();
+  });
+
+  it('words the Markdown link as the guides do', async () => {
+    await openApi();
+    expect(screen.getByRole('menuitem', { name: 'View as Markdown' })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: 'View Markdown' })).toBeNull();
   });
 });

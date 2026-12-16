@@ -89,13 +89,16 @@ test.describe('mobile nav drawer', () => {
 
     await librariesRow.click();
 
-    // The level actually pushed: the four package links are showing, not
+    // The level actually pushed: the library links are showing, not
     // just "the click handler ran" (which jsdom already proves).
     await expect(drawer.getByRole('button', { name: 'Back to menu' })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/langgraph/ })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/ag-ui/ })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/angular\/chat/ })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/angular\/render/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^AG-UI/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^Chat and conversations/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^Generative UI/ })).toBeVisible();
+    for (const href of ['/angular', '/react', '/human-in-the-loop', '/durable-threads']) {
+      await expect(drawer.locator('a[href="' + href + '"]')).toBeVisible();
+    }
     await expect(drawer.getByText('Not sure which one?')).toBeVisible();
     await expect(drawer.getByRole('link', { name: /Choosing an adapter/ })).toBeVisible();
   });
@@ -108,14 +111,14 @@ test.describe('mobile nav drawer', () => {
     await drawer.getByRole('button', { name: 'Libraries' }).click();
 
     await expect(drawer.getByRole('button', { name: 'Back to menu' })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/langgraph/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toBeVisible();
 
     await drawer.getByRole('button', { name: 'Back to menu' }).click();
 
     await expect(drawer.getByRole('button', { name: 'Libraries' })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Docs' })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Solutions' })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/langgraph/ })).toHaveCount(0);
+    await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toHaveCount(0);
   });
 
   test('locks body scroll while open and releases it on close', async ({ page }) => {

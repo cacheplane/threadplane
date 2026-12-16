@@ -53,11 +53,9 @@ interface PackingList {
  * - A suspended tool (`reserve_campsite`) surfaces BOTH interrupt
  *   conventions: CUSTOM `on_interrupt` (payload carrying toolCallId + runId)
  *   and the protocol-standard RUN_FINISHED interrupt outcome. The session
- *   retains the Mastra payload alongside the native batch. The explicit
- *   `mastra-command` transport in app.config.ts ensures
- *   `agent.resume(responses)` goes out as
- *   `forwardedProps.command = { resume, interruptEvent: { toolCallId, runId } }`
- *   — exactly what the Mastra bridge requires to resume the suspended run.
+ *   uses the protocol outcome: the Mastra payload arrives under its
+ *   `metadata.mastra`, and `agent.resume(responses)` goes out as the
+ *   protocol's top-level `resume` entry, which the bridge accepts.
  * - Sub-agent delegation (weather_forecaster) reaches the wire as a
  *   `agent-<key>` tool call; the Node service's subagent emitter turns it
  *   into SUBAGENT_* + attributed TEXT_MESSAGE_* frames, so the standard
@@ -261,14 +259,14 @@ export class MastraComponent {
 
   // #region approval-actions
   /**
-   * The pending Mastra suspend. Under the `mastra-command` transport the
-   * pending interrupt's `value` is the parsed CUSTOM `on_interrupt` payload:
-   * `{ type: 'mastra_suspend', toolCallId, toolName, suspendPayload, args,
-   * resumeSchema, runId }`. The native RUN_FINISHED outcome that follows it
-   * on the wire does not replace it.
+   * The pending Mastra suspend. The pending interrupt's `value` is the
+   * protocol interrupt's metadata, which carries the Mastra payload under
+   * `mastra`: `{ type: 'mastra_suspend', toolName, suspendPayload, args,
+   * resumeSchema, runId }`.
    */
   private readonly suspendValue = computed(() => {
-    return this.agent.interrupts()?.[0]?.value as
+    const value = this.agent.interrupts()?.[0]?.value as { mastra?: unknown } | undefined;
+    return value?.mastra as
       | { toolName?: string; suspendPayload?: { site?: string; nights?: number; total_usd?: number } }
       | undefined;
   });
@@ -283,8 +281,8 @@ export class MastraComponent {
 
   protected onAction(action: ChatApprovalAction): void {
     if (action === 'approve') {
-      // The session turns this into forwardedProps.command
-      // { resume: { approved: true }, interruptEvent: { toolCallId, runId } }.
+      // The session sends this as the request's top-level resume entry
+      // { interruptId, status: 'resolved', payload: { approved: true } }.
       this.answer({ approved: true });
     } else if (action === 'cancel') {
       this.answer({ approved: false });

@@ -12,12 +12,12 @@ test('public React persistence keep topic docs, sources, runtime, and history al
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React persistence preview',
+      name: 'Open a saved LangGraph conversation',
       exact: true,
     })
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'React streaming preview', exact: true })
+    page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })
   ).toHaveCount(0);
   await expect(
     page.locator(

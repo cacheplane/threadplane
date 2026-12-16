@@ -475,6 +475,9 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
   /* A shared width and equal tracks give every dropdown the same rhythm. */
   width: 640px;
   max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - var(--nav-h) - 8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: nav-panel-in 140ms ease-out;
 }
 @keyframes nav-panel-in {

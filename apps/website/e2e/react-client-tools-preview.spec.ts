@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 test('public React client tools aligns the canonical Chat guide, source, runtime and history', async ({ page }, testInfo) => {
   await page.goto('/docs/react/chat/guides/client-tools');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
-  await expect(page.getByRole('heading', { name: 'React client-tools preview', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Run a client tool in React', exact: true })).toBeVisible();
   await expect(page.locator('[data-example-file="cockpit/langgraph/client-tools/react/src/tools.ts"]')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('react-client-tools-docs-desktop.png') });
   await documentationModes(page).getByRole('button', { name: 'Code', exact: true }).click();

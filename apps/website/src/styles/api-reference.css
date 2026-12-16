@@ -3,7 +3,7 @@
   width: 100%;
   max-width: 1120px;
   margin-inline: 0;
-  padding: 48px var(--site-gutter) 80px;
+  padding: var(--docs-page-top) var(--site-gutter) 80px;
   font-family: var(--font-sans);
   font-size: 16px;
   color: var(--color-text-primary);
@@ -13,14 +13,14 @@
   font-size: 44px;
   font-weight: 600;
   letter-spacing: -0.035em;
-  margin: 12px 0 28px;
+  margin: var(--space-2) 0 var(--space-4);
   line-height: 1.08;
   color: var(--color-accent);
 }
 .api-reference-page h2 {
   font-size: 30px;
   font-weight: 600;
-  margin: 48px 0 20px;
+  margin: var(--space-12) 0 var(--space-4);
   line-height: 1.2;
   letter-spacing: -0.025em;
   color: var(--color-accent);
@@ -28,18 +28,18 @@
 .api-reference-page h3 {
   font-size: 22px;
   font-weight: 600;
-  margin: 32px 0 16px;
+  margin: var(--space-6) 0 var(--space-2);
   line-height: 1.3;
   color: var(--color-accent);
 }
 .api-reference-page h4 {
   font-size: 14px;
   font-weight: 600;
-  margin: 16px 0 8px;
+  margin: var(--space-4) 0 var(--space-2);
 }
 .api-reference-page p {
   line-height: 1.7;
-  margin-block: 12px;
+  margin-block: var(--space-4);
   color: var(--color-text-secondary);
 }
 .api-reference-page a {
@@ -59,11 +59,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-2);
   font-size: 12px;
 }
+.api-reference-meta-end {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
 .api-reference-breadcrumb {
-  margin-bottom: 32px;
+  margin-bottom: var(--space-6);
   color: var(--color-text-muted);
 }
 .api-reference-breadcrumb a {
@@ -82,7 +88,7 @@
   border-radius: 999px;
   background: var(--api-reference-surface);
   color: var(--color-text-muted);
-  padding: 4px 8px;
+  padding: var(--space-1) var(--space-2);
   font-size: 12px;
   line-height: 1.5;
   white-space: nowrap;
@@ -95,24 +101,24 @@
   color: var(--color-text-primary);
 }
 .api-reference-notice {
-  padding: 24px;
+  padding: var(--space-6);
   border: 1px solid transparent;
   background: #f6f7f9;
   border-radius: 20px;
-  margin-block: 20px;
+  margin-block: var(--space-6);
   font-size: 14px;
   line-height: 1.7;
 }
 .api-reference-filters {
-  padding: 20px;
-  margin-block: 24px 12px;
+  padding: var(--space-6);
+  margin-block: var(--space-6) var(--space-4);
   border-radius: 16px;
   background: var(--api-reference-surface);
 }
 .api-reference-search-row {
   display: flex;
   align-items: flex-end;
-  gap: 12px;
+  gap: var(--space-4);
 }
 .api-reference-search-row > label {
   flex: 1;
@@ -120,16 +126,16 @@
 .api-reference-secondary-filters {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 16px;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 .api-reference-filter-toggle {
   display: none;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--space-4);
   border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-bg);
@@ -155,11 +161,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-4);
 }
 .api-reference-results-toolbar > button {
   min-height: 44px;
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
   color: var(--color-accent);
   font-size: 13px;
   text-decoration: underline;
@@ -171,7 +177,7 @@
   outline-offset: 2px;
 }
 .api-reference-empty {
-  padding: 24px;
+  padding: var(--space-6);
   border-radius: 16px;
   background: var(--api-reference-surface);
 }
@@ -181,7 +187,7 @@
 .api-reference-filters label {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   font-size: 14px;
   font-weight: 500;
   color: var(--color-text-primary);
@@ -195,7 +201,7 @@
   border: 1px solid var(--color-border);
   border-radius: 12px;
   background: var(--color-bg);
-  padding: 0 12px;
+  padding: 0 var(--space-4);
   color: var(--color-text-primary);
   font: inherit;
   font-size: 14px;
@@ -214,31 +220,31 @@
   border: 1px solid transparent;
   border-radius: 20px;
   background: #f6f7f9;
-  padding: 24px;
-  margin-block: 24px;
+  padding: var(--space-6);
+  margin-block: var(--space-6);
 }
 .api-reference-entrypoint-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 .api-reference-entrypoint-card {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 24px;
+  padding: var(--space-6);
   border: 1px solid transparent;
   border-radius: 20px;
   background: var(--api-reference-surface);
 }
 .api-reference-page .api-reference-entrypoint-card h2 {
-  margin: 0 0 12px;
+  margin: 0 0 var(--space-2);
   font-size: 19px;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 .api-reference-entrypoint-card p {
-  margin: 0 0 20px;
+  margin: 0 0 var(--space-4);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -246,7 +252,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   margin-top: auto;
   color: var(--color-text-muted);
   font-size: 12px;
@@ -254,13 +260,13 @@
 .api-reference-package header {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-4);
   align-items: center;
 }
 .api-reference-package header h2 {
   font-family: var(--font-mono);
   font-size: 15px;
-  margin-block: 0 12px;
+  margin-block: 0 var(--space-2);
   letter-spacing: normal;
 }
 .api-reference-package header a {
@@ -275,14 +281,14 @@
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  column-gap: 32px;
+  column-gap: var(--space-6);
 }
 .api-reference-symbols li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  padding: 12px 0;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
   min-width: 0;
   border-bottom: 1px solid var(--color-border);
 }
@@ -512,10 +518,10 @@
   max-width: 100%;
 }
 .api-reference-detail dl {
-  margin: 16px 0;
+  margin: var(--space-4) 0;
 }
 .api-reference-detail dl > div {
-  padding: 16px 0;
+  padding: var(--space-4) 0;
   border-bottom: 1px solid var(--color-border);
 }
 .api-reference-detail dt {
@@ -523,25 +529,43 @@
   font-size: 13px;
 }
 .api-reference-detail dd {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   line-height: 1.7;
   font-size: 14px;
 }
-.api-reference-declaration {
+.api-reference-declaration,
+.api-reference-detail section[id] {
   scroll-margin-top: 24px;
 }
 .api-reference-members > .api-reference-declaration {
   border-top: 1px solid var(--color-border);
-  padding: 8px 0 16px;
+  padding: var(--space-2) 0 var(--space-4);
+}
+/* A member is named in code, one step below the section that lists it. */
+.api-reference-members > .api-reference-declaration > h3 {
+  margin-top: var(--space-6);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+/* Symbol pages share the docs "On this page" rail: the article scroller lays
+ * the reference and the rail side by side, and the rail, capped at the
+ * scroller's height, scrolls on its own when a class has many members. */
+.api-reference-article {
+  display: flex;
+  align-items: flex-start;
+}
+.api-reference-article > .api-reference-page {
+  min-width: 0;
 }
 .mdx-pre-wrap:has(> .api-reference-code) {
-  margin-block: 16px;
+  margin-block: var(--space-4);
 }
 .api-reference-code {
   max-width: 100%;
   overflow-x: auto;
   margin: 0;
-  padding: 20px 24px;
+  padding: var(--space-4) var(--space-6);
   border: 1px solid var(--docs-code-border);
   border-radius: 16px;
   background: var(--docs-code-bg);
@@ -564,8 +588,77 @@
 .api-reference-highlight {
   color: var(--api-token-color);
 }
-.api-reference-detail .mdx-pre-copy {
-  opacity: 1;
+/* A reference page can hold dozens of code blocks. Where a pointer can hover,
+ * a block's Copy button waits until the block is hovered or holds keyboard
+ * focus; it stays in the tab order throughout. Touch devices cannot hover, so
+ * there it is always shown. */
+@media (hover: hover) {
+  .api-reference-detail .mdx-pre-copy {
+    opacity: 0;
+    transition: opacity 0.15s, background 0.15s, color 0.15s;
+  }
+  .api-reference-detail .mdx-pre-wrap:is(:hover, :focus-within) > .mdx-pre-copy,
+  .api-reference-detail .mdx-pre-copy:is(:focus-visible, [data-copied]) {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .api-reference-detail .mdx-pre-copy {
+    transition: none;
+  }
+}
+/* The summary leads into the import line with the gap a section opens with. */
+.api-reference-import {
+  margin-block: var(--space-6) 0;
+}
+/* A long class or interface opens on its head line; the full text, which
+ * repeats the members documented below, sits behind a native disclosure. */
+.api-reference-declaration-code {
+  margin-block: var(--space-4);
+}
+.api-reference-declaration-code .mdx-pre-wrap:has(> .api-reference-code) {
+  margin-block: 0;
+}
+.api-reference-declaration-short:has(+ details[open]) {
+  display: none;
+}
+.api-reference-declaration-full > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding-inline: var(--space-1);
+  border-radius: 8px;
+  color: var(--color-accent);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.api-reference-declaration-full > summary::-webkit-details-marker {
+  display: none;
+}
+.api-reference-declaration-full > summary::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(-45deg);
+}
+.api-reference-declaration-full[open] > summary::before {
+  transform: rotate(45deg);
+}
+.api-reference-declaration-full > summary:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.api-reference-declaration-full > summary .api-reference-muted {
+  font-weight: 400;
+}
+.api-reference-declaration-full:not([open]) [data-when='open'],
+.api-reference-declaration-full[open] [data-when='closed'] {
+  display: none;
 }
 .api-reference-prose {
   font-size: 16px;
@@ -573,7 +666,7 @@
 .api-reference-prose pre {
   white-space: pre;
   overflow-x: auto;
-  padding: 20px 24px;
+  padding: var(--space-4) var(--space-6);
   border: 1px solid var(--docs-code-border);
   border-radius: 16px;
   background: var(--docs-code-bg);
@@ -582,8 +675,8 @@
 }
 .api-reference-prose ul,
 .api-reference-prose ol {
-  padding-left: 24px;
-  margin-block: 12px;
+  padding-left: var(--space-6);
+  margin-block: var(--space-4);
 }
 .api-reference-prose ul {
   list-style: disc;
@@ -593,19 +686,19 @@
 }
 .api-reference-prose li {
   line-height: 1.75;
-  margin-block: 4px;
+  margin-block: var(--space-1);
 }
 .api-reference-prose blockquote {
-  padding: 24px;
-  margin: 24px 0;
+  padding: var(--space-6);
+  margin: var(--space-6) 0;
   border: 1px solid transparent;
   border-radius: 20px;
   background: #f6f7f9;
 }
 @media (max-width: 767px) {
   .api-reference-filters {
-    padding: 16px;
-    margin-top: 24px;
+    padding: var(--space-4);
+    margin-top: var(--space-6);
   }
   .api-reference-filter-toggle {
     display: inline-flex;
@@ -616,15 +709,11 @@
   .api-reference-secondary-filters[data-open='false'] {
     display: none;
   }
-  .api-reference-page[data-api-page='index'],
-  .api-reference-page[data-api-page='entrypoint'] {
-    padding-top: 28px;
-  }
   .api-reference-page[data-api-page='index'] h1 {
-    margin: 0 0 16px;
+    margin: 0 0 var(--space-4);
   }
   .api-reference-page[data-api-page='index'] .api-reference-package {
-    margin-top: 12px;
+    margin-top: var(--space-4);
   }
   .api-reference-page h1 {
     font-size: 32px;
@@ -632,13 +721,14 @@
   }
   .api-reference-page h2 {
     font-size: 26px;
+    margin-top: var(--space-8);
   }
   .api-reference-page h3 {
     font-size: 20px;
   }
   .api-reference-package,
   .api-reference-notice {
-    padding: 20px;
+    padding: var(--space-4);
   }
 }
 @media (max-width: 1023px) {

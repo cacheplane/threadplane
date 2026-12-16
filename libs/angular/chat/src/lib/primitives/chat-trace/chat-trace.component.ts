@@ -1,5 +1,6 @@
 // libs/angular/chat/src/lib/primitives/chat-trace/chat-trace.component.ts
-import { Component, ChangeDetectionStrategy, input, signal, effect, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, effect, computed } from '@angular/core';
+import { disclosureOverride } from '../disclosure-state';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import { CHAT_TRACE_STYLES } from '../../styles/chat-trace.styles';
 import { injectChatRuntime } from '../../styles/chat-runtime';
@@ -45,14 +46,11 @@ export class ChatTraceComponent {
   readonly defaultExpanded = input<boolean>(false);
 
   /** null = follow auto state-driven logic; non-null = manual override (user click). */
-  private readonly _expandedOverride = signal<boolean | null>(null);
+  private readonly override = disclosureOverride();
 
   readonly expanded = computed(() => {
-    const override = this._expandedOverride();
-    if (override !== null) return override;
-    const s = this.state();
-    if (s === 'running' || s === 'error') return true;
-    return this.defaultExpanded();
+    const state = this.state();
+    return this.override() ?? (state === 'running' || state === 'error' || this.defaultExpanded());
   });
 
   readonly expandedStr = computed(() => String(this.expanded()));
@@ -64,13 +62,13 @@ export class ChatTraceComponent {
       // Re-entering running/error from a terminal state: clear manual override
       // so auto-expand kicks in. (Not on done → done, not on user-toggled state.)
       if ((s === 'running' || s === 'error') && prevState && prevState !== s) {
-        this._expandedOverride.set(null);
+        this.override.set(null);
       }
       prevState = s;
     });
   }
 
   toggle(): void {
-    this._expandedOverride.set(!this.expanded());
+    this.override.set(!this.expanded());
   }
 }

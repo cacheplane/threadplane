@@ -15,6 +15,7 @@ import { analyticsEvents } from '../../lib/analytics/events';
 import { track } from '../../lib/analytics/client';
 import type { DocHeading } from '../../lib/extract-headings';
 import { SITE_ORIGIN } from '../../lib/site-origin';
+import { readApiOutline } from './api/api-outline-dom';
 
 /*
  * The current page's actions, as items of the workspace header menu.
@@ -56,7 +57,13 @@ function PageActionLink({
 }
 
 /** Copies the Markdown rendition served at `markdownUrl` to the clipboard. */
-function CopyMarkdownAction({ markdownUrl }: { markdownUrl: string }) {
+function CopyMarkdownAction({
+  markdownUrl,
+  surface = 'docs',
+}: {
+  markdownUrl: string;
+  surface?: 'docs' | 'api';
+}) {
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -73,7 +80,7 @@ function CopyMarkdownAction({ markdownUrl }: { markdownUrl: string }) {
       if (!response.ok) throw new Error(String(response.status));
       await navigator.clipboard.writeText(await response.text());
       track(analyticsEvents.docsCopyCodeClick, {
-        surface: 'docs',
+        surface,
         cta_id: 'copy_page_markdown',
       });
       setCopied(true);
@@ -113,24 +120,22 @@ function ViewMarkdownAction({
   );
 }
 
-interface Props {
-  /** Canonical narrative path, without /docs/. */
-  documentPath: string;
-  source: string;
-  headings: DocHeading[];
-}
+/** What an "On this page" entry needs; a docs heading carries more. */
+export type PageHeading = Pick<DocHeading, 'id' | 'text' | 'level'>;
 
-/** Header-menu actions for a narrative docs article. */
-export function PageActions({ documentPath: path, source, headings }: Props) {
+/**
+ * Hands off to the "On this page" rail where the page shows one, and lists the
+ * headings inside the menu where it does not.
+ */
+function OnThisPageAction({
+  headings,
+}: {
+  /** The list, or how to read it from the page when it is asked for. */
+  headings: PageHeading[] | (() => PageHeading[]);
+}) {
   const menu = useWorkspaceToolbarMenu();
-  const [showHeadings, setShowHeadings] = useState(false);
-
-  const pageUrl = `${SITE_ORIGIN}/docs/${path}`;
-  const markdownUrl = `/api/markdown/${path}`;
-  const chatgptUrl = `https://chatgpt.com/?hints=search&q=${encodeURIComponent(
-    `Read this Threadplane docs page and help me apply it to my project: ${pageUrl}`
-  )}`;
-  const githubUrl = `${GITHUB_EDIT_BASE}/${source}`;
+  const [shown, setShown] = useState<PageHeading[] | null>(null);
+  const showHeadings = shown !== null;
 
   const openOnThisPage = () => {
     const toc = document.getElementById('docs-on-this-page');
@@ -139,7 +144,7 @@ export function PageActions({ documentPath: path, source, headings }: Props) {
       toc.focus();
       return;
     }
-    setShowHeadings(true);
+    setShown(typeof headings === 'function' ? headings() : headings);
   };
 
   return (
@@ -155,7 +160,7 @@ export function PageActions({ documentPath: path, source, headings }: Props) {
       </button>
       {showHeadings ? (
         <div className="docs-page-actions-headings">
-          {headings.map((heading) => (
+          {shown.map((heading) => (
             <a
               key={heading.id}
               role="menuitem"
@@ -169,6 +174,29 @@ export function PageActions({ documentPath: path, source, headings }: Props) {
           ))}
         </div>
       ) : null}
+    </>
+  );
+}
+
+interface Props {
+  /** Canonical narrative path, without /docs/. */
+  documentPath: string;
+  source: string;
+  headings: PageHeading[];
+}
+
+/** Header-menu actions for a narrative docs article. */
+export function PageActions({ documentPath: path, source, headings }: Props) {
+  const pageUrl = `${SITE_ORIGIN}/docs/${path}`;
+  const markdownUrl = `/api/markdown/${path}`;
+  const chatgptUrl = `https://chatgpt.com/?hints=search&q=${encodeURIComponent(
+    `Read this Threadplane docs page and help me apply it to my project: ${pageUrl}`
+  )}`;
+  const githubUrl = `${GITHUB_EDIT_BASE}/${source}`;
+
+  return (
+    <>
+      <OnThisPageAction headings={headings} />
       <CopyMarkdownAction markdownUrl={markdownUrl} />
       <PageActionLink
         href={chatgptUrl}
@@ -193,17 +221,21 @@ export function PageActions({ documentPath: path, source, headings }: Props) {
 export function ApiPageActions({
   markdownUrl,
   sourceUrl,
+  outline = false,
 }: {
   /** The page's Markdown rendition, under /api/markdown/api. */
   markdownUrl: string;
   /** The declaration on GitHub; symbol pages only. */
   sourceUrl?: string | null;
+  /** Whether the symbol page is long enough to have an outline. */
+  outline?: boolean;
 }) {
   return (
     <>
-      <CopyMarkdownAction markdownUrl={markdownUrl} />
+      {outline ? <OnThisPageAction headings={readApiOutline} /> : null}
+      <CopyMarkdownAction markdownUrl={markdownUrl} surface="api" />
       <ViewMarkdownAction markdownUrl={markdownUrl}>
-        View Markdown
+        View as Markdown
       </ViewMarkdownAction>
       {sourceUrl ? (
         <PageActionLink

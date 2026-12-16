@@ -8,7 +8,7 @@ const reactRoute = '/docs/react/render/guides/repeat-loops';
 const reactFrame =
   /(?:localhost:4616(?:[/?#]|$)|\/render\/repeat-loops\/react\/?(?:[?#]|$))/;
 const iframe = (page: Page) =>
-  page.locator('iframe[title="Repeat Loops (React preview) live example"]');
+  page.locator('iframe[title="Repeat Loops (React) live example"]');
 const frame = (page: Page) => iframe(page).contentFrame();
 
 test.beforeEach(async ({ page }) => {
@@ -116,7 +116,7 @@ test('React Repeat Loops keeps local Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Repeat Loops preview',
+      name: 'How do I repeat a row for each stop?',
       exact: true,
     })
   ).toBeVisible();

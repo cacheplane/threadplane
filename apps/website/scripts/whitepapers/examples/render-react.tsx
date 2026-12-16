@@ -1,7 +1,7 @@
 import { RenderSpec, type ReactRenderRegistry,
   type RenderSpecData } from '@threadplane/react/render';
 
-// Source-build profile; a literal, application-authored specification.
+// The spec can select a view by its registered name.
 const registry: ReactRenderRegistry = {
   Text: ({ props }) => <p>{
     typeof props.label === 'string' ? props.label : 'Unavailable'

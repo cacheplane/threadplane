@@ -28,8 +28,8 @@ table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;line
 <section class="cover" aria-label="Cover"><div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiNGRkFGMDAiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMiAzMikgc2NhbGUoMC42NikgdHJhbnNsYXRlKC0zMiAtMzIpIj4KICAgIDxwYXRoIGQ9Ik00IDM0LjUgNTggNiA0MCA1OGwtMTEuNS0xNi41TDM2IDIyIDIwIDM3LjV6IiBmaWxsPSIjMEEwQTBBIi8+CiAgPC9nPgo8L3N2Zz4K" alt="" />Threadplane</div>
 <div class="cover-panel"><h1>Generative Interfaces</h1><p class="subtitle">Let agents describe the interface. Keep your application in control.</p></div>
 <div class="cover-details"><p>Threadplane · Open source · Angular + React</p><p>Engineering guide · 2026 · Research reviewed November 7</p><a href="https://threadplane.ai">threadplane.ai</a></div></section>
-<nav class="contents" aria-label="Contents"><h2>Inside this guide</h2><p>Practical boundaries, current APIs, and decisions to make before you ship.</p><ol><li><a href="#choose-how-much-of-the-interface-to-generate">Choose how much of the interface to generate</a></li><li><a href="#design-a-catalog-around-user-decisions">Design a catalog around user decisions</a></li><li><a href="#match-the-rendering-protocol-to-the-host">Match the rendering protocol to the host</a></li><li><a href="#build-an-ingestion-pipeline-before-rendering">Build an ingestion pipeline before rendering</a></li><li><a href="#implement-framework-views-with-explicit-profiles">Implement framework views with explicit profiles</a></li><li><a href="#route-actions-through-an-accessible-application-contract">Route actions through an accessible application contract</a></li><li><a href="#test-invalid-surfaces-and-successful-recovery">Test invalid surfaces and successful recovery</a></li><li><a href="#dated-capability-and-reference-notes">Dated capability and reference notes</a></li></ol>
-<div class="scope"><p><strong>For senior engineers and technical leaders</strong></p><p>Framework-neutral architecture, with Angular and React examples. Published Angular adapters and native source-build bindings are distinct profiles; each example identifies its scope. Native packages remain private and are not npm installation instructions.</p><p>Research and repository API review: November 7, 2026. Model catalogs and upstream specifications are dated observations, not a promise of Threadplane support. Threadplane is free and open source; you own your backend, data and deployment.</p></div></nav>
+<nav class="contents" aria-label="Contents"><h2>Inside this guide</h2><p>Practical boundaries, current APIs, and decisions to make before you ship.</p><ol><li><a href="#choose-how-much-of-the-interface-to-generate">Choose how much of the interface to generate</a></li><li><a href="#design-a-catalog-around-user-decisions">Design a catalog around user decisions</a></li><li><a href="#match-the-rendering-protocol-to-the-host">Match the rendering protocol to the host</a></li><li><a href="#build-an-ingestion-pipeline-before-rendering">Build an ingestion pipeline before rendering</a></li><li><a href="#register-a-view-in-angular-and-react">Register a view in Angular and React</a></li><li><a href="#keep-actions-accessible">Keep actions accessible</a></li><li><a href="#test-invalid-surfaces-and-successful-recovery">Test invalid surfaces and successful recovery</a></li><li><a href="#dated-capability-and-reference-notes">Dated capability and reference notes</a></li></ol>
+<div class="scope"><p><strong>For senior engineers and technical leaders</strong></p><p>Follow the same invoice investigation in Angular and React. For the 0.4.0 examples, see the <a href="https://threadplane.ai/docs/angular/getting-started/introduction">Angular guide</a> or <a href="https://threadplane.ai/docs/react/chat/getting-started/installation">React setup</a>. The React examples use local packages built together.</p><p>We reviewed external sources on November 7, 2026, and checked the repository APIs on December 14, 2026. Check which features your installed packages support before relying on an upstream model or protocol.</p></div></nav>
 <section class="chapter" id="choose-how-much-of-the-interface-to-generate"><h2>Choose how much of the interface to generate</h2><p>Generative interfaces are useful when the best presentation depends on information discovered during a task. They are less useful when they make a familiar action unpredictable. The engineering question is how much choice to give the model while preserving the application&#39;s interaction rules, evidence quality, and operational boundaries.</p>
 <p>This paper follows a hypothetical invoice investigation. An assistant compares invoice INV-1042 with earlier records, explains discrepancies, and proposes an illustrative USD 480.00 credit. A generated evidence comparison may help the analyst understand the case. The final approval should retain a stable, recognizable contract, and a finance service must confirm the credit independently of what the generated surface displays.</p>
 <h3>Start with a fixed view when the job is known</h3>
@@ -135,9 +135,12 @@ table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;line
 <h3>Bound resource consumption</h3>
 <p>Set limits on element count, nesting, text size, update frequency, and unresolved references. A specification can be syntactically valid and still expensive to render. Limit diagnostic retention and ensure rejected content cannot trigger a feedback loop of repeated generation and mounting. These are application ingestion policies, not properties to assume from a valid schema.</p>
 </section>
-<section class="chapter" id="implement-framework-views-with-explicit-profiles"><h2>Implement framework views with explicit profiles</h2><p>Angular and React can share catalog concepts while using different component contracts. The smallest useful demonstration is a literal Text view. It isolates registry resolution from model output, transport, state binding, and action execution. Once it works, the application can introduce those concerns one at a time.</p>
-<h3>Published Angular registry</h3>
-<p>The following example uses the published Angular rendering profile. It registers an authored Text component and supplies a literal specification. It does not contact a model or demonstrate an authorized business action.</p>
+<section class="chapter" id="register-a-view-in-angular-and-react"><h2>Register a view in Angular and React</h2><p>Let&#39;s display a single line of text.
+Both examples use the same element type and a literal label.
+Once the label appears, you can try binding it to a value from the invoice.</p>
+<h3>Angular registry</h3>
+<p>In Angular, <code>defineAngularRegistry</code> maps the name <code>Text</code> to <code>LabelComponent</code>.
+The component displays the value of its <code>label</code> input.</p>
 <pre><code class="language-typescript">import { Component, input } from &#39;@angular/core&#39;;
 import type { Spec } from &#39;@json-render/core&#39;;
 import {
@@ -173,12 +176,13 @@ export class GeneratedViewComponent {
 <p>The Angular registry can associate a component with a fallback and a synchronous schema for readiness. Initial unresolved props can delay the real component. In the current implementation, readiness is a one-way gate for a mounted instance: later invalid or missing values do not automatically return it to the fallback. Components and ingestion validation must remain robust after admission.</p>
 <p>An unknown component type has no registered implementation and does not produce a universal error card. The application should detect unsupported names before publishing a surface or provide a surrounding fallback. Containers must also render their child keys through the appropriate element renderer; listing children in a specification does not itself create their visual representation.</p>
 <p>The <a href="https://threadplane.ai/docs/angular/render/guides/registry">Angular registry guide</a> documents these local semantics. Keep shared rendering defaults in the supported application configuration scope, and choose an explicit store when the application needs to own data across surface updates.</p>
-<h3>Native React registry</h3>
-<p>The corresponding React example uses the private native source-build profile. It supplies a React registry and a literal specification to the native rendering surface. It demonstrates the same bounded choice of an authored view, without claiming that the package is publicly installable or that every Angular feature has an identical React counterpart.</p>
+<h3>React registry</h3>
+<p>In React, a <code>ReactRenderRegistry</code> maps the same name to a function component.
+<code>RenderSpec</code> looks up <code>Text</code> and passes the resolved label to the component.</p>
 <pre><code class="language-typescript">import { RenderSpec, type ReactRenderRegistry,
   type RenderSpecData } from &#39;@threadplane/react/render&#39;;
 
-// Source-build profile; a literal, application-authored specification.
+// The spec can select a view by its registered name.
 const registry: ReactRenderRegistry = {
   Text: ({ props }) =&gt; &lt;p&gt;{
     typeof props.label === &#39;string&#39; ? props.label : &#39;Unavailable&#39;
@@ -195,13 +199,35 @@ export function GeneratedView() {
   return &lt;RenderSpec spec={spec} registry={registry} /&gt;;
 }
 </code></pre>
-<p>The native React readiness entry uses an explicit synchronous <code>isReady</code> predicate. Its mounted admission is associated with the element and readiness contract; replacing that contract changes the lifecycle. This is a different API from Angular&#39;s synchronous schema configuration. Do not copy the Angular setup and assume only the template syntax changes.</p>
-<p>The <a href="https://threadplane.ai/docs/react/render/guides/registry">React registry guide</a> is the appropriate implementation reference. Test readiness, missing types, data changes, and identity changes against the chosen profile. A shared product-level acceptance test can express the same expectation while its framework harness uses different APIs.</p>
+<p>What if the label is bound to an invoice that hasn&#39;t arrived?
+By default, <code>RenderSpec</code> displays a placeholder while a resolved prop is <code>undefined</code>.
+A registry entry can supply its own synchronous <code>isReady</code> predicate and fallback.
+Once the view mounts, a missing value won&#39;t automatically bring the placeholder back.</p>
+<p>Try changing the label to a number.
+The React component displays “Unavailable”.
+Now remove <code>Text</code> from the registry.
+Without a fallback for unknown types, that element disappears.
+The <a href="https://threadplane.ai/docs/react/render/guides/registry">React registry guide</a> shows how to handle both cases.</p>
 <h3>Keep state and structure separate</h3>
-<p>The comparison&#39;s element structure may remain stable while current invoice data changes. Local view state, such as expanded rows, should not require a model round trip. State expressions and computed functions, where supported, should be application-authored and bounded; they are not permission to execute arbitrary model-supplied code.</p>
-<p>A render store is not durable business storage. Recreating a view may lose its local selections, and restoring a historical specification does not restore current authority. Bind consequential controls to current application state and make historical surfaces visibly historical. The same owner-versus-view distinction used for agent sessions applies here: observing a surface should not silently become ownership of an external operation.</p>
+<p>Suppose the analyst wants to expand one row of the invoice comparison.
+I&#39;d keep that choice in the component.
+The analyst can open and close a row as often as needed without asking the model to generate another comparison.</p>
+<p>What if the analyst wants to edit a note and see that same note in another panel?
+In React, pass a shared <a href="https://threadplane.ai/docs/react/render/guides/state-store">render store</a> to both views.
+Bind the note to a path and let the editor write the changes.
+The read-only panel can display the current value without keeping a second copy.</p>
+<p>Now reload the page.
+Unless the application has saved the note somewhere, the store disappears along with the unsaved changes.
+If the note belongs in the investigation record, give the analyst a way to save it.
+Show when that save succeeds, and preserve the draft if the request fails.</p>
+<p>The same distinction matters when an analyst opens a saved comparison.
+The invoice can still show the original proposal even if another analyst has since approved it.
+Label the historical view and check the current decision before offering any actions.</p>
+<p>One way to test this is to open the same comparison in two browser tabs.
+Approve the proposed credit in the first tab, then refresh the second.
+The second tab should display the recorded decision and the receipt, even though the original spec included an approval button.</p>
 </section>
-<section class="chapter" id="route-actions-through-an-accessible-application-contract"><h2>Route actions through an accessible application contract</h2><p>A user action can update local presentation, navigate to evidence, or request an external operation. These categories deserve different handling. Expanding a row can be immediate. Opening an invoice requires an authorized destination. Approving a credit must identify a current proposal and pass through the server&#39;s decision contract.</p>
+<section class="chapter" id="keep-actions-accessible"><h2>Keep actions accessible</h2><p>A user action can update local presentation, navigate to evidence, or request an external operation. These categories deserve different handling. Expanding a row can be immediate. Opening an invoice requires an authorized destination. Approving a credit must identify a current proposal and pass through the server&#39;s decision contract.</p>
 <h3>Give handlers narrow responsibilities</h3>
 <p>Register actions by purpose and validate their parameters. A handler for reviewing proposal P-7 should not accept an arbitrary URL or executable expression from the generated specification. The server should obtain the authoritative amount and account from the proposal record, not trust a client-supplied label.</p>
 <p>In the worked example, the generated comparison may offer “Review proposed credit.” That opens an application-owned approval surface showing INV-1042, USD 480.00, the reason, and the relevant evidence. Approval then sends the decision token to the application boundary. The finance service&#39;s receipt establishes completion; a green success card generated before that receipt is merely an unsupported assertion.</p>
@@ -272,20 +298,20 @@ export function GeneratedView() {
 </tr>
 </thead>
 <tbody><tr>
-<td>Published Angular rendering</td>
-<td>Version 0.3.7 profile; verify exported registry and host APIs</td>
+<td>Angular rendering</td>
+<td><code>@threadplane/angular/render</code> with <code>defineAngularRegistry</code></td>
 </tr>
 <tr>
-<td>Native React rendering</td>
-<td>Private 0.0.0 source-build profile; no public npm-install claim</td>
+<td>React rendering</td>
+<td><code>@threadplane/react/render</code> with <code>RenderSpec</code>. See the <a href="https://threadplane.ai/docs/react/render/getting-started/installation">local setup</a>.</td>
 </tr>
 <tr>
 <td>Framework test baselines</td>
-<td>Angular 21.1.6 and React 19.2.4 in the native repository profile</td>
+<td>Angular 21.1.6 and React 19.2.4</td>
 </tr>
 <tr>
-<td>Current upstream frameworks</td>
-<td>Angular 22 and React 19.3 in checked release sources</td>
+<td>Upstream frameworks in November</td>
+<td>Angular 22 and React 19.3</td>
 </tr>
 <tr>
 <td>json-render</td>

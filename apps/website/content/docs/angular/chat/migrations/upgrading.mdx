@@ -4,7 +4,7 @@ description: Upgrade Angular integrations deliberately, move to provideAgent({ c
 
 # Upgrade an integration
 
-The session provider is available in **0.4.0-rc.3**, a release candidate. This guide shows how to move from stable 0.3.7. If you need to stay on that version, use the [stable setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
+The session provider is available in **0.4.0-rc.6**, a release candidate. This guide shows how to move from stable 0.3.7. If you need to stay on that version, use the [stable setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
 
 ## Identify the integration first
 
@@ -13,9 +13,9 @@ The session provider is available in **0.4.0-rc.3**, a release candidate. This g
 | Angular chat | `@threadplane/angular/chat` components, `@threadplane/angular`, `@threadplane/core`, and the chosen backend package with its declared peers. |
 | LangGraph backend | Graph state, checkpoint storage, and the SDK protocol consumed by the session. |
 | AG-UI backend | Event shapes, protocol peers, and that runtime's interrupt/replay conventions. |
-| React source build | The private `@threadplane/react` binding over the same `@threadplane/core` sessions. |
+| React | The `@threadplane/react` binding over the same `@threadplane/core` sessions. |
 
-The Angular `Agent` is a signal view of an `AgentSession`: the same session contract serves both frameworks, and the bindings differ in ownership. `injectAgent()` returns an agent that creates and disposes its sessions; the React `useAgent` hook observes a session its application owns. Replacing one with the other is not a migration. Follow the [conversation guide](/docs/angular/langgraph/concepts/conversation-turns) when evaluating either path.
+Both frameworks use the same `AgentSession` contract. In Angular, call `injectAgent()` to read the snapshot fields as signals. In React, pass a session factory to [`AgentProvider`](/docs/react/getting-started/quickstart) and read the snapshot with `useAgent()`. If your application already owns the session, use `useAgent(session)`. The [conversation guide](/docs/angular/langgraph/concepts/conversation-turns) follows a turn through both frameworks.
 
 ## Move to the session provider
 
@@ -29,10 +29,10 @@ Remove the old `@threadplane/chat` and `@threadplane/render` dependencies and re
 
 ```bash
 # LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/langgraph@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/langgraph@0.4.0-rc.6
 
 # AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/ag-ui@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/ag-ui@0.4.0-rc.6
 ```
 
 Move the corresponding imports. Some optional components have their own entry points, listed below.
@@ -311,6 +311,27 @@ import { ChatThreadSidebarComponent } from '@threadplane/angular/chat/threads';
 - [ ] Search the application for each name in the table and import it from its new entry point. The TypeScript compiler reports each one that is still imported from `@threadplane/angular/chat`.
 - [ ] Keep `CitationsResolverService` on `@threadplane/angular/chat`.
 
+## Turn math rendering back on
+
+Chat no longer imports `katex`.
+Without a provider, math shows as its raw `$…$` source.
+Add `provideChatMath()` to the application providers, install `katex` in your application and include its stylesheet.
+
+```typescript
+// app.config.ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideChatMath } from '@threadplane/angular/chat/math';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideChatMath(() => import('katex'))],
+};
+```
+
+- [ ] `katex` is in your own `dependencies`, and `katex/dist/katex.min.css` is in the application styles.
+- [ ] An application that never renders math needs no change, and it no longer downloads KaTeX.
+
+See [Markdown](/docs/angular/chat/guides/markdown) for the rendering pipeline.
+
 ## Upgrade zod to 4.2 or later
 
 `@threadplane/angular` now peers on `zod ^4.2.0`. Chat no longer imports zod: a client tool's schema describes itself as JSON Schema through the `toJSONSchema()` method zod added in 4.2. That keeps zod out of the JavaScript an application loads up front, where one import used to bring in about 450 kB once a backend or the generative UI renderer also used zod.
@@ -323,7 +344,7 @@ A schema from zod 3.25, 4.0 or 4.1 passed to `tools()` throws an error that name
 
 Read the installed package manifests and the [changelog](/docs/angular/chat/getting-started/changelog) before updating. The current Angular packages declare support for Angular 20, 21, and 22; select a supported major and compatible Node version for your application.
 
-The AG-UI package's move from the 0.0.x protocol packages to the 1.x line requires a compatible `@ag-ui/client` peer. The current package manifest requires `^1.0.1`. Review [installation](/docs/angular/ag-ui/getting-started/installation) and [event mapping](/docs/angular/ag-ui/reference/event-mapping), then exercise an actual message, tool result, and approval if your backend supports them.
+The AG-UI package's move from the 0.0.x protocol packages to the 1.x line requires a compatible `@ag-ui/client` peer. The current package manifest requires `^1.0.4`. Client releases before 1.0.4 depend on zod 3, which puts a second copy of zod in an application that uses zod 4. Review [installation](/docs/angular/ag-ui/getting-started/installation) and [event mapping](/docs/angular/ag-ui/reference/event-mapping), then exercise an actual message, tool result, and approval if your backend supports them.
 
 ## Regenerate older A2UI surfaces
 

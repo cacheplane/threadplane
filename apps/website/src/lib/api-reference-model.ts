@@ -117,6 +117,68 @@ export function apiNavigationSymbol(
   const { name, entrypointId, href, isDeprecated } = symbol;
   return { name, entrypointId, href, isDeprecated };
 }
+/**
+ * Listings as a page sends them. A page serializes every listing it hands to
+ * a browser component, and most of a listing repeats: the import path of its
+ * neighbours, and a link that follows from the import path and the name. Each
+ * entry here is a run of consecutive exports of one import path, written as
+ * `name` or `name:kind`, with `!` after a deprecated one, separated by spaces.
+ */
+export type PackedApiSymbols = readonly (readonly [
+  entrypointId: string,
+  exports: string
+])[];
+type PackableApiSymbol = ApiNavigationSymbol & { kind?: string };
+
+export function unpackApiSymbols<S extends PackableApiSymbol>(
+  packed: PackedApiSymbols
+): S[] {
+  return packed.flatMap(([entrypointId, exports]) =>
+    exports.split(' ').map((token) => {
+      const isDeprecated = token.endsWith('!');
+      const [name, kind] = (isDeprecated ? token.slice(0, -1) : token).split(
+        ':'
+      );
+      return {
+        name,
+        entrypointId,
+        ...(kind === undefined ? {} : { kind }),
+        href: apiSymbolHref(entrypointId, name),
+        isDeprecated,
+      } as S;
+    })
+  );
+}
+
+/** Throws rather than send a list the browser would read back differently. */
+export function packApiSymbols(
+  symbols: readonly PackableApiSymbol[]
+): PackedApiSymbols {
+  const packed: [string, string][] = [];
+  for (const symbol of symbols) {
+    const token = `${symbol.name}${
+      symbol.kind === undefined ? '' : `:${symbol.kind}`
+    }${symbol.isDeprecated ? '!' : ''}`;
+    const run = packed.at(-1);
+    if (run?.[0] === symbol.entrypointId) run[1] += ` ${token}`;
+    else packed.push([symbol.entrypointId, token]);
+  }
+  const unpacked = unpackApiSymbols(packed);
+  const same =
+    unpacked.length === symbols.length &&
+    symbols.every((symbol, index) => {
+      const other = unpacked[index];
+      return (
+        other.name === symbol.name &&
+        other.entrypointId === symbol.entrypointId &&
+        other.kind === symbol.kind &&
+        other.href === symbol.href &&
+        other.isDeprecated === symbol.isDeprecated
+      );
+    });
+  if (!same) throw new Error('API listings do not survive packing');
+  return packed;
+}
 export interface ApiSymbol extends ApiSymbolSummary {
   declarations: ApiMember[];
   source?: ApiSource;

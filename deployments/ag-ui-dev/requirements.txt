@@ -1,4 +1,5 @@
 # GENERATED — do not edit. Source: scripts/generate-ag-ui-deployment-config.ts
+ag-ui-a2ui-toolkit==0.0.6
 ag-ui-langgraph==0.1.0
 ag-ui-protocol==1.0.0
 ag-ui-strands==1.2.0
@@ -7,6 +8,6 @@ langchain-openai==1.2.2
 langgraph==1.2.4
 langsmith==0.8.11
 openai==2.54.0
-strands-agents==1.69.0
+strands-agents==1.70.0
 threadplane-middleware==0.1.0
 uvicorn==0.52.4

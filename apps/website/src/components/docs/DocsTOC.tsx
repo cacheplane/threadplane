@@ -2,8 +2,32 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DocHeading } from '../../lib/extract-headings';
 
-export function DocsTOC({ headings }: { headings: DocHeading[] }) {
-  const [activeId, setActiveId] = useState('');
+export function DocsTOC({
+  headings,
+  reserve = false,
+}: {
+  headings: Pick<DocHeading, 'id' | 'text' | 'level'>[];
+  /** Hold the rail's place while its entries are still to come. */
+  reserve?: boolean;
+}) {
+  const [measuredId, setActiveId] = useState('');
+  // A clicked entry stays current until the reader scrolls on their own: the
+  // jump leaves the section's first member above the reading line too.
+  const [pinnedId, setPinnedId] = useState('');
+  const activeId =
+    pinnedId && headings.some((h) => h.id === pinnedId) ? pinnedId : measuredId;
+  const pinRef = useRef('');
+  pinRef.current = pinnedId;
+  // True while the jump a click started is still scrolling.
+  const jumpingRef = useRef(false);
+  const settleRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const settle = () => {
+    jumpingRef.current = false;
+  };
+  const armSettle = () => {
+    clearTimeout(settleRef.current);
+    settleRef.current = setTimeout(settle, 150);
+  };
   const tocRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -40,17 +64,75 @@ export function DocsTOC({ headings }: { headings: DocHeading[] }) {
     observer.observe(scrollRoot ?? document.body, { childList: true, subtree: true });
     update();
     const scrollTarget = scrollRoot ?? window;
+    setPinnedId('');
+    const unpin = () => {
+      clearTimeout(settleRef.current);
+      jumpingRef.current = false;
+      setPinnedId('');
+    };
+    // Scrolls during the jump keep the pin; once it settles, any scroll (a
+    // dragged scrollbar fires nothing else) releases it.
+    const onPinScroll = () => {
+      if (!pinRef.current) return;
+      if (jumpingRef.current) armSettle();
+      else setPinnedId('');
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        [
+          'PageUp',
+          'PageDown',
+          'Home',
+          'End',
+          'ArrowUp',
+          'ArrowDown',
+          ' ',
+          'Spacebar',
+        ].includes(event.key)
+      )
+        unpin();
+    };
+    scrollTarget.addEventListener('scroll', onPinScroll, { passive: true });
+    scrollTarget.addEventListener('scrollend', settle);
+    // Wheel or touch inside the rail scrolls the rail, not the article.
+    const unpinOutsideRail = (event: Event) => {
+      if (event.target instanceof Node && tocRef.current?.contains(event.target)) return;
+      unpin();
+    };
+    scrollTarget.addEventListener('wheel', unpinOutsideRail, { passive: true });
+    scrollTarget.addEventListener('touchmove', unpinOutsideRail, { passive: true });
+    scrollTarget.addEventListener('keydown', onKey as EventListener);
     scrollTarget.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
     return () => {
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
       scrollTarget.removeEventListener('scroll', onScroll);
+      clearTimeout(settleRef.current);
+      scrollTarget.removeEventListener('scroll', onPinScroll);
+      scrollTarget.removeEventListener('scrollend', settle);
+      scrollTarget.removeEventListener('wheel', unpinOutsideRail);
+      scrollTarget.removeEventListener('touchmove', unpinOutsideRail);
+      scrollTarget.removeEventListener('keydown', onKey as EventListener);
       window.removeEventListener('resize', onScroll);
     };
   }, [headings]);
 
-  if (headings.length === 0) return null;
+  // Keep the current entry in view when the outline is taller than the rail.
+  // The rail's own scrollTop moves; scrollIntoView would move the article too.
+  useEffect(() => {
+    const rail = tocRef.current;
+    if (!rail || !activeId || rail.scrollHeight <= rail.clientHeight) return;
+    const link = rail.querySelector<HTMLElement>('a[data-active]');
+    if (!link) return;
+    const railBox = rail.getBoundingClientRect();
+    const linkBox = link.getBoundingClientRect();
+    if (linkBox.top < railBox.top || linkBox.bottom > railBox.bottom)
+      rail.scrollTop +=
+        linkBox.top - railBox.top - (rail.clientHeight - linkBox.height) / 2;
+  }, [activeId]);
+
+  if (headings.length === 0 && !reserve) return null;
 
   return (
     <aside ref={tocRef} id="docs-on-this-page" tabIndex={-1} className="hidden xl:block w-56 shrink-0 py-8 pl-8 pr-6 docs-toc">
@@ -62,6 +144,20 @@ export function DocsTOC({ headings }: { headings: DocHeading[] }) {
             href={`#${h.id}`}
             className="text-sm transition-colors block docs-toc-link"
             data-level={h.level === 3 ? '3' : undefined}
+            onClick={(event) => {
+              if (
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey ||
+                event.button !== 0 ||
+                event.defaultPrevented
+              )
+                return;
+              jumpingRef.current = true;
+              armSettle();
+              setPinnedId(h.id);
+            }}
             data-active={activeId === h.id || undefined}>
             {h.text}
           </a>

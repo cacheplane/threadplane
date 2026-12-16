@@ -100,13 +100,16 @@ Use stable element identities when the logical view persists. Replacing an entir
 
 Set limits on element count, nesting, text size, update frequency, and unresolved references. A specification can be syntactically valid and still expensive to render. Limit diagnostic retention and ensure rejected content cannot trigger a feedback loop of repeated generation and mounting. These are application ingestion policies, not properties to assume from a valid schema.
 
-## Implement framework views with explicit profiles
+## Register a view in Angular and React
 
-Angular and React can share catalog concepts while using different component contracts. The smallest useful demonstration is a literal Text view. It isolates registry resolution from model output, transport, state binding, and action execution. Once it works, the application can introduce those concerns one at a time.
+Let's display a single line of text.
+Both examples use the same element type and a literal label.
+Once the label appears, you can try binding it to a value from the invoice.
 
-### Published Angular registry
+### Angular registry
 
-The following example uses the published Angular rendering profile. It registers an authored Text component and supplies a literal specification. It does not contact a model or demonstrate an authorized business action.
+In Angular, `defineAngularRegistry` maps the name `Text` to `LabelComponent`.
+The component displays the value of its `label` input.
 
 <!-- example:render -->
 
@@ -116,23 +119,49 @@ An unknown component type has no registered implementation and does not produce 
 
 The [Angular registry guide](https://threadplane.ai/docs/angular/render/guides/registry) documents these local semantics. Keep shared rendering defaults in the supported application configuration scope, and choose an explicit store when the application needs to own data across surface updates.
 
-### Native React registry
+### React registry
 
-The corresponding React example uses the private native source-build profile. It supplies a React registry and a literal specification to the native rendering surface. It demonstrates the same bounded choice of an authored view, without claiming that the package is publicly installable or that every Angular feature has an identical React counterpart.
+In React, a `ReactRenderRegistry` maps the same name to a function component.
+`RenderSpec` looks up `Text` and passes the resolved label to the component.
 
 <!-- example:render-react -->
 
-The native React readiness entry uses an explicit synchronous `isReady` predicate. Its mounted admission is associated with the element and readiness contract; replacing that contract changes the lifecycle. This is a different API from Angular's synchronous schema configuration. Do not copy the Angular setup and assume only the template syntax changes.
+What if the label is bound to an invoice that hasn't arrived?
+By default, `RenderSpec` displays a placeholder while a resolved prop is `undefined`.
+A registry entry can supply its own synchronous `isReady` predicate and fallback.
+Once the view mounts, a missing value won't automatically bring the placeholder back.
 
-The [React registry guide](https://threadplane.ai/docs/react/render/guides/registry) is the appropriate implementation reference. Test readiness, missing types, data changes, and identity changes against the chosen profile. A shared product-level acceptance test can express the same expectation while its framework harness uses different APIs.
+Try changing the label to a number.
+The React component displays “Unavailable”.
+Now remove `Text` from the registry.
+Without a fallback for unknown types, that element disappears.
+The [React registry guide](https://threadplane.ai/docs/react/render/guides/registry) shows how to handle both cases.
 
 ### Keep state and structure separate
 
-The comparison's element structure may remain stable while current invoice data changes. Local view state, such as expanded rows, should not require a model round trip. State expressions and computed functions, where supported, should be application-authored and bounded; they are not permission to execute arbitrary model-supplied code.
+Suppose the analyst wants to expand one row of the invoice comparison.
+I'd keep that choice in the component.
+The analyst can open and close a row as often as needed without asking the model to generate another comparison.
 
-A render store is not durable business storage. Recreating a view may lose its local selections, and restoring a historical specification does not restore current authority. Bind consequential controls to current application state and make historical surfaces visibly historical. The same owner-versus-view distinction used for agent sessions applies here: observing a surface should not silently become ownership of an external operation.
+What if the analyst wants to edit a note and see that same note in another panel?
+In React, pass a shared [render store](https://threadplane.ai/docs/react/render/guides/state-store) to both views.
+Bind the note to a path and let the editor write the changes.
+The read-only panel can display the current value without keeping a second copy.
 
-## Route actions through an accessible application contract
+Now reload the page.
+Unless the application has saved the note somewhere, the store disappears along with the unsaved changes.
+If the note belongs in the investigation record, give the analyst a way to save it.
+Show when that save succeeds, and preserve the draft if the request fails.
+
+The same distinction matters when an analyst opens a saved comparison.
+The invoice can still show the original proposal even if another analyst has since approved it.
+Label the historical view and check the current decision before offering any actions.
+
+One way to test this is to open the same comparison in two browser tabs.
+Approve the proposed credit in the first tab, then refresh the second.
+The second tab should display the recorded decision and the receipt, even though the original spec included an approval button.
+
+## Keep actions accessible
 
 A user action can update local presentation, navigate to evidence, or request an external operation. These categories deserve different handling. Expanding a row can be immediate. Opening an invoice requires an authorized destination. Approving a credit must identify a current proposal and pass through the server's decision contract.
 
@@ -193,10 +222,10 @@ Research checked on 7 November 2026. The chapter links are primary protocol and 
 
 | Surface | Baseline and limitation |
 | --- | --- |
-| Published Angular rendering | Version 0.3.7 profile; verify exported registry and host APIs |
-| Native React rendering | Private 0.0.0 source-build profile; no public npm-install claim |
-| Framework test baselines | Angular 21.1.6 and React 19.2.4 in the native repository profile |
-| Current upstream frameworks | Angular 22 and React 19.3 in checked release sources |
+| Angular rendering | `@threadplane/angular/render` with `defineAngularRegistry` |
+| React rendering | `@threadplane/react/render` with `RenderSpec`. See the [local setup](https://threadplane.ai/docs/react/render/getting-started/installation). |
+| Framework test baselines | Angular 21.1.6 and React 19.2.4 |
+| Upstream frameworks in November | Angular 22 and React 19.3 |
 | json-render | Upstream changelog 0.22.0; local dependency 0.16.0 |
 | A2UI | Upstream published v1.0; local wire constant v0.9 |
 | MCP Apps | A distinct embedded-app approach, not proof of native catalog support |

@@ -1,30 +1,38 @@
 ---
-title: Chat Sidebar
-description: Place a controlled React conversation beside page content while preserving the mounted chat.
+title: ChatSidebar
+description: Display React chat beside a trip itinerary and decide whether to push the page aside on wider screens.
 ---
 
 # ChatSidebar
 
-`ChatSidebar` extends the controlled `ChatPopup` contract with a full-height sidebar layout and optional page-content displacement.
+Let's keep an itinerary visible while someone asks a question about it.
 
-It is an experimental, private source-build component. Import `@threadplane/react/chat/styles.css` and keep the application owner outside presentation changes.
+~~~tsx
+import { useState } from 'react';
+import type { AgentSession } from '@threadplane/core';
+import { Chat, ChatSidebar } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
-## Supply the two regions
+export function TripSidebar({ session }: { session: AgentSession }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <ChatSidebar title="Trip assistant" open={open} onOpenChange={setOpen}
+      pushContent pageContent={<main><h1>Saturday in Portland</h1></main>}>
+      <Chat session={session} />
+    </ChatSidebar>
+  );
+}
+~~~
 
-Use `children` for the conversation and `pageContent` for the surrounding page. Supply `open`, `onOpenChange`, and `title` as you would for [ChatPopup](/docs/react/chat/components/chat-popup).
+## Where does the page go?
 
-`pushContent` defaults to false. When it is true and the sidebar is open, the layout adds space for chat where the stylesheet's responsive layout supports it. The native example labels this preference “Keep page beside chat” on wide screens.
+`pageContent` supplies the surrounding page and `children` supplies the full-height conversation.
+By default the panel overlays the page.
+`pushContent` makes room for it on wider screens.
+Try shrinking the browser while it's open and check that you can still reach Close.
 
-The shell inherits the popup's launcher and close labels, Escape policy, and optional `className`. It remains nonmodal and retains its conversation children while hidden.
+The sidebar uses the [popup's keyboard and focus behavior](/docs/react/chat/components/chat-popup).
+Close it while an answer streams, then reopen it.
+The mounted chat retains your draft and keeps receiving messages.
 
-## Preserve ownership while hiding
-
-Closing the sidebar changes presentation only. A streaming response, mounted transcript, and composer draft can continue. The shell does not stop commands or dispose the session.
-
-If your application replaces the sidebar subtree with another layout, React may remount local view state. Keep the session and message-content owners at a stable application boundary, and decide separately which drafts or preferences should survive a full presentation replacement.
-
-## Try the native example
-
-Run the [native chat application](/docs/react/chat/getting-started/installation) and use `?presentation=sidebar`. Toggle “Keep page beside chat”, send a message, and close and reopen the panel.
-
-`ConversationSurface` in `examples/chat/native/react/src/app.tsx` shows the actual controlled composition. Use [ChatSidenav](/docs/react/chat/components/chat-sidenav) when the panel is conversation navigation rather than the conversation itself.
+If you want a list of trips beside your chat, use [ChatSidenav](/docs/react/chat/components/chat-sidenav).

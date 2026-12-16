@@ -34,11 +34,7 @@ export BEDROCK_MODEL_ID=us.anthropic.claude-haiku-4-5-20251001-v1:0
 export AWS_REGION=us-east-1
 ```
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `STRANDS_MODEL_PROVIDER` | Yes | `bedrock` selects Amazon Bedrock. The default is `openai`. |
-| `BEDROCK_MODEL_ID` | No | A model id or an inference profile id. Use one your account has access to. |
-| `AWS_REGION` | Yes | The region the model is called in. |
+Set `STRANDS_MODEL_PROVIDER` to `bedrock` and choose the region with `AWS_REGION`. Override `BEDROCK_MODEL_ID` with a model or inference profile that your role can use.
 
 Credentials come from the standard AWS chain: environment variables, a named profile, or the execution role when the agent is hosted.
 
@@ -194,7 +190,7 @@ A runtime accepts one kind of caller, and you choose which when you create it.
 The default is AWS Signature Version 4.
 The alternative is a JSON Web Token from your identity provider.
 
-| | Signing proxy | JWT authorizer |
+| Connection | Signing proxy | JWT authorizer |
 |---|---|---|
 | Who the runtime trusts | Your server's AWS role | Your identity provider's tokens |
 | What the browser holds | Your app session | A short-lived user token |
@@ -315,13 +311,7 @@ An agent that must survive an idle timeout or a redeploy needs its conversation 
 
 The following table records earlier live checks with Strands 1.69.0. The current 1.70.0 update was tested locally using a scripted model and mocked AWS transport. The revised authorization callback and CORS settings still need validation in your environment.
 
-| Check | Result |
-|---|---|
-| Example on a Bedrock model, local | Availability lookup, shared state, approval pause, resume, and a final answer. |
-| Same image on AgentCore Runtime, signed from Node | The same flow, through `createSession()` with a signing `fetch`. |
-| Signing proxy, from the Angular example in a browser | The same flow, including the approval card. |
-| JWT authorizer, `createSession()` with a bearer header | The same flow. A missing token and a tampered token both returned `401`. |
-| JWT authorizer, `fetch` from a browser page on another origin | The stream completed, so cross-origin calls work. |
+The earlier run exercised availability, state, pause, resume and a final answer on a local Bedrock model and on AgentCore through a signed Node request. The Angular browser also completed the flow through the proxy. A separate JWT run streamed a reply across origins and rejected missing and altered tokens with HTTP 401.
 
 The versions were `ag-ui-strands` 1.2.0, `strands-agents` 1.69.0 and `ag-ui-protocol` 1.0.0, with an Anthropic model through a Bedrock inference profile.
 
@@ -330,14 +320,12 @@ CI uses local fixtures for the proxy. It makes no live Bedrock calls.
 
 ## Troubleshooting
 
-| Symptom | Cause |
-|---|---|
-| The process exits at startup with a credentials error. | Check the AWS credential chain, region and execution role. |
-| `AccessDeniedException` on the first model call. | The execution role lacks `bedrock:InvokeModelWithResponseStream` on the model, or on the inference profile and the foundation model behind it. |
-| `AccessDeniedException` when creating the repository or the runtime. | An organization policy may restrict the region or the service. Check which regions your account permits. |
-| The proxy answers `403` with `origin_not_allowed`. | The page origin is not in `allowedOrigins`, or the request carried no `Origin` header. |
-| The proxy answers `502` with `upstream_rejected`. | AWS refused the signed request. Check the status and your runtime logs. |
-| Approve does nothing after a long pause. | The runtime session ended, and the pending call went with it. |
+- **The process exits at startup with a credentials error.** Check the AWS credential chain, region and execution role.
+- **`AccessDeniedException` on the first model call.** The execution role lacks `bedrock:InvokeModelWithResponseStream` on the model, or on the inference profile and the foundation model behind it.
+- **`AccessDeniedException` when creating the repository or the runtime.** An organization policy may restrict the region or the service. Check which regions your account permits.
+- **The proxy answers `403` with `origin_not_allowed`.** The page origin is not in `allowedOrigins`, or the request carried no `Origin` header.
+- **The proxy answers `502` with `upstream_rejected`.** AWS refused the signed request. Check the status and your runtime logs.
+- **Approve does nothing after a long pause.** The runtime session ended, and the pending call went with it.
 
 ## Clean up
 

@@ -122,7 +122,7 @@ export default async function SolutionPage({ params }: PageProps) {
               <br />
               agent to interface.
             </h2>
-            <p>{solution.architectureIntro}</p>
+            <p>{solution.architectureIntro} The packages below show the Angular implementation.</p>
           </header>
           <div className="solutions-grid solutions-libraries">
             {solution.architectureLayers.map((layer) => (
@@ -145,7 +145,7 @@ export default async function SolutionPage({ params }: PageProps) {
         </Container>
       </Section>
 
-      <SolutionCodeBlock code={solution.code} />
+      <SolutionCodeBlock code={solution.code} reactExample={solution.reactExample} />
       {solution.demo && <SolutionDemoBlock clip={solution.demo} />}
       <WhitePaperBlock formPolicy={getFormPolicy()} />
       <FinalCTA

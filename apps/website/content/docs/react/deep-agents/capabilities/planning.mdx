@@ -3,55 +3,89 @@ title: "Planning"
 description: "Make an agent’s plan visible while it works."
 ---
 
-# React Deep Agents Planning preview
+# Watch a Deep Agent update its plan
 
-Make an agent’s plan visible while it works. A read-only task list lets the user follow progress without treating each task label as another assistant message.
+What should happen to our progress bar if the agent adds a task halfway through the flight brief?
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+Let's start with the options passed to `create_deep_agent` in [the Python graph](https://github.com/cacheplane/threadplane/blob/main/cockpit/deep-agents/planning/python/src/graph.py).
 
-## Project the plan from agent state
+~~~python
+middleware=[TodoListMiddleware()]
+~~~
 
-The graph publishes its todo list in state. React observes that data, validates each list update, and renders a separate plan panel beside the conversation. The list describes the current plan; checking a visual row is not an execution command. The example retains the last valid observation when an update is malformed and distinguishes live progress from saved completion.
+The graph gives the model `write_todos`. Each call supplies a replacement list.
+Count the current completed items each time. If the model adds an unfinished task, the percentage can go down.
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+~~~tsx
+type Item = { status: 'pending' | 'in_progress' | 'completed' };
 
-## Start a dispatch brief
+export function PlanProgress({ todos }: { todos: readonly Item[] }) {
+  const done = todos.filter(item => item.status === 'completed').length;
+  if (!todos.length) return <p>No tasks yet</p>;
+  return <progress aria-label="Tasks completed" value={done} max={todos.length} />;
+}
+~~~
 
-Choose **Run**, type a message and choose **Send** or press **Enter**. **Dispatch brief: KSFO to KASE** fills the draft with the existing aviation suggestion; it does not send. Airport elevation, runway and weather lookups use fixed tables in the unchanged graph.
+Pass the validated `todos` array to `PlanProgress`. Try completing one of two tasks and adding a third. The bar should move from one half to one third.
 
-The first Send creates the conversation. **New conversation** clears the local view and waits for Send to create another conversation. A failed creation can be retried. Opening Docs, Code or Run makes no thread request. Mode navigation and browser history preserve the mounted frame and unsent draft; reloading clears local state.
+## What changes as the agent works?
+
+Choose **Run**, select **Dispatch brief: KSFO to KASE**, and click **Send**.
+The airport and weather tools use fixed sample data.
+Watch the plan while the agent looks up each airport.
 
 <ExampleCode file="cockpit/deep-agents/planning/react/src/app.tsx" />
 <ExampleCode file="cockpit/deep-agents/planning/react/src/connection.ts" />
 
-## Watch the current plan
+Each `write_todos` update replaces the entire list.
+Keep the order, even if two tasks have the same description.
+An empty list clears the panel.
+Finishing the reply doesn't complete any unfinished tasks.
 
-Each valid todos update replaces the whole observed list while the response is running. The panel preserves duplicate tasks and their order, and an empty list clears it. Empty task text has a visible placeholder. Validation allows at most 50 items and 2000 UTF-16 code units per task. An invalid update retains the last valid observed plan and shows a notice; a later valid update clears that notice.
-
-The read-only panel shows the backend's pending, in-progress and completed statuses and derives progress from them. Finishing a response does not mark unfinished tasks completed. **Live observed plan** and **Last saved plan** are separate: a visible streamed update has not yet been confirmed as saved.
+The example accepts up to 50 items and 2,000 UTF-16 code units per task.
+It keeps the previous list if a malformed update arrives.
+The next valid update clears the notice.
 
 <ExampleCode file="cockpit/deep-agents/planning/react/src/plan-state.ts" />
 <ExampleCode file="cockpit/deep-agents/planning/react/src/plan-panel.tsx" />
 
-## Confirm what was saved
+## Which plan should I show after Stop?
 
-A tool marked complete means its result was received; it does not prove the plan was applied. Tool arguments, received results and errors remain inspectable beside the conversation. Saved confirmation separately checks the raw tool result status. The example confirms a saved plan only after the actual run succeeds and its exact saved checkpoint agrees with the current human request, retained conversation prefix, canonical native messages and successful write_todos evidence. Tool arguments and checkpoint todos must match exactly, including order and duplicates. Prose and printed Python representations do not supply plan authority.
+Compare **Live observed plan** with **Last saved plan**.
+The first tells you what the agent is doing.
+The second tells you what the graph saved.
+
+Look at the arguments to `write_todos` and its result.
+Did the tool succeed?
+Does the latest checkpoint belong to this request and include the same tasks in the same order?
+Only then does the example show the updated list as saved.
 
 <ExampleCode file="cockpit/deep-agents/planning/react/src/application.ts" />
 <ExampleCode file="cockpit/deep-agents/planning/react/src/tool-evidence.ts" />
 <ExampleCode file="cockpit/deep-agents/planning/react/src/terminal.ts" />
 
-## Stop and recover
+Stop a second request halfway through.
+You can still read the last saved plan.
+Choose **New conversation** to send another request.
+Stopping delivery can't roll back a write that already reached the server.
 
-**Stop** keeps the last saved plan visible and requires **New conversation** before another Send. A first native failure before any saved checkpoint also requires New conversation. A later unconfirmed request keeps the saved plan separate; a later valid write can recover against the current conversation prefix. A response with no write can retain an unchanged, previously confirmed plan, but cannot adopt changed, unconfirmed todos. These are local display and submission rules, not a claim that stopping rolls back server state. There is no automatic replay or resume.
+## Run the example locally
 
-## Build from source
-
-From a Threadplane checkout with dependencies installed:
+From a checkout with dependencies installed, build the React example and run the browser test.
+It uses a deterministic model with the Python graph so you can repeat the exercise.
 
 ~~~sh
 npx nx build cockpit-deep-agents-planning-react
 npx nx e2e cockpit-deep-agents-planning-react
 ~~~
 
-Browser verification uses the real SDK, compiled Python graph and saved checkpoints with deterministic providers. Verification endpoints are excluded from public output.
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Delegate a task" href="/docs/react/deep-agents/capabilities/subagents">
+    Follow a piece of the plan through a specialist.
+  </Card>
+  <Card title="Read the agent's files" href="/docs/react/deep-agents/capabilities/filesystem">
+    Inspect the work the agent saved in a file.
+  </Card>
+</CardGroup>

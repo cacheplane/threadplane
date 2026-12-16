@@ -1,29 +1,36 @@
 ---
 title: Introduction
-description: Compose React conversations from owned message content, explicit controls, and accessible presentation components.
+description: Choose a React chat layout, connect a session and decide which parts of the conversation you want to customize.
 ---
 
-# React chat
+# Add chat to your React app
 
-Compose a conversation from application-owned messages and explicit controls. `@threadplane/react/chat` supplies transcript views, a composer, reasoning and source presentation, and controlled layout shells.
+Let's say you're building a trip planner.
+You'd like to ask a question, watch the answer stream in and ask a follow-up question about the same trip.
 
-The native React APIs are experimental, private source-build packages. `@threadplane/react` remains unpublished at `0.0.0`; these pages document repository source and runnable examples.
+I suggest starting with [Chat](/docs/react/chat/components/chat).
+You get the message list, a place to type, a Stop button while the answer's coming in and an alert if the session reports an error.
 
-## Choose the level of composition
+## Where do the messages come from?
 
-| Surface | Use it for |
+An `AgentSession` holds the conversation.
+When you click **Send**, `Chat` calls `session.submit`.
+As the session publishes snapshots, React updates the transcript.
+
+You can try the [Portland example](/docs/react/getting-started/quickstart) with a canned reply.
+Once you've [set up the packages](/docs/react/chat/getting-started/installation), the [chat quickstart](/docs/react/chat/getting-started/quickstart) connects the same component to LangGraph.
+An [AG-UI session](/docs/react/ag-ui/concepts/architecture) works with `Chat` as well.
+
+## How much of the UI do I have to build?
+
+| I'd like to… | Start with |
 | --- | --- |
-| `Chat` | A core `AgentSession` with its default transcript, error, and composer wiring. |
-| `MessageList` and `ChatInput` | An application facade with its own admission, continuation, and error policy. |
-| `TextTranscript` | Explicit plain-text structural rows, including native AG-UI selections. |
-| `ChatPopup`, `ChatSidebar`, `ChatSidenav` | Controlled presentation around an application-owned conversation or directory. |
+| Change the greeting or add a model picker | [Chat props](/docs/react/chat/components/chat) |
+| Show a weather forecast under a tool call | [Render props](/docs/react/chat/guides/render-props) |
+| Keep a draft until my app accepts it | [MessageList and ChatInput](/docs/react/chat/concepts/primitives-vs-compositions) |
+| Put the conversation beside my itinerary | [Layout modes](/docs/react/chat/guides/layout-modes) |
+| Read progress elsewhere on the page | [React hooks](/docs/react/langgraph/concepts/react-hooks) |
 
-The root `useAgent` entry stays headless. Import the chat stylesheet explicitly when using its presentation. Markdown is a separate entry that borrows an already owned document snapshot.
-
-## Start with one conversation
-
-Follow [Installation](/docs/react/chat/getting-started/installation) and [Quickstart](/docs/react/chat/getting-started/quickstart). Then read the [message model](/docs/react/chat/concepts/message-model) to customize rows without losing message identity.
-
-The canonical native React example combines saved conversations, navigation, tools, sources, and trip cards. The smaller [messages preview](/docs/react/chat/concepts/message-model) isolates message presentation. Each has an explicit backend and lifecycle boundary; a display component does not add those capabilities by itself.
-
-Use [Layout modes](/docs/react/chat/guides/layout-modes) for shell selection and [Error handling](/docs/react/chat/guides/error-handling) for recovery policy.
+Try opening the [messages example](/docs/react/chat/concepts/message-model) and sending two questions.
+Notice when the app lets you send the second one.
+That's a good reason to build your own composer.

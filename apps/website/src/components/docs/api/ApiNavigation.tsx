@@ -1,20 +1,25 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense } from 'react';
+import { Suspense, useMemo } from 'react';
 import { ApiNavigationWindow } from './ApiNavigationWindow';
 import {
   apiSymbolHref,
   matchesApiFramework,
+  unpackApiSymbols,
   type ApiEntrypoint,
   type ApiNavigationSymbol,
+  type PackedApiSymbols,
 } from '../../../lib/api-reference-model';
+import { resolveApiEntrypoints } from '../../../lib/api-entrypoints';
 import { ApiScopePicker } from './ApiScopePicker';
 import { apiRouteScope, useApiScope, type ApiScope } from './use-api-scope';
 
 export interface ApiNavigationProps {
-  entrypoints: ApiEntrypoint[];
-  symbols: ApiNavigationSymbol[];
+  /** Left out by a page: the browser already holds every import path. */
+  entrypoints?: ApiEntrypoint[];
+  /** A page sends these packed; see `packApiSymbols`. */
+  symbols: ApiNavigationSymbol[] | PackedApiSymbols;
   /**
    * Set when `symbols` holds this import path's exports only, as on a symbol
    * page. The sidebar loads the others when the visitor browses away from it.
@@ -23,11 +28,19 @@ export interface ApiNavigationProps {
   activeHref: string;
 }
 
-/** Generated import-path tree shared by desktop and mobile docs navigation. */
-type NavigationProps = ApiNavigationProps & {
+type NavigationHandlers = {
   onNavigate?: () => void;
   resolveHref?: (href: string) => string;
 };
+type NavigationProps = Omit<ApiNavigationProps, 'entrypoints' | 'symbols'> &
+  NavigationHandlers & {
+    entrypoints: ApiEntrypoint[];
+    symbols: ApiNavigationSymbol[];
+  };
+
+const isPacked = (
+  symbols: ApiNavigationSymbol[] | PackedApiSymbols
+): symbols is PackedApiSymbols => Array.isArray(symbols[0]);
 
 const libraryNames: Record<string, string> = {
   'ag-ui': 'AG-UI',
@@ -43,7 +56,24 @@ const libraryNames: Record<string, string> = {
   telemetry: 'Telemetry',
 };
 
-export function ApiNavigation(props: NavigationProps) {
+/** Generated import-path tree shared by desktop and mobile docs navigation. */
+export function ApiNavigation({
+  entrypoints: sentEntrypoints,
+  symbols: sentSymbols,
+  ...rest
+}: ApiNavigationProps & NavigationHandlers) {
+  const entrypoints = useMemo(
+    () => resolveApiEntrypoints(sentEntrypoints),
+    [sentEntrypoints]
+  );
+  const symbols = useMemo(
+    () =>
+      isPacked(sentSymbols)
+        ? unpackApiSymbols<ApiNavigationSymbol>(sentSymbols)
+        : sentSymbols,
+    [sentSymbols]
+  );
+  const props: NavigationProps = { ...rest, entrypoints, symbols };
   return (
     <Suspense
       fallback={
