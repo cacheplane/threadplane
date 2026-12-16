@@ -437,6 +437,11 @@ jobs:
       - name: Verify installed owned A2UI surfaces
         if: matrix.lane == 'packages'
         run: node scripts/react-parity/verify-a2ui-surfaces.mjs
+      - name: Verify A2UI 1.0 transport and installed native renderers
+        if: matrix.lane == 'packages'
+        run: |
+          node scripts/react-parity/verify-a2ui-v1-transport.mjs
+          node scripts/react-parity/verify-a2ui-v1.mjs
       - name: Verify installed owned render state
         if: matrix.lane == 'packages'
         run: node scripts/react-parity/verify-render-state.mjs

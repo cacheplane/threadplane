@@ -64,6 +64,7 @@
       "executor": "@nx/eslint:lint"
     },
     "test": {
+      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
       "executor": "@nx/vitest:test",
       "options": {
         "configFile": "libs/react/vite.config.mts"
