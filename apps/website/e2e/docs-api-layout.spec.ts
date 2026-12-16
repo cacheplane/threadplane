@@ -2,6 +2,16 @@ import { expect, test } from '@playwright/test';
 
 const quickstart = '/docs/angular/chat/getting-started/quickstart';
 
+test('case-only API names keep distinct HTML and Markdown pages', async ({ page, request }) => {
+  for (const name of ['MockAgent', 'mockAgent', 'MockAgent']) {
+    const suffix = `angular/chat/${name}`;
+    await page.goto(`/docs/api/${suffix}`);
+    await expect(page.locator('h1')).toHaveText(name);
+    const markdown = await request.get(`/api/markdown/api/${suffix}`);
+    expect((await markdown.text()).split('\n')[0]).toBe(`# ${name}`);
+  }
+});
+
 for (const width of [320, 390, 768, 1440]) {
   test(`API window navigation supports drill-down, scope changes and keyboard at ${width}px`, async ({
     page,
@@ -29,6 +39,10 @@ for (const width of [320, 390, 768, 1440]) {
       name: '@threadplane/react/chat',
       exact: true,
     });
+    // The import list loads the mono face on demand. A wrapping row can lose
+    // a line during the swap, changing scrollTop while the entry stays put.
+    await expect(entry).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     await entry.scrollIntoViewIfNeeded();
     const previousScroll = await nav
       .locator('.api-navigation-items')

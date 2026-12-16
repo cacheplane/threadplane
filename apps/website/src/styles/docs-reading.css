@@ -425,6 +425,11 @@ body:has([data-docs-reading]) {
     .docs-workspace-article .docs-prose h2 {
       font-size: 26px;
     }
+    .docs-workspace-article .docs-prose :is(h2, h3) > code {
+      display: inline-block;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
     .docs-workspace-article .docs-prose h3 {
       font-size: 20px;
     }
