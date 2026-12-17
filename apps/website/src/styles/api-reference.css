@@ -745,6 +745,10 @@
   line-height: 1.25;
 }
 .api-reference-page[data-api-page='symbol'] {
+  /* The declaration is often the largest visible content. Use the same
+   * native grid for it and inline types so a late web font can't rewrap
+   * the summary or repaint the declaration during workspace startup. */
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   max-width: 960px;
 }
 .api-reference-page[data-api-page='entrypoint'] > article > h1 {
