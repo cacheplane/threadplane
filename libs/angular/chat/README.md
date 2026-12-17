@@ -26,7 +26,7 @@ The chat surface of [Threadplane](https://github.com/cacheplane/threadplane), th
 ## Install
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/langgraph@0.4.0-rc.6
+npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/langgraph@0.4.0-rc.7
 ```
 
 `@threadplane/angular` supplies `provideAgent` and `injectAgent`, and `@threadplane/core` the contract types. `@threadplane/langgraph` and its two `@langchain` peers are the LangGraph backend; with another backend, install that package in their place.
@@ -43,7 +43,7 @@ npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/langgraph@
 @threadplane/core          same version as @threadplane/angular
 @threadplane/content       same version as @threadplane/angular
 @threadplane/a2ui          same version as @threadplane/angular
-@threadplane/telemetry     ^0.4.0-rc.6
+@threadplane/telemetry     ^0.4.0-rc.7
 @json-render/core          ^0.16.0
 rxjs                       ~7.8.0
 marked                     ^15.0.0 || ^16.0.0

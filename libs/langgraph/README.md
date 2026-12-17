@@ -17,10 +17,10 @@ Use the framework-neutral session directly or connect it to [Angular](https://th
 
 ## Install
 
-For an Angular app, install the matching 0.4.0-rc.6 release candidates. npm installs the required peers.
+For an Angular app, install the matching 0.4.0-rc.7 release candidates. npm installs the required peers.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/langgraph@0.4.0-rc.6
+npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/langgraph@0.4.0-rc.7
 ```
 
 For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/langgraph/getting-started/installation) for the Angular provider.
