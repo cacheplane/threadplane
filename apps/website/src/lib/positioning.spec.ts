@@ -4,7 +4,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { GET as getLlmsText } from '../app/llms.txt/route';
-import { REACT_INSTALL_GUIDE, ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from './installation';
+import { REACT_INSTALL_GUIDE, REACT_SDK_VERSION, ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from './installation';
 import {
   CODING_AGENT_PROMPT,
   COMPONENT_SNIPPET,
@@ -28,7 +28,7 @@ import { resolveWebsiteDir } from './website-dir';
 const repoRoot = path.resolve(resolveWebsiteDir(), '..', '..');
 const libsDir = path.join(repoRoot, 'libs');
 
-function readPkg(dir: string): { name: string; license?: string; peerDependencies?: Record<string, string> } {
+function readPkg(dir: string): { name: string; version: string; license?: string; peerDependencies?: Record<string, string> } {
   return JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
 }
 
@@ -36,6 +36,16 @@ const workspacePkgs = fs
   .readdirSync(libsDir)
   .filter((d) => fs.existsSync(path.join(libsDir, d, 'package.json')))
   .map((d) => readPkg(path.join(libsDir, d)));
+
+// Package READMEs ship with the candidate. Website commands advance after npm verification.
+function expectPackageCommand(pkg: string, command: string, publishedVersion: string) {
+  const dir = path.join(libsDir, pkg);
+  const file = path.join(dir, 'README.md');
+  const { version } = readPkg(dir);
+  expect(command).toContain(`@${publishedVersion}`);
+  const expected = command.replaceAll(`@${publishedVersion}`, `@${version}`);
+  expect(fs.readFileSync(file, 'utf8').split(/\r?\n/), file).toContain(expected);
+}
 
 function parses(code: string): boolean {
   const sf = ts.createSourceFile('x.ts', code, ts.ScriptTarget.ES2022, true, ts.ScriptKind.TS);
@@ -126,10 +136,8 @@ describe('positioning: install options', () => {
     expect(commands).toHaveLength(4);
     for (const command of commands) {
       const adapter = command.match(/@threadplane\/(langgraph|ag-ui)@/)?.[1];
-      const files = [
-        path.join(libsDir, 'react/README.md'),
-        path.join(docs, 'chat/getting-started/installation.mdx'),
-      ];
+      expectPackageCommand('react', command, REACT_SDK_VERSION);
+      const files = [path.join(docs, 'chat/getting-started/installation.mdx')];
       if (adapter) files.push(path.join(docs, adapter, 'getting-started/installation.mdx'));
       for (const file of files) {
         expect(fs.readFileSync(file, 'utf8').split(/\r?\n/), file).toContain(command);
@@ -141,8 +149,8 @@ describe('positioning: install options', () => {
     const website = resolveWebsiteDir();
     for (const opt of INSTALL_OPTIONS) {
       const pkg = opt.key === 'fake' ? 'angular' : opt.key.replace('_', '-');
+      expectPackageCommand(pkg, opt.command, ANGULAR_SDK_VERSION);
       for (const file of [
-        path.join(libsDir, pkg, 'README.md'),
         path.join(website, 'content', opt.quickstartHref + '.mdx'),
         path.join(website, 'content/docs/angular/chat/getting-started/installation.mdx'),
         path.join(website, 'content/docs/angular', opt.key === 'fake'
