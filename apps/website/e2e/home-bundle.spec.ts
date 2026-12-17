@@ -126,6 +126,22 @@ test.describe('homepage bundle', () => {
     expect(faces.sort()).toEqual([...EXPECTED_PRELOADS].sort());
   });
 
+  test('the preloaded prose face opts out of late swaps', async ({ page }) => {
+    // A late swap can cause a second LCP on the quickstart paragraph.
+    // Check every normal subset without depending on CI network timing.
+    await page.goto('/docs/angular/getting-started/quickstart');
+    const displays = await page.evaluate(() =>
+      [...document.fonts]
+        .filter(
+          (face) =>
+            face.style === 'normal' &&
+            face.family.replace(/["']/g, '') === 'Hanken Grotesk'
+        )
+        .map((face) => face.display)
+    );
+    expect([...new Set(displays)]).toEqual(['optional']);
+  });
+
   test('the unpreloaded italic still merges into the Hanken Grotesk family', async ({ page }) => {
     // Hanken Grotesk's italic is its own next/font instance so it can skip the
     // preload. That only works because both instances register the real

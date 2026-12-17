@@ -2,6 +2,15 @@ import { expect, test } from '@playwright/test';
 
 const quickstart = '/docs/angular/chat/getting-started/quickstart';
 
+test('API symbol summaries and declarations share native monospace', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/api/angular/chat/MockAgent');
+  const article = page.locator('.api-reference-detail');
+  for (const selector of ['p code', 'pre code']) {
+    await expect(article.locator(selector).first()).toHaveCSS('font-family', /^ui-monospace,/);
+  }
+});
+
 test('case-only API names keep distinct HTML and Markdown pages', async ({ page, request }) => {
   for (const name of ['MockAgent', 'mockAgent', 'MockAgent']) {
     const suffix = `angular/chat/${name}`;
