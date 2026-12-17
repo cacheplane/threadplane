@@ -333,8 +333,8 @@ describe('real API Extractor declaration generation', () => {
     expect(() => readFileSync(path.join(output, 'obsolete.json'))).toThrow();
   }, 120000);
 });
-it('reconciles all 9 SDK projects and 37 typed import entrypoints', () => {
-  expect(SDK_ENTRYPOINTS).toHaveLength(37);
+it('reconciles all 9 SDK projects and 40 typed import entrypoints', () => {
+  expect(SDK_ENTRYPOINTS).toHaveLength(40);
   expect(new Set(SDK_ENTRYPOINTS.map((entry) => entry.project)).size).toBe(9);
   expect(() => validateRegistry(root, SDK_ENTRYPOINTS)).not.toThrow();
   expect(() =>
@@ -349,6 +349,18 @@ it('reconciles all 9 SDK projects and 37 typed import entrypoints', () => {
       SDK_ENTRYPOINTS.filter((entry) => entry.id !== 'angular/testing')
     )
   ).toThrow('angular/testing');
+});
+
+it.each([
+  ['a2ui/v1', 'shared'],
+  ['angular/a2ui/v1', 'angular'],
+  ['react/a2ui/v1', 'react'],
+])('documents the %s entry point under A2UI', (id, framework) => {
+  expect(SDK_ENTRYPOINTS.find((entry) => entry.id === id)).toMatchObject({
+    importPath: `@threadplane/${id}`,
+    framework,
+    docLibrary: 'a2ui',
+  });
 });
 
 it('classifies the session packages as framework-neutral and the bindings by framework', () => {
