@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, type HTMLAttributes } from 'react';
+import { useEffect, useMemo, useRef, useState, type HTMLAttributes } from 'react';
 import { escapeLikeReact, unpackCode } from '../../../lib/packed-code';
 
 interface PackedCodeLinesProps extends HTMLAttributes<HTMLElement> {
@@ -9,17 +9,38 @@ interface PackedCodeLinesProps extends HTMLAttributes<HTMLElement> {
   'data-code-runs': string;
 }
 
-/**
- * The `<code>` of a highlighted block, rebuilt from what `rehypePackedCode`
- * sent. The markup is the one React would have written for the highlighter's
- * own elements, so the server HTML and the hydrated DOM are unchanged.
- */
+// The run string grows with the number of tokens. A full example file can
+// otherwise add thousands of spans before the reader reaches it. Keep each
+// line and its escaped text in the HTML for search, copy, and stable layout.
+const EAGER_RUN_LIMIT = 1024;
+
 export function PackedCodeLines({
   'data-code-styles': styles,
   'data-code-text': text,
   'data-code-runs': runs,
   ...props
 }: PackedCodeLinesProps) {
+  const ref = useRef<HTMLElement>(null);
+  const [nearby, setNearby] = useState(false);
+  const highlight = runs.length <= EAGER_RUN_LIMIT || nearby;
+  useEffect(() => {
+    const code = ref.current;
+    if (highlight || !code) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setNearby(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setNearby(true);
+      },
+      // Guides scroll inside the workspace. Blog articles scroll the window.
+      { root: code.closest('.docs-workspace-article'), rootMargin: '600px 0px' }
+    );
+    observer.observe(code);
+    return () => observer.disconnect();
+  }, [highlight]);
+
   const html = useMemo(
     () =>
       unpackCode(
@@ -31,9 +52,10 @@ export function PackedCodeLines({
           text,
           runs,
         },
-        escapeLikeReact
+        escapeLikeReact,
+        highlight
       ),
-    [styles, text, runs]
+    [styles, text, runs, highlight]
   );
-  return <code {...props} dangerouslySetInnerHTML={{ __html: html }} />;
+  return <code {...props} ref={ref} dangerouslySetInnerHTML={{ __html: html }} />;
 }

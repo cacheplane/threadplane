@@ -14,6 +14,7 @@ import {
   completed,
   meeting,
   literal,
+  receipt,
   call,
 } from './fixtures.spec-helper';
 const turn = () => captureTurn(running(), 'thread', undefined, [])!;
@@ -32,7 +33,7 @@ for (const batch of [false, true])
         result = confirmResume(final, a, 'resume', approved);
       expect(result?.result).toBe(literal(approved));
       expect(result?.transcript.at(-2)?.content).toBe(
-        JSON.stringify(literal(approved))
+        JSON.stringify(receipt(approved))
       );
     });
 it.each([
@@ -153,7 +154,7 @@ it.each([
     result.content = JSON.stringify(JSON.stringify(literal(true)));
   if (kind === 'object')
     result.content = JSON.stringify({ result: literal(true) });
-  if (kind === 'wrong') result.content = JSON.stringify(literal(false));
+  if (kind === 'wrong') result.content = JSON.stringify(receipt(false));
   if (kind === 'duplicate') p.transcript.push({ ...result, id: 'second' });
   if (kind === 'unknown')
     p.transcript.push({
@@ -371,3 +372,14 @@ it('allows an ordered lookup-result insertion after declaration and before a ret
     confirmResume({ ...done, transcript }, approval, 'resume', true)?.result
   ).toBe(literal(true));
 });
+
+it.each(['decisionId', 'topic', 'slot', 'reservation', 'status'])(
+  'rejects a mismatched receipt %s',
+  (key) => {
+    const p = captureApproval(paused(), turn())!;
+    const snapshot = completed();
+    const result = snapshot.transcript.at(-2) as any;
+    result.content = JSON.stringify({ ...receipt(true), [key]: 'unrelated' });
+    expect(confirmResume(snapshot, p, 'resume', true)).toBeUndefined();
+  }
+);

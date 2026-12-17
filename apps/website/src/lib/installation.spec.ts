@@ -6,10 +6,10 @@ it('pins the published React packages and keeps stable verification separate', (
     '/docs/react/chat/getting-started/installation'
   );
   expect(REACT_INSTALL_GUIDE).toContain(
-    'npm install --save-exact @threadplane/react@0.4.0-rc.5 @threadplane/core@0.4.0-rc.5 @threadplane/content@0.4.0-rc.5'
+    'npm install --save-exact @threadplane/react@0.4.0-rc.6 @threadplane/core@0.4.0-rc.6 @threadplane/content@0.4.0-rc.6'
   );
   for (const adapter of ['langgraph', 'ag-ui', 'a2ui']) {
-    expect(REACT_INSTALL_GUIDE).toContain(`npm install --save-exact @threadplane/${adapter}@0.4.0-rc.5`);
+    expect(REACT_INSTALL_GUIDE).toContain(`npm install --save-exact @threadplane/${adapter}@0.4.0-rc.6`);
   }
   expect(REACT_INSTALL_GUIDE).not.toContain('checkout');
   expect(REACT_CANDIDATE_COMMANDS).toEqual({

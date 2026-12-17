@@ -28,20 +28,20 @@ Let's start with [a simulated conversation](https://threadplane.ai/docs/react/ge
 In a project with React and React DOM `^19.2.4`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same release candidate version.
 
 ```sh
-npm install --save-exact @threadplane/react@0.4.0-rc.5 @threadplane/core@0.4.0-rc.5 @threadplane/content@0.4.0-rc.5
+npm install --save-exact @threadplane/react@0.4.0-rc.6 @threadplane/core@0.4.0-rc.6 @threadplane/content@0.4.0-rc.6
 ```
 
 Ready to connect your agent? Keep the same chat and install the adapter for your server.
 
 ```sh
 # LangGraph
-npm install --save-exact @threadplane/langgraph@0.4.0-rc.5
+npm install --save-exact @threadplane/langgraph@0.4.0-rc.6
 
 # AG-UI
-npm install --save-exact @threadplane/ag-ui@0.4.0-rc.5
+npm install --save-exact @threadplane/ag-ui@0.4.0-rc.6
 
 # Add this if your agent returns A2UI surfaces
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.5
+npm install --save-exact @threadplane/a2ui@0.4.0-rc.6
 ```
 
 Follow the [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) quickstart to change the session factory.
@@ -207,6 +207,7 @@ provideAgent({
 - On AG-UI, every pending ID must appear exactly once, and `{ interruptId, status: 'cancelled' }` declines a native interrupt with no `value`. While a pause waits, `submit` resolves `'error'` without sending and `inputBlocked()` reads `{ reason: 'decision' }`.
 - AG-UI `interruptTransport` defaults to `'protocol'`, which answers only the protocol's own interrupt outcome. For a backend that pauses with a `CUSTOM on_interrupt` event, pass `interruptTransport: 'auto'` (or `'legacy-command'`) to `createSession()`; without it the notice is shown and cannot be answered.
 - Mastra uses the default `protocol` transport. The session answers the native interrupt with a top-level `resume` entry carrying the observed interrupt ID. The optional `interruptTransport: 'mastra-command'` sends `forwardedProps.command.resume` with observed correlation IDs in `command.interruptEvent` instead. The campsite example rejects with `{ approved: false }`.
+- For AWS Strands, start at https://threadplane.ai/integrations/strands-agents for the FastAPI bridge, published package pins and the offline Angular, React and TypeScript clients. Match the pending tool call to the resumed result on the same thread. Check the server receipt after a disconnect before considering another submission.
 - AG-UI restoration is opt-in through `replay` or `persistence` in the `createSession()` options: `persistence` needs a stable `threadId`, a scoped namespace, and application-owned atomic compare-and-swap storage. Await `agent.ready` before rendering restored decisions.
 - To reject a stale control, capture the pause `id` from `decisionState(snapshot)` or `interruptSession(snapshot)` (both from `@threadplane/ag-ui`, given `{ decision: agent.decision(), run: agent.run() }`) when rendering and pass it as `agent.resume(responses, { pause })`.
 - `retry()` sends a retained answer again only when its request provably reached no run. Configure `persistence.reconcile` and call `agent.reconcileInterrupt()` for uncertain outcomes; a network error alone does not prove non-execution.

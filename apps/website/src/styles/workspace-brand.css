@@ -2,7 +2,8 @@
  * Only its presentation adopts the LLA rhythm; embedded applications retain
  * their consumer theme and Inter diagram geometry stays untouched.
  */
-.website-workspace-host {
+.website-workspace-host,
+.website-workspace-fallback[data-docs-reading] {
   --ds-font-sans: var(--font-sans);
   --ds-font-display: var(--font-sans);
   --ds-font-mono: var(--font-mono);
@@ -15,7 +16,8 @@
   --docs-page-top: var(--space-4);
 }
 @media (min-width: 768px) {
-  .website-workspace-host {
+  .website-workspace-host,
+  .website-workspace-fallback[data-docs-reading] {
     --docs-page-top: var(--space-6);
   }
 }

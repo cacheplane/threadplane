@@ -17,7 +17,7 @@ Use the framework-neutral session directly or connect it to [Angular](https://th
 
 ## Install
 
-For an Angular app, install the matching 0.4.0-rc.6 release candidates. npm installs the required peers.
+For an Angular app, install the matching 0.4.0-rc.6 release candidates. In an existing app, keep `@angular/router`, `@angular/common` and `@angular/core` on the same Angular version.
 
 ```bash
 npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/ag-ui@0.4.0-rc.6
@@ -34,6 +34,16 @@ rxjs                ~7.8.0
 ```
 
 RxJS is the stream type of the AG-UI client itself. This package uses it only for `FakeAgent`.
+
+## Strands Agents
+
+[Connect an existing Python agent](https://threadplane.ai/integrations/strands-agents#connect) or run the [local TypeScript, Angular and React example](https://github.com/cacheplane/threadplane/tree/main/examples/strands) without model credentials. The example uses Strands 1.70.0, ag-ui-strands 1.2.0 and matching published Threadplane release candidates. Pin the versions together because npm defaults can differ.
+
+```bash
+npm install --save-exact @threadplane/ag-ui@0.4.0-rc.6 @threadplane/core@0.4.0-rc.6
+```
+
+For a paused tool, capture the original pause ID from `interruptSession(session.getSnapshot())`. Answer each interrupt once on the same thread. Verify the matching tool result after a successful resumed run. If the response breaks, check the server receipt before repeating the action.
 
 ## Quick start
 

@@ -204,6 +204,8 @@ The protocol carries first-class subagent events (`SUBAGENT_STARTED`, `SUBAGENT_
 
 ### Reading the individual cells
 
+[Connect a Strands agent to Angular, React or TypeScript](/integrations/strands-agents) and run the local approval example.
+
 **State on AWS Strands is partial.**
 The Strands AG-UI bridge never emits `STATE_DELTA`, and outbound state exists only where a tool opts in through per-tool `ToolBehavior` hooks.
 Because the adapter applies a `STATE_SNAPSHOT` as a full replacement, every hook must return the complete state object; a partial return clobbers sibling keys.

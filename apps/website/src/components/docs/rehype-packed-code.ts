@@ -10,9 +10,9 @@
  *
  * This runs after the highlighter. Where a block is nothing but lines of
  * coloured tokens, it replaces the `<code>` with a `<packedcode>` element, which
- * `MdxRenderer` maps to `PackedCodeLines`: a client component that rebuilds
- * the identical markup, on the server for the HTML and in the browser for
- * hydration. A block with anything else in it (a highlighted line, a marked
+ * `MdxRenderer` maps to `PackedCodeLines`. Long blocks render their text and
+ * line wrappers first, adding token colours near the viewport.
+ * A block with anything else in it (a highlighted line, a marked
  * range, line numbers) is left exactly as the highlighter wrote it.
  */
 import { packCodeLines, type CodeToken } from '../../lib/packed-code';

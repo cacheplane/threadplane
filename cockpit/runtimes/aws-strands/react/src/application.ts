@@ -554,7 +554,7 @@ export function createStrandsApplication(options: {
             value: { approved: p.approved },
           },
         ],
-        { signal: controller.signal }
+        { pause: approval.pause, signal: controller.signal }
       );
       void pending.catch(() => undefined);
       if (!ownedValid()) return;

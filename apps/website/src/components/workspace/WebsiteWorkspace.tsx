@@ -2,6 +2,7 @@
 
 import { useContext, useLayoutEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
+import { isDocsReadingRoute } from '../../lib/docs-presentation';
 import { deferDocsLinkHandoff, hasBusyDocsLink } from './docs-link-handoff';
 import {
   captureDocsDisclosures,
@@ -105,7 +106,11 @@ export function WebsiteWorkspace(props: WebsiteWorkspaceProps) {
 
   // Preserve the server-rendered article until the persistent shell registers.
   return (
-    <div ref={fallbackRef} className="website-workspace-fallback">
+    <div
+      ref={fallbackRef}
+      className="website-workspace-fallback"
+      data-docs-reading={isDocsReadingRoute(props.routePath) || undefined}
+    >
       {props.docsSlot ?? null}
     </div>
   );
