@@ -17,7 +17,7 @@ Use the framework-neutral session directly or connect it to [Angular](https://th
 
 ## Install
 
-For an Angular app, install the matching 0.4.0-rc.6 release candidates. npm installs the required peers.
+Install the same version of the Angular and LangGraph packages. npm installs the required peers.
 
 ```bash
 npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/langgraph@0.4.0-rc.6

@@ -330,6 +330,9 @@ jobs:
         if: matrix.lane == 'native'
       - run: npx nx run-many -t build --projects=$LIBS --configuration=production
         if: matrix.lane == 'packages'
+      - name: Verify packed manifests and README install commands
+        if: matrix.lane == 'packages'
+        run: node scripts/verify-release-versions.mjs --packed
       - name: Verify production builds strip the devtools hook
         if: matrix.lane == 'packages'
         run: npx nx run angular:test-devtools-bundle
