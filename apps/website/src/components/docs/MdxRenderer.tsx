@@ -84,6 +84,12 @@ const mdxComponents = {
   FeatureChips,
   ...mdxCompileComponents,
   pre: Pre,
+  // GFM emits a disabled checkbox followed by the task text as siblings.
+  li: ({ children, className, ...rest }: React.LiHTMLAttributes<HTMLLIElement>) => (
+    <li {...rest} className={className}>
+      {className?.split(' ').includes('task-list-item') ? <label>{children}</label> : children}
+    </li>
+  ),
   // Explicit width/height let the browser reserve the box before the file
   // loads, which keeps layout shift at zero. Presentation stays in global.css
   // so it cannot silently override the shared bare-image rule, and so an
@@ -103,7 +109,11 @@ const mdxComponents = {
       />
     );
   },
-  table: ({ children, ...rest }: React.HTMLAttributes<HTMLTableElement>) =>
+  table: ({
+    children,
+    'data-scroll-label': scrollLabel,
+    ...rest
+  }: React.HTMLAttributes<HTMLTableElement> & { 'data-scroll-label'?: string }) =>
     // A reference table renders as entries at every width (docs.css), so it
     // never scrolls and must not be announced or tabbed to as a scroller.
     (rest as Record<string, unknown>)['data-shape'] === 'reference' ? (
@@ -114,7 +124,7 @@ const mdxComponents = {
       // tabIndex + role: a scrollable region must be keyboard-reachable
       // (WCAG 2.1.1) — without it, keyboard users can never see the clipped
       // columns the scroller hides.
-      <div className="docs-table-scroll" tabIndex={0} role="region" aria-label="Table, scrolls horizontally">
+      <div className="docs-table-scroll" tabIndex={0} role="region" aria-label={scrollLabel ?? 'Table, scrolls horizontally'}>
         <table {...rest}>{children}</table>
       </div>
     ),

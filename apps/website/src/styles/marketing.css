@@ -413,6 +413,8 @@
 }
 .sol-demo-note-link {
   color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 
 /* SolutionCodeBlock — components/solutions/SolutionCodeBlock.tsx */

@@ -66,21 +66,21 @@
   margin: 12px 0;
   font-size: 12px;
 }
+.tp-learn h2,
 .tp-learn h3,
-.tp-learn h4,
 .tp-learn p,
 .tp-learn ul,
 .tp-learn ol {
   margin: 0;
 }
-.tp-learn h3 {
+.tp-learn h2 {
   font-size: 20px;
   font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.025em;
   margin-top: 8px;
 }
-.tp-learn h4 {
+.tp-learn h3 {
   font-size: 24px;
   font-weight: 600;
   line-height: 1.2;
@@ -512,7 +512,7 @@
   padding: 22px 24px;
   background: #fff;
 }
-.tp-learn .tp-learn-header h3 {
+.tp-learn .tp-learn-header h2 {
   margin: 0;
   font-size: 25px;
   font-weight: 600;
@@ -632,7 +632,7 @@
   flex-shrink: 0;
   font-size: 13px;
 }
-.tp-learn .tp-learn-trip h4 {
+.tp-learn .tp-learn-trip h3 {
   font-size: 19px;
   line-height: 1.3;
   letter-spacing: -0.01em;
@@ -933,7 +933,7 @@
   border-left: 1px solid #e8e8e8;
   padding-left: 24px;
 }
-.tp-learn-teaching .tp-learn-related h4 {
+.tp-learn-teaching .tp-learn-related h3 {
   font-size: 15px;
   font-weight: 600;
   margin: 0 0 12px;
