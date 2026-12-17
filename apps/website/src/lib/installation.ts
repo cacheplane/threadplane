@@ -1,6 +1,6 @@
 // Advance only after testing the published packages together in clean Angular apps.
 // Workspace manifests can move ahead of npm, and npm's latest tags can disagree.
-export const ANGULAR_SDK_VERSION = '0.4.0-rc.6';
+export const ANGULAR_SDK_VERSION = '0.4.0-rc.7';
 export const ANGULAR_SDK_RELEASE = ANGULAR_SDK_VERSION.includes('-rc.')
   ? `${ANGULAR_SDK_VERSION} release candidate`
   : ANGULAR_SDK_VERSION;
@@ -32,7 +32,7 @@ ${INSTALL_COMMANDS.ag_ui}
 steps, see the [installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation).`;
 
 // Advance only after the clean React consumer passes against npm.
-export const REACT_SDK_VERSION = '0.4.0-rc.6';
+export const REACT_SDK_VERSION = '0.4.0-rc.7';
 
 function reactCommands(version: string) {
   const install = (...packages: string[]) =>

@@ -20,7 +20,7 @@ Start with a React 19.2.4 or newer 19.x TypeScript app using Vite.
 Install the [React packages](/docs/react/chat/getting-started/installation) and the protocol library together.
 
 ~~~sh
-npm install --save-exact @threadplane/react@0.4.0-rc.6 @threadplane/core@0.4.0-rc.6 @threadplane/content@0.4.0-rc.6 @threadplane/a2ui@0.4.0-rc.6
+npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7 @threadplane/a2ui@0.4.0-rc.7
 ~~~
 
 Replace `src/App.tsx` with the following code. The [Angular form](/docs/angular/a2ui/getting-started/quickstart) uses the same messages.
@@ -123,6 +123,26 @@ Check that you've passed `onAction`.
 A button that sends an event needs a callback.
 If the field shows a value but you can't edit it, check that `value` is a path reference.
 A literal string gives the input nowhere to write.
+
+## What if my agent sends A2UI 1.0?
+
+Let's use the [Basic 1.0 guest form](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-10-preview) instead.
+It creates a runtime with `createA2uiRuntime()` from `@threadplane/a2ui/v1` and gives the surface the ID `booking`.
+Pass both to [`A2uiV1Surface`](/docs/api/react/a2ui/v1/A2uiV1Surface).
+
+~~~tsx
+import type { A2uiRuntime } from '@threadplane/a2ui/v1';
+import { A2uiV1Surface } from '@threadplane/react/a2ui/v1';
+import '@threadplane/react/a2ui/styles.css';
+
+export function GuestForm({ runtime }: { runtime: A2uiRuntime }) {
+  return <A2uiV1Surface runtime={runtime} surfaceId="booking" />;
+}
+~~~
+
+Create a separate runtime for each agent in a session and keep it across renders.
+Enter **Ada** and click **Save guest**. In the runtime's `send` callback, look for `"guest": "Ada"` in `action.context`.
+When the session ends, call `runtime.dispose()`.
 
 ## Conclusion
 

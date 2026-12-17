@@ -30,5 +30,5 @@ it('exposes a canonical Strands guide with runnable clients and a FastAPI path',
   );
   expect(
     screen.getByLabelText('Install the TypeScript session').textContent
-  ).toContain('@threadplane/ag-ui@0.4.0-rc.6');
+  ).toContain('@threadplane/ag-ui@0.4.0-rc.7');
 });

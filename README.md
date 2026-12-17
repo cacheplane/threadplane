@@ -48,20 +48,20 @@ Let's start with [a simulated conversation](https://threadplane.ai/docs/react/ge
 In a project with React and React DOM `^19.2.4`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same release candidate version.
 
 ```sh
-npm install --save-exact @threadplane/react@0.4.0-rc.6 @threadplane/core@0.4.0-rc.6 @threadplane/content@0.4.0-rc.6
+npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7
 ```
 
 Ready to connect your agent? Keep the same chat and install the adapter for your server.
 
 ```sh
 # LangGraph
-npm install --save-exact @threadplane/langgraph@0.4.0-rc.6
+npm install --save-exact @threadplane/langgraph@0.4.0-rc.7
 
 # AG-UI
-npm install --save-exact @threadplane/ag-ui@0.4.0-rc.6
+npm install --save-exact @threadplane/ag-ui@0.4.0-rc.7
 
 # Add this if your agent returns A2UI surfaces
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.6
+npm install --save-exact @threadplane/a2ui@0.4.0-rc.7
 ```
 
 Follow the [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) quickstart to change the session factory.
@@ -95,19 +95,19 @@ export default function App() {
 ## Start with Angular
 
 <!-- angular-install:start -->
-Use the **0.4.0-rc.6 release candidate** in an Angular 20–22 app. Choose one command.
+Use the **0.4.0-rc.7 release candidate** in an Angular 20–22 app. Choose one command.
 npm installs the required peers. Keep the lockfile and use matching versions
 of the Angular package and adapter. The npm `latest` tags can differ.
 
 ```bash
 # Try a simulated reply in the browser
-npm install --save-exact @threadplane/angular@0.4.0-rc.6
+npm install --save-exact @threadplane/angular@0.4.0-rc.7
 
 # Connect LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/langgraph@0.4.0-rc.6
+npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/langgraph@0.4.0-rc.7
 
 # Connect AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/ag-ui@0.4.0-rc.6
+npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/ag-ui@0.4.0-rc.7
 ```
 
 `@threadplane/angular/chat` is an import path for `ChatComponent` inside

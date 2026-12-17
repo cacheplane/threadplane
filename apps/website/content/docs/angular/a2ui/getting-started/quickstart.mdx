@@ -13,7 +13,7 @@ Use a v0.9 producer for this example. [A2UI v1.0](https://a2ui.org/specification
 Start with a standalone Angular CLI app. Install the Angular renderer and the protocol library at the same release candidate.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/a2ui@0.4.0-rc.6
+npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/a2ui@0.4.0-rc.7
 ```
 
 Replace `src/app/app.ts` with the following component. Keep the class name that your `main.ts` imports.
@@ -203,6 +203,21 @@ resolveDynamic({ path: '/missing' }, model);     // undefined
 ```
 
 A bare literal (string, number, boolean) passes through unchanged. A `{ path }` reads from the model by JSON pointer. A missing path resolves to `undefined` rather than throwing — same conservative posture as the parser. A `{ call }` function-call value executes through a function registry (`createA2uiFunctionRegistry()`) when one is supplied; without one it resolves to `undefined`.
+
+## What if my agent sends A2UI 1.0?
+
+Start with the [Basic 1.0 guest form](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-10-preview).
+It creates a runtime with `createA2uiRuntime()` from `@threadplane/a2ui/v1` and gives the surface the ID `booking`.
+Add [`A2uiV1SurfaceComponent`](/docs/api/angular/a2ui/v1/A2uiV1SurfaceComponent) from `@threadplane/angular/a2ui/v1` to your component's `imports`.
+Expose the runtime as a component property and bind it in your template.
+
+```html
+<a2ui-v1-surface [runtime]="runtime" surfaceId="booking" />
+```
+
+Create a separate runtime for each agent in a session.
+Enter **Ada** and click **Save guest**. In the runtime's `send` callback, look for `"guest": "Ada"` in `action.context`.
+When the session ends, call `runtime.dispose()`.
 
 ## Conclusion
 
