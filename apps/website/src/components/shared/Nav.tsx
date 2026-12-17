@@ -15,6 +15,7 @@ export function Nav({ githubStars = null }: { githubStars?: number | null }) {
   return (
     <nav
       ref={navRef}
+      aria-label="Main"
       className="fixed top-0 left-0 right-0 z-50 nav-bar"
       data-site-navigation=""
       data-route={isDocsPage ? 'docs' : 'marketing'}

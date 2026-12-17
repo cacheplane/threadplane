@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { browseDocsTrigger } from './workspace-controls';
 
 /** Framework choices live in the same adaptive navigation on desktop and mobile. */
 export async function frameworkControl(page: Page) {
@@ -6,17 +7,7 @@ export async function frameworkControl(page: Page) {
     page.locator('[data-framework-selector]').first()
   ).toBeAttached();
   const visible = page.locator('[data-framework-control]:visible');
-  if (!(await visible.count())) {
-    const mobile = page.getByRole('button', {
-      name: 'Open navigation',
-      exact: true,
-    });
-    if (await mobile.isVisible()) await mobile.click();
-    else
-      await page
-        .getByRole('button', { name: 'Open context', exact: true })
-        .click();
-  }
+  if (!(await visible.count())) await browseDocsTrigger(page).click();
   await expect(visible).toBeVisible();
   await expect(visible).toBeEnabled();
   return visible;

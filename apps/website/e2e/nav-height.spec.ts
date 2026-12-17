@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 /** Fixed-header offsets must match the actual 64px bar at every breakpoint.
  * Keep coverage on each side of md/lg: the custom panels, context drawer and
@@ -124,7 +125,7 @@ test('keeps the tablet docs column and context drawer flush under the nav', asyn
       'true'
     );
 
-    await page.getByRole('button', { name: 'Open context' }).click();
+    await browseDocsTrigger(page).click();
     const overlay = page.getByRole('dialog', {
       name: 'Documentation control plane context',
     });

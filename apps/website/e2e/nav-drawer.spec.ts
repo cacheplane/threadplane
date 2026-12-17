@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 /**
  * jsdom has no CSS and no layout engine, so `src/components/shared/Nav.spec.tsx`
@@ -149,7 +150,7 @@ test.describe('mobile nav drawer', () => {
     await page.goto('/docs');
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
-    const trigger = page.getByRole('button', { name: 'Open navigation', exact: true });
+    const trigger = browseDocsTrigger(page);
     await trigger.click();
 
     const drawer = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });

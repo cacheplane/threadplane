@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 import { chooseFramework, frameworkControl, selectFramework } from './fixtures/framework-controls';
 
 const angular = '/docs/angular/langgraph/guides/streaming';
@@ -112,7 +113,7 @@ for (const width of [1440, 390]) {
     await expect.poll(() => intercepted).toBe(true);
     if (width < 768) {
       await expect(control).not.toBeVisible();
-      await page.getByRole('button', { name: 'Open navigation', exact: true }).click();
+      await browseDocsTrigger(page).click();
     }
     await expect(control).toBeDisabled();
     await expect(host).toHaveAttribute('data-workspace-framework', 'react');
