@@ -32,7 +32,7 @@ ${INSTALL_COMMANDS.ag_ui}
 steps, see the [installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation).`;
 
 // Advance only after the clean React consumer passes against npm.
-export const REACT_SDK_VERSION = '0.4.0-rc.5';
+export const REACT_SDK_VERSION = '0.4.0-rc.6';
 
 function reactCommands(version: string) {
   const install = (...packages: string[]) =>
