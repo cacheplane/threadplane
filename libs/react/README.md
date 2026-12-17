@@ -6,7 +6,7 @@ We'll send a message, display a reply, and keep our UI when we're ready to conne
 ## Install the packages
 
 Use React and React DOM `^19.2.4`.
-Let's [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) together so they use the same release candidate.
+Let's [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) together so they use the same version.
 
 ```sh
 npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7

@@ -17,7 +17,7 @@ Use the framework-neutral session directly or connect it to [Angular](https://th
 
 ## Install
 
-For an Angular app, install the matching 0.4.0-rc.7 release candidates. In an existing app, keep `@angular/router`, `@angular/common` and `@angular/core` on the same Angular version.
+Install the same version of the Angular and AG-UI packages. In an existing app, keep `@angular/router`, `@angular/common` and `@angular/core` on the same Angular version.
 
 ```bash
 npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/ag-ui@0.4.0-rc.7

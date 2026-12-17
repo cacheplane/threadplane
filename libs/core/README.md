@@ -11,7 +11,7 @@ delivery constructors and error projection, not an execution owner or public sto
 Add it to your own `dependencies` when your code imports from it, and keep it on the same version as the other `@threadplane/*` packages.
 
 ```bash
-npm install @threadplane/core
+npm install --save-exact @threadplane/core@0.4.0-rc.7
 ```
 
 `@threadplane/core/tools` exports optional authored `FunctionTool<Args, Result>`,

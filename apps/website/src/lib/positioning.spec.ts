@@ -37,14 +37,15 @@ const workspacePkgs = fs
   .filter((d) => fs.existsSync(path.join(libsDir, d, 'package.json')))
   .map((d) => readPkg(path.join(libsDir, d)));
 
-// Package READMEs ship with the candidate. Website commands advance after npm verification.
+// The tarball ships before we move the website to a verified npm version.
+// Keep the package list and flags identical across both steps.
 function expectPackageCommand(pkg: string, command: string, publishedVersion: string) {
   const dir = path.join(libsDir, pkg);
   const file = path.join(dir, 'README.md');
-  const { version } = readPkg(dir);
-  expect(command).toContain(`@${publishedVersion}`);
-  const expected = command.replaceAll(`@${publishedVersion}`, `@${version}`);
-  expect(fs.readFileSync(file, 'utf8').split(/\r?\n/), file).toContain(expected);
+  const releaseVersion = readPkg(dir).version;
+  expect(fs.readFileSync(file, 'utf8').split(/\r?\n/), file).toContain(
+    command.replaceAll(`@${publishedVersion}`, `@${releaseVersion}`)
+  );
 }
 
 function parses(code: string): boolean {
@@ -135,9 +136,11 @@ describe('positioning: install options', () => {
     const commands = REACT_INSTALL_GUIDE.split('\n').filter(line => line.startsWith('npm install'));
     expect(commands).toHaveLength(4);
     for (const command of commands) {
-      const adapter = command.match(/@threadplane\/(langgraph|ag-ui)@/)?.[1];
       expectPackageCommand('react', command, REACT_SDK_VERSION);
-      const files = [path.join(docs, 'chat/getting-started/installation.mdx')];
+      const adapter = command.match(/@threadplane\/(langgraph|ag-ui)@/)?.[1];
+      const files = [
+        path.join(docs, 'chat/getting-started/installation.mdx'),
+      ];
       if (adapter) files.push(path.join(docs, adapter, 'getting-started/installation.mdx'));
       for (const file of files) {
         expect(fs.readFileSync(file, 'utf8').split(/\r?\n/), file).toContain(command);

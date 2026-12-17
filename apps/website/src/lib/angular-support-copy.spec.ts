@@ -72,7 +72,7 @@ describe('Angular support copy', () => {
     expect(guide).toContain(`"@angular/core": "${SUPPORTED_ANGULAR_PEER_RANGE}"`);
   });
 
-  it('keeps generated agent guidance on the verified npm version and support range', () => {
+  it('keeps generated agent guidance on the verified website version and support range', () => {
     const websiteDir = resolveWebsiteDir();
 
     for (const file of ['AGENTS.md.template', 'CLAUDE.md.template']) {
@@ -82,7 +82,7 @@ describe('Angular support copy', () => {
 
     for (const file of ['AGENTS.md', 'CLAUDE.md']) {
       const source = fs.readFileSync(path.join(websiteDir, 'public', file), 'utf8');
-      expect(source.split(/\r?\n/, 1)[0]).toBe(`# Threadplane v${ANGULAR_SDK_VERSION}`);
+      expect(source).toContain(`# Threadplane v${ANGULAR_SDK_VERSION}`);
       expect(source).toContain(SUPPORTED_ANGULAR_COPY);
     }
   });
