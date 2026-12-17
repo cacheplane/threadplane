@@ -19,7 +19,7 @@ export interface PackedCode {
   readonly line: string;
   /** The distinct `style` attribute values, in order of first use. */
   readonly styles: readonly string[];
-  /** Every token's text, unescaped and unseparated. */
+  /** The original unescaped code, including line breaks for plain rendering. */
   readonly text: string;
   /**
    * One group per line, separated by spaces. A group is a sequence of tokens:
@@ -46,6 +46,7 @@ export function packCodeLines(
   let text = '';
   const runs: string[] = [];
   for (const line of lines) {
+    if (runs.length) text += '\n';
     let run = '';
     for (const token of line) {
       if (!token.text) return null;
@@ -95,15 +96,16 @@ export function unpackCodeLines(
   packed: Pick<PackedCode, 'styles' | 'text' | 'runs'>
 ): CodeToken[][] {
   let at = 0;
-  return packed.runs.split(' ').map((run) =>
-    Array.from(run.matchAll(/([a-zA-Z])(\d*)/g), ([, letter, digits]) => {
+  return packed.runs.split(' ').map((run, index) => {
+    if (index) at += 1; // Skip the line break between runs.
+    return Array.from(run.matchAll(/([a-zA-Z])(\d*)/g), ([, letter, digits]) => {
       const length = digits ? Number(digits) : 1;
       const style = LETTERS.indexOf(letter);
       const text = packed.text.slice(at, at + length);
       at += length;
       return { style: style === 0 ? null : packed.styles[style - 1], text };
-    })
-  );
+    });
+  });
 }
 
 export function unpackCode(
@@ -111,12 +113,16 @@ export function unpackCode(
   escape: (text: string) => string,
   highlight = true
 ): string {
+  // A single preformatted grid item preserves line breaks and padding
+  // without decoding tokens or laying out a grid row for every line.
+  if (!highlight)
+    return packed.open + packed.line + escape(packed.text) + '</span>' + packed.close;
   const lines = unpackCodeLines(packed).map(
     (line) =>
       packed.line +
       line
         .map(({ style, text }) =>
-          !highlight || style === null
+          style === null
             ? escape(text)
             : `<span style="${style}">${escape(text)}</span>`
         )

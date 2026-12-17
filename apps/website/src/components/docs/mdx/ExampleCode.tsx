@@ -1,6 +1,7 @@
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import {
   ExampleCodeError,
+  exampleLanguage,
   exampleTitle,
   fenceFor,
   resolveExampleFile,
@@ -9,6 +10,7 @@ import {
 } from '../../../lib/example-code';
 import { mdxCompileComponents, mdxCompileOptions } from '../mdx-options';
 import { Pre } from './CodeBlock';
+import { PackedExample } from './PackedCodeLines';
 
 export interface ExampleCodeProps {
   /** Basename or repo-relative path of one of the page's example files. */
@@ -20,11 +22,9 @@ export interface ExampleCodeProps {
 }
 
 /**
- * Binds `<ExampleCode>` to one docs page's example. The component renders
- * the requested file (or region) as a code fence through the same MDX
- * pipeline as the page, so highlighting, the copy button and every `pre`
- * style are identical to a hand-written block. Anything unresolvable throws
- * at build time: a docs page without its code is wrong, not degraded.
+ * Reuse the Code tab's packed object for a complete file. React can then
+ * send it once for both views. Regions and files without a matching packed
+ * representation still use the page's MDX fence pipeline.
  */
 export function createExampleCode(
   context: ExampleCodeContext | null,
@@ -44,6 +44,7 @@ export function createExampleCode(
     const source = context.sources[path];
     const code = region ? sliceRegion(source, region, path) : source;
     const heading = title ?? exampleTitle(path);
+    const packed = context.codeFiles?.[path];
 
     return (
       <div
@@ -54,11 +55,15 @@ export function createExampleCode(
         aria-label={heading}
       >
         <div className="mdx-example-code-title">{heading}</div>
-        <MDXRemote
-          source={fenceFor(code, path)}
-          components={{ ...mdxCompileComponents, pre: Pre }}
-          options={mdxCompileOptions}
-        />
+        {!region && typeof packed === 'object' && packed.text === code ? (
+          <PackedExample file={packed} language={exampleLanguage(path)} />
+        ) : (
+          <MDXRemote
+            source={fenceFor(code, path)}
+            components={{ ...mdxCompileComponents, pre: Pre }}
+            options={mdxCompileOptions}
+          />
+        )}
       </div>
     );
   };
