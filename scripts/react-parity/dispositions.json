@@ -11630,6 +11630,16 @@
       "reason": "Private cockpit, example, or test infrastructure; adapt for React scenarios without adding a public package API."
     },
     {
+      "id": "source:libs/cockpit-shell/src/lib/code-colors.ts",
+      "taskIds": [
+        "T33",
+        "T34"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Shared syntax colors for private workspace and website renderers, with no public package API."
+    },
+    {
       "id": "source:libs/cockpit-shell/src/lib/extract-docs.ts",
       "taskIds": [
         "T33",
