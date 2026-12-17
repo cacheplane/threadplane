@@ -328,6 +328,8 @@
   z-index: 100;
   max-width: 360px;
   width: calc(100vw - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
@@ -343,6 +345,24 @@
 .toast-root[data-mounted] {
   opacity: 1;
   transform: translateY(0);
+}
+/* The non-modal prompt follows the footer in tab order. Keep it reachable
+ * there, but never let it cover a keyboard user's current control. */
+body:has(:focus-visible) .toast-root[data-obscures-focus]:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+.toast-root:focus-within {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-root {
+    transition: none;
+    transform: none;
+  }
 }
 [data-announcement-region][data-workspace-modal-hidden] {
   display: none;

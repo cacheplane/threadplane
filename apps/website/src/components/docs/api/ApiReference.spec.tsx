@@ -339,7 +339,7 @@ describe('API reference UI', () => {
       expect(screen.queryByText('No exported declarations.')).toBeNull();
       expect(
         screen
-          .getByRole('link', { name: '@threadplane/a2ui' })
+          .getByRole('link', { name: 'Overview of @threadplane/a2ui' })
           .getAttribute('href')
       ).toBe('/docs/api/a2ui');
       fail();
@@ -440,7 +440,7 @@ describe('API reference UI', () => {
     );
     expect(
       screen
-        .getByRole('link', { name: '@threadplane/react/chat' })
+        .getByRole('link', { name: 'Overview of @threadplane/react/chat' })
         .getAttribute('aria-current')
     ).toBe('page');
     expect(screen.getByText('No exported declarations.')).toBeTruthy();
@@ -502,7 +502,7 @@ describe('API reference UI', () => {
     ).toBe('page');
     expect(
       screen
-        .getByRole('link', { name: '@threadplane/react/chat', hidden: true })
+        .getByRole('link', { name: 'Overview of @threadplane/react/chat', hidden: true })
         .getAttribute('href')
     ).toBe('/docs/api/react/chat');
   });

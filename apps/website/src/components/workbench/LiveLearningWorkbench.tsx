@@ -196,10 +196,7 @@ function WorkbenchSession(props: Props) {
                           id: (previous?.id ?? 0) + 1,
                           index: moment.index,
                         }));
-                        host.current?.scrollIntoView({
-                          block: 'start',
-                          behavior: 'smooth',
-                        });
+                        host.current?.scrollIntoView({ block: 'start' });
                       }}
                     >
                       See it run
@@ -210,10 +207,7 @@ function WorkbenchSession(props: Props) {
                       aria-controls={sourceRegionId}
                       onClick={(event) => {
                         openSource(event.currentTarget);
-                        host.current?.scrollIntoView({
-                          block: 'start',
-                          behavior: 'smooth',
-                        });
+                        host.current?.scrollIntoView({ block: 'start' });
                       }}
                     >
                       View source
@@ -227,7 +221,7 @@ function WorkbenchSession(props: Props) {
             </div>
           </details>
           <aside className="tp-learn-related">
-            <h4>Explore the implementation</h4>
+            <h3>Explore the implementation</h3>
             <p>
               This guide’s example session and source stay here. Use the page’s
               Docs, Run, Code, and API controls to explore the complete project.

@@ -564,6 +564,8 @@
 .api-reference-code {
   max-width: 100%;
   overflow-x: auto;
+  /* Bring focused type links clear of the edge and the Copy control. */
+  scroll-padding-inline: 12px 60px;
   margin: 0;
   padding: var(--space-4) var(--space-6);
   border: 1px solid var(--docs-code-border);
@@ -584,6 +586,10 @@
 }
 .api-reference-code a:hover {
   text-decoration-style: solid;
+}
+.api-reference-code a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 .api-reference-highlight {
   color: var(--api-token-color);

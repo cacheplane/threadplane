@@ -40,6 +40,23 @@ test.describe('ExampleCode on a docs page', () => {
     });
     expect(dark).toBeTruthy();
     await expect(firstToken).toHaveCSS('color', dark);
+    const minimumContrast = await pre.evaluate((block) => {
+      // Shiki tokens use opaque sRGB colours. Compare the rendered dark
+      // palette, including comments, against the actual reader background.
+      function luminance(rgb: string) {
+        const [r, g, b] = (rgb.match(/\d+/g) ?? []).map((channel) => {
+          const c = Number(channel) / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      const bg = luminance(getComputedStyle(block).backgroundColor);
+      const palette = new Set(
+        Array.from(block.querySelectorAll('span[style]'), (token) => getComputedStyle(token).color)
+      );
+      return Math.min(...Array.from(palette, (color) => (luminance(color) + 0.05) / (bg + 0.05)));
+    });
+    expect(minimumContrast).toBeGreaterThanOrEqual(4.5);
     expect(await measure()).toEqual(before);
   });
 

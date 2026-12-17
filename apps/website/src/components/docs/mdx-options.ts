@@ -1,12 +1,19 @@
 import rehypePrettyCode from 'rehype-pretty-code';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
+import tokyoNight from 'shiki/themes/tokyo-night.mjs';
+import { codeColorReplacements } from '@threadplane/cockpit-shell';
 import { rehypeReadableTables } from './rehype-readable-tables';
 import { PACKED_CODE_TAG, rehypePackedCode } from './rehype-packed-code';
 import { PackedCodeLines } from './mdx/PackedCodeLines';
 
 const rehypeOptions = {
-  theme: 'tokyo-night',
+  // Plain fences need the same focusable scroller as highlighted examples.
+  defaultLang: { block: 'text' },
+  theme: {
+    ...tokyoNight,
+    colorReplacements: codeColorReplacements['tokyo-night'],
+  },
   keepBackground: true,
 };
 

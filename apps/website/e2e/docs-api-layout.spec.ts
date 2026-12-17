@@ -3,6 +3,17 @@ import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 const quickstart = '/docs/angular/chat/getting-started/quickstart';
 
+test('a keyboard-focused type link scrolls clear of the code block edge', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto('/docs/api/angular/chat/MockAgent');
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+  const link = page.locator('.api-reference-code').getByRole('link', { name: 'PlainValue' }).first();
+  await page.keyboard.press('Tab');
+  await link.focus();
+  await expect(link).toBeInViewport({ ratio: 0.99 });
+  await expect(link).toHaveCSS('outline-color', 'rgb(255, 255, 255)');
+});
+
 test('API symbol summaries and declarations share native monospace', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/docs/api/angular/chat/MockAgent');

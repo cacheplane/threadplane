@@ -1,6 +1,30 @@
 import { expect, test } from '@playwright/test';
 
 // Website-only checks. No message submissions or runtime services are needed.
+test('keyboard search keeps the active result visible on short screens', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 320 });
+  await page.goto('/docs/react/getting-started/quickstart');
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+  const trigger = page.getByRole('button', { name: 'Search docs', exact: true }).first();
+  await trigger.focus();
+  await trigger.press('Enter');
+  const input = page.getByRole('combobox', { name: 'Search documentation...' });
+  await expect(input).toBeFocused();
+  await expect(input).toHaveCSS('outline-style', 'solid');
+  await input.fill('streaming');
+  await expect(page.getByRole('option').nth(4)).toBeVisible();
+  for (let i = 0; i < 4; i++) await input.press('ArrowDown');
+  const active = page.getByRole('option', { selected: true });
+  await expect(active).toBeInViewport({ ratio: 0.99 });
+  await expect(active.locator('.docs-search-result-title')).toHaveCSS('text-decoration-line', 'underline');
+  await expect(active).toHaveAttribute('id', 'docs-search-opt-4');
+  await expect(input).toHaveAttribute('aria-activedescendant', 'docs-search-opt-4');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('checkbox', { name: 'Search all frameworks' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+});
+
 test('search limits default results to the selected framework and shared material', async ({ request }) => {
   for (const framework of ['angular', 'react']) {
     const response = await request.get(`/api/docs-search?q=streaming&framework=${framework}`);

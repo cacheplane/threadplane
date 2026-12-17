@@ -166,7 +166,7 @@ function markTokens(node: HastNode): void {
   }
 }
 
-function annotateTable(table: HastNode): void {
+function annotateTable(table: HastNode, number: number, heading: string): void {
   const sections = elementChildren(table, 'thead', 'tbody');
   const headRows = sections
     .filter((section) => section.tagName === 'thead')
@@ -191,6 +191,12 @@ function annotateTable(table: HastNode): void {
   table.properties ??= {};
   table.properties['role'] = 'table';
   table.properties['dataShape'] = shapeOf(kinds, labels);
+  if (table.properties['dataShape'] !== 'reference') {
+    const topic = heading || labels.filter(Boolean).join(', ');
+    table.properties['dataScrollLabel'] = [`Table ${number}`, topic, 'scrolls horizontally']
+      .filter(Boolean)
+      .join(', ');
+  }
   table.properties['dataCols'] = String(columnCount);
   table.properties['dataProseCols'] = String(kinds.filter((kind) => kind === 'prose').length);
   addClass(table, 'tp-table');
@@ -222,16 +228,20 @@ function annotateTable(table: HastNode): void {
   );
 }
 
-function visit(node: HastNode): void {
-  if (isElement(node, 'table')) {
-    annotateTable(node);
-    return;
-  }
-  for (const child of node.children ?? []) visit(child);
-}
-
 export function rehypeReadableTables() {
   return (tree: HastNode) => {
+    let number = 0;
+    let heading = '';
+    function visit(node: HastNode): void {
+      if (isElement(node, 'table')) {
+        annotateTable(node, ++number, heading);
+        return;
+      }
+      if (isElement(node) && /^h[1-6]$/.test(node.tagName ?? '')) {
+        heading = textOf(node).trim();
+      }
+      for (const child of node.children ?? []) visit(child);
+    }
     visit(tree);
   };
 }

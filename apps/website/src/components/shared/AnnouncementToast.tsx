@@ -1,6 +1,6 @@
 'use client';
 import { Honeypot, readHoneypot } from '../form/Honeypot';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { PublicFormPolicy } from '../../lib/growth/form-policy';
 import { FORM_POLICY_REFRESH_MESSAGE } from '../../lib/growth/form-client';
 import { analyticsEvents } from '../../lib/analytics/events';
@@ -32,6 +32,7 @@ export function AnnouncementToast({
 }) {
   const [visible, setVisible] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const prompt = useRef<HTMLDivElement>(null);
   const [step, setStep] = useState<Step>('cta');
   const [email, setEmail] = useState('');
   const [emailMessage, setEmailMessage] = useState<string | null>(null);
@@ -107,6 +108,38 @@ export function AnnouncementToast({
     return undefined;
   }, [visible]);
 
+  // A non-modal prompt must leave the underlying keyboard target visible.
+  // Check after scrolling too, since browsers can scroll after moving focus.
+  useEffect(() => {
+    const toast = prompt.current;
+    if (!mounted || !toast) return;
+    const check = () => {
+      const active = document.activeElement;
+      if (!active?.matches(':focus-visible') || toast.contains(active)) {
+        toast.removeAttribute('data-obscures-focus');
+        return;
+      }
+      const rect = toast.getBoundingClientRect();
+      const overlaps = Array.from(active.getClientRects()).some(
+        (box) =>
+          box.bottom > rect.top &&
+          box.top < rect.bottom &&
+          box.right > rect.left &&
+          box.left < rect.right
+      );
+      toast.toggleAttribute('data-obscures-focus', overlaps);
+    };
+    check();
+    document.addEventListener('focusin', check);
+    document.addEventListener('scroll', check, true);
+    window.addEventListener('resize', check);
+    return () => {
+      document.removeEventListener('focusin', check);
+      document.removeEventListener('scroll', check, true);
+      window.removeEventListener('resize', check);
+    };
+  }, [mounted, step]);
+
   const dismiss = () => {
     setVisible(false);
     try {
@@ -153,6 +186,7 @@ export function AnnouncementToast({
     <div
       role="dialog"
       aria-labelledby="toast-title"
+      ref={prompt}
       className="toast-root"
       data-announcement-toast=""
       data-mounted={mounted || undefined}

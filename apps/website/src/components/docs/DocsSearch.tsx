@@ -151,7 +151,9 @@ export function DocsSearch({
           .filter((p) => !library || !p.library || p.library === library)
           .slice(0, 6);
 
-  const [contentHits, setContentHits] = useState<DocsSearchHit[]>([]);
+  // null means a content search is pending. Don't announce an empty result
+  // while the server can still supply a match.
+  const [contentHits, setContentHits] = useState<DocsSearchHit[] | null>([]);
 
   // The instant client matcher above renders as you type. These arrive after
   // a round trip and merge in below it, so the fast path stays fast and a
@@ -201,7 +203,7 @@ export function DocsSearch({
   // A deeper link wins over a page-level one the instant layer already
   // listed; an identical page-level hit is dropped.
   const titleHrefs = new Set(results.map((page) => page.href));
-  const mergedContentHits = contentHits.filter(
+  const mergedContentHits = (contentHits ?? []).filter(
     (hit) => hit.href.includes('#') || !titleHrefs.has(hit.href)
   );
 
@@ -250,7 +252,7 @@ export function DocsSearch({
     listRef.current
       ?.querySelector('[aria-selected="true"]')
       ?.scrollIntoView({ block: 'nearest' });
-  }, [open, selected]);
+  }, [open, selected, navItems.length]);
 
   const navigate = (page: SearchablePage) => {
     track(analyticsEvents.docsSearchResultClick, {
@@ -289,7 +291,7 @@ export function DocsSearch({
   const handleInputKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setSelected((s) => Math.min(s + 1, navItems.length - 1));
+      if (navItems.length) setSelected((s) => Math.min(s + 1, navItems.length - 1));
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
@@ -298,9 +300,7 @@ export function DocsSearch({
     if (e.key === 'Enter' && navItems[selected]) {
       activate(navItems[selected]);
     }
-    // Focus trap: the combobox input is the dialog's only tab stop (options
-    // are reached with the arrow keys), so Tab must not escape to the page
-    // behind the modal.
+    // Tab cycles between the input and scope toggle. Arrow keys reach options.
     if (e.key === 'Tab') {
       e.preventDefault();
       scopeToggleRef.current?.focus();
@@ -325,6 +325,7 @@ export function DocsSearch({
             onChange={(e) => {
               const nextQuery = e.target.value;
               setQuery(nextQuery);
+              setContentHits(nextQuery.trim().length >= 2 ? null : []);
               setSelected(0);
               if (nextQuery.length === 1) {
                 track(analyticsEvents.docsSearchSubmit, {
@@ -340,6 +341,7 @@ export function DocsSearch({
             }}
             onKeyDown={handleInputKeyDown}
             placeholder="Search documentation..."
+            aria-label="Search documentation..."
             role="combobox"
             aria-expanded={navItems.length > 0}
             aria-controls={listboxId}
@@ -356,7 +358,8 @@ export function DocsSearch({
             checked={allFrameworks}
             onChange={(event) => {
               setAllFrameworks(event.target.checked);
-              setContentHits([]);
+              setContentHits(query.trim().length >= 2 ? null : []);
+              setSelected(0);
             }}
             onKeyDown={(event) => {
               if (event.key === 'Tab') {
@@ -373,6 +376,7 @@ export function DocsSearch({
           id={listboxId}
           role="listbox"
           aria-label="Search results"
+          hidden={navItems.length === 0}
         >
           {results.map((page, i) => (
             <button
@@ -439,9 +443,9 @@ export function DocsSearch({
               </button>
             );
           })}
-          {navItems.length === 0 && (
-            <div className="docs-search-empty">No results found</div>
-          )}
+        </div>
+        <div role="status" className="docs-search-empty">
+          {navItems.length === 0 && (contentHits === null ? 'Searching…' : 'No results found')}
         </div>
       </div>
     </div>

@@ -318,7 +318,7 @@ export function ApiNavigationWindow({
             <>
               <Link
                 data-api-item="overview"
-                aria-label={panel.entry.importPath}
+                aria-label={`Overview of ${panel.entry.importPath}`}
                 href={resolveHref(apiSymbolHref(panel.entry.id))}
                 onClick={onNavigate}
                 aria-current={

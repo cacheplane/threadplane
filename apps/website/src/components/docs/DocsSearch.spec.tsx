@@ -152,7 +152,11 @@ describe('DocsSearch content results', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ results: [] }) }));
     fireEvent.change(input, { target: { value: 'zzzzzznomatch' } });
 
-    await waitFor(() => expect(screen.queryAllByRole('option').length).toBe(0));
+    expect(screen.getByRole('status').textContent).toBe('Searching…');
+    await waitFor(() => expect(screen.getByRole('status').textContent).toBe('No results found'));
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false);
     // No option is present, so nothing should throw when Enter is pressed
     // and there is nothing to navigate to.
     expect(() => fireEvent.keyDown(input, { key: 'Enter' })).not.toThrow();

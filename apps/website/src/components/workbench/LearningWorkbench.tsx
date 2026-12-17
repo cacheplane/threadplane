@@ -424,7 +424,7 @@ export function LearningWorkbench({
     >
       <header className="tp-learn-header">
         <div>
-          <h3>{guided ? 'Follow one turn' : 'Watch a turn unfold.'}</h3>
+          <h2>{guided ? 'Follow one turn' : 'Watch a turn unfold.'}</h2>
         </div>
         <div className="tp-learn-header-actions">
           {guided && (
@@ -530,7 +530,7 @@ export function LearningWorkbench({
               hidden={live?.following}
             >
               <div className="tp-learn-trip">
-                <h4>A little time in Paris.</h4>
+                <h3>A little time in Paris.</h3>
                 <p>
                   Follow a traveler’s prompt as a response arrives. Pause to see
                   what the application knows.

@@ -1,4 +1,5 @@
 import { codeToTokens } from 'shiki';
+import { codeColorReplacements } from '@threadplane/cockpit-shell';
 import type { ApiToken } from '../../../lib/api-reference-model';
 import { Pre } from '../mdx/CodeBlock';
 import { packCodeLines } from '../../../lib/packed-code';
@@ -44,6 +45,7 @@ export async function ApiCode({
   const highlighted = await codeToTokens(code, {
     lang: 'typescript',
     theme: 'tokyo-night',
+    colorReplacements: codeColorReplacements,
   });
   // Each syntax token, cut wherever a reference starts or ends inside it.
   const segments: ApiCodeSegment[][] = highlighted.tokens.map((line) =>
