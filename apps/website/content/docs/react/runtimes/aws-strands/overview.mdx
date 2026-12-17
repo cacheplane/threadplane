@@ -27,9 +27,8 @@ This time, choose **Decline**.
 The agent gets an answer and can tell you what happened.
 **Stop** ends the current interaction and disables the decision controls.
 
-The calendar is shared by the entire example process.
-Starting a conversation clears the local view, but it won’t free a slot.
-The last observed schedule can still show a pending request after a booking or change when a later lookup runs.
+The fictional schedule is local to this thread. The last observed schedule changes from pending to booked or declined when the tool returns.
+Confirm the outcome using the matching tool result and successful resumed run. If the connection breaks, check the backend before starting another conversation.
 
 <ExampleCode file="cockpit/runtimes/aws-strands/react/src/connection.ts" />
 

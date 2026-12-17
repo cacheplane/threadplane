@@ -7,6 +7,25 @@ import { test, expect } from '@playwright/test';
  * button copies the example source rather than the title or the markers.
  */
 test.describe('ExampleCode on a docs page', () => {
+  test('large files keep their text and height as highlighting comes into view', async ({ page }) => {
+    await page.goto('/docs/react/chat/a2ui/overview');
+    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+    const pre = page.locator('.mdx-example-code[data-example-file$="/graph.py"] pre');
+    const colors = pre.locator('span[style*="color"]');
+    await expect(pre).not.toBeInViewport();
+    await expect(colors).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+    const measure = () => pre.evaluate((el) => ({
+      text: el.textContent,
+      height: el.scrollHeight,
+    }));
+    const before = await measure();
+    expect(before.text).toContain('def ');
+    await pre.scrollIntoViewIfNeeded();
+    await expect(colors.first()).toBeAttached();
+    expect(await measure()).toEqual(before);
+  });
+
   const route = '/docs/angular/langgraph/guides/streaming';
   const file =
     'cockpit/langgraph/streaming/angular/src/app/streaming.component.ts';
@@ -35,16 +54,17 @@ test.describe('ExampleCode on a docs page', () => {
     // this count would then need `span[style*="--shiki"]`.
     const pre = block.locator('pre').first();
     await expect(pre).toBeVisible();
-    expect(await pre.locator('span[style*="color"]').count()).toBeGreaterThan(
-      10
-    );
     await expect(pre).toContainText('export class StreamingComponent');
-
-    // Copy after hydration, then read only once the button acknowledges it.
+    // The workspace replaces the server article. Scroll the mounted block
+    // so the highlighting observer and Playwright see the same element.
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
       'data-hydrated',
       'true'
     );
+    await pre.scrollIntoViewIfNeeded();
+    await expect(pre.locator('span[style*="color"]').nth(10)).toBeAttached();
+
+    // Read only once the button acknowledges the copy.
     await block.locator('button[aria-label="Copy code"]').click();
     await expect(
       block.getByRole('button', { name: 'Copied', exact: true })

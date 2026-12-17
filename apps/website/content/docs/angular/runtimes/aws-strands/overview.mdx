@@ -57,7 +57,7 @@ The specialist itself is an ordinary Strands `Agent` with its own system prompt 
 
 ### Registering the per-tool behaviors
 
-Everything that makes this example more than streamed text is registered in one place. `StrandsAgentConfig.tool_behaviors` maps a tool name to a `ToolBehavior`: `state_from_result` for the availability lookup, `state_from_args` for the booking, and `tool_stream_event_handler` for the delegation tool. Registering a stream handler for a tool gives that handler the whole child stream.
+Everything that makes this example more than streamed text is registered in one place. `StrandsAgentConfig.tool_behaviors` maps a tool name to a `ToolBehavior`: `state_from_result` for the availability lookup, `state_from_args` and `state_from_result` for the booking, and `tool_stream_event_handler` for the delegation tool. Registering a stream handler for a tool gives that handler the whole child stream.
 
 <ExampleCode file="agent.py" region="agent-config" title="agent.py — the agent and its tool behaviors" />
 
@@ -104,11 +104,11 @@ The panel itself is plain Angular template code reading those two Signals, with 
 
 <ExampleCode file="aws-strands.component.ts" region="approval-card" title="aws-strands.component.ts — the approval card" />
 
-The class supplies that body from the pending interrupt and maps the card's two buttons onto resume responses. `agent.interrupts()` lists the entries of the interrupt outcome; each Strands entry carries the tool name under `reason` and the tool's own payload under `metadata.reason`.
+The class supplies that body from the pending interrupt and maps the card's two buttons onto resume responses. The card checks `agent.decision()` against the current run, thread and unresolved tool arguments. It passes the original opaque pause ID to `resume` and verifies the receipt after a successful continuation.
 
 <ExampleCode file="aws-strands.component.ts" region="approval-wiring" title="aws-strands.component.ts — approval wiring" />
 
-`resume(responses)` is the only interrupt-specific call in the component, and it is the same call every other AG-UI example makes.
+A disconnected stream leaves the outcome unknown. Check the server before repeating an action.
 
 ## What the integration demonstrates
 
@@ -122,15 +122,17 @@ The class supplies that body from the pending interrupt and maps the card's two 
 
 ## Shared state is partial, and the reason matters
 
-The Strands bridge never emits `STATE_DELTA`. Outbound state exists only where a tool opts in through a per-tool `ToolBehavior` hook, which is why the example registers `state_from_result` on `check_availability` and `state_from_args` on `book_meeting` and gets nothing from `research_availability`.
+The Strands bridge never emits `STATE_DELTA`. Outbound state exists only where a tool opts in through a per-tool `ToolBehavior` hook, which is why the example registers `state_from_result` on `check_availability` and both `state_from_args` and `state_from_result` on `book_meeting` and gets nothing from `research_availability`.
 
-Because the session applies a `STATE_SNAPSHOT` as a full replacement, every hook has to return the **complete** state object. A hook that returns only the keys it changed clobbers its siblings, so the example keeps one module-level object and composes the whole thing on every emission.
+Because the session applies a `STATE_SNAPSHOT` as a full replacement, every hook has to return the **complete** state object. A hook that returns only the keys it changed clobbers its siblings, so the example keeps a bounded display cache keyed by thread and emits a fresh snapshot at each step.
 
 <ExampleCode file="agent.py" region="demo-state" title="agent.py — the complete state object" />
 
-The booking hook shows what that costs in practice. It fires on the tool-call arguments, before the interrupt pauses the run, so the approval card can render a pending booking from shared state — and it still has to return both keys, not just the one it touched.
+The booking hook shows what that costs in practice. It fires on the tool-call arguments, before the interrupt pauses the run, so the side panel can show the pending booking — and it still has to return both keys, not just the one it touched.
 
-<ExampleCode file="agent.py" region="booking-state" title="agent.py — the state_from_args hook" />
+<ExampleCode file="agent.py" region="booking-state" title="agent.py — the booking hooks" />
+
+The second hook in that region fires on the tool's result. The tool records `booked` or `declined` itself, but the bridge emits state only from a hook, so without the result hook the panel would keep the pending snapshot after the decision.
 
 Shared state does work on Strands. It is snapshot-only, it is opt-in per tool, and it puts the burden of assembling the whole object on each hook. That is a real constraint to design around, not a rounding error, which is why the measured matrix records it as partial rather than green.
 

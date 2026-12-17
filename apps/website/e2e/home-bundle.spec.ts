@@ -26,6 +26,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
  * the catalog belongs, so a rename cannot make its absence on `/` vacuous.
  */
 const REGISTRY_MARKER = 'LangGraph Durable Execution (Python)';
+const DOCS_CATALOG_MARKER = 'Install Angular chat, create a fake agent, and send your first message.';
 
 /** A docs route, which renders the workspace surface and so needs the catalog. */
 const DOCS_ROUTE = '/docs/angular/langgraph/guides/streaming';
@@ -58,6 +59,24 @@ async function routeScripts(request: APIRequestContext, path: string): Promise<s
 }
 
 test.describe('homepage bundle', () => {
+  test('only docs routes need the workspace styles and docs navigation catalog at startup', async ({ request, page }) => {
+    for (const path of ['/', DOCS_ROUTE]) {
+      const scripts = await routeScripts(request, path);
+      expect(scripts.length).toBeGreaterThan(0);
+      expect(scripts.some((body) => body.includes(DOCS_CATALOG_MARKER)), path).toBe(path === DOCS_ROUTE);
+      await page.goto(path);
+      const hasWorkspaceStyles = await page.evaluate(() =>
+        [...document.styleSheets].some((sheet) => {
+          if (sheet.href && new URL(sheet.href).origin !== location.origin) return false;
+          return [...sheet.cssRules].some((rule) =>
+            rule.cssText.includes('.website-workspace-host')
+          );
+        })
+      );
+      expect(hasWorkspaceStyles, path).toBe(path === DOCS_ROUTE);
+    }
+  });
+
   test('the homepage does not ship the docs capability catalog', async ({ request }) => {
     const scripts = await routeScripts(request, '/');
     expect(scripts.length).toBeGreaterThan(0);

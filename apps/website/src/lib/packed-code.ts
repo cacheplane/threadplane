@@ -108,14 +108,15 @@ export function unpackCodeLines(
 
 export function unpackCode(
   packed: PackedCode,
-  escape: (text: string) => string
+  escape: (text: string) => string,
+  highlight = true
 ): string {
   const lines = unpackCodeLines(packed).map(
     (line) =>
       packed.line +
       line
         .map(({ style, text }) =>
-          style === null
+          !highlight || style === null
             ? escape(text)
             : `<span style="${style}">${escape(text)}</span>`
         )

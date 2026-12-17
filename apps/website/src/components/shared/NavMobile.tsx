@@ -1,5 +1,7 @@
 'use client';
 import {
+  lazy,
+  Suspense,
   useState,
   useEffect,
   useRef,
@@ -9,30 +11,18 @@ import {
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import type { LibraryId } from '../../lib/docs-config';
 import {
   trackCtaClick,
   trackExternalLinkClick,
 } from '../../lib/analytics/client';
-import type { AnalyticsLibrary } from '../../lib/analytics/events';
 import { Button } from '../ui/Button';
 import { GitHubIcon } from '../ui/GitHubIcon';
 import { GITHUB_REPO_URL } from '../../lib/positioning';
-import { DocsContextContent } from '../docs/DocsControlPlane';
 import { NavPanelBody } from './NavPanelBody';
 import { NAV_TRIGGERS } from './nav-config';
 
-const toAnalyticsLibrary = (library: LibraryId | null): AnalyticsLibrary => {
-  switch (library) {
-    case 'langgraph':
-    case 'render':
-    case 'chat':
-    case 'ag-ui':
-      return library;
-    default:
-      return 'unknown';
-  }
-};
+// Only the docs drawer needs the article catalog and generated API tree.
+const NavMobileDocs = lazy(() => import('./NavMobileDocs'));
 
 /**
  * Where the drawer is in its drill-in stack: the list of triggers, or one
@@ -92,9 +82,6 @@ function CloseIcon() {
 export interface NavMobileProps {
   readonly starCount?: string | null;
   readonly isDocsPage: boolean;
-  readonly docsLibrary: LibraryId | null;
-  readonly activeSection: string;
-  readonly activeSlug: string;
   /** The <nav> element, so the drawer can make it inert while open. */
   readonly navRef: RefObject<HTMLElement | null>;
 }
@@ -102,9 +89,6 @@ export interface NavMobileProps {
 export function NavMobile({
   starCount = null,
   isDocsPage,
-  docsLibrary,
-  activeSection,
-  activeSlug,
   navRef,
 }: NavMobileProps) {
   const [open, setOpen] = useState(false);
@@ -410,30 +394,12 @@ export function NavMobile({
               ) : null}
 
               {docsTreeLevel ? (
-                <div
-                  onClickCapture={(event) => {
-                    const link = (
-                      event.target as HTMLElement
-                    ).closest<HTMLAnchorElement>('a[data-docs-navlink]');
-                    if (!link) return;
-                    trackCtaClick({
-                      surface: 'mobile_nav',
-                      destination_url: link.getAttribute('href') ?? link.href,
-                      cta_id: 'mobile_nav_docs_page',
-                      cta_text: link.textContent?.trim() ?? 'Docs page',
-                      library: toAnalyticsLibrary(docsLibrary),
-                    });
-                  }}
-                >
-                  <DocsContextContent
-                    activeLibrary={docsLibrary}
-                    activeSection={activeSection || 'getting-started'}
-                    activeSlug={activeSlug || 'introduction'}
-                    mobile
+                <Suspense fallback={<p role="status">Loading documentation…</p>}>
+                  <NavMobileDocs
                     onNavigate={() => closeMobileMenu()}
                     onSearchHandoff={() => closeMobileMenu(true)}
                   />
-                </div>
+                </Suspense>
               ) : null}
 
               {panel ? (

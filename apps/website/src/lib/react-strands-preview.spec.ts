@@ -13,9 +13,9 @@ it('resolves bounded Strands React Docs Code and Run with the unchanged canonica
   const overview = readFileSync(resolve(import.meta.dirname, '../../content/docs/angular/runtimes/aws-strands/overview.mdx'), 'utf8');
   expect(overview).toContain('/docs/react/runtimes/aws-strands/overview');
   const guide = readFileSync(resolve(import.meta.dirname, '../../content/docs/react/runtimes/aws-strands/overview.mdx'), 'utf8');
-  expect(guide).toContain('shared by the entire example process');
+  expect(guide).toContain('local to this thread');
   const continuation = readFileSync(resolve(import.meta.dirname, '../../content/docs/react/runtimes/aws-strands/how-it-connects.mdx'), 'utf8');
-  for (const claim of ['book_meeting', 'pause ID opaque', 'Meeting NOT booked', 'RUN_FINISHED', 'session.resume(']) {
+  for (const claim of ['book_meeting', 'pause ID opaque', 'decisionId', 'RUN_FINISHED', 'session.resume(']) {
     expect(continuation).toContain(claim);
   }
 });

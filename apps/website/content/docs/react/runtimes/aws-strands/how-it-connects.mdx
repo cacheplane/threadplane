@@ -51,9 +51,8 @@ Wait for a distinct resumed run on the same thread, a successful root `RUN_FINIS
 Match the tool result to the call we reviewed.
 If the connection drops, verify the outcome with the service before submitting again.
 
-Decode the booking result once as JSON and compare the text with the expected topic and slot.
-The approved response starts with `Meeting booked for`.
-A declined response says `Meeting NOT booked`.
-A schedule update alone tells us neither.
+Decode the booking result once as JSON. Match `decisionId` to the pending tool call ID and check the original topic and slot.
+An approval returns `status: "booked"` with a fictional reservation reference. A decline returns `status: "declined"` and a null reservation.
+A schedule snapshot or assistant message alone cannot confirm the outcome.
 
 Return to the [quickstart](/docs/react/runtimes/aws-strands/quickstart) and try declining the request.

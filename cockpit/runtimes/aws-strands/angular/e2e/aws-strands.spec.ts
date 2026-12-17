@@ -35,6 +35,16 @@ test.describe('cockpit runtimes/aws-strands: meeting booking approval', () => {
     await expect(panel).toBeVisible({ timeout: 30_000 });
     await panel.getByRole('button', { name: 'Approve' }).click();
     await expect(page.getByText(/is booked for Tuesday 10:00/i)).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.example-submission-status')).toHaveText('Meeting booked.');
+    // book_meeting's state_from_result snapshot replaces the pending one.
+    await expect(page.getByTestId('booking-state')).toContainText('booked', { timeout: 30_000 });
+  });
+  test('Cancel sends an explicit decline and verifies its receipt', async ({ page }) => {
+    await page.goto('/');
+    await page.getByText('Book the Q3 roadmap review').click();
+    await page.locator('.chat-approval-card--inline').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('.example-submission-status')).toHaveText('Meeting declined.');
+    await expect(page.getByTestId('booking-state')).toContainText('declined');
   });
 });
 

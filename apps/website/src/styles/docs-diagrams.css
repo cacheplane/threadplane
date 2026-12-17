@@ -1,4 +1,7 @@
 /* Static teaching figures follow the shared LLA surface, type and accent tokens. */
+.tp-diagram-figure-title {
+  display: none;
+}
 .tp-diagram-figure[data-docs-diagram] {
   overflow: visible;
   background: none;
