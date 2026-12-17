@@ -23,6 +23,8 @@ Install the same version of the Angular and LangGraph packages. npm installs the
 npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/langgraph@0.4.0-rc.7
 ```
 
+If Angular's development server reports `Failed to resolve import "ws"` while loading LangSmith, run `npm install --save-dev ws@8.21.3` in the app and restart the server. Vite resolves this optional import before LangSmith can use its HTTP fallback.
+
 For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/langgraph/getting-started/installation) for the Angular provider.
 
 **Peer dependencies:**
