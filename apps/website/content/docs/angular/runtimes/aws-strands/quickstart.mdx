@@ -1,14 +1,82 @@
 ---
 title: Quickstart
-description: Run the AWS Strands runtime example locally, backend and Angular app, on ports 5331 and 4331.
+description: Connect an existing Python Strands agent to Angular or React over AG-UI, then verify a tool decision with the meeting scheduler.
 ---
 
-# AWS Strands Quickstart
+# Connect a Strands agent to Angular or React
+
+Use the Python `ag-ui-strands` bridge to expose your Strands agent over AG-UI.
+Threadplane connects to that endpoint from [Angular](/docs/angular/ag-ui/getting-started/quickstart) or [React](/docs/react/runtimes/aws-strands/quickstart).
+For a local example without an API key, [run the TypeScript, React or Angular starter](/integrations/strands-agents#local). For the full demo, jump to [Run the meeting scheduler](#run-the-meeting-scheduler).
+
+## Expose an existing agent
+
+In a Python 3.12+ environment, install the versions from the [scheduler requirements](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/requirements.txt).
+Keep the model provider dependencies your agent already uses. These pins reproduce the scheduler. The [1.x bridge](https://pypi.org/project/ag-ui-strands/1.2.0/) requires Strands 1.55.0 or newer. Test saved sessions and interrupt recovery before upgrading the pair.
+
+```bash
+uv pip install strands-agents==1.70.0 ag-ui-strands==1.2.0 ag-ui-a2ui-toolkit==0.0.6 ag-ui-protocol==1.0.0 fastapi==0.139.2 uvicorn==0.52.4
+```
+
+Create `server.py`. Replace the `my_agent` import with your configured Strands `Agent` instance.
+If you already serve AG-UI, skip to the client setup.
+
+```python
+from fastapi import FastAPI
+from ag_ui_strands import StrandsAgent, add_strands_fastapi_endpoint
+from my_agent import agent
+
+app = FastAPI()
+bridge = StrandsAgent(agent=agent, name="assistant")
+add_strands_fastapi_endpoint(app, bridge, "/agent")
+```
+
+Run `python -m uvicorn server:app --port 5331`. Proxy the browser path `/agent` to
+`http://127.0.0.1:5331/agent` without buffering the event stream.
+Keep credentials on the server. Before exposing the endpoint to multiple users, authenticate requests and isolate thread state by user.
+For [session persistence](https://strandsagents.com/docs/user-guide/sdk/agents/session-management/), configure the bridge’s `session_manager_provider` per thread. Check any custom conversation manager or per-thread settings with `thread_agent_kwargs`. The minimal server above demonstrates streaming in one process.
+
+## Choose a client
+
+Both clients use the same adapter. Pin matching published Threadplane release candidates. The default npm tags can differ.
+
+**Angular** — Install the binding and adapter, then add the provider to your application config.
+
+```bash
+npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/ag-ui@0.4.0-rc.6
+```
+
+```ts
+import { provideAgent } from '@threadplane/angular';
+
+export const agentProvider = provideAgent({
+  createSession: async (context) => {
+    const adapter = await import('@threadplane/ag-ui');
+    return adapter.createSession({ ...context, url: '/agent' });
+  },
+});
+```
+
+Add `agentProvider` to `providers`, then [inject the agent into your component](/docs/angular/ag-ui/getting-started/quickstart).
+
+**React** — Use the [React session factory](/docs/react/runtimes/aws-strands/quickstart#create-the-session) with `url: '/agent'` and pass it to `AgentProvider` around `Chat`.
+The scheduler uses a longer proxy path because it shares a host with other examples.
+
+## Verify a tool decision
+
+1. Send a message and confirm that the browser receives a streaming POST response from `/agent`. A plain agent can stream without publishing any shared state.
+2. For a tool that calls `tool_context.interrupt`, handle the interrupt outcome on `RUN_FINISHED`. Show the proposal and let the user approve or decline it once. See the [Angular approval card](/docs/angular/runtimes/aws-strands/overview) or [React controls](/docs/react/runtimes/getting-started/introduction).
+3. Resume on the same thread with the pending interrupt ID and the payload your tool expects. The scheduler accepts `{ approved: true }` or `{ approved: false }`. Other tools can use different shapes.
+4. Match the returned result to the original tool call and confirm successful completion of the resumed run. Check the scheduler receipt’s `decisionId`, `topic`, `slot`, `status` and `reservation`. The schedule panel is a display snapshot. If the stream breaks, check the backend outcome before retrying.
+
+## Run the meeting scheduler
+
+The default provider is OpenAI. To run the same scheduler on AWS, see [Bedrock and AgentCore](/docs/angular/runtimes/aws-strands/agentcore).
 
 This runs the example from a clone of the [monorepo](https://github.com/cacheplane/threadplane). The backend is a uvicorn process on port 5331; the Angular dev server is on port 4331 and proxies `/agent` to it.
 
 <Callout type="info" title="Prerequisites">
-Node.js 20 or newer, Python 3.12 or newer, [`uv`](https://docs.astral.sh/uv/), and an OpenAI API key. No AWS account and no AWS credentials are required.
+Node.js 24.15 or newer, Python 3.12 or newer, [`uv`](https://docs.astral.sh/uv/), and an OpenAI API key. No AWS account and no AWS credentials are required.
 </Callout>
 
 <Steps>
@@ -60,29 +128,26 @@ Visit `http://localhost:4331`. The backend answers on `http://localhost:5331/age
 The app opens with two welcome suggestions, and one of them covers the tool call, the shared state, and the interrupt in a single turn.
 
 1. Send **Book the Q3 roadmap review**, which submits *"Book a Q3 roadmap review meeting with the platform team on Tuesday."* The agent calls `check_availability` first, and the requested day and its open slots appear in the "Shared state — schedule" panel beside the transcript. Then it calls `book_meeting`, the run stops, and a card titled "Booking approval required" shows the topic and the chosen slot above Cancel and Approve.
-2. Approve or cancel the card. The run resumes and the agent confirms in one sentence either that the meeting is booked or that nothing was booked. The panel may retain the pending snapshot; a later batch lookup may publish final state. The canonical tool result is separate from that observation.
+2. Approve or cancel the card. The run resumes and the agent confirms in one sentence either that the meeting is booked or that nothing was booked. The panel then shows the booking as booked or declined. The canonical tool result is separate from that observation.
 3. The second suggestion, **Book a design critique**, runs the same two steps for the web team on Thursday.
 4. For the subagent surface, type a research request instead: *"Find a slot for Ada and Grace next week — research their availability first."* The agent calls `research_availability`, and the specialist's answer streams token by token inside a subagent card rather than into the parent bubble.
 
 </Step>
 </Steps>
 
-## React source preview
+## React
 
-The Overview page also offers an experimental React selection at `/docs/angular/runtimes/aws-strands/overview?frontend=react`. It covers fictional availability and booking approval with the same backend and prompt. The calendar is process-global; a fresh thread does not reset it. Research specialist rendering remains in the canonical Angular example.
+[Follow this example in React](/docs/react/runtimes/aws-strands/quickstart).
+
+## Verify without a live model
+
+From the repository root with Chromium installed for Playwright, run each suite separately.
+They start the Python service and replay recorded model responses. Stop any running scheduler first.
 
 ```bash
-npx nx build cockpit-runtimes-aws-strands-react
+npx nx e2e cockpit-runtimes-aws-strands-angular
 npx nx e2e cockpit-runtimes-aws-strands-react
 ```
-
-The build installs private candidate artifacts. The e2e target prepares an owned frozen Python 3.12 fixture and runs the actual generated service with an offline model seam; it makes no live-provider or public npm availability claim.
-
-## About the bridge pin
-
-`pyproject.toml` pins `ag-ui-strands` to a git reference of the [`ag-ui-protocol/ag-ui`](https://github.com/ag-ui-protocol/ag-ui) repository, subdirectory `integrations/aws-strands/python`, through `[tool.uv.sources]`. The exported requirements file carries the matching `git+https://...#subdirectory=...` line.
-
-The published PyPI release, `ag-ui-strands` 0.3.0, is stale: it predates the interrupt and resume contract this example depends on, and it crashes on multi-agent routes. Installing from PyPI instead of the pin will not reproduce the behavior documented here.
 
 ## Next steps
 

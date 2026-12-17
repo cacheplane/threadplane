@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -74,7 +75,11 @@ try {
         noEmit: true,
         types: ['react', 'react-dom'],
       },
-      files: [appPath + '/src/main.tsx'],
+      // approval.tsx is a short example meant to be quoted whole; main.tsx does
+      // not import it, so name it here to check it against the packed packages.
+      files: [appPath + '/src/main.tsx', appPath + '/src/approval.tsx'].filter(
+        (file, index) => index === 0 || existsSync(join(consumer, file))
+      ),
     })
   );
   checkTypes(consumer, 'tsconfig.json');

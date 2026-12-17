@@ -5,7 +5,7 @@ description: Agent-authored memory shared across conversations under a captured 
 
 # Memory
 
-Deep Agents maintains `/memories/AGENTS.md` itself through `write_file` and `edit_file`. The shared Python graph uses `StoreBackend`, so a fresh conversation can recall the file from the store rather than from an earlier transcript. Angular remains the default on this guide. The experimental React preview uses native React chat components and the same graph and prompt.
+Deep Agents maintains `/memories/AGENTS.md` itself through `write_file` and `edit_file`. The shared Python graph uses `StoreBackend`, so a fresh conversation can recall the file from the store rather than from an earlier transcript. Angular remains the default on this guide. The React example uses native React chat components and the same graph and prompt.
 
 ## Teach and recall
 
@@ -49,7 +49,7 @@ React labels custom evidence **store observed during this run**. **confirmed che
 
 Saved conversations restore an exact retained historical checkpoint through reads only. A failed initial, model or terminal read, partial failed observation, oversized file or failed checkpoint read cannot confirm Saved. A terminal read failure after a successful write can leave the write persisted: confirmation is cleared and there is no rollback. Stop cancels local delivery while backend work may continue. New invalidates stale results. Conversations can update the same file at the same time; concurrent conversations are not serialized.
 
-React uses `ifExists: 'raise'` and `maxRetries: 0`, with no automatic Retry, replay or Resume. Its package remains a private source-build preview.
+React uses `ifExists: 'raise'` and `maxRetries: 0`, with no automatic Retry, replay or Resume.
 
 ## Source and verification
 

@@ -36,6 +36,7 @@ interface ResolvedOption {
           @for (opt of visibleOptions(); track opt.value) {
             <button
               type="button"
+              [disabled]="disabled()"
               [class]="isSelected(opt.value) ? 'a2ui-cp__chip a2ui-cp__chip--selected' : 'a2ui-cp__chip'"
               [attr.aria-pressed]="isSelected(opt.value)"
               (click)="onChipToggle(opt.value)"
@@ -50,6 +51,7 @@ interface ResolvedOption {
               <input
                 [type]="isSingleSelect() ? 'radio' : 'checkbox'"
                 class="a2ui-cp__checkbox"
+                [disabled]="disabled()"
                 [attr.name]="isSingleSelect() ? _groupName : null"
                 [checked]="isSelected(opt.value)"
                 (change)="onCheckChange(opt.value, $event)"
@@ -148,6 +150,8 @@ export class A2uiChoicePickerComponent {
   readonly displayStyle = input<'checkbox' | 'chips'>('checkbox');
   /** v0.9 prop: when true, show a client-side option filter input. */
   readonly filterable = input<boolean>(false);
+  /** Keep local filtering available even when selections are read-only. */
+  readonly disabled = input<boolean>(false);
   /** Live validation message written by the surface's check gate
    * (bound to /_a2uiChecks/<id>); empty when valid. */
   readonly errorText = input<string>('');

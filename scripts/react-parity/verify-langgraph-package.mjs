@@ -240,7 +240,8 @@ async function frameworkConsumer(
     manifest,
     selected,
     lock,
-    kind
+    kind,
+    tarballs
   );
   installedMatches(consumer, candidate, installation.artifacts);
   prepareInstalledTypes(root, consumer, kind);

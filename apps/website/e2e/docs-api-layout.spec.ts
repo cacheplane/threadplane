@@ -1,6 +1,26 @@
 import { expect, test } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 const quickstart = '/docs/angular/chat/getting-started/quickstart';
+
+test('API symbol summaries and declarations share native monospace', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/api/angular/chat/MockAgent');
+  const article = page.locator('.api-reference-detail');
+  for (const selector of ['p code', 'pre code']) {
+    await expect(article.locator(selector).first()).toHaveCSS('font-family', /^ui-monospace,/);
+  }
+});
+
+test('case-only API names keep distinct HTML and Markdown pages', async ({ page, request }) => {
+  for (const name of ['MockAgent', 'mockAgent', 'MockAgent']) {
+    const suffix = `angular/chat/${name}`;
+    await page.goto(`/docs/api/${suffix}`);
+    await expect(page.locator('h1')).toHaveText(name);
+    const markdown = await request.get(`/api/markdown/api/${suffix}`);
+    expect((await markdown.text()).split('\n')[0]).toBe(`# ${name}`);
+  }
+});
 
 for (const width of [320, 390, 768, 1440]) {
   test(`API window navigation supports drill-down, scope changes and keyboard at ${width}px`, async ({
@@ -13,10 +33,7 @@ for (const width of [320, 390, 768, 1440]) {
       'data-hydrated',
       'true'
     );
-    const open = page.getByRole('button', {
-      name: width < 768 ? 'Open navigation' : 'Open context',
-      exact: true,
-    });
+    const open = browseDocsTrigger(page);
     if (width < 1024) await open.click();
     const nav = page.getByRole('navigation', {
       name: 'API reference',
@@ -39,6 +56,10 @@ for (const width of [320, 390, 768, 1440]) {
               .scrollTop,
           width < 768
         );
+    // The import list loads the mono face on demand. A wrapping row can lose
+    // a line during the swap, changing scrollTop while the entry stays put.
+    await expect(entry).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     await entry.scrollIntoViewIfNeeded();
     const previousScroll = await scrollTop();
     await entry.click();
@@ -173,10 +194,7 @@ for (const width of [390, 1440]) {
       page.getByRole('heading', { level: 1, name: 'useAgent', exact: true })
     ).toBeVisible();
     await expect(page.locator('.api-reference-code').first()).toBeVisible();
-    if (width < 1024)
-      await page
-        .getByRole('button', { name: 'Open navigation', exact: true })
-        .click();
+    if (width < 1024) await browseDocsTrigger(page).click();
     await expect(page.locator('[data-api-scope]:visible')).toHaveAttribute(
       'data-api-scope',
       'react'
@@ -274,17 +292,13 @@ test('mobile API filters disclose accessibly and preserve the selected scope', a
   await expect(page.locator('.api-reference-result-count')).toContainText(
     'React'
   );
-  await page
-    .getByRole('button', { name: 'Open navigation', exact: true })
-    .click();
+  await browseDocsTrigger(page).click();
   await expect(page.locator('[data-api-scope]:visible')).toHaveAttribute(
     'data-api-scope',
     'react'
   );
   await page.keyboard.press('Escape');
-  await expect(
-    page.getByRole('button', { name: 'Open navigation', exact: true })
-  ).toBeFocused();
+  await expect(browseDocsTrigger(page)).toBeFocused();
 });
 
 for (const width of [320, 390, 768, 1024, 1440, 1920]) {

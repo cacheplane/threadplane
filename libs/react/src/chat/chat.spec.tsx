@@ -338,6 +338,35 @@ describe('Chat', () => {
     );
     expect(view.getByRole('alert').textContent).toContain('Detail');
   });
+  it('retries through the session by default and contains rejection', () => {
+    const { session, raw } = fakeSession({ error: failure() });
+    const failed = rejection();
+    const retry = vi.fn(function (this: AgentSession) {
+      expect(this).toBe(session);
+      return failed as never;
+    });
+    Object.assign(session, { retry });
+    const view = render(<Chat session={session} />);
+    fireEvent.click(view.getByRole('button', { name: 'Retry response' }));
+    expect(retry).toHaveBeenCalledExactlyOnceWith();
+    expect(failed.handled).toBe(true);
+    expect(raw.submit).not.toHaveBeenCalled();
+  });
+  it('prefers the app retry over the session retry', () => {
+    const { session } = fakeSession({ error: failure() });
+    const sessionRetry = vi.fn(async () => 'success' as const);
+    Object.assign(session, { retry: sessionRetry });
+    const appRetry = vi.fn();
+    const view = render(<Chat session={session} onRetry={appRetry} />);
+    fireEvent.click(view.getByRole('button', { name: 'Retry response' }));
+    expect(appRetry).toHaveBeenCalledExactlyOnceWith();
+    expect(sessionRetry).not.toHaveBeenCalled();
+  });
+  it('offers no Retry without an app or session retry', () => {
+    const { session } = fakeSession({ error: failure() });
+    const view = render(<Chat session={session} />);
+    expect(view.queryByRole('button', { name: 'Retry response' })).toBeNull();
+  });
   it.each(['check', 'none'] as const)(
     'does not fall through %s to app retry',
     (recovery) => {

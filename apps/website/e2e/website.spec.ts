@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 // Mirrored from apps/website/src/lib/growth/form-policy.ts, which is server-only
 // and therefore cannot be imported into a Playwright spec.
@@ -347,7 +348,7 @@ for (const viewport of [
       await expect(
         desktopControlPlane.locator('[data-control-plane-pane]'),
       ).toBeHidden();
-      const contextTrigger = page.getByRole('button', { name: 'Open context' });
+      const contextTrigger = browseDocsTrigger(page);
       await expect(contextTrigger).toBeVisible();
       await contextTrigger.click();
       const dialog = page.getByRole('dialog', {
@@ -363,9 +364,7 @@ for (const viewport of [
       await expect(contextTrigger).toBeFocused();
     } else {
       await expect(desktopControlPlane).toBeHidden();
-      const navigationTrigger = page.getByRole('button', {
-        name: 'Open navigation',
-      });
+      const navigationTrigger = browseDocsTrigger(page);
       await expect(navigationTrigger).toBeVisible();
       const triggerBox = await navigationTrigger.boundingBox();
       expect(triggerBox?.width).toBeGreaterThanOrEqual(44);
@@ -439,7 +438,7 @@ test('docs reduced motion disables mobile drawer transitions and animations', as
     'data-hydrated',
     'true',
   );
-  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await browseDocsTrigger(page).click();
 
   const overlay = page.getByRole('dialog', {
     name: 'Documentation control plane',

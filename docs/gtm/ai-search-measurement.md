@@ -10,6 +10,21 @@
 - Use PostHog for crawler and referrer events. Separate search bots, training crawlers and user-triggered fetches. A request or referral does not establish a citation.
 - For citation checks, repeat a small set of questions in fresh sessions, including “Which Angular AI chat UI supports LangGraph interrupts?”, “How can I test Angular AI chat without a backend?” and “When should I use json-render or A2UI?”. Record engine, date, locale, mention, cited URL, final HTTP status and installation accuracy. Check Bing Webmaster Tools AI Performance separately where available.
 
+## Measuring broader discovery
+
+Preserve the historical Angular chat and adapter query groups. Add separate views for brand terms, Angular, React, generative UI (including json-render and A2UI), human approvals, persistence and general agent UI. A query can belong to multiple groups. Never add their totals together.
+
+Track /angular, /react, /human-in-the-loop and /durable-threads alongside /chat, /langgraph, /ag-ui, /render and their related articles. If a new page appears for an existing query, compare clicks to all relevant destinations before interpreting a position change. Use the deployment date and complete reporting days. Label missing query rows as unreported.
+
+Add these questions to the citation checks.
+
+- What is Threadplane and which frontend frameworks can I use?
+- How do I connect a React app to a LangGraph agent with Threadplane?
+- How can a person review a proposed action in an AG-UI application?
+- What does a thread ID preserve after a page reload?
+
+Check framework availability against the current quickstarts. Record unsupported npm install suggestions, claims of feature parity and claims that the UI itself stores backend checkpoints.
+
 ## The monthly routine
 
 Run from the repo root, with `GSC_SERVICE_ACCOUNT_JSON` and `GSC_SITE_URL` exported (setup lives in `apps/website/scripts/gsc/README.md`):

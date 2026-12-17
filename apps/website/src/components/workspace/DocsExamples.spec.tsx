@@ -5,6 +5,17 @@ import { getDocsExamples } from '../../lib/docs-examples';
 import { packDocsExamples } from '../../lib/docs-examples-wire';
 
 afterEach(cleanup);
+it('finds the advertised approvals by framework and interrupt terminology', () => {
+  render(<DocsExamples examples={packDocsExamples(getDocsExamples())} />);
+  fireEvent.change(screen.getByLabelText('Find an example'), {
+    target: { value: '  React approvals AG-UI ' },
+  });
+  const results = screen.getAllByRole('link');
+  expect(results.some((link) => link.textContent?.includes('AG-UI Interrupts'))).toBe(true);
+  for (const link of results)
+    expect(link.getAttribute('href')).toMatch(/^\/docs\/react\//);
+});
+
 it('combines framework, library and name filters and recovers from an empty result', () => {
   render(
     <DocsExamples

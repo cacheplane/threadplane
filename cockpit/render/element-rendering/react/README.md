@@ -1,4 +1,4 @@
-# Native React Element Rendering preview
+# Native React Element Rendering
 
 Three authored local JSON samples render through installed `@threadplane/react/render`: ordered siblings, nested cards and conditional text. Native RenderSpec supplies rendered children to readonly Heading, Text and Card views and evaluates visibility from explicit caller-owned state.
 

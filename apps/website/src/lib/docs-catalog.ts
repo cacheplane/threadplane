@@ -8,6 +8,8 @@ import {
 export type DocsScope = DocsFramework | 'shared';
 
 export interface DocumentSource {
+  /** Framework-specific navigation label when exported component names differ. */
+  title?: string;
   /** Optional registered example; article availability never depends on it. */
   lessonId?: string;
   apiEntrypointIds?: string[];
@@ -28,7 +30,7 @@ export interface NarrativeDocument {
 }
 
 export interface DocumentVariant
-  extends DocumentSource,
+  extends Omit<DocumentSource, 'title'>,
     Omit<NarrativeDocument, 'variants'> {
   scope: DocsScope;
   href: string;

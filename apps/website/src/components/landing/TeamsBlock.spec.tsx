@@ -48,7 +48,7 @@ describe('TeamsBlock', () => {
     // ask mattered. The arrow is decorative so the accessible name stays clean.
     const { container } = render(<TeamsBlock formPolicy={formPolicy} />);
     const link = screen.getByRole('link', { name: 'Talk to an engineer' });
-    expect(link.getAttribute('href')).toBe('/contact?source=home_enterprise&track=enterprise');
+    expect(link.getAttribute('href')).toBe('/contact?intent=enterprise&entry=home_enterprise');
     expect(link.getAttribute('data-ui')).not.toBe('button');
     // Exactly one button in the whole section, and it belongs to the form.
     // (SubmitButton wraps Button, so the form's submit carries data-ui too.)

@@ -24,7 +24,7 @@ Important behavior from source:
 - CRLF works because each line is trimmed;
 - empty lines are ignored;
 - malformed lines are skipped silently;
-- unknown top-level envelopes are ignored (forward compatibility with future protocol versions, e.g. v1.0 message kinds);
+- unknown envelope keys are ignored. A recognized key with a different version can still parse, so check the version before applying it.
 - a missing `version` field defaults to `'v0.9'`; a present `version` is preserved;
 - multiple messages can be returned from one chunk.
 

@@ -64,7 +64,7 @@ export function StrandsDemo({
       onReady={onReady}
     />
   ) : (
-    <p role="status">Starting meeting preview…</p>
+    <p role="status">Starting meeting example…</p>
   );
 }
 
@@ -123,9 +123,9 @@ function StrandsPresentation({
     approved: 'Fictional meeting booked.',
     declined: 'Meeting declined.',
     unconfirmed: 'Meeting unconfirmed. Start a new conversation.',
-    'cleanup-failed': 'Conversation could not close. Reload the preview.',
+    'cleanup-failed': 'Conversation could not close. Reload the page.',
     replacing: 'Starting new conversation…',
-    disposed: 'Preview closed.',
+    disposed: 'Conversation closed.',
   }[snapshot.status];
   return (
     <ExampleLayout className="strands-demo">
@@ -153,7 +153,7 @@ function StrandsPresentation({
         Review a fictional meeting, then approve or decline it. No real meeting
         is booked.
       </p>
-      <p className="preview-note">Source-build preview · {label}</p>
+      <p className="preview-note">AG-UI · {label}</p>
       <button
         type="button"
         className="preset"
@@ -197,8 +197,9 @@ function StrandsPresentation({
       >
         <h2>Last observed schedule</h2>
         <p>
-          The last snapshot can still show pending after the meeting tool
-          finishes. See the separate backend result for the confirmed decision.
+          The last snapshot the backend published. It shows the decision once
+          the meeting tool returns. The separate backend result is what
+          confirms it.
         </p>
         {snapshot.schedule?.availability ? (
           <p>
@@ -227,7 +228,7 @@ function StrandsPresentation({
           className="backend-result"
         >
           <h2>Observed backend result</h2>
-          <p>The meeting tool returned this exact text:</p>
+          <p>Confirmed from the meeting receipt</p>
           <pre>{snapshot.result}</pre>
         </section>
       )}

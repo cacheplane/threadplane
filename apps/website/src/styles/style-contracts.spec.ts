@@ -539,10 +539,8 @@ describe('style contracts', () => {
     });
 
     it('keeps the server-rendered article below the header on phones until the workspace mounts', () => {
-      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
-      expect(declarationsFor(phone, '.website-workspace-fallback > *')).toMatch(/padding-top:\s*var\(--nav-h\)/);
-      // Unchanged from 768px up.
-      expect(baseDeclarationsFor(docs, '.website-workspace-fallback > *')).toBe('');
+      expect(baseDeclarationsFor(docs, '.website-workspace-fallback[data-docs-reading]')).toMatch(/padding-top:\s*var\(--nav-h\)/);
+      expect(declarationsFor(mediaBlock(docs, '(scripting: enabled)'), '.website-workspace-fallback[data-docs-reading]::before')).toMatch(/height:\s*40px/);
     });
 
     it('drops the empty browse slot so the breadcrumb starts on the 16px gutter', () => {

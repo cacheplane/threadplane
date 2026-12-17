@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { selectWorkspaceMode } from './fixtures/workspace-controls';
 
 const route = '/docs/angular/ag-ui/guides/interrupts';
 
@@ -24,14 +25,13 @@ for (const width of [320, 375, 768, 1440]) {
       if (width < 768)
         expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     }
-    await modes.getByRole('button', { name: 'Code', exact: true }).click();
-    await expect(shell).toHaveAttribute('data-workspace-mode', 'Code');
+    await selectWorkspaceMode(page, 'Code');
     await expect(page).toHaveURL(/mode=code/);
     if (width >= 1024)
       await expect(
         page.getByRole('button', { name: 'Search docs', exact: true })
       ).toBeVisible();
-    await modes.getByRole('button', { name: 'Docs', exact: true }).click();
+    await selectWorkspaceMode(page, 'Docs');
     await expect(page.locator('.docs-prose h1')).toHaveText('Interrupts');
     await page.goBack();
     await expect(shell).toHaveAttribute('data-workspace-mode', 'Code');
@@ -44,11 +44,16 @@ for (const width of [320, 375, 768, 1440]) {
     });
     await tools.click();
     // The page's own actions lead the menu; the workspace tools follow.
-    await expect(
-      page.getByRole('menuitem', { name: 'On this page', exact: true })
-    ).toBeFocused();
+    const outline = page.getByRole('group', { name: 'On this page', exact: true });
+    const firstAction = width < 768
+      ? outline.getByRole('menuitem').first()
+      : page.getByRole('menuitem', { name: 'On this page', exact: true });
+    await expect(firstAction).toBeFocused();
+    if (width < 768) await expect(firstAction).toHaveText('What the demo does');
     await expect(page.getByRole('menuitem')).toHaveText([
-      'On this page',
+      ...(width < 768
+        ? await page.locator('.docs-toc-link').allTextContents()
+        : ['On this page']),
       'Copy page as Markdown',
       'Open in ChatGPT',
       'View as Markdown',
@@ -75,7 +80,7 @@ for (const width of [320, 375, 768, 1440]) {
       .click();
     if (width < 768) {
       await expect(
-        page.getByRole('button', { name: 'Search docs', exact: true })
+        page.getByRole('button', { name: 'Search docs and API', exact: true })
       ).toBeFocused();
       await page
         .getByRole('button', { name: 'Close navigation', exact: true })

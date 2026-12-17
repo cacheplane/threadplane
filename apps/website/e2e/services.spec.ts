@@ -1,5 +1,14 @@
 import { expect, test } from '@playwright/test';
 
+test('current and bookmarked enterprise links open the scoping form', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Talk to an engineer', exact: true }).click();
+  await expect(page).toHaveURL('/contact?intent=enterprise&entry=home_enterprise');
+  await expect(page.getByLabel('Timeline')).toBeVisible();
+  await page.goto('/contact?source=blog_streaming_pillar&track=enterprise');
+  await expect(page.getByLabel('Timeline')).toBeVisible();
+});
+
 test('Pilot-to-Prod leads directly to a scoped inquiry', async ({ page }) => {
   await page.goto('/pilot-to-prod');
   await expect(page.locator('.pilot-phase')).toHaveCount(3);

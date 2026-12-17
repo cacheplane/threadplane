@@ -1,0 +1,48 @@
+---
+title: Bedrock and AgentCore
+description: Connect React to a Strands agent on Amazon Bedrock AgentCore, authorize each thread in a signing proxy and verify a resumed meeting.
+---
+
+# Connect React to a hosted Strands agent
+
+Start with the [React scheduler](/docs/react/runtimes/aws-strands/quickstart). The Python service can run on your machine with Bedrock or inside AgentCore Runtime. Both paths use the same AG-UI session.
+
+## Try the model on your server
+
+Set the following in the Python server environment. Choose an inference profile that your role can invoke. Model requests can incur charges.
+
+~~~bash
+export STRANDS_MODEL_PROVIDER=bedrock
+export AWS_REGION=us-east-1
+export BEDROCK_MODEL_ID=us.anthropic.claude-haiku-4-5-20251001-v1:0
+npx nx serve cockpit-runtimes-aws-strands-python
+~~~
+
+Keep the credentials on the server. The local scheduler accepts `POST /agent`. A health check only tests the process. Send a prompt to verify model access.
+
+## Move to AgentCore
+
+Follow the [shared container and IAM instructions](/docs/angular/runtimes/aws-strands/agentcore#build-and-deploy) for the same Python service. The container exposes `POST /invocations` and `GET /ping` on port 8080. Choose the signing proxy or a JWT authorizer when you create the runtime.
+
+For the proxy path, mount the [Node handler](https://github.com/cacheplane/threadplane/tree/main/cockpit/runtimes/aws-strands/agentcore-proxy) at `/agent` on your app server. Supply an `authorizeThread` callback that checks the authenticated user’s access on every run. Return a stable tenant-scoped identity or null. Use a dedicated role with permission to invoke the selected runtime.
+
+Pass this factory to the provider in the [React quickstart](/docs/react/getting-started/quickstart).
+
+~~~ts
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession({ ...context, url: '/agent' });
+}
+~~~
+
+Keep the factory outside the component. Register each new thread for its owner. The proxy uses both the owner and the thread ID to select the runtime session. Keep that mapping stable during a pause.
+
+## Verify one approval
+
+1. Ask for a meeting on Tuesday. In the network panel, find the streamed response ending with an interrupt for `book_meeting`.
+2. Decline once. Check that the second POST has the same thread, a new run ID and the pending interrupt ID. The payload must include `approved: false`.
+3. Check the [structured receipt](/docs/react/runtimes/aws-strands/how-it-connects) for the original tool call and a successful finish. Repeat with approval on a fresh thread.
+
+If delivery breaks, show an unknown outcome until you can reconcile the booking. A restored browser record cannot recover a tool checkpoint lost when the runtime session ends. Use a shared persistent store for production and remove any dedicated cloud resources after testing.

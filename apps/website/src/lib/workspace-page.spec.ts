@@ -304,8 +304,8 @@ describe('getWebsiteWorkspacePage', () => {
       resolve(workspaceRoot, 'apps/website/src/app/layout.tsx'),
       'utf8'
     );
-    const globalCss = readFileSync(
-      resolve(workspaceRoot, 'apps/website/src/app/global.css'),
+    const workspaceCss = readFileSync(
+      resolve(workspaceRoot, 'apps/website/src/styles/docs-workspace.css'),
       'utf8'
     );
     const docsCss = readFileSync(
@@ -314,7 +314,7 @@ describe('getWebsiteWorkspacePage', () => {
     );
 
     expect(
-      globalCss.match(/workspace-react\/src\/styles\/workspace\.css/g)
+      workspaceCss.match(/workspace-react\/src\/styles\/workspace\.css/g)
     ).toHaveLength(1);
     expect(layoutSource).toMatch(
       /import\s+["']@threadplane\/design-tokens\/tokens\.css["'];[\s\S]*import\s+["']\.\/global\.css["'];/

@@ -947,6 +947,21 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   border-top: 0;
   box-shadow: none;
 }
+.mdx-packed-example {
+  color: #a9b1d6;
+}
+.mdx-packed-example > code {
+  display: grid;
+}
+.mdx-packed-example [data-line] > span {
+  color: var(--shiki-dark) !important;
+  font-style: var(--shiki-dark-font-style, normal) !important;
+}
+/* Shiki leaves empty rows empty. Reserve one line without adding a space
+ * to the text readers copy. */
+.mdx-packed-example [data-line]:empty::before {
+  content: ' ';
+}
 
 /* mdx — CodeGroup */
 .mdx-codegroup {
@@ -1474,6 +1489,7 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 .docs-toc-link {
   position: relative;
+  overflow-wrap: anywhere;
   color: var(--color-text-muted);
   padding: var(--space-1) var(--space-3);
   font-size: 0.825rem;
@@ -1578,7 +1594,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
  * ${tokens.*} interpolations to replace) plus its migrated inline styles.
  */
 @keyframes blink { 0%,100% { opacity:0.5; } 50% { opacity:0; } }
-@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
 
 .arch-flow-card {
   width: 100%;
@@ -1591,6 +1606,7 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 .arch-flow-header {
   padding: 10px 16px;
+  gap: 12px;
   border-bottom: 1px solid var(--color-border);
   display: flex;
   align-items: center;
@@ -1621,13 +1637,16 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   font-size: 11px;
   color: var(--color-text-muted);
 }
-.arch-flow-url-badge {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  color: var(--color-text-muted);
-  background: rgba(0, 0, 0, 0.04);
-  padding: 2px 6px;
-  border-radius: 4px;
+.arch-flow-replay {
+  min-height: 44px;
+  min-width: 72px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  cursor: pointer;
 }
 .arch-flow-body {
   display: flex;
@@ -1723,8 +1742,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   font-size: 10px;
 }
 .arch-flow-console-title {
-  font-size: 9px;
-  color: #4A527A;
+  font-size: 11px;
+  color: #a9b1d6;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   margin-bottom: 8px;
@@ -1735,10 +1754,12 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   gap: 6px;
   margin-bottom: 4px;
   align-items: flex-start;
-  animation: fadeIn 0.2s ease-out;
+}
+.arch-flow-log-row[data-pending] {
+  visibility: hidden;
 }
 .arch-flow-log-time {
-  color: #4A527A;
+  color: #a9b1d6;
   flex-shrink: 0;
   width: 36px;
   text-align: right;
@@ -1771,11 +1792,32 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 .arch-flow-log-message {
   color: #a9b1d6;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
-.arch-flow-log-empty {
-  color: #4A527A;
-  font-style: italic;
+@media (max-width: 640px) {
+  .arch-flow-body {
+    flex-direction: column;
+  }
+  .arch-flow-chat-panel {
+    border-right: 0;
+    min-height: 320px;
+  }
+  .arch-flow-log-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    gap: 4px 8px;
+    margin-bottom: 12px;
+  }
+  .arch-flow-log-message {
+    grid-column: 1 / -1;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arch-flow-cursor {
+    animation: none;
+  }
 }
 
 /* DocsPrevNext */
@@ -2143,9 +2185,7 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   padding: var(--space-3) 12px 24px;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-docs-control-plane-context] *,
-  .nav-mobile-overlay,
-  .nav-mobile-overlay * {
+  [data-docs-control-plane-context] * {
     scroll-behavior: auto !important;
     transition: none !important;
     animation: none !important;
@@ -2271,11 +2311,36 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 .website-workspace-fallback {
   display: contents;
 }
-/* The server-rendered article stands alone until the workspace mounts, and for
- * good without JavaScript. On phones nothing else clears the fixed site
- * header, so the first heading line sat under it. */
-@media (max-width: 47.999rem) {
-  .website-workspace-fallback > * {
-    padding-top: var(--nav-h);
+
+/* The article is readable before the workspace registers. Keep it below
+ * the fixed site nav even if scripts never run. */
+.website-workspace-fallback[data-docs-reading] {
+  display: block;
+  padding-top: var(--nav-h);
+}
+
+/* Reserve the default toolbar and rail without mounting a second set of
+ * controls. docs-initial-links.spec.ts checks the handoff at each width. */
+@media (scripting: enabled) {
+  .website-workspace-fallback[data-docs-reading]::before {
+    content: '';
+    display: block;
+    height: 40px; /* Phone sub-bar, including the divider. */
+    border-bottom: 1px solid var(--color-border);
+    background: linear-gradient(#f6f7f9 0 0) var(--site-gutter) center /
+      min(20rem, 80%) 20px no-repeat;
+  }
+}
+@media (scripting: enabled) and (min-width: 48rem) {
+  .website-workspace-fallback[data-docs-reading]::before {
+    height: 72px;
+  }
+}
+@media (scripting: enabled) and (min-width: 64rem) {
+  .website-workspace-fallback[data-docs-reading] {
+    padding-inline-start: var(--workspace-navigation-width, 264px);
+  }
+  .website-workspace-fallback[data-docs-reading]::before {
+    height: 69px;
   }
 }

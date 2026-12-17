@@ -1,11 +1,11 @@
-# React Deployment Runtime preview
+# React Deployment Runtime
 
-This bounded native React preview uses the existing Deployment Runtime assistant
+This React example uses the existing Deployment Runtime assistant
 through the same runtime bridge as the Angular example. The shared runtime uses
 the same-origin proxy. An authored developer target supplies its URL and headers
 privately; the UI shows only the runtime category and fixed assistant key.
 
-The private candidate adapter creates a confirmed conversation lazily, with no
+The local adapter creates a confirmed conversation lazily, with no
 automatic retry. A successful reply must identify the entire canonical history
 and exact current human/answer pair before another message is allowed. Transient
 streamed chunks do not become duplicate completed replies. Unknown outcomes,

@@ -59,7 +59,7 @@ test('native Chat Generative UI keeps canonical Docs, Code and Run aligned', asy
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat generative UI preview',
+      name: 'Show a dashboard inside a React conversation',
       exact: true,
     })
   ).toBeVisible();
@@ -145,14 +145,14 @@ test('the canonical generative-ui guide keeps Angular as its default frontend', 
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat generative UI preview',
+      name: 'Show a dashboard inside a React conversation',
       exact: true,
     })
   ).toHaveCount(0);
   await selectFramework(page, 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React chat generative UI preview',
+      name: 'Show a dashboard inside a React conversation',
       exact: true,
     })
   ).toBeVisible();

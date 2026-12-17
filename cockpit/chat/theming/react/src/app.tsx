@@ -66,7 +66,7 @@ export function ThemingDemo({
   );
   const status =
     snapshot.activity === 'cleanup-failed'
-      ? 'Reload the preview to continue.'
+      ? 'Reload the example to continue.'
       : snapshot.busy
       ? snapshot.activity === 'creating'
         ? 'Creating conversation…'

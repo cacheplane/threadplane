@@ -1,4 +1,4 @@
-# Deep Agents Subagents — React preview
+# Deep Agents Subagents — React
 
 Aviation lookups use fixed sample data, including weather.
 

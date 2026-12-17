@@ -40,13 +40,26 @@ test('retains proof source bytes for frozen provenance, including the presentati
   assert.throws(() => assertFrozen(retained, frozen), /Frozen artifact bytes differ/);
 });
 
-test('content Markdown feature exports exactly the owner factory and URL helper', () => {
-  assert.equal(typeof markdownVerifier.assertMarkdownFeatureExports, 'function');
-  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ codeBlockTitle() {}, createMarkdown() {} }), /markdownUrl/);
-  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ codeBlockTitle() {}, markdownUrl() {} }), /createMarkdown/);
-  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ createMarkdown() {}, markdownUrl() {} }), /codeBlockTitle/);
-  assert.throws(() => markdownVerifier.assertMarkdownFeatureExports({ codeBlockTitle() {}, createMarkdown() {}, markdownUrl() {}, extra() {} }), /unexpected/);
-  assert.doesNotThrow(() => markdownVerifier.assertMarkdownFeatureExports({ codeBlockTitle() {}, createMarkdown() {}, markdownUrl() {} }));
+test('content Markdown exports only its public helpers, including passive A2UI text', () => {
+  const entry = {
+    codeBlockTitle() {},
+    createA2uiTextSnapshot() {},
+    createMarkdown() {},
+    markdownUrl() {},
+  };
+  for (const name of Object.keys(entry)) {
+    const incomplete = { ...entry };
+    delete incomplete[name];
+    assert.throws(
+      () => markdownVerifier.assertMarkdownFeatureExports(incomplete),
+      new RegExp('missing ' + name)
+    );
+  }
+  assert.throws(
+    () => markdownVerifier.assertMarkdownFeatureExports({ ...entry, extra() {} }),
+    /unexpected/
+  );
+  assert.doesNotThrow(() => markdownVerifier.assertMarkdownFeatureExports(entry));
 });
 
 test('Markdown root caller rejects actual parser and feature paths in the metafile input map', () => {

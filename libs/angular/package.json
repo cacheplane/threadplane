@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/angular",
-  "version": "0.4.0-rc.4",
+  "version": "0.4.0-rc.7",
   "description": "Open-source Angular AI chat UI for LangGraph and AG-UI. Stream replies, display tool calls and collect approvals with Angular Signals.",
   "keywords": [
     "angular",
@@ -57,10 +57,10 @@
     "@angular/platform-browser": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "@angular/router": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "@json-render/core": "^0.16.0",
-    "@threadplane/a2ui": "0.4.0-rc.4",
-    "@threadplane/content": "0.4.0-rc.4",
-    "@threadplane/core": "0.4.0-rc.4",
-    "@threadplane/telemetry": "^0.4.0-rc.4",
+    "@threadplane/a2ui": "0.4.0-rc.7",
+    "@threadplane/content": "0.4.0-rc.7",
+    "@threadplane/core": "0.4.0-rc.7",
+    "@threadplane/telemetry": "^0.4.0-rc.7",
     "marked": "^15.0.0 || ^16.0.0",
     "rxjs": "~7.8.0",
     "zod": "^4.2.0"
@@ -80,6 +80,7 @@
     "LICENSE.md",
     "README.md",
     "a2ui/package.json",
+    "a2ui/v1/package.json",
     "chat/debug/package.json",
     "render/registry/package.json",
     "render/deferred/package.json",

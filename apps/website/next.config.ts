@@ -2,6 +2,7 @@ import type ApiLegacyRedirects from './api-legacy-redirects.json';
 import type LegacyPaths from './docs-legacy-paths.json';
 import { composePlugins, withNx } from '@nx/next';
 import type { WithNxOptions } from '@nx/next/plugins/with-nx';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -118,6 +119,10 @@ export const nextConfig: WithNxOptions = {
   // keep `next dev` from writing a second, generated copy into this app.
   agentRules: false,
   experimental: {
+    // The on-demand route cache uses literal filenames just like prerendering.
+    // Keep it in memory on case-insensitive volumes so e.g. MockAgent and
+    // mockAgent stay distinct after the first request (see apiStaticParams).
+    isrFlushToDisk: !existsSync(join(websiteAppDir, 'NEXT.CONFIG.TS')),
     // Next 16.4 made `next build` shell out to the `tsc` CLI by default. That
     // applies project-reference file-list rules and checks spec files, which
     // the in-process checker this app has always used does not. Keep the

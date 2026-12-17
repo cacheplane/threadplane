@@ -5,9 +5,9 @@ import { submitAndWaitForResponse } from '@threadplane-internal/e2e-harness';
 // rt-mastra topic runs against the deployments/ag-ui-mastra Node service
 // (Mastra agents behind the hand-written AG-UI SSE endpoint). Interrupts
 // surface as CUSTOM on_interrupt (Mastra-shaped payload with toolCallId +
-// runId) plus the protocol-standard RUN_FINISHED outcome, and resume rides
-// forwardedProps.command.interruptEvent — the session's `mastra-command` path, shipped in
-// #888/#889/#891, proven live here for the first time.
+// runId) plus the protocol-standard RUN_FINISHED outcome. The session answers
+// the protocol outcome with a top-level `resume` entry whose interruptId is
+// `<runId>::<toolCallId>`, which the bridge maps back to the suspended run.
 test.describe('cockpit runtimes/mastra: camping trip planner', () => {
   test('backend tool result streams into the reply', async ({ page }) => {
     await page.goto('/');
@@ -49,32 +49,35 @@ test.describe('cockpit runtimes/mastra: camping trip planner', () => {
       // The session leaves a response at its run's terminal event, so the
       // browser does not keep the body for `response.text()`. The answering
       // request is read where it passes through instead.
-      type ResumeCommand = {
-        resume?: { approved?: boolean };
-        interruptEvent?: { toolCallId?: string; runId?: string };
+      type ResumeEntry = {
+        interruptId?: string;
+        status?: string;
+        payload?: { approved?: boolean };
       };
-      let resumed: { status: number; command: ResumeCommand; body: string } | undefined;
+      let resumed: { status: number; entry: ResumeEntry; body: string } | undefined;
       await page.route(url => url.pathname.endsWith('/agent'), async route => {
         const request = route.request();
-        const command: ResumeCommand | undefined =
-          request.method() === 'POST' ? request.postDataJSON()?.forwardedProps?.command : undefined;
-        if (command?.resume?.approved !== approved) return route.fallback();
+        const entry: ResumeEntry | undefined =
+          request.method() === 'POST' ? request.postDataJSON()?.resume?.[0] : undefined;
+        if (entry?.payload?.approved !== approved) return route.fallback();
         const response = await route.fetch();
         const body = await response.text();
-        resumed = { status: response.status(), command, body };
+        resumed = { status: response.status(), entry, body };
         await route.fulfill({ response, body });
       });
       await panel.getByRole('button', { name: action, exact: true }).click();
       await expect.poll(() => resumed?.status, { timeout: 30_000 }).toBe(200);
-      const command = resumed?.command;
+      const entry = resumed?.entry;
       const body = resumed?.body ?? '';
-      expect(command?.interruptEvent?.toolCallId).toEqual(expect.any(String));
-      expect(command?.interruptEvent?.runId).toEqual(expect.any(String));
+      expect(entry?.status).toBe('resolved');
+      const [runId, toolCallId] = (entry?.interruptId ?? '').split('::');
+      expect(runId).toEqual(expect.stringMatching(/.+/));
+      expect(toolCallId).toEqual(expect.stringMatching(/.+/));
       const events = body.split('\n')
         .filter(line => line.startsWith('data: '))
         .map(line => JSON.parse(line.slice(6)));
       const result = events.find(event => event.type === 'TOOL_CALL_RESULT');
-      expect(result?.toolCallId).toBe(command?.interruptEvent?.toolCallId);
+      expect(result?.toolCallId).toBe(toolCallId);
       expect(result?.content).toContain(approved ? 'Reserved North Pines' : 'Nothing was booked.');
       await expect(panel).not.toBeVisible();
       const reply = page.locator('chat-message[data-role="assistant"]').last();

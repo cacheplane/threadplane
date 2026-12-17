@@ -94,7 +94,10 @@ describe('Chat over a native AG-UI session', () => {
         await fixture.changed((snapshot) => snapshot.status === 'error');
       });
       expect(view.getByRole('alert').textContent).toContain('Quota exceeded');
-      expect(view.queryByRole('button', { name: 'Retry response' })).toBeNull();
+      // The backend reported the run failed, so the session's own retry is offered.
+      expect(
+        view.queryByRole('button', { name: 'Retry response' })
+      ).not.toBeNull();
       expect(view.queryByRole('button', { name: 'Check status' })).toBeNull();
     } finally {
       await act(() => fixture.cleanup());

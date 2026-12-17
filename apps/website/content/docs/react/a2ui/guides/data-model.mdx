@@ -1,0 +1,74 @@
+---
+title: "Data Model"
+description: "Read and replace A2UI values, remove a field and resolve a relative path for one stop in a repeated list."
+---
+
+# How do I update the A2UI data model?
+
+Let's change the second stop on a trip without disturbing the first one.
+The path `/stops/1/city` tells us exactly which city to replace.
+
+## How do I read and write a path?
+
+~~~ts
+import { deleteByPointer, getByPointer, setByPointer } from '@threadplane/a2ui';
+
+const trip = {
+  stops: [{ city: 'Portland' }, { city: 'Salem', platform: '3' }],
+};
+
+const changed = setByPointer(trip, '/stops/1/city', 'Bend');
+const next = deleteByPointer(changed, '/stops/1/platform');
+
+console.log(getByPointer(trip, '/stops/1/city'));     // Salem
+console.log(getByPointer(next, '/stops/1/city'));     // Bend
+console.log(getByPointer(next, '/stops/1/platform')); // undefined
+~~~
+
+The helpers return a new model when a write changes a path.
+Keep the returned value.
+Missing intermediate objects are created as needed.
+To write to an array, initialize it as an array first.
+
+The A2UI helpers split paths on slashes and skip empty segments.
+`/` and an empty string both refer to the root.
+The helpers don't decode `~0` or `~1`, so I'd avoid keys that need an escaped slash.
+
+## What does the agent send?
+
+Each `updateDataModel` applies to one surface.
+The following two messages make the same changes to a surface that already contains our stops.
+
+~~~jsonl
+{"version":"v0.9","updateDataModel":{"surfaceId":"trip","path":"/stops/1/city","value":"Bend"}}
+{"version":"v0.9","updateDataModel":{"surfaceId":"trip","path":"/stops/1/platform"}}
+~~~
+
+| Update | Effect in the surface store |
+| --- | --- |
+| Omit `path` or use `/` | Replace the model. An omitted or null root value clears it to `{}`. |
+| Supply a nested path and value | Replace that value, including an entire object at that path. |
+| Supply a nested path and omit `value` | Remove the key. A deleted array slot becomes `undefined` and later items keep their indexes. |
+| Set a nested field to `null` | Keep the field with a null value. |
+
+If you replace `/stops/1` with an object containing only `city`, you'll lose `platform` as well.
+That small difference is worth checking if a field disappears after an update.
+
+## Which city does a repeated row read?
+
+A path beginning with `/` always starts at the root.
+A relative path starts at the row's `basePath`.
+
+~~~ts
+import { resolveDynamic, type A2uiScope } from '@threadplane/a2ui';
+
+const model = { guest: 'Ada', stops: [{ city: 'Portland' }, { city: 'Bend' }] };
+const scope: A2uiScope = { basePath: '/stops/1', item: model.stops[1] };
+
+console.log(resolveDynamic({ path: 'city' }, model, scope));   // Bend
+console.log(resolveDynamic({ path: '/guest' }, model, scope)); // Ada
+~~~
+
+`resolveDynamic` looks up the path in the current model.
+The `item` property doesn't override that lookup.
+For a working list of fields, see [repeating a row in a React surface](/docs/react/chat/a2ui/surface-component).
