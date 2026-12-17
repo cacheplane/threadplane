@@ -7,8 +7,8 @@ description: Review the React chat APIs for 0.4.0 and follow the examples for se
 
 ## What's new in 0.4.0-rc.6?
 
-- Did your message reach the server? If LangGraph never reported a run, choose **Check status**. When the thread has no record of your message, you can [retry the send](/docs/react/chat/guides/error-handling) without typing it again.
-- Inside an `AgentProvider`, you can pass `useAgentSession()` to an optional session prop without specifying a type argument. For example, `<Chat session={useAgentSession()} />` now type-checks.
+- Did your message reach the server? If LangGraph never reported a run, choose **Check status**. When the thread has no record of your message, choose **Retry response** to [send it again](/docs/react/chat/guides/error-handling) without retyping it.
+- Inside an `AgentProvider`, you can pass `useAgentSession()` to an optional session prop without a type argument. For example, `<Chat session={useAgentSession()} />` now type-checks.
 - If you use [A2UI](/docs/react/a2ui/getting-started/quickstart), install the matching version of `@threadplane/a2ui`. It's now listed as an optional peer of `@threadplane/react`.
 
 ## What's in 0.4.0?
