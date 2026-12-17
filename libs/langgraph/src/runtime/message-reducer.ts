@@ -285,7 +285,12 @@ export function createMessageBatch(state: MessageState, size: number) {
       (locked || previous.delivery.phase === 'complete')
     )
       return;
-    const next = mergeMessage(event, id, previous, locked);
+    // Recheck against the live batch at EOF. An intervening update may have
+    // replaced the row, and even an unchanged row still needs its canonical lock.
+    const next =
+      event.mode !== 'delta' && incoming === previous && incoming.id === id
+        ? previous
+        : mergeMessage(event, id, previous, locked);
     if (next !== previous) {
       messages ??= [...state.messages];
       if (index < 0) {
