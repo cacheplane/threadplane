@@ -30,8 +30,7 @@ describe('packed highlighted code', () => {
     const packed = packShikiHtml(html);
     if (typeof packed === 'string') throw new Error('markup was not packed');
     expect(unpackShikiHtml(packed)).toBe(html);
-    // The text is the source itself, less its line breaks.
-    expect(packed.text).toBe(source.replaceAll('\n', ''));
+    expect(packed.text).toBe(source);
     expect(packed.runs.split(' ')).toHaveLength(source.split('\n').length);
     expect(JSON.stringify(packed).length).toBeLessThan(html.length / 5);
   });
@@ -81,7 +80,7 @@ describe('packed highlighted code', () => {
     if (!packed) throw new Error('lines were not packed');
     expect(packed).toEqual({
       styles: ['color:#111', 'color:#222'],
-      text: '🙂é <&>"\'x',
+      text: '🙂é <&>"\'\n\nx',
       runs: 'b3ac5  b',
     });
     // Before highlighting, keep the same escaped text, blank line and padding.
@@ -92,9 +91,7 @@ describe('packed highlighted code', () => {
         false
       )
     ).toBe(
-      '[<span data-line="">🙂é &lt;&amp;&gt;&quot;&#x27;</span>\n' +
-        '<span data-line=""></span>\n' +
-        '<span data-line="">x</span>]'
+      '[<span data-line="">🙂é &lt;&amp;&gt;&quot;&#x27;\n\nx</span>]'
     );
     expect(
       unpackCode(

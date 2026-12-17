@@ -896,6 +896,21 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   border-top: 0;
   box-shadow: none;
 }
+.mdx-packed-example {
+  color: #a9b1d6;
+}
+.mdx-packed-example > code {
+  display: grid;
+}
+.mdx-packed-example [data-line] > span {
+  color: var(--shiki-dark) !important;
+  font-style: var(--shiki-dark-font-style, normal) !important;
+}
+/* Shiki leaves empty rows empty. Reserve one line without adding a space
+ * to the text readers copy. */
+.mdx-packed-example [data-line]:empty::before {
+  content: ' ';
+}
 
 /* mdx — CodeGroup */
 .mdx-codegroup {

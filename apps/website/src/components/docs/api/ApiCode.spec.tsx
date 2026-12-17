@@ -40,7 +40,7 @@ const segments: ApiCodeSegment[][] = [
 it('sends a declaration as its text, colours and links, each written once', () => {
   expect(packApiCode(segments)).toEqual({
     styles: ['#BB9AF7', '#C0CAF5', '#89DDFF'],
-    text: 'export Message<Part> & "x"Message',
+    text: 'export Message<Part> & "x"\n\nMessage',
     runs: 'b6ac7dc4d7  c7',
     hrefs: ['/docs/api/core/Message', '/docs/api/core/Part'],
     links: '2:0 4:1 6:0',

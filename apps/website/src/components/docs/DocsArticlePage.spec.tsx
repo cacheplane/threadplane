@@ -49,7 +49,8 @@ describe('canonical documentation articles', () => {
   it('sends the Code tab packed and keeps the raw sources on the server', async () => {
     const pathname = '/docs/react/langgraph/guides/streaming';
     const tree = await DocsArticlePage({ pathname });
-    const { contentBundle } = find(tree, WebsiteWorkspace).props;
+    const { contentBundle, docsSlot } = find(tree, WebsiteWorkspace).props;
+    expect(find(docsSlot, MdxRenderer).props.exampleCode.codeFiles).toBe(contentBundle.codeFiles);
     const full = (await getWebsiteWorkspacePage({ docsPath: pathname, title: 'Streaming' })).contentBundle;
     expect(Object.keys(contentBundle.codeFiles)).toEqual(Object.keys(full.codeFiles));
     for (const file of Object.values(contentBundle.codeFiles)) expect(typeof file).toBe('object');

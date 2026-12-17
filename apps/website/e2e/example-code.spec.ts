@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 /**
  * `<ExampleCode>` renders a docs page's example file through the docs code
@@ -14,15 +16,30 @@ test.describe('ExampleCode on a docs page', () => {
     const colors = pre.locator('span[style*="color"]');
     await expect(pre).not.toBeInViewport();
     await expect(colors).toHaveCount(0);
+    // Keep the whole file searchable without laying out a grid row per line.
+    await expect(pre.locator('[data-line]')).toHaveCount(1);
     await page.evaluate(() => document.fonts.ready);
     const measure = () => pre.evaluate((el) => ({
       text: el.textContent,
       height: el.scrollHeight,
     }));
     const before = await measure();
-    expect(before.text).toContain('def ');
+    const source = readFileSync(
+      resolve(__dirname, '../../../cockpit/chat/a2ui/python/src/graph.py'),
+      'utf8'
+    );
+    expect(before.text).toBe(source.replace(/\n$/, ''));
     await pre.scrollIntoViewIfNeeded();
-    await expect(colors.first()).toBeAttached();
+    const firstToken = colors.first();
+    await expect(firstToken).toBeAttached();
+    const dark = await firstToken.evaluate((el) => {
+      const style = getComputedStyle(el);
+      const swatch = document.createElement('span');
+      swatch.style.color = style.getPropertyValue('--shiki-dark');
+      return swatch.style.color;
+    });
+    expect(dark).toBeTruthy();
+    await expect(firstToken).toHaveCSS('color', dark);
     expect(await measure()).toEqual(before);
   });
 
@@ -46,12 +63,7 @@ test.describe('ExampleCode on a docs page', () => {
     );
     await expect(block).toHaveAttribute('role', 'group');
 
-    // Highlighted: shiki emits per-token spans with inline colour.
-    //
-    // rehype-pretty-code is configured with a single theme (tokyo-night, see
-    // mdx-options.ts), which emits inline `color:` per token. A light/dark
-    // theme pair would switch to `--shiki-*` custom properties instead, and
-    // this count would then need `span[style*="--shiki"]`.
+    // Both the MDX fence and the Code tab's Shiki markup carry token colours.
     const pre = block.locator('pre').first();
     await expect(pre).toBeVisible();
     await expect(pre).toContainText('export class StreamingComponent');

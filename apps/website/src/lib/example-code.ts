@@ -1,3 +1,5 @@
+import type { PackedCode } from './packed-code';
+
 /**
  * Resolution for `<ExampleCode>`: which asset a docs page means, which slice
  * of it, and the fence that feeds it back through the MDX code pipeline.
@@ -11,6 +13,8 @@ export interface ExampleCodeContext {
   readonly assetPaths: readonly string[];
   /** Raw text per asset path (ContentBundle.codeSources). */
   readonly sources: Readonly<Record<string, string>>;
+  /** Share the Code tab's highlighted files by reference in the React payload. */
+  readonly codeFiles?: Readonly<Record<string, string | PackedCode>>;
 }
 
 export class ExampleCodeError extends Error {
@@ -116,9 +120,13 @@ const FENCE_LANG: Record<string, string> = {
   yml: 'yaml',
 };
 
-export function fenceFor(code: string, filePath: string): string {
+export function exampleLanguage(filePath: string): string {
   const ext = filePath.slice(filePath.lastIndexOf('.') + 1);
-  const lang = FENCE_LANG[ext] ?? 'text';
+  return FENCE_LANG[ext] ?? 'text';
+}
+
+export function fenceFor(code: string, filePath: string): string {
+  const lang = exampleLanguage(filePath);
   const longestRun = Math.max(
     0,
     ...(code.match(/`+/g) ?? []).map((run) => run.length)
