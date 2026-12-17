@@ -11,7 +11,12 @@ import {
   type ReactNode,
 } from 'react';
 import type { MessageRow } from '@threadplane/content/messages';
-import type { AgentMessageVersions, AgentPlanStep, Message } from '@threadplane/core';
+import {
+  isStoppedToolCall,
+  type AgentMessageVersions,
+  type AgentPlanStep,
+  type Message,
+} from '@threadplane/core';
 import { Markdown, type MarkdownProps } from '../markdown/markdown.js';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
 import {
@@ -550,7 +555,10 @@ function RowView<TRow extends MessageRow>({
   const retryingLeads = new Map<string, string>();
   const activities: ToolActivityInfo[] = calls.map((call) => {
     const delivery = row.message.delivery;
-    const phase = toolActivityPhase(call.status, delivery, running);
+    // A call the session answered for a stop was stopped; it did not fail.
+    const phase = isStoppedToolCall(call)
+      ? 'stopped'
+      : toolActivityPhase(call.status, delivery, running);
     const activity: ToolActivityInfo = {
       id: call.id,
       name: call.name,

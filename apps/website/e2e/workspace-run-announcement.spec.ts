@@ -1,4 +1,5 @@
 import {
+  browseDocsTrigger,
   hideDevelopmentIndicator,
   selectWorkspaceMode as mode,
 } from './fixtures/workspace-controls';
@@ -220,7 +221,7 @@ for (const frontend of ['angular', 'react'] as const) {
           path: testInfo.outputPath('run-announcement-hidden.png'),
         });
         if (width === 390) {
-          await page.getByRole('button', { name: 'Open navigation' }).click();
+          await browseDocsTrigger(page).click();
           await expect(region(page)).toHaveAttribute(
             'data-workspace-modal-hidden',
             ''
@@ -267,7 +268,7 @@ for (const frontend of ['angular', 'react'] as const) {
           await expect(toast(page)).toBeVisible();
         }
         if (width === 390) {
-          await page.getByRole('button', { name: 'Open navigation' }).click();
+          await browseDocsTrigger(page).click();
           await expect(toast(page)).toBeHidden();
           await expect
             .poll(() =>

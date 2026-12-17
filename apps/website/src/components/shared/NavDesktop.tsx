@@ -26,12 +26,21 @@ import { NAV_TRIGGERS, TALK_TO_US_HREF, type NavPanel } from './nav-config';
 const OPEN_DELAY_MS = 100;
 const CLOSE_DELAY_MS = 150;
 
-function Panel({ panel, id }: { panel: NavPanel; id: string }) {
+function Panel({
+  panel,
+  id,
+  onNavigate,
+}: {
+  panel: NavPanel;
+  id: string;
+  onNavigate: () => void;
+}) {
   return (
     <div id={id} className="nav-panel" data-columns={panel.columns.length}>
       <NavPanelBody
         panel={panel}
         surface="nav"
+        onNavigate={onNavigate}
         columnsClassName="nav-panel-cols"
         columnClassName="nav-panel-col"
       />
@@ -56,18 +65,38 @@ export function NavDesktop({ starCount = null }: { starCount?: string | null }) 
 
   useEffect(() => clearTimers, [clearTimers]);
 
+  const closePanel = useCallback(() => {
+    clearTimers();
+    setOpenId(null);
+  }, [clearTimers]);
+
   useEffect(() => {
     if (!openId) return undefined;
+    const dismissOutside = (event: Event) => {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        !shellRef.current?.contains(target) &&
+        !triggerRefs.current.get(openId)?.contains(target)
+      ) {
+        closePanel();
+      }
+    };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
-      clearTimers();
       triggerRefs.current.get(openId)?.focus();
-      setOpenId(null);
+      closePanel();
     };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [clearTimers, openId]);
+    document.addEventListener('focusin', dismissOutside);
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('focusin', dismissOutside);
+      document.removeEventListener('pointerdown', dismissOutside);
+    };
+  }, [closePanel, openId]);
 
   // Seat the open panel under its trigger. `.nav-panel-shell` is absolutely
   // positioned against `.nav-bar > div` and reads `--nav-panel-left` for its
@@ -146,10 +175,7 @@ export function NavDesktop({ starCount = null }: { starCount?: string | null }) 
             <Link
               key={trigger.id}
               href={trigger.href}
-              onMouseEnter={() => {
-                clearTimers();
-                setOpenId(null);
-              }}
+              onMouseEnter={closePanel}
               onClick={() =>
                 trackCtaClick({
                   surface: 'nav',
@@ -199,7 +225,11 @@ export function NavDesktop({ starCount = null }: { starCount?: string | null }) 
                   onMouseEnter={clearTimers}
                   onMouseLeave={scheduleClose}
                 >
-                  <Panel panel={trigger.panel} id={panelId(trigger.id)} />
+                  <Panel
+                    panel={trigger.panel}
+                    id={panelId(trigger.id)}
+                    onNavigate={closePanel}
+                  />
                 </div>
               ) : null}
             </Fragment>

@@ -587,7 +587,7 @@ async function main() {
             if (target.path.startsWith('/docs/api')) {
               await page
                 .getByRole('button', {
-                  name: width < 768 ? 'Open navigation' : 'Open context',
+                  name: 'Browse docs',
                   exact: true,
                 })
                 .click();
@@ -634,34 +634,23 @@ async function main() {
             const nav = page.locator('[data-workspace-desktop-navigation]');
             const apiNavigation = nav.locator('.api-reference-navigation');
             const isApiNavigation = (await apiNavigation.count()) > 0;
-            const selectedFramework = isApiNavigation
-              ? null
-              : await nav
-                  .locator('[data-framework-control]')
-                  .getAttribute('data-value');
             if (isApiNavigation) {
               await expect(nav.locator('[data-api-scope]')).toBeVisible();
               await expect(apiNavigation).toBeVisible();
               await expect(
                 apiNavigation.locator('[aria-current="page"]')
               ).toHaveCount(1);
-            } else if (selectedFramework === 'react') {
-              // Shared pages retain the last explicit framework preference.
-              // React navigation contains only authored React/shared variants;
-              // the Angular migration section has no React documents yet.
-              await expect(
-                nav.getByRole('button', { name: 'Migrations', exact: true })
-              ).toHaveCount(0);
-              await expect(
-                nav.locator('.docs-sidebar-section').first()
-              ).toBeVisible();
             } else {
               const last = nav.locator('.docs-sidebar-section').last();
-              await expect(last).toContainText('Migrations');
-              await expect(last.getByRole('button').first()).toHaveAttribute(
-                'aria-expanded',
-                target.path.includes('/migrations/') ? 'true' : 'false'
-              );
+              const onMigrationPage = target.path.includes('/migrations/');
+              await expect(
+                last.getByRole('button', { name: 'Migrations', exact: true })
+              ).toHaveAttribute('aria-expanded', String(onMigrationPage));
+              if (onMigrationPage) {
+                await expect(
+                  last.locator('a[aria-current="page"]')
+                ).toHaveAttribute('href', target.path);
+              }
             }
             if (index === 1) await checkIndependentScroll(page);
           }

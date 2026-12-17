@@ -1,30 +1,90 @@
 ---
-title: State Management
-description: Keep session observations, application policy, and local React presentation state under clear owners.
+title: "State Management"
+description: "Declare itinerary state with type<T>(), validate incoming updates with a schema and send a partial state change with a question."
 ---
 
-# Manage React conversation state
+# Read and update the itinerary
 
-Keep three kinds of state distinct: backend observations, application policy, and local presentation. This makes a partial answer, a disabled Send button, and an open sidebar understandable without treating them as one mutable store.
+Your traveler selects Portland in a drop-down list.
+Do they need to type Portland again in the chat?
+You can send that selection with their next question.
 
-The React APIs are experimental, private source-build packages. The [streaming example](/docs/react/langgraph/guides/streaming) provides a concrete application owner.
+## Where should I keep the selection?
 
-## Publish one coherent observation
+Keep an unsent selection in React state.
+When the traveler submits the form, send a partial update to a graph that accepts `destination` and `days`.
+These fields are additions to the message-only graph in the [quickstart](/docs/react/langgraph/getting-started/quickstart).
 
-The streaming application publishes `creation`, `rows`, `busy`, `canSubmit`, `outcome`, and `error` in a single frozen snapshot. These are example application fields, not required fields of `useAgent`.
+~~~ts
+import { type } from '@threadplane/core';
+import { createSession } from '@threadplane/langgraph';
 
-On a session notification, the owner projects messages and publishes the next aggregate. Its `getSnapshot` returns that same object until a change. The view observes it and renders rows and controls from the same publication.
+interface Trip {
+  destination?: string;
+  days?: number;
+}
 
-Keep content projection in this owner. `createMessageContent` manages Markdown documents and row reuse; `content.project` advances that owned content. Publishing prepared rows avoids changing a shared projection during React rendering.
+export function openTrip() {
+  return createSession({
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+    stateType: type<Trip>(),
+  });
+}
 
-## Preserve backend-specific meaning
+export function plan(session: ReturnType<typeof openTrip>, destination: string) {
+  return session.submit({
+    message: 'Plan a weekend.',
+    state: { destination },
+  });
+}
+~~~
 
-The private LangGraph session exposes the graph state as a readonly `state` record. `undefined` means no state is observed yet; an empty object means an empty record was observed. The hook preserves this distinction and the concrete session type.
+The graph's state reducers decide how to merge the patch.
+If your graph can run with no new message, try `session.runWithoutMessage({ state: { days: 3 } })`.
+Read the resulting snapshot to see what the graph actually returned.
+Don't mutate `snapshot.state`.
 
-Observing state does not write backend state or issue additional reads. A session created without a `stateType` reports a broad record, so narrow its fields at the application boundary before presenting them. Pass `stateType: type<T>()` to give `state` a declared type, or pass a Standard Schema, such as a Zod object, to also check each state the backend reports. A state the schema rejects is withheld at the last valid one and described in `stateIssues`. See the [state-related runtime examples](/docs/react/langgraph/guides/memory) for an authored backend contract.
+## What if the agent sends a string for the number of days?
 
-## Keep local choices local
+`type<Trip>()` gives TypeScript a shape and trusts the data.
+To validate the data at runtime, supply a synchronous Standard Schema instead.
+Here's an example using Zod 4 (`npm install zod@4`).
 
-Draft text, disclosure expansion, and popup visibility can belong to React. They should not implicitly submit, recreate sessions, or change conversation identity. A new owner or conversation may intentionally reset those choices; merely receiving another token should not.
+~~~tsx
+import { z } from 'zod';
+import { createSession } from '@threadplane/langgraph';
+import { useAgent } from '@threadplane/react';
 
-When replacing an owner, invalidate old asynchronous work before it can publish into the new selection. Dispose the old session and content at that owner boundary. [Lifecycle](/docs/react/chat/guides/lifecycle) describes this cleanup, while [Render state](/docs/react/render/guides/state-store) covers editable presentation data.
+export function openCheckedTrip() {
+  return createSession({
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+    stateType: z.object({
+      destination: z.string().optional(),
+      days: z.number().int().positive().optional(),
+    }),
+  });
+}
+
+export function Duration({ session }: { session: ReturnType<typeof openCheckedTrip> }) {
+  const { state, stateIssues } = useAgent(session);
+  return (
+    <aside>
+      <p>Days: {state?.days ?? 'Undecided'}</p>
+      {stateIssues?.length ? <p role="alert">Check the itinerary update.</p> : null}
+    </aside>
+  );
+}
+~~~
+
+Imagine the graph sends `{ days: 2 }` followed by `{ days: 'three' }`.
+You'll still see **Days: 2** and the warning.
+`stateIssues` holds the validation messages until a valid state arrives.
+If the very first value fails validation, `state` remains `undefined`.
+The run can continue in either case.
+
+## Does every token render the itinerary?
+
+`Duration` reads the whole snapshot because it needs validation errors as well as state.
+If all you need is a day count, [select it with useAgentState](/docs/react/langgraph/concepts/react-hooks).

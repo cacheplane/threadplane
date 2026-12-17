@@ -1,0 +1,163 @@
+---
+title: Writing an adapter
+description: Implement an AgentSession for a text service and test snapshots, both submit forms, cancellation and cleanup with Vitest.
+---
+
+# Write a chat adapter
+
+If your backend already speaks [LangGraph](/docs/react/chat/getting-started/quickstart) or [AG-UI](/docs/react/ag-ui/concepts/architecture), use its session factory.
+What if all you have is a function that takes a question and returns a string?
+
+## Goals
+
+1. Publish an immutable snapshot that React can read.
+2. Accept text and message objects and stop a pending request.
+3. Run the core conformance checks against the adapter.
+
+## What does Chat need?
+
+Let's implement a text-only adapter in `trip.test.ts`.
+I'll pass the request function in so we can test with a local reply.
+In your app, move `createTripSession` and its core imports into a separate module and give it a request function that forwards the abort signal.
+
+~~~ts
+import { describe, expect, it } from 'vitest';
+import { runAgentSessionConformance } from '@threadplane/core/testing';
+import {
+  completeDelivery,
+  type AgentSession,
+  type AgentSnapshot,
+  type Message,
+} from '@threadplane/core';
+
+type Ask = (text: string, signal: AbortSignal) => Promise<string>;
+
+export function createTripSession(ask: Ask): AgentSession {
+  let snapshot: AgentSnapshot = Object.freeze({
+    status: 'idle', messages: Object.freeze([]), toolCalls: Object.freeze([]),
+  });
+  const listeners = new Set<() => void>();
+  let active: AbortController | undefined;
+  let disposed = false;
+  let sequence = 0;
+
+  function publish(next: AgentSnapshot) {
+    if (disposed) return;
+    snapshot = Object.freeze(next);
+    for (const notify of [...listeners]) {
+      if (listeners.has(notify)) notify();
+    }
+  }
+
+  function append(role: 'user' | 'assistant', content: string) {
+    const id = String(++sequence);
+    const message: Message = Object.freeze({
+      id, role, content, delivery: completeDelivery(id, 'success'),
+    });
+    return Object.freeze([...snapshot.messages, message]);
+  }
+
+  function stop() {
+    if (!active) return;
+    const request = active;
+    active = undefined;
+    request.abort();
+    publish({ ...snapshot, status: 'idle' });
+  }
+
+  return {
+    getSnapshot: () => snapshot,
+    subscribe(notify) {
+      if (!disposed) listeners.add(notify);
+      return () => { listeners.delete(notify); };
+    },
+    async submit(input, options) {
+      if (disposed || active) throw new Error('Session unavailable');
+      if (typeof input !== 'string' && input.blocks !== undefined) {
+        throw new Error('This service accepts text only');
+      }
+      if (options?.signal?.aborted) return 'aborted';
+      const text = typeof input === 'string' ? input : input.message;
+      const request = new AbortController();
+      active = request;
+      const cancel = () => { if (active === request) stop(); };
+      options?.signal?.addEventListener('abort', cancel);
+      try {
+        publish({
+          status: 'running', messages: append('user', text), toolCalls: snapshot.toolCalls,
+        });
+        request.signal.throwIfAborted();
+        const answer = await ask(text, request.signal);
+        if (active !== request) return 'aborted';
+        active = undefined;
+        publish({ ...snapshot, status: 'idle', messages: append('assistant', answer) });
+        return 'success';
+      } catch {
+        if (active !== request) return 'aborted';
+        active = undefined;
+        publish({
+          ...snapshot, status: 'error',
+          error: Object.freeze({
+            kind: 'server', message: 'Unable to load the trip.', retryable: false,
+          }),
+        });
+        return 'error';
+      } finally {
+        options?.signal?.removeEventListener('abort', cancel);
+      }
+    },
+    async stop() { stop(); },
+    async dispose() {
+      disposed = true;
+      listeners.clear();
+      stop();
+    },
+  };
+}
+
+runAgentSessionConformance('trip', () => createTripSession(async () => 'Portland'), {
+  describe, it,
+});
+
+it('ignores a late reply and accepts a second question', async () => {
+  const session = createTripSession(async text => text);
+  try {
+    const first = session.submit('Seattle');
+    await session.stop();
+    expect(await first).toBe('aborted');
+    expect(await session.submit({ message: 'Portland' })).toBe('success');
+    expect(session.getSnapshot().messages.map(m => m.content))
+      .toEqual(['Seattle', 'Portland', 'Portland']);
+  } finally {
+    await session.dispose();
+  }
+});
+~~~
+
+Run `npx vitest run trip.test.ts` with Vitest installed.
+The suite asks for a fresh session for each check.
+It verifies the initial shape, frozen data, stable references, subscriptions and promise contracts.
+The last test checks our own decision to leave a stopped question in the transcript.
+
+## Why keep a reference to the request?
+
+A request can finish after you call `stop`.
+Checking its identity keeps that late answer out of the next conversation.
+The request function should settle when aborted so the caller isn't left waiting.
+Stopping locally can't undo a change on the server.
+
+This adapter accepts both `'Portland'` and `{ message: 'Portland' }`.
+It has no state to merge, rejects structured blocks before sending and publishes each answer in full.
+A streaming adapter would keep the same message ID while replacing its content and [delivery](/docs/react/chat/concepts/message-model).
+
+## What else should I implement?
+
+Only expose optional commands your backend supports.
+If you add saved history, run `runAgentSessionHistoryConformance` with a factory that can load the supplied checkpoints.
+For resumable pauses, run `runInterruptConformance` with a harness that records the requests your adapter sends.
+Both suites come from `@threadplane/core/testing`.
+
+## Conclusion
+
+Pass the adapter to [Chat](/docs/react/chat/components/chat) using `session`, or return it from an async provider factory.
+I'd start with a test for a failure your service can actually produce before adding retries.

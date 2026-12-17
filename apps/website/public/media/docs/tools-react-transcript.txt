@@ -6,54 +6,36 @@ Footage runs at actual speed; initial page loading is trimmed. No narration.
 Input: What's the weather in San Francisco?
 
 00:00:00.000 Send a message.
-00:00:03.116 The browser runs the weather tool.
-00:00:09.721 The returned result completes the turn.
+00:00:02.624 The browser runs the weather tool.
+00:00:09.064 The returned result completes the turn.
 
 Final visible result:
-React · Experimental
-
 LangGraph client tools
 New conversation
-
-Try simulated weather, a slow status check, a weather panel or snapshot, and a fictional booking decision. These browser tools use authored data; no real weather service or booking is contacted.
-
-USER
-
-What's the weather in San Francisco?
-
-ASSISTANT
-
-get_weather
-Arguments
-{
-  "location": "San Francisco"
-}
-Result
-{
-  "location": "San Francisco",
-  "temperatureF": 68,
-  "conditions": "Sunny",
-  "humidity": 55,
-  "windMph": 8
-}
-
-TOOL
-
-{"location":"San Francisco","temperatureF":68,"conditions":"Sunny","humidity":55,"windMph":8}
-
-ASSISTANT
-
-It's 68°F and sunny in San Francisco right now.
-
 Weather panels
 
 No weather panels yet.
 
-Booking decisions
+You:
 
-No booking decisions yet.
+What's the weather in San Francisco?
+
+Assistant:
+Used 1 tool
+
+Used 1 tool. 1 complete.
+
+Assistant:
+
+It's 68°F and sunny in San Francisco right now.
 
 Message
 Send
 
 Response complete.
+
+ABOUT THIS EXAMPLE
+
+Try simulated weather, a slow status check, a weather panel or snapshot, a fictional booking decision, or a trip that plans its steps. These browser tools use authored data; no real weather service or booking is contacted.
+
+React

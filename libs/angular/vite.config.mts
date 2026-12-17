@@ -44,6 +44,7 @@ export default defineConfig({
             'chat/overlay/src/**/*.spec.ts',
             'chat/select/src/**/*.spec.ts',
             'a2ui/src/**/*.spec.ts',
+            'a2ui/v1/**/*.spec.ts',
           ],
         },
       },

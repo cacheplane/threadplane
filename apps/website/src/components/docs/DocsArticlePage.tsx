@@ -120,6 +120,7 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
     pathname,
     dateModified: getDocLastModified(pathname)?.toISOString(),
   });
+  const contentBundle = browserContentBundle(workspacePage.contentBundle);
   const docsSlot = (
     <div
       className={`docs-workspace-article${
@@ -134,7 +135,10 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
           <article className="flex-1 py-8 px-4 sm:px-6 md:px-12 md:max-w-3xl">
             <MdxRenderer
               source={doc.body}
-              exampleCode={getExampleCodeContext(workspacePage)}
+              exampleCode={getExampleCodeContext(
+                workspacePage,
+                contentBundle.codeFiles
+              )}
               docsPath={pathname}
             />
           </article>
@@ -154,7 +158,7 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
       <WebsiteSignals catalog={websitePageCatalog(pathname)} />
       <WebsiteWorkspace
         {...workspacePage}
-        contentBundle={browserContentBundle(workspacePage.contentBundle)}
+        contentBundle={contentBundle}
         routePath={pathname}
         framework={framework}
         docsSlot={docsSlot}

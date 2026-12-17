@@ -4,16 +4,11 @@ import {
   resolveApiPage,
   apiSymbolMarkdown,
   apiIndexMarkdown,
+  apiStaticParams,
 } from '../../../../../lib/api-reference';
 
 export function generateStaticParams() {
-  const index = readApiIndex();
-  return [
-    ...index.entrypoints.map((entry) => ({ segments: entry.id.split('/') })),
-    ...index.symbols.map((symbol) => ({
-      segments: [...symbol.entrypointId.split('/'), symbol.name],
-    })),
-  ];
+  return apiStaticParams(readApiIndex());
 }
 
 export async function GET(

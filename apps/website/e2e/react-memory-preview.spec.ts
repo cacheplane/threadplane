@@ -11,10 +11,10 @@ test('public React memory keep topic docs, sources, runtime, and history aligned
   await page.goto('/docs/react/langgraph/guides/memory');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
-    page.getByRole('heading', { name: 'React memory preview', exact: true })
+    page.getByRole('heading', { name: 'What does the agent remember?', exact: true })
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'React streaming preview', exact: true })
+    page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })
   ).toHaveCount(0);
   await expect(
     page.locator(
@@ -109,7 +109,7 @@ test('switching away releases held React extraction and returning starts empty',
 });
 
 test('missing React topics return 404 without an Angular frame', async ({ page }) => {
-  const response = await page.goto('/docs/react/langgraph/guides/testing?mode=run');
+  const response = await page.goto('/docs/react/langgraph/concepts/angular-signals?mode=run');
   expect(response?.status()).toBe(404);
   await expect(page.locator('iframe')).toHaveCount(0);
 });

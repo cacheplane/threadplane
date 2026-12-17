@@ -1,8 +1,17 @@
 # @threadplane/content
 
 Framework-neutral content preparation, shared by the Angular and React bindings. `/markdown` owns an incremental document
-using the locked `@cacheplane/partial-markdown` 0.5.8 parser. The root stays empty;
+using the locked `@cacheplane/partial-markdown` 0.6.1 parser. The root stays empty;
 `/testing` remains a reserved stub.
+
+## Install
+
+`@threadplane/angular` declares this package as a peer, so npm installs it with the Angular package.
+Install it yourself only when your own code imports from it, and keep it on the same version as `@threadplane/core`.
+
+```bash
+npm install --save-exact @threadplane/content@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7
+```
 
 `/json` exports `createJson`, an application-owned incremental JSON document using
 the exact `@cacheplane/json-stream` 0.1.1 kernel. It follows the Markdown document
@@ -47,8 +56,8 @@ whether data is suitable for rendering and validate any application schema.
 JSON reads, no-ops, listener notifications, exception rollback/replay and disposal
 use the ownership semantics described below for Markdown. Disposal does not finish
 the parser. The generic React/Angular observer bindings can borrow a JSON owner;
-views unsubscribe without disposing it. This remains a private content foundation;
-automatic classification, RenderSpec views, SSR and public release are separate.
+views unsubscribe without disposing it. This is a content foundation;
+automatic classification, RenderSpec views and SSR are separate.
 
 `/a2ui` exports `createA2uiSurfaces`, an application-owned accumulator for
 already parsed, correctly shaped supported A2UI envelopes. Create one owner per
@@ -126,14 +135,14 @@ apply envelopes or dispose the owner. Each subscription has an independent,
 idempotent release. Disposal is terminal, releases staging and listeners, and
 retains the last readable snapshot; later `apply` calls throw.
 
-This is a private accumulator foundation. It does not parse or classify text,
+This is an accumulator foundation. It does not parse or classify text,
 infer message identity, deduplicate deliveries, expose renderer readiness, or
 provide catalog views, forms, validation, actions or publishing. Full legacy
 renderer parity and SSR remain separate work.
 
 `/render-state` exports the runtime factory `createRenderState` and four readonly
 types: `RenderState`, `RenderStateValue`, `RenderStateSnapshot` and
-`RenderStateChange`. This optional private entry owns application state; its
+`RenderStateChange`. This optional entry owns application state; its
 runtime graph has no framework, backend SDK, parser or protocol dependency.
 The package root and its existing dependencies are unchanged.
 
@@ -310,8 +319,8 @@ retains the last snapshot, does not finish, and is terminal. Later subscriptions
 are inert and updates throw. The unchanged generic React/Angular bindings can
 borrow this observer shape; releasing a view does not dispose the owner.
 
-Native views accept the whole `MarkdownSnapshot` through the private
-`@threadplane/react/markdown` and `@threadplane/angular/markdown` entries. The app
+Native views accept the whole `MarkdownSnapshot` through the
+`@threadplane/angular/markdown` entry and the unpublished `@threadplane/react/markdown` entry. The app
 owns this object and observes it with `useAgent` or `observeAgent`; the views do
 not parse, update, subscribe to or dispose it. Keep an owner outside rendering and
 release it when its document lifetime ends, independently of a view's lifetime.
@@ -332,8 +341,8 @@ alt-text fallback. HTML nodes render literally, not as inserted markup.
 
 The native views include semantic headings, lists, tasks and tables. Math stays
 delimited text and citations use numbered or unresolved text markers; there is no
-math engine, syntax highlighter, citation overlay or node registry. This remains
-a private feature, not a completed legacy extraction. Existing public Angular
+math engine, syntax highlighter, citation overlay or node registry. This is
+not a completed legacy extraction. Existing public Angular
 Markdown components and their lifecycle remain unchanged. SSR serialization,
 hydration and full legacy renderer parity are separate work.
 

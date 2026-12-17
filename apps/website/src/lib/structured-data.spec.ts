@@ -110,6 +110,15 @@ describe('rootJsonLd', () => {
 });
 
 describe('blogPostingJsonLd', () => {
+  it('attributes editorial guides to the organization without using the founder profile', () => {
+    const data = blogPostingJsonLd({ ...SAMPLE_POST, authorName: 'Threadplane', organizationAuthor: true });
+    expect(data.author).toMatchObject({
+      '@type': 'Organization',
+      '@id': organizationJsonLd()['@id'],
+      name: 'Threadplane',
+    });
+  });
+
   it('carries headline, dates, author, and absolute urls', () => {
     const data = blogPostingJsonLd({ ...SAMPLE_POST, tags: ['angular'] });
     expect(data['@type']).toBe('BlogPosting');

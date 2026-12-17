@@ -27,10 +27,17 @@ import { websiteShellCatalog } from '../lib/growth/website-content';
 
 /* The LLA family face is shared by headings, prose and navigation. Only
  * normal text is preloaded; italic, code and diagram faces load on demand.
- * Keeping display as a CSS alias avoids downloading a second headline face. */
+ * Keeping display as a CSS alias avoids downloading a second headline face.
+ *
+ * Keep the first readable prose face on slow connections. A late swap
+ * can make the docs workspace repaint the opening paragraph at a larger
+ * size when it takes over from the server article. */
 const sans = Hanken_Grotesk({
   subsets: ['latin'],
   style: ['normal'],
+  display: 'optional',
+  // Use a native sans-serif fallback even on devices without Arial.
+  fallback: ['system-ui', 'sans-serif'],
   variable: '--font-sans',
 });
 

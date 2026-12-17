@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 /** Fixed-header offsets must match the actual bar (64px, or 48px on docs
  * workspace pages below 768px) at every breakpoint.
@@ -133,7 +134,7 @@ test('keeps the tablet docs column and context drawer flush under the nav', asyn
       'true'
     );
 
-    await page.getByRole('button', { name: 'Open context' }).click();
+    await browseDocsTrigger(page).click();
     const overlay = page.getByRole('dialog', {
       name: 'Documentation control plane context',
     });
@@ -173,11 +174,11 @@ test('the docs header holds only the logo and the docs menu button on phones', a
     await expect(interactive).toHaveCount(2);
     await expect(nav.getByRole('link')).toHaveCount(1);
     await expect(
-      nav.getByRole('button', { name: 'Open navigation', exact: true })
+      nav.getByRole('button', { name: 'Browse docs', exact: true })
     ).toBeVisible();
     await expect(
       page.locator('[data-workspace-toolbar]').getByRole('button', {
-        name: 'Open navigation',
+        name: 'Browse docs',
       })
     ).toHaveCount(0);
   }
@@ -189,6 +190,6 @@ test('the tablet context trigger stays in the toolbar at 900px', async ({ page }
   await expect(
     page
       .locator('[data-workspace-toolbar]')
-      .getByRole('button', { name: 'Open context' })
+      .getByRole('button', { name: 'Browse docs' })
   ).toBeVisible();
 });

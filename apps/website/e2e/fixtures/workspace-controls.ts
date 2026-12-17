@@ -1,5 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 
+/** Only the trigger for the current viewport is exposed to assistive technology. */
+export const browseDocsTrigger = (page: Page) =>
+  page.getByRole('button', { name: 'Browse docs', exact: true });
+
 /** Framework narrative routes expose the same mode toolbar at every viewport. */
 export const documentationModes = (page: Page) =>
   page.getByRole('navigation', { name: 'Documentation modes', exact: true });

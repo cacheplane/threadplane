@@ -33,21 +33,21 @@ test('the React search dialog labels broader results and opens the canonical Rea
     .filter({ has: page.locator('.docs-search-result-title', { hasText: /^Streaming$/ }) }).first();
   await reactStreaming.click();
   await expect(page).toHaveURL('/docs/react/langgraph/guides/streaming');
-  await expect(page.getByRole('heading', { name: 'React streaming preview', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })).toBeVisible();
 });
 
 test('Markdown exports and sitemap retain each document canonical framework', async ({ request }) => {
   const react = await request.get('/api/markdown/react/langgraph/guides/streaming');
   expect(react.ok()).toBe(true);
   const markdown = await react.text();
-  expect(markdown).toContain('# React streaming preview');
-  expect(markdown).toContain('experimental, private source-build packages');
+  expect(markdown).toContain('# Stream an answer from LangGraph');
+  expect(markdown).toContain('useAgent');
   expect(markdown).toContain('/docs/react/langgraph/concepts/conversation-turns');
   expect(markdown).not.toContain('/docs/angular/langgraph/concepts/conversation-turns');
   const angular = await request.get('/api/markdown/angular/langgraph/guides/streaming');
   expect(angular.ok()).toBe(true);
   expect(await angular.text()).toContain('# Streaming');
-  expect(await angular.text()).not.toContain('# React streaming preview');
+  expect(await angular.text()).not.toContain('# Stream an answer from LangGraph');
   const missing = await request.get('/api/markdown/react/langgraph/concepts/angular-signals');
   expect(missing.status()).toBe(404);
   const sitemap = await request.get('/sitemap.xml');
@@ -62,8 +62,8 @@ test('Markdown exports and sitemap retain each document canonical framework', as
 
 test('new React onboarding and component guides appear in search and Markdown exports', async ({ request }) => {
   for (const [query, href] of [
-    ['Prepare a React source build', '/docs/react/langgraph/getting-started/installation'],
-    ['Prepare React chat', '/docs/react/chat/getting-started/installation'],
+    ['Install the LangGraph adapter', '/docs/react/langgraph/getting-started/installation'],
+    ['Install Threadplane for React', '/docs/react/chat/getting-started/installation'],
   ]) {
     const response = await request.get(`/api/docs-search?q=${encodeURIComponent(query)}&framework=react`);
     expect(response.ok()).toBe(true);
@@ -71,17 +71,17 @@ test('new React onboarding and component guides appear in search and Markdown ex
     expect(results.map((hit: { href: string }) => hit.href)).toContain(href);
   }
   for (const [id, heading] of [
-    ['langgraph/getting-started/installation', 'Prepare a React source build'],
-    ['langgraph/concepts/conversation-turns', 'Follow a React conversation'],
+    ['langgraph/getting-started/installation', 'Install the LangGraph adapter'],
+    ['langgraph/concepts/conversation-turns', 'Follow a conversation in React'],
     ['chat/components/chat-popup', 'ChatPopup'],
-    ['ag-ui/getting-started/quickstart', 'Start with AG-UI streaming'],
-    ['render/getting-started/quickstart', 'Render your first specification'],
+    ['ag-ui/getting-started/quickstart', 'Connect React to an AG-UI endpoint'],
+    ['render/getting-started/quickstart', 'Render a weekend in Portland'],
   ]) {
     const exported = await request.get(`/api/markdown/react/${id}`);
     expect(exported.ok(), id).toBe(true);
     const text = await exported.text();
     expect(text, id).toContain(`# ${heading}`);
-    expect(text, id).toMatch(/private.*source.build/i);
+    expect(text, id).not.toMatch(/experimental.*React|React preview/i);
     expect(text, id).not.toContain('/docs/angular/langgraph/concepts/conversation-turns');
   }
   const xml = await (await request.get('/sitemap.xml')).text();

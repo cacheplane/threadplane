@@ -1,0 +1,110 @@
+---
+title: Custom catalogs
+description: Combine React components into a Render registry and handle a selected stop on a Portland itinerary inside chat.
+---
+
+# Add a custom catalog to React chat
+
+Let's turn an itinerary into a list of places you can select.
+
+## Goals
+
+1. Combine shared views and trip-specific controls.
+2. Render a known spec in an assistant message.
+3. Handle an action and identify which message sent it.
+
+## Which components can the agent use?
+
+We'll supply a `Stack` and a `StopButton`.
+The agent sends their names, props and event bindings.
+Our React code decides what they do.
+
+Replace `src/App.tsx` in the [local quickstart](/docs/react/getting-started/quickstart) with the following.
+
+~~~tsx
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
+import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
+import type { ReactRenderRegistry, RenderSpecData } from '@threadplane/react/render';
+import '@threadplane/react/chat/styles.css';
+
+const layout: ReactRenderRegistry = {
+  Stack: ({ children }) => <section>{children}</section>,
+};
+
+const trips: ReactRenderRegistry = {
+  StopButton: ({ props, emit }) => (
+    <button type="button" onClick={() => emit?.('press')}>
+      {String(props['label'] ?? 'Choose a stop')}
+    </button>
+  ),
+};
+
+const itinerary: RenderSpecData = {
+  root: 'day',
+  elements: {
+    day: { type: 'Stack', props: {}, children: ['books'] },
+    books: {
+      type: 'StopButton',
+      props: { label: 'Visit Powell’s Books' },
+      on: { press: { action: 'choose', params: { stop: 'books' } } },
+    },
+  },
+};
+
+const ui: MessageGenerativeUi = {
+  registry: { ...layout, ...trips },
+  fallback: () => <p>This stop isn't available.</p>,
+  handlers: {
+    choose: params => params['stop'] === 'books' ? 'Bookstore selected' : 'Unknown stop',
+  },
+  onRenderEvent: ({ messageId, event }) => {
+    if (event.type === 'handler') {
+      console.log(messageId, event.action, event.params, event.result);
+    }
+  },
+};
+
+async function createSession() {
+  return createFakeAgentSession({
+    onSubmit(_, fake) {
+      const reply = fake.stream();
+      reply.append(JSON.stringify(itinerary));
+      reply.complete();
+    },
+  }).session;
+}
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat generativeUi={ui} />
+    </AgentProvider>
+  );
+}
+~~~
+
+Send **Show me Saturday's itinerary** and click **Visit Powell’s Books**.
+The `MessageRenderEvent` passed to `onRenderEvent` pairs each event with the message it came from.
+Look in the console for the message ID, `choose`, the resolved `{ stop: 'books' }` parameters and **Bookstore selected**.
+Send a second question.
+The same button now appears in another message with a different ID.
+
+## What if a component or action is missing?
+
+Change `StopButton` in the spec to `Map`.
+You should see the fallback.
+Change it back and remove the `choose` handler.
+An unknown action does nothing.
+Use distinct names when merging registries because a later property replaces an earlier one.
+
+A registry alone gives you a read-only transcript tree.
+Adding `handlers`, `store` or `onRenderEvent` enables interaction.
+Without a shared store each interactive spec keeps its own state for the life of the row.
+Only supply a common store if an edit in one message should affect the others.
+
+## Conclusion
+
+This example returns a local selection.
+For a real reservation, validate the requested stop, check permissions on the server and [ask for approval](/docs/react/chat/components/chat-interrupt-panel) before booking.
+See [Render events](/docs/react/render/guides/events) for state changes and results.

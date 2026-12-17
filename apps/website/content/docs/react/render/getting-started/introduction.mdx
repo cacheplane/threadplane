@@ -1,30 +1,60 @@
 ---
-title: Introduction
-description: Render caller-prepared interface specifications with an explicit React component registry.
+title: "Introduction"
+description: "Learn how RenderSpec uses a JSON layout, React components and your data to display an itinerary."
 ---
 
-# React Render
+# Render a JSON layout in React
 
-`RenderSpec` turns a caller-prepared specification into your registered React components. The specification supplies data and relationships; the registry supplies executable views.
+Let's say your trip planner returns a list of stops in Portland.
+You already have a React component that displays a stop.
+How do you let the planner choose where to put it?
 
-These APIs are experimental, private source-build packages. `@threadplane/react/render` belongs to unpublished `@threadplane/react` version `0.0.0`.
+## What does the planner send?
 
-## Know the inputs
+It sends a specification, or spec for short.
+Here's a spec with one element.
 
-A `RenderSpecData` value names a root key and an elements map. Each element names its type, props, optional children, visibility, and repeat configuration. A stable `ReactRenderRegistry` maps those names to React views.
+~~~json
+{
+  "root": "morning",
+  "elements": {
+    "morning": { "type": "Stop", "props": { "name": "Portland Japanese Garden" } }
+  }
+}
+~~~
 
-Registered views receive resolved readonly `props`, rendered `children`, `elementKey`, optional `bindings`, and `loading`. Container views decide where to place the supplied children.
+The `root` tells `RenderSpec` where to start.
+The `type` tells it which component to look up in your [registry](/docs/react/render/guides/registry).
+Your `Stop` component receives the garden's name in `props.name` and decides how to display it.
 
-The application may also supply readonly `state` and named pure `functions` for supported expressions. RenderSpec does not create a store or write state.
+## What if the itinerary changes?
 
-## Start without a backend
+You could send a new spec.
+For a change as small as the name of a stop, I'd bind the name to [state](/docs/react/render/guides/state-store).
+That adds a path to the spec, but you can update the itinerary without rebuilding the layout.
 
-[Quickstart](/docs/react/render/getting-started/quickstart) follows local authored samples. You can inspect partial JSON playback, nested components, and the final specification without model credentials or network requests.
+| What would you like to do? | What would you use? |
+| --- | --- |
+| Display a card with a heading and a list | [Child elements](/docs/react/render/guides/element-rendering) |
+| Show one row for each stop | [Repeat loops](/docs/react/render/guides/repeat-loops) |
+| Add up the admission fees | [Computed functions](/docs/react/render/guides/computed-functions) |
+| Let the traveler save a stop | [Events and handlers](/docs/react/render/guides/events) |
+| Find out when a stop first appeared | [Lifecycle events](/docs/react/render/guides/lifecycle) |
 
-Continue with [registry](/docs/react/render/guides/registry), [state](/docs/react/render/guides/state-store), and [computed functions](/docs/react/render/guides/computed-functions).
+## Do I need an agent?
 
-## Keep the boundary explicit
+No.
+`RenderSpec` works with an object you create right in your component.
+If the spec comes from outside your app, validate the types, relationships, props and allowed actions before rendering it.
+The registry controls which components can run, but it can't tell you if a particular trip is valid.
 
-The application validates untrusted data and owns parsing, asynchronous work, and disposal. RenderSpec's plain-data checks are not application-schema validation.
+If your agent sends a series of surface updates, take a look at [json-render and A2UI](/docs/react/render/concepts/json-render-vs-a2ui).
 
-A spec can name actions in its `on` bindings, and only the `handlers` your application supplies run; with a writable `store`, bound inputs can edit state. This React entry has no form provider or watch-effect executor. [Events](/docs/react/render/guides/events) explains actions, the store, and `onEvent`. [Lifecycle](/docs/react/render/guides/lifecycle) follows parser and view lifetime. These client-side guides do not claim server rendering, hydration, or full Angular Render parity.
+<CardGroup cols={2}>
+  <Card title="Installation" href="/docs/react/render/getting-started/installation">
+    Set up the renderer and check that a heading appears.
+  </Card>
+  <Card title="Quickstart" href="/docs/react/render/getting-started/quickstart">
+    Build a Portland itinerary and try changing the registry.
+  </Card>
+</CardGroup>

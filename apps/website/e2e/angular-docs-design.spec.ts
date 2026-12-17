@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 import {
   chooseFramework,
   frameworkControl,
@@ -54,10 +55,7 @@ for (const width of [375, 1440]) {
     try {
       await chooseFramework(page, 'react');
       await expect.poll(() => intercepted).toBe(true);
-      if (width < 768)
-        await page
-          .getByRole('button', { name: 'Open navigation', exact: true })
-          .click();
+      if (width < 768) await browseDocsTrigger(page).click();
       await expect(
         page.locator('[data-framework-control]:visible')
       ).toBeDisabled();

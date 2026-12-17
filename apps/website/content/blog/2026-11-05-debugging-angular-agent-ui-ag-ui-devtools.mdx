@@ -263,7 +263,7 @@ You have to coax the model into asking, every time, and each attempt costs a rea
 
 The good news is that the same `threadplane:devtools:arm` event works from an end-to-end test, as long as the test runs against a development build (like `ng serve`).
 
-Let's say your app shows approvals with `<chat-approval-card>` from `@threadplane/chat`:
+Let's say your app shows approvals with `<chat-approval-card>` from `@threadplane/angular/chat`:
 
 ```html
 <chat [agent]="agent" />
@@ -414,7 +414,7 @@ pin   Text        hidden
 The fix is to add the component to the catalog you pass to `<chat>`:
 
 ```ts
-import { withViews } from '@threadplane/render';
+import { withViews } from '@threadplane/angular/render';
 import { GoogleMapComponent } from './google-map.component';
 
 export const catalog = withViews(baseCatalog, { GoogleMap: GoogleMapComponent });

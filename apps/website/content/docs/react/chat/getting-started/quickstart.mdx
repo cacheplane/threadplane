@@ -1,34 +1,119 @@
 ---
 title: Quickstart
-description: Build a React transcript and composer around the runnable message example's application owner.
+description: Connect AgentProvider and Chat to LangGraph, send two questions in one thread and reuse a session you already have.
 ---
 
-# Compose your first React chat
+# Connect a React chat to LangGraph
 
-Start with the [messages example](/docs/react/chat/concepts/message-model). It supplies the backend connection, application owner, content projection, and view together, so each part has a real lifetime.
+Let's connect the [Portland trip planner](/docs/react/getting-started/quickstart) to a running agent.
 
-These APIs are experimental, private source-build packages. Follow [Installation](/docs/react/chat/getting-started/installation) to prepare the checkout.
+## Goals
 
-## Observe, render, and dispatch
+1. Create a LangGraph session when the chat mounts.
+2. Ask a follow-up question in the same conversation.
+3. Use an existing session when your app already manages one.
 
-In the messages guide's **Code** view, start with `application.ts`. Its owner observes the session and projects message content before publishing the display snapshot. Next, read `app.tsx`: `useAgent` borrows that application and `MessageList` consumes the published rows.
+## What do I need?
 
-`ChatInput` receives the application's busy and admission state. Its submit and stop callbacks dispatch explicit commands. The view does not interpret a returned promise as proof that a response succeeded.
+Start with a React and TypeScript app and [install the LangGraph adapter](/docs/react/langgraph/getting-started/installation).
+I'll use Vite's `src/App.tsx` and leave its client types in place for the CSS import.
 
-The default [Chat component](/docs/react/chat/components/chat) is convenient when a core `AgentSession` supplies the desired contract. This example composes primitives because it also waits for saved-history confirmation before allowing a follow-up.
+You'll need an assistant named `chat` and a route on your server that forwards `/api` to your LangGraph deployment.
+Substitute your route and assistant ID below.
+Keep the deployment key on the server and make sure the proxy forwards streamed responses as they arrive.
 
-## Try the flow
+<Callout type="tip" title="No backend yet?">
+If you don't have a backend yet, [try the same UI locally](/docs/react/chat/getting-started/try-without-a-backend).
+</Callout>
 
-1. Open **Run** on the messages guide and send a question.
-2. Watch one assistant row update as Markdown arrives.
-3. Wait for **Response saved**, then send a follow-up.
-4. Use **Stop** during another response and inspect the recovery notice.
-5. Choose **New conversation** to reset explicitly.
+## How do I connect the agent?
 
-Stopped, failed, uncertain, or unexpectedly paused work requires New in this example. Reset does not replay the old question.
+Replace `src/App.tsx` with the following.
 
-## Customize one boundary at a time
+~~~tsx
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
-Use a stable `renderMessage` callback to return your own row component. Preserve each row's identity and borrow its `markdown`, `reasoning`, and tool observations. Keep hooks inside the returned component.
+async function createTripSession(context: AgentSessionFactoryContext) {
+  const { createSession } = await import('@threadplane/langgraph');
+  return createSession({ ...context, apiUrl: '/api', assistantId: 'chat' });
+}
 
-Import the chat stylesheet in the client entry, then use [theming](/docs/react/chat/guides/theming) for scoped appearance. Add [popup or sidebar presentation](/docs/react/chat/guides/layout-modes) around the same owned conversation. Closing a shell should not accidentally become a session-disposal policy.
+export default function App() {
+  return (
+    <main style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <AgentProvider createSession={createTripSession}>
+        <Chat welcome placeholder="Where would you like to go?" runStatus />
+      </AgentProvider>
+    </main>
+  );
+}
+~~~
+
+`AgentProvider` calls our function after it mounts.
+The context includes the selected `threadId` and an `onThreadId` callback for a newly created thread.
+`Chat` reads the session from the nearest provider.
+Import the stylesheet once for the standard appearance.
+
+## What happens when I press Enter?
+
+<Steps>
+<Step title="Send a question">
+
+Start your app with `npm run dev` if you're using Vite.
+Type **Plan a weekend in Portland.** and press Enter.
+You should see your question, a waiting indicator and then the assistant's answer.
+The exact itinerary depends on your agent.
+
+</Step>
+<Step title="Compare the thread IDs">
+
+Ask **What if it rains on Saturday?**
+Look at the requests in the Network tab of your browser's developer tools.
+The second run should use the same thread ID as the first.
+
+</Step>
+<Step title="Stop the response">
+
+Try **Stop** during a longer answer.
+Check that the partial text stays visible and the composer offers **Send** again.
+Refresh the page and you'll start a new conversation until you [save and restore the thread ID](/docs/react/chat/guides/thread-routing).
+
+</Step>
+</Steps>
+
+## What if I already have a session?
+
+Pass it directly to `Chat`.
+
+~~~tsx
+import type { AgentSession } from '@threadplane/core';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+export function TripPlanner({ session }: { session: AgentSession }) {
+  return <Chat session={session} welcome placeholder="Where would you like to go?" runStatus />;
+}
+~~~
+
+An explicit `session` takes precedence even inside a provider.
+Your app disposes that session when it's done using it.
+The provider disposes the sessions its own factory creates.
+
+## Conclusion
+
+You can change how you connect to the backend and keep the same `Chat`.
+Before shipping, check access to saved threads, test [recovery after a lost connection](/docs/react/chat/guides/error-handling) and verify streaming through your production proxy.
+Follow one response through the [messages example](/docs/react/chat/concepts/message-model), then try [rendering your own row](/docs/react/chat/components/chat-message-list).
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Customize a row" href="/docs/react/chat/guides/render-props">
+    Replace one part of a message while keeping the rest of the UI.
+  </Card>
+  <Card title="Style the conversation" href="/docs/react/chat/guides/theming">
+    Try the same chat in a light and a dark theme.
+  </Card>
+</CardGroup>

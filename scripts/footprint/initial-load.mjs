@@ -388,6 +388,40 @@ export async function measureApplication(framework, temporary, helpers) {
     )
   );
   const lock = json(join(root, 'package-lock.json'));
+  // An optional release-group peer the application does not install still has
+  // to resolve, and before a release is published only its local tarball has
+  // that version. It is packed for the resolver, never installed or measured.
+  const { optionalPeerOverrides } = await import(
+    '../react-parity/langgraph-package.mjs'
+  );
+  const records = Object.fromEntries(
+    Object.keys(tarballs).map((name, index) => [
+      name,
+      { manifest: manifests[index] },
+    ])
+  );
+  const optional = [
+    ...new Set(
+      manifests.flatMap((manifest) =>
+        Object.keys(manifest.peerDependencies ?? {}).filter(
+          (name) =>
+            name.startsWith('@threadplane/') &&
+            manifest.peerDependenciesMeta?.[name]?.optional &&
+            !tarballs[name]
+        )
+      )
+    ),
+  ];
+  const overrides = optional.length
+    ? optionalPeerOverrides(
+        records,
+        packLocalArtifacts(
+          root,
+          packed,
+          optional.map((name) => name.slice('@threadplane/'.length))
+        )
+      )
+    : {};
   write(join(directory, 'package.json'), {
     name: `footprint-${framework}`,
     private: true,
@@ -399,6 +433,7 @@ export async function measureApplication(framework, temporary, helpers) {
         ...TOOLS[framework],
       ]),
     },
+    ...(Object.keys(overrides).length ? { overrides } : {}),
   });
   const application =
     framework === 'angular'

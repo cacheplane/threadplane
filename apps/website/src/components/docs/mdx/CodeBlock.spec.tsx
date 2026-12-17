@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const trackMock = vi.hoisted(() => vi.fn());
 const writeTextMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
@@ -30,18 +30,21 @@ describe('Pre copy button', () => {
     });
   });
 
-  it('reports the api surface inside an API reference page', async () => {
+  it('keeps the API surface when the page unmounts during the clipboard write', async () => {
     const { Pre } = await import('./CodeBlock');
-    render(
+    const { unmount } = render(
       <article className="api-reference-page">
         <Pre>useAgent()</Pre>
       </article>
     );
     fireEvent.click(screen.getByRole('button', { name: 'Copy code' }));
-    await screen.findByRole('button', { name: 'Copied' });
-    expect(trackMock).toHaveBeenCalledWith('docs:copy_code_click', {
-      surface: 'api',
-      cta_id: 'copy_code',
-    });
+    unmount();
+    expect(writeTextMock).toHaveBeenCalledWith('useAgent()');
+    await waitFor(() =>
+      expect(trackMock).toHaveBeenCalledWith('docs:copy_code_click', {
+        surface: 'api',
+        cta_id: 'copy_code',
+      })
+    );
   });
 });

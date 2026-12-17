@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import ts from 'typescript';
 import {
   apiSourceUrl,
+  apiStaticParams,
   apiMemberCode,
   apiImport,
   apiSymbolMarkdown,
@@ -72,6 +73,20 @@ afterEach(() =>
 );
 
 describe('generated API reference consumers', () => {
+  it('prevents case-only exports overwriting each other during prerendering', () => {
+    const lower = { ...symbol, name: 'chat', href: '/docs/api/react/chat/chat' };
+    const mixed = { ...index, symbols: [symbol, lower] };
+    const entrypoint = { segments: ['react', 'chat'] };
+    expect(apiStaticParams(mixed, true)).toEqual([entrypoint]);
+    expect(apiStaticParams(mixed, false)).toEqual([
+      entrypoint,
+      { segments: ['react', 'chat', 'Chat'] },
+      { segments: ['react', 'chat', 'chat'] },
+    ]);
+    expect(resolveApiPage(['react', 'chat', 'Chat'], mixed)).toMatchObject({ symbol });
+    expect(resolveApiPage(['react', 'chat', 'chat'], mixed)).toMatchObject({ symbol: lower });
+  });
+
   it('copies a type-only namespace import for a namespace type member', () => {
     expect(
       apiImport(

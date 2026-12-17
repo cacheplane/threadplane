@@ -1,0 +1,43 @@
+---
+title: Coding agents
+description: Give your coding agent a React chat task with explicit package imports, session ownership and two acceptance tests.
+---
+
+# Give a coding agent a React chat task
+
+Let's ask a coding agent to add the [Portland trip planner](/docs/react/getting-started/quickstart) to an existing app.
+
+## What should I put in the prompt?
+
+First, complete the [package setup](/docs/react/chat/getting-started/installation).
+Then, give the agent the following instructions along with the path to your React app.
+
+~~~text
+Read this project's package.json, TypeScript config and existing tests.
+Use the installed Threadplane packages and the project's React conventions.
+Tell me if a dependency is missing.
+
+Add a trip planner in src/App.tsx.
+Import AgentProvider from @threadplane/react and Chat from @threadplane/react/chat.
+Import @threadplane/react/chat/styles.css once.
+Create a fresh fake with createFakeAgentSession from @threadplane/core/testing
+inside an async provider factory. Return fake.session.
+On submit, stream "Start at Powell’s Books." and complete the reply.
+Use the provider session in Chat. Leave StrictMode on.
+
+Test two sends in the same conversation and Stop during a delayed reply.
+Run the app's type check and focused tests, and show me the results.
+~~~
+
+## How do I review the change?
+
+Send two messages.
+Each question should appear once with its own answer.
+Try an unsent draft while a reply's streaming, then stop the reply.
+Can you still edit the draft?
+
+Check that the agent hasn't created a new session during render or sent a message in a mount effect.
+The [lifecycle guide](/docs/react/chat/guides/lifecycle) explains what happens when a component mounts twice in development.
+
+Once the fake works, share your server's route and assistant ID and ask for the [connected factory](/docs/react/chat/getting-started/quickstart).
+Keep credentials on your server and out of the prompt.

@@ -3,6 +3,162 @@
   "purpose": "Planning ownership for the reviewed migration scope. Existing task assignments are preserved; in-progress records identify bounded runtime/configuration subsets, not whole-task completion. Inventory validation is not React parity.",
   "rows": [
     {
+      "id": "asset:libs/a2ui/.gitignore",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/A2UI-LICENSE",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/NOTICE.md",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/README.md",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/accessibility.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/adapter_conformance.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/agent_to_renderer.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/catalog.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/common_types.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/data_deletion.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/data_model_pointers.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/login_form_action.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/missing_surface_error.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/newsletter_signup.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/restaurant_list_booking.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/examples.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/expressions.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/markdown_subset.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/message_processor_v1_0.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/renderer_data_model.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/renderer_to_agent.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/angular/a2ui/v1/ng-package.json",
+      "taskIds": ["T27"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "component:libs/angular/a2ui/v1/public-api.ts#A2uiV1SurfaceComponent",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
+      "target": "libs/react/src/a2ui/v1/index.tsx"
+    },
+    {
+      "id": "component:libs/angular/a2ui/v1/public-api.ts#FormattedText",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
+      "target": "libs/react/src/a2ui/v1/index.tsx"
+    },
+    {
+      "id": "component:libs/angular/a2ui/v1/public-api.ts#NodeView",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
+      "target": "libs/react/src/a2ui/v1/index.tsx"
+    },
+    {
+      "id": "export:libs/content/src/markdown/index.ts#createA2uiTextSnapshot",
+      "taskIds": ["T19", "T26"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/scripts/build-engine.mjs",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/attributes.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/basic.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/contracts.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/engine.generated.d.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/index.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/protocol.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/rpc.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/view.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/angular/a2ui/v1/public-api.ts",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
+      "target": "libs/react/src/a2ui/v1/index.tsx"
+    },
+    {
+      "id": "source:libs/content/src/markdown/a2ui-text.ts",
+      "taskIds": ["T19", "T26"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/react/src/a2ui/v1/index.tsx",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress"
+    },
+    {
       "id": "export:libs/react/src/chat/index.ts#ask",
       "taskIds": ["T15"], "treatment": "react", "status": "in-progress",
       "target": "libs/react/src/chat/client-tools.ts",
@@ -2045,6 +2201,13 @@
       "reason": "Native component. Thin native composition over content/execution services; slots, event correlation, scroll and message actions."
     },
     {
+      "id": "component:libs/angular/chat/src/lib/compositions/chat/chat-navigation.directive.ts#ChatNavigationDirective",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Experimental Angular directive for navigating the built-in transcript by message ID."
+    },
+    {
       "id": "component:libs/angular/chat/src/lib/compositions/chat/chat-activity-template.directive.ts#ChatActivityTemplateDirective",
       "taskIds": [
         "T23"
@@ -3889,6 +4052,15 @@
     },
     {
       "id": "doc:apps/website/content/docs/angular/render/guides/state-store.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
+      "id": "doc:apps/website/content/docs/angular/runtimes/aws-strands/agentcore.mdx",
       "taskIds": [
         "T34",
         "T35"
@@ -10191,6 +10363,27 @@
       "reason": "Private Angular embedded views and response anchor used by ChatComponent."
     },
     {
+      "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-navigation.directive.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Opt-in Angular navigation waits for the transcript to render before locating the message."
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/primitives/disclosure-state.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private Angular injection token that preserves manual disclosure state across row eviction."
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/compositions/chat/measured-history.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private browser layout observation for the Angular transcript."
+    },
+    {
       "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-activity-template.directive.ts",
       "taskIds": [
         "T23"
@@ -14263,6 +14456,19 @@
       "note": "Unique-ID readonly text rows, literal rendering and borrowed ownership are verified. Rich content, tools, custom templates, scrolling, SSR, publication and richer legacy migration tasks remain incomplete."
     },
     {
+      "id": "asset:libs/react/DEVELOPMENT.md",
+      "taskIds": [
+        "T02",
+        "T22",
+        "T20",
+        "T24"
+      ],
+      "treatment": "infrastructure",
+      "status": "in-progress",
+      "reason": "Private native observer and first plain-text feature surface; this records scoped source and packaging proof, not full chat parity. Bounded private T20/T24 React readiness admission: pure synchronous boolean over owned resolved props, pending fallback without children, successful real-view commit latch and explicit identity/lifetime resets. Direct registrations remain supported. Forms, schema validation, actions, catalog, SSR, public release and full legacy parity remain open. MessageActions documentation now covers six readonly action fields, unchanged four group fields, decorative noninteractive ReactNodes, exact absent-icon semantics, opt-in compact styling and real no-CSS labels, with a local SVG copy example and app-owned async errors. Full T28 and public release parity remain open.",
+      "note": "Unique-ID readonly text rows, literal rendering and borrowed ownership are verified. Rich content, tools, custom templates, scrolling, SSR, publication and richer legacy migration tasks remain incomplete."
+    },
+    {
       "id": "asset:libs/react/LICENSE.md",
       "taskIds": [
         "T02",
@@ -14276,15 +14482,12 @@
     {
       "id": "asset:libs/react/README.md",
       "taskIds": [
-        "T02",
-        "T22",
-        "T20",
-        "T24"
+        "T02"
       ],
       "treatment": "infrastructure",
       "status": "in-progress",
-      "reason": "Private native observer and first plain-text feature surface; this records scoped source and packaging proof, not full chat parity. Bounded private T20/T24 React readiness admission: pure synchronous boolean over owned resolved props, pending fallback without children, successful real-view commit latch and explicit identity/lifetime resets. Direct registrations remain supported. Forms, schema validation, actions, catalog, SSR, public release and full legacy parity remain open. MessageActions documentation now covers six readonly action fields, unchanged four group fields, decorative noninteractive ReactNodes, exact absent-icon semantics, opt-in compact styling and real no-CSS labels, with a local SVG copy example and app-owned async errors. Full T28 and public release parity remain open.",
-      "note": "Unique-ID readonly text rows, literal rendering and borrowed ownership are verified. Rich content, tools, custom templates, scrolling, SSR, publication and richer legacy migration tasks remain incomplete."
+      "reason": "Consumer guide shipped in the published package: install, a first conversation, provider-owned sessions and the entry points. The per-feature maintainer notes it replaced moved to DEVELOPMENT.md, which is not shipped.",
+      "note": "Packed README inclusion is verified by the package verifier. Full parity tasks are tracked on the development notes row."
     },
     {
       "id": "asset:libs/react/package.json",
@@ -17561,7 +17764,417 @@
       ],
       "treatment": "infrastructure",
       "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "reason": "Framework navigation is independent of package publication."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/getting-started/quickstart.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Build an editable A2UI form locally in React, correct a required field and inspect the resulting button action."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/guides/adapters-and-validation.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Parse a split JSONL stream, reject unsupported updates and check a guest name before building an A2UI action."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/guides/data-model.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Read and replace A2UI values, remove a field and resolve a relative path for one stop in a repeated list."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/guides/message-protocol.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Follow a single A2UI surface from catalog negotiation through creation, component and data updates, an action and deletion."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/reference/parser-resolver-guards.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Check the A2UI parser’s newline behavior, narrow path and function references and extend the dynamic value resolver."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/reference/schema.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Look up the A2UI v0.9 constants, message envelopes, dynamic values, component types and outbound action fields."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/getting-started/installation.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Add @threadplane/ag-ui and its AG-UI client and RxJS peers to an existing React chat."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/citations.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Match state.citations to the final assistant message ID and display a source even when it has no usable URL."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/custom-events.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Listen for AG-UI progress notices with onCustomEvent, clean up the subscription and decide when to use state instead."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/deployment.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Deploy an AG-UI endpoint behind a streaming proxy, restore a thread from saved events and check a follow-up request."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/fake-agent.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Supply a FakeAgent to createSession and watch a canned answer stream through the AG-UI adapter in React."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/testing.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Run Vitest against a scripted AG-UI state event and a local HTTP stream, checking partial text and a complete answer."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/troubleshooting.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Diagnose missing AG-UI events, invalid state, a blocked composer, buffered responses and lost history after refresh."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/a2ui/catalog.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Explore all 18 A2UI components in React and replace a text field with a custom view that writes to the surface store."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/a2ui/surface-store.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Apply A2UI messages to an app-owned store, subscribe to live surfaces and see when an incoming update replaces a local edit."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/concepts/primitives-vs-compositions.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Compare Chat with a React transcript and composer you assemble yourself, including a suggested reply that fills the draft."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/getting-started/changelog.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Review the React chat APIs for 0.4.0 and follow the examples for sessions, tools, message versions and generated UI."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/getting-started/coding-agents.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Give your coding agent a React chat task with explicit package imports, session ownership and two acceptance tests."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/getting-started/try-without-a-backend.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Stream a canned Portland reply in two parts and test what happens when a reader presses Stop between them."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/client-boundaries.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Mount React chat in Strict Mode, clean up subscriptions and choose which session values you can render on the server."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/custom-catalogs.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Combine React components into a Render registry and handle a selected stop on a Portland itinerary inside chat."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/render-props.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Customize the wait for an answer, a message’s activity, an individual tool result or a decision in React chat."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/streaming.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Stream a Render spec into React chat, show a placeholder and wait for complete event parameters before enabling an action."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/writing-an-adapter.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Implement an AgentSession for a text service and test snapshots, both submit forms, cancellation and cleanup with Vitest."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/migrations/upgrading.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Move a React app that imports Threadplane from a checkout to matching 0.4.0 packages and verify session cleanup."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/deep-agents/getting-started/introduction.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Follow a Deep Agent in React as it plans a dispatch brief, delegates research, writes files, and recalls a fact in a new conversation."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/concepts/agent-architecture.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Add a server weather tool to the trip planner and follow the request, tool result and final answer through the graph and React."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/concepts/langgraph-basics.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Learn how nodes, conditional edges, message state and checkpoints work by routing a Portland trip request."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/concepts/react-hooks.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Use useAgent, useAgentSession and useAgentState to add a status line, a Stop button and a destination to the same chat."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/guides/lifecycle.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Read LangGraph lifecycle milestones in React, from the first streamed event to the latest error or accepted resume."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/guides/testing.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Compare the core fake, FakeStreamTransport and MockAgentTransport with Vitest tests for two turns and a broken stream."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/render/concepts/json-render-vs-a2ui.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Compare two ways to describe a Portland itinerary and decide who should manage the layout, edits and actions."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/render/getting-started/installation.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Set up the React render entry point, check its dependencies and verify a component renders locally."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/agentcore.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Connect React to a Strands agent on Amazon Bedrock AgentCore, authorize each thread in a signing proxy and verify a resumed meeting."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/how-it-connects.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Trace the book_meeting tool call through an AWS Strands pause, the React decision, and the resumed AG-UI run."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/quickstart.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Run the AWS Strands service, connect React over AG-UI, and verify both answers to a meeting request."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/getting-started/introduction.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Choose a React example and follow an approval from a streamed AG-UI event to the result returned by the tool."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/mastra/how-it-connects.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Trace the reserve_campsite tool call through a Mastra pause, the React decision, and the resumed AG-UI run."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/mastra/quickstart.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Run the Mastra service, connect React over AG-UI, and verify both answers to a reservation request."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/microsoft-agent-framework/how-it-connects.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Trace the submit_expense tool call through a Microsoft Agent Framework pause, the React decision, and the resumed AG-UI run."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/microsoft-agent-framework/quickstart.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Run the Microsoft Agent Framework service, connect React over AG-UI, and verify both answers to an expense request."
     },
     {
       "id": "doc:apps/website/content/docs/react/a2ui/getting-started/introduction.mdx",
@@ -17570,8 +18183,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Learn how an A2UI surface combines components and data, then edit a flight search in the React AG-UI example."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/client-tools.mdx",
@@ -17580,8 +18193,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Run browser tools from AG-UI, show a simulated forecast and let the traveler decide whether to book a trip."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/interrupts.mdx",
@@ -17590,8 +18203,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Approve, edit or decline a fictional refund by matching a React approval card to the current AG-UI pause."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/json-render.mdx",
@@ -17600,8 +18213,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Use RenderSpec to show an airline dashboard from AG-UI and update the data without replacing its layout."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/subagents.mdx",
@@ -17610,8 +18223,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Associate a specialist with its parent tool call and show child messages separately from the root AG-UI conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/tool-views.mdx",
@@ -17620,8 +18233,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Show a server weather result as a React card, associate it with the correct tool call and inspect its arguments."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/reference/event-mapping.mdx",
@@ -17630,8 +18243,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Trace AG-UI events into messages, tool calls, state, the plan, child agents and the result of a submit in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/a2ui/overview.mdx",
@@ -17640,8 +18253,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Render A2UI in a React chat message, preserve edits during streaming and follow a flight search through the conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-debug.mdx",
@@ -17650,8 +18263,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Inspect LangGraph checkpoints in React, compare two supplied states and report development updates with useAgentDevtools."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-input.mdx",
@@ -17660,8 +18273,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Control a React draft, keep it when a send is refused and submit an image with a question using structured blocks."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-interrupt-panel.mdx",
@@ -17670,8 +18283,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Ask for a booking decision in React, collect several answers in one resume and handle rejected or outdated decisions."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-subagent-card.mdx",
@@ -17680,8 +18293,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Match a specialist’s answer to its parent tool call, display child sources and keep child text out of the main transcript."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-tool-calls.mdx",
@@ -17690,8 +18303,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Display observed tool calls in React, group progress, decode a forecast and distinguish a confirmed write from an approval."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-trace.mdx",
@@ -17700,8 +18313,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Inspect completed checkpoints in a React timeline, expand a step and deliberately fork a LangGraph conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/concepts/message-model.mdx",
@@ -17710,8 +18323,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Turn session snapshots into stable React message rows, reuse parsed Markdown and follow a saved conversation in the demo."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/client-tools.mdx",
@@ -17720,8 +18333,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Read a selection in the browser, ask someone to choose an itinerary day and return their answer to a React chat session."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/generative-ui.mdx",
@@ -17730,8 +18343,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Display a React dashboard inside chat and choose when to show Markdown, a Render spec or an A2UI surface."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/theming.mdx",
@@ -17740,8 +18353,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Apply light and dark themes to separate React chats, override scoped CSS variables and share Angular chat colors."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/edit-and-versions.mdx",
@@ -17750,8 +18363,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Edit a question, choose a different answer and restore a saved LangGraph branch after reloading a React chat."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/thread-routing.mdx",
@@ -17760,8 +18373,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Keep the active React chat in the URL, restore LangGraph history and organize saved conversations with a project sidebar."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/filesystem.mdx",
@@ -17770,8 +18383,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Show the files an agent is working with and ask for a decision before protected changes."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/memory.mdx",
@@ -17780,8 +18393,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Teach an agent a fact, then see whether it can recall that fact in another interaction."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/planning.mdx",
@@ -17790,8 +18403,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Make an agent’s plan visible while it works."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/skills.mdx",
@@ -17800,8 +18413,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Load detailed instructions only when the agent needs them."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/subagents.mdx",
@@ -17810,8 +18423,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Let an orchestrator delegate focused work while the user keeps one conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/getting-started/quickstart.mdx",
@@ -17820,8 +18433,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Build a React chat, send two messages, and swap a simulated reply for a LangGraph or AG-UI session."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/deployment.mdx",
@@ -17830,8 +18443,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Point React at a deployed LangGraph assistant and check thread creation, streaming, cancellation and history through a gateway."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/durable-execution.mdx",
@@ -17840,8 +18453,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Check saved pipeline steps after a lost connection and decide when to inspect status, rejoin a stream or start a new run."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/interrupts.mdx",
@@ -17850,8 +18463,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Match a refund approval to the pending LangGraph interrupt and resume with an approval, an edited amount or a refusal."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/memory.mdx",
@@ -17860,8 +18473,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Read learned facts from LangGraph state, correct a preference and see which facts carry over to another thread."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/persistence.mdx",
@@ -17870,8 +18483,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Keep a thread ID across refreshes, load a LangGraph conversation explicitly or use autoLoad, and switch between saved trips."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/streaming.mdx",
@@ -17880,8 +18493,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Send one question, display a partial LangGraph reply, listen to custom progress events and stop the stream in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/subgraphs.mdx",
@@ -17890,8 +18503,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Show a research subgraph in React, inspect its namespace and keep its messages out of the parent conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/time-travel.mdx",
@@ -17900,8 +18513,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Select a completed LangGraph checkpoint, fork the itinerary and keep subsequent messages on the chosen branch."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/computed-functions.mdx",
@@ -17910,8 +18523,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Calculate a trip total from changing React state with a named function in a render spec."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/element-rendering.mdx",
@@ -17920,8 +18533,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Show or hide a nested React view with a state binding and see how RenderSpec handles child order and missing references."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/registry.mdx",
@@ -17930,8 +18543,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Map element types to React components and choose what to show when a type is missing or its props are still loading."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/repeat-loops.mdx",
@@ -17940,8 +18553,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Edit a stop in a repeated React view, reverse the itinerary and see how a stable key keeps each row’s state with the stop."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/specs.mdx",
@@ -17950,8 +18563,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Read a flat element map, follow child IDs and inspect a partially received JSON spec as it renders in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/state-store.mdx",
@@ -17960,8 +18573,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Compare controlled React state, a writable render store and initial values supplied by the spec."
     },
     {
       "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/overview.mdx",
@@ -17970,8 +18583,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Review a proposed meeting with a Strands agent, then choose whether to continue."
     },
     {
       "id": "doc:apps/website/content/docs/react/runtimes/mastra/overview.mdx",
@@ -17980,8 +18593,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Connect a React conversation to a Mastra agent through AG-UI, including a human decision when the agent pauses."
     },
     {
       "id": "doc:apps/website/content/docs/react/runtimes/microsoft-agent-framework/overview.mdx",
@@ -17990,8 +18603,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Review a fictional expense with a Microsoft Agent Framework backend."
     },
     {
       "id": "source:libs/cockpit-registry/src/lib/docs-routes.ts",
@@ -18001,7 +18614,7 @@
       ],
       "treatment": "infrastructure",
       "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "reason": "Framework navigation is independent of package publication."
     },
     {
       "id": "export:libs/content/src/messages/index.ts#CitationImageVisual",
@@ -18213,8 +18826,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Shared learning inspector and framework-specific live application; this lesson does not certify complete SDK parity."
+      "status": "complete",
+      "reason": "Learn how messages, streamed responses, and turn outcomes fit together, then follow them into your React app."
     },
     {
       "id": "source:libs/cockpit-runtime-bridge/src/lib/inspection.ts",
@@ -18321,8 +18934,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "See how the AG-UI session builds a React snapshot and when to render the underlying transcript yourself."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/getting-started/introduction.mdx",
@@ -18331,8 +18944,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Find out what your AG-UI endpoint sends to React and when a session can reuse earlier messages."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/getting-started/quickstart.mdx",
@@ -18341,8 +18954,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Stream a Portland suggestion from a local HTTP endpoint to React and inspect the events behind a second reply."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-message-list.mdx",
@@ -18351,8 +18964,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity. Default assistant citation wiring is now described with accepted snapshots, provider collision precedence, Markdown-only Sources, stable index ordering and retained metadata-only updates. Custom rendering and nonassistant metadata boundaries remain explicit."
+      "status": "complete",
+      "reason": "Framework navigation is independent of package publication. Default assistant citation wiring is now described with accepted snapshots, provider collision precedence, Markdown-only Sources, stable index ordering and retained metadata-only updates. Custom rendering and nonassistant metadata boundaries remain explicit."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-popup.mdx",
@@ -18361,8 +18974,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Open a React conversation in a nonmodal popup and keep the draft, focus and active response when it's hidden."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-reasoning.mdx",
@@ -18371,8 +18984,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Display reasoning supplied by an agent in a React disclosure and preserve the reader’s choice while the answer streams."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-sidebar.mdx",
@@ -18381,8 +18994,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Display React chat beside a trip itinerary and decide whether to push the page aside on wider screens."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-sidenav.mdx",
@@ -18391,8 +19004,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Add recent conversations and projects to a React navigation drawer with search, keyboard shortcuts and focus return."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat.mdx",
@@ -18401,8 +19014,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Add a greeting, suggested question, message actions and a model picker to a provider-backed React chat."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/getting-started/installation.mdx",
@@ -18411,8 +19024,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Install Threadplane in a React 19 app, load the chat styles, and choose the adapter for your server."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/getting-started/introduction.mdx",
@@ -18421,8 +19034,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Choose a React chat layout, connect a session and decide which parts of the conversation you want to customize."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/getting-started/quickstart.mdx",
@@ -18431,8 +19044,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Connect AgentProvider and Chat to LangGraph, send two questions in one thread and reuse a session you already have."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/error-handling.mdx",
@@ -18441,8 +19054,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Decide when a React chat should check the status of a run, retry a failed request or wait for a decision."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/layout-modes.mdx",
@@ -18451,8 +19064,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Choose inline chat, a popup, a sidebar or a navigation drawer and preserve a React conversation while the layout changes."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/lifecycle.mdx",
@@ -18461,8 +19074,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Observe Chat submissions, switch threads during a pending request and know when to release a session or a subscription."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/markdown.mdx",
@@ -18471,8 +19084,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Render streaming Markdown in React, customize links and code blocks and display the sources behind an answer."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/concepts/agent-contract.mdx",
@@ -18481,8 +19094,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Learn what AgentSession promises to Chat, how to observe a snapshot and when a command like retry is available."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/concepts/conversation-turns.mdx",
@@ -18491,8 +19104,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Follow a question from submit to a final outcome and see why message delivery, session status and saved history can differ."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/concepts/state-management.mdx",
@@ -18501,8 +19114,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Declare itinerary state with type<T>(), validate incoming updates with a schema and send a partial state change with a question."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/getting-started/installation.mdx",
@@ -18511,8 +19124,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Add @threadplane/langgraph and its LangChain peers to an existing React chat."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/getting-started/introduction.mdx",
@@ -18521,8 +19134,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Learn how a LangGraph assistant, thread and run fit together when you ask a follow-up question in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/getting-started/quickstart.mdx",
@@ -18531,8 +19144,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Run a small Python graph, connect AgentProvider to its assistant and send a second question on the same thread."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/getting-started/introduction.mdx",
@@ -18541,8 +19154,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Learn how RenderSpec uses a JSON layout, React components and your data to display an itinerary."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/getting-started/quickstart.mdx",
@@ -18551,8 +19164,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Render a weekend in Portland, change a registered component and show a fallback for a missing view."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/events.mdx",
@@ -18561,8 +19174,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Wire a React button to a named render action, update the store and observe a view result alongside handler and lifecycle events."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/lifecycle.mdx",
@@ -18571,8 +19184,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Count spec and element mounts with createRenderLifecycle and inspect pending or hidden views with RenderDevtools."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-error.mdx",
@@ -18582,9 +19195,9 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
+      "status": "complete",
       "target": "apps/website/content/docs/react/chat/components/chat-error.mdx",
-      "reason": "Passive classified-error presentation with literal message/detail, explicit app-owned intents, strict check/retry/none precedence and guarded Chat composition. This bounded slice does not complete T23; extractErrorMessage remains planned."
+      "reason": "Display a classified session error in one React alert and offer only the recovery action that applies."
     },
     {
       "id": "export:libs/react/src/chat/index.ts#ChatError",
@@ -18620,9 +19233,9 @@
       "id": "doc:apps/website/content/docs/react/chat/components/typing-indicator.mdx",
       "taskIds": ["T23", "T34", "T35"],
       "treatment": "infrastructure",
-      "status": "in-progress",
+      "status": "complete",
       "target": "apps/website/content/docs/react/chat/components/typing-indicator.mdx",
-      "reason": "Compiled borrowed-snapshot example documents bounded text-only waiting, controlled announcement policy and existing Chat/native composition; full T23 remains open."
+      "reason": "Show a waiting label in React until the first assistant text arrives and avoid duplicate progress announcements."
     },
     {
       "id": "export:libs/react/src/chat/index.ts#TypingIndicator",
@@ -18727,9 +19340,9 @@
         "T23"
       ],
       "treatment": "react",
-      "status": "in-progress",
+      "status": "complete",
       "target": "libs/react/src/chat/scroll-bubble.tsx",
-      "reason": "Passive readonly latest-action button and explicit view controls preserve the existing MessageList pin policy. Chat and native composition borrow current status with no new execution owner. This bounded T23 slice does not add unread counters, history loading, or complete scroll-system parity."
+      "reason": "Let someone reading an earlier message return to the latest reply and move keyboard focus back into the transcript."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/a2ui/surface-component.mdx",
@@ -18737,9 +19350,9 @@
         "T27"
       ],
       "treatment": "react",
-      "status": "in-progress",
+      "status": "complete",
       "target": "libs/react/src/a2ui/surface.tsx",
-      "reason": "Task-led guide to A2uiSurface with the application-owned surfaces store: rendering live surfaces, local edits, forwarding actions, validation, function calls, child templates, themes and custom components. Its single example compiles against source. A live example remains open."
+      "reason": "Bind a field in each row of an itinerary, show validation errors and handle local functions and outbound actions in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-select.mdx",
@@ -18747,9 +19360,9 @@
         "T22"
       ],
       "treatment": "react",
-      "status": "in-progress",
+      "status": "complete",
       "target": "libs/react/src/chat/select.tsx",
-      "reason": "Task-led guide to the bounded controlled Select as a composer model picker: owner-held value and open state, refusing a change, keyboard, body-level list and naming. Its single example compiles against source. A live example and full parity remain open."
+      "reason": "Let the traveler pick a model beside the draft, while your application decides what the choice means."
     },
     {
       "id": "export:libs/react/src/chat/index.ts#MessageListScrollControls",
@@ -18807,9 +19420,9 @@
         "T23"
       ],
       "treatment": "react",
-      "status": "in-progress",
+      "status": "complete",
       "target": "libs/react/src/chat/chat-message.tsx",
-      "reason": "Eleven readonly props compose a passive role article with a current streaming assistant caret inside the independently directed body, before/after rich chrome and consumer-owned controls. MessageList supplies frozen readonly current/prevRole context from the final-row position and immediately preceding projected row role; default and stable custom renderers forward primitive context, and Chat forwards the callback contract. Explicit assistant-to-user spacing works through wrappers, omitted context retains sibling fallback, and explicit other roles override it; assistant :first-child rules remain DOM-dependent. The opt-in stylesheet reveals direct assistant controls on article hover, focus-within or current state, and always at widths up to 768px or with no hover support. It reserves layout space and keyboard access, uses a 200ms opacity transition disabled with reduced motion, and does not suppress streaming controls. Without CSS, controls use normal DOM presentation. Callbacks, clipboard writes, status and disabled state remain app-owned; non-assistant, standalone MessageActions and nested rich controls retain existing behavior. Full ChatMessage/T23 parity remains deferred. The existing compiled example now composes a local decorative copy SVG through MessageActions; added documentation covers six readonly action fields, unchanged four group fields, exact absent-icon semantics, literal accessible labels and CSS-independent title, opt-in compact styling and real no-CSS presentation. Clipboard, async feedback and errors remain application-owned; full T28 and public release parity remain open."
+      "reason": "Give each React message a speaker, add controls around the answer and preserve the streaming caret in custom rows."
     },
     {
       "id": "export:libs/react/src/chat/index.ts#ChatMessage",
@@ -21520,6 +22133,16 @@
       "id": "source:libs/angular/chat/src/lib/styles/chat-runtime.ts",
       "taskIds": ["T17", "T22"], "treatment": "internal", "status": "planned",
       "reason": "Once-per-application chat setup (root style tokens and development collector registration) that chat components inject; it replaces load-time side effects so the chat entry point tree-shakes."
+    },
+    {
+      "id": "export:libs/angular/chat/src/public-api.ts#ɵChatNavigation",
+      "taskIds": ["T23"], "treatment": "internal", "status": "planned",
+      "reason": "Experimental Angular navigation directive for either built-in transcript renderer."
+    },
+    {
+      "id": "export:libs/angular/chat/src/public-api.ts#ɵprovideMeasuredHistory",
+      "taskIds": ["T23"], "treatment": "internal", "status": "planned",
+      "reason": "Experimental Angular opt-in for measuring history in the built-in transcript."
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#ɵCHAT_RUNTIME",

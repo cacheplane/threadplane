@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 
 interface LogEntry {
   time: string;
@@ -8,9 +8,9 @@ interface LogEntry {
 }
 
 const SCENARIO: { delay: number; chatBubble?: { role: 'user' | 'assistant'; text: string; streaming?: boolean }; log: LogEntry }[] = [
-  { delay: 0, chatBubble: { role: 'user', text: 'How do Angular Signals work with streaming?' }, log: { time: '0.00s', source: 'angular', message: 'chat.submit(userText)' } },
+  { delay: 0, chatBubble: { role: 'user', text: 'How do Angular Signals work with streaming?' }, log: { time: '0.00s', source: 'angular', message: 'agent.submit({ message: userText })' } },
   { delay: 800, log: { time: '0.02s', source: 'transport', message: 'POST /threads/t_8f3a/runs/stream → 200' } },
-  { delay: 1200, log: { time: '0.04s', source: 'langgraph', message: 'Executing node: call_model (gpt-6.1-terra)' } },
+  { delay: 1200, log: { time: '0.04s', source: 'langgraph', message: 'Executing node: call_model' } },
   { delay: 2200, log: { time: '0.82s', source: 'langgraph', message: 'SSE event: { type: "values", messages: [...] }' } },
   { delay: 2600, log: { time: '0.84s', source: 'transport', message: 'Received chunk → session publishes a snapshot' } },
   { delay: 2800, log: { time: '0.85s', source: 'signal', message: 'messages() updated → 2 messages' } },
@@ -30,46 +30,22 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 export function ArchFlowDiagram() {
-  const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [bubbles, setBubbles] = useState<{ role: 'user' | 'assistant'; text: string; streaming?: boolean }[]>([]);
-  const [cycle, setCycle] = useState(0);
-  const logRef = useRef<HTMLDivElement>(null);
-
+  // Reserve the complete transcript's space, even while replaying a step.
+  const [step, setStep] = useState(SCENARIO.length);
+  const playing = step < SCENARIO.length;
   useEffect(() => {
-    const timeouts: ReturnType<typeof setTimeout>[] = [];
+    if (!playing) return undefined;
+    const timer = setTimeout(
+      () => setStep(step + 1),
+      SCENARIO[step].delay - SCENARIO[step - 1].delay
+    );
+    return () => clearTimeout(timer);
+  }, [playing, step]);
 
-    const runScenario = () => {
-      setLogs([]);
-      setBubbles([]);
-
-      SCENARIO.forEach((step) => {
-        timeouts.push(setTimeout(() => {
-          setLogs(prev => [...prev, step.log]);
-          if (step.chatBubble) {
-            const bubble = step.chatBubble;
-            setBubbles(prev => {
-              const existing = prev.findIndex(b => b.role === bubble.role && b.role === 'assistant');
-              if (existing >= 0 && bubble.role === 'assistant') {
-                const updated = [...prev];
-                updated[existing] = bubble;
-                return updated;
-              }
-              return [...prev, bubble];
-            });
-          }
-          if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-        }, step.delay));
-      });
-
-      // Restart after completion
-      timeouts.push(setTimeout(() => {
-        setCycle(c => c + 1);
-      }, 8000));
-    };
-
-    runScenario();
-    return () => timeouts.forEach(clearTimeout);
-  }, [cycle]);
+  const bubbles = SCENARIO.slice(0, step).flatMap(({ chatBubble }) =>
+    chatBubble ? [chatBubble] : []
+  );
+  const reply = bubbles.length > 1 ? bubbles[bubbles.length - 1] : undefined;
 
   return (
     <div className="arch-flow-card">
@@ -80,8 +56,14 @@ export function ArchFlowDiagram() {
           <div className="arch-flow-dot arch-flow-dot--yellow" />
           <div className="arch-flow-dot arch-flow-dot--green" />
         </div>
-        <span className="arch-flow-label">injectAgent() — live architecture flow</span>
-        <span className="arch-flow-url-badge">localhost:4200</span>
+        <span className="arch-flow-label">injectAgent() — example stream</span>
+        <button
+          className="arch-flow-replay"
+          type="button"
+          onClick={() => setStep(playing ? SCENARIO.length : 1)}
+        >
+          {playing ? 'Show all' : 'Replay'}
+        </button>
       </div>
 
       <div className="arch-flow-body">
@@ -90,8 +72,8 @@ export function ArchFlowDiagram() {
           <div className="arch-flow-panel-title">Chat Interface</div>
 
           <div className="arch-flow-bubbles">
-            {bubbles.map((b, i) => (
-              <div key={`${b.role}-${i}`} className="arch-flow-bubble-row" data-role={b.role}>
+            {[bubbles[0], reply].map((b) => b && (
+              <div key={b.role} className="arch-flow-bubble-row" data-role={b.role}>
                 {b.role === 'assistant' && (
                   <div className="arch-flow-avatar">AI</div>
                 )}
@@ -105,20 +87,16 @@ export function ArchFlowDiagram() {
         </div>
 
         {/* Right: Console log */}
-        <div ref={logRef} className="arch-flow-console-panel">
+        <div className="arch-flow-console-panel">
           <div className="arch-flow-console-title">Developer Console</div>
 
-          {logs.map((log, i) => (
-            <div key={i} className="arch-flow-log-row">
+          {SCENARIO.map(({ log }, i) => (
+            <div key={i} className="arch-flow-log-row" data-pending={i >= step || undefined}>
               <span className="arch-flow-log-time">{log.time}</span>
               <span className="arch-flow-log-source" data-source={log.source}>{SOURCE_LABEL[log.source]}</span>
               <span className="arch-flow-log-message">{log.message}</span>
             </div>
           ))}
-
-          {logs.length === 0 && (
-            <div className="arch-flow-log-empty">Waiting for interaction...</div>
-          )}
         </div>
       </div>
     </div>

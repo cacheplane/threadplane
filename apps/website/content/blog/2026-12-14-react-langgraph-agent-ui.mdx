@@ -1,0 +1,56 @@
+---
+title: 'Building a React Agent UI with LangGraph'
+description: 'Observe a LangGraph session in React, display streaming progress and keep session ownership separate from rendering. Includes a runnable example.'
+date: 2026-12-14
+tags: [react, langgraph, tutorial]
+author: threadplane
+---
+
+A common place to put a progress indicator is the header above a conversation. The header needs to know whether a response is arriving. It should be safe to hide the header, show it again or render a second indicator without sending another message.
+
+That gives us a useful test for the integration. Mounting a component should only observe the active session.
+
+## Start with a working stream
+
+Open the [React LangGraph streaming example](/docs/react/langgraph/guides/streaming?mode=run). Ask for a short Portland itinerary and watch the answer arrive. Switch to [Code](/docs/react/langgraph/guides/streaming?mode=code) to inspect the application that owns the thread and its connection.
+
+Start with the simulated conversation in the [React quickstart](/docs/react/getting-started/quickstart). You can build and test the header before you connect to LangGraph.
+
+## Render the current status
+
+Pass the same session object to the header and the part of the application that renders the conversation.
+
+```tsx
+import type { AgentSession } from '@threadplane/core';
+import { useAgent } from '@threadplane/react';
+
+export function RunHeader({ session }: { session: AgentSession }) {
+  const { status, messages } = useAgent(session);
+  const label = status === 'running'
+    ? 'Receiving a response'
+    : status === 'error' ? 'Run failed' : 'Idle';
+
+  return (
+    <header>
+      <span role="status">{label}</span>
+      <span>{messages.length} messages</span>
+    </header>
+  );
+}
+```
+
+The status comes from the snapshot. The number of messages is a separate observation. One message can grow through many updates, so its count tells you very little about whether the stream is still active.
+
+## Move from the simulated session to LangGraph
+
+The [LangGraph adapter](/langgraph) supplies a session factory. In the application that owns the thread, create the session with the deployment URL, assistant ID and confirmed thread ID. The [persistence example](/docs/react/langgraph/guides/persistence) shows the load step and cleanup path for a saved conversation.
+
+Keep that instance stable while the header renders. When the user changes threads, stop observing the previous session, dispose of it when its owner is finished and ignore late results from the previous selection.
+
+## Check the boundary
+
+1. Hide and restore the header during streaming. The same answer should keep growing.
+2. Send a follow-up on the same thread. The header should return to its running state.
+3. Open another conversation. Check that late events from the first conversation cannot update its header.
+
+If you need to show a decision as well, read the pending interrupts separately. An idle status alone cannot tell a person whether their [approval is required](/human-in-the-loop).

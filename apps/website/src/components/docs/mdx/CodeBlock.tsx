@@ -27,12 +27,12 @@ export function Pre({ children, className, ...props }: React.HTMLAttributes<HTML
 
   const copy = async () => {
     const text = ref.current?.textContent ?? '';
+    // The page can change while the browser waits for clipboard permission.
+    const surface = ref.current?.closest('.api-reference-page') ? 'api' : 'docs';
     await navigator.clipboard.writeText(text);
     observeInstallCopy(text);
     track(analyticsEvents.docsCopyCodeClick, {
-      // API reference pages render declarations and doc-comment examples
-      // through this same block.
-      surface: ref.current?.closest('.api-reference-page') ? 'api' : 'docs',
+      surface,
       cta_id: 'copy_code',
     });
     setCopied(true);

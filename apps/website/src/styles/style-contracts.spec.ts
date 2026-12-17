@@ -539,7 +539,8 @@ describe('style contracts', () => {
     });
 
     it('keeps the server-rendered article below the header at every width until the workspace mounts', () => {
-      expect(baseDeclarationsFor(docs, '.website-workspace-fallback > *')).toMatch(/padding-top:\s*var\(--nav-h\)/);
+      expect(baseDeclarationsFor(docs, '.website-workspace-fallback[data-docs-reading]')).toMatch(/padding-top:\s*var\(--nav-h\)/);
+      expect(declarationsFor(mediaBlock(docs, '(scripting: enabled)'), '.website-workspace-fallback[data-docs-reading]::before')).toMatch(/height:\s*40px/);
     });
 
     it('drops the empty browse slot so the breadcrumb starts on the 16px gutter', () => {

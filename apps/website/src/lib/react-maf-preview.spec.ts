@@ -11,10 +11,11 @@ it('resolves bounded MAF React Docs Code and Run with the unchanged canonical ba
   for (const file of ['agent.py', 'server.py', 'snapshot_compat.py']) expect(sources[`cockpit/runtimes/microsoft-agent-framework/python/src/${file}`]).toBeTruthy();
   expect(Object.keys(sources).join(' ')).not.toMatch(/fixture|\.spec\.|type-test|model|probe|helper/);
   const guide = readFileSync(resolve(import.meta.dirname, '../../content/docs/react/runtimes/microsoft-agent-framework/overview.mdx'), 'utf8');
-  expect(guide).toContain('A normal terminal may omit its outcome field.');
-  expect(guide).toContain('without a **TOOL_CALL_RESULT** event');
+  const continuation = readFileSync(resolve(import.meta.dirname, '../../content/docs/react/runtimes/microsoft-agent-framework/how-it-connects.mdx'), 'utf8');
+  expect(continuation).toContain('A normal terminal may omit its outcome field.');
+  expect(continuation).toContain('without a **TOOL_CALL_RESULT** event');
   expect(guide).toContain('Docs, Code, and Run retain the same iframe and unsent draft');
-  expect(guide).toContain('Leaving the page or switching frontend disposes the Session');
-  expect(guide).toContain('Reload the preview after an owned cleanup failure');
+  expect(guide).toContain('Leaving the page or switching frontend disposes the session');
+  expect(guide).toContain('If cleanup fails, reload the page');
   expect(guide).not.toContain('Leaving Run or switching frontend');
 });

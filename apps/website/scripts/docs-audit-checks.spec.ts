@@ -148,6 +148,11 @@ test('network geometry rejects unrelated-node label collisions and shrinking', (
 });
 
 test('central route inventory includes both supported framework readings and all diagram kinds', () => {
+  for (const framework of ['angular', 'react']) {
+    expect(DOCS_AUDIT_ROUTES).toContainEqual({
+      path: `/docs/${framework}/chat/migrations/upgrading`,
+    });
+  }
   expect(
     DOCS_AUDIT_ROUTES.filter((route) => route.video).map((route) => route.path)
   ).toEqual([

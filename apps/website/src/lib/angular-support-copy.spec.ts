@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { ANGULAR_SDK_VERSION } from './installation';
 import { resolveWebsiteDir } from './website-dir';
 
 const SUPPORTED_ANGULAR_COPY = 'Supported Angular majors: 20, 21, and 22.';
@@ -71,12 +72,8 @@ describe('Angular support copy', () => {
     expect(guide).toContain(`"@angular/core": "${SUPPORTED_ANGULAR_PEER_RANGE}"`);
   });
 
-  it('keeps generated agent guidance on the current release and support range', () => {
+  it('keeps generated agent guidance on the verified website version and support range', () => {
     const websiteDir = resolveWebsiteDir();
-    const workspaceDir = path.resolve(websiteDir, '..', '..');
-    const packageVersion = JSON.parse(
-      fs.readFileSync(path.join(workspaceDir, 'libs', 'langgraph', 'package.json'), 'utf8')
-    ) as { version: string };
 
     for (const file of ['AGENTS.md.template', 'CLAUDE.md.template']) {
       const source = fs.readFileSync(path.join(websiteDir, 'content', file), 'utf8');
@@ -85,7 +82,7 @@ describe('Angular support copy', () => {
 
     for (const file of ['AGENTS.md', 'CLAUDE.md']) {
       const source = fs.readFileSync(path.join(websiteDir, 'public', file), 'utf8');
-      expect(source).toContain(`# Threadplane v${packageVersion.version}`);
+      expect(source).toContain(`# Threadplane v${ANGULAR_SDK_VERSION}`);
       expect(source).toContain(SUPPORTED_ANGULAR_COPY);
     }
   });

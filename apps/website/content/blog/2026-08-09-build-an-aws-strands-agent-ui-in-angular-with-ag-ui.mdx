@@ -80,7 +80,7 @@ Use Python 3.12 or 3.13 so the project satisfies both the current `ag-ui-strands
 
 Strands uses Amazon Bedrock as its default model provider.
 Configure local AWS credentials with permission to invoke your chosen Bedrock model before starting the server.
-The [Strands Python quickstart](https://strandsagents.com/docs/user-guide/quickstart/python/) covers profiles, environment credentials, IAM roles, Bedrock API keys, and model access.
+The [Strands Python quickstart](https://strandsagents.com/docs/user-guide/sdk/quickstart/python/) covers profiles, environment credentials, IAM roles, Bedrock API keys, and model access.
 
 ### Install the backend packages
 
@@ -286,7 +286,7 @@ The [Threadplane event mapping](/docs/angular/ag-ui/reference/event-mapping) is 
 The local server keeps a Strands agent instance per AG-UI `threadId` in the running process.
 That's convenient for development, but process memory isn't durable conversation storage.
 
-In `ag-ui-strands` 0.2.4, wire [Strands session management](https://strandsagents.com/docs/user-guide/concepts/agents/session-management/) through `StrandsAgentConfig(session_manager_provider=...)`.
+In `ag-ui-strands` 0.2.4, wire [Strands session management](https://strandsagents.com/docs/user-guide/sdk/agents/session-management/) through `StrandsAgentConfig(session_manager_provider=...)`.
 A session manager attached to the template `Agent` is intentionally ignored because every AG-UI thread would otherwise share one Strands session.
 The provider should return a distinct manager for a server-validated internal thread key, not blindly trust the client-provided `threadId`.
 

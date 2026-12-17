@@ -50,6 +50,15 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
   });
 }
 
+for (const width of [375, 1440]) {
+  test(`examples use the docs top spacing at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/docs/examples');
+    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+    await expect(page.locator('.docs-examples:visible')).toHaveCSS('padding-top', width < 768 ? '16px' : '24px');
+  });
+}
+
 test('generated API mode uses the same article padding as its reading view', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/docs/angular/langgraph/guides/streaming');
@@ -244,6 +253,8 @@ test.describe('code blocks on a touch screen', () => {
       const block = page.locator('.docs-workspace-article .mdx-pre-wrap').first();
       const copy = block.locator('.mdx-pre-copy');
       await expect(copy).toBeVisible();
+      await expect(copy).toHaveCSS('margin-right', '4px');
+      await expect(block.locator('pre')).toHaveCSS('padding-right', '8px');
       // A development render can replace the block while it streams in, so
       // both boxes are read in one pass and the whole check is retried.
       await expect(async () => {

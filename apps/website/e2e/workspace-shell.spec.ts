@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { browseDocsTrigger, hideDevelopmentIndicator } from './fixtures/workspace-controls';
 
 const streamingDocsPath = '/docs/angular/langgraph/guides/streaming';
 const persistenceDocsPath = '/docs/angular/langgraph/guides/persistence';
@@ -122,27 +123,9 @@ test.describe('workspace shell', () => {
   test.describe.configure({ mode: 'serial' });
 
   test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      const hideDevelopmentIndicator = () => {
-        document
-          .querySelectorAll<HTMLElement>('nextjs-portal')
-          .forEach((portal) => {
-            portal.style.setProperty('display', 'none', 'important');
-          });
-      };
-      document.addEventListener(
-        'DOMContentLoaded',
-        () => {
-          hideDevelopmentIndicator();
-          new MutationObserver(hideDevelopmentIndicator).observe(
-            document.documentElement,
-            { childList: true, subtree: true }
-          );
-        },
-        { once: true }
-      );
-    });
+    await hideDevelopmentIndicator(page);
   });
+
   test('moves Docs to Run to Code to API to Docs without replacing the runtime frame', async ({
     page,
   }) => {
@@ -417,12 +400,7 @@ test.describe('workspace shell', () => {
     await expect(page.locator('[data-workspace-toolbar]')).toBeVisible();
     for (const mode of ['Docs', 'Run', 'Code', 'API'] as const)
       await expect(modeButton(page, mode)).toBeVisible();
-    await expect(
-      page.getByRole('button', { name: 'Open context' })
-    ).toBeHidden();
-    await expect(
-      page.getByRole('button', { name: 'Open navigation' })
-    ).toBeHidden();
+    await expect(browseDocsTrigger(page)).toHaveCount(0);
   });
 
   for (const viewport of [
@@ -442,13 +420,11 @@ test.describe('workspace shell', () => {
       const desktopNavigation = page.locator(
         '[data-workspace-desktop-navigation]'
       );
-      const mobileTrigger = page.getByRole('button', {
-        name: 'Open navigation',
-      });
+      const trigger = browseDocsTrigger(page);
       await expect(modeButton(page, 'Run')).toBeVisible();
       if (viewport.width >= 1024) {
         await expect(desktopNavigation).toBeVisible();
-        await expect(mobileTrigger).toBeHidden();
+        await expect(trigger).toHaveCount(0);
         await expect(desktopNavigation.getByRole('button', { name: 'Search docs' })).toBeVisible();
         await openUtility(page, 'Settings');
         await expect(page.getByRole('button', { name: 'Runtime', exact: true })).toBeVisible();
@@ -458,12 +434,8 @@ test.describe('workspace shell', () => {
         ).toBeVisible();
       } else if (viewport.width === 768) {
         await expect(desktopNavigation).toBeHidden();
-        await expect(mobileTrigger).toBeHidden();
-        const contextTrigger = page.getByRole('button', {
-          name: 'Open context',
-        });
-        await expect(contextTrigger).toBeVisible();
-        await contextTrigger.click();
+        await expect(trigger).toBeVisible();
+        await trigger.click();
         const dialog = page.getByRole('dialog', {
           name: 'Documentation control plane context',
         });
@@ -480,11 +452,11 @@ test.describe('workspace shell', () => {
         ).toBeVisible();
       } else {
         await expect(desktopNavigation).toBeHidden();
-        await expect(mobileTrigger).toBeVisible();
-        const triggerBox = await mobileTrigger.boundingBox();
+        await expect(trigger).toBeVisible();
+        const triggerBox = await trigger.boundingBox();
         expect(triggerBox?.width).toBeGreaterThanOrEqual(44);
         expect(triggerBox?.height).toBeGreaterThanOrEqual(44);
-        await mobileTrigger.click();
+        await trigger.click();
         const dialog = page.getByRole('dialog', {
           name: 'Documentation control plane',
         });
@@ -591,7 +563,7 @@ test.describe('workspace shell', () => {
     await expect(desktop).toBeHidden();
     await expect(desktop.locator('[data-control-plane-rail]')).toHaveCount(0);
     await expect(desktop.locator('[data-control-plane-pane]')).toBeHidden();
-    const contextTrigger = page.getByRole('button', { name: 'Open context' });
+    const contextTrigger = browseDocsTrigger(page);
     await expect(contextTrigger).toBeVisible();
 
     const tools = page.getByRole('button', { name: 'Page and workspace tools', exact: true });
@@ -643,7 +615,7 @@ test.describe('workspace shell', () => {
       page.locator('[data-workspace-desktop-navigation]')
     ).toBeHidden();
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
-    const trigger = page.getByRole('button', { name: 'Open navigation' });
+    const trigger = browseDocsTrigger(page);
     await expect(trigger).toBeVisible();
     await page.evaluate(() => {
       const element = document.createElement('div');
@@ -727,7 +699,7 @@ test.describe('workspace shell', () => {
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(streamingDocsPath);
-    const trigger = page.getByRole('button', { name: 'Open navigation' });
+    const trigger = browseDocsTrigger(page);
     await expect(trigger).toBeVisible();
     // The toolbar copy is hidden, so the only trigger lives in the site header.
     await expect(
@@ -778,7 +750,7 @@ test.describe('workspace shell', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(streamingDocsPath);
 
-    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await browseDocsTrigger(page).click();
     let dialog = page.getByRole('dialog', {
       name: 'Documentation control plane',
     });
@@ -787,7 +759,7 @@ test.describe('workspace shell', () => {
     await expect(dialog).toHaveCount(0);
     await expect(visiblePanel(page, 'Docs')).toBeFocused();
 
-    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await browseDocsTrigger(page).click();
     dialog = page.getByRole('dialog', {
       name: 'Documentation control plane',
     });
@@ -798,7 +770,7 @@ test.describe('workspace shell', () => {
     await expect(dialog).toHaveCount(0);
     await expect(visiblePanel(page, 'Docs')).toBeFocused();
 
-    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await browseDocsTrigger(page).click();
     dialog = page.getByRole('dialog', {
       name: 'Documentation control plane',
     });
@@ -820,7 +792,7 @@ test.describe('workspace shell', () => {
 
     for (const path of [streamingDocsPath, unmappedDocsOnlyPath]) {
       await page.goto(path);
-      await page.getByRole('button', { name: 'Open navigation' }).click();
+      await browseDocsTrigger(page).click();
       const dialog = page.getByRole('dialog', {
         name: 'Documentation control plane',
       });
@@ -844,9 +816,7 @@ test.describe('workspace shell', () => {
       await expect(
         page.getByRole('dialog', { name: 'Search documentation' })
       ).toHaveCount(0);
-      await expect(
-        page.getByRole('button', { name: 'Open navigation' })
-      ).toBeFocused();
+      await expect(browseDocsTrigger(page)).toBeFocused();
     }
   });
 

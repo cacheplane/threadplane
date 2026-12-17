@@ -125,9 +125,6 @@
   outline-offset: 4px;
 }
 @media (max-width: 640px) {
-  .docs-examples {
-    padding-top: 32px;
-  }
   .docs-examples-filters,
   .docs-examples-grid {
     grid-template-columns: 1fr;

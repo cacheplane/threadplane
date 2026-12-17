@@ -2,7 +2,8 @@
  * Only its presentation adopts the LLA rhythm; embedded applications retain
  * their consumer theme and Inter diagram geometry stays untouched.
  */
-.website-workspace-host {
+.website-workspace-host,
+.website-workspace-fallback[data-docs-reading] {
   --ds-font-sans: var(--font-sans);
   --ds-font-display: var(--font-sans);
   --ds-font-mono: var(--font-mono);
@@ -12,10 +13,8 @@
   --ds-surface-tinted: var(--site-hover);
   font-family: var(--font-sans);
 }
-/* Top padding of guide, API and examples pages; tighter than the marketing
- * page top. On the root, not the workspace host: the server-rendered article
- * uses it before the host exists, and for good without JavaScript, where an
- * unset token would void the whole padding declaration, gutters included. */
+/* The server-rendered article and hydrated workspace share this spacing,
+ * including when JavaScript is disabled. */
 :root {
   --docs-page-top: var(--space-4);
 }

@@ -18,14 +18,30 @@
     "layer:a2ui"
   ],
   "targets": {
+    "engine": {
+      "command": "node libs/a2ui/scripts/build-engine.mjs",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/scripts/build-engine.mjs",
+        "{projectRoot}/src/v1/engine.generated.d.ts",
+        "{workspaceRoot}/package-lock.json"
+      ],
+      "outputs": ["{projectRoot}/src/v1/engine.generated.js"]
+    },
     "build": {
       "executor": "@nx/js:tsc",
+      "dependsOn": ["engine"],
       "outputs": ["{workspaceRoot}/dist/libs/a2ui"],
       "options": {
         "outputPath": "dist/libs/a2ui",
         "main": "libs/a2ui/src/index.ts",
+        "generatePackageJson": false,
         "tsConfig": "libs/a2ui/tsconfig.lib.json",
         "assets": [
+          "libs/a2ui/src/v1/engine.generated.js",
+          "libs/a2ui/package.json",
+          "libs/a2ui/NOTICE.md",
+          "libs/a2ui/A2UI-LICENSE",
           "libs/a2ui/README.md",
           "libs/a2ui/LICENSE.md"
         ]
@@ -35,6 +51,7 @@
       "executor": "@nx/eslint:lint"
     },
     "test": {
+      "dependsOn": ["engine"],
       "executor": "@nx/vitest:test",
       "options": {
         "configFile": "libs/a2ui/vite.config.mts"

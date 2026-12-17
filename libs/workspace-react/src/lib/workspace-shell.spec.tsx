@@ -177,6 +177,14 @@ describe('WorkspaceShell persistent panel composition', () => {
     vi.restoreAllMocks();
   });
 
+  it('names both responsive toolbar triggers from their visible Browse docs text', () => {
+    renderWorkspace({ navigationLayout: 'toolbar' });
+
+    const triggers = screen.getAllByRole('button', { name: 'Browse docs' });
+    expect(triggers).toHaveLength(2);
+    for (const trigger of triggers) expect(trigger.textContent).toBe('Browse docs');
+  });
+
   it('offers modes and utility panels without a rail in the toolbar layout', async () => {
     const { container } = renderWorkspace({
       navigationLayout: 'toolbar',
@@ -864,7 +872,7 @@ describe('WorkspaceShell mobile navigation trigger container', () => {
       mobileNavigationTriggerContainer: slot,
     });
     const trigger = within(slot).getByRole('button', {
-      name: 'Open navigation',
+      name: 'Browse docs',
     });
     expect(
       container
@@ -886,10 +894,10 @@ describe('WorkspaceShell mobile navigation trigger container', () => {
     const { container } = renderWorkspace({ navigationLayout: 'toolbar' });
     const toolbar = container.querySelector('[data-workspace-toolbar]');
     expect(
-      within(toolbar as HTMLElement).getByRole('button', {
-        name: 'Open navigation',
+      within(toolbar as HTMLElement).getAllByRole('button', {
+        name: 'Browse docs',
       })
-    ).toBeTruthy();
+    ).toHaveLength(2);
   });
 });
 

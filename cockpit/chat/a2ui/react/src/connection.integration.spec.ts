@@ -23,7 +23,7 @@ import { reactCockpitConfiguration } from '../../../../../scripts/react-cockpit/
 const { backend: config } = reactCockpitConfiguration('chat-a2ui');
 const backend = createAimockBackend({ root: resolve(__dirname, '../../../../..'), backend: config });
 beforeAll(() => backend.ensure(), 180000);
-afterAll(() => backend.close());
+afterAll(() => backend.close(), backend.closeTimeout);
 type Handler = (request: unknown, response: unknown, pathname: string) => Promise<boolean>;
 async function fixture() {
   const proxy: Handler = createLanggraphProxy({

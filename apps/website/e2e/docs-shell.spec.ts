@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 const ARTICLE = '/docs/angular/langgraph/getting-started/introduction';
 const TOOLS = 'Page and workspace tools';
@@ -43,6 +44,8 @@ test.describe('DocsTOC rail', () => {
     await expectWorkspaceReady(page);
     // In development the article streams after the shell hydrates.
     await expect(page.locator('article #connect-with-angular')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'On this page', exact: true })).toBeVisible();
     await expect(page.locator('.docs-toc-link').first()).toBeVisible();
 
     // Nothing is active at the top: the first heading is below the reading line.
@@ -121,7 +124,7 @@ test.describe('neutral docs workspace navigation', () => {
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-workspace-navigation-layout', 'toolbar');
       await expect(page.locator('[data-docs-control-plane]')).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      const trigger = page.getByRole('button', { name: 'Open navigation', exact: true });
+      const trigger = browseDocsTrigger(page);
       await expect(trigger).toHaveCount(1);
       await trigger.click();
       const drawer = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
@@ -145,10 +148,7 @@ test.describe('docs menu on phones (375px)', () => {
   async function openMenu(page: import('@playwright/test').Page, route: string) {
     await page.goto(route);
     await expectWorkspaceReady(page);
-    await page
-      .locator('nav[data-site-navigation]')
-      .getByRole('button', { name: 'Open navigation', exact: true })
-      .click();
+    await browseDocsTrigger(page).click();
     const menu = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
     await expect(menu).toBeVisible();
     await expect(menu.getByText('Browse', { exact: true })).toBeVisible();
@@ -188,7 +188,7 @@ test.describe('docs menu on phones (375px)', () => {
     await menu.getByRole('button', { name: /^LangGraph/ }).click();
     await menu.getByRole('link', { name: 'Streaming', exact: true }).click();
     await expect(menu).toHaveCount(0);
-    await expect(page).toHaveURL(/\/docs\/angular\/langgraph\/guides\/streaming$/);
+    await page.waitForURL('/docs/angular/langgraph/guides/streaming');
     // The workspace focuses its Docs panel heading (h2, tabindex -1), not the article h1.
     await expect(page.locator('[data-workspace-panel-target="Docs"]:visible')).toBeFocused();
   });
@@ -244,6 +244,10 @@ test.describe('docs menu on phones (375px)', () => {
     await menu.getByRole('button', { name: /All guides/ }).click();
     const panel = menu.locator('.docs-mobile-menu-panel:not([hidden])');
     const chat = menu.getByRole('button', { name: /^Chat/ });
+    // Finish the level transition before setting the scroll offset. Otherwise
+    // the browser can still scroll the focused library into view.
+    await expect(chat).toBeVisible();
+    await expectAnimationsSettled(page);
     // Scroll the list, keeping the Chat row on screen so focus does not move it.
     const offset = await chat.evaluate((row) => {
       const scroller = row.closest('.docs-mobile-menu-panel') as HTMLElement;
@@ -253,14 +257,17 @@ test.describe('docs menu on phones (375px)', () => {
       return scroller.scrollTop;
     });
     expect(offset).toBeGreaterThan(0);
+    await expect(chat).toBeInViewport({ ratio: 1 });
     await chat.click();
     await expect(menu.getByRole('heading', { level: 2, name: 'Chat', exact: true })).toBeVisible();
+    await expectAnimationsSettled(page);
     expect(await panel.evaluate((el) => el.scrollTop)).toBe(0);
     await panel.evaluate((el) => {
       el.scrollTop = el.scrollHeight;
     });
     await menu.getByRole('button', { name: /All guides/ }).click();
     await expect(chat).toBeFocused();
+    await expectAnimationsSettled(page);
     await expect(chat).toBeInViewport({ ratio: 1 });
     expect(Math.abs((await panel.evaluate((el) => el.scrollTop)) - offset)).toBeLessThanOrEqual(1);
   });
@@ -298,10 +305,7 @@ test.describe('docs menu on phones (375px)', () => {
     await menu.getByRole('link', { name: 'API reference' }).click();
     await expect(menu).toHaveCount(0);
     await expect(page).toHaveURL(/\/docs\/api$/);
-    await page
-      .locator('nav[data-site-navigation]')
-      .getByRole('button', { name: 'Open navigation', exact: true })
-      .click();
+    await browseDocsTrigger(page).click();
     const reopened = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
     await expect(reopened.getByRole('tab', { name: 'API' })).toHaveAttribute('aria-selected', 'true');
     await reopened.getByRole('button', { name: 'Angular', exact: true }).click();

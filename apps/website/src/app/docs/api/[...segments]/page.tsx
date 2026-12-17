@@ -3,7 +3,7 @@ import { ApiReferencePage } from '../../../../components/docs/api/ApiReferencePa
 import {
   readApiIndex,
   resolveApiPage,
-  apiPagePaths,
+  apiStaticParams,
 } from '../../../../lib/api-reference';
 import { createPageMetadata } from '../../../../lib/site-metadata';
 
@@ -12,14 +12,7 @@ interface Props {
 }
 
 export function generateStaticParams() {
-  return apiPagePaths(readApiIndex())
-    .filter((path) => path !== '/docs/api')
-    .map((path) => ({
-      segments: path
-        .slice('/docs/api/'.length)
-        .split('/')
-        .map(decodeURIComponent),
-    }));
+  return apiStaticParams(readApiIndex());
 }
 
 export async function generateMetadata({ params }: Props) {

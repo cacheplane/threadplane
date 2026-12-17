@@ -23,7 +23,7 @@ const ITEMS: FAQItem[] = [
     a: (
       <>
         Yes. Keep your components and style the interface to match your application.
-        For Angular, generated UI renders components you register. <a href="/render">Generated UI</a>
+        Register the components your agent can use to present a form, chart or approval. <a href="/render">Generated UI</a>
       </>
     ),
   },
@@ -31,9 +31,9 @@ const ITEMS: FAQItem[] = [
     q: 'Does generated UI execute arbitrary code?',
     a: (
       <>
-        No. The agent emits constrained structured output that is validated against a schema, and
-        Angular renders registered components with a per-component fallback.{' '}
-        <a href="/docs/angular/render/concepts/json-render-vs-a2ui">json-render and A2UI</a>
+        No. The agent sends structured data. Your application decides which components
+        can render it and what actions they can take.{' '}
+        <a href="/blog/json-render-vs-a2ui-choosing">json-render and A2UI</a>
       </>
     ),
   },
