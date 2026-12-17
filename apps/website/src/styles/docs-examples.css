@@ -1,7 +1,8 @@
 .docs-examples {
   max-width: 1120px;
   margin-inline: 0;
-  padding: var(--site-page-top) var(--site-gutter) 64px;
+  /* Same top as guides and API pages, which sit under the same toolbar. */
+  padding: var(--docs-page-top) var(--site-gutter) 64px;
   color: var(--color-text-primary);
   font-family: var(--font-sans);
 }
@@ -124,9 +125,6 @@
   outline-offset: 4px;
 }
 @media (max-width: 640px) {
-  .docs-examples {
-    padding-top: 32px;
-  }
   .docs-examples-filters,
   .docs-examples-grid {
     grid-template-columns: 1fr;

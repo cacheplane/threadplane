@@ -12,12 +12,14 @@
   --ds-text-muted: var(--color-text-muted);
   --ds-surface-tinted: var(--site-hover);
   font-family: var(--font-sans);
-  /* Top padding of guide and API pages; tighter than the marketing page top. */
+}
+/* The server-rendered article and hydrated workspace share this spacing,
+ * including when JavaScript is disabled. */
+:root {
   --docs-page-top: var(--space-4);
 }
 @media (min-width: 768px) {
-  .website-workspace-host,
-  .website-workspace-fallback[data-docs-reading] {
+  :root {
     --docs-page-top: var(--space-6);
   }
 }

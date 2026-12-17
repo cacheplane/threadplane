@@ -419,11 +419,11 @@ describe('style contracts', () => {
       expect(copy).toMatch(/position:\s*static/);
       expect(copy).toMatch(/flex:\s*none/);
       expect(copy).toMatch(/align-self:\s*flex-start/);
-      expect(copy).toMatch(/margin:\s*var\(--space-2\)/);
+      expect(copy).toMatch(/margin:\s*var\(--space-1\)/);
       const pre = baseDeclarationsFor(touch, '.docs-workspace-article .mdx-pre-wrap > pre.mdx-pre');
       expect(pre).toMatch(/flex:\s*1(?![\d.])/);
       expect(pre).toMatch(/min-width:\s*0/);
-      expect(pre).toMatch(/padding-right:\s*var\(--space-4\)/);
+      expect(pre).toMatch(/padding-inline:\s*var\(--space-4\) var\(--space-2\)/);
       expect(pre).toMatch(/border:\s*0/);
       expect(pre).toMatch(/border-radius:\s*0/);
       // Declared after the 64px pre padding it must beat, at equal specificity.
@@ -538,7 +538,7 @@ describe('style contracts', () => {
       expect(tablet).not.toMatch(/data-route/);
     });
 
-    it('keeps the server-rendered article below the header on phones until the workspace mounts', () => {
+    it('keeps the server-rendered article below the header at every width until the workspace mounts', () => {
       expect(baseDeclarationsFor(docs, '.website-workspace-fallback[data-docs-reading]')).toMatch(/padding-top:\s*var\(--nav-h\)/);
       expect(declarationsFor(mediaBlock(docs, '(scripting: enabled)'), '.website-workspace-fallback[data-docs-reading]::before')).toMatch(/height:\s*40px/);
     });
@@ -673,6 +673,25 @@ describe('style contracts', () => {
       expect(override).toMatch(/box-sizing:\s*border-box/);
       expect(override).toMatch(/padding:\s*0 var\(--site-gutter\)/);
       expect(declarationsFor(phone, '[data-workspace-toolbar]')).toMatch(/box-sizing:\s*border-box/);
+    });
+  });
+
+  describe('docs page top token', () => {
+    it('is set on the root so pages keep their padding before the workspace host exists', () => {
+      const css = loadStylesheet('workspace-brand.css');
+      expect(baseDeclarationsFor(css, ':root')).toMatch(/--docs-page-top:\s*var\(--space-4\)/);
+      expect(declarationsFor(mediaBlock(css, '(min-width: 768px)'), ':root')).toMatch(
+        /--docs-page-top:\s*var\(--space-6\)/
+      );
+      expect(baseDeclarationsFor(css, '.website-workspace-host')).not.toMatch(/--docs-page-top/);
+    });
+  });
+
+  describe('examples directory top', () => {
+    it('starts at the same distance under the toolbar as guides and API pages', () => {
+      expect(declarationsFor(loadStylesheet('docs-examples.css'), '.docs-examples')).toMatch(
+        /padding:\s*var\(--docs-page-top\) var\(--site-gutter\) 64px/
+      );
     });
   });
 
