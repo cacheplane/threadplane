@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 const ARTICLE = '/docs/angular/langgraph/getting-started/introduction';
 const TOOLS = 'Page and workspace tools';
@@ -31,6 +32,8 @@ test.describe('DocsTOC rail', () => {
     await expectWorkspaceReady(page);
     // In development the article streams after the shell hydrates.
     await expect(page.locator('article #connect-with-angular')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'On this page', exact: true })).toBeVisible();
     await expect(page.locator('.docs-toc-link').first()).toBeVisible();
 
     // Nothing is active at the top: the first heading is below the reading line.
@@ -109,7 +112,7 @@ test.describe('neutral docs workspace navigation', () => {
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-workspace-navigation-layout', 'toolbar');
       await expect(page.locator('[data-docs-control-plane]')).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      const trigger = page.getByRole('button', { name: 'Open navigation', exact: true });
+      const trigger = browseDocsTrigger(page);
       await expect(trigger).toHaveCount(1);
       await trigger.click();
       const drawer = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });

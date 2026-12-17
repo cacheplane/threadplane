@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { DocHeading } from '../../lib/extract-headings';
 
 export function DocsTOC({
@@ -29,6 +29,7 @@ export function DocsTOC({
     settleRef.current = setTimeout(settle, 150);
   };
   const tocRef = useRef<HTMLElement>(null);
+  const labelId = useId();
 
   useEffect(() => {
     if (headings.length === 0) return undefined;
@@ -136,8 +137,8 @@ export function DocsTOC({
 
   return (
     <aside ref={tocRef} id="docs-on-this-page" tabIndex={-1} className="hidden xl:block w-56 shrink-0 py-8 pl-8 pr-6 docs-toc">
-      <p className="mb-3 docs-toc-label">On this page</p>
-      <nav className="flex flex-col gap-0.5 docs-toc-nav">
+      <p id={labelId} className="mb-3 docs-toc-label">On this page</p>
+      <nav aria-labelledby={labelId} className="flex flex-col gap-0.5 docs-toc-nav">
         {headings.map((h) => (
           <a
             key={h.id}

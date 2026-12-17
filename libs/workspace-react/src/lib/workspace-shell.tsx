@@ -515,7 +515,6 @@ export function WorkspaceShell({
                   ref={mobileNavigationTriggerRef}
                   type="button"
                   className="workspace-mobile-navigation-trigger"
-                  aria-label="Open navigation"
                   aria-expanded={isNavigationOpen}
                   onClick={() => {
                     setActiveUtility(null);
@@ -530,7 +529,6 @@ export function WorkspaceShell({
                   ref={tabletContextTriggerRef}
                   type="button"
                   className="workspace-tablet-context-trigger"
-                  aria-label="Open context"
                   aria-expanded={isTabletContextOpen}
                   onClick={() => {
                     setActiveUtility(null);

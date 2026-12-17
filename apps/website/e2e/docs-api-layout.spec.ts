@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 const quickstart = '/docs/angular/chat/getting-started/quickstart';
 
@@ -32,10 +33,7 @@ for (const width of [320, 390, 768, 1440]) {
       'data-hydrated',
       'true'
     );
-    const open = page.getByRole('button', {
-      name: width < 768 ? 'Open navigation' : 'Open context',
-      exact: true,
-    });
+    const open = browseDocsTrigger(page);
     if (width < 1024) await open.click();
     const nav = page.getByRole('navigation', {
       name: 'API reference',
@@ -162,10 +160,7 @@ for (const width of [390, 1440]) {
       page.getByRole('heading', { level: 1, name: 'useAgent', exact: true })
     ).toBeVisible();
     await expect(page.locator('.api-reference-code').first()).toBeVisible();
-    if (width < 1024)
-      await page
-        .getByRole('button', { name: 'Open navigation', exact: true })
-        .click();
+    if (width < 1024) await browseDocsTrigger(page).click();
     await expect(page.locator('[data-api-scope]:visible')).toHaveAttribute(
       'data-api-scope',
       'react'
@@ -263,17 +258,13 @@ test('mobile API filters disclose accessibly and preserve the selected scope', a
   await expect(page.locator('.api-reference-result-count')).toContainText(
     'React'
   );
-  await page
-    .getByRole('button', { name: 'Open navigation', exact: true })
-    .click();
+  await browseDocsTrigger(page).click();
   await expect(page.locator('[data-api-scope]:visible')).toHaveAttribute(
     'data-api-scope',
     'react'
   );
   await page.keyboard.press('Escape');
-  await expect(
-    page.getByRole('button', { name: 'Open navigation', exact: true })
-  ).toBeFocused();
+  await expect(browseDocsTrigger(page)).toBeFocused();
 });
 
 for (const width of [320, 390, 768, 1024, 1440, 1920]) {

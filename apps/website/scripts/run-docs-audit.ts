@@ -587,7 +587,7 @@ async function main() {
             if (target.path.startsWith('/docs/api')) {
               await page
                 .getByRole('button', {
-                  name: width < 768 ? 'Open navigation' : 'Open context',
+                  name: 'Browse docs',
                   exact: true,
                 })
                 .click();
