@@ -318,7 +318,12 @@ it('partitions every original Library step without changing its commands or drop
   assert.match(job, /fail-fast: false/);
   const fixture = JSON.parse(await readFile('scripts/fixtures/library-validation-steps.json', 'utf8'));
   const steps = job.split(/(?=^ {6}- )/m).slice(1);
-  assert.equal(steps.length, fixture.steps.length + 1, 'only the fresh foundation prerequisite is added');
+  assert.equal(steps.length, fixture.steps.length + 2, 'only the foundation prerequisite and tarball verification are added');
+  const packed = readNamedStep(job, 'Verify packed manifests and README install commands');
+  assert.match(packed, /if: matrix\.lane == 'packages'/);
+  assert.match(packed, /run: node scripts\/verify-release-versions\.mjs --packed$/m);
+  const build = job.indexOf('npx nx run-many -t build --projects=$LIBS --configuration=production');
+  assert.ok(build >= 0 && job.indexOf(packed) > build);
   for (const expected of fixture.steps) {
     const step = steps.find(step => step.trimStart().startsWith(expected.step + '\n'));
     assert.ok(step, expected.step);
@@ -343,6 +348,18 @@ it('partitions every original Library step without changing its commands or drop
   assert.match(readNamedStep(job, 'Verify native owner with pinned Mastra service'), /if: matrix.lane == 'packages'/);
   assert.match(readNamedStep(job, 'Set up pinned Python for native approval proof'), /if: matrix.lane == 'native' \|\| matrix.lane == 'packages'/);
   assert.deepEqual(readJobNeeds(job), ['ci-scope']);
+});
+
+it('checks the packed release after building and before both npm publish paths', async () => {
+  const { steps } = parseYaml(await readFile('.github/workflows/publish.yml', 'utf8')).jobs.publish;
+  const build = steps.findIndex(step => step.run?.includes('nx run-many -t lint,test,build'));
+  const check = steps.findIndex(step => step.run === 'node scripts/verify-release-versions.mjs --packed --tag "$RELEASE_TAG"');
+  assert.ok(build >= 0 && check > build);
+  assert.equal(steps[check].if, undefined);
+  assert.equal(steps[check]['continue-on-error'], undefined);
+  for (const name of ['Publish to npm', 'Publish to npm (dry run)']) {
+    assert.ok(steps.findIndex(step => step.name === name) > check, name);
+  }
 });
 
 it('runs the production copy gate through its minimal target while retaining the full Website suite', async () => {
