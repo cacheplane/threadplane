@@ -24,14 +24,14 @@ The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](http
 This command targets the version in this checkout. For an unpublished build, install the local tarball instead.
 
 ```bash
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.6
+npm install --save-exact @threadplane/a2ui@0.4.0-rc.7
 ```
 
 The root import needs no peers. Its parser frames legacy input and can accept an unfamiliar version. Select the protocol before parsing an untrusted stream. Passing 1.0 through the legacy store can leave unresolved bindings in v0.9 actions.
 
 ## A2UI 1.0 preview
 
-The 1.0 entry points require local candidate packages until released. Install matching Threadplane builds. The v1 entry includes its own engine and needs no extra SDK or validation peer. Load it only on routes that use it.
+The 1.0 entry points are available starting with 0.4.0-rc.7. Install matching Threadplane builds. For an unpublished candidate, use local tarballs for all packages. The v1 entry includes its own engine and needs no extra SDK or validation peer. Load it only on routes that use it.
 
 | Feature | Existing imports | Opt-in 1.0 imports |
 | --- | --- | --- |

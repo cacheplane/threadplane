@@ -1,3 +1,15 @@
+## 0.4.0-rc.7 (unreleased)
+
+### ✨ Highlights
+
+- **Opt in to A2UI Basic 1.0** with `@threadplane/a2ui/v1` and the native `@threadplane/angular/a2ui/v1` or `@threadplane/react/a2ui/v1` renderer. Negotiate the version before creating a session. Existing v0.9 and v0.9.1 integrations keep their imports and avoid loading the new engine ([#1798](https://github.com/cacheplane/threadplane/pull/1798)).
+- **Forms send edited values.** The 1.0 runtime supports inline and incremental surfaces, validates fields before submission, and returns versioned actions. Hosts choose which functions to expose and handle delivery.
+
+### Examples and integrations
+
+- The Strands example can run on Amazon Bedrock and AgentCore Runtime through a signing proxy ([#1771](https://github.com/cacheplane/threadplane/pull/1771)).
+- The AG-UI examples use the updated LangGraph and Strands bridges ([#1768](https://github.com/cacheplane/threadplane/pull/1768)). The Strands guide includes runnable TypeScript, Angular and React approval examples ([#1796](https://github.com/cacheplane/threadplane/pull/1796)). The scheduler now shows the decided booking state after resume ([#1777](https://github.com/cacheplane/threadplane/pull/1777)).
+
 ## 0.4.0-rc.6 (2026-12-16)
 
 ### ✨ Highlights

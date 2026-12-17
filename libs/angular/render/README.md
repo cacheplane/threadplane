@@ -23,7 +23,7 @@ The generative-UI render engine of [Threadplane](https://github.com/cacheplane/t
 ## Install
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.6
+npm install --save-exact @threadplane/angular@0.4.0-rc.7
 ```
 
 **Peer dependencies:** the render engine is the `@threadplane/angular/render` entry point of `@threadplane/angular`, which declares `@angular/core ^20.0.0 || ^21.0.0 || ^22.0.0`, `@angular/common ^20.0.0 || ^21.0.0 || ^22.0.0`, `@json-render/core ^0.16.0` and the chat UI's peers.

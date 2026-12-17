@@ -136,6 +136,7 @@ test('includes browser dependencies required by the runtime pre-transform', asyn
 
   assert.equal(packageJson.dependencies.katex, '^0.17.0');
   assert.equal(packageJson.dependencies['posthog-js'], '^1.372.0');
+  assert.equal(packageJson.devDependencies.ws, '8.21.3');
 });
 
 test('installs the Angular provider and the session contract beside the backend packages', async () => {

@@ -10,7 +10,7 @@ using the locked `@cacheplane/partial-markdown` 0.6.1 parser. The root stays emp
 Install it yourself only when your own code imports from it, and keep it on the same version as `@threadplane/core`.
 
 ```bash
-npm install --save-exact @threadplane/content@0.4.0-rc.6 @threadplane/core@0.4.0-rc.6
+npm install --save-exact @threadplane/content@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7
 ```
 
 `/json` exports `createJson`, an application-owned incremental JSON document using
