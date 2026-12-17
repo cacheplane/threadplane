@@ -28,6 +28,26 @@ describe('Docs mobile navigation', () => {
     pathnameRef.current = '/docs/angular/langgraph/guides/streaming';
   });
 
+  it('marks docs routes in the server markup so the phone header height needs no hydration', () => {
+    const docs = render(<Nav />);
+    expect(docs.container.querySelector('nav[data-site-navigation]')?.getAttribute('data-route')).toBe('docs');
+    docs.unmount();
+    pathnameRef.current = '/pricing';
+    const marketing = render(<Nav />);
+    expect(marketing.container.querySelector('nav[data-site-navigation]')?.getAttribute('data-route')).toBe('marketing');
+  });
+
+  it('renders the workspace navigation slot on docs routes only', () => {
+    const { container, unmount } = render(<Nav />);
+    expect(container.querySelector('[data-workspace-navigation-slot]')).not.toBeNull();
+    unmount();
+    pathnameRef.current = '/pricing';
+    const marketing = render(<Nav />);
+    expect(
+      marketing.container.querySelector('[data-workspace-navigation-slot]'),
+    ).toBeNull();
+  });
+
   it('mounts the docs control plane, search trigger included, on the library-neutral docs index', async () => {
     pathnameRef.current = '/docs';
     render(<Nav />);

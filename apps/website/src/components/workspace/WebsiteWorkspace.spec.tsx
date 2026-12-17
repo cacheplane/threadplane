@@ -6,8 +6,9 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   WorkspaceProviderProps,
   WorkspaceShellProps,
@@ -345,7 +346,8 @@ describe('WebsiteWorkspace', () => {
       modeNavigationLabel: 'Documentation modes',
       contextPaneLabel: 'Documentation context',
       mobileDialogLabel: 'Documentation control plane',
-      mobileTitle: 'Documentation',
+      mobileTitle: 'Browse',
+      tabletContextTitle: 'Documentation context',
       rootElement: 'section',
     });
     expect(
@@ -354,6 +356,53 @@ describe('WebsiteWorkspace', () => {
     expect(document.querySelector('[data-workspace-shell]')?.tagName).toBe(
       'SECTION'
     );
+  });
+
+  describe('docs menu button slot in the site header', () => {
+    afterEach(() => {
+      document.querySelector('nav[data-site-navigation]')?.remove();
+    });
+
+    const mountHeader = () => {
+      const nav = document.createElement('nav');
+      nav.setAttribute('data-site-navigation', '');
+      document.body.appendChild(nav);
+      return nav;
+    };
+    const addSlot = (nav: Element) => {
+      const slot = document.createElement('div');
+      slot.setAttribute('data-workspace-navigation-slot', '');
+      nav.appendChild(slot);
+      return slot;
+    };
+    const expectTriggerIn = (slot: HTMLElement) =>
+      expect(within(slot).getByRole('button', { name: 'Browse docs' })).toBeTruthy();
+
+    it('moves the trigger into a slot that appears after the surface mounts (client navigation from a non-docs page)', async () => {
+      window.history.replaceState({}, '', '/docs/angular/langgraph/guides/streaming');
+      const nav = mountHeader();
+      render(frameworkRoute('angular'));
+      // jsdom exposes the phone and tablet buttons together before the portal mounts.
+      const triggers = screen.getAllByRole('button', { name: 'Browse docs' });
+      expect(triggers).toHaveLength(2);
+      for (const trigger of triggers)
+        expect(trigger.closest('[data-workspace-toolbar]')).toBeTruthy();
+
+      const slot = addSlot(nav);
+      await waitFor(() => expectTriggerIn(slot));
+    });
+
+    it('follows a replaced slot after navigating back to a docs route', async () => {
+      window.history.replaceState({}, '', '/docs/angular/langgraph/guides/streaming');
+      const nav = mountHeader();
+      const first = addSlot(nav);
+      render(frameworkRoute('angular'));
+      await waitFor(() => expectTriggerIn(first));
+
+      first.remove();
+      const second = addSlot(nav);
+      await waitFor(() => expectTriggerIn(second));
+    });
   });
 
   it('isolates persistent site chrome for the full mobile modal presence', () => {

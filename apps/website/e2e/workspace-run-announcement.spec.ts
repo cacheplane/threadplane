@@ -1,6 +1,7 @@
 import {
-  selectWorkspaceMode as mode,
   browseDocsTrigger,
+  hideDevelopmentIndicator,
+  selectWorkspaceMode as mode,
 } from './fixtures/workspace-controls';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -134,6 +135,7 @@ async function hidden(page: Page) {
 }
 
 test.beforeEach(async ({ page, context }) => {
+  await hideDevelopmentIndicator(page);
   // No public transport or authoring: previews are local static builds/fixtures.
   const unexpected: string[] = [];
   violations.set(page, unexpected);

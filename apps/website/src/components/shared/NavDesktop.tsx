@@ -20,7 +20,7 @@ import { GitHubIcon } from '../ui/GitHubIcon';
 import { GITHUB_REPO_URL } from '../../lib/positioning';
 import { NavPanelBody } from './NavPanelBody';
 import { clampPanelLeft } from './nav-panel-position';
-import { NAV_TRIGGERS, type NavPanel } from './nav-config';
+import { NAV_TRIGGERS, TALK_TO_US_HREF, type NavPanel } from './nav-config';
 
 /** Long enough to cross the gap between trigger and panel diagonally. */
 const OPEN_DELAY_MS = 100;
@@ -258,11 +258,11 @@ export function NavDesktop({ starCount = null }: { starCount?: string | null }) 
         <Button
           variant="primary"
           size="md"
-          href="/contact"
+          href={TALK_TO_US_HREF}
           onClick={() =>
             trackCtaClick({
               surface: 'nav',
-              destination_url: '/contact',
+              destination_url: TALK_TO_US_HREF,
               cta_id: 'nav_talk_to_us',
               cta_text: 'Talk to Us',
             })

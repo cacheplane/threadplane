@@ -229,6 +229,12 @@
   .website-workspace-host .workspace-prose h1 { font-size: 40px; }
 }
 @media (max-width: 767px) {
+  .website-workspace-host [data-workspace-surface] > header[data-workspace-toolbar] {
+    box-sizing: border-box;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 var(--site-gutter);
+  }
   .website-workspace-frontend { min-height: 64px; }
   .website-workspace-frontend select { height: var(--site-control-lg); }
   .website-workspace-host .workspace-nav-item,
@@ -239,6 +245,6 @@
     min-height: var(--site-control-lg);
   }
 }
-@media (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   .website-workspace-host [data-workspace-surface] > header { min-height: 72px; }
 }

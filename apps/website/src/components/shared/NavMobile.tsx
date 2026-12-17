@@ -19,7 +19,7 @@ import { Button } from '../ui/Button';
 import { GitHubIcon } from '../ui/GitHubIcon';
 import { GITHUB_REPO_URL } from '../../lib/positioning';
 import { NavPanelBody } from './NavPanelBody';
-import { NAV_TRIGGERS } from './nav-config';
+import { NAV_TRIGGERS, TALK_TO_US_HREF } from './nav-config';
 
 // Only the docs drawer needs the article catalog and generated API tree.
 const NavMobileDocs = lazy(() => import('./NavMobileDocs'));
@@ -375,11 +375,11 @@ export function NavMobile({
                     <Button
                       variant="primary"
                       size="lg"
-                      href="/contact"
+                      href={TALK_TO_US_HREF}
                       onClick={() => {
                         trackCtaClick({
                           surface: 'mobile_nav',
-                          destination_url: '/contact',
+                          destination_url: TALK_TO_US_HREF,
                           cta_id: 'mobile_nav_talk_to_us',
                           cta_text: 'Talk to Us',
                         });

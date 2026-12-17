@@ -384,7 +384,8 @@ for (const viewport of [
       expect(closeBox?.height).toBeGreaterThanOrEqual(44);
 
       await expect(dialog.getByRole('button', { name: 'Framework', exact: true })).toBeVisible();
-      await expect(dialog.locator('[data-docs-library-trigger]')).toBeVisible();
+      // Phones get the Browse menu: Guides and API tabs instead of the library dropdown.
+      await expect(dialog.getByRole('tab', { name: 'Guides' })).toBeVisible();
       await expect(dialog.getByRole('button', { name: 'Search docs' })).toBeVisible();
       await expectNoHorizontalOverflow(page, `Docs navigation drawer at ${viewport.width}px`);
 

@@ -136,6 +136,57 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   }
 }
 
+/* The docs menu button is portalled into the site header on phones: icon
+ * only, a 44px target whose 24px icon sits on the page gutter. */
+[data-workspace-navigation-slot] {
+  display: none;
+}
+@media (max-width: 47.999rem) {
+  [data-workspace-navigation-slot] {
+    display: flex;
+    align-items: center;
+  }
+  /* On phones the docs menu button replaces the site menu from the first
+   * paint. The workspace host mounts after hydration, so this keys on the
+   * nav's server-rendered data-route. A /docs URL that renders the not-found
+   * or error page (.recovery-page) has no docs menu and keeps the site menu. */
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) .nav-hamburger,
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) .nav-mobile-overlay {
+    display: none;
+  }
+  /* The toolbar copy renders first (server HTML) and moves into the header
+   * after hydration; hiding it avoids a breadcrumb shift. */
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page))
+    [data-workspace-toolbar]
+    .workspace-mobile-navigation-trigger {
+    display: none;
+  }
+  /* The empty browse slot would otherwise add an 8px gap before the
+   * breadcrumb, pushing it off the 16px gutter. */
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) [data-workspace-browse] {
+    display: none;
+  }
+  [data-workspace-navigation-slot] .workspace-mobile-navigation-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: -10px;
+    color: var(--color-text-primary);
+  }
+  [data-workspace-navigation-slot] .workspace-mobile-navigation-trigger svg {
+    width: 24px;
+    height: 24px;
+  }
+  [data-workspace-navigation-slot] [data-workspace-navigation-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (min-width: 48rem) and (max-width: 63.999rem) {
   .website-workspace-host .workspace-tablet-context-surface {
     top: var(--nav-h);
@@ -2184,6 +2235,20 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   text-decoration: none;
 }
 [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading[data-level="3"] { padding-left: 16px; color: var(--color-text-muted); }
+/* In the phone sheet the whole sheet scrolls, so the outline grows with it. */
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] .docs-page-actions-headings {
+  max-height: none;
+  margin: 0;
+  padding-left: 0;
+  overflow-y: visible;
+}
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] [role='menuitem'].docs-page-actions-heading {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 0;
+  font-size: 14px;
+}
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] [role='menuitem'].docs-page-actions-heading[data-level="3"] { padding-left: 32px; }
 [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading:hover,
 [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading:focus-visible { background: var(--color-surface-dim); }
 [data-docs-control-plane-context] button:focus-visible,
@@ -2260,10 +2325,10 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   .website-workspace-fallback[data-docs-reading]::before {
     content: '';
     display: block;
-    height: 129px; /* Two rows on phones, including the divider. */
+    height: 40px; /* Phone sub-bar, including the divider. */
     border-bottom: 1px solid var(--color-border);
     background: linear-gradient(#f6f7f9 0 0) var(--site-gutter) center /
-      min(20rem, 80%) 44px no-repeat;
+      min(20rem, 80%) 20px no-repeat;
   }
 }
 @media (scripting: enabled) and (min-width: 48rem) {

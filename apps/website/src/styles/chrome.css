@@ -18,6 +18,20 @@
   --nav-row-pad: 14px;
 }
 
+/* On phones a docs page shows only the logo and the docs menu button, so its
+ * header is 48px. The signal is the nav's own data-route="docs", which Nav
+ * renders in the server HTML for every /docs route (the same routes that get
+ * the toolbar layout and the menu slot), so the first paint is already 48px
+ * and there is no jump at hydration. Every offset built on --nav-h follows.
+ * A /docs URL that renders the not-found or error page (.recovery-page) has
+ * no docs menu, so it keeps the 64px header and the site menu, like every
+ * other page. */
+@media (max-width: 47.999rem) {
+  :root:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) {
+    --nav-h: 48px;
+  }
+}
+
 .skip-link {
   position: fixed;
   top: 8px;
@@ -362,6 +376,13 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
     width: auto;
     max-width: none;
     padding: 16px var(--space-5);
+  }
+}
+/* Phone docs pages pin the mode tabs to the bottom of the screen: the
+ * announcement sits above that bar instead of over its tabs. */
+@media (max-width: 47.999rem) {
+  html:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) .toast-root {
+    bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-4));
   }
 }
 .toast-close {

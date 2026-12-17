@@ -357,7 +357,7 @@ export function WebsiteWorkspaceSurface({
   );
 
   const renderContextPane = useCallback<WorkspaceContextPaneRenderer>(
-    ({ onNavigate, onAction }) => {
+    ({ mobile, onNavigate, onAction }) => {
       if (!docsContext) return null;
       return (
         <DocsContextContent
@@ -376,6 +376,9 @@ export function WebsiteWorkspaceSurface({
             ) : undefined
           }
           mobile={Boolean(onAction)}
+          // The phone drawer (below 48rem) gets the menu built for phones; the
+          // tablet drawer and desktop keep the sidebar.
+          phoneMenu={mobile && toolbarLayout}
           onNavigate={onNavigate}
           onSearchHandoff={onAction ? () => onAction('search-docs') : undefined}
         />
@@ -384,6 +387,8 @@ export function WebsiteWorkspaceSurface({
     [docsContext, toolbarLayout, frameworkNavigationPending, navigateFramework]
   );
 
+  // Passed to the shell only outside the toolbar layout (see below), so the
+  // phone menu, which carries its own framework control, never renders it.
   const renderContextHeader = useCallback<WorkspaceContextPaneRenderer>(
     ({ onNavigate }) =>
       docsContext && !docsContext.apiContext ? (
@@ -456,6 +461,27 @@ export function WebsiteWorkspaceSurface({
     document.getElementById(id)?.scrollIntoView({ block: 'start' });
   }, [framework, routePath, routeMode]);
 
+  // The site header owns the phone menu button; resolve its slot after mount so
+  // the first client render matches the server markup (trigger in the toolbar).
+  const [navigationSlot, setNavigationSlot] = useState<Element | null>(null);
+  useLayoutEffect(() => {
+    const sync = () =>
+      setNavigationSlot(
+        document.querySelector('[data-workspace-navigation-slot]')
+      );
+    sync();
+    // The header lives in the root layout and renders the slot only on docs
+    // routes. After client navigation it can commit after this surface, or
+    // replace the slot element even after one was found, so the header stays
+    // observed for as long as this route is mounted. Each mutation costs one
+    // selector lookup, and setState ignores an unchanged slot.
+    const header = document.querySelector('nav[data-site-navigation]');
+    if (!header || typeof MutationObserver === 'undefined') return undefined;
+    const observer = new MutationObserver(sync);
+    observer.observe(header, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [routePath]);
+
   return (
     <ThemeProvider theme="light">
       {docsContext ? (
@@ -522,13 +548,17 @@ export function WebsiteWorkspaceSurface({
             modeNavigationLabel="Documentation modes"
             contextPaneLabel="Documentation context"
             mobileDialogLabel="Documentation control plane"
-            mobileTitle="Documentation"
+            mobileTitle="Browse"
+            tabletContextTitle="Documentation context"
             renderContextPane={docsContext ? renderContextPane : undefined}
             renderContextHeader={
               docsContext && !toolbarLayout ? renderContextHeader : undefined
             }
             onContextAction={handleContextAction}
             onMobileModalPresenceChange={handleMobileModalPresenceChange}
+            mobileNavigationTriggerContainer={
+              toolbarLayout ? navigationSlot : null
+            }
           />
         </WorkspaceProvider>
       </div>

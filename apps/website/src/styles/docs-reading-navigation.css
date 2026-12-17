@@ -156,3 +156,364 @@ body:has([data-docs-reading]) {
     padding-bottom: 11px;
   }
 }
+
+/* Docs menu on phones: search, Guides / API switch, one level per screen and a
+ * pinned footer. Only rendered inside the phone drawer. */
+.docs-mobile-menu {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--color-bg);
+  font-family: var(--font-sans);
+}
+.docs-mobile-menu .docs-control-plane-search-trigger {
+  flex: none;
+  width: auto;
+  height: 44px;
+  margin: var(--space-2) var(--space-4);
+  padding: 0 var(--space-3);
+  border-radius: 10px;
+  background: var(--site-hover);
+  border-color: transparent;
+  box-shadow: none;
+}
+.docs-mobile-menu .docs-control-plane-search-label {
+  font-size: 14px;
+}
+.docs-mobile-menu-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: none;
+  margin: 0 var(--space-4) var(--space-2);
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--site-hover);
+}
+.docs-mobile-menu-tabs [role='tab'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.docs-mobile-menu-tabs [role='tab'] > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 32px;
+  border-radius: 8px;
+}
+.docs-mobile-menu-tabs [role='tab'][aria-selected='true'] > span {
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+}
+.docs-mobile-menu-tabs [role='tab']:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.docs-mobile-menu-panels {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.docs-mobile-menu-panel[hidden] {
+  display: none;
+}
+.docs-mobile-menu-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Keyboard focus moving up stops below the 44px sticky back row. */
+  scroll-padding-top: 44px;
+  /* Keeps the last row clear of the pinned footer. */
+  padding-bottom: var(--space-4);
+}
+.docs-mobile-level {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.docs-mobile-level[data-direction='forward'] {
+  animation: docs-mobile-forward 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.docs-mobile-level[data-direction='back'] {
+  animation: docs-mobile-back 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes docs-mobile-forward {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes docs-mobile-back {
+  from { opacity: 0; transform: translateX(-18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.docs-mobile-row,
+.docs-mobile-menu [data-mobile] .api-navigation-items :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  /* The rule between rows is inset 16px on the left. */
+  width: calc(100% - var(--space-4));
+  min-height: 44px;
+  margin-left: var(--space-4);
+  padding: 0 var(--space-4) 0 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-primary);
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* Text starts after the current-page dot; a trailing chevron or count is
+ * pushed to the right edge. */
+.docs-mobile-menu [data-mobile] .api-navigation-items :is(a, button) {
+  justify-content: flex-start;
+}
+.docs-mobile-menu [data-mobile] .api-navigation-items :is(a, button) > svg {
+  margin-left: auto;
+}
+.docs-mobile-row-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.docs-mobile-row-count {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.docs-mobile-row svg {
+  flex: none;
+  color: var(--color-text-muted);
+}
+.docs-mobile-row[aria-current='page'],
+.docs-mobile-menu [data-mobile] .api-navigation-items [aria-current='page'] {
+  font-weight: 600;
+}
+.docs-mobile-row[aria-current='page']::before,
+.docs-mobile-menu [data-mobile] .api-navigation-items [aria-current='page']::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--color-signal);
+}
+.docs-mobile-row:focus-visible,
+.docs-mobile-back:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+.docs-mobile-group,
+.docs-mobile-menu [data-mobile] .api-navigation-header p {
+  margin: 0;
+  padding: var(--space-4) var(--space-4) var(--space-1);
+  color: var(--color-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.docs-mobile-heading {
+  outline: none;
+}
+.docs-mobile-level > h2.docs-mobile-heading:not(.docs-mobile-group) {
+  margin: 0;
+  padding: var(--space-1) var(--space-4) 0;
+  color: var(--color-text-primary);
+  font-size: 17px;
+  font-weight: 600;
+}
+.docs-mobile-back,
+.docs-mobile-menu [data-mobile] .api-navigation-back {
+  /* Stays reachable while a long list scrolls underneath. */
+  background: var(--color-bg);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 var(--space-4);
+  border-radius: 0;
+  color: var(--color-accent);
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+/* Only the 44px back row sticks, leaving the rest of the panel for rows. A
+ * sticky element stays put only while its parent is on screen, so the back
+ * row's parent must be as tall as the whole level: the guides level is, and
+ * on the API side the header is flattened into the level panel, which grows
+ * with its list instead of shrinking to the scrolling panel's height. */
+.docs-mobile-back,
+.docs-mobile-menu [data-mobile] .api-navigation-back {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-bg);
+}
+.docs-mobile-menu [data-mobile] .api-navigation-header {
+  display: contents;
+}
+.docs-mobile-menu .api-reference-navigation,
+.docs-mobile-menu [data-mobile].api-navigation-window,
+.docs-mobile-menu [data-mobile] .api-navigation-panel {
+  flex: none;
+}
+.docs-mobile-menu [data-mobile] .api-navigation-header h2 {
+  margin: 0;
+  padding: var(--space-1) var(--space-4) 0;
+  font-size: 17px;
+  font-weight: 600;
+  outline: none;
+}
+.docs-mobile-menu [data-mobile].api-navigation-window {
+  margin-top: 0;
+  border-top: 0;
+  overflow: visible;
+}
+.docs-mobile-menu [data-mobile] .api-navigation-panel {
+  padding-top: 0;
+}
+.docs-mobile-menu [data-mobile] .api-navigation-items {
+  padding: 0;
+  overflow: visible;
+}
+.docs-mobile-menu .api-reference-navigation {
+  margin-top: 0;
+  min-height: 0;
+}
+.docs-mobile-menu-footer {
+  display: grid;
+  gap: var(--space-2);
+  flex: none;
+  padding: var(--space-2) var(--space-4)
+    calc(var(--space-2) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+/* Row 1: the framework control on the left, the primary action on the right. */
+.docs-mobile-menu-footer-primary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-2);
+  align-items: start;
+}
+.docs-mobile-menu-footer-picker {
+  position: relative;
+  min-width: 0;
+}
+.docs-mobile-menu-footer-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+/* Row 2: plain text links, no tiles. */
+.docs-mobile-menu-footer-links {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.docs-mobile-menu-footer-links > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.docs-mobile-menu-footer :is(.docs-mobile-menu-footer-cta, .docs-mobile-menu-footer-links > a):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+/* One treatment on guide and API pages: a filled 44px control on the gutter.
+ * The .docs-mobile-menu prefix outranks the reading-route rules nested under
+ * body:has([data-docs-reading]) (for example the selector's 16px 12px
+ * padding), which otherwise moved the guide picker 12px in and 16px down. */
+.docs-mobile-menu .docs-mobile-menu-footer-picker :is(.docs-select-trigger, .docs-sidebar-lib-trigger) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 10px;
+  background: var(--site-hover);
+  color: var(--color-text-primary);
+  font-size: 14px;
+  font-weight: 500;
+}
+.docs-mobile-menu .docs-mobile-menu-footer-picker :is([data-framework-selector], .docs-select, .api-scope-picker, .docs-framework-dropdown, .docs-sidebar-library) {
+  margin: 0;
+  padding: 0;
+}
+/* The control names itself; the visible label would cost a second line. */
+.docs-mobile-menu .docs-mobile-menu-footer :is([data-framework-selector], .docs-select) > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* Menus open upward and stay inside the frame: the space above the footer is
+ * the viewport less the footer (about 112px) and the frame header (48px). */
+.docs-mobile-menu-footer .docs-select-menu,
+.docs-mobile-menu-footer .docs-sidebar-lib-menu {
+  inset-inline: 0 auto;
+  top: auto;
+  bottom: calc(100% + var(--space-2));
+  min-width: 220px;
+  max-height: calc(100dvh - 112px - 48px - var(--space-4));
+  overflow-y: auto;
+}
+/* Forced colors drop backgrounds and shadows, which are all that mark the
+ * selected tab and the current-page dot. */
+@media (forced-colors: active) {
+  .docs-mobile-menu-tabs [role='tab'][aria-selected='true'] > span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .docs-mobile-row[aria-current='page']::before,
+  .docs-mobile-menu [data-mobile] .api-navigation-items [aria-current='page']::before {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  /* The footer controls are fills without a border. */
+  .docs-mobile-menu .docs-mobile-menu-footer-picker :is(.docs-select-trigger, .docs-sidebar-lib-trigger),
+  .docs-mobile-menu-footer-cta {
+    border: 1px solid CanvasText;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-mobile-level[data-direction] {
+    animation: none;
+  }
+}

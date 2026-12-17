@@ -46,20 +46,36 @@ for (const width of [320, 390, 768, 1440]) {
       name: '@threadplane/react/chat',
       exact: true,
     });
+    // On phones the Browse panel is the scroller; elsewhere the list scrolls itself.
+    const scrollTop = () =>
+      nav
+        .locator('.api-navigation-items')
+        .evaluate(
+          (list, phone) =>
+            ((phone && list.closest('.docs-mobile-menu-panel')) || list)
+              .scrollTop,
+          width < 768
+        );
     // The import list loads the mono face on demand. A wrapping row can lose
     // a line during the swap, changing scrollTop while the entry stays put.
     await expect(entry).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await entry.scrollIntoViewIfNeeded();
-    const previousScroll = await nav
-      .locator('.api-navigation-items')
-      .evaluate((el) => el.scrollTop);
+    const previousScroll = await scrollTop();
     await entry.click();
+    // A drilled-in level starts at its top.
+    if (width < 768) expect(await scrollTop()).toBe(0);
     await expect(page).toHaveURL('/docs/api');
+    // Phones search through the menu's own search field instead.
     await expect(
       nav.getByRole('searchbox', { name: 'Filter exports' })
-    ).toBeVisible();
-    const panelBounds = await nav.locator('[data-api-panel]').boundingBox();
+    ).toHaveCount(width < 768 ? 0 : 1);
+    // The scrolling container fits the viewport: on phones that is the Browse
+    // panel, which the level panel grows inside so its back row can stick.
+    const panelBounds = await (width < 768
+      ? page.locator('.docs-mobile-menu-panel:not([hidden])')
+      : nav.locator('[data-api-panel]')
+    ).boundingBox();
     expect(panelBounds).not.toBeNull();
     expect(
       (panelBounds?.y ?? 0) + (panelBounds?.height ?? 0)
@@ -69,41 +85,59 @@ for (const width of [320, 390, 768, 1440]) {
       'none'
     );
     const exportList = nav.locator('.api-navigation-items');
-    const exportScroll = await exportList.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-      return {
-        top: el.scrollTop,
-        client: el.clientHeight,
-        height: el.scrollHeight,
-      };
-    });
-    expect(exportScroll.height).toBeGreaterThan(exportScroll.client);
-    expect(exportScroll.top).toBeGreaterThan(0);
-    await expect(
-      nav.getByRole('button', { name: 'Back to Chat', exact: true })
-    ).toBeInViewport();
+    const backRow = nav.getByRole('button', { name: 'Back to Chat', exact: true });
+    for (const position of ['middle', 'end'] as const) {
+      const exportScroll = await exportList.evaluate(
+        (list, { phone, position }) => {
+          // On phones the Browse panel scrolls the export list; elsewhere the list scrolls itself.
+          const el = (phone && list.closest('.docs-mobile-menu-panel')) || list;
+          el.scrollTop =
+            position === 'end'
+              ? el.scrollHeight
+              : (el.scrollHeight - el.clientHeight) / 2;
+          return {
+            top: el.scrollTop,
+            client: el.clientHeight,
+            height: el.scrollHeight,
+            scrollerTop: el.getBoundingClientRect().top,
+          };
+        },
+        { phone: width < 768, position }
+      );
+      expect(exportScroll.height).toBeGreaterThan(exportScroll.client);
+      expect(exportScroll.top).toBeGreaterThan(0);
+      // The back row is pinned to the top of the scrolling panel, so it is
+      // still visible anywhere in the export list.
+      await expect(backRow, position).toBeInViewport();
+      if (width < 768) {
+        const box = await backRow.boundingBox();
+        expect(
+          Math.abs((box?.y ?? -100) - exportScroll.scrollerTop),
+          position
+        ).toBeLessThanOrEqual(1);
+      }
+    }
     await nav
       .getByRole('button', { name: 'Back to Chat', exact: true })
       .click();
     await expect(entry).toBeFocused();
-    expect(
-      Math.abs(
-        (await nav
-          .locator('.api-navigation-items')
-          .evaluate((el) => el.scrollTop)) - previousScroll
-      )
-    ).toBeLessThanOrEqual(1);
+    await expect(entry).toBeInViewport();
+    expect(Math.abs((await scrollTop()) - previousScroll)).toBeLessThanOrEqual(
+      1
+    );
     await page.keyboard.press('ArrowLeft');
     await expect(
       nav.getByRole('button', { name: 'Chat', exact: true })
     ).toBeFocused();
     await page.keyboard.press('Enter');
     await entry.click();
-    const search = nav.getByRole('searchbox', { name: 'Filter exports' });
-    await search.fill('no-such-export');
-    await page.keyboard.press('Home');
-    await expect(search).toBeFocused();
-    await expect(nav.getByText('No matching exports.')).toBeVisible();
+    if (width >= 768) {
+      const search = nav.getByRole('searchbox', { name: 'Filter exports' });
+      await search.fill('no-such-export');
+      await page.keyboard.press('Home');
+      await expect(search).toBeFocused();
+      await expect(nav.getByText('No matching exports.')).toBeVisible();
+    }
     await page.locator('[data-api-scope]:visible').click();
     await page
       .getByRole('menuitemradio', { name: 'Angular', exact: true })

@@ -23,7 +23,9 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
     const picker = await frameworkControl(page);
     await expect(picker).toBeVisible();
     const library = page.locator('.docs-sidebar-library:not(.docs-framework-dropdown) .docs-sidebar-lib-trigger:visible');
-    for (const control of [picker, library]) {
+    // Phones list libraries as drill-down rows in the Browse menu, which has no
+    // library dropdown trigger; the picker (opened above) is still checked.
+    for (const control of width < 768 ? [picker] : [picker, library]) {
       await expect(control).toHaveCSS('min-height', '44px');
       const bounds = await control.boundingBox();
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
@@ -37,7 +39,7 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
     await expect(toolbar).toBeVisible();
     await expect(toolbar).toHaveCSS('padding-left', width < 768 ? '16px' : width < 1024 ? '24px' : '32px');
     for (const mode of await toolbar.locator('[data-workspace-toolbar-mode]').all()) {
-      await expect(mode).toHaveCSS('min-height', width < 768 ? '44px' : '36px');
+      await expect(mode).toHaveCSS('min-height', width < 768 ? '56px' : '36px');
     }
     if (width >= 1024) {
       const search = page.locator('.docs-control-plane-search-trigger');
@@ -185,10 +187,14 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
           [`${compact} .docs-sidebar-section-toggle, ${compact} .docs-sidebar-section-link, ${compact} .docs-sidebar-top-link`, { 'padding-right': 10, 'padding-left': 10 }],
           [`${compact} .docs-sidebar-section-links`, { 'padding-left': 9, 'margin-top': 3, 'margin-bottom': 6, 'margin-left': 10 }],
           [`${compact}:not([data-mobile]) .docs-sidebar-section-link`, { 'padding-top': 7, 'padding-bottom': 7 }],
-          ['[data-workspace-toolbar-mode]', { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 7, 'column-gap': 7 }],
+          // Phones stack each tab's icon over its label with a 2px gap.
+          ['[data-workspace-toolbar-mode]', window.innerWidth < 768
+            ? { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 2, 'column-gap': 2, 'padding-left': 6, 'padding-right': 6 }
+            : { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 7, 'column-gap': 7 }],
           ['[data-workspace-toolbar-context] ol, [data-workspace-toolbar-context] li', { 'row-gap': 10, 'column-gap': 10 }],
+          // The phone header's 44px docs menu button pulls its 24px icon onto the page gutter.
           ...(window.innerWidth < 768 ? [
-            ['[data-workspace-toolbar-mode]', { 'padding-left': 6, 'padding-right': 6 }] as [string, Record<string, number>],
+            ['.workspace-mobile-navigation-trigger', { 'margin-right': -10 }] as [string, Record<string, number>],
           ] : []),
         ];
         for (const element of document.querySelectorAll('body *')) {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { declarationsFor, loadStylesheet } from './style-contract';
 
@@ -502,6 +504,271 @@ describe('style contracts', () => {
     });
   });
 
+  describe('docs menu button in the site header on phones', () => {
+    const chrome = loadStylesheet('chrome.css');
+    const docs = loadStylesheet('docs.css');
+
+    // The workspace host mounts after hydration; Nav renders data-route in the
+    // server HTML, so the first paint already has the 48px docs header.
+    const DOCS_NAV = "nav[data-site-navigation][data-route='docs']";
+    // A /docs URL can render the not-found or error page, which has no docs
+    // menu: those keep the 64px header and the site menu.
+    const DOCS_PAGE = `:has(${DOCS_NAV}):not(:has(.recovery-page))`;
+
+    it('makes the header 48px on docs routes, keyed on the server-rendered nav attribute', () => {
+      const phone = mediaBlock(chrome, '(max-width: 47.999rem)');
+      expect(declarationsFor(phone, `:root${DOCS_PAGE}`)).toMatch(
+        /--nav-h:\s*48px/,
+      );
+      expect(phone).not.toMatch(/data-website-workspace-host/);
+      expect(baseDeclarationsFor(chrome, ':root')).toMatch(/--nav-h:\s*64px/);
+    });
+
+    it('hides the site hamburger on phone docs pages keyed on the nav attribute, but not on recovery pages', () => {
+      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
+      expect(declarationsFor(phone, `body${DOCS_PAGE} .nav-hamburger`)).toMatch(/display:\s*none/);
+      expect(declarationsFor(phone, `body${DOCS_PAGE} .nav-mobile-overlay`)).toMatch(/display:\s*none/);
+      expect(declarationsFor(phone, `body:has(${DOCS_NAV}) .nav-hamburger`)).toBe('');
+    });
+
+    it('hides the site hamburger from 768px to 1023px only where the workspace renders, as before the phone shell', () => {
+      const tablet = mediaBlock(docs, '(max-width: 63.999rem)');
+      expect(declarationsFor(tablet, 'body:has([data-website-workspace-host]) .nav-hamburger')).toMatch(/display:\s*none/);
+      expect(declarationsFor(tablet, 'body:has([data-website-workspace-host]) .nav-mobile-overlay')).toMatch(/display:\s*none/);
+      expect(tablet).not.toMatch(/data-route/);
+    });
+
+    it('keeps the server-rendered article below the header on phones until the workspace mounts', () => {
+      expect(baseDeclarationsFor(docs, '.website-workspace-fallback[data-docs-reading]')).toMatch(/padding-top:\s*var\(--nav-h\)/);
+      expect(declarationsFor(mediaBlock(docs, '(scripting: enabled)'), '.website-workspace-fallback[data-docs-reading]::before')).toMatch(/height:\s*40px/);
+    });
+
+    it('drops the empty browse slot so the breadcrumb starts on the 16px gutter', () => {
+      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
+      expect(declarationsFor(phone, `body${DOCS_PAGE} [data-workspace-browse]`)).toMatch(/display:\s*none/);
+    });
+
+    it('styles the portalled trigger as a 44px icon-only target on the gutter', () => {
+      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
+      const trigger = declarationsFor(
+        phone,
+        '[data-workspace-navigation-slot] .workspace-mobile-navigation-trigger',
+      );
+      expect(trigger).toMatch(/margin-right:\s*-10px/);
+      expect(
+        declarationsFor(
+          phone,
+          '[data-workspace-navigation-slot] .workspace-mobile-navigation-trigger svg',
+        ),
+      ).toMatch(/width:\s*24px/);
+      expect(
+        declarationsFor(phone, '[data-workspace-navigation-slot] [data-workspace-navigation-label]'),
+      ).toMatch(/clip-path:\s*inset\(50%\)/);
+    });
+  });
+
+  describe('mobile sub-bar and bottom tab bar', () => {
+    const shared = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css');
+    const brand = loadStylesheet('workspace-brand.css');
+    const phone = mediaBlock(shared, '(max-width: 47.999rem)');
+    const toolbar = '[data-workspace-toolbar]';
+    const context = '[data-workspace-toolbar-context]';
+    const modes = '[data-workspace-toolbar-modes]';
+    const mode = '[data-workspace-toolbar-mode]';
+
+    it('finds the phone block', () => {
+      expect(phone).toContain(toolbar);
+    });
+
+    it('declares the tab bar height on the shell', () => {
+      expect(baseDeclarationsFor(shared, '.workspace-shell')).toMatch(/--workspace-tabbar-height:\s*56px/);
+    });
+
+    it('turns the toolbar into a sticky 40px sub-bar', () => {
+      const rules = declarationsFor(phone, toolbar);
+      expect(rules).toMatch(/position:\s*sticky/);
+      expect(rules).toMatch(/top:\s*0(?![\w.])/);
+      expect(rules).toMatch(/min-height:\s*40px/);
+      // A fixed height: the 44px buttons inside must not stretch the bar.
+      expect(rules).toMatch(/(?<![\w-])height:\s*40px/);
+      expect(rules).toMatch(/padding:\s*0 16px/);
+      expect(rules).toMatch(/flex-wrap:\s*nowrap/);
+    });
+
+    it('shows a truncating breadcrumb on the left', () => {
+      const rules = declarationsFor(phone, context);
+      expect(rules).toMatch(/display:\s*block/);
+      expect(rules).toMatch(/margin-left:\s*0/);
+      expect(rules).toMatch(/min-width:\s*0/);
+      expect(rules).toMatch(/flex:\s*1(?![\w.])/);
+      expect(declarationsFor(phone, `${context} li:nth-last-child(n + 3)`)).toMatch(/display:\s*none/);
+      const last = declarationsFor(phone, `${context} li:last-child`);
+      expect(last).toMatch(/overflow:\s*hidden/);
+      expect(last).toMatch(/text-overflow:\s*ellipsis/);
+      expect(last).toMatch(/white-space:\s*nowrap/);
+    });
+
+    it('pins the mode nav to the bottom edge as a four-column tab bar', () => {
+      const rules = declarationsFor(phone, modes);
+      expect(rules).toMatch(/position:\s*fixed/);
+      expect(rules).toMatch(/inset:\s*auto 0 0 0/);
+      expect(rules).toMatch(/z-index:\s*40/);
+      expect(rules).toMatch(/display:\s*grid/);
+      expect(rules).toMatch(/grid-template-columns:\s*repeat\(4, 1fr\)/);
+      expect(rules).toMatch(/height:\s*calc\(var\(--workspace-tabbar-height\) \+ env\(safe-area-inset-bottom\)\)/);
+      expect(rules).toMatch(/padding:\s*0 0 env\(safe-area-inset-bottom\)/);
+      expect(rules).toMatch(/border-radius:\s*0/);
+      expect(rules).toMatch(/border-top:\s*1px solid var\(--ds-border\)/);
+      expect(rules).toMatch(/background:\s*var\(--ds-surface, #fff\)/);
+    });
+
+    it('stacks each tab icon over its label', () => {
+      const rules = declarationsFor(phone, mode);
+      expect(rules).toMatch(/flex-direction:\s*column/);
+      expect(rules).toMatch(/gap:\s*2px/);
+      expect(rules).toMatch(/min-height:\s*56px/);
+      expect(rules).toMatch(/font-size:\s*11px/);
+      expect(rules).toMatch(/border-radius:\s*0/);
+      const pressed = declarationsFor(phone, `${mode}[aria-pressed='true']`);
+      expect(pressed).toMatch(/box-shadow:\s*none/);
+      const icon = declarationsFor(phone, `${mode}[aria-pressed='true'] svg`);
+      expect(icon).toMatch(/background:\s*var\(--site-highlight, /);
+      expect(icon).toMatch(/border-radius:\s*8px/);
+      expect(icon).toMatch(/padding:\s*2px 12px/);
+      expect(icon).toMatch(/box-sizing:\s*content-box/);
+    });
+
+    it('keeps the last line of the article above the tab bar, only under the toolbar layout', () => {
+      expect(
+        declarationsFor(phone, "[data-workspace-navigation-layout='toolbar'] [data-workspace-panels]"),
+      ).toMatch(/padding-bottom:\s*calc\(var\(--workspace-tabbar-height\) \+ env\(safe-area-inset-bottom\)\)/);
+      // The rail layout (cockpit) renders no tab bar, so it must reserve nothing.
+      expect(declarationsFor(phone, '[data-workspace-panels]')).toBe('');
+      expect(declarationsFor(shared, '[data-workspace-panels]')).not.toMatch(/padding-bottom/);
+    });
+
+    it('keeps the pressed tab distinguishable without the pill', () => {
+      const pill = declarationsFor(phone, `${mode}[aria-pressed='true'] svg`);
+      expect(pill).toMatch(/background:\s*var\(--site-highlight, var\(--ds-accent-surface\)\)/);
+      const pressed = declarationsFor(phone, `${mode}[aria-pressed='true']`);
+      expect(pressed).toMatch(/color:\s*var\(--ds-text-primary\)/);
+      expect(pressed).toMatch(/font-weight:\s*600/);
+      const forced = mediaBlock(shared, '(forced-colors: active)');
+      expect(declarationsFor(forced, `${mode}[aria-pressed='true']`)).toMatch(/outline:\s*2px solid Highlight/);
+    });
+
+    it('stacks the open tools menu above the tab bar on phones', () => {
+      expect(declarationsFor(phone, "[data-workspace-toolbar-tools] [role='menu']")).toMatch(/z-index:\s*50/);
+    });
+
+    it('does not apply the tablet 72px toolbar height on phones', () => {
+      expect(mediaBlock(brand, '(max-width: 1023px)')).not.toMatch(/data-workspace-surface\] > header/);
+      const override = declarationsFor(
+        mediaBlock(brand, '(max-width: 767px)'),
+        '.website-workspace-host [data-workspace-surface] > header[data-workspace-toolbar]',
+      );
+      expect(override).toMatch(/min-height:\s*40px/);
+      expect(override).toMatch(/(?<![\w-])height:\s*40px/);
+      // The 1px bottom border counts inside the 40px.
+      expect(override).toMatch(/box-sizing:\s*border-box/);
+      expect(override).toMatch(/padding:\s*0 var\(--site-gutter\)/);
+      expect(declarationsFor(phone, '[data-workspace-toolbar]')).toMatch(/box-sizing:\s*border-box/);
+    });
+  });
+
+  describe('announcement toast on phone docs pages', () => {
+    it('sits above the bottom tab bar instead of over its tabs', () => {
+      const css = loadStylesheet('chrome.css').replace(/\/\*[\s\S]*?\*\//g, '');
+      const phone = css.match(
+        /@media \(max-width: 47\.999rem\)\s*\{\s*html:has\(nav\[data-site-navigation\]\[data-route='docs'\]\):not\(:has\(\.recovery-page\)\) \.toast-root\s*\{([^}]*)\}/
+      );
+      expect(phone?.[1]).toContain(
+        'bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-4))'
+      );
+      // The offset follows the library's tab bar height.
+      expect(loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css')).toContain(
+        '--workspace-tabbar-height: 56px'
+      );
+    });
+  });
+
+  describe('full-screen docs menu on phones', () => {
+    // Selectors wrap across lines in the source; declarationsFor matches whole selectors.
+    const shared = loadStylesheet('../../../../libs/workspace-react/src/styles/workspace.css').replace(/\n\s+(?=[.[])/g, ' ');
+    const docs = loadStylesheet('docs.css').replace(/\n\s+(?=[.[])/g, ' ');
+    const frame = ".workspace-mobile-control-plane[data-variant='mobile'][data-layout='pane']";
+    const panel = `${frame} .workspace-mobile-control-plane-panel`;
+    const header = `${frame} .workspace-mobile-control-plane-header`;
+
+    it('lets the panel fill the viewport', () => {
+      expect(declarationsFor(shared, panel)).toMatch(/max-width:\s*none/);
+      expect(declarationsFor(shared, frame)).toMatch(/inset:\s*0/);
+    });
+
+    it('covers the fixed site header and a sheet-open toolbar', () => {
+      const z = Number(declarationsFor(shared, frame).match(/z-index:\s*(\d+)/)?.[1]);
+      // The site header is the fixed Tailwind z-50 nav in Nav.tsx.
+      const nav = readFileSync(resolve(__dirname, '../components/shared/Nav.tsx'), 'utf8');
+      expect(nav).toMatch(/className="fixed top-0 left-0 right-0 z-50 nav-bar"/);
+      expect(z).toBeGreaterThan(60);
+    });
+
+    it('sizes the header row and its title', () => {
+      const rules = declarationsFor(shared, header);
+      expect(rules).toMatch(/min-height:\s*48px/);
+      expect(rules).toMatch(/padding:\s*0 16px/);
+      expect(declarationsFor(shared, `${header} > span`)).toMatch(/font:\s*600 15px\/20px/);
+      expect(declarationsFor(shared, `${header} button`)).toMatch(/margin-right:\s*-10px/);
+      expect(declarationsFor(shared, `${header} button`)).toMatch(/width:\s*44px/);
+    });
+
+    it('keeps the header fixed, scrolls the content, and pads the safe areas', () => {
+      const rules = declarationsFor(shared, panel);
+      expect(rules).toMatch(/padding-top:\s*env\(safe-area-inset-top\)/);
+      expect(rules).toMatch(/padding-bottom:\s*env\(safe-area-inset-bottom\)/);
+      expect(rules).toMatch(/overflow:\s*hidden/);
+      expect(declarationsFor(shared, `${frame} .workspace-control-plane[data-mobile]`)).toMatch(
+        /overflow-y:\s*auto/,
+      );
+    });
+
+    it('renders the control plane as a single column in the toolbar layout', () => {
+      expect(
+        declarationsFor(shared, `${frame} .workspace-control-plane[data-mobile]`),
+      ).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/);
+    });
+
+    it('slides up over 250ms and drops the motion under reduced motion', () => {
+      expect(declarationsFor(shared, `${frame}[data-state='open'] .workspace-mobile-control-plane-panel`)).toMatch(
+        /animation:\s*workspace-menu-in 250ms/,
+      );
+      expect(shared).toMatch(
+        /@keyframes workspace-menu-in\s*{\s*from\s*{\s*transform:\s*translateY\(100%\)[^}]*}\s*to\s*{\s*transform:\s*translateY\(0\)/,
+      );
+      const reduced = mediaBlock(shared, '(prefers-reduced-motion: reduce)');
+      expect(declarationsFor(reduced, `${frame}[data-state='open'] .workspace-mobile-control-plane-panel`)).toMatch(
+        /animation:\s*none/,
+      );
+      expect(declarationsFor(reduced, panel)).toMatch(/transition:\s*none/);
+    });
+
+    it('leaves the library default (cockpit) drawer untouched', () => {
+      expect(declarationsFor(shared, '.workspace-mobile-control-plane-panel')).toMatch(/max-width:\s*360px/);
+      expect(declarationsFor(shared, ".workspace-mobile-control-plane[data-variant='mobile']")).not.toMatch(/z-index/);
+    });
+
+    it('hides the toolbar copy of the menu trigger on phones only', () => {
+      const phone = mediaBlock(docs, '(max-width: 47.999rem)');
+      expect(
+        declarationsFor(
+          phone,
+          "body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) [data-workspace-toolbar] .workspace-mobile-navigation-trigger",
+        ),
+      ).toMatch(/display:\s*none/);
+      expect(docs).not.toMatch(/@media \(min-width: 48rem\)[^{]*{[^}]*\[data-workspace-toolbar\] \.workspace-mobile-navigation-trigger/);
+    });
+  });
+
   describe('outline rail and API tab top', () => {
     const css = loadStylesheet('workspace-brand.css');
 
@@ -539,6 +806,64 @@ describe('style contracts', () => {
       expect(headings).toMatch(/max-height:\s*min\(40vh,\s*320px\)/);
       expect(headings).toMatch(/margin:\s*0 0 var\(--space-1\)/);
       expect(headings).toMatch(/overflow-y:\s*auto/);
+    });
+
+    describe('bottom sheet on phones', () => {
+      const sheet = "[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet']";
+      const item = `${sheet} [role='menuitem']`;
+
+      it('pins the menu to the bottom edge, scrolling as a whole', () => {
+        const rules = declarationsFor(menuCss, sheet);
+        expect(rules).toMatch(/position:\s*fixed/);
+        expect(rules).toMatch(/inset:\s*auto 0 0 0/);
+        expect(rules).toMatch(/max-width:\s*none/);
+        expect(rules).toMatch(/min-width:\s*0/);
+        expect(rules).toMatch(/max-height:\s*80dvh/);
+        expect(rules).toMatch(/border-radius:\s*16px 16px 0 0/);
+        expect(rules).toMatch(/padding:\s*8px 0 calc\(8px \+ env\(safe-area-inset-bottom\)\)/);
+        expect(rules).toMatch(/z-index:\s*60/);
+        expect(rules).toMatch(/overflow-y:\s*auto/);
+      });
+
+      it('draws no grab handle, since the sheet has no swipe gesture, and keeps every row at a 44px target', () => {
+        expect(declarationsFor(menuCss, `${sheet}::before`)).toBe('');
+        const rows = declarationsFor(menuCss, item);
+        expect(rows).toMatch(/min-height:\s*44px/);
+        expect(rows).toMatch(/padding:\s*10px 16px/);
+        expect(rows).toMatch(/border-radius:\s*0/);
+      });
+
+      it('styles the group labels and the scrim', () => {
+        const label = declarationsFor(menuCss, '[data-workspace-toolbar-group-label]');
+        expect(label).toMatch(/padding:\s*16px 16px 4px/);
+        expect(label).toMatch(/text-transform:\s*uppercase/);
+        expect(label).toMatch(/letter-spacing:\s*\.06em/);
+        const scrim = declarationsFor(menuCss, '[data-workspace-toolbar-scrim]');
+        expect(scrim).toMatch(/position:\s*fixed/);
+        expect(scrim).toMatch(/inset:\s*0/);
+        expect(scrim).toMatch(/z-index:\s*59/);
+        expect(scrim).toMatch(/color-mix\(in srgb, var\(--ds-text-primary\) 35%, transparent\)/);
+      });
+
+      it('lifts the toolbar above the site header while the sheet is open', () => {
+        expect(declarationsFor(menuCss, "[data-workspace-toolbar][data-workspace-toolbar-sheet-open]")).toMatch(
+          /z-index:\s*60/,
+        );
+      });
+
+      it('slides up, and holds still under reduced motion', () => {
+        expect(declarationsFor(menuCss, sheet)).toMatch(/animation:\s*workspace-sheet-in 200ms/);
+        expect(menuCss).toMatch(/@keyframes workspace-sheet-in/);
+        const reduced = mediaBlock(menuCss, '(prefers-reduced-motion: reduce)');
+        expect(declarationsFor(reduced, sheet)).toMatch(/animation:\s*none/);
+      });
+
+      it('lets the outline grow inside a sheet that scrolls as a whole', () => {
+        const headings = declarationsFor(css, `${sheet} .docs-page-actions-headings`);
+        expect(headings).toMatch(/max-height:\s*none/);
+        expect(headings).toMatch(/margin:\s*0/);
+        expect(declarationsFor(css, `${item}.docs-page-actions-heading`)).toMatch(/min-height:\s*44px/);
+      });
     });
 
     it('leaves no separator behind a page-actions slot that renders nothing', () => {
