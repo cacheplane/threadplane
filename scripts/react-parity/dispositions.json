@@ -3,6 +3,162 @@
   "purpose": "Planning ownership for the reviewed migration scope. Existing task assignments are preserved; in-progress records identify bounded runtime/configuration subsets, not whole-task completion. Inventory validation is not React parity.",
   "rows": [
     {
+      "id": "asset:libs/a2ui/.gitignore",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/A2UI-LICENSE",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/NOTICE.md",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/README.md",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/accessibility.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/adapter_conformance.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/agent_to_renderer.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/catalog.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/common_types.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/data_deletion.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/data_model_pointers.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/login_form_action.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/missing_surface_error.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/newsletter_signup.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/restaurant_list_booking.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/examples.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/expressions.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/markdown_subset.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/message_processor_v1_0.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/renderer_data_model.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/renderer_to_agent.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/angular/a2ui/v1/ng-package.json",
+      "taskIds": ["T27"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "component:libs/angular/a2ui/v1/public-api.ts#A2uiV1SurfaceComponent",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
+      "target": "libs/react/src/a2ui/v1/index.tsx"
+    },
+    {
+      "id": "component:libs/angular/a2ui/v1/public-api.ts#FormattedText",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
+      "target": "libs/react/src/a2ui/v1/index.tsx"
+    },
+    {
+      "id": "component:libs/angular/a2ui/v1/public-api.ts#NodeView",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
+      "target": "libs/react/src/a2ui/v1/index.tsx"
+    },
+    {
+      "id": "export:libs/content/src/markdown/index.ts#createA2uiTextSnapshot",
+      "taskIds": ["T19", "T26"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/scripts/build-engine.mjs",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/attributes.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/basic.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/contracts.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/engine.generated.d.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/index.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/protocol.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/rpc.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/view.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/angular/a2ui/v1/public-api.ts",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
+      "target": "libs/react/src/a2ui/v1/index.tsx"
+    },
+    {
+      "id": "source:libs/content/src/markdown/a2ui-text.ts",
+      "taskIds": ["T19", "T26"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/react/src/a2ui/v1/index.tsx",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress"
+    },
+    {
       "id": "export:libs/react/src/chat/index.ts#ask",
       "taskIds": ["T15"], "treatment": "react", "status": "in-progress",
       "target": "libs/react/src/chat/client-tools.ts",

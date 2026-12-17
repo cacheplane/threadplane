@@ -1,0 +1,917 @@
+# Copyright 2024 Google LLC
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     https://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+# Conformance cases for the client-side expression parser that backs
+# `formatString` in the basic catalog, as described in
+# catalogs/basic/v0_9/basic_catalog_implementation_guide.md.
+#
+# `input` is the template string handed to the parser. `expect` is the sequence
+# of parsed parts: literal strings, data bindings ({path: ...}) and function
+# calls ({call: ..., args: ..., returnType: ...}). Harnesses compare the parsed
+# parts with adjacent literals joined, so a case fixes what a template means,
+# not how an implementation happens to split its literal runs.
+
+- name: test_expr_plain_text_is_one_literal
+  features: [F-CORE-19]
+  description: A template with no interpolation yields the input unchanged.
+  action: parse_expression_template
+  input: "hello world"
+  expect: ["hello world"]
+
+- name: test_expr_empty_template
+  features: [F-CORE-19]
+  description: An empty template yields no content.
+  action: parse_expression_template
+  input: ""
+  expect: []
+
+- name: test_expr_relative_path
+  features: [F-CORE-15, F-CORE-19]
+  description: A bare identifier is a relative data binding.
+  action: parse_expression_template
+  input: "${user}"
+  expect: [{path: "user"}]
+
+- name: test_expr_absolute_path
+  features: [F-CORE-14, F-CORE-19]
+  description: An identifier starting with a slash is an absolute data binding.
+  action: parse_expression_template
+  input: "value is ${/user/name}"
+  expect: ["value is ", {path: "/user/name"}]
+
+- name: test_expr_path_with_punctuation
+  description: Dots, dashes and underscores are part of a path.
+  action: parse_expression_template
+  input: "${my-path.with_underscores}"
+  expect: [{path: "my-path.with_underscores"}]
+
+- name: test_expr_non_ascii_path
+  description: Path segments may use any UAX 31 XID_Continue character.
+  action: parse_expression_template
+  input: "${/użytkownik/größe}"
+  expect: [{path: "/użytkownik/größe"}]
+
+- name: test_expr_error_non_identifier_character_in_path
+  description: A character outside XID_Continue, such as ½, ends the path.
+  action: parse_expression_template
+  input: "${a½}"
+  expect_error:
+    category: "ParseError"
+    message: "Unexpected characters"
+
+- name: test_expr_combining_marks_and_supplementary_plane_path
+  description: >-
+    Path segments accept combining marks in XID_Continue, including right after a
+    slash or a dot, and supplementary-plane XID_Continue code points such as 𠮷.
+  action: parse_expression_template
+  input: "${/a/\u0301b/gru\u0308ße/𠮷.\u0301c}"
+  expect: [{path: "/a/\u0301b/gru\u0308ße/𠮷.\u0301c"}]
+
+- name: test_expr_error_supplementary_plane_non_identifier_in_path
+  description: A supplementary-plane character outside XID_Continue, such as 🚀, ends the path.
+  action: parse_expression_template
+  input: "${a🚀}"
+  expect_error:
+    category: "ParseError"
+    message: "Unexpected characters"
+
+- name: test_expr_literal_between_bindings
+  description: Literal text surrounding interpolations is preserved.
+  action: parse_expression_template
+  input: "a ${x} b ${y} c"
+  expect: ["a ", {path: "x"}, " b ", {path: "y"}, " c"]
+
+- name: test_expr_adjacent_bindings
+  description: Interpolations with nothing between them stay separate parts.
+  action: parse_expression_template
+  input: "${x}${y}"
+  expect: [{path: "x"}, {path: "y"}]
+
+- name: test_expr_single_quoted_string
+  description: Single-quoted literals parse to their contents.
+  action: parse_expression_template
+  input: "${'hello world'}"
+  expect: ["hello world"]
+
+- name: test_expr_double_quoted_string
+  description: Double-quoted literals parse to their contents.
+  action: parse_expression_template
+  input: '${"hello world"}'
+  expect: ["hello world"]
+
+- name: test_expr_string_escapes
+  description: Backslash escapes inside string literals are unescaped.
+  action: parse_expression_template
+  input: "${'line\\nbreak'}"
+  expect: ["line\nbreak"]
+
+- name: test_expr_string_escaped_quote
+  description: An escaped quote does not terminate the literal.
+  action: parse_expression_template
+  input: "${'it\\'s'}"
+  expect: ["it's"]
+
+- name: test_expr_integer_literal
+  description: Integer literals parse to numbers.
+  action: parse_expression_template
+  input: "${42}"
+  expect: [42]
+
+- name: test_expr_decimal_literal
+  description: Decimal literals parse to numbers.
+  action: parse_expression_template
+  input: "${1.5}"
+  expect: [1.5]
+
+- name: test_expr_negative_integer_literal
+  description: Negative integer literals parse to negative numbers.
+  action: parse_expression_template
+  input: "${-42}"
+  expect: [-42]
+
+- name: test_expr_negative_decimal_literal
+  description: Negative decimal literals parse to negative numbers.
+  action: parse_expression_template
+  input: "${-3.14}"
+  expect: [-3.14]
+
+- name: test_expr_exponential_notation_positive
+  description: Scientific/exponential notation parses to numbers.
+  action: parse_expression_template
+  input: "${1e5}"
+  expect: [100000]
+
+- name: test_expr_exponential_notation_negative_exponent
+  description: Scientific notation with negative exponent parses to floating point numbers.
+  action: parse_expression_template
+  input: "${1.5e-3}"
+  expect: [0.0015]
+
+- name: test_expr_exponential_notation_capital_e
+  description: Scientific notation with capital E and plus sign parses correctly.
+  action: parse_expression_template
+  input: "${2.5E+4}"
+  expect: [25000]
+
+- name: test_expr_leading_zeros
+  description: Leading zeros do not change the value.
+  action: parse_expression_template
+  input: "${007}"
+  expect: [7]
+
+- name: test_expr_boolean_literals
+  description: The true and false keywords parse to booleans.
+  action: parse_expression_template
+  input: "${true} ${false}"
+  expect: [true, " ", false]
+
+- name: test_expr_keyword_prefix_is_a_path
+  description: An identifier that merely starts with a keyword is a path.
+  action: parse_expression_template
+  input: "${trueish}"
+  expect: [{path: "trueish"}]
+
+- name: test_expr_keyword_followed_by_non_ascii_letter_is_a_path
+  description: A non-ASCII XID_Continue character after a keyword makes it part of a path.
+  action: parse_expression_template
+  input: "${nullß}"
+  expect: [{path: "nullß"}]
+
+- name: test_expr_error_keyword_followed_by_non_identifier_character
+  description: A character outside XID_Continue, such as ½, does not extend a keyword.
+  action: parse_expression_template
+  input: "${true½}"
+  expect_error:
+    category: "ParseError"
+    message: "Unexpected characters"
+
+- name: test_expr_function_call_no_args
+  description: A function call with no arguments parses to an empty args map.
+  action: parse_expression_template
+  input: "${now()}"
+  expect: [{call: "now", args: {}, returnType: "any"}]
+
+- name: test_expr_function_call_named_args
+  description: Function arguments are named and comma separated.
+  action: parse_expression_template
+  input: "sum is ${add(a: 10, b: 20)}"
+  expect: ["sum is ", {call: "add", args: {a: 10, b: 20}, returnType: "any"}]
+
+- name: test_expr_non_ascii_function_and_argument_names
+  description: Function and argument names must start with UAX 31 XID_Start or '_' and continue with XID_Continue characters.
+  action: parse_expression_template
+  input: "${größe(wartość: 1, 値: 2)}"
+  expect: [{call: "größe", args: {wartość: 1, 値: 2}, returnType: "any"}]
+
+- name: test_expr_underscore_and_combining_function_and_arg_names
+  description: Function and argument names may start with '_' and include decomposed XID_Continue combining marks.
+  action: parse_expression_template
+  input: "${_fn(_arg: 1, a\u0301: 2)}"
+  expect: [{call: "_fn", args: {_arg: 1, "a\u0301": 2}, returnType: "any"}]
+
+- name: test_expr_decomposed_function_name
+  description: A function name whose first grapheme cluster is an XID_Start letter plus a combining mark is accepted.
+  action: parse_expression_template
+  input: "${a\u0301(b: 1)}"
+  expect: [{call: "a\u0301", args: {b: 1}, returnType: "any"}]
+
+- name: test_expr_supplementary_plane_function_and_arg_names
+  description: Function and argument names may start with supplementary-plane XID_Start characters such as 𠮷.
+  action: parse_expression_template
+  input: "${𠮷(𠮷: 1)}"
+  expect: [{call: "𠮷", args: {"𠮷": 1}, returnType: "any"}]
+
+- name: test_expr_error_non_identifier_character_in_argument_name
+  description: A character outside XID_Continue, such as ½, is not part of an argument name.
+  action: parse_expression_template
+  input: "${add(½: 1)}"
+  expect_error:
+    category: "ParseError"
+    message: "after argument name"
+
+- name: test_expr_error_non_xid_start_function_name_arabic_digit
+  description: A function name starting with a non-ASCII digit in XID_Continue but not XID_Start (U+0660) is rejected.
+  action: parse_expression_template
+  input: "${\u0660foo()}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid function name"
+
+- name: test_expr_error_non_xid_start_function_name_middle_dot
+  description: A function name starting with middle dot (U+00B7, XID_Continue but not XID_Start) is rejected.
+  action: parse_expression_template
+  input: "${\u00b7foo()}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid function name"
+
+- name: test_expr_error_function_name_with_hyphen
+  description: A function name containing a path-only hyphen is rejected.
+  action: parse_expression_template
+  input: "${foo-bar()}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid function name"
+
+- name: test_expr_error_function_name_with_dot
+  description: A function name containing a path-only dot is rejected.
+  action: parse_expression_template
+  input: "${foo.bar()}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid function name"
+
+- name: test_expr_error_function_name_with_slash
+  description: A function name starting with a path-only slash is rejected.
+  action: parse_expression_template
+  input: "${/foo()}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid function name"
+
+- name: test_expr_error_digit_leading_argument_name
+  description: An argument name starting with an ASCII digit is rejected.
+  action: parse_expression_template
+  input: "${add(0a: 1)}"
+  expect_error:
+    category: "ParseError"
+    message: "after argument name"
+
+- name: test_expr_error_numeric_argument_name
+  description: A purely numeric argument name is rejected.
+  action: parse_expression_template
+  input: "${add(1: 2)}"
+  expect_error:
+    category: "ParseError"
+    message: "after argument name"
+
+- name: test_expr_error_non_xid_start_argument_name_arabic_digit
+  description: An argument name starting with a non-ASCII digit in XID_Continue but not XID_Start (U+0660) is rejected.
+  action: parse_expression_template
+  input: "${add(\u0660a: 1)}"
+  expect_error:
+    category: "ParseError"
+    message: "after argument name"
+
+- name: test_expr_error_non_xid_start_argument_name_middle_dot
+  description: An argument name starting with middle dot (U+00B7, XID_Continue but not XID_Start) is rejected.
+  action: parse_expression_template
+  input: "${add(\u00b7a: 1)}"
+  expect_error:
+    category: "ParseError"
+    message: "after argument name"
+
+- name: test_expr_error_empty_argument_name
+  description: An empty argument name before ':' is rejected.
+  action: parse_expression_template
+  input: "${add(: 1)}"
+  expect_error:
+    category: "ParseError"
+    message: "Expected argument name before ':'"
+
+- name: test_expr_function_call_negative_args
+  description: Function arguments may be negative numeric literals.
+  action: parse_expression_template
+  input: "${add(a: -5, b: 10)}"
+  expect: [{call: "add", args: {a: -5, b: 10}, returnType: "any"}]
+
+- name: test_expr_function_call_mixed_arg_types
+  description: Arguments may be literals, paths or nested calls.
+  action: parse_expression_template
+  input: "${format(value: /amount, suffix: ' USD', fallback: zero())}"
+  expect:
+    - call: "format"
+      args:
+        value: {path: "/amount"}
+        suffix: " USD"
+        fallback: {call: "zero", args: {}, returnType: "any"}
+      returnType: "any"
+
+- name: test_expr_nested_function_calls
+  description: Function arguments may themselves be function calls.
+  action: parse_expression_template
+  input: "${outer(a: inner(b: 1))}"
+  expect:
+    - call: "outer"
+      args:
+        a: {call: "inner", args: {b: 1}, returnType: "any"}
+      returnType: "any"
+
+- name: test_expr_nested_interpolation
+  description: An interpolation inside an interpolation resolves to the inner expression.
+  action: parse_expression_template
+  input: "${${'hello'}}"
+  expect: ["hello"]
+
+- name: test_expr_whitespace_around_expression
+  description: Whitespace inside the interpolation braces is ignored.
+  action: parse_expression_template
+  input: "${   /user/name   }"
+  expect: [{path: "/user/name"}]
+
+- name: test_expr_escaped_marker_is_literal
+  description: An escaped marker resolves to a literal "${" and is not interpolated.
+  action: parse_expression_template
+  input: "\\${not_interpolated}"
+  expect: ["${not_interpolated}"]
+
+- name: test_expr_escaped_marker_between_text
+  description: An escaped marker inside surrounding text stays literal.
+  action: parse_expression_template
+  input: "before \\${x} after"
+  expect: ["before ${x} after"]
+
+- name: test_expr_escaped_and_real_marker
+  description: An escaped marker and a real interpolation can appear in one template.
+  action: parse_expression_template
+  input: "\\${literal} ${real}"
+  expect: ["${literal} ", {path: "real"}]
+
+- name: test_expr_error_unclosed_interpolation
+  description: A template whose interpolation is never closed is rejected.
+  action: parse_expression_template
+  input: "hello ${world"
+  expect_error:
+    category: "ParseError"
+    message: "Unclosed interpolation"
+
+- name: test_expr_error_missing_closing_paren
+  description: A function call whose parentheses are unbalanced is rejected.
+  action: parse_expression_template
+  input: "${add(a: 1, b: 2}"
+  expect_error:
+    category: "ParseError"
+    message: "after function arguments"
+
+- name: test_expr_error_missing_arg_colon
+  description: A function argument without a colon is rejected.
+  action: parse_expression_template
+  input: "${add(a 1)}"
+  expect_error:
+    category: "ParseError"
+    message: "after argument name"
+
+- name: test_expr_error_trailing_characters
+  description: Characters after a complete expression are rejected.
+  action: parse_expression_template
+  input: "${true false}"
+  expect_error:
+    category: "ParseError"
+    message: "Unexpected characters"
+
+- name: test_expr_number_with_trailing_point
+  description: >
+    A trailing decimal point is accepted, as every client implementation does
+    today. The grammar is stated in each parser rather than delegated to the
+    platform's number parser, so this stays true.
+  action: parse_expression_template
+  input: "${1.}"
+  expect: [1]
+
+- name: test_expr_error_invalid_number_two_points
+  description: A number literal with two decimal points is rejected as a protocol error.
+  action: parse_expression_template
+  input: "${1.2.3}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid number literal"
+
+- name: test_expr_leading_dot_decimal_literal
+  description: A decimal literal may omit the digits before the decimal point.
+  action: parse_expression_template
+  input: "${.5}"
+  expect: [0.5]
+
+- name: test_expr_negative_leading_dot_decimal_literal
+  description: A leading-dot decimal literal may carry a minus sign.
+  action: parse_expression_template
+  input: "${-.5}"
+  expect: [-0.5]
+
+- name: test_expr_positive_leading_dot_decimal_literal
+  description: A leading-dot decimal literal may carry a plus sign.
+  action: parse_expression_template
+  input: "${+.5}"
+  expect: [0.5]
+
+- name: test_expr_leading_dot_exponential_notation
+  description: A leading-dot decimal literal may carry an exponent.
+  action: parse_expression_template
+  input: "${.5e2}"
+  expect: [50]
+
+- name: test_expr_function_call_leading_dot_args
+  description: Function arguments may be signed leading-dot decimal literals.
+  action: parse_expression_template
+  input: "${scale(by: -.5, offset: .25)}"
+  expect: [{call: "scale", args: {by: -0.5, offset: 0.25}, returnType: "any"}]
+
+- name: test_expr_leading_dot_path_is_not_a_number
+  description: >
+    A leading dot starts a number only when a digit follows it. Otherwise the
+    token stays a path, as does a sign followed by a dot and no digit.
+  action: parse_expression_template
+  input: "${.foo} ${-.}"
+  expect: [{path: ".foo"}, " ", {path: "-."}]
+
+- name: test_expr_error_leading_dot_number_two_points
+  description: A leading-dot number literal with a second decimal point is rejected.
+  action: parse_expression_template
+  input: "${.5.5}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid number literal"
+
+- name: test_expr_error_leading_dot_number_empty_exponent
+  description: A signed leading-dot number literal with an empty exponent is rejected.
+  action: parse_expression_template
+  input: "${-.5e}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid number literal"
+
+- name: test_expr_positive_integer_literal
+  description: An integer literal with a leading plus sign is parsed as a number.
+  action: parse_expression_template
+  input: "${+1}"
+  expect: [1]
+
+- name: test_expr_hyphen_inside_path
+  description: A hyphen after an identifier character stays part of the path token.
+  action: parse_expression_template
+  input: "${a-1}"
+  expect: [{path: "a-1"}]
+
+- name: test_expr_hyphen_before_non_digit_is_a_path
+  description: A leading hyphen not followed by a digit or a dot-and-digit stays a path.
+  action: parse_expression_template
+  input: "${-a}"
+  expect: [{path: "-a"}]
+
+- name: test_expr_error_exponent_without_digits
+  description: A number literal whose exponent has no digits is rejected.
+  action: parse_expression_template
+  input: "${1e}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid number literal"
+
+# Number literal range. Every engine returns an integer literal within
+# ±(2^53 - 1) exactly; RFC 8259 section 6 names that range as the one JSON
+# implementations agree on. Larger integers are not portable: TypeScript
+# rounds them to the nearest double, Dart and Swift keep them exact up to
+# 2^63 - 1, and Python keeps them exact at any size. A literal outside the
+# double range is an error in every engine.
+
+- name: test_expr_max_safe_integer_literals
+  description: Integer literals at ±(2^53 - 1) are returned with exact value in every engine.
+  action: parse_expression_template
+  input: "${9007199254740991} ${-9007199254740991}"
+  expect: [9007199254740991, " ", -9007199254740991]
+
+- name: test_expr_largest_exponent_literal
+  description: A number literal near the top of the double range is accepted.
+  action: parse_expression_template
+  input: "${1e308}"
+  expect: [1.0e+308]
+
+- name: test_expr_exponent_underflow_is_zero
+  description: A number literal that underflows the double range evaluates to zero.
+  action: parse_expression_template
+  input: "${1e-999}"
+  expect: [0]
+
+- name: test_expr_error_exponent_out_of_range
+  description: A positive exponent literal that overflows the double range is rejected.
+  action: parse_expression_template
+  input: "${1e999}"
+  expect_error:
+    category: "ParseError"
+    message: "out of range"
+
+- name: test_expr_error_negative_exponent_out_of_range
+  description: A negative number literal that overflows the double range is rejected.
+  action: parse_expression_template
+  input: "${-1e999}"
+  expect_error:
+    category: "ParseError"
+    message: "out of range"
+
+- name: test_expr_error_integer_out_of_range
+  description: An integer literal of 10^309 is outside the double range and is rejected.
+  action: parse_expression_template
+  input: "${1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000}"
+  expect_error:
+    category: "ParseError"
+    message: "out of range"
+
+- name: test_expression_parser_string_interpolation_multiple_bindings
+  description: Verifies ${/path} interpolation across multiple variables and static text.
+  catalog:
+    protocolVersion: "1.0"
+  action: validate
+  steps:
+    - payload:
+        - version: "1.0"
+          createSurface:
+            surfaceId: "main"
+            catalogId: "basic"
+            dataModel:
+              user:
+                name: "Alice"
+                unreadCount: 5
+            components:
+              - id: "root"
+                component: "Text"
+                text:
+                  "@call": "formatString"
+                  args:
+                    value: "Hello, ${/user/name}! You have ${/user/unreadCount} unread messages."
+  expect:
+    surfaces:
+      main:
+        components:
+          root:
+            component: "Text"
+            text: "Hello, Alice! You have 5 unread messages."
+
+- name: test_expression_parser_escaped_interpolation_sequence
+  description: Verifies \${...} renders literal ${...} without evaluation.
+  catalog:
+    protocolVersion: "1.0"
+  action: validate
+  steps:
+    - payload:
+        - version: "1.0"
+          createSurface:
+            surfaceId: "main"
+            catalogId: "basic"
+            dataModel:
+              amount: 100
+            components:
+              - id: "root"
+                component: "Text"
+                text:
+                  "@call": "formatString"
+                  args:
+                    value: "Price is \\${/amount} USD"
+  expect:
+    surfaces:
+      main:
+        components:
+          root:
+            component: "Text"
+            text: "Price is ${/amount} USD"
+
+- name: test_expression_parser_nested_function_call
+  description: Verifies evaluating nested function calls with named arguments inside ${...}.
+  catalog:
+    protocolVersion: "1.0"
+  action: validate
+  steps:
+    - payload:
+        - version: "1.0"
+          createSurface:
+            surfaceId: "main"
+            catalogId: "basic"
+            dataModel:
+              price: 49.99
+            components:
+              - id: "root"
+                component: "Text"
+                text:
+                  "@call": "formatString"
+                  args:
+                    value: "Total: ${formatCurrency(value: /price, currency: 'USD')}"
+  expect:
+    surfaces:
+      main:
+        components:
+          root:
+            component: "Text"
+            text: "Total: $49.99"
+
+- name: test_expression_parser_data_type_coercion_matrix
+  description: Verifies expression string coercion for booleans, numbers, and missing values.
+  catalog:
+    protocolVersion: "1.0"
+  action: validate
+  steps:
+    - payload:
+        - version: "1.0"
+          createSurface:
+            surfaceId: "main"
+            catalogId: "basic"
+            dataModel:
+              isActive: true
+              score: 98.5
+            components:
+              - id: "root"
+                component: "Text"
+                text:
+                  "@call": "formatString"
+                  args:
+                    value: "Active: ${/isActive}, Score: ${/score}, Missing: ${/nonexistent}"
+  expect:
+    surfaces:
+      main:
+        components:
+          root:
+            component: "Text"
+            text: "Active: true, Score: 98.5, Missing: "
+
+- name: test_expression_parser_syntax_error_unclosed_brace
+  description: Verifies error when expression contains unclosed interpolation brace.
+  catalog:
+    protocolVersion: "1.0"
+  action: validate
+  steps:
+    - payload:
+        - version: "1.0"
+          createSurface:
+            surfaceId: "main"
+            catalogId: "basic"
+            components:
+              - id: "root"
+                component: "Text"
+                text:
+                  "@call": "formatString"
+                  args:
+                    value: "Hello ${/unclosed"
+      expectError:
+        category: "ValidationError"
+        message: "Unclosed interpolation"
+
+- name: test_expression_parser_max_depth_exceeded_error
+  description: >-
+    Verifies error when expression nesting exceeds the maximum recursion depth.
+    The value nests 101 interpolations, one past the limit of 100 that every
+    engine applies.
+  catalog:
+    protocolVersion: "1.0"
+  action: validate
+  steps:
+    - payload:
+        - version: "1.0"
+          createSurface:
+            surfaceId: "main"
+            catalogId: "basic"
+            components:
+              - id: "root"
+                component: "Text"
+                text:
+                  "@call": "formatString"
+                  args:
+                    value: "${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+      expectError:
+        category: "ValidationError"
+        message: "Max recursion depth"
+
+- name: test_expr_error_max_depth_nested_interpolations
+  description: >-
+    An interpolation nested past the recursion limit of 100 is rejected. This
+    template nests 101 deep.
+  action: parse_expression_template
+  input: "${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${1}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+  expect_error:
+    category: "ParseError"
+    message: "Max recursion depth"
+
+- name: test_expr_error_max_depth_function_arguments
+  description: >-
+    A function-call argument counts toward the recursion limit, not just a
+    nested interpolation. This template nests 101 calls, one past the limit.
+  action: parse_expression_template
+  input: "${f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: f(a: 1)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}"
+  expect_error:
+    category: "ParseError"
+    message: "Max recursion depth"
+
+- name: test_expr_null_keyword_produces_no_part
+  description: The null keyword inside an interpolation resolves to empty content.
+  action: parse_expression_template
+  input: "a${null}b"
+  expect: ["ab"]
+
+- name: test_expr_null_keyword_argument_is_null
+  description: The null keyword passed as a function argument preserves literal null.
+  action: parse_expression_template
+  input: "${f(x: null)}"
+  expect: [{call: "f", args: {x: null}, returnType: "any"}]
+
+- name: test_expr_nested_path_interpolation
+  description: An interpolation nested inside another interpolation resolves to the inner path binding.
+  action: parse_expression_template
+  input: "${${nested}}"
+  expect: [{path: "nested"}]
+
+- name: test_expr_function_call_double_quoted_arg
+  description: Function arguments may be double-quoted string literals.
+  action: parse_expression_template
+  input: '${upper(text: "hello")}'
+  expect: [{call: "upper", args: {text: "hello"}, returnType: "any"}]
+
+- name: test_expr_string_escapes_tab_cr_backslash
+  description: Tab, carriage-return, and backslash escapes inside string literals are unescaped.
+  action: parse_expression_template
+  input: "${'a\\tb\\rc\\\\d'}"
+  expect: ["a\tb\rc\\d"]
+
+- name: test_expr_string_unknown_escape_keeps_character
+  description: An unrecognized backslash escape inside a string literal yields the escaped character.
+  action: parse_expression_template
+  input: "${'a\\qb'}"
+  expect: ["aqb"]
+
+- name: test_expr_negative_number_with_trailing_point
+  description: A negative number literal may end with a trailing decimal point.
+  action: parse_expression_template
+  input: "${-42.}"
+  expect: [-42]
+
+- name: test_expr_positive_zero_with_trailing_point
+  description: A positive zero literal with a trailing decimal point evaluates to zero.
+  action: parse_expression_template
+  input: "${+0.}"
+  expect: [0]
+
+- name: test_expr_negative_zero_literal
+  description: A negative zero integer literal evaluates to zero.
+  action: parse_expression_template
+  input: "${-0}"
+  expect: [0]
+
+- name: test_expr_negative_exponential_notation
+  description: A negative number literal in exponential notation parses to a negative number.
+  action: parse_expression_template
+  input: "${-2e3}"
+  expect: [-2000]
+
+- name: test_expr_negative_leading_dot_exponential_notation
+  description: A negative leading-dot decimal literal with a negative exponent parses to a number.
+  action: parse_expression_template
+  input: "${-.5E-1}"
+  expect: [-0.05]
+
+- name: test_expr_function_call_signed_and_exponential_args
+  description: Function arguments may be negative exponential or positive signed number literals.
+  action: parse_expression_template
+  input: "${clamp(value: -1.5e2, max: +10)}"
+  expect: [{call: "clamp", args: {value: -150, max: 10}, returnType: "any"}]
+
+- name: test_expr_dot_slash_relative_path
+  description: A token starting with './' is parsed as a path.
+  action: parse_expression_template
+  input: "${./x}"
+  expect: [{path: "./x"}]
+
+- name: test_expr_leading_dot_before_exponent_letter_is_a_path
+  description: A leading dot followed by 'e' and digits is a path, not a number literal.
+  action: parse_expression_template
+  input: "${.e5}"
+  expect: [{path: ".e5"}]
+
+- name: test_expr_dot_digit_inside_path
+  description: A dot followed by a digit after an identifier character stays part of the path.
+  action: parse_expression_template
+  input: "${a.5}"
+  expect: [{path: "a.5"}]
+
+- name: test_expr_slash_dot_digit_inside_path
+  description: A segment starting with a dot and digit inside a slash-delimited path stays a path.
+  action: parse_expression_template
+  input: "${/items/.5}"
+  expect: [{path: "/items/.5"}]
+
+- name: test_expr_slash_hyphen_digit_inside_path
+  description: A segment starting with a hyphen and digit inside a slash-delimited path stays a path.
+  action: parse_expression_template
+  input: "${/items/-1}"
+  expect: [{path: "/items/-1"}]
+
+- name: test_expr_parent_directory_relative_path
+  description: A token starting with '../' is parsed as a path.
+  action: parse_expression_template
+  input: "${../x}"
+  expect: [{path: "../x"}]
+
+- name: test_expr_function_call_trailing_comma
+  description: A trailing comma after the last function argument is accepted.
+  action: parse_expression_template
+  input: "${add(a: 1, b: 2,)}"
+  expect: [{call: "add", args: {a: 1, b: 2}, returnType: "any"}]
+
+- name: test_expr_error_leading_dot_exponent_sign_without_digits
+  description: A leading-dot number literal whose exponent has a sign but no digits is rejected.
+  action: parse_expression_template
+  input: "${.5e+}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid number literal"
+
+- name: test_expr_error_exponent_plus_without_digits
+  description: A number literal whose exponent has a plus sign but no digits is rejected.
+  action: parse_expression_template
+  input: "${1e+}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid number literal"
+
+- name: test_expr_error_exponent_minus_without_digits
+  description: A number literal whose exponent has a minus sign but no digits is rejected.
+  action: parse_expression_template
+  input: "${1E-}"
+  expect_error:
+    category: "ParseError"
+    message: "Invalid number literal"
+
+- name: test_expr_error_trailing_characters_after_number
+  description: Identifier characters immediately following a number literal are rejected.
+  action: parse_expression_template
+  input: "${-1x}"
+  expect_error:
+    category: "ParseError"
+    message: "Unexpected characters"
+
+- name: test_expr_error_mantissa_overflow_out_of_range
+  description: A number literal whose mantissa overflows the double range at 10^308 is rejected.
+  action: parse_expression_template
+  input: "${2e308}"
+  expect_error:
+    category: "ParseError"
+    message: "out of range"
+
+- name: test_expr_error_space_separated_identifiers
+  description: Space-separated identifiers inside an interpolation are rejected.
+  action: parse_expression_template
+  input: "${a b}"
+  expect_error:
+    category: "ParseError"
+    message: "Unexpected characters"
+
+- name: test_expr_error_positional_function_arg
+  description: A positional function argument without a name and colon is rejected.
+  action: parse_expression_template
+  input: "${f(1)}"
+  expect_error:
+    category: "ParseError"
+    message: "after argument name"
+
+- name: test_expr_max_depth_nested_interpolations
+  features: [F-CORE-19]
+  description: >-
+    An interpolation nested right at the recursion limit of 100 is accepted.
+  action: parse_expression_template
+  input: "${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${${x}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}"
+  expect: [{path: "x"}]

@@ -43,6 +43,7 @@
     "rxjs": "~7.8.0"
   },
   "devDependencies": {
+    "@a2ui/web_core": "0.18.0",
     "@analogjs/vite-plugin-angular": "^2.4.4",
     "@angular-devkit/build-angular": "^21.2.6",
     "@angular-devkit/core": "~21.1.0",
@@ -81,9 +82,12 @@
     "@typescript-eslint/utils": "^8.40.0",
     "@vercel/node": "^5.7.12",
     "@vitest/coverage-v8": "^4.1.0",
+    "a2ui-zod": "npm:zod@4.6.7",
     "aimock": "npm:@copilotkit/aimock@^1.39.0",
+    "ajv": "8.18.0",
     "angular-eslint": "^21.0.1",
     "autoprefixer": "^10.4.27",
+    "esbuild": "0.27.4",
     "eslint": "^9.8.0",
     "eslint-config-prettier": "^10.0.0",
     "jsdom": "^29.0.0",
@@ -110,6 +114,7 @@
     "typescript-eslint": "^8.40.0",
     "verdaccio": "^6.0.5",
     "vitest": "^4.1.0",
+    "yaml": "2.8.2",
     "zod": "4.3.6"
   },
   "workspaces": [

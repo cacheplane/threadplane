@@ -1,0 +1,339 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+  A2uiSurfaceComponent,
+  a2uiBasicCatalog,
+  createA2uiSurfaceStore,
+} from '@threadplane/angular/a2ui';
+import { A2UI_BASIC_CATALOG_ID, type A2uiMessage } from '@threadplane/a2ui';
+import { Component, input } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { it, expect, vi } from 'vitest';
+import { A2uiV1SurfaceComponent } from './public-api';
+import { createA2uiRuntime, basicCatalogId } from '@threadplane/a2ui/v1';
+const guest = { '@path': '/guest' };
+const checks = [
+  {
+    condition: { '@call': 'required', args: { value: guest } },
+    message: 'Guest required',
+  },
+];
+const components = [
+  { id: 'root', component: 'Column', children: ['name', 'save'] },
+  {
+    id: 'name',
+    component: 'TextField',
+    label: 'Guest',
+    value: guest,
+    '@checks': checks,
+    '@accessibility': {
+      label: { '@path': '/label' },
+      description: 'Enter a name',
+    },
+  },
+  {
+    id: 'save',
+    component: 'Button',
+    child: 'label',
+    '@checks': checks,
+    action: { event: { name: 'saveGuest', context: { guest } } },
+  },
+  { id: 'label', component: 'Text', text: 'Save guest' },
+];
+const createSurface = { surfaceId: 's', catalogId: basicCatalogId };
+const dataModel = { guest: '', label: 'Guest name' };
+
+it.each(['checkbox', 'chips'])(
+  'disables read-only %s choices, including filtered results',
+  async (displayStyle) => {
+    const runtime = createA2uiRuntime({ readOnly: true });
+    runtime.apply({
+      version: '1.0',
+      createSurface: {
+        ...createSurface,
+        dataModel: { pick: ['a'] },
+        components: [
+          {
+            id: 'root',
+            component: 'ChoicePicker',
+            label: 'Choose',
+            filterable: true,
+            displayStyle,
+            value: { '@path': '/pick' },
+            options: [
+              { label: 'First', value: 'a' },
+              { label: 'Second', value: 'b' },
+            ],
+          },
+        ],
+      },
+    });
+    const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+    fixture.componentRef.setInput('runtime', runtime);
+    fixture.componentRef.setInput('surfaceId', 's');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const controls = () =>
+      el.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
+        'button,input[type=radio],input[type=checkbox]'
+      );
+    expect(controls()).toHaveLength(2);
+    expect(controls()[1].disabled).toBe(true);
+    const filter = el.querySelector<HTMLInputElement>('input[type=text]');
+    if (!filter) throw Error('Missing choice filter');
+    filter.value = 'Second';
+    filter.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    expect(controls()).toHaveLength(1);
+    expect(controls()[0].disabled).toBe(true);
+    controls()[0].click();
+    expect(runtime.model('s')).toEqual({ pick: ['a'] });
+    runtime.dispose();
+  }
+);
+it('binds a pending child only when its view mounts and retains its parent', async () => {
+  const runtime = createA2uiRuntime({ send: vi.fn() });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [{ id: 'root', component: 'Card', child: 'later' }],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const el: HTMLElement = fixture.nativeElement;
+  const parent = el.querySelector('[data-a2ui-id="root"]');
+  expect(parent).toBeTruthy();
+  expect(el.querySelector('[data-a2ui-id="later"]')).toBeNull();
+  expect(parent?.querySelector('render-element')).toBeNull();
+  runtime.apply({
+    version: '1.0',
+    updateComponents: {
+      surfaceId: 's',
+      components: [{ id: 'later', component: 'Text', text: 'Now here' }],
+    },
+  });
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(el.querySelector('[data-a2ui-id="root"]')).toBe(parent);
+  expect(
+    parent?.querySelector('[data-a2ui-id="later"]')?.textContent
+  ).toContain('Now here');
+  runtime.dispose();
+});
+for (const frames of [
+  [
+    {
+      version: '1.0',
+      createSurface: { ...createSurface, dataModel, components },
+    },
+  ],
+  [
+    { version: '1.0', createSurface },
+    { version: '1.0', updateComponents: { surfaceId: 's', components } },
+    { version: '1.0', updateDataModel: { surfaceId: 's', value: dataModel } },
+  ],
+]) {
+  it(
+    'gates and submits the guest form in ' + frames.length + ' frames',
+    async () => {
+      const send = vi.fn();
+      const runtime = createA2uiRuntime({ send });
+      frames.forEach((frame) => runtime.apply(frame));
+      const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+      fixture.componentRef.setInput('runtime', runtime);
+      fixture.componentRef.setInput('surfaceId', 's');
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const el: HTMLElement = fixture.nativeElement;
+      const input = el.querySelector('input');
+      const button = el.querySelector('button');
+      if (!button || !input) throw Error('Guest controls missing');
+      expect(input.getAttribute('aria-label')).toBe('Guest name');
+      expect(button.disabled).toBe(true);
+      input.value = 'Ada';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(el.querySelector('input')).toBe(input);
+      expect(button.disabled).toBe(false);
+      button.click();
+      await fixture.whenStable();
+      expect(send.mock.calls[0][0]).toMatchObject({
+        version: '1.0',
+        action: { context: { guest: 'Ada' } },
+      });
+      runtime.dispose();
+    }
+  );
+}
+
+for (const version of ['v0.9', 'v0.9.1']) {
+  it('retains legacy guest event behavior for ' + version, async () => {
+    const guest = { path: '/guest' };
+    const messages: A2uiMessage[] = [
+      {
+        version,
+        createSurface: { surfaceId: 's', catalogId: A2UI_BASIC_CATALOG_ID },
+      },
+      {
+        version,
+        updateComponents: {
+          surfaceId: 's',
+          components: [
+            { id: 'root', component: 'Column', children: ['field', 'button'] },
+            {
+              id: 'field',
+              component: 'TextField',
+              label: 'Guest',
+              value: guest,
+              checks: [
+                {
+                  condition: { call: 'required', args: { value: guest } },
+                  message: 'Guest required',
+                },
+              ],
+            },
+            {
+              id: 'button',
+              component: 'Button',
+              child: 'title',
+              action: { event: { name: 'saveGuest', context: { guest } } },
+            },
+            { id: 'title', component: 'Text', text: 'Save guest' },
+          ],
+        },
+      },
+      { version, updateDataModel: { surfaceId: 's', value: { guest: '' } } },
+    ];
+    const send = vi.fn();
+    const store = createA2uiSurfaceStore();
+    messages.forEach((frame) => store.apply(frame));
+    const fixture = TestBed.createComponent(A2uiSurfaceComponent);
+    fixture.componentRef.setInput('state', store.surfaceState('s')());
+    fixture.componentRef.setInput('catalog', a2uiBasicCatalog());
+    fixture.componentInstance.action.subscribe(send);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    const button = el.querySelector('button');
+    const input = el.querySelector('input');
+    if (!button || !input) throw Error('Guest controls missing');
+    button.click();
+    expect(send).not.toHaveBeenCalled();
+    input.value = 'Ada';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    button.click();
+    await fixture.whenStable();
+    expect(send.mock.calls[0][0]).toMatchObject({
+      version: 'v0.9',
+      action: { context: { guest: 'Ada' } },
+    });
+  });
+}
+
+@Component({ standalone: true, template: '<strong>{{ text() }}</strong>' })
+class CustomText {
+  readonly text = input.required<string>();
+}
+it('keeps live and hidden attributes current on an overridden native view', async () => {
+  const runtime = createA2uiRuntime({ readOnly: true });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      dataModel: { hidden: true },
+      components: [
+        {
+          id: 'root',
+          component: 'Text',
+          text: 'Status',
+          '@accessibility': { live: 'polite', hidden: { '@path': '/hidden' } },
+        },
+      ],
+    },
+  });
+  const reveal = () =>
+    runtime.apply({
+      version: '1.0',
+      updateDataModel: { surfaceId: 's', path: '/hidden', value: false },
+    });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('catalog', {
+    ...a2uiBasicCatalog(),
+    Text: CustomText,
+  });
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const target = host.querySelector('[aria-live="polite"]');
+  expect(target?.querySelector('strong')?.textContent).toBe('Status');
+  expect(target?.getAttribute('aria-hidden')).toBe('true');
+  expect(target?.hasAttribute('inert')).toBe(true);
+  reveal();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(host.querySelector('[aria-live="polite"]')).toBe(target);
+  expect(target?.hasAttribute('aria-hidden')).toBe(false);
+  expect(target?.hasAttribute('inert')).toBe(false);
+  runtime.dispose();
+});
+
+it('renders formatted text with escaped HTML and filtered links', async () => {
+  const runtime = createA2uiRuntime();
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [
+        {
+          id: 'root',
+          component: 'Text',
+          text: '## **Welcome**\n\n- *guest*\n- [unsafe](javascript:alert)\n\n<script>bad()</script>',
+        },
+      ],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const target: HTMLElement = fixture.nativeElement;
+  expect(target.querySelector('h2 strong')?.textContent).toBe('Welcome');
+  expect(target.querySelector('li em')?.textContent).toBe('guest');
+  expect(target.querySelector('script, a[href^="javascript:"]')).toBeNull();
+  runtime.dispose();
+});
+const examples = JSON.parse(
+  readFileSync(
+    join(__dirname, '../../../a2ui/schemas/v1/examples.json'),
+    'utf8'
+  )
+);
+for (const name of Object.keys(examples)) {
+  it('renders ' + name, () => {
+    const runtime = createA2uiRuntime({ allowDataModel: true, readOnly: true });
+    const frames = examples[name];
+    const surfaceId = frames[0].createSurface.surfaceId;
+    frames.forEach((frame: unknown) => runtime.apply(frame));
+    const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+    fixture.componentRef.setInput('runtime', runtime);
+    fixture.componentRef.setInput('surfaceId', surfaceId);
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector('a2ui-v1-node > *')
+    ).toBeTruthy();
+    fixture.destroy();
+    runtime.dispose();
+  });
+}

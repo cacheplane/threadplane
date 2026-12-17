@@ -1,6 +1,6 @@
 # @threadplane/a2ui
 
-The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](https://github.com/cacheplane/threadplane), the open-source thread-plane for agents, targeting the **A2UI v0.9.1 stable release**. It defines the wire format an agent uses to drive a UI surface, plus the parser and resolver that read it — framework-agnostic, pure TypeScript, no Angular dependency, usable in any TypeScript environment.
+The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](https://github.com/cacheplane/threadplane), the open-source thread-plane for agents, with **v0.9.1** at the root and an opt-in **1.0 preview** in source builds. It defines the wire format an agent uses to drive a UI surface, plus the parser and resolver that read it — framework-agnostic, pure TypeScript, no Angular dependency, usable in any TypeScript environment.
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@threadplane/a2ui">
@@ -17,15 +17,89 @@ The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](http
 - **Streaming message parser** — `createA2uiMessageParser()` returns a stateful parser that accepts JSONL chunks from a streaming agent response and emits typed `A2uiMessage` values as lines complete.
 - **Dynamic value resolution** — `resolveDynamic()` resolves a dynamic value (bare literal or `{ path }` binding) against a client data model; `isPathRef` / `isFunctionCall` guards narrow dynamic values before use.
 - **JSON-pointer utilities** — `getByPointer`, `setByPointer`, and `deleteByPointer` navigate and mutate the A2UI client data model using JSON-pointer paths, including the v0.9 array-delete rule (index set to `undefined`, length preserved).
-- **Runtime-neutral** — pure TypeScript, no runtime dependencies, works in browsers and Node.js alike. Consumed by `@threadplane/angular/chat` to render agent-emitted generative UI.
+- **Root import** — pure TypeScript, no runtime dependencies, works in browsers and Node.js alike. Consumed by `@threadplane/angular/chat` to render agent-emitted generative UI.
 
 ## Install
+
+This command targets the version in this checkout. For an unpublished build, install the local tarball instead.
 
 ```bash
 npm install --save-exact @threadplane/a2ui@0.4.0-rc.6
 ```
 
-No peer dependencies required.
+The root import needs no peers. Its parser frames legacy input and can accept an unfamiliar version. Select the protocol before parsing an untrusted stream. Passing 1.0 through the legacy store can leave unresolved bindings in v0.9 actions.
+
+## A2UI 1.0 preview
+
+The 1.0 entry points require local candidate packages until released. Install matching Threadplane builds. The v1 entry includes its own engine and needs no extra SDK or validation peer. Load it only on routes that use it.
+
+| Feature | Existing imports | Opt-in 1.0 imports |
+| --- | --- | --- |
+| Wire protocol | v0.9 and v0.9.1 inputs, v0.9 actions | Exact `"1.0"`, one operation per frame |
+| Rendering | Existing Angular and React chat integrations, themes and overrides | Standalone native surfaces, same styles, host-provided catalog views |
+| Data | Staged creation, `path` and `call` | Inline or incremental creation, `@path`, `@call`, templates and explicit null deletion |
+| Validation | Existing submit callbacks | Field errors and independent button checks, structured results |
+| Transport | Existing AG-UI and Strands producer conventions | Host-supplied send callback, optional A2A metadata, explicit function contracts |
+
+Create one runtime per session **and creating agent**. Never share a runtime across agents. An edit updates the local model. An action or function message calls `send`. The host owns transport and delivery errors.
+
+```ts
+import { basicCatalogId, createA2uiRuntime, createA2uiStream } from '@threadplane/a2ui/v1';
+
+const runtime = createA2uiRuntime({
+  send(message, metadata) {
+    // Send the strict message as application/a2ui+json.
+    // Pass metadata separately through the host transport.
+    console.log(message.version, Object.keys(metadata));
+  },
+});
+const guest = { '@path': '/guest' };
+const checks = [{
+  condition: { '@call': 'required', args: { value: guest } },
+  message: 'Enter a guest name.',
+}];
+runtime.apply({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'booking',
+    catalogId: basicCatalogId,
+    dataModel: { guest: '' },
+    components: [
+      { id: 'root', component: 'Column', children: ['name', 'save'] },
+      { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
+      { id: 'save', component: 'Button', child: 'title', '@checks': checks,
+        action: { event: { name: 'saveGuest', context: { guest } } } },
+      { id: 'title', component: 'Text', text: 'Save guest' },
+    ],
+  },
+});
+
+// For subsequent JSONL input, call stream.push(chunk) and stream.end() at EOF.
+const stream = createA2uiStream(runtime);
+```
+
+* Angular applications import `A2uiV1SurfaceComponent` from `@threadplane/angular/a2ui/v1` and use `<a2ui-v1-surface [runtime]="runtime" surfaceId="booking" />`.
+* React applications import `A2uiV1Surface` from `@threadplane/react/a2ui/v1` and use `<A2uiV1Surface runtime={runtime} surfaceId="booking" />`. Keep the runtime stable across renders. Use the existing `@threadplane/react/a2ui/styles.css` and theme imports.
+* Both accept a `catalog` of native views. Register trusted 1.0 catalog documents with `catalogs` on the runtime as well. Use unique component names across catalogs. No catalog URL is fetched. The default projection handles Basic child slots. Custom schemas with other child slots need their own projection.
+* Read `runtime.surface(id)` for the current view and `runtime.model(id)` for a detached model copy. Call `runtime.dispose()` on session end or source replacement. For history, create a separate runtime with `readOnly: true`. Never replay an effectful stream into a live session. Invalid frames throw. The JSONL reader stops after a malformed or oversized line (default limit 1,048,576 UTF-16 code units).
+
+### Migration and limits
+
+1. Configure the producer explicitly or pass version-keyed capabilities to `negotiateA2ui`. It picks the newest shared Basic version or returns `undefined`. Route legacy sessions to existing imports. Never switch an active surface's version, infer from prop names or retry by translating a failed frame. Existing AG-UI state keys and the Strands toolkit stay on their legacy paths.
+2. Run `inspectA2ui(frame)` locally for migration hints. Review component IDs, collisions and references in child lists, tabs, modals and templates. Convert bindings only in dynamic positions. Keep `updateDataModel.path`, template paths and ordinary application data intact. Use `@accessibility`, `@checks`, `@catalogId` and `@metadata` for component mixins. Escape a literal leading `@` with `@@` in evaluated dictionaries.
+3. Create the surface before updating it. Every update needs a value. A null value deletes a named property, resets the root object or preserves an array slot as null. Review old literal nulls manually. Bind TextField values and replace `validationRegexp` with a regex check. Repeat blocking predicates on the button. Basic Text supports headings, emphasis, strong text, lists and inline code. Links and images show labels and alt text without navigation or media requests. HTML is escaped.
+4. Use `runtime.a2aMetadata()` for outgoing A2A messages to the creating agent. Requests for `sendDataModel` fail unless the host sets `allowDataModel: true`. Only opt in if every field can be shared. Keep application labels and transport metadata outside the wire envelope.
+5. RPC is opt-in. Register `rendererFunctions` with a catalog ID, name, explicit `allowedCallers: 'agentOnly'` or `'rendererOrAgent'`, argument and result predicates, and a `run` handler. Register separate `agentFunctions` contracts for `runtime.callAgent(surfaceId, call)`. The runtime checks correlated responses and times out after 30 seconds by default. It rejects remote privileged operations and nested calls in renderer RPC arguments. A handler may still finish locally after cancellation, so use side-effect-safe handlers. For reactive calls, declare the same function in a trusted catalog document and provide its matching `agentFunctions` contract. Set `catalogId` on the call if the surface uses a different default. Identical reactive calls share work within one surface. Use this only for cacheable reads. Explicit `callAgent` calls remain independent. Pending checks follow the core’s non-failing pending behavior. Validate the action again on the server. Inline catalog negotiation and automatic AG-UI 1.0 transport are outside this preview.
+6. For rollback, stop advertising 1.0 for new sessions. Drain or restart existing sessions explicitly. Retain the matching reader for saved histories.
+
+### Preview compatibility
+
+The runtime rejects wire collections above 10,000 entries or frames above 524,288 JSON values, including containers. It bounds JSON nesting and pointer depth before evaluation. Array validation stops at the first invalid element. Bound total traffic and session lifetime at the transport too. The private engine uses the compatibility API in Zod 4.6.7 with additional early termination for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). The template parser preserves a literal `null` inside function arguments and renders a standalone null interpolation as empty text.
+
+Register catalogs before starting a session. Late catalog additions and SDK schema generation are outside the runtime API. The standard native buttons require a trusted browser click to open a URL. A programmatic press cannot reuse a preceding gesture.
+
+* Set `renderFallbacks: true` to render inert placeholders and receive diagnostics for unknown types and same-scope cycles. Template cycles remain invalid. The default rejects unknown components and cycles. The separate `strictMode: false` option discards the retired `createSurface.theme` field. Version and operation checks still apply.
+* A host may extend Basic with `localActions`. Each entry names a fixed model `path` and a synchronous `update(current, args)` function. Validate the supplied arguments before returning the next value. Only register trusted, gesture-driven updates. These extensions are local to a runtime and unavailable to renderer RPC.
 
 ## Quick start
 
@@ -88,7 +162,7 @@ const removed = deleteByPointer(updated, '/items/0/id');
 
 ### Protocol message parsing
 
-`createA2uiMessageParser()` returns an `A2uiMessageParser` with a single `push(chunk: string): A2uiMessage[]` method. The parser is stateful — it buffers partial lines between calls and emits complete messages as JSONL lines arrive. Malformed lines are silently skipped (safe for mid-stream partial JSON), and unknown envelope keys — such as future v1.0 messages — are skipped rather than treated as errors.
+`createA2uiMessageParser()` returns an `A2uiMessageParser` with a single `push(chunk: string): A2uiMessage[]` method. The parser is stateful — it buffers partial lines between calls and emits complete messages as JSONL lines arrive. Malformed lines and unknown envelope keys are silently skipped. A recognized operation can still pass through with a different version. Use the guarded 1.0 entry point for 1.0 streams.
 
 ```typescript
 const parser = createA2uiMessageParser();
@@ -137,8 +211,8 @@ Pointers follow standard `/segment/segment` syntax. An empty pointer (`''` or `'
 
 ## Reliability
 
-Pure TypeScript with no runtime dependencies. No `Buffer`, no `process`, no DOM — safe in any TypeScript environment. Follows the repo's patch-only `0.0.x` release policy. The "Library — lint / test / build" CI job runs on every pull request.
+The root import is pure TypeScript with no runtime dependencies. The optional 1.0 entry point bundles its own private engine. To verify packed consumers locally, run `npx nx run-many -t build -p angular,react` and `node scripts/react-parity/verify-a2ui-v1.mjs` with Playwright Chromium installed.
 
 ## License
 
-MIT. See [LICENSE](../../LICENSE).
+MIT. See [LICENSE.md](LICENSE.md) and [NOTICE.md](NOTICE.md) for the Basic Catalog and bundled engine attributions.
