@@ -146,7 +146,7 @@ The wire capture behind that matrix cell is committed beside the backend at [`do
 
 ## Model access
 
-Strands' native OpenAI provider is used on a plain `OPENAI_API_KEY`. No AWS credentials are involved anywhere in this example, despite the runtime's name. `OPENAI_BASE_URL` is honored when it is set, which is how the end-to-end harness replays recorded model calls against this backend.
+By default, Strands' native OpenAI provider is used on a plain `OPENAI_API_KEY`, and no AWS credentials are involved despite the runtime's name. Setting `STRANDS_MODEL_PROVIDER=bedrock` runs the same agent on Amazon Bedrock; see [Bedrock and AgentCore](/docs/angular/runtimes/aws-strands/agentcore). `OPENAI_BASE_URL` is honored when it is set, which is how the end-to-end harness replays recorded model calls against this backend.
 
 ## What's Next
 

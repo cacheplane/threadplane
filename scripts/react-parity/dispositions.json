@@ -4060,6 +4060,15 @@
       "status": "planned"
     },
     {
+      "id": "doc:apps/website/content/docs/angular/runtimes/aws-strands/agentcore.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
       "id": "doc:apps/website/content/docs/angular/runtimes/aws-strands/how-it-connects.mdx",
       "taskIds": [
         "T34",
@@ -18086,6 +18095,16 @@
       "treatment": "infrastructure",
       "status": "complete",
       "reason": "Set up the React render entry point, check its dependencies and verify a component renders locally."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/agentcore.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Connect React to a Strands agent on Amazon Bedrock AgentCore, authorize each thread in a signing proxy and verify a resumed meeting."
     },
     {
       "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/how-it-connects.mdx",

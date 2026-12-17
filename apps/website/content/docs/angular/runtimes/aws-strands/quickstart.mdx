@@ -43,7 +43,7 @@ Both clients use the same adapter. Pin matching published Threadplane release ca
 **Angular** — Install the binding and adapter, then add the provider to your application config.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.5 @threadplane/ag-ui@0.4.0-rc.5
+npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/ag-ui@0.4.0-rc.6
 ```
 
 ```ts
@@ -70,6 +70,8 @@ The scheduler uses a longer proxy path because it shares a host with other examp
 4. Match the returned result to the original tool call and confirm successful completion of the resumed run. Check the scheduler receipt’s `decisionId`, `topic`, `slot`, `status` and `reservation`. The schedule panel is a display snapshot. If the stream breaks, check the backend outcome before retrying.
 
 ## Run the meeting scheduler
+
+The default provider is OpenAI. To run the same scheduler on AWS, see [Bedrock and AgentCore](/docs/angular/runtimes/aws-strands/agentcore).
 
 This runs the example from a clone of the [monorepo](https://github.com/cacheplane/threadplane). The backend is a uvicorn process on port 5331; the Angular dev server is on port 4331 and proxies `/agent` to it.
 

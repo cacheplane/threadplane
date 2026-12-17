@@ -30,9 +30,11 @@ contract surfaces measured in the 2026-08-31 runtime-portability matrix:
   wheel — which is why this example installs ``ag-ui-strands`` >= 1.2.0 from PyPI, see
   pyproject.toml and docs/wire-capture-subagents.md.)
 
-Model: Strands' native OpenAI provider on plain ``OPENAI_API_KEY`` — no
-AWS credentials involved. ``OPENAI_BASE_URL`` is honored, which is how the
-aimock e2e harness intercepts model calls. See .env.example.
+Model: Strands' native OpenAI provider on plain ``OPENAI_API_KEY`` by
+default, with no AWS credentials involved. ``OPENAI_BASE_URL`` is honored,
+which is how the aimock e2e harness intercepts model calls. Set
+``STRANDS_MODEL_PROVIDER=bedrock`` to run the same agent on Amazon Bedrock.
+See .env.example.
 """
 
 import json
@@ -46,7 +48,7 @@ os.environ.setdefault("OTEL_SDK_DISABLED", "true")
 os.environ.setdefault("OTEL_PYTHON_DISABLED_INSTRUMENTATIONS", "all")
 
 from strands import Agent, tool
-from strands.models.openai import OpenAIModel
+from strands.models import Model
 from strands.types.tools import ToolContext
 
 from ag_ui_strands import StrandsAgent, StrandsAgentConfig, ToolBehavior
@@ -246,13 +248,30 @@ the `research_availability` tool before proposing meeting slots.
 
 
 # region model
-def build_model() -> OpenAIModel:
-    """Strands' native OpenAI provider — plain OPENAI_API_KEY, no AWS creds.
+def build_model() -> Model:
+    """Pick the model provider from ``STRANDS_MODEL_PROVIDER``.
 
-    A placeholder key fails properly at request time (401) instead of at
+    ``openai`` (the default) is Strands' native OpenAI provider on plain
+    OPENAI_API_KEY, with no AWS credentials. ``bedrock`` is Strands' own
+    default provider, Amazon Bedrock, on the standard AWS credential chain.
+    """
+    provider = os.environ.get("STRANDS_MODEL_PROVIDER", "openai").strip().lower()
+    if provider == "bedrock":
+        return _build_bedrock_model()
+    if provider == "openai":
+        return _build_openai_model()
+    raise ValueError(
+        f"STRANDS_MODEL_PROVIDER must be 'openai' or 'bedrock', got {provider!r}"
+    )
+
+
+def _build_openai_model() -> Model:
+    """A placeholder key fails properly at request time (401) instead of at
     module import. OPENAI_BASE_URL redirects the client (used by the aimock
     e2e harness to replay fixtures).
     """
+    from strands.models.openai import OpenAIModel
+
     client_args: dict = {"api_key": os.environ.get("OPENAI_API_KEY", "unset-openai-api-key")}
     base_url = os.environ.get("OPENAI_BASE_URL")
     if base_url:
@@ -262,6 +281,24 @@ def build_model() -> OpenAIModel:
     # reasoning effort "none"; older models reject the parameter.
     params = {"reasoning_effort": "none"} if model_id.startswith(("gpt-5", "gpt-6")) else {}
     return OpenAIModel(client_args=client_args, model_id=model_id, params=params)
+
+
+def _build_bedrock_model() -> Model:
+    """Amazon Bedrock through the Converse API.
+
+    BEDROCK_MODEL_ID is a model id or an inference profile id. The region
+    comes from AWS_REGION; the credentials come from the usual AWS chain (a
+    profile locally, the execution role on AgentCore Runtime). Client construction
+    alone does not verify permission to invoke the chosen model.
+    """
+    from strands.models import BedrockModel
+
+    return BedrockModel(
+        model_id=os.environ.get(
+            "BEDROCK_MODEL_ID", "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+        ),
+        region_name=os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION"),
+    )
 # endregion
 
 

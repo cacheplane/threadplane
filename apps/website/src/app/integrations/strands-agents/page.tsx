@@ -155,8 +155,8 @@ add_strands_fastapi_endpoint(app, bridge, "/agent")`}</code>
           </p>
           <pre tabIndex={0} aria-label="Install the TypeScript session">
             <code>
-              npm install --save-exact @threadplane/ag-ui@0.4.0-rc.5
-              @threadplane/core@0.4.0-rc.5
+              npm install --save-exact @threadplane/ag-ui@0.4.0-rc.6
+              @threadplane/core@0.4.0-rc.6
             </code>
           </pre>
           <pre tabIndex={0} aria-label="Connect a TypeScript client">
@@ -222,6 +222,9 @@ await session.submit('What can you help me with?');
           </Link>
           <Link href="/docs/react/runtimes/aws-strands/how-it-connects">
             Trace an interrupt and its result ↗
+          </Link>
+          <Link href="/docs/angular/runtimes/aws-strands/agentcore">
+            Deploy with Bedrock and AgentCore ↗
           </Link>
           <Link href="/docs/choosing-an-adapter">Compare AG-UI backends ↗</Link>
         </div>

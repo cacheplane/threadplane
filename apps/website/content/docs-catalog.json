@@ -2779,6 +2779,28 @@
     }
   },
   {
+    "id": "runtimes/aws-strands/agentcore",
+    "title": "Bedrock and AgentCore",
+    "library": "runtimes",
+    "section": "aws-strands",
+    "slug": "agentcore",
+    "order": 114,
+    "variants": {
+      "angular": {
+        "source": "angular/runtimes/aws-strands/agentcore.mdx",
+        "description": "Run the AWS Strands example on Amazon Bedrock, deploy it to AgentCore Runtime over AG-UI, and connect a browser through a signing proxy or a JWT authorizer."
+      },
+      "react": {
+        "source": "react/runtimes/aws-strands/agentcore.mdx",
+        "apiEntrypointIds": [
+          "ag-ui",
+          "react"
+        ],
+        "description": "Connect React to a Strands agent on Amazon Bedrock AgentCore, authorize each thread in a signing proxy and verify a resumed meeting."
+      }
+    }
+  },
+  {
     "id": "runtimes/microsoft-agent-framework/overview",
     "title": "Overview",
     "library": "runtimes",

@@ -20,10 +20,15 @@ it('exposes a canonical Strands guide with runnable clients and a FastAPI path',
         .getAttribute('href')
     ).toMatch(/aws-strands|examples\/strands/);
   }
+  expect(
+    screen
+      .getByRole('link', { name: /Deploy with Bedrock/ })
+      .getAttribute('href')
+  ).toBe('/docs/angular/runtimes/aws-strands/agentcore');
   expect(screen.getByLabelText('FastAPI server.py').textContent).toContain(
     'add_strands_fastapi_endpoint'
   );
   expect(
     screen.getByLabelText('Install the TypeScript session').textContent
-  ).toContain('@threadplane/ag-ui@0.4.0-rc.5');
+  ).toContain('@threadplane/ag-ui@0.4.0-rc.6');
 });
