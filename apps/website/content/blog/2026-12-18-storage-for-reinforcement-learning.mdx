@@ -1,0 +1,149 @@
+---
+title: 'What Is the Best Storage Strategy for Reinforcement Learning?'
+description: 'A complaint arrives after we’ve scored a booking. How do we correct the reward and still reproduce the dataset we used last week?'
+date: 2026-12-18
+tags: [architecture, reinforcement-learning, agentic-ui]
+author: brian
+---
+
+Imagine I approve a flight to Portland on Friday. On Saturday I call support. I wanted Maine, and the agent booked me a flight to Oregon.
+
+Our training pipeline gets the complaint nine days after the booking. By then we've already given the agent credit for a successful trip.
+
+Which row do you update?
+
+I'd leave Friday's decision alone and append the complaint.
+
+**For a tool-using agent with delayed feedback, I'd start with Postgres.** I'd store decisions and outcomes separately, join them when I build a training set and give each export a version. That lets me correct the reward and still reproduce the dataset we used last week.
+
+## What goes in a row?
+
+In [the trace for that flight search](/blog/traces-vs-raw-message-history), the model requested one search and the HTTP client made two attempts. We also had a destination dropdown beside the chat. I'd left it empty.
+
+That last detail is worth more to me than either HTTP span. I want to teach the app when to ask which Portland I mean. If I've already selected Oregon in the dropdown, asking me again is annoying. If I've left it blank, skipping the question could put me on the wrong coast.
+
+For two cities and a dropdown, I'd ship a conditional and call it a day. Let's use that small example to design for a harder problem, where the agent has to weigh clues from earlier turns and decide whether another question is worth asking. I might clarify. I might also give up and book the flight myself.
+
+For this one decision, the LLM acts as a router. The information it sees is its _observation_. The strategy it uses to choose an action is its _policy_. I'll call Friday's version of that policy `router-12`.
+
+Here's the decision I'd save for Friday's request.
+
+```json
+{
+  "tenant_id": "demo",
+  "episode_id": "trip-83",
+  "step": 0,
+  "policy_version": "router-12",
+  "observation": {
+    "request": "Find a flight to Portland after 6 pm.",
+    "known_destination": null
+  },
+  "allowed_actions": ["clarify", "search_PDX", "search_PWM"],
+  "action": "search_PDX"
+}
+```
+
+PDX is Portland, Oregon. PWM is Portland, Maine. The router could also have asked me to clarify. If it had, my answer would have become part of the observation for step 1.
+
+I'd assign an `episode_id` when the trip request starts. Each time the router acts, I'd insert a decision keyed by `(tenant_id, episode_id, step)`. Two trips can share a chat thread. One trip can span two devices.
+
+This row captures a choice. To build a training trajectory, I'd order the decisions, pair each with the next observation and record how the episode ended. If I stop collecting partway through a trip, I'd save the last observation and flag the cutoff. A learner may still need to estimate future reward there. That's why [Gymnasium distinguishes truncation from termination](https://gymnasium.farama.org/tutorials/gymnasium_basics/handling_time_limits/).
+
+## When did we know the booking was wrong?
+
+Suppose I keep just one `reward` column on the decision. On day eight I set it to `+1`. The next day the complaint comes in and I overwrite it with `−1`.
+
+Now I can tell you how I'd score that booking today. I've lost the evidence for why it made it into last week's batch as a success.
+
+Instead I'd keep an outcomes table. Each event gets the trip's tenant and episode IDs, a source, a source event ID and two timestamps. Here's the entire history we need for this example.
+
+| Event | Occurred | Received by our pipeline |
+| --- | --- | --- |
+| I clicked Approve | Day 0 | Day 0 |
+| The airline confirmed F42 | Day 0 | Day 0 |
+| I reported the wrong destination | Day 1 | Day 9 |
+
+I'd enforce uniqueness on `(tenant_id, source, source_event_id)` and keep the first receipt time. That way a webhook retry on day 11 can't move the complaint out of the day-ten dataset.
+
+Here's a deliberately simple rule. Wait seven days after confirmation. If the traveler filed a wrong-destination complaint during those seven days, score the booking −1. Otherwise give it +1.
+
+`occurred_at` tells me whether the complaint qualifies. `received_at` tells me whether I knew about it when I built the dataset.
+
+```python
+from datetime import timedelta
+
+def score_trip(confirmed_at, events, cutoff):
+    end = confirmed_at + timedelta(days=7)
+    if cutoff < end:
+        return None
+
+    wrong_destination = any(
+        e.kind == "wrong_destination"
+        and confirmed_at <= e.occurred_at < end
+        and e.received_at < cutoff
+        for e in events
+    )
+    return -1 if wrong_destination else 1
+```
+
+I pass in one trip's events and a confirmation we received before the cutoff. All timestamps are UTC. If the function returns `None`, the trip sits out this batch. I assign the score once, at the end of the episode. Giving every step the same bonus would reward the router for stretching out a successful trip.
+
+![Trip 83 starts with no selected city. The complaint filed on day one arrives on day nine. At the day-eight cutoff the reward is +1. At the day-ten cutoff it’s −1. The original decision stays the same.](/blog/diagrams/late-feedback.svg)
+
+On day eight we had no record of a complaint. On day ten we knew I'd filed one on day one. **The observation stayed the same. The reward changed.**
+
+Use the filing date for both checks and the complaint sneaks into the day-eight export when we rebuild it. Use the receipt date for both and the complaint falls outside the seven-day window. We'd never count it.
+
+## How to improve your score by making the app worse
+
+There's a pretty big hole in that Python function. It only scores confirmed bookings.
+
+Suppose we try a router that asks everyone to confirm the airport, even people who already selected it. Here are some hypothetical numbers for 100 requests per group, with the same follow-up period.
+
+| Router | Confirmed bookings | Bookings with a complaint | Bookings without a complaint |
+| --- | ---: | ---: | ---: |
+| Original | 90 | 9 | 81 |
+| Always ask | 60 | 0 | 60 |
+
+Among confirmed bookings, we went from 90% without a complaint to 100%. Ship it?
+
+Change the denominator to everyone who started a trip. We went from 81 bookings without a complaint per 100 requests to 60.
+
+That's why I want the episode ID before the first decision. If we create it only after a confirmed booking, the 40 requests that never turned into bookings disappear. We can't even ask how many people left at the extra question.
+
+Before training on this reward I'd record cancellations and abandonment, decide how to score them and compare completion and error rates per request. I'd split those results by whether the traveler had already picked a city. And I'd review a sample of bookings. Silence is a lousy way to verify that somebody got to Maine.
+
+## What does the trainer actually read?
+
+I'd start with an [offline reinforcement learning](https://arxiv.org/abs/2005.01643) experiment on a fixed export, provided the data covers the choices I want to compare. If the old router always searched PDX when the field was empty, a million rows won't tell me how travelers respond when I ask them to clarify.
+
+When repeated training scans start competing with application queries, I'd write each export to Parquet files in object storage. I'd save a manifest with the export and record its ID with the trained model.
+
+Suppose we booked F42 on Friday, December 4, 2026. Line up the two manifests with the scores for trip 83 and you can see exactly what changed.
+
+| Dataset | Feedback received before | Scoring rule | Reward for trip 83 |
+| --- | --- | --- | ---: |
+| trips-v1 | Dec 12, 12:00 UTC | destination-v3 | +1 |
+| trips-v2 | Dec 14, 12:00 UTC | destination-v3 | −1 |
+
+I'd also record the schema version, policy versions, scoring code revision, file checksums and train/test assignments. To measure how well the router handles new travelers, keep each traveler's trips in one split.
+
+Two other training setups change what I'd keep close to the trainer.
+
+**On-policy training** with [Proximal Policy Optimization](https://spinningup.openai.com/en/latest/algorithms/ppo.html) needs fresh trajectories. Friday's JSON alone won't do. For a router sampling from three actions, I'd also save the log probability it assigned to the chosen action and the value estimates my trainer needs. If the policy has changed several times by day nine, I'd use the complaint for evaluation and collect fresh trajectories for the next update.
+
+**Off-policy training** with [experience replay](https://spinningup.openai.com/en/latest/algorithms/ddpg.html) can sample past transitions repeatedly. I'd keep a bounded replay buffer and build its entries from the durable records. That gives me a way to rebuild the buffer when a score changes, even if trip 83 has already been evicted. It won't undo an update the trainer already made.
+
+## A test you can run without training a model
+
+Export trip 83 on day eight. On day nine, deliver Saturday's complaint twice with the same event ID. Export again on day ten. Then rerun the day-eight query against the updated database with the original cutoff and scoring code.
+
+I want one complaint and three scores, in order. `+1`, `−1`, `+1`.
+
+Now change the traveler's preferred airport to PWM and repeat the test. The scores should still pass. There's one more assertion I'd make on every export.
+
+```python
+assert decision["observation"]["known_destination"] is None
+```
+
+If it says PWM, we've joined Friday's decision to today's traveler profile. We've given the router the answer to the very question we're trying to teach it to ask.
