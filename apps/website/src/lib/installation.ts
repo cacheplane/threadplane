@@ -1,6 +1,6 @@
 // Advance only after testing the published packages together in clean Angular apps.
 // Workspace manifests can move ahead of npm, and npm's latest tags can disagree.
-export const ANGULAR_SDK_VERSION = '0.4.0-rc.7';
+export const ANGULAR_SDK_VERSION = '0.4.0';
 export const ANGULAR_SDK_RELEASE = ANGULAR_SDK_VERSION.includes('-rc.')
   ? `${ANGULAR_SDK_VERSION} release candidate`
   : ANGULAR_SDK_VERSION;
@@ -12,9 +12,8 @@ export const INSTALL_COMMANDS = {
   ag_ui: `${angular} @threadplane/ag-ui@${ANGULAR_SDK_VERSION}`,
 } as const;
 
-export const ANGULAR_INSTALL_GUIDE = `Use the **${ANGULAR_SDK_RELEASE}** in an Angular 20–22 app. Choose one command.
-npm installs the required peers. Keep the lockfile and use matching versions
-of the Angular package and adapter. The npm \`latest\` tags can differ.
+export const ANGULAR_INSTALL_GUIDE = `In your Angular 20–22 app, choose one command to install Threadplane **${ANGULAR_SDK_RELEASE}**.
+npm installs the required peers. Keep the Angular package and your adapter at the same version and commit your lockfile.
 
 \`\`\`bash
 # Try a simulated reply in the browser
@@ -28,11 +27,11 @@ ${INSTALL_COMMANDS.ag_ui}
 \`\`\`
 
 \`@threadplane/angular/chat\` is an import path for \`ChatComponent\` inside
-\`@threadplane/angular\`. For the older stable 0.3.7 packages and migration
-steps, see the [installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation).`;
+\`@threadplane/angular\`. Upgrading from 0.3.7? Follow the
+[Angular migration guide](https://threadplane.ai/docs/angular/chat/migrations/upgrading).`;
 
 // Advance only after the clean React consumer passes against npm.
-export const REACT_SDK_VERSION = '0.4.0-rc.7';
+export const REACT_SDK_VERSION = '0.4.0';
 
 function reactCommands(version: string) {
   const install = (...packages: string[]) =>

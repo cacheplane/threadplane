@@ -10,10 +10,10 @@ Use a v0.9 producer for this example. [A2UI v1.0](https://a2ui.org/specification
 
 ## Render the guest form
 
-Start with a standalone Angular CLI app. Install the Angular renderer and the protocol library at the same release candidate.
+Start with a standalone Angular CLI app. Install the Angular renderer and the protocol library at the same version.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/a2ui@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/a2ui@0.4.0
 ```
 
 Replace `src/app/app.ts` with the following component. Keep the class name that your `main.ts` imports.
@@ -216,6 +216,7 @@ Expose the runtime as a component property and bind it in your template.
 ```
 
 Create a separate runtime for each agent in a session.
+The 1.0 example puts the required check on both the field and the button. **Save guest** stays disabled while the field is empty.
 Enter **Ada** and click **Save guest**. In the runtime's `send` callback, look for `"guest": "Ada"` in `action.context`.
 When the session ends, call `runtime.dispose()`.
 

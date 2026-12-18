@@ -40,12 +40,12 @@ npm install -D @types/react@19 @types/react-dom@19
 <Step title="Install Threadplane">
 
 ~~~sh
-npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
 ~~~
 
 Why specify the version three times?
 The React package requires the same version of core and content.
-Pinning all three together keeps them in sync even when the npm `latest` tags differ.
+When you upgrade, update all three in the same install and commit your lockfile.
 
 </Step>
 <Step title="Check the installed packages">
@@ -54,7 +54,7 @@ Pinning all three together keeps them in sync even when the npm `latest` tags di
 npm ls @threadplane/react @threadplane/core @threadplane/content
 ~~~
 
-Look for `0.4.0-rc.7` next to each package.
+Look for `0.4.0` next to each package.
 If you're switching from a local build, check the [upgrade guide](/docs/react/chat/migrations/upgrading) for any file references you need to remove.
 
 </Step>
@@ -84,17 +84,17 @@ When you're ready to connect your agent, run the command for your server.
 
 ~~~sh
 # LangGraph
-npm install --save-exact @threadplane/langgraph@0.4.0-rc.7
+npm install --save-exact @threadplane/langgraph@0.4.0
 
 # AG-UI
-npm install --save-exact @threadplane/ag-ui@0.4.0-rc.7
+npm install --save-exact @threadplane/ag-ui@0.4.0
 ~~~
 
 Does your agent return A2UI surfaces?
 Install the protocol package as well.
 
 ~~~sh
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.7
+npm install --save-exact @threadplane/a2ui@0.4.0
 ~~~
 
 - [LangGraph](/docs/react/langgraph/getting-started/installation) needs a deployment URL and an assistant ID.

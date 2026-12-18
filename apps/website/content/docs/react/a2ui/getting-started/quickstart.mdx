@@ -20,7 +20,7 @@ Start with a React 19.2.4 or newer 19.x TypeScript app using Vite.
 Install the [React packages](/docs/react/chat/getting-started/installation) and the protocol library together.
 
 ~~~sh
-npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7 @threadplane/a2ui@0.4.0-rc.7
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/a2ui@0.4.0
 ~~~
 
 Replace `src/App.tsx` with the following code. The [Angular form](/docs/angular/a2ui/getting-started/quickstart) uses the same messages.
@@ -141,6 +141,7 @@ export function GuestForm({ runtime }: { runtime: A2uiRuntime }) {
 ~~~
 
 Create a separate runtime for each agent in a session and keep it across renders.
+Notice that **Save guest** is disabled while the field is empty. Why? The 1.0 example puts the required check on both the field and the button.
 Enter **Ada** and click **Save guest**. In the runtime's `send` callback, look for `"guest": "Ada"` in `action.context`.
 When the session ends, call `runtime.dispose()`.
 

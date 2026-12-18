@@ -42,4 +42,4 @@ npx playwright install chromium
 npm test
 ```
 
-Use matching published versions of `@threadplane/ag-ui` and `@threadplane/core`. The default tags can differ. For an existing Strands agent, follow the [FastAPI guide](https://threadplane.ai/integrations/strands-agents#connect) and adapt the proposal and result validation to its tool contract.
+This example pins `@threadplane/ag-ui` and `@threadplane/core` to 0.4.0. Upgrade both packages together and commit the lockfile. For an existing Strands agent, follow the [FastAPI guide](https://threadplane.ai/integrations/strands-agents#connect) and adapt the proposal and result validation to its tool contract.
