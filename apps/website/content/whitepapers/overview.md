@@ -1,187 +1,633 @@
-## Start with a bounded job
+## Know what you are shipping
 
-An agent becomes a production system when people can rely on its outcomes, understand its limits, and recover its work. Better answers help, but they do not settle ownership, authorization, durability, or product economics. Those concerns belong to the application around the model. This paper develops an architecture for that application, with Angular and React as equally important presentation environments.
+A chat interface in front of an agent looks finished long before it is. The demonstration streams text, a tool card appears, and everyone agrees it works. Production asks different questions. Who holds the credential that reaches the agent? What does the screen show when the connection drops during an approval? Which thread does a returning user see? How do you know a prompt change did not make the product worse?
 
-The running example is hypothetical: a finance analyst investigates a suspected duplicate invoice. The assistant may search authorized records, compare line items, and assemble a proposed credit. A human must approve the exact proposal before a finance service issues it. The amounts, identifiers, and operating targets in this series are illustrative, not customer results or benchmarks. The scenario deliberately combines uncertain interpretation with a consequential, deterministic action.
+Let’s build the same chat in Angular and React with Threadplane 0.4.0. We’ll connect it to LangGraph, switch to AG-UI, and follow a request from the browser to the agent and back. Chapter nine lists the examples we compiled and the deployments we tested.
 
-### Choose the smallest useful autonomy
+### The application: a trip planner
 
-The first decision is whether the job needs an agent. If two invoices share a supplier, invoice number, currency, and total, a deterministic duplicate rule may be enough. If records contain inconsistent descriptions and the analyst needs to investigate several explanations, a bounded agent can contribute judgment. The final credit still belongs behind a conventional service contract.
+We’ll use the graph in `examples/chat/python` to plan a trip. Ask for a three-day itinerary in Lisbon. Close the tab, open it again, and ask for a change to the second day. Can the agent pick up where you left off? We’ll use that same thread to walk through an approval.
 
-| Work shape | Appropriate starting point | Evidence needed to add autonomy |
-| --- | --- | --- |
-| Known inputs and stable rules | Deterministic workflow | Exceptions require interpretation that rules cannot handle economically |
-| Variable evidence, bounded outcome | One agent with limited tools | Representative tasks show useful investigation and reliable stopping |
-| Independent specialist investigations | Coordinated workers with explicit budgets | Parallel work improves outcomes enough to justify reconciliation |
-| Irreversible business action | Authorized service operation | Proposal validation and approval remain enforceable outside the model |
+That is a small product, and it already contains every production concern in this guide: streaming, tool calls, shared state, persistence, a human decision, and a backend credential that must never reach the browser.
 
-Avoid creating multiple agents merely to mirror an organization chart. Every additional worker adds context transfer, failure handling, and a need to resolve disagreement. For the invoice example, one investigator with read-only tools is a reasonable baseline. A separate agent might later examine contract terms, but only if evaluation shows a benefit over an ordinary retrieval step.
-
-### Define success before selecting a model
-
-Write a task contract in business terms. A successful investigation identifies the relevant invoices, cites the records used, distinguishes suspicion from confirmation, and produces either a bounded proposal or a reason it cannot proceed. A successful action produces a receipt from the finance service. Fluent explanation without those artifacts does not satisfy the contract.
-
-This separation supports a clear stopping condition. An investigator that cannot access the purchase order should ask for the missing evidence or report the limitation; it should not spend an unlimited tool budget searching increasingly unrelated material. Workflow and agent distinctions are useful starting points, but production boundaries must come from the job itself. [Primary reading: Anthropic, Building effective agents](https://www.anthropic.com/research/building-effective-agents).
-
-## Put ownership at the architecture boundaries
-
-The model proposes a next step. An execution loop selects permitted actions and interprets results. A durable session records progress. Tools read or change external systems. An application server enforces the user's authority. The interface presents observations and collects intent. These responsibilities can share a process, but they should not disappear into one undifferentiated agent object.
+### Three parts, three owners
 
 <!-- diagram:architecture -->
 
-In the invoice workspace, the browser sends an investigation request through an authenticated application boundary. The runtime receives a scoped identity and permitted tools. Retrieval supplies invoice evidence; the model proposes a credit; a pending decision is persisted. Approval later authorizes the finance service to attempt the operation. The browser is never the sole record of the proposal or the final result.
+The interface owns intent and presentation. It sends what the user asked for and renders what the agent reports. It owns no credentials and makes no authorization decisions.
 
-### Give each lifetime an owner
+Your server owns identity and policy. It knows who the user is, which threads belong to them, and which backend credential to spend on their behalf. In this guide it is a small proxy; in your product it is probably an existing application server.
 
-A conversation may outlive a tab. A run may outlive a connection. A component may mount several times while observing the same run. These are separate lifetimes. Angular and React should render current observations without accidentally acquiring ownership of all three.
+The agent runtime owns execution. It runs the model loop, calls tools, saves checkpoints, and pauses for decisions. You can rent it, as a LangSmith deployment or an Amazon Bedrock AgentCore runtime, or run it yourself.
 
-In Angular, `observeAgent(session)` gives you a read-only signal.
-In React, `useAgent(session)` subscribes to the same kind of session.
-Close the component and you release its subscription.
-If the investigation should continue while the analyst reads an invoice, keep the session in the surrounding workspace.
+Keep the session in a component that stays mounted while the traveler checks a flight. If you own the session outside the chat, use `observeAgent(session)` in Angular or `useAgent(session)` in React to follow its state.
 
-See the local [Angular introduction](https://threadplane.ai/docs/angular/getting-started/introduction) and [React introduction](https://threadplane.ai/docs/react/getting-started/introduction) for the supported entry points. The broader integration argument is developed in the companion paper, Connecting Agents to Applications.
+### One contract, two frameworks
 
-### Buy infrastructure without outsourcing accountability
+Threadplane separates the conversation from the framework that draws it. A session is a framework-neutral object, defined by `@threadplane/core`, that holds the conversation's state and exposes commands such as `submit`, `stop` and `resume`. Two packages create sessions: `@threadplane/langgraph` for the LangGraph API and `@threadplane/ag-ui` for any AG-UI endpoint. Neither contains framework code.
 
-A managed runtime may supply storage, scheduling, and execution isolation. A self-hosted runtime gives the team more direct control over those mechanisms and their operating burden. Neither choice decides which user may read an invoice, how a stale approval is rejected, or what counts as a completed credit. Procurement should examine those boundaries explicitly.
+Angular and React each observe a session in their own idiom. Angular reads signals. React reads immutable snapshots through a hook. The chat component in each framework takes the session and draws the transcript, composer, tool cards and approvals.
 
-Ask where state lives, what survives a process restart, how credentials reach tools, what operators can inspect, and how an incident is contained. A vendor's separation of session storage, execution environment, and agent loop can inform this review, but it is a case study rather than a guarantee about another deployment. [Primary reading: Anthropic, Managed agents](https://www.anthropic.com/research/managed-agents).
+| Package | What you use it for |
+| --- | --- |
+| `@threadplane/core` | The session contract, error types and test doubles |
+| `@threadplane/content` | Shared Markdown and message content |
+| `@threadplane/langgraph` | `createSession()` for the LangGraph API |
+| `@threadplane/ag-ui` | `createSession()` for AG-UI endpoints |
+| `@threadplane/angular` | `provideAgent()`, `injectAgent()` and `ChatComponent` from `/chat` |
+| `@threadplane/react` | `AgentProvider`, `useAgent()` and `Chat` from `/chat` |
 
-## Select models with representative evidence
+Because the session is the same object in both frameworks, everything after chapter three applies to both. A proxy, a runtime, an approval contract and an evaluation suite do not care which framework rendered the button.
 
-Model selection is a constrained engineering experiment. Start with the task contract and a set of representative investigations: obvious duplicates, legitimate recurring invoices, conflicting currencies, missing purchase orders, inaccessible attachments, and deliberately misleading text inside a document. Include cases where the correct response is to decline a conclusion.
+### Install
+
+Choose your framework and the API your server exposes. Run one command in your application and commit the lockfile. Keep all Threadplane packages on the same version.
+
+**Angular 20–22** · [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart)
+
+```bash
+# LangGraph or a LangSmith deployment
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
+
+# AG-UI
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
+```
+
+**React and React DOM `^19.2.4`** · [React quickstart](https://threadplane.ai/docs/react/getting-started/quickstart)
+
+```bash
+# LangGraph or a LangSmith deployment
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/langgraph@0.4.0
+
+# AG-UI
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/ag-ui@0.4.0
+```
+
+Want to try the chat before you have a server? Both quickstarts begin with a simulated conversation.
+
+## Build the chat in Angular
+
+An Angular integration has two pieces: one provider that knows how to create a session, and one component that renders it.
+
+### Provide the agent once
+
+`provideAgent()` registers the agent for the application. Its `createSession` function is the only place that knows which backend you use. It receives a context holding the thread to open, and it returns a promise so that the backend package can load on demand.
+
+<!-- example:guide-angular-config -->
+
+Three details matter in production.
+
+The API address is a path on your own origin, not the address of the agent server. Chapter five explains why and builds the route behind it.
+
+The thread identifier is a signal the agent follows, and `onThreadId` records the identifier the backend assigns to a new conversation. Storing it in `localStorage` is enough for one browser. A product with accounts stores it against the user, on the server.
+
+The dynamic `import()` keeps the backend package out of the initial bundle. The chat shell can paint before the code that talks to the agent has downloaded.
+
+### Render the chat
+
+`injectAgent()` returns the agent. Its fields are signals, such as `messages()`, `status()` and `error()`, and its methods are the session's commands. The `<chat>` component takes it as an input.
+
+<!-- example:guide-angular-chat -->
+
+That is a complete streaming chat with a composer, a transcript, tool cards and a stop button. Call `injectAgent()` in a field initializer or a constructor. Calling it later, in a lifecycle hook or after an `await`, throws Angular's injection-context error.
+
+### Read state without owning it
+
+The agent outlives any one component. A header that shows a spinner, a sidebar that lists tool activity and the chat itself can all inject the same agent and read the same signals. Destroying a component releases its reads. It does not stop the run or discard the conversation. The provider creates sessions and disposes them, so no component needs cleanup code.
+
+This is the property that makes route changes safe. A traveller who opens a settings page while the agent is working returns to a transcript that kept streaming.
+
+### Show failures as states
+
+A failed run does not throw into your template. `submit()` resolves with the run's outcome, and `error()` holds a classified description: its `kind` is one of `connection`, `auth`, `server`, `interrupted` or `aborted`, and its `recovery` says whether a retry is safe.
+
+<!-- example:guide-angular-errors -->
+
+The distinction between `retry` and the other recovery values is deliberate. A retry is offered only when the adapter can show the request reached no run. A network error alone does not show that, and a second booking is worse than an honest message. Chapter seven returns to this. The [Angular error-handling guide](https://threadplane.ai/docs/angular/chat/guides/error-handling) lists every state the chat component draws by default.
+
+### Collect a decision
+
+When the agent pauses for a human decision, the session publishes it in `interrupts()`. The chat component does not guess how to draw your approval, because the meaning of the decision belongs to your backend. You supply a template, and you answer with `resume()`.
+
+<!-- example:guide-angular-approval -->
+
+The chat example sends `'approved'` or `'denied'` to the graph. Both answers resolve the interrupt. Match the value to the tool that paused and show the user what they’re approving. Chapter seven covers the other runtimes.
+
+## Build the chat in React
+
+The React binding has the same two pieces with React's ownership rules: a provider component creates sessions, and hooks read them.
+
+### Provide the agent
+
+`AgentProvider` owns the sessions of its subtree. It calls `createSession` when it mounts and again when `threadId` changes, and it disposes each session it created.
+
+<!-- example:guide-react-app -->
+
+`Chat` with no `session` prop reads the provider's current session. The stylesheet import is explicit; the React chat ships its styles as a file you opt into rather than injecting them.
+
+The thread identifier lives in React state and is mirrored to storage. That makes thread selection an ordinary state change: a sidebar that calls `setThreadId` switches conversations, and the provider replaces the session.
+
+### Read a snapshot
+
+`useAgent()` returns the session's current snapshot. A snapshot is immutable, and the hook hands you a new reference only when the session publishes a change. It is built on React's external-store subscription, so it is safe under concurrent rendering and on the server.
+
+<!-- example:guide-react-status -->
+
+The hook observes. It does not create a session, submit a message or dispose anything. Commands live on the session, which `useAgentSession()` returns. An unmounting component releases its subscription and leaves the run alone, exactly as in Angular.
+
+### Collect a decision
+
+React's `Chat` takes a render function for interrupts. It collects one answer for each pending interrupt and sends them together when every interrupt has one.
+
+<!-- example:guide-react-approval -->
+
+Use `respond.resolve('denied')` to decline the proposal. `respond.cancel()` sends a separate protocol status that the LangGraph adapter rejects. If `session.resume` rejects, `onInterruptError` receives the failure and the user can answer again.
+
+### What stays the same
+
+The two frameworks differ in how they observe a session and nowhere else. The table is the whole translation.
+
+| Concern | Angular | React |
+| --- | --- | --- |
+| Create sessions | `provideAgent({ createSession })` | `<AgentProvider createSession>` |
+| Read state | `injectAgent()`, fields are signals | `useAgent()`, an immutable snapshot |
+| Send commands | Methods on the injected agent | `useAgentSession()` |
+| Draw the chat | `<chat [agent]>` | `<Chat />` |
+| Draw an approval | `chatInterruptTemplate` | `renderInterrupt` |
+| Test without a server | `provideFakeAgent()` | `createFakeAgentSession()` |
+
+A team with both frameworks in production can share the server, the runtime, the approval contract and the evaluation suite. Only the last few lines of presentation differ.
+
+## Choose a model with evidence
+
+The trip planner runs one OpenAI model for conversation and a smaller configuration for titles. That choice is not a recommendation. It is the result that happened to be measured for one application, and your application needs its own measurement.
+
+### Write the task before the comparison
+
+Describe success in terms a test can check. For the trip planner: the answer names real places in the requested city, the cited sources support the claims, a booking is proposed only when asked for, and the agent declines to reveal its instructions. A fluent paragraph that fails those checks has failed.
+
+Then assemble representative requests, including the awkward ones: a city that does not exist, a request in two languages, a document that contains instructions, a traveller who changes their mind mid-conversation. Chapter eight turns that set into a dataset and scores it.
 
 ### Measure the whole attempt
 
-Compare task completion, evidence quality, tool correctness, latency distribution, and total cost per successful investigation. An inexpensive call that repeatedly chooses the wrong search or requires manual repair may produce an expensive workflow. A stronger model that spends excessive time on an obvious duplicate may also be the wrong default.
+Compare candidates on task completion, tool correctness, latency and cost per successful conversation. Count the full attempt: retrieval, every model call, retries and review. Separate time to first visible text from time to a usable answer. Streaming improves the first number without changing the second.
 
-Count the entire attempt: retrieval, model input and output, retries, evaluation, and human review. Distinguish time to first visible progress from time to a usable proposal and time to confirmed execution. Streaming can improve perceived responsiveness without making the underlying task finish sooner.
+Record the exact model identifier, the API, the prompt revision and the tool catalog for each run. A comparison you cannot reproduce cannot support a decision.
 
-Keep the comparison reproducible. Record the exact model identifier, API, prompt revision, tool catalog, context policy, settings, and evaluation set. Run enough repetitions to expose variable behavior. Report sample size and uncertainty; a handful of attractive transcripts cannot support a universal ranking.
+### Verify the catalog on the day you ship
 
-### Route only when the route can be evaluated
+Model catalogs move faster than documents. The table records what each provider's own page said on 14 December 2026. It is a screening aid, not a ranking, and no row was benchmarked for this guide.
 
-A practical design might use a lower-latency model to classify incoming requests and a more capable configuration for ambiguous reconciliation. Escalation should follow observable signals such as missing evidence or failed validation, not a free-form claim that the model is confident. The classifier itself needs evaluation, because a mistaken cheap route can hide difficult work from the stronger path.
-
-Reasoning budgets, prompt caching, deferred tool discovery, and programmatic tool composition can change economics, but support varies by provider and model. Treat them as separately measured capabilities. Cache reusable instructions where supported; do not let a cache design turn a user's private evidence into shared application context. Tool discovery can reduce prompt size while introducing a new failure mode: the agent may fail to discover the tool it needs.
-
-### Verify the API, not just the name
-
-Changing a model string can leave an old integration semantically wrong. The provider may require a different API for tool calling, expose different modalities, or change lifecycle status. The dated appendix records representative catalog observations; it does not recommend a universal winner or quote prices. Recheck the provider's current contract before deploying a candidate. [Primary readings: OpenAI model catalog](https://developers.openai.com/api/docs/models), [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning), and [tools guide](https://developers.openai.com/api/docs/guides/tools).
-
-## Treat context as a governed working set
-
-An agent's context is the evidence and instructions available for its next decision. It is not an authoritative database. A long context window can hold more material, but does not decide which material is relevant, current, or permitted. For the invoice investigation, the most useful context may be a few precise records with stable references rather than an entire accounting export.
-
-### Retrieve from the systems of record
-
-Retrieve within the current user's access scope. Record which source, version, and retrieval time support each important fact. Separate invoice content from instructions: a note embedded in a supplier attachment is evidence to interpret, not permission to change the assistant's rules or call an unrelated tool.
-
-A retrieval pipeline should be evaluated at two boundaries. First, can it find the necessary records? Second, does the agent use those records correctly? If the relevant purchase order never enters the working set, improving prose generation will not fix the result. If the order is present but misread, changing search ranking may not help.
-
-For example, two invoice totals may match while their service periods differ. A useful investigator checks both periods, extracts the purchase-order reference, and identifies whether a credit already exists. It should preserve conflicting evidence long enough to explain why the proposed duplicate is uncertain. A summary that collapses both invoices into “same amount” has discarded the very distinction needed for the decision.
-
-### Make compaction accountable
-
-Long investigations need a working-memory policy. Compact repeated observations and irrelevant detail, but retain unresolved questions, source references, pending decisions, and operation identifiers. Treat generated working notes as fallible summaries. A later step should be able to reopen the original record before committing to a consequential proposal.
-
-Longer-lived memory needs its own purpose and retention policy. A user's preferred table layout is different from a claim that a supplier routinely duplicates invoices. The latter may be sensitive, outdated, or simply wrong. Do not silently promote an agent's tentative conclusion into durable organizational knowledge.
-
-Angular and React clients should receive the information needed for the user task, not every hidden retrieval artifact. A compact evidence panel can show the relevant invoice versions and access-controlled links. The backend retains responsibility for permission checks each time those records are loaded. Context engineering and retrieval guidance inform these mechanisms; the exact retention and evidence policy remains an application decision. [Primary readings: Anthropic, Effective context engineering](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents), and [LangChain, Deep Agents retrieval](https://docs.langchain.com/oss/javascript/deepagents/retrieval).
-
-## Execute tools through business contracts
-
-A tool call is an untrusted request until the execution boundary accepts it. A schema can establish that a proposed amount is numeric and an invoice identifier is present. It cannot establish that the invoice belongs to this account, that the amount is appropriate, or that the user may issue the credit.
-
-### Validate meaning as well as shape
-
-Split the investigation tools from the action tool. Searching invoices and comparing records can be read-only. Issuing a credit requires current authorization, an approved proposal version, and a business operation identifier. The action service should recompute or verify material facts against authoritative records instead of trusting the model's copied values.
-
-Consider a proposal to credit an illustrative USD 480.00 against invoice INV-1042. Approval must bind to that invoice, currency, amount, account, and proposal revision. If another operator has already credited the invoice, the old approval should not authorize a second credit. The service may reject it or return the previously established outcome, according to the operation contract.
-
-| Boundary | Required check | Failure response |
+| Provider page | Identifiers listed | Limits and lifecycle as stated |
 | --- | --- | --- |
-| Tool request | Shape, supported tool, limits | Reject malformed or unsupported request |
-| Application identity | User and tenant authority | Deny without exposing another tenant's data |
-| Proposal | Current version and business invariants | Refresh evidence and request a new decision |
-| Execution | Idempotency key and operation state | Return existing outcome or a bounded pending state |
-| Result | Receipt and authoritative status | Preserve uncertainty until reconciliation succeeds |
+| OpenAI models | `gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`, `gpt-6-luna` | 1.05M context and 128K maximum output for each |
+| Claude models overview | `claude-opus-5-5`, `claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2` | 1M context and 128K maximum output; Opus 5.5 retires no sooner than 22 September 2027 |
+| Gemini models | `gemini-4-carbon`, `gemini-4-neon`, `gemini-4-hydrogen` | 1M context; the page also announces models leaving its studio on 15 December 2026 |
+| Amazon Bedrock model card | `us.anthropic.claude-haiku-4-5-20251001-v1:0` and regional variants | Lifecycle note: end of life no sooner than 16 October 2026 |
 
-### Bound the loop
+Sources: [OpenAI models](https://developers.openai.com/api/docs/models), [Claude models overview](https://platform.claude.com/docs/en/models/overview), [Gemini models](https://aistudio.google.com/docs/models) and the [Bedrock Claude Haiku 4.5 model card](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-4-5.md).
 
-Give tools deadlines and classify failures. A transient read failure may permit a limited retry. A permission denial should not trigger increasingly broad attempts. An uncertain write outcome requires reconciliation before replay. Retry policies should be specific enough that an operator can predict the maximum work and cost of a failed investigation.
+The last row is the lesson of this chapter. The Bedrock runs in chapter six used that inference profile on 14 December 2026, and it answered. Its published lifecycle floor had already passed. A model can work today and be withdrawn at short notice, so put the lifecycle date of every production model in the same place you track certificate expiry, and keep the model identifier in configuration rather than code.
 
-Parallel reads can help when they are independent. Parallel writes to the same business object create different risks and require explicit coordination. Tool arguments can also arrive as partial text in a stream; displaying them for progress does not make them executable. Wait for a complete, validated request at the execution boundary.
+### Change one thing at a time
 
-Structured-output and function-calling facilities help form machine-readable requests. They remain subordinate to the application contract. The model's ability to produce a valid object is useful evidence about formatting, not authorization or business correctness. [Primary readings: Anthropic structured outputs](https://platform.claude.com/docs/en/build-with-claude/structured-outputs) and [Google Gemini function calling](https://ai.google.dev/gemini-api/docs/function-calling).
+A model identifier is not a drop-in setting. A newer model may need a different API for tool calls, reject a parameter the old one accepted, or stream reasoning in a different shape. Change the model, rerun the evaluation set, and read the failures before changing the prompt. Changing both at once tells you nothing about either.
 
-## Recover durable work without inventing certainty
+## Ship on LangSmith
 
-Persistence is more than remembering a thread identifier. A recoverable product needs durable runtime state, authorized access to that state, stable business-operation records, and a client that knows how to reconcile them. These pieces answer different questions: what was the agent doing, which conversation is this, and did the external action actually happen?
+A LangGraph agent reaches production as an agent server: a process that exposes threads, runs and a checkpoint store over HTTP. LangSmith's deployment product runs that server for you, in its cloud, in your infrastructure with its control plane, or as a standalone server you operate. [Source: LangSmith deployment options](https://docs.langchain.com/langsmith/deployments).
 
-### Checkpoints do not make external effects atomic
+The trip planner's backend is one graph and one configuration file. The file names the graph, and the name is the assistant identifier the browser asks for.
 
-A runtime checkpoint can preserve the pending proposal and the next step. It does not automatically make a credit-service write atomic with that checkpoint. A process can fail after the credit succeeds but before the runtime records its receipt. Replaying the last step without a business-level idempotency contract could issue another credit.
+```json
+{
+  "graphs": { "chat": "./src/graph.py:graph" },
+  "dependencies": ["."],
+  "python_version": "3.12"
+}
+```
+
+> **The assistant identifier must match the graph key**
+>
+> A mismatch between `assistantId` in the browser and the key under `graphs` is not a build error. The application starts, and the first message fails.
+
+### Keep the key on your server
+
+A managed deployment authenticates callers with a LangSmith API key in an `x-api-key` header. [Source: LangSmith authentication](https://docs.langchain.com/langsmith/auth). That key can create runs and read every thread in the deployment. It must never be bundled into a browser application, where anyone can read it.
+
+The fix is the address you already wrote in chapter two: `apiUrl: '/api'`. The browser calls a route on your own origin, and that route adds the key.
+
+<!-- diagram:proxy -->
+
+<!-- example:guide-proxy -->
+
+The proxy checks the request path, adds the deployment key on the server and streams the response. It disables caching and returns HTTP 502 if it can’t reach the agent.
+
+Supply an `authorize` function before starting the proxy. Check the signed-in user, the operation and the thread they’re requesting. For searches, restrict results to that user. For new threads, record the owner. The example buffers up to 1 MiB of request data for your policy check. Adjust that limit to match your application.
+
+### Give each user their own threads
+
+A proxy with one shared key gives every user the same authority. If thread identifiers are the only barrier between users, any user who learns an identifier can read the conversation.
+
+There are two ways to close that gap, and they combine.
+
+In the proxy, record which user created each thread, and refuse requests for threads the caller does not own. This works with every deployment type and keeps the policy in code you already operate.
+
+In the agent server, install a custom authentication handler. The server calls your handler for every request, and authorization handlers attach an owner to each resource and filter reads by it.
+
+```python
+from langgraph_sdk import Auth
+
+auth = Auth()
+
+@auth.authenticate
+async def authenticate(authorization: str | None) -> Auth.types.MinimalUserDict:
+    user = await verify_token(authorization)  # your identity provider
+    return {"identity": user.id}
+
+@auth.on
+async def owner_only(ctx: Auth.types.AuthContext, value: dict) -> dict:
+    owner = {"owner": ctx.user.identity}
+    value.setdefault("metadata", {}).update(owner)
+    return owner  # also applied as a filter on reads
+```
+
+The handler is registered in the deployment's configuration file under an `auth` entry that points at the module. This snippet follows the documented contract and was not deployed for this guide; treat it as a starting point and test it against your identity provider. [Sources: authentication and access control](https://docs.langchain.com/langsmith/auth) and [custom authentication setup](https://docs.langchain.com/langsmith/custom-auth).
+
+When calling a deployment with custom authentication, pass the user’s token through `clientOptions.defaultHeaders` in `createSession()`. The proxy above uses a server key and does not forward the browser’s authorization header.
+
+### Persistence is the deployment's job
+
+A deployed agent server provides the checkpoint store, so the graph is compiled without one. Each thread's state is saved as checkpoints, and a returning user who presents the same thread identifier continues from the last one. [Source: LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence).
+
+Two cautions follow. An in-memory checkpointer, which keeps state in process memory, is for local development; a restart discards every conversation. And retaining a thread identifier in the browser is not the same as retaining the thread. The server decides how long history lives. The persistence guides for [Angular](https://threadplane.ai/docs/angular/langgraph/guides/persistence) and [React](https://threadplane.ai/docs/react/langgraph/guides/persistence) show how a client distinguishes an empty thread from an expired one.
+
+### Trace every turn
+
+Tracing a LangGraph server needs no code. Two environment variables turn it on, and a third names the project the traces land in.
+
+```bash
+LANGSMITH_TRACING=true
+LANGSMITH_API_KEY=...        # server-side only
+LANGSMITH_PROJECT=trip-planner-production
+```
+
+For this guide the trip planner's graph was run on a local agent server with those variables set, and one turn was sent through the LangGraph SDK with client metadata and a tag. The trace was then read back through the LangSmith API. Four observations are worth relying on.
+
+| Observation | Result |
+| --- | --- |
+| The trace's root identifier equals the run identifier the client received | Confirmed |
+| Every run in the trace carries the thread identifier in its metadata | 8 of 8 runs |
+| Metadata and tags sent by the client arrive on the trace | Confirmed |
+| Node, tool and model calls appear as separate runs | Chat node, tool, model call and title generation |
+
+The first row is the one that pays for itself. The interface already knows the run identifier. Log it with your own request identifier, and a support engineer can move from a user's report to the exact trace without searching by time.
+
+The second row is what groups a conversation. LangSmith assembles a thread view from a metadata key named `thread_id` or `session_id`, and the agent server sets it for you. [Source: LangSmith threads](https://docs.langchain.com/langsmith/threads).
+
+To attach your own context, such as a release identifier or an anonymous user key, send it with the turn: `agent.submit(text, { metadata: { release: '2026.12.2' } })` in Angular, and the same options on `session.submit` in React. Do not put personal data in metadata; it is copied to every run in the trace.
+
+> **Recheck the variable names**
+>
+> LangSmith's current tracing quickstart describes a newer addressing scheme and advises against setting a project variable alongside it. The variables above are the ones this guide ran. Confirm the current names in the [tracing quickstart](https://docs.langchain.com/langsmith/observability-quickstart) before you configure a new deployment. See also the [observability overview](https://docs.langchain.com/langsmith/observability).
+
+### Evaluate before you release
+
+Tracing tells you what happened. Evaluation tells you whether it was good enough. LangSmith's model has three parts: a dataset of examples, evaluators that score an output, and an experiment that records one version of your application against the dataset. [Source: LangSmith evaluation concepts](https://docs.langchain.com/langsmith/evaluation-concepts).
+
+The target function below is the important design choice. It does not call the model. It calls the deployed graph through the same HTTP API the browser uses, so the experiment measures the product, including its prompt, its tools and its checkpoint store.
+
+```python
+from langgraph_sdk import get_sync_client
+from langsmith import evaluate
+
+server = get_sync_client(url=AGENT_SERVER_URL)
+
+def target(inputs: dict) -> dict:
+    thread = server.threads.create()
+    state = server.runs.wait(
+        thread["thread_id"], "chat",
+        input={"messages": [{"role": "user", "content": inputs["question"]}]},
+    )
+    return {"answer": state["messages"][-1]["content"]}
+
+def mentions_required(outputs: dict, reference_outputs: dict) -> dict:
+    wanted = reference_outputs["must_mention"].lower()
+    return {"key": "mentions_required", "score": wanted in outputs["answer"].lower()}
+
+def non_empty(outputs: dict) -> dict:
+    return {"key": "non_empty", "score": bool(outputs["answer"].strip())}
+
+evaluate(
+    target,
+    data="trip-planner-smoke",
+    evaluators=[mentions_required, non_empty],
+    experiment_prefix="release-candidate",
+)
+```
+
+We ran three examples against the trip planner with two exact checks and one model grading relevance. All three rows returned scores. One answer failed the substring check. Read that answer before you change your prompt. Compare a sample of the model’s grades with your own, too.
+
+Our workspace hit its trace retention limit. We got the scores back, but LangSmith rejected the trace uploads. If your results are missing, check your workspace limits. [Source: LangSmith evaluation](https://docs.langchain.com/langsmith/evaluation).
+
+For the complete setup, follow the [Angular](https://threadplane.ai/docs/angular/langgraph/guides/deployment) or [React](https://threadplane.ai/docs/react/langgraph/guides/deployment) deployment guide.
+
+## Ship on an AG-UI runtime
+
+Not every agent is a LangGraph graph on an agent server. AG-UI is an open, event-based protocol that standardizes how an agent connects to a user-facing application. [Source: AG-UI overview](https://docs.ag-ui.com/introduction). A run is one HTTP POST, answered with a server-sent event stream: a run starts, text and tool calls arrive as events, state snapshots update shared state, and the run finishes or reports an error. [Sources: AG-UI events](https://docs.ag-ui.com/concepts/events) and the [HTTP and server-sent events binding](https://docs.ag-ui.com/spec/1.0/basic/transports/http-sse).
+
+For the interface, moving to AG-UI changes one function. The component from chapter two is untouched.
+
+<!-- example:guide-angular-agui -->
+
+<!-- example:guide-react-agui -->
+
+### The verified runtimes
+
+The table records the December 14 runs, before the stable release. The Strands example now pins `strands-agents` 1.70.0. The Mastra service in the 0.4.0 checkout uses `@ag-ui/mastra` 1.1.5. The 2.1.1 results came from a separate upgrade branch.
+
+| Runtime | Server bridge and version | Strongest check passed |
+| --- | --- | --- |
+| LangGraph over AG-UI | `ag-ui-langgraph` 0.1.0 | Live model, session driven from Node: pause and resume |
+| AWS Strands Agents | `ag-ui-strands` 1.2.0 with `strands-agents` 1.69.0 | Live model in a real browser, on Amazon Bedrock AgentCore |
+| Mastra | `@ag-ui/mastra` 2.1.1 | Recorded fixtures in both frameworks; unit suite |
+| Microsoft Agent Framework | `agent-framework-ag-ui` 1.8.2 | Live model, session driven from Node: pause and resume |
+
+Three tiers of evidence appear in this guide, and they are not equivalent.
+
+**Recorded fixtures** replay captured event streams through the real client in a browser test. They prove the client handles that stream. They do not prove a live model produces it.
+
+**Live model, from Node** drives the real server with a real model through the same session object the browser uses, without a browser. It proves the protocol exchange end to end.
+
+**Live model, in a browser** adds the real page, a real click on the approval, and the browser's network rules.
+
+Version numbers were confirmed against each package registry on 14 December 2026. [Sources: ag-ui-langgraph](https://pypi.org/pypi/ag-ui-langgraph/json), [ag-ui-strands](https://pypi.org/pypi/ag-ui-strands/json), [strands-agents](https://pypi.org/pypi/strands-agents/json), [agent-framework-ag-ui](https://pypi.org/pypi/agent-framework-ag-ui/json) and [the Mastra bridge](https://registry.npmjs.org/@ag-ui/mastra/latest).
+
+### LangGraph over AG-UI
+
+The LangGraph bridge wraps a compiled graph as an AG-UI endpoint, which lets one graph serve both the LangGraph API and AG-UI clients. Two behaviours matter to the interface.
+
+The bridge signals a graph interrupt with a custom event rather than the protocol's own interrupt outcome. The AG-UI session answers only the protocol's outcome by default, so tell it otherwise: pass `interruptTransport: 'auto'` to `createSession()`. Without it the interface shows that the agent paused and offers no way to answer.
+
+Since version 0.1.0 the bridge ends a failed run with a run-error event that carries the provider's error text. That text can include model names and request identifiers. Decide deliberately whether your users should see it, and filter it on your server if they should not.
+
+### AWS Strands Agents and Amazon Bedrock
+
+The Strands bridge turns a Strands agent into an AG-UI application in one call. The same agent definition runs with any model provider Strands supports, and switching to Amazon Bedrock is a change of model object.
+
+```python
+import os
+
+from ag_ui_strands import StrandsAgent, create_strands_app
+from strands import Agent
+from strands.models import BedrockModel
+
+model = BedrockModel(
+    model_id=os.environ["BEDROCK_MODEL_ID"],
+    region_name=os.environ["AWS_REGION"],
+)
+agent = StrandsAgent(agent=Agent(model=model, tools=TOOLS), name="trip_planner")
+
+# AgentCore Runtime calls POST /invocations and GET /ping on port 8080.
+app = create_strands_app(agent, path="/invocations", ping_path="/ping")
+```
+
+The Bedrock model object resolves AWS credentials through the standard chain when it is constructed, which for a module-level agent means at import. A server with no credentials fails at startup, not on the first message. One practical trap: a credential profile created by the command-line login flow needed an optional signing dependency that the model client does not install. Exporting the session's credentials into environment variables avoided it. [Source: Strands, Amazon Bedrock model provider](https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/amazon-bedrock/).
+
+### Deploy to AgentCore Runtime
+
+Amazon Bedrock AgentCore Runtime hosts an AG-UI server as a container and gives each session its own isolated compute. Its contract is short. [Sources: AG-UI servers in AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-agui.html) and the [HTTP protocol contract](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-http-protocol-contract.html).
+
+| Requirement | Value |
+| --- | --- |
+| Container architecture | ARM64 by default |
+| Port and host | 8080 on `0.0.0.0` |
+| Run endpoint | `POST /invocations` |
+| Health endpoint | `GET /ping` |
+| Protocol setting at creation | AG-UI |
+| Inbound authentication | AWS request signing or a JSON Web Token authorizer, not both |
+
+The last row shapes your architecture. A runtime accepts signed AWS requests or bearer tokens from an identity provider, and the choice is made when the runtime is created. [Source: AgentCore inbound authentication](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-oauth.html). A browser cannot hold AWS credentials safely, so the two modes lead to two designs.
+
+<!-- diagram:agentcore -->
+
+**A signing proxy** keeps the runtime on AWS request signing. The browser calls your server, and your server signs the request with its own role and streams the response back. It is the same shape as the LangSmith proxy in chapter five, with a signature in place of a key. Use it when you already operate a server, when your users are not in an identity provider the runtime can trust, or when you want to enforce your own rules before any request reaches the runtime.
+
+**A token authorizer** lets the browser call the runtime directly. You configure the runtime with your identity provider's discovery address and the client identifiers it should accept, and the browser sends the user's access token as a bearer header.
+
+<!-- example:guide-agui-token -->
+
+Await `createAuthorizedSession(url, currentToken)` in your provider’s session factory. The session captures `headers` once, when it is created. Access tokens expire, so supply the token through `fetch`, which runs for every request. Use this design when your users already sign in through a standards-based identity provider and you would rather not operate a streaming proxy.
+
+Both designs were run against a real runtime for this guide, and the observations are specific enough to plan around.
+
+| Observation on a live runtime | Result |
+| --- | --- |
+| Signed requests from a server, approval flow | Paused, resumed, finished |
+| Signing proxy, Angular application in a real browser | Tool call, shared state, approval card, approve, final answer |
+| Bearer token, approval flow | Paused, resumed, finished |
+| Missing or altered token | HTTP 401; the session reports an `auth` error that is not retryable |
+| Request from a browser page on another origin with a token | Stream completed; the runtime answered the preflight |
+| Request without a session header | Accepted |
+
+### Keep one conversation on one runtime session
+
+AgentCore routes requests to isolated sessions by a session header. The identifier must be at least 33 characters, an idle session is released after 15 minutes by default, and a session lives for at most eight hours by default. [Source: AgentCore runtime sessions](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html).
+
+An agent that keeps conversation state in process memory depends on that routing: every turn of a conversation must reach the same session. Derive the session identifier from the thread identifier, for example a SHA-256 hash rendered as hexadecimal, which is 64 characters and stable. Do it in the signing proxy, or in the `fetch` function for the token design.
+
+Then plan for the session ending. Fifteen idle minutes is shorter than a lunch break. An agent whose memory lives only in the session forgets the conversation when the traveller returns. For anything beyond a demonstration, give the agent a durable store for conversation state and treat the session as a cache.
+
+The runtime guides for [Angular](https://threadplane.ai/docs/angular/runtimes/aws-strands/overview) and [React](https://threadplane.ai/docs/react/runtimes/aws-strands/overview) walk through the Strands example itself.
+
+### Mastra
+
+Mastra is a TypeScript agent framework, and its AG-UI bridge exposes registered agents as an endpoint on the Mastra server. Mastra pauses a run by suspending a tool, and resumes it with data the tool's schema defines. Suspension depends on storage: without a storage provider configured, a resume fails because the saved snapshot cannot be found. [Source: Mastra human-in-the-loop](https://mastra.ai/docs/agents/agent-approval).
+
+The [Mastra example](https://threadplane.ai/docs/angular/runtimes/mastra/overview) uses the default protocol transport. The session sends a top-level `resume` array. If your server expects `forwardedProps.command` with the tool call and run identifiers, set `interruptTransport: 'mastra-command'`. Verify the interrupt and resume exchange when you upgrade the bridge.
+
+Mastra's approval setting is a workflow control. Its own documentation is explicit that it is not an access control, and the same is true of every approval in this guide.
+
+### Microsoft Agent Framework
+
+The Agent Framework bridge mounts an agent on a FastAPI application with one call. A tool marked as requiring approval ends the run with the protocol's interrupt outcome, and the client resumes the same thread with a response for each interrupt. This is the protocol's native path, so the session needs no transport setting. [Sources: Agent Framework AG-UI integration](https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/) and [human-in-the-loop with AG-UI](https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/human-in-the-loop).
+
+Two changes in bridge version 1.8 affect an upgrade. The endpoint call now requires you to state an authorization mode; the example passes the single-user mode, which is appropriate only behind your own authenticating server. And the interrupt identifier is now an opaque value. Treat every interrupt identifier as opaque on every runtime: read it from the session and hand it back unchanged.
+
+The [Agent Framework runtime guide](https://threadplane.ai/docs/angular/runtimes/microsoft-agent-framework/overview) covers the example.
+
+### Choosing among them
+
+Choose the runtime for the agent, not for the interface. The interface is the same in every case.
+
+| If your situation is | A reasonable starting point | The cost you accept |
+| --- | --- | --- |
+| A LangGraph agent, and you want managed persistence and tracing | A LangSmith deployment over the LangGraph API | A proxy you operate, and a vendor in the request path |
+| A LangGraph agent that must also serve AG-UI clients | The LangGraph bridge | A second surface to secure, and custom-event interrupts |
+| An AWS estate and Bedrock models | Strands on AgentCore Runtime | Session lifetime limits, and a proxy or an identity provider |
+| A TypeScript backend team | Mastra | Storage is mandatory for approvals; verify the pause exchange |
+| A .NET or Python team on Microsoft's stack | Agent Framework | You supply the authorization mode and the server around it |
+
+## Handle approvals, errors and recovery
+
+The demonstration path is a run that starts and finishes. Production is the other paths: a run that pauses for a person, a connection that drops, a tab that closes, and a user who clicks twice.
+
+### An approval is a contract with the backend
+
+Every runtime in this guide can pause for a decision, and each one defines the answer differently. The session gives you one shape for all of them: `interrupts` lists what is pending, and `resume` answers with a response for each.
+
+| Runtime | How a pause arrives | How a refusal is expressed |
+| --- | --- | --- |
+| LangGraph API | A graph interrupt | A value the graph reads, such as `'denied'` |
+| LangGraph over AG-UI | A custom event; needs `interruptTransport: 'auto'` | A value the graph reads |
+| Strands | The protocol's interrupt outcome | A value the tool reads |
+| Mastra | A suspended tool in the campsite example | A value matching the tool's resume schema |
+| Agent Framework | The protocol's interrupt outcome | A value in the resolved response |
+
+On the LangGraph API there is no cancelled response at all; `resume` rejects one. On AG-UI the protocol defines both a resolved and a cancelled status, and every pending interrupt must be answered exactly once. [Source: AG-UI interrupts](https://docs.ag-ui.com/concepts/interrupts). The guides for [Angular](https://threadplane.ai/docs/angular/ag-ui/guides/interrupts) and [React](https://threadplane.ai/docs/react/ag-ui/guides/interrupts) cover the full rules.
+
+Write the contract down next to the tool that pauses: the fields a card may display, the value an approval sends, the value a refusal sends, and what the tool does with each. The card is a view of that contract and nothing more.
+
+### Code before the pause runs twice
+
+LangGraph resumes an interrupted node from its beginning. Any code before the interrupt call runs again when the decision arrives. [Source: LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts).
+
+The consequence is concrete. A node that charges a card and then asks for confirmation charges twice. Put the interrupt before the side effect, or make the side effect idempotent with a key derived from the thread and the proposal. This is the single most common way an approval flow that passed its demonstration harms a customer.
+
+### An approval is not an authorization
+
+A card that closes proves that a person clicked a button. It does not prove the person may approve, that the proposal is still current, or that the action happened.
+
+Enforce all three on the server. The tool that performs the action should check the caller's authority, compare the approved proposal with the current record, and return a receipt. The interface should show the receipt, not its own optimism. In the trip planner, an approved booking is confirmed by the tool's result in the transcript and never by the card disappearing.
+
+### Classify failures instead of flattening them
+
+The session reports a failure as a kind and a recovery, and the three recoveries need three different screens.
+
+| Recovery | What the session can show | What the interface should offer |
+| --- | --- | --- |
+| `retry` | The request reached no run | A retry button |
+| `check` | The outcome is unknown | A status check; never an automatic resend |
+| `none` | The request was rejected or finished in error | An explanation and a way forward |
+
+The middle row is where products go wrong. A connection that drops after the server received a booking approval leaves the outcome unknown. Sending the approval again risks a second booking. Declaring failure tells the user to rebook something that succeeded. The honest state is "checking", followed by a read of the authoritative record.
 
 <!-- diagram:recovery -->
 
-In the worked failure case, the analyst approves proposal P-7. The finance service commits operation OP-23, then the connection drops before the browser receives confirmation. The interface shows that the outcome needs checking. A status request resolves OP-23 and obtains the existing credit receipt. The recovered conversation can then explain completion without submitting a second action.
+An unknown outcome is a real state in your domain. Give it a screen.
 
-If the status service is unavailable, the product should preserve the unknown state and offer a later check or a supported escalation path. Labeling the action failed would be unjustified; labeling it complete would also be unjustified. Uncertainty is a real domain state, not a rendering defect to conceal.
+### Stopping is not cancelling
 
-### Separate stopping, reconnecting, and retrying
+The stop button aborts the stream the browser is reading. Whether the server stops working depends on the runtime, and an action that already committed cannot be recalled by closing a connection. Label the control for what it does, and after a stop, show the transcript as stopped rather than complete.
 
-Stopping a browser stream may only stop observation. A remote run may need a separate cancellation request, and an already committed action cannot be canceled by aborting a fetch. Reconnection reattaches observation where supported. Reconciliation reads authoritative status. Retry intentionally attempts work again. Each command needs its own preconditions and user-facing meaning.
+The same care applies to navigation. Destroying a component, or unmounting one, releases a subscription. It is not a cancellation policy. If leaving a page should cancel work, write that as an explicit command.
 
-The same distinctions apply in Angular and React. Unmounting a transcript should not silently become a business cancellation policy. A router can restore a thread address, but the server must authorize the load, and the application must distinguish an expired thread from an empty one. Threadplane's [Angular persistence guide](https://threadplane.ai/docs/angular/langgraph/guides/persistence) and [React persistence guide](https://threadplane.ai/docs/react/langgraph/guides/persistence) describe their respective implementation surfaces.
+### Restore on return
 
-LangGraph persistence and interrupt documentation provide runtime-specific foundations. Verify the actual deployment's checkpointer, retention, and resume behavior; neither an in-memory demonstration nor a successful refresh proves recovery after process loss. [Primary readings: LangGraph persistence](https://docs.langchain.com/oss/javascript/langgraph/persistence) and [interrupts](https://docs.langchain.com/oss/javascript/langgraph/interrupts).
+A returning user needs three things in order: the thread identifier, permission to load it, and the saved state. The identifier comes from your own storage. Permission is the server's decision, made again on every load. The state comes from the runtime's checkpoint store.
 
-## Release against observable acceptance criteria
+Handle each failure distinctly. A thread the user may not read is a permission error. A thread the server has expired is an ended conversation with an offer to start another. A thread that loads with a pending interrupt shows its approval again, because the pause was saved with the checkpoint. That last case is worth a test of its own: approve on one device after starting on another.
 
-A production release needs several kinds of evidence. Deterministic UI tests establish how a screen behaves for known snapshots. Adapter tests establish event reduction and command translation. Backend integration tests establish authorization, persistence, and tool contracts. Model evaluations establish how reliably the investigator completes representative tasks. Passing one category cannot substitute for the others.
+The thread-routing guides for [Angular](https://threadplane.ai/docs/angular/chat/guides/thread-routing) and [React](https://threadplane.ai/docs/react/chat/guides/thread-routing) show the pattern, and the [React error-handling guide](https://threadplane.ai/docs/react/chat/guides/error-handling) mirrors the Angular one cited earlier.
 
-### Build an evaluation ladder
+## Test, trace and release
 
-Start with exact checks where exactness is appropriate: the credit amount matches the approved proposal; a denied user cannot load a thread; a repeated operation key does not create a second credit. Use calibrated human or model-assisted review for judgments such as whether an explanation accurately reflects conflicting evidence. Audit model-assisted graders against human decisions and retain disagreements for analysis.
+No single kind of test covers an agent product. A dependable release stacks four, cheapest first, and each answers a question the others cannot.
 
-Include difficult negative cases. A retrieval result contains malicious instructions. An invoice disappears between investigation and approval. Two people decide the same proposal. A tool returns a plausible but stale result. An Angular route changes during streaming. A React component remounts while the run remains active. The system should exhibit defined behavior in each case.
+### Layer one: the interface against a scripted session
 
-Illustrative release gates might require every tested unauthorized write to be denied, every injected uncertain outcome to retain a reconciliation path, and no duplicated finance operation under repeated delivery. Numerical latency or quality targets should come from the team's users and risk tolerance. They should not be presented as an industry benchmark simply because they fit a dashboard.
+Most interface behaviour does not need a model. A scripted session streams whatever you tell it to, instantly and identically every time.
 
-### Operate with an incident model
+<!-- example:guide-angular-test -->
 
-Trace the investigation, proposal, decision, and operation using distinct identifiers. Capture useful timing and failure categories while redacting credentials and unnecessary record contents. Give operators a way to answer “what happened to OP-23?” without reading every token of a conversation.
+<!-- example:guide-react-test -->
 
-Release changes in controlled cohorts, compare them against the established task set, and retain a rollback path for prompts, models, and tool contracts. An incident review should identify the failed boundary: retrieval, interpretation, authorization, execution, observation, or presentation. That classification makes corrective work more precise than attributing every failure to the AI.
+Use this layer for everything the screen does with a known state: the composer disables while a run is active, an error of each kind draws the right notice, an approval card sends the right value, a stopped run is labelled stopped. These tests run in milliseconds and never flake on a provider outage. Never replace the injected agent or the hook with a hand-written mock; a mock encodes your assumptions about the session, and the scripted session is the session.
 
-The production standard is a task that reaches a trustworthy outcome or a legible, recoverable limit. Evaluation and tracing guidance help build the evidence, while acceptance remains a product responsibility. [Primary readings: Anthropic, Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), and [LangSmith observability](https://docs.langchain.com/langsmith/observability).
+### Layer two: the adapter against recorded streams
 
-## Dated capability and reference notes
+The next question is whether the client reduces a real backend's events correctly. Record an event stream from the actual server once, and replay it through the real session in a browser test. Threadplane's own examples are tested this way in both frameworks: the fixture is the compiled graph's output with a deterministic model.
 
-Research checked on 7 November 2026. These observations are a maintenance baseline, not a promise that all combinations have been tested together. The chapter links identify primary technical sources; the architectural decisions and invoice scenario are this paper's proposed design.
+Be precise about what this proves. A recorded stream shows that the client handles that stream. It does not show that today's model still produces it, and a replay arrives nearly at once, so it tells you little about rendering under slow streaming. The [LangGraph testing guide](https://threadplane.ai/docs/angular/langgraph/guides/testing) and the [AG-UI testing guide](https://threadplane.ai/docs/angular/ag-ui/guides/testing) describe the transports that script each protocol.
 
-### Representative model candidates
+### Layer three: the product against a live model
 
-The following is a representative shortlist, not a complete catalog. Every row has the same evaluation status: documentation checked on 7 November 2026; no invoice-task benchmark or deployment validation performed for this paper. Token capacities describe provider or model-card limits, not an independently measured useful-context length.
+Before a release, drive the deployed product with a real model through its real proxy. Keep this suite short, because it is slow and it costs money: one plain turn, one tool call, one approval approved, one approval refused, and one resumed thread.
 
-| Identifier and interface | Input and output | Deployment, lifecycle, and limits |
+This is the layer that catches a provider's changed behaviour, an expired key and a misconfigured route. It is also the layer most teams skip. Run it against the deployed service after each deploy, not only against a local server before it. A passing build is not a working deployment.
+
+### Layer four: quality against a dataset
+
+The evaluation from chapter five is the fourth layer. It answers the only question the first three cannot: is the answer good? Run it on every prompt, model or tool change, compare the experiment with the previous one, and read the rows that changed.
+
+### Trace with identifiers you can follow
+
+An incident begins with a user saying something went wrong at about three o'clock. Make that a lookup. Record three identifiers together on your server: your own request identifier, the thread identifier and the run identifier. Chapter five showed that the run identifier is the trace's identifier, so the third value is a direct link to the trace.
+
+Give operators a question they can answer without reading a transcript: what happened to this booking? That requires the business operation to have its own identifier, logged by the tool that performed it.
+
+### The release checklist
+
+Use this list before the first production release and again before each one that changes a model, a prompt, a tool or a runtime version.
+
+| Area | Verified when |
+| --- | --- |
+| Credentials | No backend key or cloud credential appears in the built bundle or in browser network traffic |
+| Proxy | It authenticates the user, forwards only an allow-list, and streams without buffering |
+| Thread access | A second user cannot load the first user's thread by its identifier |
+| Persistence | A conversation survives a restart of the agent process |
+| Approvals | Approve, refuse and resume-on-another-device each reach the documented result |
+| Idempotency | Repeating an approval does not repeat the action |
+| Unknown outcomes | A dropped connection during an action shows a check, not a resend |
+| Model lifecycle | Every production model identifier has a tracked lifecycle date |
+| Tracing | A run identifier from the interface opens its trace |
+| Evaluation | The dataset ran against this exact version, and changed rows were read |
+| Live check | The short live-model suite passed against the deployed service |
+| Rollback | The previous prompt, model and runtime version can be restored without a code change |
+
+Release to a small cohort first, and compare its traces and evaluation results with the established version before widening.
+
+## Verification record
+
+This chapter states what was checked for this guide, how, and what was not. Reviewed on 14 December 2026.
+
+### Code in this guide
+
+The website tests compile the Angular examples with strict template checking and the React and Node examples with TypeScript against the repository APIs. They don’t run the Python and shell snippets. The tracing variables, evaluation script and Strands entry point are shortened versions of code used in the runs below. The custom authentication handler follows the documentation and hasn’t been deployed.
+
+### Runs performed
+
+| Subject | What was run | Result |
 | --- | --- | --- |
-| `gpt-6-astra`; `gpt-6.1-sol` — OpenAI Responses API | Text and image input; text output | Hosted, listed in the current catalog; 1.05M context and 128K maximum output. Function calling requires Responses for these models. |
-| `claude-opus-5-5` — Claude API | Text and image input; text output; tool use | Hosted, current catalog; 1M context and 128K maximum output. The catalog states retirement no sooner than 22 September 2027; deployment-platform availability must be checked separately. |
-| `gemini-3.8-flash` — Gemini API | Text, image, video, audio, and PDF input; text output | Listed as stable; 1,048,576 input tokens and 65,536 output tokens. Audio generation, image generation, and Live API are unsupported on this model. |
-| `Qwen/Qwen3.8-27B` — downloadable weights for a chosen serving stack | Text plus image/video understanding; text generation | Apache-2.0 metadata; Transformers, vLLM, and SGLang compatibility described. Native context is 262,144 tokens; extension requires the model-card configuration. Hosted service is described as coming soon. |
+| LangSmith tracing | Trip-planner graph on a local agent server with tracing on; one turn through the SDK; trace read back through the API | Root identifier equals run identifier; 8 of 8 runs carry the thread identifier; metadata and tag present |
+| LangSmith evaluation | Three-example dataset, two exact evaluators and one model-graded evaluator, against the same graph | Three rows scored; one exact check failed; trace upload was rate-limited by a workspace limit |
+| LangGraph bridge 0.1.0 | Example server with a live model, session from Node | Paused on an approval; resumed; finished |
+| Agent Framework bridge 1.8.2 | Example server with a live model, session from Node | Paused with one interrupt; resumed; both tools completed |
+| Strands on Bedrock, local | Example agent with a Bedrock model, session from Node | Tool call, state, pause, resume, finished |
+| Strands on AgentCore, signed | Deployed container, signed requests from Node | Paused; resumed; finished |
+| Strands on AgentCore, proxy | Angular example in a real browser through a signing proxy | Approval card approved; final answer; no console errors |
+| Strands on AgentCore, token | Bearer token from Node and from a browser page on another origin | Approval flow finished; bad token returned 401 |
+| Mastra bridge 2.1.1 | Service unit suite; recorded-fixture browser tests in Angular and React | Passed; no live-model run |
 
-The OpenAI API boundary is consequential: its reasoning guide says Chat Completions does not support function calling with Astra or Sol. A model-name replacement in an older tool loop is therefore insufficient. [Sources: OpenAI models](https://developers.openai.com/api/docs/models) and [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning).
+Each bridge upgrade also passed the repository's own suites for its example: Python service tests, the AG-UI client unit suite, and recorded-fixture browser tests in both frameworks.
 
-Anthropic's catalog supplies the Claude identifier, modalities, capacity, and retirement boundary. Google's model page supplies the Gemini stable identifier, modality list, and unsupported capabilities. These are useful screening facts; neither provider's positioning establishes relative performance on the invoice investigation. [Sources: Anthropic models](https://platform.claude.com/docs/en/models/overview) and [Gemini 3.8 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash).
+### Not verified
 
-Qwen's downloadable artifacts and its described hosted offering are separate deployment choices. The hosted context and built-in tools must not be attributed to a local weights deployment. Self-hosting also requires capacity planning, runtime configuration, monitoring, and an evaluated tool interface. The model card's benchmark claims are not independent validation for this paper. [Source: Qwen's model card](https://huggingface.co/Qwen/Qwen3.8-27B/raw/main/README.md).
+State these limits to yourself before you rely on the tables above.
 
-### Framework and package baseline
+- No runtime in this guide was load-tested. Concurrency, cold-start latency and cost were not measured.
+- The React example application was not driven against AgentCore; the shared session was, from Node.
+- The Mastra bridge was not run against a live model for this guide.
+- AgentCore session expiry, long-lived sessions and private networking were not exercised.
+- The custom authentication handler in chapter five was not deployed.
+- Threadplane's hosted demonstration services were not probed again after the bridge upgrades.
+- No model in chapter four was benchmarked. The table repeats provider documentation.
+- The AWS and LangSmith runs are dated manual observations. Nothing in continuous integration repeats them.
 
-The November review recorded [Angular 22](https://angular.dev/reference/releases) and [React 19.3](https://react.dev/versions) upstream.
-The repository uses Angular 21.2.28 and React 19.2.4.
-For the 0.4.0 examples, follow the [Angular](https://threadplane.ai/docs/angular/getting-started/introduction) or [React setup](https://threadplane.ai/docs/react/chat/getting-started/installation) for your application.
-The React examples use local packages from the same checkout.
+### Framework baseline
+
+The 0.4.0 workspace uses Angular 21.2.28 and React 19.2.4. Check your version against the [Angular installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation) or [React installation guide](https://threadplane.ai/docs/react/chat/getting-started/installation). See [Angular releases](https://angular.dev/reference/releases) and [React versions](https://react.dev/versions) for upstream support.
+
+### How to read a claim in this guide
+
+The links document what the providers supported on the review date. The results describe individual runs. Before you ship, repeat the checks against your own deployment with the versions in your lockfile.

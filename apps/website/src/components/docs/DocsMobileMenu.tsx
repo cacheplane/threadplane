@@ -11,7 +11,7 @@ import {
 } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Search } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { useDocsFramework } from '../../lib/use-docs-framework';
 import { NAV_TRIGGERS, TALK_TO_US_HREF } from '../shared/nav-config';
 import { resolveApiEntrypoints } from '../../lib/api-entrypoints';
@@ -177,7 +177,8 @@ export function DocsMobileMenu({
                 data-workspace-navigation-link
                 onClick={onNavigate}
               >
-                API reference
+                <span className="docs-mobile-row-label">API reference</span>
+                <ChevronRight size={16} aria-hidden="true" />
               </Link>
             )}
           </div>

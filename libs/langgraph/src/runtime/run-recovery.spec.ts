@@ -99,9 +99,7 @@ describe('owned physical run evidence', () => {
       sawAssistant: true,
       terminal: true,
       paused: false,
-      canonical: [
-        { type: 'message', mode: 'canonical', message: state.messages[1] },
-      ],
+      canonical: [state.messages[1]],
       resume: { turnIds: ['current'], turnEnded: true },
     };
     state = {
@@ -125,9 +123,7 @@ describe('owned physical run evidence', () => {
     expect(next.state.aliases).toEqual([
       { from: 'wire', to: 'current', generation: 'earlier' },
     ]);
-    expect(next.projection.canonical[0].message.delivery.generation).toBe(
-      'new'
-    );
+    expect(next.projection.canonical[0].delivery.generation).toBe('new');
     expect(next.projection.resume).toBe(projection.resume);
   });
 });

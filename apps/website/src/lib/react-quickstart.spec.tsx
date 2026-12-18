@@ -1,16 +1,8 @@
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, expect, it } from 'vitest';
-import {
-  createSession as createAgUiSession,
-  FakeAgent,
-} from '@threadplane/ag-ui';
 import type { AgentSession } from '@threadplane/core';
 import { createFakeAgentSession } from '@threadplane/core/testing';
-import {
-  createSession as createLangGraphSession,
-  FakeStreamTransport,
-} from '@threadplane/langgraph';
 import {
   AgentProvider,
   type AgentSessionFactoryContext,
@@ -33,14 +25,18 @@ const factories = {
     }).session;
   },
   async langgraph(context: AgentSessionFactoryContext) {
-    return createLangGraphSession({
+    const { createSession, FakeStreamTransport } = await import(
+      '@threadplane/langgraph'
+    );
+    return createSession({
       ...context,
       assistantId: 'chat',
       transport: new FakeStreamTransport(stream),
     });
   },
   async agUi(context: AgentSessionFactoryContext) {
-    return createAgUiSession({ ...context, agent: new FakeAgent(stream) });
+    const { createSession, FakeAgent } = await import('@threadplane/ag-ui');
+    return createSession({ ...context, agent: new FakeAgent(stream) });
   },
 };
 

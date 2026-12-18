@@ -107,10 +107,7 @@ export function rebaseRun(
       ...projection,
       messageIdPrefix: projection.messageIdPrefix ?? projection.generation,
       generation,
-      canonical: projection.canonical.map((entry) => ({
-        ...entry,
-        message: rebase(entry.message),
-      })),
+      canonical: projection.canonical.map(rebase),
     },
   };
 }

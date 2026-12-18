@@ -42,7 +42,7 @@
 }
 .workflow-frame {
   padding: clamp(16px, 3vw, 42px);
-  padding-bottom: 18px;
+  padding-bottom: 16px;
   border-radius: 24px;
   background: #f3f5f9;
   background-image: radial-gradient(#d8deea 0.8px, transparent 1px);
@@ -72,23 +72,23 @@
   justify-content: space-between;
   padding-top: 12px;
   border-top: 1px solid var(--color-border);
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .workflow-row strong,
 .discovery-steps li > span {
   font-weight: 500;
   background: #ffe29b;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 5px;
 }
 .workflow-actions {
-  margin: 26px 0 0;
+  margin: 24px 0 0;
 }
 .workflow-actions + [role='status'] {
-  margin-top: 22px;
+  margin-top: 24px;
 }
 .workflow-demo p {
-  margin-top: 10px;
+  margin-top: 12px;
   font-size: 15px;
 }
 .workflow-note {
@@ -100,7 +100,7 @@
   align-items: flex-end;
   gap: 3%;
   height: 95px;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 .workflow-chart span {
   height: var(--bar-height);
@@ -122,12 +122,15 @@
   padding-inline: 0;
 }
 .discovery-steps h2 {
-  margin-top: 18px;
+  margin-top: 16px;
 }
 .discovery-steps a,
 .discovery-reading a {
-  display: inline-block;
-  margin-top: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 8px;
   color: var(--color-accent);
   font-weight: 500;
   text-decoration: underline;
@@ -145,7 +148,23 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin: 0 0 18px;
+  margin: 0;
+}
+@media (min-width: 821px) {
+  .discovery-steps {
+    row-gap: 0;
+  }
+  .discovery-steps li {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    place-items: start;
+  }
+}
+@media (max-width: 479px) {
+  .discovery-lead > div > .workflow-actions [data-ui='button'] {
+    flex-grow: 1;
+  }
 }
 @media (max-width: 820px) {
   .discovery-lead,
