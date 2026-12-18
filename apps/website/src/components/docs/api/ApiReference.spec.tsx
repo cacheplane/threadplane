@@ -78,6 +78,30 @@ function choose(label: string, option: string) {
 }
 
 describe('API reference UI', () => {
+  it('shows the full match count immediately and replaces pending batches when the query changes', async () => {
+    const symbols = Array.from({ length: 160 }, (_, i) => ({
+      ...index.symbols[1],
+      name: `Result${i}`,
+      href: `/docs/api/angular/chat/Result${i}`,
+    }));
+    const { container } = render(<ApiIndexView index={{ ...index, symbols }} />);
+    const input = screen.getByLabelText('Find an API');
+    const rows = () => container.querySelectorAll('.api-reference-symbols li');
+    fireEvent.change(input, { target: { value: '@threadplane' } });
+    expect(screen.getByRole('status').textContent).toContain('160 APIs');
+    expect(rows().length).toBeGreaterThan(0);
+    expect(rows().length).toBeLessThan(160);
+
+    fireEvent.change(input, { target: { value: 'Result159' } });
+    expect(rows()).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'Result159' })).toBeTruthy();
+    fireEvent.change(input, { target: { value: 'result' } });
+    await waitFor(() => expect(rows()).toHaveLength(160));
+    expect(rows()[159].querySelector('a')?.textContent).toBe('Result159');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(rows()).toHaveLength(0);
+  });
+
   it('starts with compact entrypoint cards, including empty unpublished packages', () => {
     const { container } = render(
       <ApiIndexView index={{ ...index, symbols: [] }} />

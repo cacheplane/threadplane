@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -28,8 +28,12 @@ interface SearchablePage {
   libraryTitle: string;
 }
 
-function searchableText(page: SearchablePage): string {
-  return [
+// Build the index only for pages reached by a search. The catalog is static.
+const searchText = new WeakMap<SearchablePage, string>();
+function pageText(page: SearchablePage): string {
+  const cached = searchText.get(page);
+  if (cached !== undefined) return cached;
+  const text = [
     page.title,
     page.description,
     page.slug,
@@ -37,15 +41,10 @@ function searchableText(page: SearchablePage): string {
     page.libraryTitle,
   ]
     .filter(Boolean)
-    .join(' ');
-}
-
-function matchesQuery(page: SearchablePage, query: string): boolean {
-  const queryTokens = searchTokens(query);
-  if (queryTokens.length === 0) return false;
-
-  const pageText = searchableText(page).toLowerCase();
-  return queryTokens.every((token) => pageText.includes(token));
+    .join(' ')
+    .toLowerCase();
+  searchText.set(page, text);
+  return text;
 }
 
 const allSearchablePages: SearchablePage[] = [
@@ -137,19 +136,30 @@ export function DocsSearch({
   const listboxId = 'docs-search-listbox';
   const router = useRouter();
 
-  const scopedPages = allSearchablePages.filter(
-    (page) =>
-      allFrameworks ||
-      !page.scope ||
-      page.scope === 'shared' ||
-      page.scope === framework
-  );
-  const results =
-    query.length > 0
-      ? scopedPages.filter((p) => matchesQuery(p, query)).slice(0, 8)
-      : scopedPages
-          .filter((p) => !library || !p.library || p.library === library)
-          .slice(0, 6);
+  const results = useMemo(() => {
+    if (!open) return [];
+    const tokens = searchTokens(query);
+    if (query && !tokens.length) return [];
+    const matches: SearchablePage[] = [];
+    for (const page of allSearchablePages) {
+      if (
+        !allFrameworks &&
+        page.scope &&
+        page.scope !== 'shared' &&
+        page.scope !== framework
+      )
+        continue;
+      if (query) {
+        const text = pageText(page);
+        if (!tokens.every((token) => text.includes(token))) continue;
+      } else if (library && page.library && page.library !== library) {
+        continue;
+      }
+      matches.push(page);
+      if (matches.length === (query ? 8 : 6)) break;
+    }
+    return matches;
+  }, [open, query, framework, allFrameworks, library]);
 
   // null means a content search is pending. Don't announce an empty result
   // while the server can still supply a match.

@@ -1,7 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  memo,
+  Suspense,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { DocsSelect } from '../DocsSelect';
 import { apiEntrypointDescription } from '../../../lib/api-entrypoint-descriptions';
@@ -105,23 +113,16 @@ function ApiIndexContent({
   const effectiveEntrypoint = entries.some((entry) => entry.id === entrypoint)
     ? entrypoint
     : '';
-  const kinds = [
-    ...new Set(
-      filterApiSymbols(index.symbols, index.entrypoints, { framework }).map(
-        (symbol) => symbol.kind
-      )
-    ),
-  ].sort();
+  const kinds = useMemo(() => {
+    const available = filterApiSymbols(index.symbols, index.entrypoints, {
+      framework,
+    });
+    return [...new Set(available.map((symbol) => symbol.kind))].sort();
+  }, [framework, index]);
   const effectiveKind = kinds.includes(kind) ? kind : '';
   useEffect(() => {
-    if (
-      kind &&
-      !filterApiSymbols(index.symbols, index.entrypoints, { framework }).some(
-        (symbol) => symbol.kind === kind
-      )
-    )
-      setKind('');
-  }, [framework, kind, index.symbols, index.entrypoints]);
+    if (kind && !effectiveKind) setKind('');
+  }, [kind, effectiveKind]);
   useEffect(() => {
     if (
       entrypoint &&
@@ -151,11 +152,10 @@ function ApiIndexContent({
     searchRef.current?.focus();
     // Keep the chosen framework and package context when clearing a search.
   };
+  const changedEntry = effectiveEntrypoint !== (entrypointId ?? '');
   const filterCount =
     Number(framework !== 'all') +
-    Number(
-      Boolean(effectiveEntrypoint && effectiveEntrypoint !== entrypointId)
-    ) +
+    Number(Boolean(effectiveEntrypoint && changedEntry)) +
     Number(Boolean(effectiveKind));
   const symbols = filterApiSymbols(index.symbols, index.entrypoints, {
     query,
@@ -257,7 +257,7 @@ function ApiIndexContent({
             ? ` · ${API_SCOPES.find((item) => item.value === framework)?.label}`
             : ''}
         </p>
-        {query || kind || effectiveEntrypoint !== (entrypointId ?? '') ? (
+        {query || kind || changedEntry ? (
           <button type="button" onClick={reset}>
             Clear filters
           </button>
@@ -304,51 +304,105 @@ function ApiIndexContent({
           })}
         </div>
       ) : null}
-      {showSymbols &&
-        entries.map((entry) => {
-          const items = symbols.filter(
-            (symbol) => symbol.entrypointId === entry.id
-          );
-          if (items.length === 0) return null;
-          return (
-            <section className="api-reference-package" key={entry.id}>
-              <header>
-                <h2>
-                  <Link href={apiSymbolHref(entry.id)}>{entry.importPath}</Link>
-                </h2>
-                <span className="api-reference-badge">{entry.framework}</span>
-                {entry.status === 'development' ? (
-                  <span
-                    className="api-reference-badge"
-                    data-status="development"
-                  >
-                    Unpublished
-                  </span>
-                ) : (
-                  <span className="api-reference-version">
-                    v{entry.version}
-                  </span>
-                )}
-              </header>
-              <ul className="api-reference-symbols">
-                {items.map((symbol) => (
-                  <li key={symbol.href}>
-                    <Link href={symbol.href}>{symbol.name}</Link>
-                    <span className="api-reference-badge">{symbol.kind}</span>
-                    {symbol.isDeprecated ? (
-                      <span
-                        className="api-reference-badge"
-                        data-status="deprecated"
-                      >
-                        Deprecated
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
+      {showSymbols && (
+        <SymbolResults
+          key={JSON.stringify([
+            framework,
+            effectiveEntrypoint,
+            effectiveKind,
+            query,
+          ])}
+          entries={entries}
+          symbols={symbols}
+          incremental={Boolean(query.trim() || effectiveKind || changedEntry)}
+        />
+      )}
     </div>
   );
 }
+
+// A single character can match every @threadplane import. Paint the first
+// results immediately, then finish in small batches once typing pauses.
+// New filters remount this list, cancelling work for the previous query.
+// Unfiltered package pages keep their complete server-rendered lists.
+const RESULT_BATCH = 64;
+
+function SymbolResults({
+  entries,
+  symbols,
+  incremental,
+}: {
+  entries: ApiEntrypoint[];
+  symbols: ApiSymbolListing[];
+  incremental: boolean;
+}) {
+  const [limit, setLimit] = useState(RESULT_BATCH);
+  useEffect(() => {
+    if (!incremental || limit >= symbols.length) return;
+    const append = () => setLimit((n) => n + RESULT_BATCH);
+    if (limit === RESULT_BATCH) {
+      const timer = window.setTimeout(append, 150);
+      return () => window.clearTimeout(timer);
+    }
+    const frame = window.requestAnimationFrame(append);
+    return () => window.cancelAnimationFrame(frame);
+  }, [incremental, limit, symbols.length]);
+
+  const groups = useMemo(() => {
+    const byEntry = new Map<string, ApiSymbolListing[]>();
+    for (const symbol of symbols) {
+      const group = byEntry.get(symbol.entrypointId);
+      if (group) group.push(symbol);
+      else byEntry.set(symbol.entrypointId, [symbol]);
+    }
+    return byEntry;
+  }, [symbols]);
+
+  let remaining = incremental ? limit : symbols.length;
+  return entries.map((entry) => {
+    const group = groups.get(entry.id);
+    if (!group || remaining === 0) return null;
+    const items = group.slice(0, remaining);
+    remaining -= items.length;
+    return (
+      <section className="api-reference-package" key={entry.id}>
+        <header>
+          <h2>
+            <Link href={apiSymbolHref(entry.id)}>{entry.importPath}</Link>
+          </h2>
+          <span className="api-reference-badge">{entry.framework}</span>
+          {entry.status === 'development' ? (
+            <span className="api-reference-badge" data-status="development">
+              Unpublished
+            </span>
+          ) : (
+            <span className="api-reference-version">v{entry.version}</span>
+          )}
+        </header>
+        <ul className="api-reference-symbols">
+          {items.map((symbol) => (
+            <SymbolRow key={symbol.href} symbol={symbol} />
+          ))}
+        </ul>
+      </section>
+    );
+  });
+}
+
+const SymbolRow = memo(function SymbolRow({
+  symbol,
+}: {
+  symbol: ApiSymbolListing;
+}) {
+  return (
+    <li>
+      <Link href={symbol.href}>{symbol.name}</Link>
+      <span className="api-reference-badge">{symbol.kind}</span>
+      {symbol.isDeprecated ? (
+        <span className="api-reference-badge" data-status="deprecated">
+          Deprecated
+        </span>
+      ) : null}
+    </li>
+  );
+});

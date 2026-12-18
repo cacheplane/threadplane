@@ -24,6 +24,9 @@ test.describe('ExampleCode on a docs page', () => {
       height: el.scrollHeight,
     }));
     const before = await measure();
+    // Offscreen layout can be skipped, but the reserved space must match
+    // the highlighted file so later sections stay at the same position.
+    await expect(pre.locator('code')).toHaveCSS('content-visibility', 'auto');
     const source = readFileSync(
       resolve(__dirname, '../../../cockpit/chat/a2ui/python/src/graph.py'),
       'utf8'
