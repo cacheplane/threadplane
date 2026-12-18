@@ -622,15 +622,16 @@ test('marketing pages gate the whitepaper PDFs behind the form', async ({ page }
   }
 });
 
-test('whitepaper PDFs are served as static downloads', async ({ request }) => {
-  for (const href of [
-    '/whitepaper.pdf',
-    '/whitepapers/angular.pdf',
-    '/whitepapers/render.pdf',
-    '/whitepapers/chat.pdf',
+test('whitepaper PDFs keep their URLs and suggest descriptive filenames', async ({ request }) => {
+  for (const [href, filename] of [
+    ['/whitepaper.pdf', 'threadplane-prototype-to-production.pdf'],
+    ['/whitepapers/angular.pdf', 'threadplane-connecting-agents.pdf'],
+    ['/whitepapers/render.pdf', 'threadplane-generative-interfaces.pdf'],
+    ['/whitepapers/chat.pdf', 'threadplane-agent-experiences.pdf'],
   ]) {
     const response = await request.get(href);
     expect(response.ok(), `${href} responds successfully`).toBe(true);
     expect(response.headers()['content-type'], `${href} content type`).toContain('application/pdf');
+    expect(response.headers()['content-disposition'], href).toBe(`inline; filename="${filename}"`);
   }
 });

@@ -1,5 +1,6 @@
 import type ApiLegacyRedirects from './api-legacy-redirects.json';
 import type LegacyPaths from './docs-legacy-paths.json';
+import type WhitepaperDownloads from './src/lib/whitepaper-downloads.json';
 import { composePlugins, withNx } from '@nx/next';
 import type { WithNxOptions } from '@nx/next/plugins/with-nx';
 import { existsSync } from 'node:fs';
@@ -21,6 +22,9 @@ const apiLegacyRedirects: typeof ApiLegacyRedirects = createRequire(
 const legacyPaths: typeof LegacyPaths = createRequire(import.meta.url)(
   './docs-legacy-paths.json'
 );
+const whitepaperDownloads: typeof WhitepaperDownloads = createRequire(
+  import.meta.url
+)('./src/lib/whitepaper-downloads.json');
 const { finalizeWebsiteContentTraces }: typeof TraceContent = createRequire(
   import.meta.url
 )('./trace-content.cjs');
@@ -237,6 +241,14 @@ export const nextConfig: WithNxOptions = {
     },
   ],
   headers: async () => [
+    // Browsers prefer the response filename over the link's download attribute.
+    // Keep direct links viewable inline and use the same name when saving.
+    ...Object.values(whitepaperDownloads).map(({ pdf, download }) => ({
+      source: `/${pdf}`,
+      headers: [
+        { key: 'Content-Disposition', value: `inline; filename="${download}"` },
+      ],
+    })),
     {
       source: '/ingest/:path*',
       headers: [

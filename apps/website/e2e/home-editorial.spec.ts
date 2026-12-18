@@ -67,9 +67,15 @@ test('field report validates and handles a successful signup without leaving hom
     paper: 'overview',
     policy_version: 'growth_v1.2026-09-09',
   });
-  await expect(
-    section.getByRole('link', { name: 'Download the PDF directly' })
-  ).toHaveAttribute('href', '/whitepaper.pdf');
+  const link = section.getByRole('link', { name: 'Download the PDF directly' });
+  await expect(link).toHaveAttribute('href', '/whitepaper.pdf');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    link.click(),
+  ]);
+  expect(download.suggestedFilename()).toBe(
+    'threadplane-prototype-to-production.pdf'
+  );
 });
 
 test('FAQ opens with the keyboard and homepage article styles stay on home', async ({
