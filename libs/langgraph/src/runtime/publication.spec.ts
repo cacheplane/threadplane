@@ -1,5 +1,6 @@
 import { streamingDelivery, ɵsameMessageHistory } from '@threadplane/core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import * as ownership from './ownership';
 import { createPublication } from './publication';
 import { deferred } from './testing/deferred';
 import type { LangGraphPublication } from './langgraph-snapshot';
@@ -33,6 +34,33 @@ function snapshot(content = 'one'): LangGraphPublication {
 }
 
 describe('private snapshot publication', () => {
+  it('captures a synchronous publication only once against an unchanged base', () => {
+    const publication = createPublication(snapshot());
+    const capture = vi.spyOn(ownership, 'ownLangGraphSnapshot');
+    try {
+      publication.publish(snapshot('response'));
+      expect(publication.getSnapshot().messages[0].content).toBe('response');
+      expect(capture).toHaveBeenCalledTimes(1);
+    } finally {
+      capture.mockRestore();
+    }
+  });
+
+  it('rechecks queued snapshots after another queued publish changes the base', () => {
+    const publication = createPublication(snapshot());
+    const seen: string[] = [];
+    publication.subscribe(() => {
+      const current = publication.getSnapshot();
+      seen.push(current.messages[0].content);
+      if (seen.length === 1) {
+        publication.publish(snapshot('intervening'));
+        publication.publish(current);
+      }
+    });
+    publication.publish(snapshot('latest'));
+    expect(seen).toEqual(['latest', 'intervening', 'latest']);
+  });
+
   it('shares history across coalesced response updates and invalidates on a middle edit', () => {
     const frame = (text: string, middle = 'unchanged') => ({
       ...snapshot(),

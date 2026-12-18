@@ -205,8 +205,7 @@ export function projectStream(
     };
   }
   const batch = createMessageBatch(state, incoming.length);
-  const baselineIds =
-    incoming.length > 1 ? new Set(projection.baselineIds) : undefined;
+  let baselineIds: Set<string> | undefined;
   const firstCandidate = new Map<string, CanonicalMessage>();
   for (const [position, raw] of incoming.entries()) {
     const role = roleOf(raw);
@@ -218,9 +217,13 @@ export function projectStream(
     // that run opened. Equal text, node names and adjacency never do.
     const id = projectedId(raw, wireId);
     const previous = batch.get(id);
-    const baseline = baselineIds
-      ? baselineIds.has(id)
-      : projection.baselineIds.includes(id);
+    // History usually arrives in order. Index only on a mismatch with more
+    // rows to come. A single tail lookup does not need a transcript-sized set.
+    const baseline =
+      projection.baselineIds[position] === id ||
+      (position + 1 === incoming.length && !baselineIds
+        ? projection.baselineIds.includes(id)
+        : (baselineIds ??= new Set(projection.baselineIds)).has(id));
     const calls = Array.isArray(raw['tool_calls'])
       ? raw['tool_calls']
           .map(record)
@@ -374,7 +377,9 @@ export function projectStream(
         provisionalId: binding.from,
         message,
       });
-    } else {
+    } else if (message !== previous || state.aliases.length > 0) {
+      // An identical historical snapshot cannot change this batch. Keep its
+      // canonical candidate below for the independent end-of-stream decision.
       batch.apply({ type: 'message', mode, message });
     }
     const candidate: CanonicalMessage = {

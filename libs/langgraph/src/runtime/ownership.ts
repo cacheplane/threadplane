@@ -214,6 +214,8 @@ export function sameMessage(a: Message, b: Message): boolean {
 }
 
 export function ownMessage(message: Message, previous?: Message): Message {
+  // An owned echo has no new children to capture or share with itself.
+  if ((!previous || previous === message) && owned.has(message)) return message;
   const citations = ownValueWithSharing(
     message.citations as unknown as PlainValue,
     previous?.citations as unknown as PlainValue
