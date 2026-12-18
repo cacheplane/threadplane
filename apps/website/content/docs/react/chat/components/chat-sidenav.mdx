@@ -53,3 +53,4 @@ The backdrop is a separate dismissal control and the drawer doesn't trap focus.
 
 The full and compact contents stay mounted while the inactive region is hidden.
 For a development-only footer button, pass `devtools` with a session and a function that renders [ChatDebug](/docs/react/chat/components/chat-debug) with the supplied panel props.
+The inspector opens on the bottom edge and stays available while you work in the conversation. In drawer mode, opening the inspector requests that the drawer close. Use `onDockSizeChange` on `ChatDebug` to reserve space around the navigation and chat as you resize or move the inspector.

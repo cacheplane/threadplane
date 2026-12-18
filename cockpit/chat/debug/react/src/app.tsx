@@ -169,6 +169,7 @@ export function DebugDemo({
         <p className="debug-demo__status" role="status">{status}</p>
       </ExampleFooter>
       <ChatDebug
+        closeOnOutsideClick={false}
         onDockSizeChange={(dock, pixels) =>
           setInsets(old => old[dock] === pixels ? old : { ...old, [dock]: pixels })
         }

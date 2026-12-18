@@ -23,7 +23,7 @@ export interface ApprovalCardProps {
    * primary button. Name the exact effect in the first action, such as "Delete 12 drafts".
    */
   readonly destructive?: boolean;
-  /** Moves focus to the first action when the card appears. Defaults to true. */
+  /** Focus the first action on mount. Inline cards preserve an existing focus by default. */
   readonly autoFocus?: boolean;
   /**
    * `inline` (default) renders the panel where the card is placed. `dialog` shows the same content
@@ -52,7 +52,7 @@ export function ApprovalCard({
   title = 'Approval request',
   disabled = false,
   destructive = false,
-  autoFocus = true,
+  autoFocus,
   presentation = 'inline',
   onDismiss,
   className,
@@ -81,8 +81,10 @@ export function ApprovalCard({
     };
   }, [modal]);
   useEffect(() => {
-    // Once, when the card appears.
-    if (autoFocus) firstAction.current?.focus();
+    const doc = firstAction.current?.ownerDocument;
+    if (autoFocus ?? (modal || doc?.activeElement === doc?.body)) {
+      firstAction.current?.focus();
+    }
   }, []);
   const Panel = modal ? 'dialog' : 'section';
   return (

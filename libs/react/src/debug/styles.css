@@ -53,6 +53,7 @@
 }
 .tp-debug__resize {
   position: absolute;
+  z-index: 1;
   inset: 0 auto 0 0;
   width: 10px;
   cursor: ew-resize;
@@ -65,17 +66,53 @@
   height: 10px;
   cursor: ns-resize;
 }
+.tp-debug__resize::before {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  width: 3px;
+  height: 32px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.25;
+}
+.tp-debug [data-dock='bottom'] .tp-debug__resize::before {
+  width: 32px;
+  height: 3px;
+}
+.tp-debug__resize:is(:hover, :focus-visible)::before { opacity: 0.8; }
 .tp-debug__resize:focus-visible {
   outline: 2px solid var(--tplane-chat-focus-ring, Highlight);
   outline-offset: -2px;
 }
 .tp-debug__scroll > * { flex-shrink: 0; }
 .tp-debug header {
+  position: sticky;
+  top: -1rem;
+  margin: -1rem -1rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
+  border-bottom: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
   flex-wrap: wrap;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem;
+}
+.tp-debug header button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-color: transparent;
+}
+.tp-debug header button span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .tp-debug h2 { font-size: 1rem; }
 .tp-debug h3 { font-size: 0.875rem; }
@@ -114,6 +151,7 @@
   gap: 0.4rem;
 }
 .tp-debug [role='group'] {
+  margin-inline-start: auto;
   gap: 2px;
   background: var(--tp-chat-bg, var(--tplane-chat-surface-alt, Canvas));
   padding: 3px;
@@ -123,7 +161,7 @@
   flex: auto;
   font-size: 0.8125rem;
   border-color: transparent;
-  padding: 0.375rem;
+  padding: 0.25rem;
 }
 .tp-debug [role='group'] button[aria-pressed='false'] { background: transparent; }
 .tp-debug button:enabled:hover { border-color: currentColor; }
@@ -185,12 +223,18 @@
     padding: 0.75rem;
   }
   .tp-debug header {
+    top: -0.75rem;
+    margin: -0.75rem -0.75rem 0;
     align-items: flex-start;
   }
   .tp-debug button {
     min-height: 2.75rem;
   }
 }
+@media (max-height: 500px), (max-width: 640px) {
+  .tp-debug header { position: static; }
+}
 @media (pointer: coarse) {
   .tp-debug button { min-height: 2.75rem; }
+  .tp-debug header button { min-width: 44px; min-height: 44px; }
 }

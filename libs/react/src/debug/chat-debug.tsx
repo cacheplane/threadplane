@@ -245,22 +245,30 @@ export function ChatDebug(props: ChatDebugProps) {
           <div className="tp-debug__scroll">
             <header>
               <h2 id={`${id}-title`}>Chat debug</h2>
-              <button type="button" onClick={close}>
-                Close debug panel
+              <div role="group" aria-label="Debug dock">
+                {(['left', 'bottom', 'right'] as const).map((dock) => (
+                  <button
+                    type="button"
+                    key={dock}
+                    title={`Dock ${dock}`}
+                    aria-pressed={dock === ui.dock}
+                    onClick={() => change({ ...ui, dock })}
+                  >
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <rect x="2" y="3" width="16" height="14" rx="3" />
+                      <path d={dock === 'bottom' ? 'M3 12h14' : dock === 'left' ? 'M8 4v12' : 'M12 4v12'} />
+                    </svg>
+                    <span>Dock {dock}</span>
+                  </button>
+                ))}
+              </div>
+              <button type="button" title="Close debug panel" onClick={close}>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+                  <path d="M5 5l10 10M15 5L5 15" />
+                </svg>
+                <span>Close debug panel</span>
               </button>
             </header>
-            <div role="group" aria-label="Debug dock">
-              {(['left', 'right', 'bottom'] as const).map((dock) => (
-                <button
-                  type="button"
-                  key={dock}
-                  aria-pressed={dock === ui.dock}
-                  onClick={() => change({ ...ui, dock })}
-                >
-                  Dock {dock}
-                </button>
-              ))}
-            </div>
             <div role="tablist" aria-label="Debug views">
               {(['state', 'timeline'] as const).map((tab) => (
                 <button

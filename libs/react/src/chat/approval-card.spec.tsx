@@ -182,6 +182,14 @@ describe('ApprovalCard as an inline status panel', () => {
     expect(region.querySelector('.tp-status-panel__lead')!.textContent).toBe("This can't be undone.");
     expect(view.getByRole('button', { name: 'Save note' }).classList.contains('tp-approval-card__action--danger')).toBe(true);
   });
+  it('preserves the draft focus when an inline decision arrives', () => {
+    const view = render(<div><textarea /></div>);
+    const draft = view.getByRole('textbox');
+    draft.focus();
+    view.rerender(<div><textarea /><ApprovalCard actions={actions}>Review</ApprovalCard></div>);
+    expect(document.activeElement).toBe(draft);
+  });
+
   it('leaves focus alone with autoFocus false', () => {
     const view = render(<ApprovalCard autoFocus={false} actions={actions}>body</ApprovalCard>);
     expect(document.activeElement).not.toBe(view.getByRole('button', { name: 'Save note' }));

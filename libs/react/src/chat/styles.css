@@ -248,6 +248,9 @@
   background: transparent;
   cursor: pointer;
 }
+.tp-overflow-menu__item:is(:hover, :focus):enabled {
+  background: var(--tplane-chat-surface-alt, color-mix(in srgb, currentColor 7%, transparent));
+}
 .tp-overflow-menu__item--destructive {
   color: var(--tp-chat-danger, var(--tplane-chat-error-text, light-dark(#b42318, #ff8a80)));
 }
@@ -2036,6 +2039,8 @@
   outline-offset: -4px;
 }
 .tp-chat-sidenav {
+  flex: none;
+  gap: 0;
   min-height: 0;
   height: 100%;
 }
