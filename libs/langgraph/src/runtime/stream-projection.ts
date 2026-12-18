@@ -13,7 +13,7 @@ import {
   type MessageState,
 } from './message-reducer.js';
 import type { StreamEvent } from './transport.types.js';
-import { ownMessage, ownToolCall } from './ownership.js';
+import { ownMessage, ownToolCall, sameMessage } from './ownership.js';
 import { record, roleOf } from './wire-message.js';
 import { projectCitations } from './citation-projection.js';
 import { projectReasoning } from './reasoning-projection.js';
@@ -290,18 +290,14 @@ export function projectStream(
         (mode === 'delta' ||
           content !== previous?.content ||
           previous?.delivery.generation === projection.generation));
-    const message: Message = {
+    const projected: Message = {
       id,
       role,
       content,
       // An echo of a message from an earlier turn is inert: it keeps what
       // the transcript already holds, as its delivery does.
-      ...(!current && previous
-        ? {
-            ...(previous.blocks ? { blocks: previous.blocks } : {}),
-            ...(previous.extra ? { extra: previous.extra } : {}),
-          }
-        : { ...(blocks ? { blocks } : {}), ...(extra ? { extra } : {}) }),
+      blocks: !current && previous ? previous.blocks : blocks,
+      extra: !current && previous ? previous.extra : extra,
       citations: projectCitations(raw),
       reasoning: projectReasoning(raw),
       delivery:
@@ -310,12 +306,23 @@ export function projectStream(
           : role === 'assistant'
           ? streamingDelivery(projection.generation)
           : completeDelivery(projection.generation, 'success'),
-      ...(typeof raw['name'] === 'string' ? { name: raw['name'] } : {}),
-      ...(typeof raw['tool_call_id'] === 'string'
-        ? { toolCallId: raw['tool_call_id'] }
-        : {}),
-      ...(finalizedCalls ? { toolCallIds: callIds } : {}),
+      name: typeof raw['name'] === 'string' ? raw['name'] : undefined,
+      toolCallId:
+        typeof raw['tool_call_id'] === 'string'
+          ? raw['tool_call_id']
+          : undefined,
+      toolCallIds: finalizedCalls ? callIds : undefined,
     };
+    // Compare the complete projection before interim snapshot rules can
+    // conceal a shorter correction or an omitted canonical field.
+    const message =
+      terminal &&
+      !current &&
+      previous &&
+      mode === 'snapshot' &&
+      sameMessage(previous, projected)
+        ? previous
+        : projected;
     if (
       role === 'assistant' &&
       current &&
