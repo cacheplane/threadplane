@@ -21,6 +21,24 @@ function message(
 }
 
 describe('pure text and tool transitions', () => {
+  it('keeps first-occurrence lookup for duplicate IDs and invalidates offsets after reconciliation', () => {
+    const first = message('a', 'first');
+    const duplicate = message('a', 'duplicate');
+    const b = message('b', 'other');
+    const batch = createMessageBatch(
+      {
+        ...initialMessageState(),
+        messages: Object.freeze([first, duplicate, b]),
+      },
+      3
+    );
+    expect(batch.get('a', 1)).toBe(first);
+    expect(batch.get('b', 0)).toBe(b);
+    batch.apply({ type: 'reconcile-message', provisionalId: 'a', message: b });
+    expect(batch.get('b', 2)?.content).toBe('other');
+    expect(batch.get('a', 1)).toBe(duplicate);
+  });
+
   it('keeps distinct canonical locks across interleaved generations of one ID', () => {
     const batch = createMessageBatch(initialMessageState(), 4);
     for (const generation of ['a', 'b', 'a', 'b']) {

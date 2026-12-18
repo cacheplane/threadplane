@@ -9,7 +9,7 @@ import {
 import {
   createMessageBatch,
   reduceMessages,
-  type MessageEvent,
+  replayCanonical,
   type MessageState,
 } from './message-reducer.js';
 import type { StreamEvent } from './transport.types.js';
@@ -25,8 +25,6 @@ import {
 } from './response-identity.js';
 
 export { record } from './wire-message.js';
-
-type CanonicalMessage = Extract<MessageEvent, { type: 'message' }>;
 
 export interface StreamProjection {
   readonly responseIdentity?: ResponseIdentity;
@@ -49,7 +47,8 @@ export interface StreamProjection {
   readonly sawAssistant: boolean;
   readonly terminal: boolean;
   readonly paused: boolean;
-  readonly canonical: readonly CanonicalMessage[];
+  /** Owned terminal candidates in wire order, including repeated IDs. */
+  readonly canonical: readonly Message[];
   readonly toolAssistantIds?: readonly string[];
   readonly toolCallIds?: readonly string[];
   /** Publish each full message's wire extras as `Message.extra`. */
@@ -150,8 +149,7 @@ export function projectStream(
       (candidate) =>
         !identity.merges.some(
           (binding) =>
-            binding.from === candidate.message.id ||
-            binding.to === candidate.message.id
+            binding.from === candidate.id || binding.to === candidate.id
         )
     ),
     ...(projection.toolAssistantIds
@@ -169,7 +167,7 @@ export function projectStream(
         }
       : {}),
   };
-  const candidates: CanonicalMessage[] = [];
+  const candidates: Message[] = [];
   const removedToolIds: string[] = [];
   const anchor =
     projection.userId === undefined
@@ -206,7 +204,17 @@ export function projectStream(
   }
   const batch = createMessageBatch(state, incoming.length);
   let baselineIds: Set<string> | undefined;
-  const firstCandidate = new Map<string, CanonicalMessage>();
+  // A single terminal snapshot usually needs no lookup. Materialize the
+  // first occurrence of each ID only for step transitions or prior candidates.
+  let firstCandidate: Map<string, Message> | undefined;
+  function candidateIndex() {
+    if (!firstCandidate) {
+      firstCandidate = new Map();
+      for (const m of candidates)
+        if (!firstCandidate.has(m.id)) firstCandidate.set(m.id, m);
+    }
+    return firstCandidate;
+  }
   for (const [position, raw] of incoming.entries()) {
     const role = roleOf(raw);
     if (!role) continue;
@@ -216,7 +224,7 @@ export function projectStream(
     // output items, or a model run's placeholder id bound to the response
     // that run opened. Equal text, node names and adjacency never do.
     const id = projectedId(raw, wireId);
-    const previous = batch.get(id);
+    const previous = batch.get(id, position);
     // History usually arrives in order. Index only on a mismatch with more
     // rows to come. A single tail lookup does not need a transcript-sized set.
     const baseline =
@@ -339,17 +347,17 @@ export function projectStream(
         // projected candidates take precedence over candidates from prior events.
         const completedStep =
           (terminal
-            ? firstCandidate.get(projection.currentAssistantId)
+            ? candidateIndex().get(projection.currentAssistantId)
             : undefined) ??
           projection.canonical.find(
-            (candidate) =>
-              candidate.message.id === projection.currentAssistantId
+            (candidate) => candidate.id === projection.currentAssistantId
           );
         if (completedStep)
           batch.apply({
-            ...completedStep,
+            type: 'message',
+            mode: 'canonical',
             message: {
-              ...completedStep.message,
+              ...completedStep,
               delivery: completeDelivery(projection.generation, 'success'),
             },
           });
@@ -362,7 +370,7 @@ export function projectStream(
           ? {
               terminal: false,
               canonical: projection.canonical.filter(
-                (candidate) => candidate.message.id !== id
+                (candidate) => candidate.id !== id
               ),
             }
           : {}),
@@ -380,15 +388,14 @@ export function projectStream(
     } else if (message !== previous || state.aliases.length > 0) {
       // An identical historical snapshot cannot change this batch. Keep its
       // canonical candidate below for the independent end-of-stream decision.
-      batch.apply({ type: 'message', mode, message });
+      batch.apply({ type: 'message', mode, message }, position);
     }
-    const candidate: CanonicalMessage = {
-      type: 'message',
-      mode: 'canonical',
-      message: ownMessage(message),
-    };
-    candidates.push(candidate);
-    if (terminal && !firstCandidate.has(id)) firstCandidate.set(id, candidate);
+    if (terminal) {
+      const candidate = ownMessage(message);
+      candidates.push(candidate);
+      if (firstCandidate && !firstCandidate.has(id))
+        firstCandidate.set(id, candidate);
+    }
     // Only full messages from terminal state carry finalized arguments here.
     // AIMessageChunk/tool_call_chunks remain private until that final state.
     if (finalizedCalls) {
@@ -460,12 +467,14 @@ export function projectStream(
     projection = {
       ...projection,
       terminal: projection.sawAssistant || payload,
-      canonical: [
-        ...projection.canonical.filter(
-          (previous) => !firstCandidate.has(previous.message.id)
-        ),
-        ...candidates,
-      ],
+      canonical: projection.canonical.length
+        ? [
+            ...projection.canonical.filter(
+              (previous) => !candidateIndex().has(previous.id)
+            ),
+            ...candidates,
+          ]
+        : candidates,
     };
   }
   return { state, projection };
@@ -496,9 +505,7 @@ export function finalizeProjection(
   state: MessageState,
   projection: StreamProjection
 ) {
-  const batch = createMessageBatch(state, projection.canonical.length);
-  for (const event of projection.canonical) batch.apply(event);
-  return batch.finish();
+  return replayCanonical(state, projection.canonical);
 }
 
 /** The shared interruption vocabulary, keyed by recovery value. The neutral
