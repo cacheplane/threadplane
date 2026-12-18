@@ -3,7 +3,6 @@ import {
   mkdtempSync,
   mkdirSync,
   writeFileSync,
-  existsSync,
   readFileSync,
   readdirSync,
   statSync,
@@ -22,6 +21,20 @@ import {
 
 const REPO_ROOT = resolve(__dirname, '..');
 const DEV_FRAMEWORKS = DEPLOYMENTS[0].frameworks;
+
+function stagedFiles(dir: string) {
+  const deps = join(dir, 'deps');
+  return readdirSync(deps, { recursive: true })
+    .filter((file) => {
+      // Local Python runs and developer settings are not deployment inputs.
+      if (['.env', '.env.local', '.DS_Store'].includes(basename(file)))
+        return false;
+      if (file.endsWith('.pyc') || file.endsWith('.pyo')) return false;
+      return statSync(join(deps, file)).isFile();
+    })
+    .map((file) => join('deps', file))
+    .sort();
+}
 
 describe('generateAgUiDeployment', () => {
   let outDir: string;
@@ -207,9 +220,6 @@ describe('generateAgUiDeployment', () => {
 
   for (const { dir, frameworks } of DEPLOYMENTS) {
     it(`matches the committed ${dir} artifacts byte-for-byte (drift check)`, () => {
-      // The deploy-ag-ui workflow regenerates and fails on `git diff` drift.
-      // This is the same guarantee, runnable locally without touching the
-      // committed artifacts.
       // The server title derives from the output dir's name, so generate into
       // a dir named like the committed one.
       const genDir = join(outDir, basename(dir));
@@ -219,16 +229,18 @@ describe('generateAgUiDeployment', () => {
         frameworks,
       });
       const committedDir = join(REPO_ROOT, dir);
-      for (const file of ['server.py', 'requirements.txt']) {
-        const committed = join(committedDir, file);
-        if (!existsSync(committed)) {
-          throw new Error(
-            `${dir}/${file} is not committed yet; run \`npx tsx scripts/generate-ag-ui-deployment-config.ts\``
-          );
-        }
-        expect(readFileSync(join(genDir, file), 'utf8')).toBe(
-          readFileSync(committed, 'utf8')
-        );
+      const fix = 'Run `npx tsx scripts/generate-ag-ui-deployment-config.ts`';
+      // Compare the inventory too, so a removed runtime file can't linger.
+      const files = stagedFiles(genDir);
+      expect(stagedFiles(committedDir), `${dir}/deps drifted. ${fix}`).toEqual(
+        files
+      );
+      for (const file of ['server.py', 'requirements.txt', ...files]) {
+        const generated = readFileSync(join(genDir, file));
+        expect(
+          generated.equals(readFileSync(join(committedDir, file))),
+          `${dir}/${file} drifted. ${fix}`
+        ).toBe(true);
       }
     });
   }
