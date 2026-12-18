@@ -105,7 +105,12 @@ Keep model credentials on the server.
 | `@threadplane/react/markdown` | Streaming Markdown rendering. |
 | `@threadplane/react/render` | `RenderSpec` for generated UI from a JSON spec. |
 | `@threadplane/react/a2ui` | A2UI surfaces and the default catalog. Needs `@threadplane/a2ui`. |
+| `@threadplane/react/a2ui/v1` | `A2uiV1Surface` for A2UI Basic 1.0. Pass it a runtime from `@threadplane/a2ui/v1` and a `surfaceId`. |
 | `@threadplane/react/debug` | `ChatDebug`, a development panel for session state. |
+
+If your agent sends A2UI v0.9 or v0.9.1, keep using `@threadplane/react/a2ui`.
+For [A2UI Basic 1.0](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-10-preview), create a separate runtime for each agent in a session.
+Keep the runtime across renders and call `runtime.dispose()` when the session ends.
 
 Import the stylesheets you use once in your app.
 

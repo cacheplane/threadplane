@@ -1,6 +1,6 @@
-Add Threadplane chat to my Angular 20–22 application using the 0.4.0-rc.6 release candidate.
+Add Threadplane chat to my Angular 20–22 application using the 0.4.0-rc.7 release candidate.
 
-Install: npm install --save-exact @threadplane/angular@0.4.0-rc.6 @threadplane/langgraph@0.4.0-rc.6
+Install: npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/langgraph@0.4.0-rc.7
 
 1. In app.config.ts, add provideAgent({ createSession: (context) => import('@threadplane/langgraph').then(({ createSession }) => createSession({ apiUrl: 'http://localhost:2024', assistantId: 'chat', ...context })) }) to the providers array. Import provideAgent from '@threadplane/angular'.
 

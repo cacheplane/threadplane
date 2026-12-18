@@ -3,9 +3,11 @@ import type { ApiEntrypoint } from './api-reference-model';
 /** Presentation copy only; generated API metadata remains the source of status and versions. */
 const descriptions: Record<string, string> = {
   a2ui: 'Parse and validate A2UI messages and surfaces.',
+  'a2ui/v1': 'Create an A2UI Basic 1.0 runtime and process incoming messages.',
   'ag-ui': 'Connect Angular and React applications to agents using the AG-UI protocol.',
   angular: 'Angular bindings for agent state and runtime integration.',
   'angular/a2ui': 'Render A2UI surfaces in Angular chat applications.',
+  'angular/a2ui/v1': 'Render an A2UI Basic 1.0 surface in Angular.',
   'angular/chat': 'Conversation components for Angular applications.',
   'angular/chat/debug': 'Inspect conversation state and runtime events.',
   'angular/chat/math': 'Render LaTeX math in chat with your application KaTeX.',
@@ -33,6 +35,7 @@ const descriptions: Record<string, string> = {
   'react/render': 'Render agent-generated interfaces in React.',
   'react/debug': 'Inspect React conversation state and runtime events.',
   'react/a2ui': 'Render A2UI surfaces in React applications.',
+  'react/a2ui/v1': 'Render an A2UI Basic 1.0 surface in React.',
   'angular/render': 'Render agent-generated interfaces in Angular.',
   telemetry: 'Trace agent activity and collect runtime telemetry.',
   'telemetry/browser': 'Collect telemetry in browser applications.',

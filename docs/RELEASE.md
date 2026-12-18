@@ -132,7 +132,8 @@ npx nx build website
 
 Review the generated root README and public agent guides. Generated API files
 stay out of Git. After deployment, check the mobile install dialog, installation
-guides, all six React API entry points, `/llms.txt` and `/llms-full.txt`.
+guides, every React entry point in the [API registry](../apps/website/scripts/api-reference/registry.ts),
+`/llms.txt` and `/llms-full.txt`.
 
 ### What earlier releases forgot
 
@@ -255,7 +256,15 @@ and recorded provenance for the signed tag. Repeat these checks each release.
    in Strict Mode and send two messages. Type-check and build the app.
 4. Install the matching LangGraph, AG-UI and A2UI packages. Exercise two turns
    with each adapter, then type-check and build again. Check the chat CSS and
-   all six public entry points. For stable 0.4.0, compare the commands with
+   each JavaScript entry point in the published package's `exports`.
+5. Starting with rc.7, render the [A2UI Basic 1.0 form](../libs/a2ui/README.md#a2ui-10-preview)
+   with `A2uiV1Surface` from `@threadplane/react/a2ui/v1`. Pass the example's
+   `runtime` and `surfaceId="booking"`. Enter **Ada** and click **Save guest**.
+   In the runtime's `send` callback, check that `message.action.context.guest`
+   is `"Ada"` on the outgoing action.
+   Run the [v0.9 quickstart](../apps/website/content/docs/react/a2ui/getting-started/quickstart.mdx)
+   separately with `@threadplane/react/a2ui`.
+6. For stable 0.4.0, compare the commands with
    `REACT_CANDIDATE_COMMANDS` in [installation.ts](../apps/website/src/lib/installation.ts).
 
 ## Adding a package to the release group
