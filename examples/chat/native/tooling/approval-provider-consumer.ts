@@ -122,7 +122,9 @@ function pause(
   assert.equal(interrupt.value.type, 'approval_request');
   assert.equal(typeof interrupt.value.reason, 'string');
   assert.ok((interrupt.value.reason as string).length > 0);
-  return interrupt;
+  // LangGraph streams response_schema: null for this pause but omits the
+  // field on reload. Compare every other field and any non-null schema.
+  return { response_schema: null, ...interrupt };
 }
 async function journal() {
   const response = await fetch(modelUrl + '/__aimock/journal', { signal });
