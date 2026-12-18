@@ -74,8 +74,8 @@ describe('WelcomeSuggestionsComponent', () => {
   // tags, so we assert against the component's compiled styles string instead
   // of relying on getComputedStyle — same approach used for border-width above.
   it('widens the More prompts dropdown menu in the component styles', () => {
-    const cls: any = WelcomeSuggestionsComponent;
-    const styles = ((cls['ɵcmp'] as { styles?: string[] })?.styles ?? []).join(' ');
+    const cls = WelcomeSuggestionsComponent as unknown as { ɵcmp?: { styles: string[] } };
+    const styles = (cls.ɵcmp?.styles ?? []).join(' ');
     expect(styles).toContain('min-width: min(320px, var(--chat-overlay-width))');
     expect(styles).toContain('max-width: min(480px, var(--chat-overlay-width))');
   });

@@ -240,7 +240,7 @@ test('only ESRCH proves a process absent; EPERM is a failure', () => {
     e.code = 'ESRCH';
     throw e;
   });
-  assert.throws(() => assertProcessAbsent(42, () => {}));
+  assert.throws(() => assertProcessAbsent(42, () => undefined));
   assert.throws(
     () =>
       assertProcessAbsent(42, () => {
@@ -265,6 +265,14 @@ test('Vite HTML and CommonJS generated inputs retain provenance without masquera
     physical: [records[0]],
     virtual: [records[1], records[2]],
   });
+});
+
+test('importing readiness from an eval script tolerates a non-file argument', () => {
+  const url = new URL('./verify-react-readiness.mjs', import.meta.url);
+  const result = spawnSync(process.execPath, [
+    '--input-type=module', '--eval', `await import(${JSON.stringify(url.href)})`, 'non-file-argument',
+  ], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
 });
 
 test('a symlinked readiness CLI still validates its arguments', (t) => {

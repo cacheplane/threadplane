@@ -3,6 +3,13 @@
   "purpose": "Planning ownership for the reviewed migration scope. Existing task assignments are preserved; in-progress records identify bounded runtime/configuration subsets, not whole-task completion. Inventory validation is not React parity.",
   "rows": [
     {
+      "id": "source:libs/react/test/required-element.ts",
+      "taskIds": ["T36"],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Shared DOM assertion for React component tests, outside the published source tree."
+    },
+    {
       "id": "asset:libs/a2ui/.gitignore",
       "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
     },

@@ -155,7 +155,10 @@ export class ChatProjectListComponent {
     const renames = this.pendingRenames();
     return this.projects()
       .filter((p) => !hidden.has(p.id))
-      .map((p) => (renames.has(p.id) ? ({ ...p, name: renames.get(p.id)! }) : p));
+      .map((p) => {
+        const name = renames.get(p.id);
+        return name === undefined ? p : { ...p, name };
+      });
   });
 
   protected readonly currentMenuItems = computed<OverflowMenuItem[]>(() => {

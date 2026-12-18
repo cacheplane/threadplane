@@ -929,6 +929,7 @@ export async function verifyReactReadiness({ retain } = {}) {
 }
 if (
   process.argv[1] &&
+  existsSync(process.argv[1]) &&
   realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   assert.ok(

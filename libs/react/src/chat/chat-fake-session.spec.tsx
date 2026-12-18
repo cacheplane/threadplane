@@ -258,7 +258,8 @@ it('sends only the first response while resume is pending', async () => {
     resume: async (responses, options) => {
       attempts.push(responses[0].status);
       await pending;
-      return fake.session.resume!(responses, options);
+      if (!fake.session.resume) throw new Error('Fake session must support resume');
+      return fake.session.resume(responses, options);
     },
   };
   const view = render(<Chat session={session} renderInterrupt={card} />);

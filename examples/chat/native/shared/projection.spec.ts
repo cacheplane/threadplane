@@ -94,7 +94,8 @@ test('projection copies only display fields and retains immutable snapshots', ()
   const input = [source];
   const rows = projectThreads(input);
   assert.deepEqual(rows, [{ id: 'one', title: 'Original' }]);
-  source.metadata!.title = 'Changed';
+  assert.ok(source.metadata);
+  source.metadata.title = 'Changed';
   source.thread_id = 'changed';
   input.splice(0);
   assert.deepEqual(rows, [{ id: 'one', title: 'Original' }]);

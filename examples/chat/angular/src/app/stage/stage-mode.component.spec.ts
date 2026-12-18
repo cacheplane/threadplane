@@ -167,7 +167,8 @@ describe('StageMode', () => {
     const tl = buildTimeline(MINIMAL);
     // MINIMAL's run 1 is the reload; anchor to it so the assertion cannot
     // collapse to null === null if the fixture ever loses its reload run.
-    const reload = tl.runs.find((r) => r.run.action.kind === 'reload')!;
+    const reload = tl.runs.find((r) => r.run.action.kind === 'reload');
+    if (!reload) throw new Error('Missing reload run in MINIMAL');
     expect(reload.run.action.kind).toBe('reload');
     expect(posted[0]).toMatchObject({
       totalMs: expect.any(Number),
@@ -189,7 +190,9 @@ describe('StageMode', () => {
     await fx.whenStable();
     fx.detectChanges();
     expect(region()).toBeNull();
-    el.querySelector<HTMLButtonElement>('[aria-label="Open chat devtools"]')!.click();
+    const launcher = el.querySelector<HTMLButtonElement>('[aria-label="Open chat devtools"]');
+    if (!launcher) throw new Error('Missing chat devtools launcher');
+    launcher.click();
     fx.detectChanges();
     expect(region()).toBeTruthy();
   });

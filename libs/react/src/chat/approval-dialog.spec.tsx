@@ -1,3 +1,4 @@
+import { requiredElement } from '../../test/required-element';
 import { StrictMode } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -66,7 +67,7 @@ describe('ApprovalCard dialog presentation', () => {
         <p>Body</p>
       </ApprovalCard>
     );
-    const dialog = view.container.querySelector('dialog')!;
+    const dialog = requiredElement(view.container.querySelector('dialog'));
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledOnce();
     expect(dialog.hasAttribute('open')).toBe(true);
     expect(dialog.className).toBe(
@@ -103,7 +104,7 @@ describe('ApprovalCard dialog presentation', () => {
         <p>Body</p>
       </ApprovalCard>
     );
-    const dialog = view.container.querySelector('dialog')!;
+    const dialog = requiredElement(view.container.querySelector('dialog'));
     const cancel = new Event('cancel', { cancelable: true });
     dialog.dispatchEvent(cancel);
     expect(cancel.defaultPrevented).toBe(true);
@@ -119,7 +120,7 @@ describe('ApprovalCard dialog presentation', () => {
         <p>Body</p>
       </ApprovalCard>
     );
-    const dialog = view.container.querySelector('dialog')!;
+    const dialog = requiredElement(view.container.querySelector('dialog'));
     const ignored = new Event('cancel', { cancelable: true });
     dialog.dispatchEvent(ignored);
     expect(ignored.defaultPrevented).toBe(true);

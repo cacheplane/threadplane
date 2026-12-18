@@ -1,3 +1,4 @@
+import { requiredElement } from '../../test/required-element';
 import {
   act,
   cleanup,
@@ -58,7 +59,7 @@ describe('inline previews', () => {
     );
     const marker = v.getAllByRole('button')[0];
     fireEvent.click(marker);
-    const close = within(v.container.querySelector('dialog')!).getByRole('button', {
+    const close = within(requiredElement(v.container.querySelector('dialog'))).getByRole('button', {
       name: 'Close',
     });
     act(() => close.focus());
