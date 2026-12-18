@@ -2907,9 +2907,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/default-fallback.tsx",
-      "reason": "Native component. Unknown/unready render fallback with safe metadata display. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec accepts an application fallback for unknown elements and otherwise renders nothing. Pending registered elements use RenderPendingFallback."
     },
     {
       "id": "component:libs/angular/render/src/lib/render-element.component.ts#RenderElementComponent",
@@ -2917,9 +2917,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-element.tsx",
-      "reason": "Native component. Native registry dispatch, scoped bindings/repeats, readiness latch, actions and host events. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "The internal Element component resolves registry entries, props, bindings and readiness inside RenderSpec. It has no standalone React export."
     },
     {
       "id": "component:libs/angular/render/src/lib/render-spec.component.ts#RenderSpecComponent",
@@ -2927,9 +2927,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-spec.tsx",
-      "reason": "Native component. Root spec/state lifecycle, registry/context composition, events and cleanup. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec owns the React tree, state and event lifecycle. The Angular component API does not map one-to-one to React props."
     },
     {
       "id": "component:libs/angular/render/src/lib/render-spec.component.ts#RenderSpecCore",
@@ -8134,9 +8134,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/default-fallback.tsx",
-      "reason": "Native component. Unknown/unready render fallback with safe metadata display. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec accepts an application fallback for unknown elements and otherwise renders nothing. Pending registered elements use RenderPendingFallback."
     },
     {
       "id": "export:libs/angular/render/registry/public-api.ts#DefaultFallbackComponent",
@@ -8144,9 +8144,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/default-fallback.tsx",
-      "reason": "Native component. Unknown/unready render fallback with safe metadata display. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec accepts an application fallback for unknown elements and otherwise renders nothing. Pending registered elements use RenderPendingFallback."
     },
     {
       "id": "export:libs/angular/render/src/public-api.ts#RENDER_CONFIG",
@@ -8224,9 +8224,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-element.tsx",
-      "reason": "Native component. Native registry dispatch, scoped bindings/repeats, readiness latch, actions and host events. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "The internal Element component resolves registry entries, props, bindings and readiness inside RenderSpec. It has no standalone React export."
     },
     {
       "id": "export:libs/angular/render/src/public-api.ts#RenderEvent",
@@ -8282,9 +8282,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-spec.tsx",
-      "reason": "Native component. Root spec/state lifecycle, registry/context composition, events and cleanup. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec owns the React tree, state and event lifecycle. The Angular component API does not map one-to-one to React props."
     },
     {
       "id": "export:libs/angular/render/src/public-api.ts#RenderStateChangeEvent",

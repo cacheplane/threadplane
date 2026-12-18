@@ -39,6 +39,7 @@ npm exec --yes --package=npm@11.6.0 -- node examples/chat/smoke/cli.mjs --non-in
 
 `--runtime` launches Chromium through the root `@playwright/test` dependency.
 Install its browser locally first when needed with `npx playwright install chromium`.
+Use `--runtime --port 4567` to override the runtime server’s default port of `4300`.
 
 ## Flow
 

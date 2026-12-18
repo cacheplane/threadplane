@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { getAngularLane } from './angular-versions.mjs';
 import { applyAngularLane, strictNpmEnv } from './consumer-package.mjs';
 import { requireSmokeNpm } from './toolchain-policy.mjs';
+import { parseRuntimePort } from './runtime-port.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = join(SCRIPT_DIR, 'template');
@@ -86,6 +87,7 @@ function parseArgs(argv) {
     else if (arg === '--no-start') options.start = false;
     else if (arg === '--build') options.build = true;
     else if (arg === '--runtime') options.runtime = true;
+    else if (arg === '--port') options.port = parseRuntimePort(readValue());
     else if (arg === '--local-dist-root') options.localDistRoot = readValue();
     else if (arg === '--pack-destination')
       options.packDestination = readValue();
@@ -100,6 +102,9 @@ function parseArgs(argv) {
     }
   }
 
+  if (options.port !== undefined && !options.runtime) {
+    throw new Error('--port requires --runtime');
+  }
   return options;
 }
 
@@ -226,7 +231,7 @@ async function main() {
     console.log('\n→ Running backend-free runtime compatibility smoke ...');
     await runChild(
       process.execPath,
-      [join(SCRIPT_DIR, 'runtime-smoke.mjs'), '--target', target],
+      runtimeCommandArgs(target, options),
       { cwd: SCRIPT_DIR }
     );
   }
@@ -388,6 +393,12 @@ function runChild(cmd, args, opts = {}) {
     );
     child.on('error', rejectP);
   });
+}
+
+export function runtimeCommandArgs(target, { port }) {
+  const args = [join(SCRIPT_DIR, 'runtime-smoke.mjs'), '--target', target];
+  if (port !== undefined) args.push('--port', String(port));
+  return args;
 }
 
 export { parseArgs, THREADPLANE_PACKAGES };

@@ -5,6 +5,8 @@ import {
   symlinkSync,
   rmSync,
 } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import assert from 'node:assert/strict';
@@ -265,9 +267,21 @@ test('Vite HTML and CommonJS generated inputs retain provenance without masquera
   });
 });
 
+test('a symlinked readiness CLI still validates its arguments', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'readiness-cli-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const alias = join(root, 'verify.mjs');
+  symlinkSync(fileURLToPath(new URL('./verify-react-readiness.mjs', import.meta.url)), alias);
+  const result = spawnSync(process.execPath, [alias, '--invalid'], { encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /Usage: verify-react-readiness/);
+});
+
 test('installed file freeze accounts safe npm binary links and rejects escaping links', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'readiness-installed-files-'));
+  const root = mkdtempSync(join(tmpdir(), 'readiness-installed-files-'));
+  const directory = join(root, 'node_modules');
   try {
+    mkdirSync(directory);
     mkdirSync(join(directory, '.bin'));
     mkdirSync(join(directory, 'pkg'));
     writeFileSync(join(directory, 'pkg/cli.js'), 'actual bytes');
@@ -289,10 +303,11 @@ test('installed file freeze accounts safe npm binary links and rejects escaping 
     symlinkSync('cycle', join(directory, '.bin/cycle'));
     assert.throws(() => installedFileRecords(directory), /ELOOP/);
     rmSync(join(directory, '.bin/cycle'));
-    symlinkSync('/etc/hosts', join(directory, '.bin/escape'));
+    writeFileSync(join(root, 'outside'), 'outside the installed tree');
+    symlinkSync('../../outside', join(directory, '.bin/escape'));
     assert.throws(() => installedFileRecords(directory), /escape/);
   } finally {
-    rmSync(directory, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
