@@ -3,6 +3,29 @@ import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 const quickstart = '/docs/angular/chat/getting-started/quickstart';
 
+test('mobile API search finishes broad searches and replaces pending results', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/api');
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+  const search = page.getByRole('searchbox', { name: 'Find an API' });
+  const count = page.locator('.api-reference-result-count');
+  const links = page.locator('.api-reference-symbols li a');
+  await search.fill('@threadplane');
+  await expect(count).toHaveText(/^\d+ APIs/);
+  const total = Number.parseInt(await count.innerText(), 10);
+  expect(total).toBeGreaterThan(100);
+  await expect(links).toHaveCount(total);
+
+  await search.fill('a');
+  await search.fill('mockagent');
+  await expect(count).toHaveText(/^\d+ APIs/);
+  await expect(links).toHaveCount(Number.parseInt(await count.innerText(), 10));
+  await expect(links.first()).toHaveText(/mockagent/i);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(search).toBeFocused();
+  await expect(links).toHaveCount(0);
+});
+
 test('a keyboard-focused type link scrolls clear of the code block edge', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 740 });
   await page.goto('/docs/api/angular/chat/MockAgent');

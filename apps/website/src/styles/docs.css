@@ -231,6 +231,16 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   padding: 0 0.25rem;
 }
 
+/* WebKit rounds individual line boxes. Use the same whole-pixel height
+ * in the placeholder and in the highlighted rows, even at larger fonts. */
+@supports (line-height: round(nearest, 1.7em, 1px)) and (contain-intrinsic-block-size: auto 1lh) {
+  .docs-prose code[data-deferred-code] {
+    line-height: round(nearest, 1.7em, 1px);
+    contain-intrinsic-block-size: auto calc(var(--docs-code-lines) * 1lh);
+    content-visibility: auto;
+  }
+}
+
 /* NOTE: the [data-rehype-pretty-code-title] rules were deleted — no code
  * fence in the repo uses the `title=` meta, so the element is never generated
  * (findings §9). Re-add title styling if a fence ever gains one; the

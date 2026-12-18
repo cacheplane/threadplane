@@ -91,21 +91,50 @@ function escapeLikeShiki(text: string): string {
   );
 }
 
+// Read each style letter and its optional decimal length once. The Code tab
+// can request many files in one tap, so let the HTML renderer skip creating
+// a match array and an intermediate object for each token.
+function readRuns(
+  { runs, text }: Pick<PackedCode, 'runs' | 'text'>,
+  newline: () => void,
+  token: (style: number, value: string) => void
+) {
+  let at = 0;
+  for (let i = 0; i < runs.length;) {
+    const letter = runs[i++];
+    if (letter === ' ') {
+      newline();
+      at++;
+      continue;
+    }
+    let length = 0;
+    while (i < runs.length) {
+      const digit = runs.charCodeAt(i) - 48;
+      if (digit < 0 || digit > 9) break;
+      length = length * 10 + digit;
+      i++;
+    }
+    const end = at + (length || 1);
+    token(LETTERS.indexOf(letter), text.slice(at, end));
+    at = end;
+  }
+}
+
 /** The lines `packCodeLines` was given. */
 export function unpackCodeLines(
   packed: Pick<PackedCode, 'styles' | 'text' | 'runs'>
 ): CodeToken[][] {
-  let at = 0;
-  return packed.runs.split(' ').map((run, index) => {
-    if (index) at += 1; // Skip the line break between runs.
-    return Array.from(run.matchAll(/([a-zA-Z])(\d*)/g), ([, letter, digits]) => {
-      const length = digits ? Number(digits) : 1;
-      const style = LETTERS.indexOf(letter);
-      const text = packed.text.slice(at, at + length);
-      at += length;
-      return { style: style === 0 ? null : packed.styles[style - 1], text };
-    });
-  });
+  const lines: CodeToken[][] = [[]];
+  readRuns(
+    packed,
+    () => lines.push([]),
+    (style, text) =>
+      lines[lines.length - 1].push({
+        style: style === 0 ? null : packed.styles[style - 1],
+        text,
+      })
+  );
+  return lines;
 }
 
 export function unpackCode(
@@ -117,19 +146,19 @@ export function unpackCode(
   // without decoding tokens or laying out a grid row for every line.
   if (!highlight)
     return packed.open + packed.line + escape(packed.text) + '</span>' + packed.close;
-  const lines = unpackCodeLines(packed).map(
-    (line) =>
-      packed.line +
-      line
-        .map(({ style, text }) =>
-          style === null
-            ? escape(text)
-            : `<span style="${style}">${escape(text)}</span>`
-        )
-        .join('') +
-      '</span>'
+  const tags = packed.styles.map((style) => `<span style="${style}">`);
+  let html = packed.open + packed.line;
+  readRuns(
+    packed,
+    () => {
+      html += '</span>\n' + packed.line;
+    },
+    (style, text) => {
+      const value = escape(text);
+      html += style === 0 ? value : tags[style - 1] + value + '</span>';
+    }
   );
-  return packed.open + lines.join('\n') + packed.close;
+  return html + '</span>' + packed.close;
 }
 
 const SHIKI_BLOCK = /^(<pre [^>]*><code>)([\s\S]*)(<\/code><\/pre>)$/;

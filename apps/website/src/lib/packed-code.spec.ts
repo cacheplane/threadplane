@@ -6,6 +6,7 @@ import {
   packCodeLines,
   packShikiHtml,
   unpackCode,
+  unpackCodeLines,
   unpackShikiHtml,
 } from './packed-code';
 
@@ -24,6 +25,28 @@ const SOURCE = [
 ].join('\n');
 
 describe('packed highlighted code', () => {
+  it('decodes long tokens, all style letters and leading and trailing blank lines', () => {
+    const lines = [
+      [],
+      Array.from({ length: 51 }, (_, i) => ({
+        style: `color:var(--token-${i})`,
+        text: 'x'.repeat(i + 1),
+      })),
+      [],
+    ];
+    const packed = packCodeLines(lines);
+    if (!packed) throw new Error('lines were not packed');
+    expect(unpackCodeLines(packed)).toEqual(lines);
+    const html = unpackCode(
+      { ...packed, open: '', close: '', line: '<span>' },
+      escapeLikeReact
+    );
+    const expected = lines[1]
+      .map(({ style, text }) => `<span style="${style}">${text}</span>`)
+      .join('');
+    expect(html).toBe(`<span></span>\n<span>${expected}</span>\n<span></span>`);
+  });
+
   it('rebuilds the highlighter markup exactly, from a fraction of its size', async () => {
     const source = Array(20).fill(SOURCE).join('\n');
     const html = await highlight(source);
