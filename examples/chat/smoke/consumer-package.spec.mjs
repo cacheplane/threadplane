@@ -6,7 +6,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { ANGULAR_LANES, getAngularLane } from './angular-versions.mjs';
-import { applyAngularLane, strictNpmEnv } from './consumer-package.mjs';
+import {
+  applyAngularLane,
+  refreshConsumerDependencies,
+  strictNpmEnv,
+} from './consumer-package.mjs';
 import { parseArgs, THREADPLANE_PACKAGES } from './cli.mjs';
 
 function runNode(args) {
@@ -134,9 +138,32 @@ test('includes browser dependencies required by the runtime pre-transform', asyn
     await readFile(new URL('./template/package.json', import.meta.url), 'utf8')
   );
 
-  assert.equal(packageJson.dependencies.katex, '^0.17.0');
+  assert.equal(packageJson.dependencies.katex, '^0.19.1');
+  assert.equal(packageJson.dependencies.zod, '4.6.7');
   assert.equal(packageJson.dependencies['posthog-js'], '^1.372.0');
-  assert.equal(packageJson.devDependencies.ws, '8.21.3');
+  assert.equal(packageJson.devDependencies.ws, '8.23.3');
+});
+
+test('refreshes the previous scaffold without replacing custom dependency choices', async () => {
+  const template = JSON.parse(
+    await readFile(new URL('./template/package.json', import.meta.url), 'utf8')
+  );
+  const pkg = {
+    dependencies: { katex: '^0.17.0', zod: '4.3.6' },
+    devDependencies: { ws: '8.21.3' },
+    overrides: { 'tar@7': '8.1.10' },
+  };
+  refreshConsumerDependencies(pkg, template);
+  assert.equal(pkg.dependencies.katex, template.dependencies.katex);
+  assert.equal(pkg.dependencies.zod, template.dependencies.zod);
+  assert.equal(pkg.devDependencies.ws, template.devDependencies.ws);
+  assert.equal(pkg.overrides['tar@7'], '8.1.10');
+  assert.equal(pkg.overrides['vite@7.3.7'], '7.3.8');
+
+  const custom = { dependencies: { zod: '^4.6.7' }, devDependencies: {} };
+  refreshConsumerDependencies(custom, template);
+  assert.deepEqual(custom.dependencies, { zod: '^4.6.7' });
+  assert.deepEqual(custom.devDependencies, {});
 });
 
 test('installs the Angular provider and the session contract beside the backend packages', async () => {

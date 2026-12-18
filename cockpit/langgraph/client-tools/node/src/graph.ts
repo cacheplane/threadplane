@@ -28,7 +28,7 @@ const State = Annotation.Root({
   ...clientToolsChannel(),
 });
 
-// Inlined so the graph has no filesystem/ESM-path dependency under langgraphjs dev.
+// Inline the prompt so the development server needs no extra files.
 const SYSTEM_PROMPT = `# Client Tools Assistant
 
 You are a demo assistant showing browser-executed tools over LangGraph. You have
@@ -70,7 +70,5 @@ function buildClientToolsGraph() {
     .compile();
 }
 
-// The graph instance referenced by langgraph.json. For `langgraphjs dev` the
-// platform runtime provides the checkpointer, so we compile without one
-// (mirrors the Python graph).
+// The LangGraph server provides the checkpointer for this graph.
 export const graph = buildClientToolsGraph();

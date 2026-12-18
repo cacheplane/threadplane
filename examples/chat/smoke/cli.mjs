@@ -17,7 +17,11 @@ import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { getAngularLane } from './angular-versions.mjs';
-import { applyAngularLane, strictNpmEnv } from './consumer-package.mjs';
+import {
+  applyAngularLane,
+  refreshConsumerDependencies,
+  strictNpmEnv,
+} from './consumer-package.mjs';
 import { requireSmokeNpm } from './toolchain-policy.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -210,11 +214,13 @@ async function main() {
   console.log('→ Wrote SMOKE_RUN.md');
 
   if (doInstall) {
-    console.log('\n→ Running npm install ...');
+    // Re-resolve the peer set together when the target has older Angular pins.
+    const command = action === 'update' ? 'update' : 'install';
+    console.log(`\n→ Running npm ${command} ...`);
     console.log(
       `Angular lane ${angularLane.major}: framework ${angularLane.dependencies['@angular/core']}, TypeScript ${angularLane.devDependencies.typescript}, Node >=${angularLane.node}`
     );
-    await runChild('npm', ['install'], { cwd: target, env: strictNpmEnv() });
+    await runChild('npm', [command], { cwd: target, env: strictNpmEnv() });
   }
 
   if (options.build) {
@@ -259,7 +265,7 @@ async function resolvePublishedVersion() {
     }).trim();
   } catch (error) {
     console.error(
-      'Could not resolve @threadplane/angular/chat version from npm:',
+      'Could not resolve @threadplane/angular version from npm:',
       error.message
     );
     exit(1);
@@ -305,6 +311,10 @@ async function writeConsumerPackage({
   const pkgPath = join(target, 'package.json');
   const packageJson = JSON.parse(await readFile(pkgPath, 'utf8'));
   const pkg = applyAngularLane(packageJson, angularLane);
+  const template = JSON.parse(
+    await readFile(join(TEMPLATE_DIR, 'package.json'), 'utf8')
+  );
+  refreshConsumerDependencies(pkg, template);
 
   for (const { name } of THREADPLANE_PACKAGES) {
     if (!pkg.dependencies?.[name]) continue;
