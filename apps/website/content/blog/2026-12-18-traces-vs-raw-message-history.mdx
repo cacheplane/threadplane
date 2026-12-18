@@ -1,0 +1,152 @@
+---
+title: 'What Is the Difference Between Traces and Raw Message History?'
+description: 'One tool call, two requests to the airline and eight seconds waiting for a flight to the wrong Portland. Where would you start debugging?'
+date: 2026-12-18
+tags: [architecture, langgraph, observability]
+author: brian
+---
+
+Let's say it's Friday afternoon. I open a travel app and type, "Find a flight to Portland after 6 pm."
+
+Eight seconds later I get a reply.
+
+> There's a 7:10 pm flight. Would you like it?
+
+I click Approve. On Saturday I open the itinerary and discover I'm flying to Oregon. I wanted to go to Maine.
+
+Now put yourself on the team that built the app. Support sends you the conversation. The airline sends you two entries from its access log for the same search.
+
+Did the LLM ask us to search twice? And who picked Oregon?
+
+I'd start with the same four messages for both questions.
+
+## What’s raw about raw messages?
+
+By _raw message history_ I mean the ordered messages our app saved on the thread, before the UI picked which ones to render. A _trace_ records the operations we instrumented during execution, how they relate and how long they took.
+
+Here's the history for the search, simplified a bit. The chat component displayed the first and last messages.
+
+```json
+[
+  {"id":"m1","role":"user","content":"Find a flight to Portland after 6 pm."},
+  {"id":"m2","role":"assistant","tool_calls":[
+    {"id":"c7","name":"search_flights","args":{"to":"PDX","after":"18:00"}}
+  ]},
+  {"id":"m3","role":"tool","tool_call_id":"c7","content":"F42 departs at 19:10"},
+  {"id":"m4","role":"assistant","content":"There's a 7:10 pm flight. Would you like it?"}
+]
+```
+
+The assistant requested one search in `m2`. The tool returned one result in `m3`. I can pair them because [the tool result carries the call ID](https://docs.langchain.com/oss/javascript/langchain/messages), `c7`. That still works if the assistant requests three searches and the last one finishes first.
+
+Look at the arguments in `m2`. By the time we called the airline, Portland had already become `PDX`, the airport in Oregon. We can rule out the airline as the source of that choice.
+
+We still have an extra request.
+
+## Where did the other request come from?
+
+I'd follow `c7` into the trace. Each line below represents a timed operation, or [span in OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/traces/). I’ve indented each child under its parent. Times are offsets from the start of the run.
+
+```text
+agent.run                                  0–8000 ms
+  model.choose_tool                        0–600 ms
+  search_flights  tool_call_id=c7        600–7100 ms
+    airline.http  attempt=1              600–5600 ms  timeout
+    retry.delay                         5600–6100 ms
+    airline.http  attempt=2             6100–7100 ms  200
+  model.compose_reply                   7100–8000 ms
+```
+
+The two HTTP spans share a parent, `search_flights`. We spent 6.5 seconds inside that one tool invocation. Here's how the time breaks down.
+
+![Tool call c7 links messages m2 and m3. Its first HTTP attempt times out after five seconds. After a half-second delay, the second attempt succeeds in one second.](/blog/diagrams/flight-search-trace.svg)
+
+Now I know which code to open. Here's the tool wrapper. In this example the airline client rejects with a `TimeoutError` after five seconds and has built-in retries disabled.
+
+```typescript
+async function searchFlights(query: FlightQuery) {
+  try {
+    return await airline.search(query);
+  } catch (error) {
+    if (!(error instanceof TimeoutError)) throw error;
+    await delay(500);
+    return airline.search(query);
+  }
+}
+```
+
+That first `await` matters. When the promise rejects, [`await` throws the rejection](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/await) inside the `try`. Change the line to `return airline.search(query)` and a later rejection goes straight to the caller, skipping our retry.
+
+I could spend all afternoon adding "Only call this tool once" to the system prompt. The model already did.
+
+The trace also tells me where to look for a performance win. The timeout and backoff cost us 5.5 seconds. Even if I could get the second model call down to zero, I'd still be waiting 7.1 seconds.
+
+There's a reason I mentioned the airline's access log. Our client spans tell me we tried twice. The log tells me both attempts reached the airline. A timeout alone can't tell me whether the airline completed the work.
+
+Change `searchFlights()` to `bookFlight()` and that distinction gets expensive. Before retrying a booking I'd want the airline to support idempotency keys, and I'd reuse the same key for both attempts at that booking.
+
+## How do I get from a message to a span?
+
+I skipped a step when I said I'd follow `c7` into the trace. The airline client has no idea what `c7` means. The code that dispatches the tool call does.
+
+That's where I'd attach the call ID to the span around the retry loop. I'd also save a link from the message to that span so support can open the right trace without searching for a traveler's prompt.
+
+```sql
+CREATE TABLE tool_invocations (
+  tenant_id    text NOT NULL,
+  thread_id    text NOT NULL,
+  run_id       text NOT NULL,
+  message_id   text NOT NULL,
+  tool_call_id text NOT NULL,
+  trace_id     text NOT NULL,
+  span_id      text NOT NULL,
+  PRIMARY KEY (tenant_id, trace_id, span_id)
+);
+
+CREATE INDEX invocation_by_message
+  ON tool_invocations (tenant_id, thread_id, message_id);
+```
+
+For this search I'd write **one row**. The message ID is `m2`, the tool call ID is `c7` and the span ID belongs to `search_flights`. Both HTTP attempts sit underneath it. If a worker actually invokes the tool again, it gets a new span and a second row.
+
+I'd check access to the thread and the trace separately. When a trace expires, support can still read the conversation. All we lose is the link to the timing breakdown.
+
+## Who picked Oregon?
+
+We've accounted for all eight seconds and I still have a ticket to the wrong Portland.
+
+In [our Angular chat example](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph), `agent.messages()` updates as the response streams in. Now imagine adding a destination dropdown beside the chat. If I serialize the messages, where does the value of that dropdown go?
+
+Unless I put it there, nowhere.
+
+Here's how I'd include the selection in the first model call. At this point `messages` contains just `m1`. The form submits an airport code that the server validates against our list of destinations.
+
+```typescript
+const input = [...messages];
+if (selectedAirport) {
+  input.unshift({
+    role: 'system',
+    content: `Selected airport: ${selectedAirport}`,
+  });
+}
+
+const reply = await model.invoke(input);
+```
+
+The app saves the reply to the thread. The extra system message lives only in `input`. If the model requests PDX in both cases, neither the thread nor the timing trace tells me whether the traveler selected it.
+
+For Friday's search, suppose we kept a sanitized snapshot of the submitted form and the input we assembled for the model. The dropdown was empty. The model got just my request. **The first place Oregon appears is in the model's tool arguments.**
+
+I'd change two things. Ask which Portland I mean before searching, and show the city, state and airport code on the approval screen. Even if the first check fails, I'd like a chance to catch the mistake before I buy the ticket.
+
+## The tests I'd write
+
+I'd submit the same text twice in fresh threads. With Oregon selected, assert that the app sends PDX to the search tool. With the field empty and no other location context, assert that the app asks me to choose a city and makes zero searches. Let the model word the question however it likes.
+
+Then I'd test `searchFlights()` on its own. Call it once with a fake airline client that rejects with `TimeoutError` on the first attempt and returns F42 on the second. Assert two client calls and one result. That test doesn't need an LLM.
+
+One last question. If we want to teach the agent when to ask for clarification, how many examples did we collect on Friday?
+
+I'd count one decision. If I counted HTTP attempts, a slow airline would get twice the vote.
+
+That's where I'd start deciding [what to store for reinforcement learning](/blog/storage-for-reinforcement-learning).

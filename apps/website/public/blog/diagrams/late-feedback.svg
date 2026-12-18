@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 546" width="700" height="546" role="img" aria-labelledby="d-title d-desc">
+  <title id="d-title">One saved decision, two different rewards</title>
+  <desc id="d-desc">The router saw no selected city and searched PDX. A complaint filed on day one reached the system on day nine. The day-eight export scores the trip +1 and the day-ten export scores it −1. Both preserve the original observation.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0.5 L9.5,5 L0,9.5 z" fill="#15253E"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .t-eyebrow { font-size: 11.5px; font-weight: 700; fill: #737373; letter-spacing: 0.09em; }
+    .t-head { font-size: 19px; font-weight: 600; fill: #1c1c1c; }
+    .t-title { font-size: 15px; font-weight: 600; fill: #1c1c1c; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .t-meta { font-size: 15px; fill: #464646; }
+    .t-edge { font-size: 14px; font-weight: 600; fill: #15253E; }
+    .edge { stroke: #15253E; stroke-width: 1.7; fill: none; marker-end: url(#arrow); }
+  </style>
+
+  <rect x="0.5" y="0.5" width="699" height="545" rx="12" fill="#fff" stroke="#e5e5e5"/>
+  <text class="t-eyebrow" x="40" y="36" text-anchor="start">REINFORCEMENT LEARNING · TRIP 83</text>
+  <text class="t-head" x="40" y="66" text-anchor="start">One saved decision, two different rewards</text>
+
+  <rect x="40" y="96" width="620" height="78" rx="8" fill="#f2f5f9" stroke="#c3d1e2"/>
+  <rect x="40" y="96" width="4" height="78" rx="0" fill="#15253E" stroke="none"/>
+  <text class="t-eyebrow" x="62" y="122" text-anchor="start">DAY 0 · SAVED DECISION</text>
+  <text class="t-title" x="62" y="151" text-anchor="start">known_destination: null</text>
+  <path class="edge" d="M306,146 H386"/>
+  <text class="t-title" x="409" y="151" text-anchor="start">search_PDX</text>
+
+  <path class="edge" d="M350,174 V214"/>
+  <rect x="40" y="218" width="620" height="94" rx="8" fill="#fff" stroke="#d4d4d4"/>
+  <rect x="40" y="218" width="4" height="94" rx="0" fill="#a3a3a3" stroke="none"/>
+  <text class="t-eyebrow" x="62" y="245" text-anchor="start">OUTCOMES · SEVEN-DAY REPORTING WINDOW</text>
+  <text class="t-title" x="62" y="272" text-anchor="start">Day 0</text>
+  <text class="t-meta" x="146" y="272" text-anchor="start">Booking confirmed</text>
+  <text class="t-title" x="62" y="296" text-anchor="start">Day 9</text>
+  <text class="t-meta" x="146" y="296" text-anchor="start">Pipeline receives the complaint filed on day 1</text>
+
+  <path class="edge" d="M350,312 V344 H185 V376"/>
+  <path class="edge" d="M350,344 H515 V376"/>
+  <rect x="40" y="380" width="290" height="126" rx="8" fill="#f2f5f9" stroke="#c3d1e2"/>
+  <rect x="40" y="380" width="4" height="126" rx="0" fill="#15253E" stroke="none"/>
+  <text class="t-eyebrow" x="62" y="407" text-anchor="start">DAY 8 · TRIPS-V1</text>
+  <text class="t-title" x="62" y="444" text-anchor="start">reward = +1</text>
+  <text class="t-meta" x="62" y="477" text-anchor="start">No report received yet</text>
+  <rect x="370" y="380" width="290" height="126" rx="8" fill="#f2f5f9" stroke="#c3d1e2"/>
+  <rect x="370" y="380" width="4" height="126" rx="0" fill="#15253E" stroke="none"/>
+  <text class="t-eyebrow" x="392" y="407" text-anchor="start">DAY 10 · TRIPS-V2</text>
+  <text class="t-title" x="392" y="444" text-anchor="start">reward = −1</text>
+  <text class="t-meta" x="392" y="477" text-anchor="start">Day 1 complaint now included</text>
+</svg>
