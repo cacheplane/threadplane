@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ToolCall } from '@threadplane/core';
 import { initialMessageState, reduceMessages } from './message-reducer';
 import { ownMessage } from './ownership';
@@ -40,6 +40,41 @@ describe('terminal message batches', () => {
       content: 'history',
       delivery: { generation: id, phase: 'complete', outcome: 'success' },
     });
+
+  it('avoids per-ID maps for an ordered snapshot and its first replay', () => {
+    const history = Array.from({ length: 32 }, (_, i) => baseline('row-' + i));
+    let state = initialMessageState();
+    for (const message of history)
+      state = reduceMessages(state, {
+        type: 'message',
+        mode: 'snapshot',
+        message,
+      });
+    const set = vi.spyOn(Map.prototype, 'set');
+    try {
+      const terminal = projectStream(
+        state,
+        { ...projection(), baselineIds: history.map((m) => m.id) },
+        {
+          type: 'values',
+          data: {
+            messages: history.map((m, i) =>
+              assistant(m.id, undefined, i === 17 ? 'corrected' : m.content)
+            ),
+          },
+        }
+      );
+      const final = finalizeProjection(terminal.state, terminal.projection);
+      const writes = set.mock.calls.filter(
+        ([key]) => typeof key === 'string' && key.startsWith('row-')
+      );
+      expect(writes).toHaveLength(0);
+      expect(final.messages[17].content).toBe('corrected');
+      expect(final.canonical).toHaveLength(history.length);
+    } finally {
+      set.mockRestore();
+    }
+  });
 
   it('does not rebuild baseline membership for an aligned transcript plus a new tail', () => {
     const history = Array.from({ length: 256 }, (_, i) => baseline(String(i)));
@@ -86,15 +121,35 @@ describe('terminal message batches', () => {
     );
     const candidates = terminal.projection.canonical;
     expect(candidates).toHaveLength(history.length);
-    expect(candidates.filter((e, i) => e.message !== history[i])).toHaveLength(
-      0
-    );
+    expect(candidates.every((message, i) => message === history[i])).toBe(true);
     const final = finalizeProjection(terminal.state, terminal.projection);
     expect(final.messages).toBe(before.messages);
     expect(final.canonical).toEqual(
       history.map(({ id }) => ({ id, generation: id }))
     );
     expect(finalizeProjection(final, terminal.projection)).toBe(final);
+  });
+
+  it('retains the first completed step and the last correction across duplicate candidates', () => {
+    const first = projectStream(initialMessageState(), projection(), {
+      type: 'values',
+      data: { messages: [assistant('a', undefined, 'first')] },
+    });
+    const next = projectStream(first.state, first.projection, {
+      type: 'values',
+      data: {
+        messages: [
+          assistant('a', undefined, 'second'),
+          assistant('a', undefined, 'third'),
+          assistant('b', undefined, 'next'),
+        ],
+      },
+    });
+    expect(next.state.messages[0].content).toBe('second');
+    expect(next.state.messages[0].delivery.phase).toBe('complete');
+    const final = finalizeProjection(next.state, next.projection);
+    expect(final.messages.map((m) => m.content)).toEqual(['third', 'next']);
+    expect(final.canonical.map((m) => m.id)).toEqual(['a', 'b']);
   });
 
   it('replays a retained candidate if a later snapshot changes the same row before EOF', () => {
