@@ -184,24 +184,24 @@ for (const frontend of ['angular', 'react'] as const) {
           'data-workspace-mode',
           direct ? 'Run' : 'Docs'
         );
-        // Finish native configuration before advancing the shared browser clock.
-        await expect(
-          page.frameLocator('iframe').getByRole('textbox').first()
-        ).toBeAttached();
+        const iframe = page.locator('iframe');
+        const input = page.frameLocator('iframe').getByRole('textbox').first();
+        // Only a direct Run has a configuration deadline on the shared clock.
+        if (direct) await expect(input).toBeAttached();
+        else await expect(iframe).toHaveCount(0);
         await eligible(page);
         if (!direct) {
           await expect(toast(page)).toBeVisible();
+          await expect(iframe).toHaveCount(0);
           await mode(page, 'Run');
         }
         await hidden(page);
-        const iframe = page.locator('iframe');
         await expect(iframe).toBeVisible();
         await expect(iframe).toHaveAttribute(
           'src',
           frontend === 'angular' ? /localhost:4300/ : /localhost:4629/
         );
         const identity = await iframe.elementHandle();
-        const input = page.frameLocator('iframe').getByRole('textbox').first();
         await expect(input).toBeVisible();
         await input.click();
         await input.fill('Unsent announcement regression draft');
