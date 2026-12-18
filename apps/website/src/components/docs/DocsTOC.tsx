@@ -36,12 +36,15 @@ export function DocsTOC({
     // "Current section" = the last heading above the reading line. Unlike an
     // IntersectionObserver band, this always yields an active item after a
     // jump-scroll or hash navigation, not only when a heading crosses the band.
+    const rail = tocRef.current;
     const scrollRoot =
-      tocRef.current?.closest<HTMLElement>('.docs-workspace-article') ?? null;
+      rail?.closest<HTMLElement>('.docs-workspace-article') ?? null;
 
+    let visible = false;
     let frame = 0;
     const update = () => {
       frame = 0;
+      if (!visible) return;
       // The development article can stream after this rail hydrates. Resolve
       // headings when they arrive, then stop observing the article's DOM.
       const els = headings
@@ -59,11 +62,31 @@ export function DocsTOC({
       setActiveId(current);
     };
     const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+      if (visible && !frame) frame = requestAnimationFrame(update);
     };
     const observer = new MutationObserver(onScroll);
-    observer.observe(scrollRoot ?? document.body, { childList: true, subtree: true });
-    update();
+    // The outline is hidden on phones. Let the browser finish layout before
+    // reading heading positions, and resume tracking if the rail appears.
+    const track = (shown: boolean) => {
+      if (visible === shown) return;
+      visible = shown;
+      if (!shown) {
+        observer.disconnect();
+        return;
+      }
+      observer.observe(scrollRoot ?? document.body, {
+        childList: true,
+        subtree: true,
+      });
+      update();
+    };
+    let size: ResizeObserver | undefined;
+    if (rail && typeof ResizeObserver !== 'undefined') {
+      size = new ResizeObserver(([entry]) => track(entry.contentRect.width > 0));
+      size.observe(rail);
+    } else {
+      track(true);
+    }
     const scrollTarget = scrollRoot ?? window;
     setPinnedId('');
     const unpin = () => {
@@ -106,6 +129,7 @@ export function DocsTOC({
     scrollTarget.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll, { passive: true });
     return () => {
+      size?.disconnect();
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
       scrollTarget.removeEventListener('scroll', onScroll);

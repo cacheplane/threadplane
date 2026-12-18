@@ -1,6 +1,34 @@
 import { expect, test } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 // Website-only checks. No message submissions or runtime services are needed.
+test('mobile content search opens the section and the desktop outline follows it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/api');
+  const shell = page.locator('[data-workspace-shell]');
+  await expect(shell).toHaveAttribute('data-hydrated', 'true');
+  await browseDocsTrigger(page).click();
+  await page.getByRole('button', { name: 'Search docs and API' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Search documentation' });
+  await dialog.getByRole('combobox').fill('throttle configuration');
+  const hit = dialog.getByRole('option').filter({
+    has: page.locator('.docs-search-result-title', { hasText: /^Throttle configuration$/ }),
+  });
+  await hit.filter({ hasText: 'Streaming' }).first().click();
+  await expect(page).toHaveURL('/docs/angular/langgraph/guides/streaming#throttle-configuration');
+  await expect(dialog).toHaveCount(0);
+  await expect(shell.locator('#throttle-configuration')).toBeInViewport();
+  await expect(shell.locator('.docs-toc')).toBeHidden();
+
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await expect(shell.locator('.docs-toc')).toBeVisible();
+  await shell.locator('#stream-modes').evaluate((heading) => heading.scrollIntoView());
+  await expect(shell.locator('.docs-toc-link[data-active]')).toHaveAttribute('href', '#stream-modes');
+  await page.goBack();
+  await expect(page).toHaveURL('/docs/api');
+  await expect(page.getByRole('searchbox', { name: 'Find an API' })).toBeVisible();
+});
+
 test('keyboard search keeps the active result visible on short screens', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 320 });
   await page.goto('/docs/react/getting-started/quickstart');
