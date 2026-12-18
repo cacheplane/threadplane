@@ -1,4 +1,4 @@
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-18)
 
 Angular and React now share the same session contract. You can switch between LangGraph, AG-UI and a simulated agent by changing the session factory while keeping your chat UI.
 
