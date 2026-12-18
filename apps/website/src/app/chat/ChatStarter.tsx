@@ -35,7 +35,7 @@ export function ChatStarter() {
             <h2 id="chat-starter-heading">Send your first message</h2>
             <p>{HERO_TRUST_LINE}</p>
             <p>
-              In a new Angular app, install the {ANGULAR_SDK_RELEASE} and replace{' '}
+              In a new Angular app, install Threadplane {ANGULAR_SDK_RELEASE} and replace{' '}
               <code>src/main.ts</code> with this example. Run <code>ng serve</code> and
               send any message. The fake agent streams “Hello from Threadplane”
               locally. No model key is required.

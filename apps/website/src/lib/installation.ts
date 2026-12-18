@@ -1,6 +1,6 @@
 // Advance only after testing the published packages together in clean Angular apps.
 // Workspace manifests can move ahead of npm, and npm's latest tags can disagree.
-export const ANGULAR_SDK_VERSION = '0.4.0-rc.7';
+export const ANGULAR_SDK_VERSION = '0.4.0';
 export const ANGULAR_SDK_RELEASE = ANGULAR_SDK_VERSION.includes('-rc.')
   ? `${ANGULAR_SDK_VERSION} release candidate`
   : ANGULAR_SDK_VERSION;
@@ -12,7 +12,7 @@ export const INSTALL_COMMANDS = {
   ag_ui: `${angular} @threadplane/ag-ui@${ANGULAR_SDK_VERSION}`,
 } as const;
 
-export const ANGULAR_INSTALL_GUIDE = `Use the **${ANGULAR_SDK_RELEASE}** in an Angular 20–22 app. Choose one command.
+export const ANGULAR_INSTALL_GUIDE = `Use **Threadplane ${ANGULAR_SDK_RELEASE}** in an Angular 20–22 app. Choose one command.
 npm installs the required peers. Keep the lockfile and use matching versions
 of the Angular package and adapter. The npm \`latest\` tags can differ.
 
@@ -32,7 +32,7 @@ ${INSTALL_COMMANDS.ag_ui}
 steps, see the [installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation).`;
 
 // Advance only after the clean React consumer passes against npm.
-export const REACT_SDK_VERSION = '0.4.0-rc.7';
+export const REACT_SDK_VERSION = '0.4.0';
 
 function reactCommands(version: string) {
   const install = (...packages: string[]) =>
@@ -46,9 +46,6 @@ function reactCommands(version: string) {
     a2ui: install('a2ui'),
   } as const;
 }
-
-// Verify the stable release separately before updating the public commands.
-export const REACT_CANDIDATE_COMMANDS = reactCommands('0.4.0');
 
 const react = reactCommands(REACT_SDK_VERSION);
 export const REACT_INSTALL_COMMANDS = {

@@ -57,7 +57,7 @@ test.describe('homepage hero', () => {
     await expect(
       dialog.getByRole('link', { name: 'Open the React quickstart' })
     ).toHaveAttribute('href', '/docs/react/getting-started/quickstart');
-    await expect(dialog.getByTestId('install-command')).toContainText('@threadplane/react@0.4.0-rc.7');
+    await expect(dialog.getByTestId('install-command')).toContainText('@threadplane/react@0.4.0');
     await expect(dialog.getByRole('button', { name: 'Copy install command' })).toBeVisible();
     const reactFrame = dialog.locator('[data-ui="modal-frame"]');
     expect(await reactFrame.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

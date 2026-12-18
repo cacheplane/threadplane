@@ -101,7 +101,7 @@ export default async function DocsLandingPage() {
                 <h3 className="docs-index-card-title">Angular</h3>
               </div>
               <p>
-                Try the {ANGULAR_SDK_RELEASE} with a simulated reply, then
+                Try Threadplane {ANGULAR_SDK_RELEASE} with a simulated reply, then
                 connect your backend.
               </p>
               <div className="docs-entry-actions">

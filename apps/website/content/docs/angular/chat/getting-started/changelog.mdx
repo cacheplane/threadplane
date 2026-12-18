@@ -1,12 +1,18 @@
 ---
-description: Highlight releases of @threadplane/chat since 0.0.19, from client tools and A2UI v0.9.1 to the AG-UI 1.0 upgrade and the per-message activity slot.
+description: Review Angular chat releases, including the move to @threadplane/angular, session factories, message editing and A2UI Basic 1.0.
 ---
 
 # Changelog
 
 <Callout type="info" title="Highlight releases only">
-This changelog tracks selected highlight releases, not every release. The published package is at `0.4.0-rc.7`. The entries below cover the notable changes since `0.0.19`.
+This changelog tracks selected highlight releases, not every release. The current version of `@threadplane/angular` is `0.4.0`. The entries below cover the notable changes since `0.0.19`.
 </Callout>
+
+## 0.4.0
+
+[Upgrade from 0.3.7](/docs/angular/chat/migrations/upgrading) to use Angular chat and render from one package.
+Import `provideAgent` and `injectAgent` from `@threadplane/angular` and pass an async session factory for LangGraph or AG-UI.
+You can edit sent messages, restore versions on LangGraph and render A2UI Basic 1.0 forms with the new opt-in renderer.
 
 ## 0.4.0-rc.7
 

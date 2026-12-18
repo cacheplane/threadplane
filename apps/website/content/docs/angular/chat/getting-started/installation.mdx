@@ -4,7 +4,7 @@ description: Install @threadplane/angular and a LangGraph or AG-UI backend packa
 
 # Install Angular chat components
 
-Install `@threadplane/angular` for the 0.4.0-rc.7 release candidate. Import
+Install `@threadplane/angular` at version 0.4.0. Import
 `ChatComponent` from `@threadplane/angular/chat`. This is an import path inside
 the Angular package. The [stable 0.3.7 example](#stable-037) uses the older package names.
 
@@ -35,31 +35,25 @@ Both export `createSession()`, and `provideAgent()` from `@threadplane/angular` 
 
 ## 1. Install the packages
 
-Choose one command in your Angular application. These examples use **0.4.0-rc.7**
-release candidates. The npm `latest` tags for Angular and the adapters can
+Choose one command in your Angular application. These examples use **0.4.0**. The npm `latest` tags for Angular and the adapters can
 point to different generations. Pin matching versions and commit the lockfile.
 
 | Setup | Package versions | Import paths |
 |---|---|---|
-| Browser simulation | Angular binding 0.4.0-rc.7 | `@threadplane/angular/testing` for `provideFakeAgent` |
-| LangGraph | Binding and adapter 0.4.0-rc.7 | `@threadplane/langgraph` for `createSession` |
-| AG-UI | Binding and adapter 0.4.0-rc.7 | `@threadplane/ag-ui` for `createSession` |
-| Stable LangGraph | Chat and adapter 0.3.7 | `@threadplane/chat` for `ChatComponent` and `@threadplane/langgraph` for the Angular providers |
-
-On December 13, 2026, we verified the simulated reply in clean Angular CLI
-projects with Angular 20.3.36, 21.2.27 and 22.3.3, Node.js 24.20.0 and npm
-11.19.0. Both the release candidate and the stable example below passed
-production builds and browser message tests without a model key.
+| Browser simulation | Angular binding 0.4.0 | `@threadplane/angular/testing` for `provideFakeAgent` |
+| LangGraph | Binding and adapter 0.4.0 | `@threadplane/langgraph` for `createSession` |
+| AG-UI | Binding and adapter 0.4.0 | `@threadplane/ag-ui` for `createSession` |
+| Legacy LangGraph | Chat and adapter 0.3.7 | `@threadplane/chat` for `ChatComponent` and `@threadplane/langgraph` for the Angular providers |
 
 ```bash
 # Browser simulation
-npm install --save-exact @threadplane/angular@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0
 
 # LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/langgraph@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 
 # AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/ag-ui@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 ```
 
 npm installs the required peers, including the matching `@threadplane/core`
@@ -69,7 +63,7 @@ with [Try without a backend](/docs/angular/chat/getting-started/try-without-a-ba
 For a live session, follow the provider example below.
 
 <Callout type="info" title="Full peer dependency list">
-These are the peers `@threadplane/angular@0.4.0-rc.7` declares. npm 7 and later install
+These are the peers `@threadplane/angular@0.4.0` declares. npm 7 and later install
 every required peer for you, so the install command above is enough.
 
 | Peer | Range | Required |
@@ -78,10 +72,10 @@ every required peer for you, so the install command above is enough.
 | `@angular/common` | `^20.0.0 \|\| ^21.0.0 \|\| ^22.0.0` | yes |
 | `@angular/platform-browser` | `^20.0.0 \|\| ^21.0.0 \|\| ^22.0.0` | yes |
 | `@angular/router` | `^20.0.0 \|\| ^21.0.0 \|\| ^22.0.0` | yes |
-| `@threadplane/telemetry` | `^0.4.0-rc.7` | yes |
-| `@threadplane/core` | `0.4.0-rc.7` | yes |
-| `@threadplane/content` | `0.4.0-rc.7` | yes |
-| `@threadplane/a2ui` | `0.4.0-rc.7` | yes |
+| `@threadplane/telemetry` | `^0.4.0` | yes |
+| `@threadplane/core` | `0.4.0` | yes |
+| `@threadplane/content` | `0.4.0` | yes |
+| `@threadplane/a2ui` | `0.4.0` | yes |
 | `@json-render/core` | `^0.16.0` | yes |
 | `rxjs` | `~7.8.0` | yes |
 | `marked` | `^15.0.0 \|\| ^16.0.0` | yes |
@@ -158,8 +152,8 @@ conformance runners and fixtures.
 
 ## Stable 0.3.7
 
-For an application staying on the stable LangGraph integration, use this pair
-**instead of** the release candidate above.
+For an application staying on 0.3.7, use this pair
+**instead of** the 0.4.0 packages above.
 
 ```bash
 npm install --save-exact @threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7

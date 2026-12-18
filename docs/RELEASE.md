@@ -268,8 +268,8 @@ and recorded provenance for the signed tag. Repeat these checks each release.
    is `"Ada"` on the outgoing action.
    Run the [v0.9 quickstart](../apps/website/content/docs/react/a2ui/getting-started/quickstart.mdx)
    separately with `@threadplane/react/a2ui`.
-6. For stable 0.4.0, compare the commands with
-   `REACT_CANDIDATE_COMMANDS` in [installation.ts](../apps/website/src/lib/installation.ts).
+6. After the consumer checks pass, compare the install commands in the package README
+   with the updated `REACT_INSTALL_GUIDE` in [installation.ts](../apps/website/src/lib/installation.ts).
 
 ## Adding a package to the release group
 

@@ -3,7 +3,6 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import {
   ANGULAR_SDK_VERSION,
-  REACT_CANDIDATE_COMMANDS,
   REACT_INSTALL_GUIDE,
   REACT_SDK_VERSION,
 } from './installation';
@@ -32,21 +31,15 @@ it.each([
   }
 });
 
-it('pins the published React packages and keeps stable verification separate', () => {
+it('pins the published React packages and adapters', () => {
   expect(REACT_INSTALL_GUIDE).toContain(
     '/docs/react/chat/getting-started/installation'
   );
   expect(REACT_INSTALL_GUIDE).toContain(
-    'npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7'
+    'npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0'
   );
   for (const adapter of ['langgraph', 'ag-ui', 'a2ui']) {
-    expect(REACT_INSTALL_GUIDE).toContain(`npm install --save-exact @threadplane/${adapter}@0.4.0-rc.7`);
+    expect(REACT_INSTALL_GUIDE).toContain(`npm install --save-exact @threadplane/${adapter}@0.4.0`);
   }
   expect(REACT_INSTALL_GUIDE).not.toMatch(/checkout|preview|release candidate|unpublished/i);
-  expect(REACT_CANDIDATE_COMMANDS).toEqual({
-    fake: 'npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0',
-    langgraph: 'npm install --save-exact @threadplane/langgraph@0.4.0',
-    ag_ui: 'npm install --save-exact @threadplane/ag-ui@0.4.0',
-    a2ui: 'npm install --save-exact @threadplane/a2ui@0.4.0',
-  });
 });
