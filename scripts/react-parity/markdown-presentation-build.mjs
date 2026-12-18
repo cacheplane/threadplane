@@ -625,8 +625,9 @@ function presentationOverrides(seeds, profile) {
     'tar@^7.5.4': '8.1.10',
     'css-what@^7.0.0': '8.1.0',
     'glob@^13.0.0': '15.0.8',
-    'minimatch@^10.0.3': '11.0.18',
-    'minimatch@^10.1.1': '11.0.18',
+    // npm 10 re-resolves a nested 10.x during ci with range-qualified
+    // keys. The isolated Angular graph has a single reviewed matcher.
+    minimatch: '11.0.18',
   };
 }
 

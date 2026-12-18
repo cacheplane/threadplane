@@ -60,10 +60,13 @@
     "nx": {
       "brace-expansion": "5.1.6",
       "dotenv-expand": "11.0.7",
-      "minimatch": "$minimatch"
+      "minimatch": {
+        ".": "6.2.3",
+        "brace-expansion": "2.1.8"
+      }
     },
     "typedoc": {
-      "minimatch": "$minimatch"
+      "minimatch": "6.2.3"
     },
     "minimatch@9 || 10": "$minimatch",
     "rolldown@1.0.0-rc.4": "1.5.1",
