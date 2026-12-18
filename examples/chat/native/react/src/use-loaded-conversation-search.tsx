@@ -1,8 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { HistorySearchPalette } from '@threadplane/react/chat';
 import type { ReactApplication, ReactApplicationSnapshot } from './application';
-import type { ThreadRow } from '../../shared/contracts';
-import { filterLoadedTitles } from '../../shared/projection';
+import { conversationSearchResults } from '../../shared/projection';
 import { readProjectCatalog } from './project-catalog';
 
 function projectNames() {
@@ -27,7 +26,7 @@ interface Request {
 export function useLoadedConversationSearch(
   application: ReactApplication,
   snapshot: ReactApplicationSnapshot,
-  onSelected: (row: ThreadRow) => void
+  onSelected: (row: ReactApplicationSnapshot['list']['rows'][number]) => void
 ) {
   const [request, setRequest] = useState<Request | null>(null);
   const current = useRef<Request | null>(null);
@@ -49,37 +48,11 @@ export function useLoadedConversationSearch(
   const owned = request?.application === application ? request : null;
   const query = owned?.query ?? '';
   const names = owned?.names;
-  const results = useMemo(() => {
-    const rows = snapshot.list.rows.map((row) => ({
-      ...row,
-      title: row.title || row.id,
-    }));
-    const matches = query.trim()
-      ? filterLoadedTitles(rows, query).slice(0, 50)
-      : rows
-          .filter((row) => !row.archived)
-          .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
-          .slice(0, 5);
-    const date = new Intl.DateTimeFormat(undefined, {
-      month: 'short',
-      day: 'numeric',
-    });
-    return matches.map((row) => ({
-      id: row.id,
-      title: row.title,
-      subtitle: [
-        row.projectId && (names?.get(row.projectId) ?? row.projectId),
-        row.archived && 'Archived',
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      archived: row.archived,
-      dateLabel:
-        row.updatedAt != null && Number.isFinite(row.updatedAt)
-          ? date.format(row.updatedAt)
-          : undefined,
-    }));
-  }, [snapshot.list.rows, query, names]);
+  const results = useMemo(
+    () =>
+      names ? conversationSearchResults(snapshot.list.rows, query, names) : [],
+    [snapshot.list.rows, query, names]
+  );
   const active = () =>
     !!owned &&
     owner.current === application &&

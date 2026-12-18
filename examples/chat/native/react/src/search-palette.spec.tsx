@@ -12,11 +12,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { App } from './app';
 import { createReactApplication } from './application';
 import { applicationFixture } from './application-fixture';
-import type { ThreadRow } from '../../shared/contracts';
+import type { ReactApplicationSnapshot } from './application';
 import type { HistorySearchPaletteProps } from '@threadplane/react/chat';
 import { useLoadedConversationSearch } from './use-loaded-conversation-search';
 import { PROJECT_CATALOG_KEY } from './project-catalog';
 
+type ThreadRow = ReactApplicationSnapshot['list']['rows'][number];
 const initialRows: readonly ThreadRow[] = [
   { id: 'a', title: 'Alpha notes', projectId: 'Alpha project' },
   { id: 'b', title: 'Beta notes', projectId: 'Beta project', archived: true },
@@ -75,8 +76,8 @@ function setup(rows = initialRows) {
 beforeEach(() => {
   vi.stubGlobal('matchMedia', () => ({
     matches: false,
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
   }));
   Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
     configurable: true,
@@ -213,9 +214,10 @@ it('only explicit selection changes the owner and reveals an archived result out
     const archive = view.getByText('Archived conversations', {
       selector: 'summary',
     }).parentElement;
+    if (!archive) throw new Error('Missing archived conversations list');
     expect(archive).toHaveProperty('open', true);
     expect(
-      within(archive!)
+      within(archive)
         .getByRole('button', { name: 'Beta notes', exact: true })
         .getAttribute('aria-current')
     ).toBe('true');
@@ -426,7 +428,6 @@ it('rejects previous-owner callbacks in the replacement layout phase before pass
     await start(first.owner);
     await start(second.owner);
     let passive = first.application;
-    let old: HistorySearchPaletteProps | undefined;
     const { result, rerender } = renderHook(
       ({ application }) => {
         const search = useLoadedConversationSearch(
@@ -449,7 +450,7 @@ it('rejects previous-owner callbacks in the replacement layout phase before pass
       { initialProps: { application: first.application } }
     );
     act(() => result.current.openSearch());
-    old = paletteProps(result.current);
+    const old = paletteProps(result.current);
     const staleOpen = result.current.openSearch;
     rerender({ application: second.application });
     expect(paletteProps(result.current).open).toBe(false);

@@ -5,6 +5,7 @@ import {
   projectThread,
   projectThreads,
   filterLoadedTitles,
+  conversationSearchResults,
   orderActiveThreads,
 } from './projection.js';
 
@@ -20,6 +21,34 @@ function envelope(title: unknown): Thread {
     interrupts: {},
   };
 }
+
+test('palette keeps the directory intact while sorting recents and finding archived titles', () => {
+  const rows = Array.from({ length: 7 }, (_, i) => ({
+    id: String(i),
+    title: 'Trip ' + i,
+    updatedAt: i,
+    archived: i === 6,
+    projectId: 'p1',
+  }));
+  const recent = conversationSearchResults(rows, '  ');
+  assert.deepEqual(
+    recent.map((row) => row.id),
+    ['5', '4', '3', '2', '1']
+  );
+  assert.equal(recent[0].subtitle, 'p1');
+  assert.ok(recent[0].dateLabel);
+  const found = conversationSearchResults(
+    rows,
+    ' TRIP 6 ',
+    new Map([['p1', 'Travel']])
+  );
+  assert.equal(found.length, 1);
+  assert.equal(found[0].subtitle, 'Travel · Archived');
+  assert.deepEqual(
+    rows.map((row) => row.id),
+    ['0', '1', '2', '3', '4', '5', '6']
+  );
+});
 
 test('projection parses backend timestamps into frozen independent epoch snapshots', () => {
   for (const updated_at of [

@@ -2,7 +2,7 @@ import { test } from './fixtures';
 import { expect } from '@playwright/test';
 
 for (const presentation of ['page', 'sidenav'] as const) {
-  test(`installed React ${presentation} searches loaded titles in a modal without changing the conversation`, async ({
+  test(`installed ${presentation === 'page' ? 'narrow' : 'wide'} layout searches loaded titles in a modal without changing the conversation`, async ({
     page,
     retainedConsumer,
   }, testInfo) => {
@@ -67,7 +67,9 @@ for (const presentation of ['page', 'sidenav'] as const) {
         width: presentation === 'page' ? 390 : 1280,
         height: 844,
       });
-      await page.goto(origin + `/?presentation=${presentation}&thread=a`);
+      const layout = testInfo.project.metadata.framework === 'angular'
+        ? '' : `presentation=${presentation}&`;
+      await page.goto(origin + `/?${layout}thread=a`);
       const filter = page.getByRole('searchbox', {
         name: 'Filter loaded conversations by title',
         exact: true,

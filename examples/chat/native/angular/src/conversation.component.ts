@@ -6,7 +6,8 @@ import {
   signal,
 } from '@angular/core';
 import { observeAgent } from '@threadplane/angular';
-import { filterLoadedTitles } from '../../shared/projection';
+import { ChatHistorySearchPaletteComponent } from '@threadplane/angular/chat';
+import { conversationSearchResults, filterLoadedTitles } from '../../shared/projection';
 import { APPLICATION } from './application.token';
 import { ComposerComponent } from './composer.component';
 import { MessageComponent } from './message.component';
@@ -16,7 +17,7 @@ import { ApprovalComponent } from './approval.component';
   selector: 'native-conversation-view',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ComposerComponent, MessageComponent, ApprovalComponent],
+  imports: [ComposerComponent, MessageComponent, ApprovalComponent, ChatHistorySearchPaletteComponent],
   template: `
     @let state = snapshot(); @let selection = state.selection;
     <div class="conversation-layout">
@@ -26,6 +27,7 @@ import { ApprovalComponent } from './approval.component';
           Browse up to 50 loaded conversations. The filter searches only loaded
           titles.
         </p>
+        <button type="button" (click)="openSearch()">Search loaded conversations</button>
         <div class="directory-actions">
           <button
             type="button"
@@ -42,6 +44,17 @@ import { ApprovalComponent } from './approval.component';
             New
           </button>
         </div>
+        <chat-history-search-palette
+          [open]="searchOpen()"
+          [(query)]="searchQuery"
+          [results]="searchResults()"
+          [loading]="state.list.status === 'pending'"
+          label="Search loaded conversations"
+          closeLabel="Close search"
+          [description]="(state.list.status === 'error' ? 'Refresh failed. ' : '') + 'Search titles from up to 50 loaded conversations across all projects, including archived.'"
+          (closed)="searchOpen.set(false)"
+          (threadSelected)="selectResult($event)"
+        />
         <label for="filter">Filter loaded conversations by title</label>
         <input
           id="filter"
@@ -135,9 +148,25 @@ import { ApprovalComponent } from './approval.component';
 })
 export class ConversationComponent {
   // This component exists only in the configured branch of AppComponent.
-  readonly application = inject(APPLICATION)!;
+  readonly application = inject(APPLICATION) ?? missingApplication();
   readonly snapshot = observeAgent(this.application);
   readonly filter = signal('');
+  readonly searchOpen = signal(false);
+  readonly searchQuery = signal('');
+  readonly searchResults = computed(() =>
+    this.searchOpen() ? conversationSearchResults(this.loadedRows(), this.searchQuery()) : []
+  );
+  openSearch() {
+    this.searchQuery.set('');
+    this.searchOpen.set(true);
+  }
+  selectResult(id: string) {
+    const { list } = this.application.getSnapshot();
+    if (!this.searchOpen() || list.status === 'pending' || !list.rows.some(row => row.id === id)) return;
+    this.searchOpen.set(false);
+    this.filter.set('');
+    this.application.select(id);
+  }
   private readonly loadedRows = computed(() => this.snapshot().list.rows);
   readonly rows = computed(() =>
     filterLoadedTitles(this.loadedRows(), this.filter())
@@ -145,4 +174,8 @@ export class ConversationComponent {
   filterChanged(event: Event) {
     this.filter.set((event.target as HTMLInputElement).value);
   }
+}
+
+function missingApplication(): never {
+  throw new Error('Conversation view requires a configured application.');
 }

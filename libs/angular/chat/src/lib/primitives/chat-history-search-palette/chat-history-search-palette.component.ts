@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   ElementRef,
   effect,
+  inject,
   input,
   model,
   output,
@@ -14,9 +15,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { installFixedChatViewport } from '../../compositions/shared/fixed-viewport';
-import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
+import {
+  ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS,
+  ɵCHAT_ROOT_STYLES as CHAT_ROOT_STYLES,
+} from '@threadplane/angular/chat/shared';
 import { CHAT_HISTORY_SEARCH_PALETTE_STYLES } from '../../styles/chat-history-search-palette.styles';
-import { injectChatRuntime } from '../../styles/chat-runtime';
 
 /** A conversation search result with an identifier, title, and optional secondary text. */
 export interface ThreadMatch {
@@ -141,7 +144,6 @@ let paletteInstanceCounter = 0;
   `,
 })
 export class ChatHistorySearchPaletteComponent {
-  protected readonly chatRuntime = injectChatRuntime();
   readonly open = model<boolean>(false);
   readonly query = model<string>('');
   readonly results = input<ThreadMatch[]>([]);
@@ -180,6 +182,8 @@ export class ChatHistorySearchPaletteComponent {
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
+    // A standalone search dialog needs the theme, without the agent development host.
+    inject(CHAT_ROOT_STYLES);
     installFixedChatViewport();
     effect((onCleanup) => {
       const dialog = this.dialog()?.nativeElement;
