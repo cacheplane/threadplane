@@ -13,8 +13,8 @@ Build an Angular chat UI over the neutral `Agent` contract:
   a `STATE_SNAPSHOT` plus real JSON-Patch `STATE_DELTA` events stream while
   the agent updates the list.
 - Render the pending human-in-the-loop approval with
-  `<chat-approval-card [agent]="agent">`. A suspended Mastra tool surfaces
-  as a `CUSTOM on_interrupt` payload (`{ toolCallId, toolName,
+  `<chat-approval-card [agent]="agent">`. On this example's service a
+  suspended Mastra tool surfaces as a `CUSTOM on_interrupt` payload (`{ toolCallId, toolName,
   suspendPayload, runId }`) followed by the protocol-standard
   `RUN_FINISHED` interrupt outcome; read the suspend payload from
   `agent.interrupts()?.[0]?.value.mastra`.

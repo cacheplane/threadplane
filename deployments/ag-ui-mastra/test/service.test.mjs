@@ -122,6 +122,9 @@ test('state: STATE_SNAPSHOT + real STATE_DELTA patches (spike 04a-state)', async
   assert.equal(finalSnapshot.snapshot.packing_list?.title, 'Yosemite Weekend');
 });
 
+// @ag-ui/mastra 2.x sends the interrupt outcome only; the notice asserted here
+// is the one the service rebuilds from it (interrupt-compat.mjs), so this test
+// holds the service to the wire shape measured on 1.x.
 test('interrupt: CUSTOM on_interrupt + RUN_FINISHED outcome (spike 05a-interrupt)', async () => {
   const { events } = await runAgent(baseInput('t-hitl', 'r-hitl-1', 'Please reserve the North Pines campsite for 2 nights.'));
   assert.deepEqual(grammar(events), ['RUN_STARTED', 'CUSTOM', 'RUN_FINISHED']);
@@ -157,7 +160,9 @@ test('resume: command.interruptEvent{toolCallId,runId} completes the run (spike 
     },
   };
   const { events } = await runAgent(input);
-  // @ag-ui/mastra 1.1.5 re-declares the suspended call (START/ARGS/END, same
+  // The 2.x bridge ignores forwardedProps.command; the service rewrites it
+  // into the top-level resume entry (interrupt-compat.mjs).
+  // @ag-ui/mastra 1.1.5 and later re-declares the suspended call (START/ARGS/END, same
   // toolCallId) before its RESULT so a 1.0 client never sees a result for an
   // undeclared tool call; 1.1.2 emitted the bare RESULT.
   assert.deepEqual(grammar(events), [
@@ -169,6 +174,62 @@ test('resume: command.interruptEvent{toolCallId,runId} completes the run (spike 
   assert.equal(result.toolCallId, pending.toolCallId);
   assert.ok(result.content.includes('North Pines'));
   assert.equal(events.at(-1).outcome, undefined);
+});
+
+// ── @ag-ui/mastra 2.x: the protocol dialect, and the 1.x one kept beside it ──
+test('interrupt outcome: id, reason and metadata.mastra agree with the notice', async () => {
+  const { events } = await runAgent(baseInput('t-native', 'r-native-1', 'Please reserve the North Pines campsite for 2 nights.'));
+  const notices = events.filter((e) => e.type === 'CUSTOM' && e.name === 'on_interrupt');
+  assert.equal(notices.length, 1, 'exactly one notice per suspended run');
+  assert.equal(events.indexOf(notices[0]), events.length - 2, 'the notice is the frame before RUN_FINISHED');
+  const notice = JSON.parse(notices[0].value);
+
+  const { interrupts } = events.at(-1).outcome;
+  assert.equal(interrupts.length, 1, 'at most one interrupt per run');
+  const [interrupt] = interrupts;
+  assert.equal(interrupt.id, `r-native-1::${interrupt.toolCallId}`);
+  assert.equal(interrupt.reason, 'mastra:tool_suspend');
+  assert.deepEqual(interrupt.responseSchema.properties, { approved: { type: 'boolean' } });
+  assert.deepEqual(interrupt.metadata.mastra, {
+    type: 'mastra_suspend',
+    toolName: 'reserve_campsite',
+    suspendPayload: { site: 'North Pines', nights: 2, total_usd: 90 },
+    args: { site: 'North Pines', nights: 2 },
+    resumeSchema: notice.resumeSchema,
+    runId: 'r-native-1',
+  });
+  const { toolCallId, ...rest } = notice;
+  assert.equal(toolCallId, interrupt.toolCallId);
+  assert.deepEqual(rest, interrupt.metadata.mastra);
+
+  globalThis.__nativeInterrupt = interrupt;
+});
+
+test('native resume: one top-level resume entry for the interrupt id completes the run', async () => {
+  const interrupt = globalThis.__nativeInterrupt;
+  assert.ok(interrupt, 'interrupt outcome test must run first');
+  const { events } = await runAgent({
+    ...baseInput('t-native', 'r-native-2', 'Please reserve the North Pines campsite for 2 nights.'),
+    resume: [{ interruptId: interrupt.id, status: 'resolved', payload: { approved: false } }],
+  });
+  assert.deepEqual(grammar(events), [
+    'RUN_STARTED', 'TOOL_CALL_START', 'TOOL_CALL_ARGS', 'TOOL_CALL_END',
+    'TOOL_CALL_RESULT', 'TEXT_MESSAGE_CHUNK', 'RUN_FINISHED',
+  ]);
+  const result = events.find((e) => e.type === 'TOOL_CALL_RESULT');
+  assert.equal(result.toolCallId, interrupt.toolCallId);
+  assert.ok(result.content.includes('declined by the user'), result.content);
+  assert.equal(events.at(-1).outcome, undefined);
+});
+
+test('a command resume with a malformed interruptEvent ends in RUN_ERROR and resumes nothing', async () => {
+  const { status, events } = await runAgent({
+    ...baseInput('t-bad-command', 'r-bad-command-1', 'Say hello.'),
+    forwardedProps: { command: { resume: { approved: true }, interruptEvent: { toolCallId: 'call_x' } } },
+  });
+  assert.equal(status, 200);
+  assert.deepEqual(events.map((e) => e.type), ['RUN_STARTED', 'RUN_ERROR']);
+  assert.match(events[1].message, /Invalid interruptEvent: missing toolCallId or runId/);
 });
 
 // ── the REAL client: every frame must parse + verify on @ag-ui/client 1.0.5 ─
