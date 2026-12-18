@@ -30,6 +30,11 @@ const child = (extra: Partial<SubagentInfo> = {}): SubagentInfo => ({
 });
 
 describe('SubagentCard', () => {
+  it('hides the tools namespace', () => {
+    const view = render(<SubagentCard subagent={child({ name: 'tools' })} />);
+    expect(view.getByText('Subagent')).toBeTruthy();
+  });
+
   it('summarises the child closed, with its messages and tool activity behind the disclosure', () => {
     const view = render(<SubagentCard subagent={child()} />);
     const card = view.container.querySelector('.tp-subagent-card')!;

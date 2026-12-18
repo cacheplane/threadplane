@@ -183,6 +183,9 @@ describe('StageMode', () => {
     expect(region()).toBeTruthy();
     document.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     fx.detectChanges();
+    expect(region()).toBeTruthy();
+    region()?.querySelector<HTMLButtonElement>('[aria-label="Close"]')?.click();
+    fx.detectChanges();
     await fx.whenStable();
     fx.detectChanges();
     expect(region()).toBeNull();

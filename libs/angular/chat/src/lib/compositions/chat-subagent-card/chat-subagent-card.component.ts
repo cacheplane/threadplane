@@ -87,7 +87,7 @@ function statusToTraceState(s: AgentSubagentStatus): TraceState {
     <chat-trace [state]="state()">
       <span traceLabel>
         <!-- The space keeps a screen reader from running the name and status together. -->
-        <span class="sac__name">{{ subagent().name ?? 'Subagent' }}</span>&ngsp;<span class="sac__pill" [attr.data-status]="subagent().status">{{ statusLabel() }}</span>
+        <span class="sac__name">{{ title() }}</span>&ngsp;<span class="sac__pill" [attr.data-status]="subagent().status">{{ statusLabel() }}</span>
       </span>
       <div class="sac__count" traceMeta>{{ messageCount() }}</div>
       @for (m of subagent().messages; track m.id) {
@@ -117,6 +117,10 @@ export class ChatSubagentCardComponent {
    */
   readonly toolOutcome = input<((activity: ToolActivityInfo) => ToolActivityOutcome | undefined) | undefined>(undefined);
   /** The status in reader's words; `data-status` keeps the raw value for styling. */
+  protected readonly title = computed(() => {
+    const name = this.subagent().name?.trim();
+    return name && name !== 'tools' ? name : 'Subagent';
+  });
   protected readonly statusLabel = computed(() => STATUS_LABELS[this.subagent().status]);
   readonly state = computed<TraceState>(() => statusToTraceState(this.subagent().status));
   /** Sources declared for the subagent's completed calls; empty without `toolOutcome`. */

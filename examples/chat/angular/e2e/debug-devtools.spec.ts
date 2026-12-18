@@ -1,5 +1,59 @@
-import { test, expect } from '@playwright/test';
-import { openChatDevtools, openDemo } from './test-helpers';
+import { test, expect, type Locator } from '@playwright/test';
+import { messageInput, openChatDevtools, openDemo } from './test-helpers';
+
+async function bounds(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error(`Missing layout box for ${locator}`);
+  return box;
+}
+
+test('chat and navigation follow the resized devtools dock and reclaim space on close', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openDemo(page, '/embed');
+  const chat = page.locator('chat').first();
+  await expect(chat).toBeVisible();
+  const original = await chat.boundingBox();
+  await openChatDevtools(page);
+  const panel = page.getByRole('region', { name: 'Chat devtools' });
+  const handle = panel.getByRole('separator', { name: 'Resize chat devtools' });
+  for (const [dock, dx, dy, key] of [
+    ['right', -40, 0, 'ArrowLeft'],
+    ['left', 40, 0, 'ArrowRight'],
+    ['bottom', 0, -40, 'ArrowUp'],
+  ] as const) {
+    await panel.getByRole('button', { name: 'Dock ' + dock }).click();
+    await expect(panel).toHaveClass(new RegExp('panel--' + dock));
+    await handle.hover();
+    const box = await bounds(handle);
+    const axis = dy ? 'height' : 'width';
+    const initial = (await bounds(panel))[axis];
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
+    await page.mouse.up();
+    await expect.poll(async () => (await bounds(panel))[axis]).toBeCloseTo(initial + 40, 0);
+    await handle.press(key);
+    await expect.poll(async () => (await bounds(panel))[axis]).toBeCloseTo(initial + 56, 0);
+    await expect.poll(async () => {
+      const region = await bounds(panel);
+      const main = await bounds(page.locator('.demo-shell__main'));
+      if (dock === 'left') return main.x - region.width;
+      if (dock === 'right') return region.x - main.x - main.width;
+      return region.y - main.y - main.height;
+    }).toBeCloseTo(0, 0);
+    await messageInput(page).click();
+    await expect(panel).toBeVisible();
+    if (dock === 'left') {
+      await page.setViewportSize({ width: 900, height: 800 });
+      await expect(page.locator('chat-sidenav')).toHaveAttribute('data-mode', 'collapsed');
+      await expect.poll(async () => (await bounds(messageInput(page))).width).toBeGreaterThan(50);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await expect(page.locator('chat-sidenav')).toHaveAttribute('data-mode', 'expanded');
+    }
+    await page.getByRole('button', { name: 'Open chat devtools' }).click({ trial: true });
+  }
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await expect.poll(() => chat.boundingBox()).toEqual(original);
+});
 
 test('chat-debug devtools: opens from the sidenav with accessible controls and closes cleanly', async ({
   page,

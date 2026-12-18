@@ -279,7 +279,11 @@ export class DemoShell {
       );
       measure();
       if (typeof ResizeObserver === 'undefined') return;
-      const observer = new ResizeObserver(measure);
+      const observer = new ResizeObserver(() => {
+        measure();
+        this.shellWidth.set(shell.clientWidth);
+      });
+      observer.observe(shell);
       observer.observe(toolbar, { box: 'border-box' });
       destroyRef.onDestroy(() => observer.disconnect());
     });
@@ -574,12 +578,13 @@ export class DemoShell {
     (this.persistence.read('sidenavMode') as 'expanded' | 'collapsed' | null) ?? 'expanded',
   );
 
-  /** Computed sidenav mode: App mode forces drawer (the cockpit reclaims the
-   *  full width for the map + overlay), then viewport forces drawer below
-   *  768px, else user preference. */
+  /** Available width after the debug dock has taken its share of the viewport. */
+  private readonly shellWidth = signal(0);
   protected readonly sidenavMode = computed<ChatSidenavMode>(() => {
-    if (this.appMode() === 'on') return 'drawer';
-    return this.viewportWidth() >= 768 ? this.storedDesktopMode() : 'drawer';
+    if (this.appMode() === 'on' || this.viewportWidth() < 768) return 'drawer';
+    // A side dock can leave too little space for the expanded nav and composer.
+    if (this.shellWidth() > 0 && this.shellWidth() < 680) return 'collapsed';
+    return this.storedDesktopMode();
   });
 
   /** Active threads filtered by the selected project (or all when none selected). */

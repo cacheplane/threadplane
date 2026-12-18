@@ -81,6 +81,22 @@ The component projects `<chat>` and `<chat-debug>` into `<example-chat-layout>` 
 
 The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well as `state()`. The Timeline tab appears whenever the agent can report checkpoints. A LangGraph session created with `historyState: true` publishes an empty list from the start, so the tab shows its empty state before the first turn and fills as the thread saves states. While `checkpoints()` is `undefined`, as it stays on a session created without `historyState` and on a backend that keeps no history, the panel shows the State tab alone.
 
+## Resizing the panel
+
+Drag the inner edge of the panel or focus the resize handle and use the arrow keys. Left and right docks share a width. The bottom dock keeps a separate height.
+
+To keep the composer visible in a full-screen chat, set `[closeOnOutsideClick]="false"` and reserve the measured space on the chat container. The sidenav launcher already disables outside-click dismissal.
+
+```css
+.chat-shell {
+  box-sizing: border-box;
+  height: 100dvh;
+  padding-left: var(--tplane-chat-debug-claim-left, 0px);
+  padding-right: var(--tplane-chat-debug-claim-right, 0px);
+  padding-bottom: var(--tplane-chat-debug-claim-bottom, 0px);
+}
+```
+
 ## Inputs
 
 | Input | Type | Default | Description |
@@ -88,6 +104,7 @@ The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well a
 | `agent` | `DebugAgent \| DebugAgentWithHistory \| null` | `null` | Agent to inspect. The panel renders nothing while this is `null`; the floating launcher still appears, but opening it shows no content. An agent whose `checkpoints()` holds a loaded history enables the Timeline tab. |
 | `dock` | `'right' \| 'bottom' \| 'left'` | `'right'` | Initial dock position, used when no persisted position exists. When a sibling `<chat-sidebar>` is on the page and the user has not clicked a dock button this session, an auto-dock effect forces `bottom` on open. |
 | `defaultOpen` | `boolean` | `false` | Initial open state, used when no persisted state exists. |
+| `closeOnOutsideClick` | `boolean` | `true` | Set to `false` to keep the inspector open while interacting with chat. Escape and Close still dismiss it. |
 | `launcher` | `'floating' \| 'none'` | `'floating'` | Shows the built-in floating launcher, or hides it when another surface opens the panel. |
 | `storageKey` | `string` | `'chat-debug'` | Local storage key prefix for the persisted open, dock and tab state. |
 

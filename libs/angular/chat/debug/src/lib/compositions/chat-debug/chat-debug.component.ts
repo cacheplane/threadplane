@@ -10,6 +10,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { CHAT_DEBUG_TOKENS } from './chat-debug-tokens';
 import { ensureChatDebugRootStyles } from './chat-debug-root-styles';
@@ -103,6 +104,9 @@ function hasHistory(
 
       /* ── Docked panel ─────────────────────────────────────────────── */
       .panel {
+        box-sizing: border-box;
+        pointer-events: auto;
+        max-width: calc(100vw - var(--tplane-chat-sidebar-claim-right, 0px));
         position: fixed;
         background: var(--tplane-chat-debug-bg);
         color: var(--tplane-chat-debug-text);
@@ -117,7 +121,7 @@ function hasHistory(
         top: 0;
         right: var(--tplane-chat-sidebar-claim-right, 0);
         bottom: 0;
-        width: var(--panel-size, 420px);
+        width: min(var(--panel-size, var(--tplane-chat-debug-panel-size-w, 420px)), 50vw);
         border-right: 0;
         border-top-left-radius: var(--tplane-chat-debug-radius-panel);
         border-bottom-left-radius: var(--tplane-chat-debug-radius-panel);
@@ -128,7 +132,7 @@ function hasHistory(
         top: 0;
         left: 0;
         bottom: 0;
-        width: var(--panel-size, 420px);
+        width: min(var(--panel-size, var(--tplane-chat-debug-panel-size-w, 420px)), 50vw);
         border-left: 0;
         border-top-right-radius: var(--tplane-chat-debug-radius-panel);
         border-bottom-right-radius: var(--tplane-chat-debug-radius-panel);
@@ -138,19 +142,16 @@ function hasHistory(
         left: 0;
         right: var(--tplane-chat-sidebar-claim-right, 0);
         bottom: 0;
-        height: var(--panel-size, 40vh);
+        height: min(var(--panel-size, var(--tplane-chat-debug-panel-size-h, 40vh)), 60dvh);
         border-bottom: 0;
         border-top-left-radius: var(--tplane-chat-debug-radius-panel);
         border-top-right-radius: var(--tplane-chat-debug-radius-panel);
         transform-origin: bottom right;
         transition: right var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
       }
-      /* Mobile breakpoint: when an edge-claimer occupies the right and
-       the device is narrow, the bottom strip's effective width is
-       ~zero. Explicitly hide it so it doesn't intercept pointer events
-       on the sidebar drawer. The chat-debug launcher remains visible. */
+      /* A full-width sidebar leaves no room beside it for a bottom dock. */
       @media (max-width: 767px) {
-        .panel--bottom {
+        :host-context([data-threadplane-chat-sidebar="open"]) .panel--bottom {
           display: none;
         }
       }
@@ -280,6 +281,22 @@ function hasHistory(
         border-bottom-color: var(--tplane-chat-debug-accent);
       }
 
+      .panel__resize {
+        position: absolute;
+        touch-action: none;
+        z-index: 1;
+        inset: 0 auto 0 0;
+        width: 8px;
+        cursor: ew-resize;
+      }
+      .panel--left .panel__resize { left: auto; right: 0; }
+      .panel--bottom .panel__resize {
+        inset: 0 0 auto;
+        width: auto;
+        height: 8px;
+        cursor: ns-resize;
+      }
+      .panel__resize:focus-visible { outline: 2px solid var(--tplane-chat-debug-accent); outline-offset: -2px; }
       .panel__body {
         flex: 1;
         min-height: 0;
@@ -308,13 +325,26 @@ function hasHistory(
     </button>
     } @else if (open() && agent(); as currentAgent) {
     <div
+      #panel
       class="panel"
+      [style.--panel-size]="requestedSize()"
       [class.panel--right]="dockState() === 'right'"
       [class.panel--bottom]="dockState() === 'bottom'"
       [class.panel--left]="dockState() === 'left'"
       role="region"
       aria-label="Chat devtools"
     >
+      <div
+        class="panel__resize"
+        role="separator"
+        tabindex="0"
+        aria-label="Resize chat devtools"
+        [attr.aria-orientation]="dockState() === 'bottom' ? 'horizontal' : 'vertical'"
+        [attr.aria-valuenow]="sizePercent()"
+        (pointerdown)="startResize($event)"
+        (pointermove)="moveResize($event)"
+        (keydown)="resizeKey($event)"
+      ></div>
       <div class="panel__header">
         <h3 class="panel__title">Chat Devtools</h3>
         <div class="panel__actions">
@@ -447,6 +477,8 @@ export class ChatDebugComponent {
   readonly agent = input<DebugAgent | DebugAgentWithHistory | null>(null);
   readonly dock = input<DockPosition>('right');
   readonly defaultOpen = input<boolean>(false);
+  /** Disable when the surrounding layout reserves room for the panel. */
+  readonly closeOnOutsideClick = input(true);
   readonly launcher = input<'floating' | 'none'>('floating');
   readonly storageKey = input<string>('chat-debug');
 
@@ -501,6 +533,60 @@ export class ChatDebugComponent {
   });
 
   private readonly hostEl: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  private readonly width = signal<number | undefined>(undefined);
+  private readonly height = signal<number | undefined>(undefined);
+  protected readonly requestedSize = computed(() => {
+    const size = this.dockState() === 'bottom' ? this.height() : this.width();
+    return size === undefined ? null : size + 'px';
+  });
+  protected readonly sizePercent = signal(0);
+  private dragOffset = 0;
+
+  private distance(event: PointerEvent): number {
+    const rect = this.panel()?.nativeElement.getBoundingClientRect();
+    if (!rect) return 0;
+    switch (this.dockState()) {
+      case 'bottom': return rect.bottom - event.clientY;
+      case 'right': return rect.right - event.clientX;
+      case 'left': return event.clientX - rect.left;
+    }
+  }
+
+  protected startResize(event: PointerEvent): void {
+    if (event.button !== 0) return;
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    this.dragOffset = this.currentSize() - this.distance(event);
+  }
+
+  protected moveResize(event: PointerEvent): void {
+    if ((event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) {
+      this.resize(this.distance(event) + this.dragOffset);
+    }
+  }
+
+  protected resizeKey(event: KeyboardEvent): void {
+    const dock = this.dockState();
+    const keys = dock === 'bottom' ? ['ArrowDown', 'ArrowUp']
+      : dock === 'left' ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+    if (!keys.includes(event.key)) return;
+    event.preventDefault();
+    this.resize(this.currentSize() + (event.key === keys[0] ? -16 : 16));
+  }
+
+  private currentSize(): number {
+    const panel = this.panel()?.nativeElement;
+    if (!panel) return 0;
+    return this.dockState() === 'bottom' ? panel.offsetHeight : panel.offsetWidth;
+  }
+
+  private resize(size: number): void {
+    if (this.dockState() === 'bottom') {
+      this.height.set(Math.min(window.innerHeight * 0.6, Math.max(160, size)));
+    } else {
+      this.width.set(Math.min(window.innerWidth * 0.5, Math.max(300, size)));
+    }
+  }
 
   constructor() {
     // Inject chat lib root CSS custom properties so the theme-attribute
@@ -535,17 +621,31 @@ export class ChatDebugComponent {
       p.write('tab', this.activeTabId());
     });
 
-    // Publish the dock the panel currently occupies. Peer panels
-    // (e.g. chat-sidebar) read --tplane-chat-occupy-{right,bottom,left}
-    // to avoid overlap.
-    effect(() => {
-      if (typeof document === 'undefined') return;
-      const html = document.documentElement;
-      if (this.open()) {
-        html.dataset['threadplaneChatDebug'] = this.dockState();
-      } else {
+    // Publish the actual border box, including CSS overrides and viewport caps.
+    effect((onCleanup) => {
+      const panel = this.panel()?.nativeElement;
+      if (!panel) return;
+      const html = panel.ownerDocument.documentElement;
+      const dock = this.dockState();
+      const edge = '--tplane-chat-debug-claim-' + dock;
+      const occupy = '--tplane-chat-occupy-' + dock;
+      html.dataset['threadplaneChatDebug'] = dock;
+      const measure = () => {
+        const size = dock === 'bottom' ? panel.offsetHeight : panel.offsetWidth;
+        const extent = dock === 'bottom' ? window.innerHeight : window.innerWidth;
+        this.sizePercent.set(Math.round(100 * size / extent));
+        html.style.setProperty(edge, size + 'px');
+        html.style.setProperty(occupy, size + 'px');
+      };
+      measure();
+      const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+      observer?.observe(panel, { box: 'border-box' });
+      onCleanup(() => {
+        observer?.disconnect();
+        html.style.removeProperty(edge);
+        html.style.removeProperty(occupy);
         delete html.dataset['threadplaneChatDebug'];
-      }
+      });
     });
 
     // Auto-dock: when the panel transitions from closed → open AND a
@@ -588,7 +688,7 @@ export class ChatDebugComponent {
    */
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: MouseEvent): void {
-    if (!this.open()) return;
+    if (!this.open() || !this.closeOnOutsideClick()) return;
     const path = event.composedPath();
     if (path.includes(this.hostEl.nativeElement)) return;
     this.setOpen(false);

@@ -3,7 +3,11 @@
   position: fixed;
   top: var(--demo-viewport-top, 0px);
   left: 0;
+  box-sizing: border-box;
   width: 100%;
+  padding-left: var(--tplane-chat-debug-claim-left, 0px);
+  padding-right: var(--tplane-chat-debug-claim-right, 0px);
+  padding-bottom: var(--tplane-chat-debug-claim-bottom, 0px);
   height: var(--demo-viewport-height, 100dvh);
 }
 
@@ -158,7 +162,8 @@
    * With our top override the explicit height "wins" and the sidenav extends
    * past the viewport (top + 100% > 100vh). Constrain the height to the
    * viewport minus the toolbar. */
-  height: calc(var(--demo-viewport-height, 100dvh) - var(--demo-toolbar-height));
+  left: var(--tplane-chat-debug-claim-left, 0px);
+  height: calc(var(--demo-viewport-height, 100dvh) - var(--demo-toolbar-height) - var(--tplane-chat-debug-claim-bottom, 0px));
 }
 /* App-mode toggle: pill button in the toolbar. Enabled only when a Google
  * Maps key is configured (App mode renders the map cockpit). */

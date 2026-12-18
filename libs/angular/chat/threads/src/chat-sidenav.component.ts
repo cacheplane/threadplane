@@ -13,7 +13,6 @@ import {
   signal,
   viewChild,
   ViewContainerRef,
-  type OutputRefSubscription,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { fromEvent } from 'rxjs';
@@ -39,13 +38,6 @@ type ChatDebugDock = 'right' | 'bottom' | 'left';
 
 interface ChatDebugInstance {
   setOpen(value: boolean): void;
-  setDock?(dock: ChatDebugDock): void;
-  openChange?: {
-    subscribe(callback: (open: boolean) => void): OutputRefSubscription;
-  };
-  dockChange?: {
-    subscribe(callback: (dock: ChatDebugDock) => void): OutputRefSubscription;
-  };
 }
 
 /**
@@ -364,8 +356,6 @@ export class ChatSidenavComponent {
     read: ViewContainerRef,
   });
   private debugRef: ComponentRef<ChatDebugInstance> | null = null;
-  private debugOutputSubscriptions: OutputRefSubscription[] = [];
-  private currentDebugDock: ChatDebugDock = 'right';
 
   constructor() {
     this.destroyRef.onDestroy(() => this.destroyDebug());
@@ -442,60 +432,23 @@ export class ChatSidenavComponent {
         injector: this.injector,
       });
       this.debugRef.setInput('launcher', 'none');
+      this.debugRef.setInput('closeOnOutsideClick', false);
       this.debugRef.setInput('storageKey', 'chat-sidenav-debug');
-      const initialDock = this.defaultDebugDock();
-      this.debugRef.setInput('dock', initialDock);
-      const openSub = this.debugRef.instance.openChange?.subscribe((open) => {
-        if (open) {
-          this.setDebugEdgeClaim(this.currentDebugDock);
-        } else {
-          this.clearDebugEdgeClaim();
-        }
-      });
-      const dockSub = this.debugRef.instance.dockChange?.subscribe((dock) => {
-        this.currentDebugDock = dock;
-        this.setDebugEdgeClaim(dock);
-      });
-      this.debugOutputSubscriptions = [
-        openSub,
-        dockSub,
-      ].filter((sub): sub is OutputRefSubscription => !!sub);
-      this.currentDebugDock = initialDock;
-      this.setDebugEdgeClaim(initialDock);
+      this.debugRef.setInput('dock', this.defaultDebugDock());
     }
 
     this.debugRef.setInput('agent', agent);
     this.debugRef.instance.setOpen(true);
     this.debugRef.changeDetectorRef.detectChanges();
-    if (this.currentDebugDock === 'bottom') {
-      this.debugRef.instance.setDock?.('bottom');
-      this.debugRef.changeDetectorRef.detectChanges();
-    }
-    this.setDebugEdgeClaim(this.currentDebugDock);
   }
 
   private destroyDebug(): void {
-    for (const subscription of this.debugOutputSubscriptions) {
-      subscription.unsubscribe();
-    }
-    this.debugOutputSubscriptions = [];
     this.debugRef?.destroy();
     this.debugRef = null;
-    this.clearDebugEdgeClaim();
   }
 
   private defaultDebugDock(): ChatDebugDock {
     if (typeof document === 'undefined') return 'right';
     return document.querySelector('chat-sidebar') ? 'bottom' : 'right';
-  }
-
-  private setDebugEdgeClaim(dock: ChatDebugDock): void {
-    if (typeof document === 'undefined') return;
-    document.documentElement.dataset['threadplaneChatDebug'] = dock;
-  }
-
-  private clearDebugEdgeClaim(): void {
-    if (typeof document === 'undefined') return;
-    delete document.documentElement.dataset['threadplaneChatDebug'];
   }
 }

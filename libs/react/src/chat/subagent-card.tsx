@@ -65,6 +65,7 @@ export function SubagentCard({
   renderText,
   sources,
 }: SubagentCardProps) {
+  const name = subagent.name?.trim();
   const count = subagent.messages.length;
   return (
     <section
@@ -75,7 +76,7 @@ export function SubagentCard({
       <details className="tp-subagent-card__details">
         <summary>
           <span className="tp-subagent-card__name">
-            {subagent.name ?? 'Subagent'}
+            {name && name !== 'tools' ? name : 'Subagent'}
           </span>
           <span className="tp-subagent-card__status">
             {labels[subagent.status]}

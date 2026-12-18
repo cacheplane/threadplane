@@ -9,6 +9,18 @@ import type { ToolActivityInfo } from '../../primitives/chat-tool-activity/chat-
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
 
 describe('ChatSubagentCardComponent', () => {
+  it('replaces the tools namespace until the delegated name arrives', () => {
+    TestBed.configureTestingModule({ imports: [ChatSubagentCardComponent] });
+    const fixture = TestBed.createComponent(ChatSubagentCardComponent);
+    for (const [name, title] of [['tools', 'Subagent'], ['Research', 'Research']]) {
+      fixture.componentRef.setInput('subagent', {
+        id: 'child', name, status: 'complete', messages: [], toolCalls: [],
+      });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.sac__name').textContent).toBe(title);
+    }
+  });
+
   it('is defined', () => {
     expect(ChatSubagentCardComponent).toBeDefined();
     expect(typeof ChatSubagentCardComponent).toBe('function');
