@@ -583,7 +583,7 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
 }
 .nav-panel-item-chip {
   width: 28px;
-  height: 28px;
+  height: 20px;
   border-radius: 8px;
   background: transparent;
   display: flex;
@@ -591,6 +591,15 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
   justify-content: center;
   color: var(--color-accent);
   flex: none;
+}
+/* The nav supplies its own chip, including on routes without docs styles. */
+.nav-panel-item-chip .docs-library-mark {
+  display: contents;
+}
+.nav-panel-item-chip :is(img, svg) {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 .nav-panel-item-label {
   display: block;
@@ -622,6 +631,7 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
   padding-left: var(--space-3);
 }
 .nav-panel-footer .nav-panel-item-chip {
+  height: 28px;
   background: var(--color-signal, #ffaf00);
   color: var(--color-text-primary);
 }

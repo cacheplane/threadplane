@@ -315,7 +315,14 @@ export async function ApiSymbolView({
           <span className="api-reference-version">v{entrypoint.version}</span>
         </span>
       </div>
-      <h1>{symbol.name}</h1>
+      <h1>
+        {symbol.name.split(/(?=[A-Z][a-z])/).map((part, index) => (
+          <Fragment key={index}>
+            {index > 0 && <wbr />}
+            {part}
+          </Fragment>
+        ))}
+      </h1>
       {entrypoint.status === 'development' ? (
         <div className="api-reference-notice">
           <strong>Unpublished development API.</strong> This package is under

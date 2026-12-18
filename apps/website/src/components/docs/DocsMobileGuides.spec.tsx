@@ -33,7 +33,7 @@ describe('DocsMobileGuides', () => {
     const current = document.querySelectorAll('[aria-current="page"]');
     expect(current).toHaveLength(1);
     expect(current[0].textContent).toBe('Streaming');
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
     expect(scrollIntoView.mock.contexts[0]).toBe(current[0]);
   });
 
@@ -120,14 +120,14 @@ describe('DocsMobileGuides', () => {
       expect(scrollIntoView.mock.contexts).toEqual([row]);
     });
 
-    it('centres the current page when drilling into its library', () => {
+    it('only scrolls as far as needed to show the current guide', () => {
       const panel = renderInPanel(<DocsMobileGuides {...props} />);
       fireEvent.click(screen.getByRole('button', { name: /All guides/ }));
       panel.scrollTop = 80;
       scrollIntoView.mockClear();
       fireEvent.click(screen.getByRole('button', { name: /^LangGraph/ }));
       expect(panel.scrollTop).toBe(0);
-      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'center' });
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
       expect(scrollIntoView.mock.contexts[0]).toBe(screen.getByRole('link', { name: 'Streaming' }));
     });
   });

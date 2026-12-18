@@ -1,6 +1,46 @@
 import { expect, test } from '@playwright/test';
 import { frameworkControl } from './fixtures/framework-controls';
 
+for (const route of [
+  '/blog/build-a-streaming-chat-ui-in-angular-with-langgraph',
+  '/docs/angular/langgraph/guides/streaming',
+]) {
+  test(`heading links stay inside the reading edge on ${route}`, async ({ page }) => {
+    await page.goto(route);
+    const anchor = page.locator('.docs-prose h2 .heading-anchor').first();
+    for (const width of [769, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await anchor.focus();
+      await expect(anchor).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
+test('API filters leave room for the search hint and package name', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/docs/api/angular/chat');
+  const filters = page.locator('.api-reference-filters');
+  const input = filters.locator('input');
+  await expect(input).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await input.evaluate((field: HTMLInputElement) => {
+    const style = getComputedStyle(field);
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) throw new Error('Cannot measure the search hint');
+    context.font = style.font;
+    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    return field.clientWidth - padding - context.measureText(field.placeholder).width;
+  })).toBeGreaterThanOrEqual(0);
+  for (const width of [768, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const triggers = filters.locator('.docs-select-trigger');
+    await expect(triggers).toHaveCount(3);
+    for (const trigger of await triggers.all()) {
+      await expect(trigger).toHaveCSS('height', '44px');
+    }
+  }
+});
+
 for (const width of [375, 768, 1024, 1440, 1920]) {
   test(`shared page edges and controls align at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -96,6 +136,25 @@ for (const width of [768, 1024, 1440]) {
   });
 }
 
+test('discovery page actions line up on phones and across desktop columns', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/angular');
+  const actions = page.locator('.discovery-lead > div > .workflow-actions').first();
+  await expect(actions).toBeVisible();
+  expect(await actions.evaluate(row =>
+    [...row.children].every(button => button.clientWidth >= row.clientWidth - 2)
+  )).toBe(true);
+
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [821, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const links = page.locator('.discovery-steps a');
+    await expect(links).toHaveCount(3);
+    const tops = await links.evaluateAll(rows => rows.map(row => row.getBoundingClientRect().top));
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+  }
+});
+
 test('long generated API names stay inside their article on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
   for (const path of [
@@ -106,6 +165,7 @@ test('long generated API names stay inside their article on a phone', async ({ p
     await page.goto(path);
     const name = page.locator('.api-reference-detail > h1').first();
     await expect(name).toBeVisible();
+    await expect(name).toHaveText(path.slice(path.lastIndexOf('/') + 1));
     const bounds = await name.evaluate(el => {
       const header = el.closest('.api-reference-detail');
       if (!header) throw new Error('Missing API article');

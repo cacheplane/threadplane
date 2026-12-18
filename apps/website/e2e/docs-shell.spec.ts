@@ -193,6 +193,20 @@ test.describe('docs menu on phones (375px)', () => {
     await expect(page.locator('[data-workspace-panel-target="Docs"]:visible')).toBeFocused();
   });
 
+  test('the guide list clears both pinned rows in phone landscape', async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    const menu = await openMenu(page, '/docs/angular/langgraph/guides/streaming');
+    await expectAnimationsSettled(page);
+    const current = menu.locator('a[aria-current="page"]');
+    await expect(current).toBeInViewport({ ratio: 0.98 });
+    const back = await menu.getByRole('button', { name: /All guides/ }).boundingBox();
+    const row = await current.boundingBox();
+    const footer = await menu.locator('footer').boundingBox();
+    if (!back || !row || !footer) throw new Error('Missing navigation rows');
+    expect(row.y).toBeGreaterThanOrEqual(back.y + back.height - 1);
+    expect(row.y + row.height).toBeLessThanOrEqual(footer.y + 1);
+  });
+
   test('opens on the Guides tab at the level with the current page marked', async ({ page }) => {
     const menu = await openMenu(page, ARTICLE);
     await expect(menu.getByRole('tab', { name: 'Guides' })).toHaveAttribute('aria-selected', 'true');

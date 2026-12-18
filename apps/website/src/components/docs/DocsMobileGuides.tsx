@@ -104,7 +104,7 @@ export function DocsMobileGuides({
     }
     const current = container.querySelector<HTMLElement>('[aria-current="page"]');
     if (typeof current?.scrollIntoView === 'function') {
-      current.scrollIntoView({ block: 'center' });
+      current.scrollIntoView({ block: 'nearest' });
     }
   }, [levelKey]);
 

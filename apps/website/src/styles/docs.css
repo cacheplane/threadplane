@@ -544,8 +544,9 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 .docs-prose h2 .heading-anchor,
 .docs-prose h3 .heading-anchor {
   position: absolute;
-  left: -1.25em;
+  left: -28px;
   top: 0;
+  font-size: 20px;
   font-family: var(--font-mono);
   font-weight: 400;
   color: var(--color-text-muted);
@@ -563,26 +564,23 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   content: '#';
 }
 .docs-prose h2:hover .heading-anchor,
-.docs-prose h3:hover .heading-anchor,
-.docs-prose h2 .heading-anchor:focus-visible,
-.docs-prose h3 .heading-anchor:focus-visible {
-  opacity: 0.6;
+.docs-prose h3:hover .heading-anchor {
+  opacity: 0.8;
 }
+.docs-prose h2 .heading-anchor:focus-visible,
+.docs-prose h3 .heading-anchor:focus-visible,
 .docs-prose h2 .heading-anchor:hover,
 .docs-prose h3 .heading-anchor:hover {
   opacity: 1;
   color: var(--color-accent);
 }
-@media (max-width: 768px) {
-  /* On narrow viewports the absolute-positioned hash would overlap the page
-   * edge — and display:none left phones with NO way to copy a deep link
-   * (findings §6). Inline after the heading, faintly visible: touch has no
-   * hover to reveal it. */
+/* Narrow gutters cannot fit the hash. Touch users also need it without hover. */
+@media (max-width: 1199px), (hover: none) {
   .docs-prose h2 .heading-anchor,
   .docs-prose h3 .heading-anchor {
     position: static;
     margin-left: 8px;
-    opacity: 0.35;
+    opacity: 0.8;
   }
 }
 
