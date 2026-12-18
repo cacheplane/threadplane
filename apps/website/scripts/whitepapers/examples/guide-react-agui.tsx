@@ -1,5 +1,6 @@
 import { AgentProvider } from '@threadplane/react';
 import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
 export function TripPlanner() {
   return (

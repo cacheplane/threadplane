@@ -10,11 +10,11 @@ resolution-markers = [
 
 [[package]]
 name = "ag-ui-a2ui-toolkit"
-version = "0.0.4"
+version = "0.0.6"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f0/ce/85f3960a83d962e5690bc0f27a3baf3bf1602edc2b0603085928c964ea14/ag_ui_a2ui_toolkit-0.0.4.tar.gz", hash = "sha256:172e2724e53df8173685a3fb896a6e5175eea06e1dc166c715db110ba4beba76", size = 18960, upload-time = "2026-06-17T13:34:28.695Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/7b/fd/31d73e2b31dd82c3c8104a3699023b9be06af580cffcc8ce7ae28bb56362/ag_ui_a2ui_toolkit-0.0.6.tar.gz", hash = "sha256:063576165d92149957e1b9cf17626b6feff0b9d758d4cf9fdebc81fa3f5be746", size = 19329, upload-time = "2026-11-02T19:58:59.686Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/47/7a/acf85b01cd996bd011b71e181fd9f3daff5396fc3b7d78ba9445bfc08ecf/ag_ui_a2ui_toolkit-0.0.4-py3-none-any.whl", hash = "sha256:236fc511e1ec2399bcda0c14a109b3fb0a0c3e3988c18ef1918745b1c1535e30", size = 21315, upload-time = "2026-06-17T13:34:29.505Z" },
+    { url = "https://files.pythonhosted.org/packages/6e/22/5ee5d58ae73bd25963c28e59e577186ae0be5dc540451d1280ecce6016ab/ag_ui_a2ui_toolkit-0.0.6-py3-none-any.whl", hash = "sha256:c4730b485f322b50cae40861cb2cf2ed617258917ffcb1c0d2a1d5f434c8d371", size = 21670, upload-time = "2026-11-02T19:58:58.829Z" },
 ]
 
 [[package]]
@@ -31,7 +31,7 @@ wheels = [
 
 [[package]]
 name = "ag-ui-strands"
-version = "0.4.1"
+version = "1.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "ag-ui-a2ui-toolkit" },
@@ -40,9 +40,9 @@ dependencies = [
     { name = "pydantic" },
     { name = "strands-agents" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/76/77/3bc7967f3babab159c58c471c590d3b663c54bd69165c0fe8896677a2042/ag_ui_strands-0.4.1.tar.gz", hash = "sha256:d72a78eb6e63f2d5309cae4c53b11bee3a99d489b3ee9ee6f2fad3e976f3b14d", size = 560187, upload-time = "2026-09-23T12:45:50.204Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/47/0c/e7e8746662495f1a71c91809baeb7d04ba19169aee94f030c2499017299a/ag_ui_strands-1.2.0.tar.gz", hash = "sha256:861e42fd113c11b090cea2825523dd4b7bde289002558489e34d5d4dd8897ce9", size = 682837, upload-time = "2026-12-08T11:07:11.516Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c2/20/8b875f9044cc0e8ccc4547eeeb5221e1ee8c5287811826d106ef718e49f2/ag_ui_strands-0.4.1-py3-none-any.whl", hash = "sha256:ed8c30d9cd53667e6ecdf927f7d89eea70302f210a09e55538c17167039ce650", size = 172498, upload-time = "2026-09-23T12:45:49.105Z" },
+    { url = "https://files.pythonhosted.org/packages/79/bb/1bf8517b5e85f72f06bc7e9dcbb722a8dfe030abb699ac4c776634cb1d3d/ag_ui_strands-1.2.0-py3-none-any.whl", hash = "sha256:229c3e76fdb23d6f58a66cffa7213917716dd23e2b54a2d5af95da156b91f014", size = 212245, upload-time = "2026-12-08T11:07:10.295Z" },
 ]
 
 [[package]]
@@ -233,6 +233,7 @@ name = "cockpit-runtimes-aws-strands"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "ag-ui-a2ui-toolkit" },
     { name = "ag-ui-protocol" },
     { name = "ag-ui-strands" },
     { name = "fastapi" },
@@ -249,11 +250,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "ag-ui-a2ui-toolkit", specifier = "==0.0.6" },
     { name = "ag-ui-protocol", specifier = ">=1.0.0" },
-    { name = "ag-ui-strands", specifier = ">=0.4.1" },
+    { name = "ag-ui-strands", specifier = ">=1.2.0" },
     { name = "fastapi", specifier = ">=0.121" },
     { name = "openai", specifier = ">=2.54.0" },
-    { name = "strands-agents", extras = ["openai"], specifier = ">=1.54.0" },
+    { name = "strands-agents", extras = ["openai"], specifier = ">=1.70.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.29" },
 ]
 
@@ -1118,7 +1120,7 @@ wheels = [
 
 [[package]]
 name = "strands-agents"
-version = "1.54.0"
+version = "1.70.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "boto3" },
@@ -1135,9 +1137,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "watchdog" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/74/3d/1e38d7644293bc31405562807933a68bd734e75a269bf24ad94869f51915/strands_agents-1.54.0.tar.gz", hash = "sha256:8351ae5962a0cf51c0c8d6ae928752ab5331671603393aef9d267d1c435aa3c3", size = 1457826, upload-time = "2026-08-27T20:47:16.92Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/04/c4/6d598ecdb29fd5c098c453d8d67265c15a53d3d8f7ffeb86aa805a0793b6/strands_agents-1.70.0.tar.gz", hash = "sha256:afa50b443a4d39f012c068b061fb47fa5c7a4f48bd63450c4fc11c4090c487cb", size = 2307574, upload-time = "2026-12-15T21:33:53.293Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a3/a2/8bdc61000650649ae10e364698d88f3a4279155f834aefd1fb9ded7cf81b/strands_agents-1.54.0-py3-none-any.whl", hash = "sha256:ca37b9001531596a634e9249f97fb03ce70997e216f6a71d4e8f8182818cbf5c", size = 728301, upload-time = "2026-08-27T20:47:14.764Z" },
+    { url = "https://files.pythonhosted.org/packages/8c/92/7575fd5a64f2d4871f6657a5819465b479d80d0e783cd3449d9bd9076721/strands_agents-1.70.0-py3-none-any.whl", hash = "sha256:8bb960c7b7d9f4d75ef3478e442d658714cf640f3c4c611605613b0309f29691", size = 1150209, upload-time = "2026-12-15T21:33:50.899Z" },
 ]
 
 [package.optional-dependencies]

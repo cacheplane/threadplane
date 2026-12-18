@@ -1,5 +1,22 @@
 import { test, expect } from '@playwright/test';
 
+test('the mobile architecture example is readable before and after replay', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/blog/build-a-streaming-chat-ui-in-angular-with-langgraph');
+  const example = page.locator('.arch-flow-card');
+  const last = example.locator('.arch-flow-log-message').last();
+  await expect(last).toBeVisible();
+  const consolePanel = example.locator('.arch-flow-console-panel');
+  expect(await consolePanel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect((await last.boundingBox())?.width).toBeGreaterThan(180);
+  await example.getByRole('button', { name: 'Replay' }).click();
+  await expect(last).toBeHidden();
+  await example.getByRole('button', { name: 'Show all' }).click();
+  await expect(last).toBeVisible();
+  await expect(example.locator('[data-role="assistant"].arch-flow-bubble')).toContainText('OnPush');
+});
+
 test.describe('Blog landing page', () => {
   test('renders brand header + tag filter + at least one post card', async ({
     page,

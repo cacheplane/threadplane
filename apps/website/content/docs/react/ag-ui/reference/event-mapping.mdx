@@ -1,63 +1,117 @@
 ---
 title: "Event Mapping"
-description: "Watch an AG-UI backend turn a question into an answer one event at a time."
+description: "Trace AG-UI events into messages, tool calls, state, the plan, child agents and the result of a submit in React."
 ---
 
-# React AG-UI streaming preview
+# How do AG-UI events become messages?
 
-Watch an AG-UI backend turn a question into an answer one event at a time. The React UI observes normalized messages; the adapter handles the protocol events arriving from the server.
+Let's watch one answer arrive in React.
+Choose **Run**, ask **What's one thing I should do in Portland?** and open the response stream in the Network panel.
+The shared runtime posts to `/ag-ui/streaming/agent`.
+You can select a different endpoint in the runtime settings.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## What happens between Send and the last word?
 
-## Separate the protocol from the view
+1. `submit` publishes your message and sets `status` to `running`.
+2. `RUN_STARTED` identifies the thread and run to which the answer belongs.
+3. `TEXT_MESSAGE_START` creates an assistant message. Each `TEXT_MESSAGE_CONTENT` appends its `delta` to that message.
+4. `TEXT_MESSAGE_END` ends the text. The server may still have work to do.
+5. This graph sends state and message snapshots from its checkpoint. The final assistant message can have a different ID from the streamed one.
+6. An ordinary `RUN_FINISHED` settles the request with `success` and `status` returns to `idle`.
 
-The application creates an AG-UI session for the configured endpoint. `useAgent` observes its snapshot, and the content projection supplies rows for `MessageList`. The stream can report progress before any assistant text appears, so use run status for the busy state and message delivery for text presentation. The walkthrough below follows this ordinary-text example through creation, submission, and completion.
-
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
-
-## Watch text arrive
-
-Choose **Run** and send a fictional question. **Shared runtime** uses the existing examples site's agent route. Runtime settings can supply a **Developer runtime** AG-UI endpoint; its address is not displayed in the preview.
+The [quickstart](/docs/react/ag-ui/getting-started/quickstart) uses `Chat`.
+Here the example calls `useAgent(application)` to display just the root conversation as plain text alongside `ChatInput`.
+Try **Edit** on a sent question.
+`MessageEditor` opens on the original text and the session replaces that turn and the ones after it.
 
 <ExampleCode file="cockpit/ag-ui/streaming/react/src/app.tsx" />
 
 <ExampleCode file="cockpit/ag-ui/streaming/react/src/connection.ts" />
 
-The native AG-UI session owns the request, transcript, state and run identity. React reads it through **useAgent** and displays its ordinary root text as literal rows above a **ChatInput**. Markup stays literal text. A sent message offers **Edit**: a **MessageEditor** opens on its text, and the session's **edit** command replaces that turn and every turn after it. See the [official AG-UI event documentation](https://docs.ag-ui.com/concepts/events) for text and run lifecycle events.
+## Which fields change?
 
-## Shared state and the plan
+`createSession` from `@threadplane/ag-ui` publishes a `SessionSnapshot`.
+You can read it with `useAgent(session)`.
+If you need to inspect individual protocol events, register `session.onRawEvent?.(listener)` and call its returned cleanup function when you're done.
 
-`STATE_SNAPSHOT` replaces the session's `state` and `STATE_DELTA` patches it. When that state holds a `todos` list, `[{ content, status }]` with a status of `pending`, `in_progress` or `completed`, the snapshot also carries `plan`: one `{ label, status }` step per valid entry, in order. Entries without text or with another status are skipped, and `plan` is absent when the state holds no such list. A state update that leaves every step unchanged keeps the same `plan` array, so a view that receives it does not re-render.
+### Runs and messages
+
+| Event | What React can read |
+| --- | --- |
+| `RUN_STARTED` | `run` identifies the request. Mismatched thread or run IDs fail the request. |
+| `RUN_FINISHED` | A success, a cancelled run (`aborted`) or an interrupt (`paused`). A pause can populate `interrupts`, `decision` and `inputBlocked`. |
+| `RUN_ERROR` | `status` becomes `error`. Check `error.recovery` before offering Retry. |
+| `STEP_STARTED`, `STEP_FINISHED`, `RAW` | Inspect these through the raw event listener. They don't create messages. |
+| `TEXT_MESSAGE_START`, `TEXT_MESSAGE_CONTENT`, `TEXT_MESSAGE_END` | `messages` contains the growing text under one ID. |
+| `REASONING_MESSAGE_START`, `REASONING_MESSAGE_CONTENT`, `REASONING_MESSAGE_END` | Reasoning attaches to the following assistant message, with `reasoningDurationMs` when measured. |
+| `MESSAGES_SNAPSHOT` | Replaces the transcript in server order. Attach [citations](/docs/react/ag-ui/guides/citations) to the final message ID. |
+
+The client expands text, reasoning and tool call chunk events into their individual events.
+A terminal event can also report `usage` for the run.
+
+### Tools and application state
+
+| Event | What React can read |
+| --- | --- |
+| `TOOL_CALL_START`, `TOOL_CALL_ARGS` | `streamingToolCalls` holds the argument text in `argsText` and a partial `args` value. |
+| `TOOL_CALL_END` | Look for finalized arguments in `toolCalls`. The end of the arguments doesn't tell you whether the tool succeeded. |
+| `TOOL_CALL_RESULT` | A tool message and a result on the matching call. JSON results are parsed when possible. |
+| `STATE_SNAPSHOT` | Replaces `state`. Valid `todos` entries also populate `plan`. |
+| `STATE_DELTA` | Applies a JSON Patch to the current document. An invalid patch can fail the run. |
+| `CUSTOM` | [onCustomEvent](/docs/react/ag-ui/guides/custom-events) receives the name and data. The adapter treats `on_interrupt` separately. |
+| `SUBAGENT_STARTED`, `SUBAGENT_FINISHED`, `SUBAGENT_ERROR` | `subagents` tracks children by run ID and associates their work with a parent call. |
+| `ACTIVITY_SNAPSHOT`, `ACTIVITY_DELTA` | Creates or updates an activity record. Root activities of type `subagent` can appear in `subagents`. |
+
+An argument string can be incomplete JSON.
+Wait for the session to finalize the call before using its arguments.
+A client tool catalog can also produce `pendingClientTools` after a run ends.
+
+## Where does the plan come from?
+
+A `todos` list with `content` and a `status` of `pending`, `in_progress` or `completed` produces ordered steps with `label` and `status`.
+The adapter skips invalid entries.
+Here's how to pass the steps to a message list you've already populated.
 
 ~~~tsx
-const snapshot = useAgent(session);
+import type { ComponentProps } from 'react';
+import type { Session } from '@threadplane/ag-ui';
+import { useAgent } from '@threadplane/react';
+import { MessageList } from '@threadplane/react/chat';
 
-<MessageList rows={rows} plan={snapshot.plan} onStop={() => void session.stop()} />
+export function Conversation({ session, rows }: {
+  session: Session;
+  rows: ComponentProps<typeof MessageList>['rows'];
+}) {
+  const { plan } = useAgent(session);
+  return <MessageList rows={rows} plan={plan} onStop={() => void session.stop()} />;
+}
 ~~~
 
-While a tool group in the current turn runs, its open view lists the pending steps after the calls. See [Tool calls](/docs/react/chat/components/chat-tool-calls) for the progress view.
+Expand a running tool group to see the pending steps after its calls.
 
-## Keep the current conversation
+## When can I send another message?
 
-The first Send creates a local conversation UUID lazily. Later confirmed turns retain the native request history on that same UUID. A reply is complete only when the current run finishes successfully and its terminal thread/run IDs and full ordinary transcript agree with the submitted turn. Missing, stale or truncated results cannot authorize another Send.
+The streaming example checks the final thread ID, run ID, previous history and current question before it enables another **Send**.
+It creates a local thread ID on first use.
+**Stop**, an unexpected tool or an uncertain result requires **New conversation** in this text-only example.
 
 <ExampleCode file="cockpit/ag-ui/streaming/react/src/canonical-transcript.ts" />
 
-**New conversation** clears the transcript and draft immediately, creating another local UUID only on the next Send. **Stop** cancels active work. Tools, child agents, pauses, notices, errors and uncertain outcomes require New. Leaving the page revokes the old session; late content cannot restore it. The preview offers no replay, reconnect, resume or saved-history restoration control, and a local UUID does not claim server-side persistence.
-
 <ExampleCode file="cockpit/ag-ui/streaming/react/src/application.ts" />
 
-The React frontend and Python agent are separate artifacts. The frontend uses the existing shared AG-UI backend without changing its model, prompt or deployment.
+The FastAPI bridge serves the graph at `/agent` behind the site's proxy.
 
 <ExampleCode file="cockpit/ag-ui/streaming/python/src/server.py" />
 
-## Source build and verification
+If a response ends before the run does, try the [troubleshooting guide](/docs/react/ag-ui/guides/troubleshooting).
 
-From a Threadplane checkout with dependencies installed:
+## What's next?
 
-~~~sh
-npx nx build cockpit-ag-ui-streaming-react
-npx nx e2e cockpit-ag-ui-streaming-react
-~~~
-
-The isolated build installs the local candidate packages and checks strict types, the complete locked dependency graph and browser modules. Tests exercise the actual installed AG-UI client against local HTTP/SSE responses, including partial text, retained history, protected outcomes, developer endpoints and stream cancellation. Docs, Code and Run select this same React implementation. AG-UI Interrupts, Tool Views, JSON Render and Subagents and nine LangGraph topics also have public React previews; other topics remain pending.
+<CardGroup cols={2}>
+  <Card title="Stream an answer" href="/docs/react/langgraph/guides/streaming">
+    Display the first suggestion while the agent writes the rest.
+  </Card>
+  <Card title="Check your endpoints" href="/docs/react/ag-ui/guides/deployment">
+    Test streaming and restoring a conversation separately.
+  </Card>
+</CardGroup>

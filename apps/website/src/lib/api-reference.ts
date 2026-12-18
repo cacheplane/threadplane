@@ -219,3 +219,28 @@ export function apiPagePaths(index: ApiIndex): string[] {
     ...index.symbols.map((symbol) => symbol.href),
   ];
 }
+
+/**
+ * Next writes HTML and Markdown under their literal route names. On a
+ * case-insensitive volume, prerendering e.g. MockAgent and mockAgent would
+ * overwrite one with the other. Leave both to the exact runtime lookup there.
+ * The generated index is always named index.json, so probe without writing.
+ */
+export function apiStaticParams(
+  index: ApiIndex,
+  caseInsensitive = existsSync(join(referenceRoot(), 'INDEX.JSON'))
+) {
+  const paths = apiPagePaths(index).slice(1);
+  const counts = new Map<string, number>();
+  if (caseInsensitive) {
+    for (const path of paths) {
+      const key = path.toLowerCase();
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  return paths
+    .filter((path) => !caseInsensitive || counts.get(path.toLowerCase()) === 1)
+    .map((path) => ({
+      segments: path.slice('/docs/api/'.length).split('/').map(decodeURIComponent),
+    }));
+}

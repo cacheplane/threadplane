@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ToolCall } from '@threadplane/core';
 import { initialMessageState, reduceMessages } from './message-reducer';
+import { ownMessage } from './ownership';
 import {
   finalizeProjection,
   projectStream,
@@ -32,6 +33,120 @@ function start(messages: unknown[] = [assistant('step', ['c1'])]) {
 }
 
 describe('terminal message batches', () => {
+  const baseline = (id: string) =>
+    ownMessage({
+      id,
+      role: 'assistant',
+      content: 'history',
+      delivery: { generation: id, phase: 'complete', outcome: 'success' },
+    });
+
+  it('does not rebuild baseline membership for an aligned transcript plus a new tail', () => {
+    const history = Array.from({ length: 256 }, (_, i) => baseline(String(i)));
+    let iterations = 0;
+    const ids = history.map((m) => m.id);
+    const baselineIds = new Proxy(ids, {
+      get(target, key, receiver) {
+        if (key === Symbol.iterator) iterations++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const result = projectStream(
+      { ...initialMessageState(), messages: history },
+      { ...projection(), baselineIds },
+      {
+        type: 'values',
+        data: {
+          messages: [
+            ...history.map((m) => assistant(m.id, undefined, m.content)),
+            assistant('tail', undefined, 'reply'),
+          ],
+        },
+      }
+    );
+    expect(result.state.messages.at(-1)?.content).toBe('reply');
+    expect(iterations).toBe(0);
+  });
+
+  it('shares the owned history with terminal candidates and still locks each generation', () => {
+    const history = Array.from({ length: 256 }, (_, i) => baseline(String(i)));
+    const before = {
+      ...initialMessageState(),
+      messages: Object.freeze(history),
+    };
+    const terminal = projectStream(
+      before,
+      { ...projection(), baselineIds: history.map((m) => m.id) },
+      {
+        type: 'values',
+        data: {
+          messages: history.map((m) => assistant(m.id, undefined, m.content)),
+        },
+      }
+    );
+    const candidates = terminal.projection.canonical;
+    expect(candidates).toHaveLength(history.length);
+    expect(candidates.filter((e, i) => e.message !== history[i])).toHaveLength(
+      0
+    );
+    const final = finalizeProjection(terminal.state, terminal.projection);
+    expect(final.messages).toBe(before.messages);
+    expect(final.canonical).toEqual(
+      history.map(({ id }) => ({ id, generation: id }))
+    );
+    expect(finalizeProjection(final, terminal.projection)).toBe(final);
+  });
+
+  it('replays a retained candidate if a later snapshot changes the same row before EOF', () => {
+    const old = baseline('old');
+    const terminal = projectStream(
+      { ...initialMessageState(), messages: [old] },
+      { ...projection(), baselineIds: [old.id] },
+      {
+        type: 'values',
+        data: { messages: [assistant('old', undefined, 'history')] },
+      }
+    );
+    const later = projectStream(terminal.state, terminal.projection, {
+      type: 'messages',
+      messages: [assistant('old', undefined, 'updated')],
+    });
+    expect(later.state.messages[0].content).toBe('updated');
+    expect(
+      finalizeProjection(later.state, later.projection).messages[0]
+    ).toEqual(old);
+  });
+
+  it('keeps same-text metadata corrections and finalized tool calls on historical rows', () => {
+    const old = baseline('old');
+    const terminal = projectStream(
+      { ...initialMessageState(), messages: [old] },
+      { ...projection(), baselineIds: [old.id] },
+      {
+        type: 'values',
+        data: {
+          messages: [
+            {
+              ...assistant('old', ['c1'], old.content),
+              reasoning: 'revised',
+              name: 'reviewer',
+              additional_kwargs: { citations: [{ title: 'Source' }] },
+            },
+          ],
+        },
+      }
+    );
+    const final = finalizeProjection(terminal.state, terminal.projection);
+    expect(final.messages[0]).toMatchObject({
+      reasoning: 'revised',
+      citations: [{ title: 'Source' }],
+      name: 'reviewer',
+      toolCallIds: ['c1'],
+      delivery: old.delivery,
+    });
+    expect(final.toolCalls).toMatchObject([{ id: 'c1', status: 'pending' }]);
+  });
+
   it('bounds history lookups while committing the final response and corrections', () => {
     const history = Array.from({ length: 256 }, (_, i) =>
       assistant(String(i), undefined, 'history')

@@ -13,10 +13,12 @@ export interface SdkEntrypoint extends ApiEntrypoint {
 }
 const definitions: [string, ApiFramework, string, string?][] = [
   ['a2ui', 'shared', 'src/index.ts'],
+  ['a2ui/v1', 'shared', 'src/v1/index.ts'],
   ['ag-ui', 'shared', 'src/public-api.ts'],
   ['angular', 'angular', 'src/public-api.ts'],
   ['angular/chat', 'angular', 'chat/src/public-api.ts'],
   ['angular/a2ui', 'angular', 'a2ui/public-api.ts'],
+  ['angular/a2ui/v1', 'angular', 'a2ui/v1/public-api.ts'],
   ['angular/chat/debug', 'angular', 'chat/debug/public-api.ts'],
   ['angular/chat/math', 'angular', 'chat/math/public-api.ts'],
   ['angular/chat/citations', 'angular', 'chat/citations/public-api.ts'],
@@ -42,6 +44,7 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ['langgraph', 'shared', 'src/public-api.ts'],
   ['middleware/langgraph', 'backend', 'src/langgraph/index.ts'],
   ['react', 'react', 'src/index.ts'],
+  ['react/a2ui/v1', 'react', 'src/a2ui/v1/index.tsx'],
   ...['chat', 'markdown', 'render', 'debug', 'a2ui'].map(
     (name) =>
       [`react/${name}`, 'react', `src/${name}/index.ts`] as [
@@ -85,7 +88,12 @@ export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
       ? 'chat'
       : id === 'react/render' || id === 'angular/render'
       ? 'render'
-      : id === 'react/a2ui' || id === 'angular/a2ui'
+      : [
+          'react/a2ui',
+          'angular/a2ui',
+          'react/a2ui/v1',
+          'angular/a2ui/v1',
+        ].includes(id)
       ? 'a2ui'
       : project;
     return {
@@ -124,6 +132,7 @@ export function reexportedEntries(): Readonly<Record<string, string>> {
 }
 /** Assets and install implementation exports are intentionally outside TypeScript reference. */
 export const EXCLUDED_EXPORTS = new Set([
+  'a2ui/package.json',
   // The development runtime alone; `telemetry/browser` re-exports and
   // documents every symbol it has.
   'telemetry/browser/development',

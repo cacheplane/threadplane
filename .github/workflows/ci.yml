@@ -176,7 +176,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Test CI scope classifier
-        run: node --test scripts/configure-ci-apt.spec.mjs scripts/install-playwright-browser.spec.mjs scripts/commit-staged-via-api.spec.mjs scripts/ci-queue-evidence.spec.mjs scripts/ci-scope.spec.mjs scripts/cockpit-dependencies.spec.mjs scripts/cockpit-matrix.spec.mjs scripts/cockpit-frontend-matrix.spec.mjs scripts/cockpit-ports.spec.mjs scripts/cockpit-runtime-bridge-coverage.spec.mjs scripts/react-cockpit/ag-ui-client-tools-configuration.spec.mjs scripts/react-cockpit/runtimes-microsoft-agent-framework-configuration.spec.mjs scripts/react-cockpit/runtimes-aws-strands-configuration.spec.mjs scripts/react-cockpit/chat-theming-configuration.spec.mjs scripts/react-cockpit/consumer-preparation.spec.mjs scripts/website-angular-startup.spec.mjs scripts/website-agents-startup.spec.mjs scripts/footprint/initial-load.spec.mjs
+        run: node --test scripts/configure-ci-apt.spec.mjs scripts/install-playwright-browser.spec.mjs scripts/commit-staged-via-api.spec.mjs scripts/ci-queue-evidence.spec.mjs scripts/ci-scope.spec.mjs scripts/cockpit-dependencies.spec.mjs scripts/cockpit-matrix.spec.mjs scripts/cockpit-frontend-matrix.spec.mjs scripts/cockpit-ports.spec.mjs scripts/cockpit-runtime-bridge-coverage.spec.mjs scripts/react-cockpit/ag-ui-client-tools-configuration.spec.mjs scripts/react-cockpit/runtimes-microsoft-agent-framework-configuration.spec.mjs scripts/react-cockpit/runtimes-aws-strands-configuration.spec.mjs scripts/react-cockpit/chat-theming-configuration.spec.mjs scripts/react-cockpit/consumer-preparation.spec.mjs scripts/website-angular-startup.spec.mjs scripts/website-agents-startup.spec.mjs scripts/footprint/initial-load.spec.mjs cockpit/runtimes/aws-strands/agentcore-proxy/proxy.test.mjs
       - name: Test Debug static configuration without Python workers
         run: node --test --test-name-pattern='^debug ' scripts/react-cockpit/chat-debug-configuration.spec.mjs
       - name: Validate CI workflow guards
@@ -275,10 +275,10 @@ jobs:
           node --test scripts/react-parity/*.spec.mjs fixtures/react-parity/traces.spec.mjs
           node scripts/react-parity/inventory.mjs --check --drift warn
           node scripts/react-parity/verify-boundaries.mjs
-      - name: Build and validate private React foundations
+      - name: Build and validate Angular and React packages
         if: matrix.lane == 'quality'
         run: npx nx run-many -t lint test type-tests build --projects=$FOUNDATIONS --parallel=2
-      - name: Build private foundations for isolated validation
+      - name: Build SDK packages for isolated validation
         if: matrix.lane == 'native' || matrix.lane == 'packages'
         run: npx nx run-many -t build --projects=$FOUNDATIONS --parallel=2 --skip-nx-cache
       - name: Verify isolated backend runtimes and types
@@ -330,6 +330,9 @@ jobs:
         if: matrix.lane == 'native'
       - run: npx nx run-many -t build --projects=$LIBS --configuration=production
         if: matrix.lane == 'packages'
+      - name: Verify packed manifests and README install commands
+        if: matrix.lane == 'packages'
+        run: node scripts/verify-release-versions.mjs --packed
       - name: Verify production builds strip the devtools hook
         if: matrix.lane == 'packages'
         run: npx nx run angular:test-devtools-bundle
@@ -437,6 +440,11 @@ jobs:
       - name: Verify installed owned A2UI surfaces
         if: matrix.lane == 'packages'
         run: node scripts/react-parity/verify-a2ui-surfaces.mjs
+      - name: Verify A2UI 1.0 transport and installed native renderers
+        if: matrix.lane == 'packages'
+        run: |
+          node scripts/react-parity/verify-a2ui-v1-transport.mjs
+          node scripts/react-parity/verify-a2ui-v1.mjs
       - name: Verify installed owned render state
         if: matrix.lane == 'packages'
         run: node scripts/react-parity/verify-render-state.mjs
@@ -839,6 +847,21 @@ jobs:
       - name: Verify Angular list wrappers in Firefox
         if: matrix.shard == 1
         run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --browser=firefox --grep="ordinary list paragraphs"
+      - name: Configure bounded Ubuntu package downloads
+        if: matrix.shard == 1
+        run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
+      - name: Install WebKit for measured history
+        if: matrix.shard == 1
+        timeout-minutes: 10
+        uses: ./.github/actions/install-playwright-browser
+        with:
+          browser: webkit
+      - name: Verify Angular measured history in Chromium, Firefox and WebKit
+        if: matrix.shard == 1
+        run: |
+          npx tsc -p examples/chat/angular/measured-history/tsconfig.spec.json
+          npx nx run examples-chat-angular:build-measured-history
+          npx playwright test --config examples/chat/angular/measured-history/playwright.config.ts
       - name: Upload Playwright trace on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -1494,6 +1517,7 @@ jobs:
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
+          enable-cache: false
       - run: npm ci
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
@@ -1922,6 +1946,7 @@ jobs:
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
+          enable-cache: false
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         if: steps.deploy_preflight.outputs.relevant == 'true' || steps.examples_changed.outputs.changed == 'true'
         with:
@@ -2321,6 +2346,7 @@ jobs:
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
+          enable-cache: false
       - if: steps.freshness.outputs.stale != 'true' && steps.ag_ui_changed.outputs.changed == 'true'
         run: npm ci
       - name: Build and assemble AG-UI demo
@@ -2364,7 +2390,14 @@ jobs:
     name: Production smoke
     needs: [ci-scope, deploy, demo-deploy, ag-ui-demo-deploy]
     runs-on: ubuntu-24.04
-    if: needs.ci-scope.result == 'success' && needs.ci-scope.outputs.main_run == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # Queue-verified pushes skip upstream checks. Override the implicit success()
+    # and require every deployment to have succeeded in this run.
+    if: >-
+      needs.ci-scope.result == 'success' && needs.ci-scope.outputs.main_run == 'true' &&
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.deploy.result == 'success' && needs.demo-deploy.result == 'success' &&
+      needs.ag-ui-demo-deploy.result == 'success'
     permissions:
       contents: write
     steps:

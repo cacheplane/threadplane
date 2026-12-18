@@ -6,7 +6,7 @@ description: Surfaces, flat components, dynamic values, the four v0.9 envelopes,
 
 A2UI is a declarative, streamed wire format: the agent describes a UI, sends it as newline-delimited JSON, and the client renders it and ships actions back.
 
-This page walks the shapes. Everything here is what `@threadplane/a2ui` types and parses; rendering belongs to `@threadplane/angular/a2ui`'s [`<a2ui-surface>`](/docs/angular/chat/a2ui/surface-component). Threadplane implements the **A2UI v0.9.1 stable release**: every envelope carries `"version": "v0.9"`, and the standardized MIME type is `application/a2ui+json` (exported as `A2UI_MIME_TYPE`).
+This page walks the shapes. Everything here is what `@threadplane/a2ui` types and parses; rendering belongs to `@threadplane/angular/a2ui`'s [`<a2ui-surface>`](/docs/angular/chat/a2ui/surface-component). Threadplane targets **A2UI v0.9.1**: every envelope carries `"version": "v0.9"`, and the standardized MIME type is `application/a2ui+json` (exported as `A2UI_MIME_TYPE`).
 
 ## What is a surface?
 
@@ -62,7 +62,7 @@ A function call is `{"call":"formatDate","args":{...}}` — a typed invocation o
 
 ## What are the four envelopes?
 
-The stream is a sequence of envelope objects, and each envelope should carry a `version` field and exactly one envelope key. The parser reads only the first key it recognizes, in the order `createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`, and it defaults a missing `version` to `v0.9`. A line with none of those four keys is ignored, which keeps the client forward-compatible with future protocol versions.
+The stream is a sequence of envelope objects, and each envelope should carry a `version` field and exactly one envelope key. The parser reads only the first key it recognizes, in the order `createSurface`, `updateComponents`, `updateDataModel`, `deleteSurface`, and it defaults a missing `version` to `v0.9`. A line with none of those four keys is ignored. The parser does not enforce the supplied version or validate the schema.
 
 ### `createSurface`
 
@@ -128,7 +128,7 @@ The client's current data model is only attached as `metadata.a2uiClientDataMode
 
 ## Relationship to Google's A2UI
 
-Threadplane implements Google's open [A2UI protocol](https://a2ui.org) ([source](https://github.com/google/A2UI)) at the **v0.9.1 stable release**: the same envelopes, the same flat component shape, the same basic catalog, and the same `v0.9` wire version stamped on every message. The linked spec is the normative reference; `@threadplane/a2ui` is its TypeScript type system and parsing layer.
+Threadplane targets the [A2UI v0.9.1 specification](https://a2ui.org/specification/v0.9.1-a2ui/). [A2UI v1.0](https://a2ui.org/specification/v1.0-a2ui/) changes bindings, catalogs and action handling. Keep a v0.9 producer for this renderer. Changing the version string alone cannot convert a v1.0 message.
 
 ## Next
 

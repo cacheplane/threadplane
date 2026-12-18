@@ -1,34 +1,84 @@
 ---
 title: "Persistence"
-description: "Keep the Portland itinerary when the traveler opens another conversation."
+description: "Keep a thread ID across refreshes, load a LangGraph conversation explicitly or use autoLoad, and switch between saved trips."
 ---
 
-# React persistence preview
+# Open a saved LangGraph conversation
 
 <DocsDemoVideo demo="persistence" frontend="react" />
 
-Keep the Portland itinerary when the traveler opens another conversation. Persistence means the backend retains the conversation and the application knows which thread to load; a local picker alone does not provide both.
+Let's plan a weekend in Portland and refresh the browser.
+How do we get our conversation back?
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Goals
 
-## Identify, load, then render
-
-A session belongs to one confirmed thread. Selecting a saved conversation creates a session for that identity and reads its history before enabling another submission. The picker stores IDs, not copies of the server transcript. The small lookup below illustrates the boundary: this read restores history without sending a new user message. The complete application below also handles cancellation, stale selections, and failures.
+- Keep the ID of a newly created thread.
+- Read saved history without starting another run.
+- Switch between two conversations.
 
 <PersistenceModel />
 
+## Where do I get the thread ID?
+
+When you omit `threadId`, the session creates a thread on the first submit.
+Opening a blank chat doesn't create an empty thread on the server.
+`onThreadId` receives the new ID once the server confirms it.
+
+For a single-tab example, let's keep just that ID in `sessionStorage`.
+Replace `src/App.tsx` from the [quickstart](/docs/react/langgraph/getting-started/quickstart).
+
 ~~~tsx
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const { createSession } = await import('@threadplane/langgraph');
+  return createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+    autoLoad: true,
+  });
+}
+
+export default function App() {
+  return (
+    <AgentProvider
+      createSession={createSession}
+      threadId={sessionStorage.getItem('trip')}
+      onThreadId={id => sessionStorage.setItem('trip', id)}
+    >
+      <Chat placeholder="Where would you like to go?" />
+    </AgentProvider>
+  );
+}
+~~~
+
+Ask a question and reload the tab.
+With a thread ID and a transport that supports history, `autoLoad: true` starts a read when the session is created.
+`snapshot.loading` is true during the read.
+An automatic read failure appears in `snapshot.error`.
+
+The browser stores only an ID.
+Your backend still needs the checkpoints and must check the signed-in user's access.
+For several conversations, use [thread routing](/docs/react/chat/guides/thread-routing) and a directory of saved threads.
+
+## Can I decide when to load history?
+
+Yes!
+Leave `autoLoad` out and call `load()` yourself.
+Here's an example that returns the restored session to the caller.
+
+~~~ts
 import { createSession } from '@threadplane/langgraph';
 
-export async function openConversation(apiUrl: string, confirmedThreadId: string) {
-  const session = createSession({ apiUrl, assistantId: 'persistence', threadId: confirmedThreadId });
-  if (!session.load) {
-    await session.dispose();
-    throw new Error('History loading is unavailable.');
-  }
+export async function openTrip(apiUrl: string, threadId: string) {
+  const session = createSession({ apiUrl, threadId, assistantId: 'trip' });
   try {
+    if (!session.load) throw new Error('History is unavailable.');
     await session.load();
-    return session; // The application owns this session and its eventual disposal.
+    return session;
   } catch (error) {
     await session.dispose();
     throw error;
@@ -36,51 +86,42 @@ export async function openConversation(apiUrl: string, confirmedThreadId: string
 }
 ~~~
 
-## Start a conversation without a thread
+Call `dispose()` when you're finished with that session.
+For a new session without a thread, calling `load()` before the first submit makes no request.
 
-Omit `threadId` to start an empty session. It sends no request until the first submit, which creates the thread before the run starts and reports its ID through `onThreadId`. A **New chat** that the user never sends leaves no empty thread behind. Record the reported ID; `session.threadId` holds it after creation.
+## Can I switch trips without sending a message?
 
-~~~tsx
-import { createSession } from '@threadplane/langgraph';
-
-export function startConversation(apiUrl: string, remember: (threadId: string) => void) {
-  return createSession({ apiUrl, assistantId: 'persistence', onThreadId: remember });
-}
-~~~
-
-Before that thread exists, `load()` and `checkStatus()` resolve without a request, and `fork()` and `regenerate()` reject. A second submit while the thread is being created waits for the same thread. If creation fails, the session reports a request error and stays usable: retry or send again. The session still belongs to one thread once it has one, so open a new session for another conversation.
-
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
-
-## Create and revisit conversations
-
-Choose **Run** and introduce a fictional name or preference. Wait for **Response complete**, choose **New conversation**, and send a different fictional fact. The **Saved conversations** picker lists the two confirmed conversations created on this page.
-
-Select **Conversation 1** to load its history from the server. The old transcript clears while history loads, and the composer and picker stay disabled until the read finishes. Ask the assistant to recall the first fictional fact, then select **Conversation 2** to see its separate history. Switching conversations does not create a thread or start a model run.
-
-The picker belongs to the current page. Reloading clears its list even though the server retains the conversations. This preview does not provide a server-wide conversation catalog, browser storage, history pagination, branching, deletion, or the Store API.
-
-## Ownership and rendering
-
-A stable application owner records only confirmed thread IDs. Selecting a known conversation creates a fresh session bound to its ID and explicitly loads server history. Cached rows never authorize a selected session. React borrows snapshots with useAgent and renders the native MessageList and ChatInput alongside a semantic conversation picker.
+Choose **Run**, introduce a fictional name and wait for **Response complete**.
+Choose **New conversation** and give the agent a different name.
+Select **Conversation 1** from **Saved conversations**.
+The first transcript returns while the second stays on its own thread.
 
 <ExampleCode file="cockpit/langgraph/persistence/react/src/app.tsx" />
 
-**Stop** cancels active work. A stopped, failed, uncertain, or unexpectedly paused conversation becomes unavailable on this page. Choose **New conversation** or another available entry to continue. The owner blocks competing commands synchronously and fences late results after cancellation or disposal; a fulfilled history promise alone never grants command authority.
+The demo keeps the picker in memory.
+Refreshing clears its list even when the server still has the conversations.
+Selection creates a fresh session, loads the saved history and keeps the composer disabled until that read finishes.
 
 <ExampleCode file="cockpit/langgraph/persistence/react/src/application.ts" />
 
-The existing shared backend is used by default. A developer LangGraph target can be configured through runtime settings, with credentials passed as SDK headers. Creation and execution use zero SDK retries.
+After **Stop** or an uncertain result, pick another available thread or start a new one.
+The demo disables SDK retries for thread creation and execution.
 
 <ExampleCode file="cockpit/langgraph/persistence/react/src/connection.ts" />
 
-## Build from source
+## Conclusion
 
-From a Threadplane checkout with dependencies installed:
+Saving a thread ID lets you find the conversation.
+Loading its checkpoints restores what the server kept.
+To continue from an earlier answer, try [time travel](/docs/react/langgraph/guides/time-travel).
 
-~~~sh
-npx nx build cockpit-langgraph-persistence-react
-npx nx e2e cockpit-langgraph-persistence-react
-~~~
+## What's next?
 
-The isolated build installs local candidate packages and checks strict declarations and emitted browser modules. Browser tests use real SDK HTTP and SSE against a local fixture. Docs, Code, and Run select this same React implementation.
+<CardGroup cols={2}>
+  <Card title="Give each trip a URL" href="/docs/react/chat/guides/thread-routing">
+    Switch between two trips and keep track of the selected thread.
+  </Card>
+  <Card title="Remember a preference" href="/docs/react/langgraph/guides/memory">
+    Check what the agent knows when you start another trip.
+  </Card>
+</CardGroup>

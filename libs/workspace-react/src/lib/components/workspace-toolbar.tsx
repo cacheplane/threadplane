@@ -34,7 +34,23 @@ export interface WorkspaceToolbarMenu {
    * already moved it somewhere else and passes `restoreFocus: false`.
    */
   readonly close: (options?: { readonly restoreFocus?: boolean }) => void;
+  /**
+   * `sheet` on phones, where the menu is a bottom sheet over a scrim, and
+   * `popover` everywhere else. Fixed for as long as the menu stays open.
+   */
+  readonly presentation: WorkspaceToolbarPresentation;
 }
+
+export type WorkspaceToolbarPresentation = 'sheet' | 'popover';
+
+const PHONE_QUERY = '(max-width: 47.999rem)';
+
+/** Read when the menu opens: the server cannot know the viewport. */
+const presentationNow = (): WorkspaceToolbarPresentation =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(PHONE_QUERY).matches
+    ? 'sheet'
+    : 'popover';
 
 const WorkspaceToolbarMenuContext = createContext<WorkspaceToolbarMenu | null>(
   null
@@ -94,6 +110,8 @@ export function WorkspaceToolbar({
   children?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
+  const [presentation, setPresentation] =
+    useState<WorkspaceToolbarPresentation>('popover');
   const root = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const id = useId();
@@ -103,9 +121,15 @@ export function WorkspaceToolbar({
         setOpen(false);
         if (restoreFocus) utilityTriggerRef.current?.focus();
       },
+      presentation,
     }),
-    [utilityTriggerRef]
+    [utilityTriggerRef, presentation]
   );
+  const isSheet = open && presentation === 'sheet';
+  const openMenu = () => {
+    setPresentation(presentationNow());
+    setOpen(true);
+  };
   const hasPageActions = pageActions != null && pageActions !== false;
   useEffect(() => {
     if (!open) return;
@@ -116,9 +140,32 @@ export function WorkspaceToolbar({
     document.addEventListener('pointerdown', dismiss);
     return () => document.removeEventListener('pointerdown', dismiss);
   }, [open]);
+  // A sheet locks the page behind it and gives way when the viewport grows
+  // past the phone range (rotation, a resized window).
+  useEffect(() => {
+    if (!isSheet) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const query =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia(PHONE_QUERY)
+        : null;
+    const onChange = (event: { matches: boolean }) => {
+      // The same path as Escape, so focus returns to the menu button.
+      if (!event.matches) menuControls.close();
+    };
+    query?.addEventListener('change', onChange);
+    return () => {
+      document.body.style.overflow = previous;
+      query?.removeEventListener('change', onChange);
+    };
+  }, [isSheet, menuControls]);
 
   return (
-    <header data-workspace-toolbar>
+    <header
+      data-workspace-toolbar
+      data-workspace-toolbar-sheet-open={isSheet || undefined}
+    >
       <div data-workspace-browse>{navigationTriggers}</div>
       <nav aria-label={modeLabel} data-workspace-toolbar-modes>
         {modes.map(({ label, icon: Icon }) => (
@@ -184,19 +231,29 @@ export function WorkspaceToolbar({
           aria-haspopup="menu"
           aria-expanded={open}
           aria-controls={open ? `${id}-menu` : undefined}
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => (open ? setOpen(false) : openMenu())}
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown') {
               event.preventDefault();
-              setOpen(true);
+              if (!open) openMenu();
             }
           }}
         >
           <Ellipsis size={18} aria-hidden="true" />
         </button>
+        {isSheet ? (
+          <div
+            data-workspace-toolbar-scrim
+            aria-hidden="true"
+            // Keep focus where it is: a blur would close the sheet unrestored.
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => menuControls.close()}
+          />
+        ) : null}
         {open ? (
           <div
             ref={menu}
+            data-presentation={presentation}
             id={`${id}-menu`}
             role="menu"
             aria-label={WORKSPACE_TOOLBAR_MENU_LABEL}
@@ -204,6 +261,24 @@ export function WorkspaceToolbar({
             // in the menu until click runs so blur cannot remove the action.
             onMouseDown={(event) => event.preventDefault()}
             onKeyDown={(event) => {
+              if (event.key === 'Tab' && presentation === 'sheet') {
+                // A sheet is modal: Tab cycles inside it instead of leaving.
+                const items = menuItems(menu.current);
+                if (items.length === 0) return;
+                event.preventDefault();
+                const current = items.indexOf(
+                  document.activeElement as HTMLElement
+                );
+                const step = event.shiftKey ? -1 : 1;
+                const next =
+                  current < 0
+                    ? event.shiftKey
+                      ? items.length - 1
+                      : 0
+                    : (current + step + items.length) % items.length;
+                items[next]?.focus();
+                return;
+              }
               if (event.key === 'Escape' || event.key === 'Tab') {
                 if (event.key === 'Escape') {
                   event.preventDefault();
@@ -245,37 +320,44 @@ export function WorkspaceToolbar({
                 <div role="separator" data-workspace-toolbar-separator />
               </WorkspaceToolbarMenuContext.Provider>
             ) : null}
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onUtilityChange('activity');
-              }}
-            >
-              <Activity size={17} aria-hidden="true" />
-              Activity
-              {unseenProblems > 0 ? (
-                <span data-workspace-toolbar-unread>
-                  {unseenProblems}
-                  <span className="workspace-panel-heading">
-                    {' '}
-                    unread problems
-                  </span>
-                </span>
+            <div role="group" aria-label="Workspace">
+              {presentation === 'sheet' ? (
+                <div data-workspace-toolbar-group-label aria-hidden="true">
+                  Workspace
+                </div>
               ) : null}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                onUtilityChange('settings');
-              }}
-            >
-              <Settings size={17} aria-hidden="true" />
-              Settings
-            </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onUtilityChange('activity');
+                }}
+              >
+                <Activity size={17} aria-hidden="true" />
+                Activity
+                {unseenProblems > 0 ? (
+                  <span data-workspace-toolbar-unread>
+                    {unseenProblems}
+                    <span className="workspace-panel-heading">
+                      {' '}
+                      unread problems
+                    </span>
+                  </span>
+                ) : null}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  onUtilityChange('settings');
+                }}
+              >
+                <Settings size={17} aria-hidden="true" />
+                Settings
+              </button>
+            </div>
           </div>
         ) : null}
       </div>

@@ -1,0 +1,63 @@
+body {
+  margin: 0;
+  background: #f5f5ed;
+  color: #132d29;
+  font: 1.05rem/1.55 system-ui, sans-serif;
+}
+main {
+  width: min(32rem, 90%);
+  margin: 10vh auto;
+}
+nav {
+  display: flex;
+  gap: 1.2rem;
+  flex-wrap: wrap;
+}
+a {
+  color: #22534b;
+  text-underline-offset: 5px;
+  padding: 10px 0;
+}
+article {
+  background: white;
+  border: 1px solid #ccd9cf;
+  border-radius: 18px;
+  padding: clamp(20px, 6vw, 42px);
+  margin: 22px 0;
+}
+header {
+  font: 700 13px monospace;
+  color: #246456;
+  letter-spacing: 0.08em;
+}
+h1 {
+  font-size: clamp(1.8rem, 7vw, 2.7rem);
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  margin: 22px 0 0;
+}
+p[role='status'] {
+  border-top: 1px solid #ccd9cf;
+  margin-top: 28px;
+  padding-top: 22px;
+  font-weight: 600;
+}
+button {
+  font: inherit;
+  font-weight: 600;
+  background: #145544;
+  border: 1px solid #145544;
+  color: white;
+  padding: 10px 19px;
+  border-radius: 9px;
+  cursor: pointer;
+  margin: 0 8px 8px 0;
+}
+button + button {
+  color: #145544;
+  background: white;
+}
+:focus-visible {
+  outline: 3px solid #3164de;
+  outline-offset: 3px;
+}

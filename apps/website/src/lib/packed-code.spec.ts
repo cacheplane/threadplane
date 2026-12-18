@@ -6,6 +6,7 @@ import {
   packCodeLines,
   packShikiHtml,
   unpackCode,
+  unpackCodeLines,
   unpackShikiHtml,
 } from './packed-code';
 
@@ -24,14 +25,35 @@ const SOURCE = [
 ].join('\n');
 
 describe('packed highlighted code', () => {
+  it('decodes long tokens, all style letters and leading and trailing blank lines', () => {
+    const lines = [
+      [],
+      Array.from({ length: 51 }, (_, i) => ({
+        style: `color:var(--token-${i})`,
+        text: 'x'.repeat(i + 1),
+      })),
+      [],
+    ];
+    const packed = packCodeLines(lines);
+    if (!packed) throw new Error('lines were not packed');
+    expect(unpackCodeLines(packed)).toEqual(lines);
+    const html = unpackCode(
+      { ...packed, open: '', close: '', line: '<span>' },
+      escapeLikeReact
+    );
+    const expected = lines[1]
+      .map(({ style, text }) => `<span style="${style}">${text}</span>`)
+      .join('');
+    expect(html).toBe(`<span></span>\n<span>${expected}</span>\n<span></span>`);
+  });
+
   it('rebuilds the highlighter markup exactly, from a fraction of its size', async () => {
     const source = Array(20).fill(SOURCE).join('\n');
     const html = await highlight(source);
     const packed = packShikiHtml(html);
     if (typeof packed === 'string') throw new Error('markup was not packed');
     expect(unpackShikiHtml(packed)).toBe(html);
-    // The text is the source itself, less its line breaks.
-    expect(packed.text).toBe(source.replaceAll('\n', ''));
+    expect(packed.text).toBe(source);
     expect(packed.runs.split(' ')).toHaveLength(source.split('\n').length);
     expect(JSON.stringify(packed).length).toBeLessThan(html.length / 5);
   });
@@ -81,9 +103,19 @@ describe('packed highlighted code', () => {
     if (!packed) throw new Error('lines were not packed');
     expect(packed).toEqual({
       styles: ['color:#111', 'color:#222'],
-      text: '🙂é <&>"\'x',
+      text: '🙂é <&>"\'\n\nx',
       runs: 'b3ac5  b',
     });
+    // Before highlighting, keep the same escaped text, blank line and padding.
+    expect(
+      unpackCode(
+        { open: '[', close: ']', line: '<span data-line="">', ...packed },
+        escapeLikeReact,
+        false
+      )
+    ).toBe(
+      '[<span data-line="">🙂é &lt;&amp;&gt;&quot;&#x27;\n\nx</span>]'
+    );
     expect(
       unpackCode(
         { open: '[', close: ']', line: '<span data-line="">', ...packed },

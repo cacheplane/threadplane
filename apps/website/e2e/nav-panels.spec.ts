@@ -12,6 +12,32 @@ test.describe('desktop nav panels', () => {
     await page.goto('/');
   });
 
+  test('keeps the last library link reachable on short screens', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 400 });
+    await page.getByRole('button', { name: 'Libraries' }).click();
+    const last = page.locator('.nav-panel a').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+  });
+
+  test('dismisses a panel after following a link with the keyboard', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Libraries' });
+    await trigger.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.nav-panel a').first()).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/langgraph$/);
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('dismisses the panel when tabbing out of its links', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Libraries' });
+    await trigger.press('Enter');
+    await page.locator('.nav-panel a').last().press('Tab');
+    await expect(page.getByRole('button', { name: 'Docs', exact: true })).toBeFocused();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('renders the desktop panel structures and anchors at 1440', async ({
     page,
   }) => {

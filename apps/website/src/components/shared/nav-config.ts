@@ -43,6 +43,9 @@ export interface NavColumn {
   readonly items: readonly NavItem[];
 }
 
+/** Destination of the header's "Talk to Us" button, shared with the docs phone menu. */
+export const TALK_TO_US_HREF = '/contact';
+
 export interface NavPanel {
   readonly columns: readonly NavColumn[];
   readonly footer?: NavItem & { readonly lead: string };

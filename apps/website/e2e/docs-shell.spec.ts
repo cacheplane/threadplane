@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 const ARTICLE = '/docs/angular/langgraph/getting-started/introduction';
 const TOOLS = 'Page and workspace tools';
@@ -9,6 +10,18 @@ const PAGE_ACTION_LABELS = [
   'View as Markdown',
   'Edit on GitHub',
 ];
+
+/** Entry animations (sheet 200ms, Browse frame 250ms) move boxes; measure after they finish. */
+async function expectAnimationsSettled(page: import('@playwright/test').Page) {
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((animation) => animation.effect?.getComputedTiming().iterations !== Infinity)
+        .map((animation) => animation.finished.catch(() => undefined)),
+    ),
+  );
+}
 
 async function expectWorkspaceReady(page: import('@playwright/test').Page) {
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
@@ -31,6 +44,8 @@ test.describe('DocsTOC rail', () => {
     await expectWorkspaceReady(page);
     // In development the article streams after the shell hydrates.
     await expect(page.locator('article #connect-with-angular')).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'On this page', exact: true })).toBeVisible();
     await expect(page.locator('.docs-toc-link').first()).toBeVisible();
 
     // Nothing is active at the top: the first heading is below the reading line.
@@ -109,22 +124,196 @@ test.describe('neutral docs workspace navigation', () => {
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-workspace-navigation-layout', 'toolbar');
       await expect(page.locator('[data-docs-control-plane]')).toHaveCount(0);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-      const trigger = page.getByRole('button', { name: 'Open navigation', exact: true });
+      const trigger = browseDocsTrigger(page);
       await expect(trigger).toHaveCount(1);
       await trigger.click();
       const drawer = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
       await expect(drawer).toBeVisible();
       await expect(drawer.getByRole('button', { name: 'Framework', exact: true })).toBeVisible();
-      await expect(drawer.getByRole('button', { name: 'Choose a library' })).toBeVisible();
+      await expect(drawer.getByRole('tab', { name: 'Guides' })).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(drawer).not.toBeVisible();
       await expect(trigger).toBeFocused();
       await trigger.click();
-      await drawer.getByRole('button', { name: 'Search docs', exact: true }).click();
+      await drawer.getByRole('button', { name: /^Search docs( and API)?$/ }).click();
       await expect(drawer).not.toBeVisible();
       await expect(page.getByRole('dialog', { name: 'Search documentation' })).toBeVisible();
     });
   }
+});
+
+test.describe('docs menu on phones (375px)', () => {
+  test.use({ viewport: { width: 375, height: 812 } });
+
+  async function openMenu(page: import('@playwright/test').Page, route: string) {
+    await page.goto(route);
+    await expectWorkspaceReady(page);
+    await browseDocsTrigger(page).click();
+    const menu = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByText('Browse', { exact: true })).toBeVisible();
+    return menu;
+  }
+
+  test('opens on the API tab at the current export, and goes back, across tabs and to a guide', async ({ page }) => {
+    const menu = await openMenu(page, '/docs/api/angular/injectAgent');
+    await expect(menu.getByRole('tab', { name: 'API' })).toHaveAttribute('aria-selected', 'true');
+    await expect(menu.getByRole('searchbox', { name: 'Filter exports' })).toHaveCount(0);
+    const current = menu.getByRole('link', { name: 'injectAgent', exact: true });
+    await expect(current).toHaveAttribute('aria-current', 'page');
+    await expect(current).toBeInViewport();
+    const footer = menu.locator('footer.docs-mobile-menu-footer');
+    await expect(footer.getByRole('link', { name: 'Demos' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'Pricing' })).toBeVisible();
+    await expect(footer.getByRole('link', { name: 'GitHub' })).toHaveAttribute('target', '_blank');
+    await expect(footer.getByRole('link', { name: 'Talk to Us' })).toHaveAttribute('href', '/contact');
+
+    // Back does not close the menu or navigate. The Angular library has two
+    // import paths, so the exports level goes back to its import list.
+    await menu.getByRole('button', { name: 'Back to Angular', exact: true }).click();
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('[data-api-panel]')).toHaveAttribute('data-api-panel', 'imports');
+
+    // A group is drilled into and left again without closing the menu.
+    await menu.getByRole('tab', { name: 'Guides' }).click();
+    await expect(menu.getByRole('button', { name: /^LangGraph/ })).toBeVisible();
+    await menu.getByRole('button', { name: /^LangGraph/ }).click();
+    const back = menu.getByRole('button', { name: /All guides/ });
+    await expect(back).toBeFocused();
+    await back.click();
+    await expect(menu.getByRole('button', { name: /^LangGraph/ })).toBeFocused();
+    await expect(menu).toBeVisible();
+
+    // Picking a destination closes the menu and navigates.
+    await menu.getByRole('button', { name: /^LangGraph/ }).click();
+    await menu.getByRole('link', { name: 'Streaming', exact: true }).click();
+    await expect(menu).toHaveCount(0);
+    await page.waitForURL('/docs/angular/langgraph/guides/streaming');
+    // The workspace focuses its Docs panel heading (h2, tabindex -1), not the article h1.
+    await expect(page.locator('[data-workspace-panel-target="Docs"]:visible')).toBeFocused();
+  });
+
+  test('opens on the Guides tab at the level with the current page marked', async ({ page }) => {
+    const menu = await openMenu(page, ARTICLE);
+    await expect(menu.getByRole('tab', { name: 'Guides' })).toHaveAttribute('aria-selected', 'true');
+    await expect(menu.getByRole('button', { name: /All guides/ })).toBeVisible();
+    const current = menu.locator('a[aria-current="page"]');
+    await expect(current).toHaveCount(1);
+    await expect(current).toBeInViewport();
+    await expectAnimationsSettled(page);
+    // The footer never covers the last row of the list.
+    // Both tab panels are in the DOM; the inactive one is hidden.
+    const panel = menu.locator('.docs-mobile-menu-panel:not([hidden])');
+    const panelBox = await panel.boundingBox();
+    const footerBox = await menu.locator('footer.docs-mobile-menu-footer').boundingBox();
+    expect((panelBox?.y ?? 0) + (panelBox?.height ?? 0)).toBeLessThanOrEqual(footerBox?.y ?? 0);
+  });
+
+  test('renders 44px rows, tabs and back row, and the library heading on the gutter', async ({ page }) => {
+    const menu = await openMenu(page, ARTICLE);
+    await expectAnimationsSettled(page);
+    const heights = await menu.evaluate((root) => {
+      const height = (el: Element) => el.getBoundingClientRect().height;
+      const panel = root.querySelector('.docs-mobile-menu-panel:not([hidden])');
+      return {
+        rows: Array.from(panel?.querySelectorAll('.docs-mobile-row') ?? []).map(height),
+        tabs: Array.from(root.querySelectorAll('[role="tab"]')).map(height),
+        back: Array.from(panel?.querySelectorAll('.docs-mobile-back') ?? []).map(height),
+      };
+    });
+    expect(heights.rows.length).toBeGreaterThan(3);
+    expect(heights.tabs).toHaveLength(2);
+    expect(heights.back).toHaveLength(1);
+    for (const [kind, values] of Object.entries(heights))
+      for (const value of values) expect(value, kind).toBeGreaterThanOrEqual(44);
+    const heading = menu.locator('h2.docs-mobile-heading:not(.docs-mobile-group)');
+    await expect(heading).toHaveCSS('font-size', '17px');
+    await expect(heading).toHaveCSS('font-weight', '600');
+    const text = await heading.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getBoundingClientRect().left;
+    });
+    expect(Math.round(text)).toBe(16);
+  });
+
+  test('starts a drilled-in level at the top and restores the offset on the way back', async ({ page }) => {
+    // Short enough that the library list scrolls.
+    await page.setViewportSize({ width: 320, height: 568 });
+    const menu = await openMenu(page, ARTICLE);
+    await menu.getByRole('button', { name: /All guides/ }).click();
+    const panel = menu.locator('.docs-mobile-menu-panel:not([hidden])');
+    const chat = menu.getByRole('button', { name: /^Chat/ });
+    // Finish the level transition before setting the scroll offset. Otherwise
+    // the browser can still scroll the focused library into view.
+    await expect(chat).toBeVisible();
+    await expectAnimationsSettled(page);
+    // Scroll the list, keeping the Chat row on screen so focus does not move it.
+    const offset = await chat.evaluate((row) => {
+      const scroller = row.closest('.docs-mobile-menu-panel') as HTMLElement;
+      const top =
+        row.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop;
+      scroller.scrollTop = Math.min(scroller.scrollHeight - scroller.clientHeight, top - 44);
+      return scroller.scrollTop;
+    });
+    expect(offset).toBeGreaterThan(0);
+    await expect(chat).toBeInViewport({ ratio: 1 });
+    await chat.click();
+    await expect(menu.getByRole('heading', { level: 2, name: 'Chat', exact: true })).toBeVisible();
+    await expectAnimationsSettled(page);
+    expect(await panel.evaluate((el) => el.scrollTop)).toBe(0);
+    await panel.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await menu.getByRole('button', { name: /All guides/ }).click();
+    await expect(chat).toBeFocused();
+    await expectAnimationsSettled(page);
+    await expect(chat).toBeInViewport({ ratio: 1 });
+    expect(Math.abs((await panel.evaluate((el) => el.scrollTop)) - offset)).toBeLessThanOrEqual(1);
+  });
+
+  test('draws the same two-row footer on guide and API pages', async ({ page }) => {
+    const measure = async (route: string) => {
+      const menu = await openMenu(page, route);
+      await expectAnimationsSettled(page);
+      return menu.locator('footer.docs-mobile-menu-footer').evaluate((footer) => {
+        const box = (el: Element | null) => {
+          const rect = el?.getBoundingClientRect();
+          return rect ? { x: rect.x, y: rect.y, width: rect.width, height: rect.height } : null;
+        };
+        return {
+          footer: box(footer),
+          picker: box(footer.querySelector('.docs-mobile-menu-footer-picker button[aria-haspopup="menu"]')),
+          cta: box(footer.querySelector('.docs-mobile-menu-footer-cta')),
+        };
+      });
+    };
+    const guide = await measure(ARTICLE);
+    const api = await measure('/docs/api/angular/injectAgent');
+    for (const footer of [guide, api]) {
+      expect(footer.picker?.x).toBe(16);
+      expect(footer.picker?.height).toBe(44);
+      expect(footer.cta?.height).toBe(44);
+      expect(footer.picker?.y).toBe(footer.cta?.y);
+    }
+    expect(guide).toEqual(api);
+  });
+
+  test('switching to API and choosing an export closes the menu and changes the page', async ({ page }) => {
+    const menu = await openMenu(page, ARTICLE);
+    await menu.getByRole('tab', { name: 'API' }).click();
+    await menu.getByRole('link', { name: 'API reference' }).click();
+    await expect(menu).toHaveCount(0);
+    await expect(page).toHaveURL(/\/docs\/api$/);
+    await browseDocsTrigger(page).click();
+    const reopened = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
+    await expect(reopened.getByRole('tab', { name: 'API' })).toHaveAttribute('aria-selected', 'true');
+    await reopened.getByRole('button', { name: 'Angular', exact: true }).click();
+    await reopened.getByRole('button', { name: '@threadplane/angular', exact: true }).click();
+    await reopened.getByRole('link', { name: 'injectAgent', exact: true }).click();
+    await expect(reopened).toHaveCount(0);
+    await expect(page).toHaveURL(/\/docs\/api\/angular\/injectAgent$/);
+  });
 });
 
 test.describe('docs shell layout', () => {
@@ -209,8 +398,23 @@ test.describe('Page actions', () => {
             .getByRole('menuitem')
             .evaluateAll((items) => items.map((item) => item.textContent?.trim())),
         )
-        .toEqual([...PAGE_ACTION_LABELS, 'Activity', 'Settings']);
+        .toEqual(
+          width < 768
+            ? [
+                // A phone sheet lists the outline headings directly instead of an "On this page" row.
+                ...(await menu.locator('.docs-page-actions-heading').allTextContents()).map((text) => text.trim()),
+                ...PAGE_ACTION_LABELS.slice(1),
+                'Activity',
+                'Settings',
+              ]
+            : [...PAGE_ACTION_LABELS, 'Activity', 'Settings'],
+        );
+      if (width < 768) {
+        await expect(menu).toHaveAttribute('data-presentation', 'sheet');
+        await expect(menu.locator('.docs-page-actions-heading').first()).toBeVisible();
+      }
       await expect(menu.getByRole('separator')).toHaveCount(1);
+      await expectAnimationsSettled(page);
 
       const menuBox = await menu.boundingBox();
       expect(menuBox).not.toBeNull();
@@ -221,7 +425,8 @@ test.describe('Page actions', () => {
         x: window.visualViewport?.offsetLeft ?? 0,
         y: window.visualViewport?.offsetTop ?? 0,
       }));
-      const safeInset = 8;
+      // A phone sheet is anchored to the viewport edges; a popover keeps a safe inset.
+      const safeInset = width < 768 ? 0 : 8;
       expect(menuBox.x).toBeGreaterThanOrEqual(viewport.x + safeInset);
       expect(menuBox.y).toBeGreaterThanOrEqual(viewport.y + safeInset);
       expect(menuBox.x + menuBox.width).toBeLessThanOrEqual(
@@ -313,21 +518,63 @@ test.describe('Page actions', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await expect(page.locator('#docs-on-this-page')).toBeHidden();
     await trigger.click();
-    await menu.getByRole('menuitem', { name: 'On this page', exact: true }).click();
+    // On a phone the menu is a bottom sheet and the outline is listed directly.
+    await expect(menu).toHaveAttribute('data-presentation', 'sheet');
     const headings = menu.locator('.docs-page-actions-heading');
     await expect(headings.first()).toBeVisible();
-    await expect(menu.getByRole('menuitem', { name: 'Settings', exact: true })).toBeVisible();
-    const box = await menu.boundingBox();
-    if (!box) throw new Error('Expected expanded header menu geometry');
-    expect(box.x).toBeGreaterThanOrEqual(8);
-    expect(box.x + box.width).toBeLessThanOrEqual(375 - 8);
-    expect(box.y + box.height).toBeLessThanOrEqual(812 - 8);
+    await expect(menu.getByRole('menuitem', { name: 'On this page', exact: true })).toHaveCount(0);
 
     const target = await headings.first().getAttribute('href');
     expect(target).toMatch(/^#.+/);
     await headings.first().click();
     await expect(menu).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`${target}$`));
+  });
+
+  test('opens as a bottom sheet on a phone and stays a popover on a tablet', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(ARTICLE);
+    await expectWorkspaceReady(page);
+    const trigger = page.getByRole('button', { name: TOOLS, exact: true });
+    const menu = page.getByRole('menu', { name: TOOLS, exact: true });
+    await trigger.click();
+    await expect(menu).toHaveAttribute('data-presentation', 'sheet');
+    await expectAnimationsSettled(page);
+    const box = await menu.boundingBox();
+    if (!box) throw new Error('Expected sheet geometry');
+    expect(box.x).toBe(0);
+    expect(Math.round(box.width)).toBe(375);
+    expect(Math.round(box.y + box.height)).toBe(812);
+    await expect(page.locator('[data-workspace-toolbar-scrim]')).toBeVisible();
+    // The sheet covers the site header and the tab bar.
+    const topmost = await page.evaluate(() => {
+      const element = document.elementFromPoint(187, 20);
+      return element?.hasAttribute('data-workspace-toolbar-scrim') ?? false;
+    });
+    expect(topmost).toBe(true);
+
+    const labels = await menu.locator('[data-workspace-toolbar-group-label]').allTextContents();
+    expect(labels.map((label) => label.trim())).toEqual(['On this page', 'Page', 'Workspace']);
+
+    // Tab stays inside the sheet.
+    const count = await menu.getByRole('menuitem').count();
+    for (let step = 0; step < count + 2; step += 1) {
+      await page.keyboard.press('Tab');
+      expect(await menu.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await page.locator('[data-workspace-toolbar-scrim]').click({ position: { x: 187, y: 20 } });
+    await expect(menu).toHaveCount(0);
+
+    await page.setViewportSize({ width: 768, height: 900 });
+    await trigger.click();
+    await expect(menu).toHaveAttribute('data-presentation', 'popover');
+    await expect(page.locator('[data-workspace-toolbar-scrim]')).toHaveCount(0);
   });
 
   test('keeps a visible system-color trigger boundary and focus indicator', async ({

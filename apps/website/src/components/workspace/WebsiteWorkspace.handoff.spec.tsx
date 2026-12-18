@@ -81,6 +81,43 @@ afterEach(() => {
 });
 
 describe('initial docs article handoff', () => {
+  it('mounts a client navigation destination only in the existing shell', () => {
+    const { Harness } = layout();
+    const mounted = vi.fn();
+    const view = render(
+      <Harness>
+        <WebsiteWorkspace
+          key="first"
+          {...props}
+          docsSlot={<article>Start</article>}
+        />
+      </Harness>
+    );
+
+    view.rerender(
+      <Harness>
+        <WebsiteWorkspace
+          key="second"
+          {...props}
+          routePath="/docs/streaming"
+          docsSlot={
+            <article
+              ref={(node) => {
+                if (node) mounted(node);
+              }}
+            >
+              Streaming
+            </article>
+          }
+        />
+      </Harness>
+    );
+
+    expect(mounted).toHaveBeenCalledTimes(1);
+    expect(mounted).toHaveBeenCalledWith(screen.getByText('Streaming'));
+    expect(screen.queryByText('Start')).toBeNull();
+  });
+
   it('restores a disclosure when the remounted article content arrives later', async () => {
     const { Harness } = layout();
     let mounts = 0;

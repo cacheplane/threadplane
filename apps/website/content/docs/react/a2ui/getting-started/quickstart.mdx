@@ -1,0 +1,160 @@
+---
+title: "Quickstart"
+description: "Build an editable A2UI form locally in React, correct a required field and inspect the resulting button action."
+---
+
+# Build your first A2UI form in React
+
+Let's ask who's going to Portland.
+We'll use one field and a button, and we'll display the action right below the form.
+
+## Goals
+
+- Render a surface from local A2UI messages.
+- Show a validation message when the guest's name is missing.
+- Read the corrected name from a button action.
+
+## How do I render a form without an agent?
+
+Start with a React 19.2.4 or newer 19.x TypeScript app using Vite.
+Install the [React packages](/docs/react/chat/getting-started/installation) and the protocol library together.
+
+~~~sh
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/a2ui@0.4.0
+~~~
+
+Replace `src/App.tsx` with the following code. The [Angular form](/docs/angular/a2ui/getting-started/quickstart) uses the same messages.
+Both examples target A2UI v0.9.1 and use `v0.9` on the wire.
+Use a v0.9 producer for this example. [A2UI v1.0](https://a2ui.org/specification/v1.0-a2ui/) uses different bindings such as `@path` and `@call`.
+
+~~~tsx
+'use client';
+
+import { useState } from 'react';
+import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
+import '@threadplane/react/a2ui/styles.css';
+import { A2UI_BASIC_CATALOG_ID, type A2uiMessage } from '@threadplane/a2ui';
+
+const surfaceId = 'portland';
+const guest = { path: '/guest' };
+const messages: A2uiMessage[] = [
+  {
+    version: 'v0.9',
+    createSurface: { surfaceId, catalogId: A2UI_BASIC_CATALOG_ID },
+  },
+  {
+    version: 'v0.9',
+    updateComponents: {
+      surfaceId,
+      components: [
+        { id: 'root', component: 'Column', children: ['name', 'save'] },
+        {
+          id: 'name', component: 'TextField', label: 'Guest', value: guest,
+          checks: [{
+            condition: { call: 'required', args: { value: guest } },
+            message: 'Enter a guest name.',
+          }],
+        },
+        {
+          id: 'save', component: 'Button', child: 'label', variant: 'primary',
+          action: { event: { name: 'saveGuest', context: { guest } } },
+        },
+        { id: 'label', component: 'Text', text: 'Save guest' },
+      ],
+    },
+  },
+  {
+    version: 'v0.9',
+    updateDataModel: { surfaceId, value: { guest: '' } },
+  },
+];
+
+const content = {
+  messageId: 'trip-1',
+  source: messages.map((message) => JSON.stringify(message)).join('\n'),
+  streaming: false,
+};
+
+export default function App() {
+  const [output, setOutput] = useState('');
+  return (
+    <>
+      <h1>Portland guest list</h1>
+      <A2uiMessageSurfaces
+        content={content}
+        onAction={(message) => setOutput(JSON.stringify(message, null, 2))}
+        onValidationError={({ error }) => setOutput(error.code)}
+      />
+      <pre aria-live="polite">{output}</pre>
+    </>
+  );
+}
+~~~
+
+Each object becomes one line in `source`.
+`createSurface` gives the form an ID.
+`updateComponents` supplies a `root` column, a field, a button and the button's label.
+`updateDataModel` starts the guest's name at an empty string.
+
+Replace the starter styles in `src/index.css` and keep its import in `src/main.tsx`.
+
+~~~css
+body { max-width: 30rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui; color: #172339; }
+h1 { font-size: 1.4rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; }
+pre:not(:empty) { background: #f3f6fa; padding: 1rem; border-radius: 0.6rem; }
+~~~
+
+## What if I leave the field blank?
+
+Run `npm run dev`, open the local URL and click **Save guest** without entering a name.
+You should see **Enter a guest name.** and `VALIDATION_FAILED`.
+The button hasn't called `onAction`.
+
+Type **Ada**.
+The field's error clears as you type.
+Click **Save guest** again and look for `"guest": "Ada"` in `action.context`.
+The field, check and button all read the same path.
+Nothing left the page.
+
+## What if the button is disabled?
+
+Check that you've passed `onAction`.
+A button that sends an event needs a callback.
+If the field shows a value but you can't edit it, check that `value` is a path reference.
+A literal string gives the input nowhere to write.
+
+## What if my agent sends A2UI 1.0?
+
+Let's use the [Basic 1.0 guest form](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10) instead.
+It creates a runtime with `createA2uiRuntime()` from `@threadplane/a2ui/v1` and gives the surface the ID `booking`.
+Pass both to [`A2uiV1Surface`](/docs/api/react/a2ui/v1/A2uiV1Surface).
+
+~~~tsx
+import type { A2uiRuntime } from '@threadplane/a2ui/v1';
+import { A2uiV1Surface } from '@threadplane/react/a2ui/v1';
+import '@threadplane/react/a2ui/styles.css';
+
+export function GuestForm({ runtime }: { runtime: A2uiRuntime }) {
+  return <A2uiV1Surface runtime={runtime} surfaceId="booking" />;
+}
+~~~
+
+Create a separate runtime for each agent in a session and keep it across renders.
+Notice that **Save guest** is disabled while the field is empty. Why? The 1.0 example puts the required check on both the field and the button.
+Enter **Ada** and click **Save guest**. In the runtime's `send` callback, look for `"guest": "Ada"` in `action.context`.
+When the session ends, call `runtime.dispose()`.
+
+## Conclusion
+
+`A2uiMessageSurfaces` manages the edits for one message.
+You decide which actions to forward.
+
+<CardGroup cols={2}>
+  <Card title="A2UI in chat" href="/docs/react/chat/a2ui/overview">
+    Render a form as the assistant's message arrives.
+  </Card>
+  <Card title="Surface store" href="/docs/react/chat/a2ui/surface-store">
+    Keep a form editable across several messages.
+  </Card>
+</CardGroup>

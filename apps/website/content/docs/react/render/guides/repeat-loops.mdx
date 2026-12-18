@@ -1,33 +1,97 @@
 ---
 title: "Repeat Loops"
-description: "Use one component description to render every stop in an itinerary."
+description: "Edit a stop in a repeated React view, reverse the itinerary and see how a stable key keeps each row’s state with the stop."
 ---
 
-# React Repeat Loops preview
+# How do I repeat a row for each stop?
 
-Use one component description to render every stop in an itinerary. A repeat reads a collection from state and gives each row its item, while stable keys preserve row identity as the list changes.
+Let's reverse the order of two stops.
+If you checked off the first stop, you'd expect the checkmark to move with it.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Where does the repeat belong?
 
-## Keep collection identity separate from order
+Put `repeat` on the container.
+React renders the container once and repeats its children for each item in `statePath`.
 
-The host owns the item array and changes it immutably when adding, removing, or reversing items. The specification names the collection path and key; `RenderSpec` handles repeated children. Reordering should not make a stop become a different item. The local playback example shows how those bindings remain meaningful while the specification itself arrives incrementally.
+~~~tsx
+'use client';
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+import { useState } from 'react';
+import { createRenderState } from '@threadplane/content/render-state';
+import { RenderSpec, type ReactRenderRegistry, type RenderSpecData } from '@threadplane/react/render';
 
-## Change a keyed list
+const registry: ReactRenderRegistry = {
+  List: ({ children }) => <ol>{children}</ol>,
+  Stop: ({ props, bindings, set }) => {
+    const path = bindings?.['name'];
+    return (
+      <li>
+        <input type="checkbox" aria-label={'Visited ' + String(props['id'])} />
+        <input aria-label={'Stop ' + (Number(props['index']) + 1)}
+          value={String(props['name'])}
+          onChange={(event) => {
+            if (path) set?.(path, event.currentTarget.value);
+          }} />
+      </li>
+    );
+  },
+};
 
-Choose **Run**, select **Simple List** and press **Finish**. **Add Item** creates a new identity, **Remove** deletes the chosen item, and **Reverse items** changes the order while the existing row elements keep their identities. The list holds at most 32 items. Reloading restores Alpha, Beta and Gamma.
+const spec: RenderSpecData = {
+  root: 'day',
+  elements: {
+    day: {
+      type: 'List', props: {}, children: ['stop'],
+      repeat: { statePath: '/stops', key: 'id' },
+    },
+    stop: {
+      type: 'Stop',
+      props: { id: { $item: 'id' }, name: { $bindItem: 'name' }, index: { $index: true } },
+    },
+  },
+};
 
-**Play** streams JSON locally. **Pause** holds its position, **Playback position** seeks, **Finish** displays the full sample, and **Reset** clears playback. Your list edits survive these controls and switching to **Task List** or **Sections**. Those two samples display literal task layouts. No agent requests or saved browser state are used.
+export function Itinerary() {
+  const [store] = useState(() => createRenderState({
+    stops: [{ id: 'garden', name: 'Japanese Garden' }, { id: 'books', name: "Powell's" }],
+  }));
+  function reverse() {
+    const stops = store.get('/stops');
+    if (Array.isArray(stops)) store.set('/stops', [...stops].reverse());
+  }
+  return (
+    <>
+      <RenderSpec spec={spec} registry={registry} store={store} />
+      <button onClick={reverse}>Reverse stops</button>
+    </>
+  );
+}
+~~~
+
+Check the garden, reverse the stops, and rename the garden **Portland Japanese Garden**.
+Reverse them again.
+The text and checkmark both follow the garden, but for different reasons.
+
+- `$item` reads the current item. The `id` supplies the stable key that keeps the checkbox with its row.
+- `$index` reads the zero-based position, so the accessible name changes as the row moves.
+- `$bindItem` supplies the current path. After the first reversal, editing the garden writes to `/stops/1/name`.
+
+Use unique string or finite numeric keys.
+A missing or unusable key falls back to the index, which can leave the checkmark with the wrong stop.
+Duplicate identities throw a `TypeError`.
+A missing collection or a value that isn't an array produces no rows.
+
+## Can I add or remove items during playback?
+
+Choose **Run**, select **Simple List** and press **Finish**.
+Use **Add Item**, **Reverse items** and **Remove**.
+Try removing every item and adding one back.
+The demo limits this list to 32 items.
 
 <ExampleCode file="cockpit/render/repeat-loops/react/src/specs.ts" />
 
-## Repeat children under one container
-
-The React host passes immutable items through RenderSpec's state prop. In Simple List, the Card has repeat metadata with statePath **/items** and key **id**. The Card renders once; its Text child renders for each item. Child props use the authored item label, item id and repeat index. React keys each child group by the item's id.
-
-This React container shape differs from Angular's repeating-element shape. Put the row beneath the repeated Card when using this preview. Heading, Text and Card are read-only registered views; Heading and Card display children supplied by the native renderer.
+This example passes an immutable array through `state`.
+The surrounding controls change the array, and the repeated `Text` reads each item's label, ID and index.
 
 <ExampleCode file="cockpit/render/repeat-loops/react/src/views.tsx" />
 
@@ -35,23 +99,24 @@ This React container shape differs from Angular's repeating-element shape. Put t
 
 <ExampleCode file="cockpit/render/repeat-loops/react/src/app.tsx" />
 
-## Keep streamed repeat metadata complete
-
-The caller admits a complete authored sample before playback and copies a bounded display subset of partial data. A repeated Card waits until both its exact path and key are ready. Item expressions wait for their authored values. Unsupported paths, nested repeats and executable fields are rejected. Parser state stays private.
+The demo waits for the collection path and key before displaying the repeating card.
+Pause, seek, reset, or switch to **Task List** and **Sections**, which use literal layouts.
+When you return to **Simple List**, your edits should still be there.
+Reload to restore Alpha, Beta and Gamma.
 
 <ExampleCode file="cockpit/render/repeat-loops/react/src/projection.ts" />
 
-The private playback owner rebuilds its parser on seek and revokes obsolete callbacks on Pause, Reset, selection changes and page exit. Complete requires the finished parser output to match the admitted source. Playback never changes the host's list.
-
 <ExampleCode file="cockpit/render/repeat-loops/react/src/playback.ts" />
 
-## Source build and verification
+Next, let's [calculate a total](/docs/react/render/guides/computed-functions) for the trip.
 
-From a Threadplane checkout with dependencies installed:
+## What's next?
 
-~~~sh
-npx nx build cockpit-render-repeat-loops-react
-npx nx e2e cockpit-render-repeat-loops-react
-~~~
-
-The isolated build installs local React, core and content artifacts with root-locked presentation dependencies. Browser coverage exercises actual row identity, capacity, empty recovery, playback, cleanup and narrow screens. Select **Angular** to read and run its existing repeat implementation.
+<CardGroup cols={2}>
+  <Card title="Calculate a value" href="/docs/react/render/guides/computed-functions">
+    Update the total when a traveler changes the itinerary.
+  </Card>
+  <Card title="Handle an action" href="/docs/react/render/guides/events">
+    Follow a click from a rendered button to your application.
+  </Card>
+</CardGroup>

@@ -33,10 +33,30 @@ describe('explicit narrative document catalog', () => {
   });
 
   it('keeps logical identities and canonical variant destinations unique', () => {
-    expect(documentCatalog).toHaveLength(123);
+    const angularOnly = documentCatalog.filter(({variants}) => variants.angular && !variants.react);
+    expect(angularOnly.map(doc => doc.id).sort()).toEqual([
+      'chat/components/chat-activity-template',
+      'chat/components/chat-interrupt-template',
+      'chat/components/chat-run-activity-template',
+      'chat/components/chat-tool-call-card',
+      'chat/components/chat-tool-call-template',
+      'langgraph/concepts/angular-signals',
+    ]);
+    for (const id of ['langgraph/concepts/react-hooks', 'chat/guides/render-props', 'chat/guides/client-boundaries']) {
+      expect(getDocumentVariant(id,'react')?.href).toBe('/docs/react/' + id);
+      expect(getDocumentVariant(id,'angular')).toBeUndefined();
+    }
     expect(new Set(documentCatalog.map(doc => doc.id)).size).toBe(documentCatalog.length);
     const variants = getNarrativeDocuments();
-    expect(variants).toHaveLength(195);
+    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(117);
+    expect(getDocumentVariant('runtimes/aws-strands/agentcore', 'react')?.href)
+      .toBe('/docs/react/runtimes/aws-strands/agentcore');
+    expect(getDocumentVariant('chat/components/chat', 'react')?.title).toBe('Chat');
+    expect(getDocumentVariant('chat/components/chat', 'angular')?.title).toBe('ChatComponent');
+    const lessons = (scope: 'angular' | 'react') =>
+      variants.filter(doc => doc.scope === scope && doc.lessonId).map(doc => doc.id);
+    expect(lessons('react')).toEqual(lessons('angular'));
+    expect(lessons('react')).toHaveLength(41);
     expect(getDocumentVariant('chat/components/chat-message', 'react')).toMatchObject({
       source: 'react/chat/components/chat-message.mdx',
       apiEntrypointIds: ['react/chat'],
@@ -107,7 +127,7 @@ describe('explicit narrative document catalog', () => {
       expect(react, topic).toMatchObject({ id: topic, scope: 'react', order: angular.order });
       expect(resolveNarrativeDocument(react.href), topic).toEqual(react);
       expect(react.lessonId, topic).toBeUndefined();
-      expect(react.apiEntrypointIds, topic).toBeUndefined();
+      expect(react.apiEntrypointIds?.some(id => id.startsWith('angular')), topic).not.toBe(true);
     }
   });
 
@@ -132,10 +152,10 @@ describe('explicit narrative document catalog', () => {
       expect(doc).not.toHaveProperty('capabilityId');
       const source = fs.readFileSync(path.join(contentRoot, doc.source), 'utf8');
       expect(source).toContain(framework === 'react'
-        ? '/docs/react/langgraph/guides/streaming'
+        ? '/docs/react/langgraph/getting-started/quickstart'
         : '/docs/angular/langgraph/getting-started/quickstart');
       if (framework === 'react') {
-        expect(source).toMatch(/private.*source.build/i);
+        expect(source).toContain('/docs/react/chat/getting-started/installation');
         expect(source).not.toMatch(/npm (?:install|i) @threadplane\/react/);
       }
     }

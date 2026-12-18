@@ -1,11 +1,12 @@
-import { createSession, type Session } from '@threadplane/ag-ui';
+import type { Session } from '@threadplane/ag-ui';
 
 // `headers` is read once, when the session is created. A token that expires
 // during a long conversation belongs in `fetch`, which runs for every request.
-export function createAuthorizedSession(
+export async function createAuthorizedSession(
   url: string,
   currentToken: () => Promise<string>
-): Session {
+): Promise<Session> {
+  const { createSession } = await import('@threadplane/ag-ui');
   return createSession({
     url,
     fetch: async (input, init) => {

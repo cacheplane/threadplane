@@ -9,13 +9,13 @@ test('public React AG-UI tool-views keep topic docs, sources, runtime, and histo
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React AG-UI tool views preview',
+      name: 'Display an AG-UI tool result',
       exact: true,
     })
   ).toBeVisible();
   await expect(
     page.getByRole('heading', {
-      name: 'React AG-UI interrupts preview',
+      name: 'Resume a paused AG-UI run',
       exact: true,
     })
   ).toHaveCount(0);

@@ -29,7 +29,7 @@ For a concrete change set, see [the runtime swap study](/blog/we-measured-the-ru
 
 The adapter owns communication with the backend. Your application still decides whether to show a conversation, a form, a dashboard or a review queue.
 
-| Task | Angular | React source build |
+| Task | Angular | React |
 |---|---|---|
 | Stream a graph run | [LangGraph streaming](/docs/angular/langgraph/guides/streaming) | [Observe a session](/docs/react/langgraph/guides/streaming) |
 | Connect to AG-UI | [Endpoint quickstart](/docs/angular/ag-ui/getting-started/quickstart) | [Map runtime events](/docs/react/ag-ui/reference/event-mapping) |
@@ -38,9 +38,38 @@ The adapter owns communication with the backend. Your application still decides 
 | Handle AG-UI interrupts | [Decision events](/docs/angular/ag-ui/guides/interrupts) | [Refund approval](/docs/react/ag-ui/guides/interrupts) |
 | Try a simulated session | [Fake agent](/docs/angular/chat/getting-started/try-without-a-backend) | [Local session](/docs/react/getting-started/quickstart) |
 
-### React session ownership
+## Connect a React app
 
-Build the experimental [React packages from source](/docs/react/getting-started/quickstart). Create the session outside render, keep the same instance for the active thread and dispose of it when its owner closes it. The hook observes the session. Submission and resume commands belong to the application.
+What changes in React?
+Pass one of these factories to `AgentProvider` as the `createSession` prop.
+The same `Chat` component can display either conversation.
+
+~~~ts
+import type { AgentSession } from '@threadplane/core';
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createLangGraphSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
+  const { createSession } = await import('@threadplane/langgraph');
+  return createSession({ ...context, apiUrl: '/api', assistantId: 'chat' });
+}
+
+export async function createAgUiSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
+  const { createSession } = await import('@threadplane/ag-ui');
+  return createSession({ ...context, url: '/api/agent' });
+}
+~~~
+
+The [React quickstart](/docs/react/getting-started/quickstart) shows the component.
+Choose [LangGraph](/docs/react/langgraph/getting-started/quickstart) or [AG-UI](/docs/react/ag-ui/getting-started/quickstart) to start the server.
+For a saved conversation, check how your server [loads a thread](/docs/react/langgraph/guides/persistence) or [resumes a pending decision](/docs/react/ag-ui/guides/interrupts) before changing adapters.
+
+### Who owns the session?
+
+`AgentProvider` disposes the session it creates.
+What if your app already has a session?
+Pass it to `useAgent(session)` and keep cleanup in the code that created it.
+When `RunStatus` unmounts, React removes the subscription.
+The conversation can keep streaming in another component.
 
 ```tsx
 import type { AgentSession } from '@threadplane/core';
@@ -52,7 +81,7 @@ export function RunStatus({ session }: { session: AgentSession }) {
 }
 ```
 
-## Code comparison
+## Connect an Angular app
 
 The following examples use Angular. You can [script AG-UI events](/docs/angular/ag-ui/guides/fake-agent) before connecting a live endpoint.
 
@@ -175,6 +204,8 @@ The protocol carries first-class subagent events (`SUBAGENT_STARTED`, `SUBAGENT_
 
 ### Reading the individual cells
 
+[Connect a Strands agent to Angular, React or TypeScript](/integrations/strands-agents) and run the local approval example.
+
 **State on AWS Strands is partial.**
 The Strands AG-UI bridge never emits `STATE_DELTA`, and outbound state exists only where a tool opts in through per-tool `ToolBehavior` hooks.
 Because the adapter applies a `STATE_SNAPSHOT` as a full replacement, every hook must return the complete state object; a partial return clobbers sibling keys.
@@ -218,7 +249,7 @@ The subagent captures are committed as a `wire-capture-subagents.md` document al
 
 ### Runnable examples
 
-You can run the React previews for [AWS Strands](/docs/react/runtimes/aws-strands/overview?mode=run), [Microsoft Agent Framework](/docs/react/runtimes/microsoft-agent-framework/overview?mode=run) and [Mastra](/docs/react/runtimes/mastra/overview?mode=run). Each shows a pending decision using the runtime’s own example backend.
+You can run the React examples for [AWS Strands](/docs/react/runtimes/aws-strands/overview?mode=run), [Microsoft Agent Framework](/docs/react/runtimes/microsoft-agent-framework/overview?mode=run) and [Mastra](/docs/react/runtimes/mastra/overview?mode=run). Each shows a pending decision using the runtime’s own example backend.
 
 The corresponding Angular examples use `@threadplane/ag-ui` with these backends.
 
@@ -247,7 +278,7 @@ Both adapters are MIT-licensed and live in the same monorepo.
 
 ## Next steps
 
-- [React quickstart](/docs/react/getting-started/quickstart) for an app-owned session, or [Angular quickstart](/docs/angular/getting-started/quickstart) for an injected agent.
+- [React quickstart](/docs/react/getting-started/quickstart) for a session created by `AgentProvider`, or [Angular quickstart](/docs/angular/getting-started/quickstart) for an injected agent.
 
 ### Angular examples
 

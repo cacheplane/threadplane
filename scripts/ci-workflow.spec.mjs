@@ -318,7 +318,12 @@ it('partitions every original Library step without changing its commands or drop
   assert.match(job, /fail-fast: false/);
   const fixture = JSON.parse(await readFile('scripts/fixtures/library-validation-steps.json', 'utf8'));
   const steps = job.split(/(?=^ {6}- )/m).slice(1);
-  assert.equal(steps.length, fixture.steps.length + 1, 'only the fresh foundation prerequisite is added');
+  assert.equal(steps.length, fixture.steps.length + 2, 'only the foundation prerequisite and tarball verification are added');
+  const packed = readNamedStep(job, 'Verify packed manifests and README install commands');
+  assert.match(packed, /if: matrix\.lane == 'packages'/);
+  assert.match(packed, /run: node scripts\/verify-release-versions\.mjs --packed$/m);
+  const build = job.indexOf('npx nx run-many -t build --projects=$LIBS --configuration=production');
+  assert.ok(build >= 0 && job.indexOf(packed) > build);
   for (const expected of fixture.steps) {
     const step = steps.find(step => step.trimStart().startsWith(expected.step + '\n'));
     assert.ok(step, expected.step);
@@ -336,13 +341,25 @@ it('partitions every original Library step without changing its commands or drop
     } else assert.equal(guards.length, 0, expected.step);
     assert.equal(createHash('sha256').update(normalized.trimEnd()).digest('hex'), expected.sha256, expected.step);
   }
-  const prerequisite = readNamedStep(job, 'Build private foundations for isolated validation');
+  const prerequisite = readNamedStep(job, 'Build SDK packages for isolated validation');
   assert.match(prerequisite, /if: matrix.lane == 'native' \|\| matrix.lane == 'packages'/);
   assert.match(prerequisite, /run: npx nx run-many -t build --projects=\$FOUNDATIONS --parallel=2 --skip-nx-cache/);
   assert.ok(job.indexOf(prerequisite) < job.indexOf('Verify isolated backend runtimes and types'));
   assert.match(readNamedStep(job, 'Verify native owner with pinned Mastra service'), /if: matrix.lane == 'packages'/);
   assert.match(readNamedStep(job, 'Set up pinned Python for native approval proof'), /if: matrix.lane == 'native' \|\| matrix.lane == 'packages'/);
   assert.deepEqual(readJobNeeds(job), ['ci-scope']);
+});
+
+it('checks the packed release after building and before both npm publish paths', async () => {
+  const { steps } = parseYaml(await readFile('.github/workflows/publish.yml', 'utf8')).jobs.publish;
+  const build = steps.findIndex(step => step.run?.includes('nx run-many -t lint,test,build'));
+  const check = steps.findIndex(step => step.run === 'node scripts/verify-release-versions.mjs --packed --tag "$RELEASE_TAG"');
+  assert.ok(build >= 0 && check > build);
+  assert.equal(steps[check].if, undefined);
+  assert.equal(steps[check]['continue-on-error'], undefined);
+  for (const name of ['Publish to npm', 'Publish to npm (dry run)']) {
+    assert.ok(steps.findIndex(step => step.name === name) > check, name);
+  }
 });
 
 it('runs the production copy gate through its minimal target while retaining the full Website suite', async () => {
@@ -601,6 +618,15 @@ it('partitions preview builds without weakening provenance or production assembl
   assert.match(readNamedStep(preview, 'Build and assemble Angular examples for the preview'), /npx tsx scripts\/assemble-examples.ts --skip-build --build-artifacts=output\/website-preview-downloads/);
   assert.doesNotMatch(readNamedStep(readJobBlock(workflow, 'deploy'), 'Build and assemble Angular examples'), /--skip-build|--build-artifacts/);
 });
+
+for (const jobName of ['deploy', 'ag-ui-demo-deploy', 'website-preview-e2e']) {
+  it(`keeps Python setup without saving an empty uv cache in ${jobName}`, async () => {
+    const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
+    const setup = jobs[jobName].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
+    assert.equal(setup?.with?.['python-version'], '3.12');
+    assert.equal(setup.with['enable-cache'], false);
+  });
+}
 
 it('does not save an unused uv package cache for Website example build shards', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
@@ -973,7 +999,7 @@ describe('CI workflow', () => {
     const step = readNamedStep(job, 'Verify native conversation tooling');
     assert.match(step, /run: npx nx run native-conversation-react:tooling-test\s*$/);
     assert.ok(job.indexOf(step) > job.indexOf('- run: npm ci'));
-    assert.ok(job.indexOf(step) < job.indexOf('Build and validate private React foundations'));
+    assert.ok(job.indexOf(step) < job.indexOf('Build and validate Angular and React packages'));
     assert.doesNotMatch(withoutLibraryLaneGuard(step), /continue-on-error|\|\|\s*true|set\s+\+e|if:/);
     assert.equal((job.match(/npx nx run native-conversation-\w+:tooling-test/g) ?? []).length, 1, 'shared tooling runs once');
     for (const framework of ['react', 'angular']) {
@@ -1034,7 +1060,7 @@ describe('CI workflow', () => {
   it('requires the native same-document review after foundations and Chromium, keeping early tests independent', async () => {
     const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
     const early = job.indexOf('node --test scripts/react-parity/*.spec.mjs fixtures/react-parity/traces.spec.mjs');
-    const build = job.indexOf('Build and validate private React foundations');
+    const build = job.indexOf('Build and validate Angular and React packages');
     const chromium = job.indexOf(CHROMIUM_INSTALL);
     const review = job.indexOf('node scripts/react-parity/review-native-ag-ui.mjs --verify');
     assert.ok(early >= 0 && early < build);
@@ -1044,7 +1070,7 @@ describe('CI workflow', () => {
   it('requires the installed LangGraph package proof after the library build and Chromium while preserving framework-only package gates', async () => {
     const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
     const candidate = job.indexOf('node scripts/react-parity/verify-langgraph-package.mjs');
-    assert.ok(candidate > job.indexOf('Build and validate private React foundations'));
+    assert.ok(candidate > job.indexOf('Build and validate Angular and React packages'));
     assert.ok(candidate > job.indexOf(CHROMIUM_INSTALL));
     // The proof packs dist/libs/langgraph, so the production library build comes first.
     assert.ok(candidate > job.indexOf('run-many -t build --projects=$LIBS --configuration=production'));
@@ -1062,7 +1088,7 @@ describe('CI workflow', () => {
     const step = readNamedStep(job, 'Verify installed owned Markdown');
     assert.match(step, /node scripts\/react-parity\/verify-markdown\.mjs/);
     assert.doesNotMatch(withoutLibraryLaneGuard(step), /continue-on-error|\|\|\s*true|if:/);
-    assert.ok(job.indexOf('Build and validate private React foundations') < job.indexOf('Verify installed owned Markdown'));
+    assert.ok(job.indexOf('Build and validate Angular and React packages') < job.indexOf('Verify installed owned Markdown'));
     assert.ok(job.indexOf('Install Chromium for packed runtime consumers') < job.indexOf('Verify installed owned Markdown'));
     for (const command of ['verify-ag-ui-package.mjs', 'verify-langgraph-package.mjs', 'review-native-ag-ui.mjs --verify', 'verify-packages.mjs', 'verify-angular-package.mjs']) assert.ok(job.includes(command));
   });
@@ -1070,7 +1096,7 @@ describe('CI workflow', () => {
   it('requires the installed AG-UI package proof after the library build, Chromium and service setup without replacing source proofs', async () => {
     const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
     const candidate = job.indexOf('node scripts/react-parity/verify-ag-ui-package.mjs');
-    for (const prerequisite of ['Build and validate private React foundations', CHROMIUM_INSTALL, 'npm ci --prefix deployments/ag-ui-mastra', 'npm test --prefix deployments/ag-ui-mastra']) assert.ok(candidate > job.indexOf(prerequisite));
+    for (const prerequisite of ['Build and validate Angular and React packages', CHROMIUM_INSTALL, 'npm ci --prefix deployments/ag-ui-mastra', 'npm test --prefix deployments/ag-ui-mastra']) assert.ok(candidate > job.indexOf(prerequisite));
     // The proof packs dist/libs/ag-ui, so the production library build comes first.
     assert.ok(candidate > job.indexOf('run-many -t build --projects=$LIBS --configuration=production'));
     assert.ok(job.match(/LIBS: ([^\n]+)/)?.[1].split(',').includes('ag-ui'));
@@ -1139,7 +1165,7 @@ describe('CI workflow', () => {
     assert.match(source, /node --test scripts\/react-parity\/\*\.spec\.mjs fixtures\/react-parity\/traces\.spec\.mjs/);
     assert.match(source, /inventory\.mjs --check/);
     assert.match(source, /node scripts\/react-parity\/verify-boundaries\.mjs/);
-    const build = readNamedStep(job, 'Build and validate private React foundations');
+    const build = readNamedStep(job, 'Build and validate Angular and React packages');
     assert.ok(job.includes(`FOUNDATIONS: ${foundationProjects.join(',')}`));
     assert.match(job, /LIBS: langgraph,ag-ui,a2ui,telemetry/);
     assert.match(build, /run-many -t lint test type-tests build --projects=\$FOUNDATIONS/);
@@ -2473,6 +2499,30 @@ describe('guarded current-main manual recovery', () => {
     assert.match(readNamedStep(readJobBlock(workflow, 'ci-guards'), 'Test CI scope classifier'), /scripts\/ci-queue-evidence\.spec\.mjs/);
     assert.match(await readFile('scripts/vite.config.mts', 'utf8'), /'ci-queue-evidence\.spec\.mjs'/);
   });
+  it('runs production smoke after successful deployments even when the queue already verified their prerequisites', async () => {
+    const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+    const job = readJobBlock(workflow, 'production-smoke');
+    // An explicit status function overrides the implicit success() on skipped ancestors.
+    assert.match(readJobFieldBlock(job, 'if'), /!cancelled\(\)/);
+    const github = { ref: 'refs/heads/main', event_name: 'push' };
+    const needs = Object.fromEntries(readJobNeeds(job).map(name => [name, { result: 'success' }]));
+    needs['ci-scope'].outputs = { main_run: 'true', queue_verified: 'true' };
+    const run = (overrides = {}) => evaluateJobIf(workflow, 'production-smoke', { github, needs, ...overrides });
+    assert.equal(run(), true);
+    assert.equal(run({ cancelled: true }), false);
+    assert.equal(run({ github: { ...github, event_name: 'merge_group' } }), false);
+    assert.equal(run({ github: { ...github, ref: 'refs/heads/other' } }), false);
+    for (const name of Object.keys(needs)) {
+      for (const result of ['skipped', 'failure', 'cancelled']) {
+        assert.equal(run({ needs: { ...needs, [name]: { ...needs[name], result } } }), false, `${name} ${result}`);
+      }
+    }
+    needs['ci-scope'].outputs.queue_verified = 'false';
+    assert.equal(run(), true);
+    assert.equal(run({ github: { ...github, event_name: 'workflow_dispatch' } }), true);
+    needs['ci-scope'].outputs.main_run = 'false';
+    assert.equal(run(), false);
+  });
   it('deploys only after full success in this run or merge-queue evidence for this commit', async () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const parents = readJobNeeds(readJobBlock(workflow, 'deploy'));
@@ -2658,7 +2708,7 @@ it('requires installed native React readiness immediately after owned render sta
   const owner = readNamedStep(job, 'Verify installed owned render state');
   assert.match(owner, /run: node scripts\/react-parity\/verify-render-state\.mjs/);
   assert.equal(job.slice(job.indexOf(owner) + owner.length, job.indexOf(step)).trim(), '', 'readiness immediately follows owner proof');
-  for (const prerequisite of ['Build and validate private React foundations', 'Install Chromium for packed runtime consumers', CHROMIUM_INSTALL]) assert.ok(job.indexOf(prerequisite) >= 0 && job.indexOf(prerequisite) < job.indexOf(step));
+  for (const prerequisite of ['Build and validate Angular and React packages', 'Install Chromium for packed runtime consumers', CHROMIUM_INSTALL]) assert.ok(job.indexOf(prerequisite) >= 0 && job.indexOf(prerequisite) < job.indexOf(step));
 });
 
 
@@ -2672,13 +2722,24 @@ it('runs the Angular list wrapper regression in Firefox on the first chat shard'
   assert.ok(job.indexOf(install) < job.indexOf(regression));
 });
 
+it('runs measured history in all three browsers on the first chat shard', async () => {
+  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
+  const install = readNamedStep(job, 'Install WebKit for measured history');
+  const regression = readNamedStep(job, 'Verify Angular measured history in Chromium, Firefox and WebKit');
+  for (const step of [install, regression]) assert.match(step, /if: matrix\.shard == 1/);
+  assert.match(install, browserInstallPattern('webkit'));
+  assert.ok(job.indexOf(install) < job.indexOf(regression));
+  assert.match(regression, /npx nx run examples-chat-angular:build-measured-history/);
+  assert.match(regression, /npx playwright test --config examples\/chat\/angular\/measured-history\/playwright.config.ts\s*$/);
+});
+
 it('bounds every Playwright dependency install and configures Ubuntu downloads first', async () => {
   for (const file of ['ci.yml', 'aimock-drift.yml']) {
     const workflow = withoutYamlCommentLines(await readFile(`.github/workflows/${file}`, 'utf8'));
     const steps = workflow.split(/(?=^      - )/m);
     const installs = steps.map((step, index) => ({ step, index })).filter(({ step }) => step.includes(BROWSER_INSTALL_ACTION));
     assert.doesNotMatch(workflow, /npx playwright install/, `${file} installs browsers only through ${BROWSER_INSTALL_ACTION}`);
-    assert.equal(installs.length, file === 'ci.yml' ? 12 : 1, `enumerate actual install callers in ${file}`);
+    assert.equal(installs.length, file === 'ci.yml' ? 13 : 1, `enumerate actual install callers in ${file}`);
     for (const { step, index } of installs) {
       assert.match(step, /timeout-minutes: 10/);
       assert.match(steps[index - 1], /name: Configure bounded Ubuntu package downloads/);

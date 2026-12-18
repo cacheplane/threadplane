@@ -8,7 +8,7 @@ const reactRoute = '/docs/react/render/guides/state-store';
 const reactFrame =
   /(?:localhost:4615(?:[/?#]|$)|\/render\/state-management\/react\/?(?:[?#]|$))/;
 const iframe = (page: Page) =>
-  page.locator('iframe[title="State Management (React preview) live example"]');
+  page.locator('iframe[title="State Management (React) live example"]');
 const frame = (page: Page) => iframe(page).contentFrame();
 
 test.beforeEach(async ({ page }) => {
@@ -117,7 +117,7 @@ test('React State Management keeps local Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React State Management preview',
+      name: 'Where should I keep the state for a render spec?',
       exact: true,
     })
   ).toBeVisible();

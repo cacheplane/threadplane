@@ -2,11 +2,11 @@
 
 A chat interface in front of an agent looks finished long before it is. The demonstration streams text, a tool card appears, and everyone agrees it works. Production asks different questions. Who holds the credential that reaches the agent? What does the screen show when the connection drops during an approval? Which thread does a returning user see? How do you know a prompt change did not make the product worse?
 
-This guide answers those questions with code. It teaches one application, built twice, on Threadplane 0.4.0: once in Angular and once in React. It then takes that application to production on a LangSmith deployment and on four agent runtimes that speak the AG-UI protocol. Every code sample is compiled against the libraries as part of this document's build. Every statement about a runtime says how it was checked, and the final chapter records what was not checked.
+Let’s build the same chat in Angular and React with Threadplane 0.4.0. We’ll connect it to LangGraph, switch to AG-UI, and follow a request from the browser to the agent and back. Chapter nine lists the examples we compiled and the deployments we tested.
 
 ### The application: a trip planner
 
-The running example is the trip planner in the Threadplane repository, under `examples/chat`. A traveller describes a trip. The agent streams an answer, calls tools to look up places, cites its sources, and titles the conversation. The traveller can leave, return, and continue the same thread. Where the agent proposes an action with consequences, such as a booking, it pauses and waits for a decision.
+We’ll use the graph in `examples/chat/python` to plan a trip. Ask for a three-day itinerary in Lisbon. Close the tab, open it again, and ask for a change to the second day. Can the agent pick up where you left off? We’ll use that same thread to walk through an approval.
 
 That is a small product, and it already contains every production concern in this guide: streaming, tool calls, shared state, persistence, a human decision, and a backend credential that must never reach the browser.
 
@@ -20,7 +20,7 @@ Your server owns identity and policy. It knows who the user is, which threads be
 
 The agent runtime owns execution. It runs the model loop, calls tools, saves checkpoints, and pauses for decisions. You can rent it, as a LangSmith deployment or an Amazon Bedrock AgentCore runtime, or run it yourself.
 
-Keep these three apart and most production questions have an obvious home. Blur them and you ship a browser that holds an API key.
+Keep the session in a component that stays mounted while the traveler checks a flight. If you own the session outside the chat, use `observeAgent(session)` in Angular or `useAgent(session)` in React to follow its state.
 
 ### One contract, two frameworks
 
@@ -28,33 +28,42 @@ Threadplane separates the conversation from the framework that draws it. A sessi
 
 Angular and React each observe a session in their own idiom. Angular reads signals. React reads immutable snapshots through a hook. The chat component in each framework takes the session and draws the transcript, composer, tool cards and approvals.
 
-| Package | What it holds | Availability in 0.4.0 |
-| --- | --- | --- |
-| `@threadplane/core` | The session contract, error types and test doubles | npm |
-| `@threadplane/langgraph` | `createSession()` for the LangGraph API | npm |
-| `@threadplane/ag-ui` | `createSession()` for AG-UI endpoints | npm |
-| `@threadplane/angular` | `provideAgent()`, `injectAgent()`, and the chat components under `/chat` | npm |
-| `@threadplane/react` | `AgentProvider`, `useAgent()`, and `Chat` under `/chat` | Source build from the repository |
-
-> **React is a source build**
->
-> The React binding in 0.4.0 is built from the repository and is not published to npm. The React code in this guide compiles against that source. Do not expect `npm install @threadplane/react` to work; follow the [React quickstart](https://threadplane.ai/docs/react/getting-started/quickstart) for the source-build steps.
+| Package | What you use it for |
+| --- | --- |
+| `@threadplane/core` | The session contract, error types and test doubles |
+| `@threadplane/content` | Shared Markdown and message content |
+| `@threadplane/langgraph` | `createSession()` for the LangGraph API |
+| `@threadplane/ag-ui` | `createSession()` for AG-UI endpoints |
+| `@threadplane/angular` | `provideAgent()`, `injectAgent()` and `ChatComponent` from `/chat` |
+| `@threadplane/react` | `AgentProvider`, `useAgent()` and `Chat` from `/chat` |
 
 Because the session is the same object in both frameworks, everything after chapter three applies to both. A proxy, a runtime, an approval contract and an evaluation suite do not care which framework rendered the button.
 
 ### Install
 
-Angular applications on versions 20 through 22 install the binding and one backend package. Keep every Threadplane package on the same version.
+Choose your framework and the API your server exposes. Run one command in your application and commit the lockfile. Keep all Threadplane packages on the same version.
+
+**Angular 20–22** · [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart)
 
 ```bash
 # LangGraph or a LangSmith deployment
 npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 
-# Any AG-UI endpoint
+# AG-UI
 npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 ```
 
-The packages are MIT-licensed and run entirely inside your application. There is no Threadplane service between your browser and your agent, and no registration or runtime check. The [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart) covers the first run in more detail.
+**React and React DOM `^19.2.4`** · [React quickstart](https://threadplane.ai/docs/react/getting-started/quickstart)
+
+```bash
+# LangGraph or a LangSmith deployment
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/langgraph@0.4.0
+
+# AG-UI
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/ag-ui@0.4.0
+```
+
+Want to try the chat before you have a server? Both quickstarts begin with a simulated conversation.
 
 ## Build the chat in Angular
 
@@ -102,7 +111,7 @@ When the agent pauses for a human decision, the session publishes it in `interru
 
 <!-- example:guide-angular-approval -->
 
-The response names the interrupt it answers. The value, here `{ approved }`, is whatever your graph reads when it resumes. Chapter seven covers the contracts that differ between runtimes.
+The chat example sends `'approved'` or `'denied'` to the graph. Both answers resolve the interrupt. Match the value to the tool that paused and show the user what they’re approving. Chapter seven covers the other runtimes.
 
 ## Build the chat in React
 
@@ -132,7 +141,7 @@ React's `Chat` takes a render function for interrupts. It collects one answer fo
 
 <!-- example:guide-react-approval -->
 
-`respond.resolve(value)` answers, and `respond.cancel()` declines on backends that support a cancelled response. If `session.resume` rejects, the interrupts can be answered again, and `onInterruptError` receives the failure.
+Use `respond.resolve('denied')` to decline the proposal. `respond.cancel()` sends a separate protocol status that the LangGraph adapter rejects. If `session.resume` rejects, `onInterruptError` receives the failure and the user can answer again.
 
 ### What stays the same
 
@@ -212,11 +221,9 @@ The fix is the address you already wrote in chapter two: `apiUrl: '/api'`. The b
 
 <!-- example:guide-proxy -->
 
-Five properties make this route safe, and each is visible in the example.
+The proxy checks the request path, adds the deployment key on the server and streams the response. It disables caching and returns HTTP 502 if it can’t reach the agent.
 
-It forwards an allow-list of paths, not anything under the deployment, and it checks the decoded path, because an encoded parent segment would otherwise step outside the list. It reads the deployment address from its own configuration and never from the request. It streams the response instead of buffering it, because the reply is a server-sent event stream that may last minutes. It marks the response as not cacheable. It turns an unreachable agent server into one failed request; without the `catch`, a single upstream failure rejects out of the handler and stops the process for every user.
-
-The comment in the middle is the part only you can write. Before the route spends the deployment key, it must know who is asking: check your session cookie or token, and reject requests you cannot attribute. The trip planner's own proxy in the repository adds stricter path validation and tests for each rejection.
+Supply an `authorize` function before starting the proxy. Check the signed-in user, the operation and the thread they’re requesting. For searches, restrict results to that user. For new threads, record the owner. The example buffers up to 1 MiB of request data for your policy check. Adjust that limit to match your application.
 
 ### Give each user their own threads
 
@@ -247,7 +254,7 @@ async def owner_only(ctx: Auth.types.AuthContext, value: dict) -> dict:
 
 The handler is registered in the deployment's configuration file under an `auth` entry that points at the module. This snippet follows the documented contract and was not deployed for this guide; treat it as a starting point and test it against your identity provider. [Sources: authentication and access control](https://docs.langchain.com/langsmith/auth) and [custom authentication setup](https://docs.langchain.com/langsmith/custom-auth).
 
-With a handler in place the browser can send a per-user token, and the session forwards it: pass `clientOptions: { defaultHeaders }` to `createSession()`.
+When calling a deployment with custom authentication, pass the user’s token through `clientOptions.defaultHeaders` in `createSession()`. The proxy above uses a server key and does not forward the browser’s authorization header.
 
 ### Persistence is the deployment's job
 
@@ -319,13 +326,11 @@ evaluate(
 )
 ```
 
-This guide ran that shape for real: a three-example dataset, two exact evaluators and one model-graded evaluator for relevance, against the trip planner's graph. All three rows were scored. One row failed the substring evaluator.
+We ran three examples against the trip planner with two exact checks and one model grading relevance. All three rows returned scores. One answer failed the substring check. Read that answer before you change your prompt. Compare a sample of the model’s grades with your own, too.
 
-That failure is the useful part. An exact evaluator is cheap and brittle. Before treating a red cell as a product defect, read the row. Before trusting a model-graded evaluator, compare a sample of its verdicts with a person's. An evaluation suite is software, and it has bugs of its own.
+Our workspace hit its trace retention limit. We got the scores back, but LangSmith rejected the trace uploads. If your results are missing, check your workspace limits. [Source: LangSmith evaluation](https://docs.langchain.com/langsmith/evaluation).
 
-One operational note from the same run: uploads of experiment traces were rejected with a rate-limit response because the workspace had a usage limit set on retained traces. The experiment still completed and returned scores to the calling process. If your results never appear in the interface, check the workspace's usage limits before debugging your code. [Source: LangSmith evaluation](https://docs.langchain.com/langsmith/evaluation).
-
-The deployment guides for [Angular](https://threadplane.ai/docs/angular/langgraph/guides/deployment) and [React](https://threadplane.ai/docs/react/langgraph/guides/deployment) walk through the same deployment with the example's code in place.
+For the complete setup, follow the [Angular](https://threadplane.ai/docs/angular/langgraph/guides/deployment) or [React](https://threadplane.ai/docs/react/langgraph/guides/deployment) deployment guide.
 
 ## Ship on an AG-UI runtime
 
@@ -339,7 +344,7 @@ For the interface, moving to AG-UI changes one function. The component from chap
 
 ### The verified runtimes
 
-Threadplane 0.4.0 was exercised against four server-side bridges. The table gives the version of each and the strongest check it passed. The tiers are defined below it, and chapter nine lists the exact runs.
+The table records the December 14 runs, before the stable release. The Strands example now pins `strands-agents` 1.70.0. The Mastra service in the 0.4.0 checkout uses `@ag-ui/mastra` 1.1.5. The 2.1.1 results came from a separate upgrade branch.
 
 | Runtime | Server bridge and version | Strongest check passed |
 | --- | --- | --- |
@@ -412,7 +417,7 @@ The last row shapes your architecture. A runtime accepts signed AWS requests or 
 
 <!-- example:guide-agui-token -->
 
-The session captures `headers` once, when it is created. Access tokens expire, so supply the token through `fetch`, which runs for every request. Use this design when your users already sign in through a standards-based identity provider and you would rather not operate a streaming proxy.
+Await `createAuthorizedSession(url, currentToken)` in your provider’s session factory. The session captures `headers` once, when it is created. Access tokens expire, so supply the token through `fetch`, which runs for every request. Use this design when your users already sign in through a standards-based identity provider and you would rather not operate a streaming proxy.
 
 Both designs were run against a real runtime for this guide, and the observations are specific enough to plan around.
 
@@ -439,9 +444,7 @@ The runtime guides for [Angular](https://threadplane.ai/docs/angular/runtimes/aw
 
 Mastra is a TypeScript agent framework, and its AG-UI bridge exposes registered agents as an endpoint on the Mastra server. Mastra pauses a run by suspending a tool, and resumes it with data the tool's schema defines. Suspension depends on storage: without a storage provider configured, a resume fails because the saved snapshot cannot be found. [Source: Mastra human-in-the-loop](https://mastra.ai/docs/agents/agent-approval).
 
-Tell the session how to answer a Mastra pause with `interruptTransport: 'mastra-command'`. The session then sends the decision in the form Mastra's resume expects.
-
-Version 2 of the bridge changed how a pause is signalled on the wire compared with version 1. Threadplane's Mastra example service keeps the earlier wire shape through a small compatibility layer, so the client setting above is unchanged. If you run the bridge without such a layer, verify the pause and resume exchange against your own server before release. The [Mastra runtime guide](https://threadplane.ai/docs/angular/runtimes/mastra/overview) describes the example.
+The [Mastra example](https://threadplane.ai/docs/angular/runtimes/mastra/overview) uses the default protocol transport. The session sends a top-level `resume` array. If your server expects `forwardedProps.command` with the tool call and run identifiers, set `interruptTransport: 'mastra-command'`. Verify the interrupt and resume exchange when you upgrade the bridge.
 
 Mastra's approval setting is a workflow control. Its own documentation is explicit that it is not an access control, and the same is true of every approval in this guide.
 
@@ -475,10 +478,10 @@ Every runtime in this guide can pause for a decision, and each one defines the a
 
 | Runtime | How a pause arrives | How a refusal is expressed |
 | --- | --- | --- |
-| LangGraph API | A graph interrupt | A value the graph reads, such as `{ approved: false }` |
+| LangGraph API | A graph interrupt | A value the graph reads, such as `'denied'` |
 | LangGraph over AG-UI | A custom event; needs `interruptTransport: 'auto'` | A value the graph reads |
 | Strands | The protocol's interrupt outcome | A value the tool reads |
-| Mastra | A suspended tool; needs `interruptTransport: 'mastra-command'` | A value matching the tool's resume schema |
+| Mastra | A suspended tool in the campsite example | A value matching the tool's resume schema |
 | Agent Framework | The protocol's interrupt outcome | A value in the resolved response |
 
 On the LangGraph API there is no cancelled response at all; `resume` rejects one. On AG-UI the protocol defines both a resolved and a cancelled status, and every pending interrupt must be answered exactly once. [Source: AG-UI interrupts](https://docs.ag-ui.com/concepts/interrupts). The guides for [Angular](https://threadplane.ai/docs/angular/ag-ui/guides/interrupts) and [React](https://threadplane.ai/docs/react/ag-ui/guides/interrupts) cover the full rules.
@@ -590,7 +593,7 @@ This chapter states what was checked for this guide, how, and what was not. Revi
 
 ### Code in this guide
 
-Every Angular and React sample is a file in the Threadplane repository, compiled against the library source as part of this document's build: the Angular samples with the Angular compiler in strict template mode, and the React samples with the TypeScript compiler. The Node samples compile the same way. The Python and shell snippets are not compiled by the build. The tracing variables, the evaluation script and the Strands entry point are reductions of code that was run; the custom authentication handler was written from the documented contract and was not deployed.
+The website tests compile the Angular examples with strict template checking and the React and Node examples with TypeScript against the repository APIs. They don’t run the Python and shell snippets. The tracing variables, evaluation script and Strands entry point are shortened versions of code used in the runs below. The custom authentication handler follows the documentation and hasn’t been deployed.
 
 ### Runs performed
 
@@ -623,8 +626,8 @@ State these limits to yourself before you rely on the tables above.
 
 ### Framework baseline
 
-Angular 22 is the active release and Angular 21 is in long-term support; earlier versions are no longer supported upstream. [Source: Angular releases](https://angular.dev/reference/releases). Threadplane's Angular packages declare peer support for versions 20 through 22, and the repository's own tests run on Angular 21.1. React 19.3 is the latest release, and the repository tests the React binding on React 19.2. [Source: React versions](https://react.dev/versions). A peer range is a statement of intent, not a tested matrix.
+The 0.4.0 workspace uses Angular 21.1.6 and React 19.2.4. Check your version against the [Angular installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation) or [React installation guide](https://threadplane.ai/docs/react/chat/getting-started/installation). See [Angular releases](https://angular.dev/reference/releases) and [React versions](https://react.dev/versions) for upstream support.
 
 ### How to read a claim in this guide
 
-A sentence that cites a source repeats what that page said on the review date. A sentence in a table of observations describes one run on one day. A sentence with neither is the authors' engineering judgment. All three go stale. Recheck the sources, rerun the checks against your own deployment, and trust your own evidence over this document.
+The links document what the providers supported on the review date. The results describe individual runs. Before you ship, repeat the checks against your own deployment with the versions in your lockfile.

@@ -1,13 +1,13 @@
 <p align="center">
   <img
     src="https://threadplane.ai/assets/hero.svg"
-    alt="Threadplane — open-source Angular AI chat UI for LangGraph and AG-UI"
+    alt="Threadplane — open-source Angular and React AI chat UI for LangGraph and AG-UI"
     width="100%"
   />
 </p>
 
 <p align="center">
-  <em>Open-source Angular AI chat UI for LangGraph and AG-UI.</em>
+  <em>Open-source Angular and React AI chat UI for LangGraph and AG-UI.</em>
 </p>
 
 <p align="center">
@@ -36,40 +36,82 @@
 **[Try the Angular AI chat demo](https://threadplane.ai/chat)** or
 [send a simulated message without a backend](https://threadplane.ai/docs/angular/getting-started/quickstart).
 Threadplane streams replies, displays tool calls and collects human approvals
-in your Angular app. Connect LangGraph or AG-UI to resume threads stored by
+in your Angular or React app. Connect LangGraph or AG-UI to resume threads stored by
 your backend. Register your own components for generative UI.
 
-`MIT · Angular 20–22 · no account, no cloud`
+`MIT · Angular 20–22 · React 19 · no account, no cloud`
 
-Experimental native React previews are available through the docs' **Example UI**
-selector. The [AG-UI JSON Render preview](https://threadplane.ai/docs/react/ag-ui/guides/json-render)
-uses the existing airline agent, six authored read-only views and native shared
-state. These React packages remain private source builds; from a checkout, run
-`npx nx build cockpit-ag-ui-json-render-react` and the matching `npx nx e2e` target.
+## Start with React
 
----
+<!-- react-install:start -->
+Let's start with [a simulated conversation](https://threadplane.ai/docs/react/getting-started/quickstart).
+In a project with React and React DOM `^19.2.4`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same version.
 
-## Install
+```sh
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
+```
+
+Ready to connect your agent? Keep the same chat and install the adapter for your server.
+
+```sh
+# LangGraph
+npm install --save-exact @threadplane/langgraph@0.4.0
+
+# AG-UI
+npm install --save-exact @threadplane/ag-ui@0.4.0
+
+# Add this if your agent returns A2UI surfaces
+npm install --save-exact @threadplane/a2ui@0.4.0
+```
+
+Follow the [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) quickstart to change the session factory.
+<!-- react-install:end -->
+
+```tsx
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession() {
+  return createFakeAgentSession({
+    onSubmit(_, fake) {
+      const reply = fake.stream();
+      reply.append('Let’s start at Powell’s Books.');
+      reply.complete();
+    },
+  }).session;
+}
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat placeholder="Where would you like to go?" />
+    </AgentProvider>
+  );
+}
+```
+
+## Start with Angular
 
 <!-- angular-install:start -->
-Use the **0.4.0-rc.4 release candidate** in an Angular 20–22 app. Choose one command.
-npm installs the required peers. Keep the lockfile and use matching versions
-of the Angular package and adapter. The npm `latest` tags can differ.
+In your Angular 20–22 app, choose one command to install Threadplane **0.4.0**.
+npm installs the required peers. Keep the Angular package and your adapter at the same version and commit your lockfile.
 
 ```bash
 # Try a simulated reply in the browser
-npm install --save-exact @threadplane/angular@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0
 
 # Connect LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 
 # Connect AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/ag-ui@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 ```
 
 `@threadplane/angular/chat` is an import path for `ChatComponent` inside
-`@threadplane/angular`. For the older stable 0.3.7 packages and migration
-steps, see the [installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation).
+`@threadplane/angular`. Upgrading from 0.3.7? Follow the
+[Angular migration guide](https://threadplane.ai/docs/angular/chat/migrations/upgrading).
 <!-- angular-install:end -->
 
 **Peer dependencies:**
@@ -180,8 +222,9 @@ These are the packages used in the examples above. [Migrate from 0.3.7](https://
 | Package | Purpose | License |
 |---|---|---|
 | `@threadplane/angular` | Angular: `provideAgent()` / `injectAgent()` and an `Agent` of Signals; the chat UI at `/chat` (`<chat>`, headless primitives, compositions, interrupts, subagents, generative UI) and the `@json-render/core`-backed render engine at `/render` | MIT |
+| `@threadplane/react` | React hooks and providers, chat components, Markdown, Render, A2UI and debugging tools | MIT |
 | `@threadplane/core` | The framework-neutral `AgentSession` contract every backend session implements | MIT |
-| `@threadplane/content` | Incremental Markdown and JSON documents and A2UI surface accumulation, shared by the UI bindings; installed as a peer of `@threadplane/angular` | MIT |
+| `@threadplane/content` | Message projection, incremental Markdown and JSON documents, and A2UI surfaces shared by Angular and React | MIT |
 | `@threadplane/langgraph` | LangGraph session: `createSession()` streams a LangGraph run into the session contract | MIT |
 | `@threadplane/ag-ui` | AG-UI session: `createSession()` bridges any `@ag-ui/client`-compatible backend into the same contract | MIT |
 | `@threadplane/a2ui` | A2UI protocol types, streaming parser, and dynamic-value resolver; pure TypeScript, no Angular dependency | MIT |

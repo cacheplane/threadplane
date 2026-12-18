@@ -1,61 +1,97 @@
 ---
 title: "Interrupts"
-description: "Let a person review a fictional refund before the backend continues."
+description: "Approve, edit or decline a fictional refund by matching a React approval card to the current AG-UI pause."
 ---
 
-# React AG-UI interrupts preview
+# Resume a paused AG-UI run
 
-Let a person review a fictional refund before the backend continues. AG-UI carries the pending interrupt; the application matches that pause and provides the decision controls.
-
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
-
-## An action callback is not a resume protocol
-
-`ApprovalCard` is a presentation component. The application translates its callbacks into the resume shape required by the current backend, including the observed interrupt identity. Keep the amount and decision tied to that pending pause, and wait for the resumed run before reporting completion. The example below uses a refund rather than the trip-planner domain to make approve, edit, and cancel easy to compare.
+Let's give someone a chance to review a refund before the agent issues it.
+The server pauses and React displays the proposed refund.
 
 <RunState />
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+## What should I see?
 
-## Review a refund
-
-Choose **Run** and send a fictional request containing a customer identifier, amount and reason. The agent streams an acknowledgement and pauses. The current **Refund approval** card shows those fields at the end of the transcript. **Issue refund** accepts the draft; **Edit and approve** submits the edited nonnegative amount; the last button declines it. After you answer, the card leaves a one-line record, such as **Declined: Issue refund**. Each action addresses the current native interrupt explicitly.
+Choose **Run** and send **Refund $25 to customer C123 for a duplicate charge.**
+Look for the acknowledgement and a **Refund approval** card with the customer, amount and reason.
+Choose **Issue refund**, edit the amount and approve it, or decline the request.
+You'll see a one-line record of your decision.
 
 <ExampleCode file="cockpit/ag-ui/interrupts/react/src/app.tsx" />
 
-The native session owns execution, messages, state, run identity and the pause token. React observes it through **useAgent**. The page draws ordinary root text as literal rows; **ChatInput** and **ApprovalCard** present app-authored actions. The card does not manufacture a decision or own the command. A sent message offers **Edit** once its approval is answered: a **MessageEditor** opens on its text, the session's **edit** command replaces that turn and every turn after it, their approval records leave with them, and the edited request pauses for an approval of its own.
+## How do I know which pause I'm answering?
 
-## Match the current pause
-
-An approval is available only after the current run has settled with one native root interrupt. Its thread/run identities, opaque pause token, interrupt ID and refund metadata must agree with the terminal and the exact submitted conversation prefix. A saved refund identifier or an older decision in graph state cannot authorize another action.
+The demo uses `createSession` from `@threadplane/ag-ui` and inspects the current root run.
+It checks the thread, run, question, refund details and interrupt ID before showing the card.
+While you're reviewing the request the composer stays disabled.
 
 <ExampleCode file="cockpit/ag-ui/interrupts/react/src/approval-policy.ts" />
 
-The first Send creates a local conversation UUID lazily. After a confirmed decision, another refund can use that same UUID and full canonical history. While paused, Send stays disabled. The app admits one action synchronously, rechecks the current pause before resume, and ignores stale card callbacks and competing clicks.
+A tool can reuse an interrupt ID.
+Capture the opaque pause ID when you render the card and send it back with your response.
+Here's a helper for an already validated, single-refund prompt.
+
+~~~ts
+import type { PauseId, Session } from '@threadplane/ag-ui';
+
+export function answerRefund(
+  session: Session,
+  pause: PauseId,
+  interruptId: string,
+  approved: boolean,
+) {
+  return session.resume(
+    [{ interruptId, status: 'resolved', value: { approved } }],
+    { pause },
+  );
+}
+~~~
+
+Read the pause ID from `decisionState(snapshot)` when its kind is `native` and phase is `ready`.
+The session rejects a stale pause.
+This backend expects `{ approved: false }` when you decline.
+For an edit, it accepts `{ approved: true, amount: 20 }`.
+The full application also checks the card again before submitting and ignores duplicate clicks.
 
 <ExampleCode file="cockpit/ag-ui/interrupts/react/src/application.ts" />
 
-**New conversation** clears the card, transcript and draft; its next Send creates a fresh UUID. **Stop** cancels active work. Leaving the page revokes the old session. Unsupported interrupts, tools, child agents, errors and uncertain results require New. There is no automatic replay, reconnect or saved-history restoration control; the local UUID does not claim durable server persistence.
+The resumed run has its own ID on the same thread.
+Wait for that response before reporting a successful refund.
+If you edit the original prompt later, the replacement needs its own approval.
+After **Stop** or an uncertain result, the demo requires **New conversation**.
 
-## Use the existing backend
+## Does every interrupt use the same request?
 
-**Shared runtime** uses the examples site's native route, `/ag-ui/interrupts/agent/native`. Runtime settings can supply an authored **Developer runtime** AG-UI endpoint. Its address stays out of the preview's visible UI.
+The default `interruptTransport` is `protocol`.
+It answers a `RUN_FINISHED` interrupt outcome with top-level `resume` entries.
+A `CUSTOM on_interrupt` notice alone doesn't give that session a command it can answer.
+
+For servers expecting `forwardedProps.command`, check whether you need `legacy-command` or `mastra-command`.
+With `auto` the native outcome takes precedence and a notice can select the command format.
+`interruptMode: 'legacy-observation'` changes how a notice ends a run.
+It doesn't select a resume transport.
+
+The example uses `/ag-ui/interrupts/agent/native`.
+The Python bridge sends the structured outcome and accepts the matching answers.
 
 <ExampleCode file="cockpit/ag-ui/interrupts/react/src/connection.ts" />
-
-The existing refund graph keeps its models, prompts and approval behavior. Internal structured extraction is excluded from conversation events; the acknowledgement still streams. A dedicated native bridge counterpart emits structured interrupt outcomes and accepts native resume entries. The original Angular endpoint retains its legacy interrupt contract.
 
 <ExampleCode file="cockpit/ag-ui/interrupts/python/src/native_agent.py" />
 
 <ExampleCode file="cockpit/ag-ui/interrupts/python/src/server.py" />
 
-## Source build and verification
+## Conclusion
 
-From a Threadplane checkout with dependencies installed:
+The card collects a decision and the backend resumes a specific run's work.
+For a booking that waits on a browser promise, see [client tools](/docs/react/ag-ui/guides/client-tools).
 
-~~~sh
-npx nx build cockpit-ag-ui-interrupts-react
-npx nx e2e cockpit-ag-ui-interrupts-react
-~~~
+## What's next?
 
-The isolated build installs local candidate artifacts with locked dependencies and strict types. Python tests exercise the actual compiled graph and bridge with frozen model responses. Browser tests use the installed AG-UI SDK over local HTTP/SSE, covering approve, edit, cancel, canonical history, protected outcomes, developer routing and cancellation of held streams. Docs, Code and Run select this same React implementation. AG-UI Streaming, Tool Views, JSON Render and Subagents and nine LangGraph topics also have React previews; other topics remain pending.
+<CardGroup cols={2}>
+  <Card title="Display a decision" href="/docs/react/chat/components/chat-interrupt-panel">
+    Give the traveler a way to answer a pending request.
+  </Card>
+  <Card title="Check your endpoints" href="/docs/react/ag-ui/guides/deployment">
+    Test streaming and restoring a conversation separately.
+  </Card>
+</CardGroup>

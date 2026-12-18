@@ -106,7 +106,7 @@ export function MastraDemo({
         real reservation is made.
       </p>
       <p className="preview-note">
-        Private source-build preview · {connection.label}
+        AG-UI · {connection.label}
       </p>
       <button
         type="button"

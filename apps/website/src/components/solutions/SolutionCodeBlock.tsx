@@ -1,4 +1,5 @@
 import { codeToHtml } from 'shiki';
+import { codeColorReplacements } from '@threadplane/cockpit-shell';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
 import type {
@@ -22,6 +23,7 @@ async function highlight(block: SolutionCode) {
   return codeToHtml(block.source, {
     lang: block.language,
     theme: 'tokyo-night',
+    colorReplacements: codeColorReplacements,
   });
 }
 

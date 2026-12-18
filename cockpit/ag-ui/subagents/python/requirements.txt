@@ -3,7 +3,7 @@
 -e .
 ag-ui-a2ui-toolkit==0.0.4
     # via ag-ui-langgraph
-ag-ui-langgraph==0.0.45
+ag-ui-langgraph==0.1.0
     # via cockpit-ag-ui-subagents
 ag-ui-protocol==1.0.0
     # via

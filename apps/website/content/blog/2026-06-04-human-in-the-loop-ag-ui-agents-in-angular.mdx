@@ -33,7 +33,7 @@ If you have an earlier adapter, review the [interrupt transport migration](/docs
 | --- | --- | --- |
 | Native interrupt outcome on `RUN_FINISHED` | Default `'protocol'` | Top-level `resume` entries |
 | `CUSTOM on_interrupt` from the example LangGraph bridge | `interruptTransport: 'auto'` | `forwardedProps.command.resume` when there is no native outcome |
-| Mastra command integration | `interruptTransport: 'mastra-command'` | A command with `resume` and `interruptEvent` |
+| Mastra's command format (optional; Mastra also takes the default) | `interruptTransport: 'mastra-command'` | A command with `resume` and `interruptEvent` |
 
 The [example server](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/interrupts/python) wraps a LangGraph refund graph in FastAPI.
 The [FastAPI entry point](https://github.com/cacheplane/threadplane/blob/main/cockpit/ag-ui/interrupts/python/src/server.py) gives us a useful comparison. It mounts the same graph twice with different interrupt settings.

@@ -27,9 +27,9 @@ export class TripPlanner {
   protected readonly agent = injectAgent();
 
   protected answer(interruptId: string, approved: boolean): void {
-    // The value is the backend's contract. This graph reads { approved }.
+    const value = approved ? 'approved' : 'denied';
     void this.agent.resume?.([
-      { interruptId, status: 'resolved', value: { approved } },
+      { interruptId, status: 'resolved', value },
     ]);
   }
 }

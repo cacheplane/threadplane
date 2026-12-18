@@ -1,3 +1,80 @@
+## 0.4.0 (2026-12-18)
+
+Angular and React now share the same session contract. You can switch between LangGraph, AG-UI and a simulated agent by changing the session factory while keeping your chat UI.
+
+### Breaking changes from 0.3.7
+
+- **Replace the Angular packages together.** `@threadplane/chat` and `@threadplane/render` end at 0.3.7. Install `@threadplane/angular` and your adapter at 0.4.0. Import chat and render from `@threadplane/angular/chat` and `@threadplane/angular/render`. See the [Angular upgrade guide](https://threadplane.ai/docs/angular/chat/migrations/upgrading) for the moved imports and signal names.
+- **Move providers to Angular.** Import `provideAgent` and `injectAgent` from `@threadplane/angular` and `provideFakeAgent` from `@threadplane/angular/testing`. Pass an async factory to `provideAgent` and forward its context to the adapter's `createSession`. The adapters no longer export Angular providers.
+- **Load optional UI explicitly.** Angular threads, citations, select and overlay components have separate chat entry points. Import A2UI from `@threadplane/angular/a2ui` and pass it through the chat's `[a2ui]` input. For math, register `provideChatMath(() => import('katex'))` from `@threadplane/angular/chat/math`.
+- **Check your peers.** AG-UI requires `@ag-ui/client ^1.0.4`. Angular client tools can use a Standard JSON Schema validator. If you use Zod for those tools, install `zod ^4.2.0`.
+
+### Highlights
+
+- **[React SDK](https://threadplane.ai/docs/react/getting-started/quickstart).** Install `@threadplane/react`, `@threadplane/core` and `@threadplane/content` together at 0.4.0 with React and React DOM `^19.2.4`. Start with `AgentProvider` and `Chat`, or build your own UI with hooks, streaming Markdown, render props and the debug panel. A2UI is an optional peer.
+- **Edit and recover conversations.** Both chats support editing sent messages. LangGraph can restore versions with `historyState: true`, save interrupted answers and retry a failed send after checking the thread. AG-UI resends from the edit point. Stateful servers need to replace the superseded turns.
+- **Render A2UI Basic 1.0.** Pair `@threadplane/a2ui/v1` with `@threadplane/react/a2ui/v1` or `@threadplane/angular/a2ui/v1` for validated forms and incremental updates. Negotiate the version before creating a session. Existing v0.9 and v0.9.1 integrations keep their imports.
+- **Keep long threads responsive.** LangGraph batches snapshot updates and Angular chat skips unchanged history as a reply streams. Angular also offers experimental measured history and navigation by message ID.
+
+## 0.4.0-rc.7 (2026-12-17)
+
+### ✨ Highlights
+
+- **Opt in to A2UI Basic 1.0** with `@threadplane/a2ui/v1` and the native `@threadplane/angular/a2ui/v1` or `@threadplane/react/a2ui/v1` renderer. Negotiate the version before creating a session. Existing v0.9 and v0.9.1 integrations keep their imports and avoid loading the new engine ([#1798](https://github.com/cacheplane/threadplane/pull/1798)).
+- **Forms send edited values.** The 1.0 runtime supports inline and incremental surfaces, validates fields before submission, and returns versioned actions. Hosts choose which functions to expose and handle delivery.
+
+### Examples and integrations
+
+- The Strands example can run on Amazon Bedrock and AgentCore Runtime through a signing proxy ([#1771](https://github.com/cacheplane/threadplane/pull/1771)).
+- The AG-UI examples use the updated LangGraph and Strands bridges ([#1768](https://github.com/cacheplane/threadplane/pull/1768)). The Strands guide includes runnable TypeScript, Angular and React approval examples ([#1796](https://github.com/cacheplane/threadplane/pull/1796)). The scheduler now shows the decided booking state after resume ([#1777](https://github.com/cacheplane/threadplane/pull/1777)).
+
+## 0.4.0-rc.6 (2026-12-16)
+
+### ✨ Highlights
+
+- **A message that never reached the server can be sent again.** When a LangGraph request failed before the server answered, the chat offered only Check status. If the check now finds the message is not on the thread, the error changes to "Your message was not sent. Try again." and Retry sends it once with the same message ID. If the thread cannot be read when Retry runs, nothing is sent. React `Chat` offers Retry through the session by default, and `onRetry` still overrides it ([#1786](https://github.com/cacheplane/threadplane/pull/1786)).
+- **Angular chat can measure long histories (experimental).** An opt-in measured history keeps the reading position while answers stream, and message navigation reveals a loaded message by ID ([#1766](https://github.com/cacheplane/threadplane/pull/1766), [#1785](https://github.com/cacheplane/threadplane/pull/1785), [#1790](https://github.com/cacheplane/threadplane/pull/1790)).
+- **`@threadplane/react` declares `@threadplane/a2ui` as an optional peer** at the release version, so npm resolves a matching A2UI package when an app installs it ([#1787](https://github.com/cacheplane/threadplane/pull/1787)).
+
+### 🚀 Features
+
+- **angular:** add experimental measured history and message navigation ([#1766](https://github.com/cacheplane/threadplane/pull/1766))
+- **cockpit:** add compact React approval examples for four runtimes ([#1789](https://github.com/cacheplane/threadplane/pull/1789))
+- **website:** tighter, consistent docs page head and spacing ([#1767](https://github.com/cacheplane/threadplane/pull/1767))
+
+### 🩹 Fixes
+
+- **angular:** keep measured history inside one ResizeObserver delivery ([#1785](https://github.com/cacheplane/threadplane/pull/1785))
+- **angular:** follow late answer growth only while pinned ([#1790](https://github.com/cacheplane/threadplane/pull/1790))
+- **cockpit:** bound the React cockpit aimock backend teardown ([#1784](https://github.com/cacheplane/threadplane/pull/1784))
+- **langgraph,react:** let a failed send be retried once Check status finds it never landed ([#1786](https://github.com/cacheplane/threadplane/pull/1786))
+- **react:** let useAgentSession() fill an optional session target ([#1775](https://github.com/cacheplane/threadplane/pull/1775))
+- **react:** declare @threadplane/a2ui as an optional peer ([#1787](https://github.com/cacheplane/threadplane/pull/1787))
+- **website:** repair navigation, responsive layouts, docs links and API identity ([#1792](https://github.com/cacheplane/threadplane/pull/1792))
+
+## 0.4.0-rc.5 (2026-12-15)
+
+### ✨ Highlights
+
+- **`@threadplane/react` is published.** The React binding and chat UI join the release group as the eighth package and publish at the shared version, starting with this candidate. Its `core` and `content` peers are pinned to the release like the other packages ([#1772](https://github.com/cacheplane/threadplane/pull/1772)).
+- **A tool call that Stop interrupted gets an answer.** On LangGraph, Stop during a tool call left the thread on a tool call with no result, so the model rejected the next message on that thread. Once the backend reports the run stopped, the session writes a result for each unanswered call on the newest answer, saying the outcome is unknown. The Angular and React chats show such a call as Stopped, not Failed, and `@threadplane/core` exports `STOPPED_TOOL_RESULT` and `isStoppedToolCall` ([#1763](https://github.com/cacheplane/threadplane/pull/1763)).
+- **Agent context, READMEs and the upgrade guide match the 0.4.0 layout.** The agent-context samples use the asynchronous session factory `provideAgent` requires, and the upgrade guide covers turning math rendering back on with `provideChatMath` ([#1761](https://github.com/cacheplane/threadplane/pull/1761)).
+
+### 🚀 Features
+
+- **react:** make @threadplane/react a published package ([#1772](https://github.com/cacheplane/threadplane/pull/1772))
+- **website:** quieter, navigable API reference pages ([#1758](https://github.com/cacheplane/threadplane/pull/1758))
+- **website:** show agent workflows across React and Angular ([#1762](https://github.com/cacheplane/threadplane/pull/1762))
+
+### 🩹 Fixes
+
+- **langgraph:** answer the tool call a stop interrupted ([#1763](https://github.com/cacheplane/threadplane/pull/1763))
+- **whitepapers:** move the evidence ledger's package pins to 0.4.0-rc.4 ([#1778](https://github.com/cacheplane/threadplane/pull/1778))
+
+### 🔥 Performance
+
+- **website:** cut prerendered docs and API page weight by 62% ([#1765](https://github.com/cacheplane/threadplane/pull/1765))
+
 ## 0.4.0-rc.4 (2026-12-14)
 
 ### ✨ Highlights

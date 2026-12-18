@@ -15,7 +15,7 @@ export function TripPlanner() {
         localStorage.setItem(THREAD_KEY, id);
         setThreadId(id);
       }}
-      // Runs once per thread; the provider disposes each session it creates.
+      // The provider disposes each session it creates.
       createSession={(context) =>
         import('@threadplane/langgraph').then(({ createSession }) =>
           createSession({ ...context, apiUrl: '/api', assistantId: 'chat' })

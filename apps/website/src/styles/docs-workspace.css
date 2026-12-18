@@ -1,0 +1,11 @@
+/* Keep the shared shell before its website overrides on every docs route. */
+@import "../../../../libs/workspace-react/src/styles/workspace.css";
+@import "./docs.css";
+@import "./api-reference.css";
+@import "./docs-examples.css";
+@import "./workspace-brand.css";
+@import "./docs-reading.css";
+@import "./docs-reading-navigation.css";
+@import "./docs-diagrams.css";
+@import "./docs-network-diagrams.css";
+@import "./docs-reading-diagrams.css";

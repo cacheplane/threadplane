@@ -1,191 +1,136 @@
 ---
-title: Events
-description: Run application actions from a spec's on bindings, write bound inputs to a store, and observe what the rendered tree did.
+title: "Events"
+description: "Wire a React button to a named render action, update the store and observe a view result alongside handler and lifecycle events."
 ---
 
-# Handle render interactions
+# How do I handle events in a render spec?
 
-A spec names actions in an element's `on` property. A registered view calls `emit` when the user interacts, and `RenderSpec` runs the matching action from the `handlers` you supply. The spec can only name actions; nothing runs unless your application provides it.
+Let's edit a destination and save it locally.
+The spec names the action, the button emits a press, and your React application supplies the handler.
 
-These APIs are experimental, private source-build packages.
+## Goals
 
-## Name an action in the spec
+- Write a bound input to the store.
+- Call a handler with the current destination.
+- See what the view reports and what the handler returns.
 
-The `on` property maps an event name to one action binding, or to a list that runs in order:
-
-```tsx
-import type { RenderSpecData } from '@threadplane/react/render';
-
-const spec: RenderSpecData = {
-  root: 'save',
-  elements: {
-    save: {
-      type: 'Button',
-      props: { label: 'Save trip' },
-      on: {
-        press: { action: 'saveTrip', params: { destination: { $state: '/destination' } } },
-      },
-    },
-  },
-};
-```
-
-Each binding is an `ActionBinding` from `@json-render/core`:
-
-| Field | What it does |
-|-------|--------------|
-| `action` | The name looked up in `handlers`. A name you did not supply does nothing. |
-| `params` | Values resolved like element props, in the element's own repeat row, then passed to the action. |
-| `preventDefault` | Calls `preventDefault()` on the event the view passed to `emit` as its third argument. It runs before `confirm`, so the default is prevented even when the user declines. |
-| `confirm` | Asks the user with the browser's confirmation dialog first; the action is skipped when they decline. |
-| `onSuccess` | After the action returns or its promise resolves: `set` values in the store, run another `action`, or `navigate` to an http, https or relative address. |
-| `onError` | After the action throws or rejects: `set` values (`'$error.message'` becomes the error's message) or run another `action`. Without `onError`, a thrown error reaches the view. |
-
-## Emit from a registered view
-
-Every registered view receives `emit`. Call it with the event name, optionally a plain-data payload that is merged over the resolved params, and optionally the native or React event, so a binding with `preventDefault: true` can prevent its default:
-
-```tsx
-import type { RenderViewProps } from '@threadplane/react/render';
-
-export function Button({ props, emit }: RenderViewProps) {
-  return (
-    <button type="button" onClick={() => emit?.('press')}>
-      {String(props['label'] ?? '')}
-    </button>
-  );
-}
-```
-
-`emit` is undefined for a readiness fallback, so a placeholder cannot act before the real view mounts. A payload that is not plain data, such as a DOM event or a function, is rejected with a `TypeError`. Pass an event as the third argument instead:
-
-```tsx
-export function SubmitForm({ emit, children }: RenderViewProps) {
-  return (
-    <form onSubmit={(event) => emit?.('submit', undefined, event)}>
-      {children}
-    </form>
-  );
-}
-```
-
-## Supply the actions
-
-Pass the actions as `handlers`. Each receives the resolved params as frozen plain data and may return a promise:
-
-```tsx
-import { RenderSpec, type ReactRenderHandlers } from '@threadplane/react/render';
-
-const handlers: ReactRenderHandlers = {
-  saveTrip: async ({ destination }) => {
-    await saveTrip(String(destination));
-  },
-};
-
-export function Trip() {
-  return <RenderSpec spec={spec} registry={registry} state={{ destination: 'Lisbon' }} handlers={handlers} />;
-}
-```
-
-A press always runs the handlers of the latest render, so you can pass a new map without remounting the views.
-
-## Let bound inputs write state
-
-With read-only `state`, views receive no `set` and the tree cannot change your data. Pass a `store` instead, such as the owner from `createRenderState`, and views receive `set`. An input bound with `$bindState` writes to the path in its `bindings`. This complete example saves the edited destination through an action:
+## What happens when I click Save?
 
 ~~~tsx
-import { createRenderState } from '@threadplane/content/render-state';
+'use client';
+
+import { useState } from 'react';
 import {
   RenderSpec,
   type ReactRenderHandlers,
   type ReactRenderRegistry,
   type RenderSpecData,
-  type RenderViewProps,
 } from '@threadplane/react/render';
 
-function Field({ props, bindings, set }: RenderViewProps) {
-  return (
+const registry: ReactRenderRegistry = {
+  Form: ({ children }) => <section>{children}</section>,
+  Field: ({ props, bindings, set, result }) => (
     <input
-      aria-label={String(props['label'] ?? '')}
+      aria-label="Destination"
       value={String(props['value'] ?? '')}
-      readOnly={set === undefined}
       onChange={(event) => {
         const path = bindings?.['value'];
-        if (path) set?.(path, event.target.value);
+        if (path) set?.(path, event.currentTarget.value);
       }}
+      onBlur={(event) => result?.(event.currentTarget.value)}
     />
-  );
-}
-
-function Button({ props, emit }: RenderViewProps) {
-  return (
-    <button type="button" onClick={() => emit?.('press')}>
-      {String(props['label'] ?? '')}
+  ),
+  Button: ({ emit }) => (
+    <button type="button" onClick={(event) => emit?.('press', { source: 'editor' }, event)}>
+      Save trip
     </button>
-  );
-}
+  ),
+  Status: ({ props }) => <p role="status">{String(props['text'])}</p>,
+};
 
-function Form({ children }: RenderViewProps) {
-  return <form onSubmit={(event) => event.preventDefault()}>{children}</form>;
-}
-
-const registry: ReactRenderRegistry = { Button, Field, Form };
 const spec: RenderSpecData = {
   root: 'form',
+  state: { city: 'Portland', status: 'Draft' },
   elements: {
-    form: { type: 'Form', props: {}, children: ['destination', 'save'] },
-    destination: {
-      type: 'Field',
-      props: { label: 'Destination', value: { $bindState: '/destination' } },
-    },
+    form: { type: 'Form', props: {}, children: ['city', 'save', 'status'] },
+    city: { type: 'Field', props: { value: { $bindState: '/city' } } },
     save: {
       type: 'Button',
-      props: { label: 'Save trip' },
+      props: {},
       on: {
         press: {
           action: 'saveTrip',
-          params: { destination: { $state: '/destination' } },
-          onSuccess: { set: { '/saved': true } },
+          params: { destination: { $state: '/city' } },
+          onSuccess: { set: { '/status': 'Saved' } },
+          onError: { set: { '/status': '$error.message' } },
         },
       },
     },
-  },
-};
-const store = createRenderState({ destination: 'Lisbon', saved: false });
-const handlers: ReactRenderHandlers = {
-  saveTrip: async ({ destination }) => {
-    await fetch('/api/trips', { method: 'POST', body: JSON.stringify({ destination }) });
+    status: { type: 'Status', props: { text: { $state: '/status' } } },
   },
 };
 
 export function TripEditor() {
-  return <RenderSpec spec={spec} registry={registry} store={store} handlers={handlers} />;
+  const [saved, setSaved] = useState('');
+  const handlers: ReactRenderHandlers = {
+    saveTrip: ({ destination }) => {
+      if (typeof destination !== 'string' || !destination.trim()) {
+        throw new Error('Enter a destination.');
+      }
+      setSaved(destination);
+      return destination;
+    },
+  };
+  return (
+    <>
+      <RenderSpec spec={spec} registry={registry} handlers={handlers}
+        onEvent={(event) => console.log(event)} />
+      <p>Last saved trip: {saved}</p>
+    </>
+  );
 }
 ~~~
 
-`RenderSpec` reads the store's snapshot and renders again when it changes. `onSuccess` and `onError` `set` follow-ups write to the same store. Pass `state` or `store`, not both.
+Clear the field and click **Save trip**.
+The handler throws and `onError` writes **Enter a destination.** to `/status`.
+Enter **Portland** and try again.
+`onSuccess` now writes **Saved** and you'll see Portland below the form.
 
-## Observe what happened
+## What gets passed to the handler?
 
-`onEvent` receives a notification when an action runs, when the store changes, when the tree or one of its elements mounts or leaves, and when a view reports a value through `result`:
+`emit` takes an event name, an optional plain object and an optional source event.
+The renderer resolves `params` in the current row and merges the object over those values.
+Here the handler receives both `destination` and `source`.
+Pass the browser or React event as the third argument.
+Putting it in the payload throws a `TypeError`.
 
-| `type` | Fields |
-|--------|--------|
-| `'handler'` | `action`, `params`, and `result`: what the action returned, or what its promise resolved to |
-| `'stateChange'` | `path`, `value`, and the whole `snapshot` after the write |
-| `'lifecycle'` | `event` (`'mounted'` or `'destroyed'`), `scope` (`'spec'` or `'element'`), and for an element its `elementKey` and `elementType` |
-| `'result'` | `value` and the `elementKey` of the view that reported it |
+A binding can set `preventDefault: true` and request confirmation with `confirm` and its `message`.
+The renderer prevents the default first, even if you decline.
+An action that's missing from `handlers` has no handler to run.
 
-```tsx
-<RenderSpec spec={spec} registry={registry} store={store} handlers={handlers} onEvent={(event) => console.log(event)} />
-```
+## Can a handler return a promise?
 
-Once the tree unmounts, a late promise no longer writes the store, runs follow-ups, or reports events. The `'destroyed'` lifecycle notifications still arrive as the tree leaves.
+Yes.
+The renderer starts a list of bindings in order, without waiting for each promise to settle.
+Use `onSuccess` when the next step depends on the previous one finishing.
+It can write values, call another named action or navigate to an HTTP, HTTPS or relative URL.
+`onError` can write values or call another action.
+A synchronous throw without `onError` propagates to the caller.
 
-An element mounts when its view renders, so an element hidden by `visible` mounts when it becomes visible and reports `'destroyed'` when it is hidden again. Elements report before the tree that holds them, because React mounts children first. Development builds under `StrictMode` mount, remove and mount again, and report each step.
+Unmounting the renderer drops late follow-ups and notifications.
+Your application still owns cancellation of any request it started.
 
-## Measure render timing
+## What should I see in the console?
 
-`createRenderLifecycle` turns those notifications into timings: the first mount, the mount count, the latest mount, the latest store change, and the latest action. Pass its `onEvent` to one or more trees, and read its snapshot with `useSyncExternalStore(lifecycle.subscribe, lifecycle.getSnapshot)`. Create it once, outside the component or in a ref, so the measurements survive re-renders.
+| `onEvent` type | When it fires | What to inspect |
+| --- | --- | --- |
+| `stateChange` | You type or a follow-up writes to the store. | `path`, `value` and `snapshot` |
+| `result` | The field calls `result` on blur. | `elementKey` and `value` |
+| `handler` | The action returns or its promise settles. | `action`, resolved `params` and `result` |
+| `lifecycle` | An element or the spec mounts or leaves. | `scope`, `event` and the element's key and type when applicable |
 
-See [State Store](/docs/react/render/guides/state-store) for read-only state owned by React, and [Lifecycle](/docs/react/render/guides/lifecycle) for retiring work.
+## Conclusion
+
+A view can report its value without saving anything.
+Calling `emit` is what starts the action.
+Let's use those same events to [measure when the tree mounts](/docs/react/render/guides/lifecycle).

@@ -474,6 +474,12 @@ export function confirmResume(
     )
       return;
   }
+  const receipt =
+    results.length === 1 &&
+    results[0].role === 'tool' &&
+    typeof results[0].content === 'string'
+      ? record(parse(results[0].content))
+      : undefined;
   const expected = approved
     ? `Meeting booked for ${approval.meeting.slot}: ${approval.meeting.topic}`
     : `The human declined. Meeting NOT booked: ${approval.meeting.topic}`;
@@ -482,7 +488,13 @@ export function confirmResume(
     results[0].role !== 'tool' ||
     results[0].error ||
     typeof results[0].content !== 'string' ||
-    parse(results[0].content) !== expected ||
+    !receipt ||
+    receipt['decisionId'] !== approval.toolCallId ||
+    receipt['topic'] !== approval.meeting.topic ||
+    receipt['slot'] !== approval.meeting.slot ||
+    receipt['status'] !== (approved ? 'booked' : 'declined') ||
+    receipt['reservation'] !==
+      (approved ? 'demo-' + approval.toolCallId : null) ||
     rows.some(
       (m) =>
         m.role === 'user' && !approval.transcript.some((p) => p.id === m.id)

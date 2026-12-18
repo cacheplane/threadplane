@@ -4,7 +4,7 @@ description: Upgrade Angular integrations deliberately, move to provideAgent({ c
 
 # Upgrade an integration
 
-The session provider is available in **0.4.0-rc.4**, a release candidate. This guide shows how to move from stable 0.3.7. If you need to stay on that version, use the [stable setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
+This guide walks you through upgrading an Angular app from 0.3.7 to **0.4.0**. If you need to keep the current providers for now, use the [0.3.7 setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
 
 ## Identify the integration first
 
@@ -13,9 +13,9 @@ The session provider is available in **0.4.0-rc.4**, a release candidate. This g
 | Angular chat | `@threadplane/angular/chat` components, `@threadplane/angular`, `@threadplane/core`, and the chosen backend package with its declared peers. |
 | LangGraph backend | Graph state, checkpoint storage, and the SDK protocol consumed by the session. |
 | AG-UI backend | Event shapes, protocol peers, and that runtime's interrupt/replay conventions. |
-| React source build | The private `@threadplane/react` binding over the same `@threadplane/core` sessions. |
+| React | The `@threadplane/react` binding over the same `@threadplane/core` sessions. |
 
-The Angular `Agent` is a signal view of an `AgentSession`: the same session contract serves both frameworks, and the bindings differ in ownership. `injectAgent()` returns an agent that creates and disposes its sessions; the React `useAgent` hook observes a session its application owns. Replacing one with the other is not a migration. Follow the [conversation guide](/docs/angular/langgraph/concepts/conversation-turns) when evaluating either path.
+Both frameworks use the same `AgentSession` contract. In Angular, call `injectAgent()` to read the snapshot fields as signals. In React, pass a session factory to [`AgentProvider`](/docs/react/getting-started/quickstart) and read the snapshot with `useAgent()`. If your application already owns the session, use `useAgent(session)`. The [conversation guide](/docs/angular/langgraph/concepts/conversation-turns) follows a turn through both frameworks.
 
 ## Move to the session provider
 
@@ -25,14 +25,14 @@ Work through the checklist in order. Each step compiles on its own once the impo
 
 ### 1. Install the new packages
 
-Remove the old `@threadplane/chat` and `@threadplane/render` dependencies and replace the adapter in the same upgrade. Choose one command below. Update direct dependencies on `@threadplane/core`, `@threadplane/content`, `@threadplane/a2ui` and `@threadplane/telemetry` to the same release candidate if present. The new AG-UI adapter no longer requires a direct dependency on `@ag-ui/core`.
+Remove the old `@threadplane/chat` and `@threadplane/render` dependencies and replace the adapter in the same upgrade. Choose one command below. Update direct dependencies on `@threadplane/core`, `@threadplane/content`, `@threadplane/a2ui` and `@threadplane/telemetry` to 0.4.0 if present. The new AG-UI adapter no longer requires a direct dependency on `@ag-ui/core`.
 
 ```bash
 # LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 
 # AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/ag-ui@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 ```
 
 Move the corresponding imports. Some optional components have their own entry points, listed below.

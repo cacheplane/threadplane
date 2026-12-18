@@ -57,7 +57,13 @@ function PageActionLink({
 }
 
 /** Copies the Markdown rendition served at `markdownUrl` to the clipboard. */
-function CopyMarkdownAction({ markdownUrl }: { markdownUrl: string }) {
+function CopyMarkdownAction({
+  markdownUrl,
+  surface = 'docs',
+}: {
+  markdownUrl: string;
+  surface?: 'docs' | 'api';
+}) {
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -74,7 +80,7 @@ function CopyMarkdownAction({ markdownUrl }: { markdownUrl: string }) {
       if (!response.ok) throw new Error(String(response.status));
       await navigator.clipboard.writeText(await response.text());
       track(analyticsEvents.docsCopyCodeClick, {
-        surface: 'docs',
+        surface,
         cta_id: 'copy_page_markdown',
       });
       setCopied(true);
@@ -114,6 +120,22 @@ function ViewMarkdownAction({
   );
 }
 
+/** A visible section label, shown only in the phone sheet. */
+function SheetLabel({ children }: { children: ReactNode }) {
+  return (
+    <div data-workspace-toolbar-group-label aria-hidden="true">
+      {children}
+    </div>
+  );
+}
+
+/** Labels the page actions that follow, in the sheet only. */
+function PageLabel() {
+  return useWorkspaceToolbarMenu()?.presentation === 'sheet' ? (
+    <SheetLabel>Page</SheetLabel>
+  ) : null;
+}
+
 /** What an "On this page" entry needs; a docs heading carries more. */
 export type PageHeading = Pick<DocHeading, 'id' | 'text' | 'level'>;
 
@@ -130,6 +152,12 @@ function OnThisPageAction({
   const menu = useWorkspaceToolbarMenu();
   const [shown, setShown] = useState<PageHeading[] | null>(null);
   const showHeadings = shown !== null;
+  const sheet = menu?.presentation === 'sheet';
+  // In the sheet the list is the section itself, not a toggle. The menu only
+  // mounts after a tap, so the page (and the API outline) is already there.
+  const [sheetHeadings] = useState<PageHeading[] | null>(() =>
+    sheet ? (typeof headings === 'function' ? headings() : headings) : null
+  );
 
   const openOnThisPage = () => {
     const toc = document.getElementById('docs-on-this-page');
@@ -140,6 +168,34 @@ function OnThisPageAction({
     }
     setShown(typeof headings === 'function' ? headings() : headings);
   };
+
+  if (sheet) {
+    return (
+      <>
+        {sheetHeadings?.length ? (
+          <>
+            <SheetLabel>On this page</SheetLabel>
+            {/* The visible label is aria-hidden, so the list carries its own name. */}
+            <div role="group" aria-label="On this page" className="docs-page-actions-headings">
+              {sheetHeadings.map((heading) => (
+                <a
+                  key={heading.id}
+                  role="menuitem"
+                  href={`#${heading.id}`}
+                  data-level={heading.level}
+                  onClick={() => menu?.close()}
+                  className="docs-page-actions-heading"
+                >
+                  {heading.text}
+                </a>
+              ))}
+            </div>
+          </>
+        ) : null}
+        <PageLabel />
+      </>
+    );
+  }
 
   return (
     <>
@@ -226,10 +282,10 @@ export function ApiPageActions({
 }) {
   return (
     <>
-      {outline ? <OnThisPageAction headings={readApiOutline} /> : null}
-      <CopyMarkdownAction markdownUrl={markdownUrl} />
+      {outline ? <OnThisPageAction headings={readApiOutline} /> : <PageLabel />}
+      <CopyMarkdownAction markdownUrl={markdownUrl} surface="api" />
       <ViewMarkdownAction markdownUrl={markdownUrl}>
-        View Markdown
+        View as Markdown
       </ViewMarkdownAction>
       {sourceUrl ? (
         <PageActionLink

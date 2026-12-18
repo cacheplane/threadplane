@@ -44,6 +44,7 @@
     "@angular/cli": "^21.2.9",
     "@angular/compiler-cli": "^21.2.0",
     "@types/google.maps": "^3.58.1",
-    "typescript": "~5.9.2"
+    "typescript": "~5.9.2",
+    "ws": "8.21.3"
   }
 }

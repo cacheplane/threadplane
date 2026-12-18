@@ -163,7 +163,8 @@ function capabilityNavigationTree(frontend: DocsFramework): NavigationProduct[] 
  * page throws at build time instead of rendering nothing.
  */
 export function getExampleCodeContext(
-  model: WebsiteWorkspaceVariant
+  model: WebsiteWorkspaceVariant,
+  codeFiles?: ExampleCodeContext['codeFiles']
 ): ExampleCodeContext | null {
   const { presentation, contentBundle } = model;
   if (presentation.kind !== 'capability') return null;
@@ -176,5 +177,6 @@ export function getExampleCodeContext(
     docsPath: presentation.docsPath,
     assetPaths,
     sources: contentBundle.codeSources,
+    codeFiles,
   };
 }

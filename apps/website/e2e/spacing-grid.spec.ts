@@ -23,7 +23,9 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
     const picker = await frameworkControl(page);
     await expect(picker).toBeVisible();
     const library = page.locator('.docs-sidebar-library:not(.docs-framework-dropdown) .docs-sidebar-lib-trigger:visible');
-    for (const control of [picker, library]) {
+    // Phones list libraries as drill-down rows in the Browse menu, which has no
+    // library dropdown trigger; the picker (opened above) is still checked.
+    for (const control of width < 768 ? [picker] : [picker, library]) {
       await expect(control).toHaveCSS('min-height', '44px');
       const bounds = await control.boundingBox();
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
@@ -37,7 +39,7 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
     await expect(toolbar).toBeVisible();
     await expect(toolbar).toHaveCSS('padding-left', width < 768 ? '16px' : width < 1024 ? '24px' : '32px');
     for (const mode of await toolbar.locator('[data-workspace-toolbar-mode]').all()) {
-      await expect(mode).toHaveCSS('min-height', width < 768 ? '44px' : '36px');
+      await expect(mode).toHaveCSS('min-height', width < 768 ? '56px' : '36px');
     }
     if (width >= 1024) {
       const search = page.locator('.docs-control-plane-search-trigger');
@@ -48,13 +50,22 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
   });
 }
 
+for (const width of [375, 1440]) {
+  test(`examples use the docs top spacing at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/docs/examples');
+    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+    await expect(page.locator('.docs-examples:visible')).toHaveCSS('padding-top', width < 768 ? '16px' : '24px');
+  });
+}
+
 test('generated API mode uses the same article padding as its reading view', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/docs/angular/langgraph/guides/streaming');
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
   const reading = page.locator('.docs-article-layout article');
   await expect(reading).toBeVisible();
-  await expect(reading).toHaveCSS('padding-top', '48px');
+  await expect(reading).toHaveCSS('padding-top', '24px');
   await expect(reading).toHaveCSS('padding-left', '32px');
   await page.goto('/docs/angular/langgraph/guides/streaming?mode=api');
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
@@ -62,7 +73,7 @@ test('generated API mode uses the same article padding as its reading view', asy
   await expect(mode).toBeVisible();
   const article = mode.locator('.api-reference-page');
   await expect(article.getByRole('heading', { name: 'API reference', exact: true })).toBeVisible();
-  await expect(article).toHaveCSS('padding-top', '48px');
+  await expect(article).toHaveCSS('padding-top', '24px');
   await expect(article).toHaveCSS('padding-left', '32px');
 });
 
@@ -185,10 +196,14 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
           [`${compact} .docs-sidebar-section-toggle, ${compact} .docs-sidebar-section-link, ${compact} .docs-sidebar-top-link`, { 'padding-right': 10, 'padding-left': 10 }],
           [`${compact} .docs-sidebar-section-links`, { 'padding-left': 9, 'margin-top': 3, 'margin-bottom': 6, 'margin-left': 10 }],
           [`${compact}:not([data-mobile]) .docs-sidebar-section-link`, { 'padding-top': 7, 'padding-bottom': 7 }],
-          ['[data-workspace-toolbar-mode]', { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 7, 'column-gap': 7 }],
+          // Phones stack each tab's icon over its label with a 2px gap.
+          ['[data-workspace-toolbar-mode]', window.innerWidth < 768
+            ? { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 2, 'column-gap': 2, 'padding-left': 6, 'padding-right': 6 }
+            : { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 7, 'column-gap': 7 }],
           ['[data-workspace-toolbar-context] ol, [data-workspace-toolbar-context] li', { 'row-gap': 10, 'column-gap': 10 }],
+          // The phone header's 44px docs menu button pulls its 24px icon onto the page gutter.
           ...(window.innerWidth < 768 ? [
-            ['[data-workspace-toolbar-mode]', { 'padding-left': 6, 'padding-right': 6 }] as [string, Record<string, number>],
+            ['.workspace-mobile-navigation-trigger', { 'margin-right': -10 }] as [string, Record<string, number>],
           ] : []),
         ];
         for (const element of document.querySelectorAll('body *')) {
@@ -228,3 +243,40 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
     }
   });
 }
+
+test.describe('code blocks on a touch screen', () => {
+  test.use({ viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true });
+
+  for (const route of ['/docs/api/angular/injectAgent', '/docs/angular/chat/getting-started/installation']) {
+    test(`the Copy button sits beside the code, not over it, on ${route}`, async ({ page }) => {
+      await page.goto(route);
+      const block = page.locator('.docs-workspace-article .mdx-pre-wrap').first();
+      const copy = block.locator('.mdx-pre-copy');
+      await expect(copy).toBeVisible();
+      await expect(copy).toHaveCSS('margin-right', '4px');
+      await expect(block.locator('pre')).toHaveCSS('padding-right', '8px');
+      // A development render can replace the block while it streams in, so
+      // both boxes are read in one pass and the whole check is retried.
+      await expect(async () => {
+        const boxes = await block.evaluate((element) => {
+          const rect = (selector: string) => {
+            const box = element.querySelector(selector)?.getBoundingClientRect();
+            return box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null;
+          };
+          return { copy: rect('.mdx-pre-copy'), code: rect('pre') };
+        });
+        const { copy: copyBox, code: codeBox } = boxes;
+        if (!copyBox || !codeBox) throw new Error('Missing code block boxes');
+        expect(codeBox.width).toBeGreaterThan(0);
+        expect(copyBox.width).toBeCloseTo(44, 0);
+        expect(copyBox.height).toBeCloseTo(44, 0);
+        const overlaps =
+          copyBox.x < codeBox.x + codeBox.width &&
+          copyBox.x + copyBox.width > codeBox.x &&
+          copyBox.y < codeBox.y + codeBox.height &&
+          copyBox.y + copyBox.height > codeBox.y;
+        expect(overlaps).toBe(false);
+      }).toPass({ timeout: 15_000 });
+    });
+  }
+});

@@ -1,4 +1,4 @@
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage } from 'node:http';
 import { Readable } from 'node:stream';
 
 // Runs on your server. The browser calls /api/...; only this process holds
@@ -23,40 +23,59 @@ function permitted(path: string): boolean {
   }
 }
 
-createServer(async (req, res) => {
-  const [path, query] = (req.url ?? '').split('?', 2);
-  if (!permitted(path)) {
-    res.writeHead(404).end();
-    return;
-  }
-  // Authenticate your own user here, before spending the deployment key.
-  try {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(chunk as Buffer);
-    const target = UPSTREAM + path.slice('/api'.length) + (query ? `?${query}` : '');
-    const upstream = await fetch(target, {
-      method: req.method,
-      headers: {
-        'content-type': req.headers['content-type'] ?? 'application/json',
-        'x-api-key': API_KEY,
-      },
-      body: chunks.length ? Buffer.concat(chunks) : undefined,
-    });
-    res.writeHead(upstream.status, {
-      'content-type': upstream.headers.get('content-type') ?? 'application/json',
-      'cache-control': 'no-store',
-    });
-    if (!upstream.body) {
-      res.end();
+type Authorize = (req: IncomingMessage, body: Buffer) => Promise<boolean>;
+
+export function createProxy(authorize: Authorize) {
+  return createServer(async (req, res) => {
+    const url = req.url ?? '';
+    const path = url.split('?')[0];
+    if (!permitted(path)) {
+      res.writeHead(404).end();
       return;
     }
-    // Pipe, never buffer: the reply is a server-sent event stream.
-    Readable.fromWeb(upstream.body as never)
-      .on('error', () => res.destroy())
-      .pipe(res);
-  } catch {
-    // One unreachable upstream must fail one request, not the process.
-    if (res.headersSent) res.destroy();
-    else res.writeHead(502).end();
-  }
-}).listen(8787);
+    try {
+      const chunks: Buffer[] = [];
+      let bytes = 0;
+      for await (const chunk of req) {
+        bytes += chunk.length;
+        if (bytes > 1024 * 1024) {
+          res.writeHead(413).end();
+          return;
+        }
+        chunks.push(chunk as Buffer);
+      }
+      const body = Buffer.concat(chunks);
+      if (!(await authorize(req, body))) {
+        res.writeHead(403).end();
+        return;
+      }
+      const target = UPSTREAM + url.slice('/api'.length);
+      const upstream = await fetch(target, {
+        redirect: 'error',
+        method: req.method,
+        headers: {
+          'content-type': req.headers['content-type'] ?? 'application/json',
+          'x-api-key': API_KEY,
+        },
+        body: body.length ? body : undefined,
+      });
+      res.writeHead(upstream.status, {
+        'content-type':
+          upstream.headers.get('content-type') ?? 'application/json',
+        'cache-control': 'no-store',
+      });
+      if (!upstream.body) {
+        res.end();
+        return;
+      }
+      // Pipe, never buffer: the reply is a server-sent event stream.
+      Readable.fromWeb(upstream.body as never)
+        .on('error', () => res.destroy())
+        .pipe(res);
+    } catch {
+      // One unreachable upstream must fail one request, not the process.
+      if (res.headersSent) res.destroy();
+      else res.writeHead(502).end();
+    }
+  });
+}

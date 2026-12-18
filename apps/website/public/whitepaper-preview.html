@@ -20,21 +20,21 @@ pre code{font-size:11px;line-height:1.5;white-space:pre-wrap}blockquote{margin:2
 .subtitle{font-size:21px;line-height:1.45;color:var(--muted);max-width:440px}.cover-details{margin-top:auto;padding-top:48px;font:10px/1.6 JetBrains,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}.cover-details p{margin-bottom:6px}.cover-details a{color:var(--navy)}
 .contents{padding-top:16px;min-height:800px}.contents>p{color:var(--muted)}.contents ol{list-style:none;padding:0;margin-top:28px;counter-reset:chapter}.contents li{counter-increment:chapter;border-top:1px dotted #C8C8C8;margin:0;padding:12px 0;display:flex;gap:20px;font-size:16px;line-height:1.4}.contents li:first-child{border-top:1px solid var(--line)}.contents li:before{content:counter(chapter,decimal-leading-zero);font:11px/1 JetBrains,monospace;color:var(--navy);min-width:22px;padding-top:6px}.contents a{text-decoration:none}.scope{margin-top:28px;padding:20px;background:var(--panel);border-radius:10px;font-size:12px}.scope p:last-child{margin:0}
 main{counter-reset:section}.chapter{padding-top:16px;margin-top:60px;counter-increment:section}.chapter h2{max-width:560px}.chapter h2:before{content:'Chapter ' counter(section,decimal-leading-zero);display:block;font:10px/1.4 JetBrains,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--navy);margin-bottom:12px;padding-top:10px;border-top:4px solid var(--amber);width:max-content}.chapter p,.chapter li{orphans:3;widows:3}h2,h3{break-after:avoid}
-table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;line-height:1.5;margin:22px 0}thead{display:table-header-group}table:not(:has(tbody tr:nth-child(9))){break-inside:avoid}th,td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{background:var(--panel);color:var(--navy);font-weight:600;border-bottom:1px solid #C8C8C8}thead{display:table-header-group}tr{break-inside:avoid}table code{font-size:10px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;line-height:1.5;margin:22px 0}table:not(:has(tbody tr:nth-child(9))){break-inside:avoid}th,td{text-align:left;vertical-align:top;padding:10px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{background:var(--panel);color:var(--navy);font-weight:600;border-bottom:1px solid #C8C8C8}thead{display:table-header-group}tr{break-inside:avoid}table code{font-size:10px}
 .flow-diagram{margin:26px 0;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);break-inside:avoid}.diagram-title{color:var(--ink);font-weight:600;font-size:17px;margin:0 0 10px}.diagram-network{display:block;width:80%;margin:0 auto;height:auto;font-family:Archivo,Arial,sans-serif;fill:var(--ink)}figcaption{font-size:12px;line-height:1.5;color:var(--muted);margin-top:10px}.diagram-mobile{display:none}
 @media(max-width:600px){main{margin:0;padding:32px 22px}.cover{min-height:700px}.cover-panel{padding:24px;min-height:400px}h1{font-size:43px}.subtitle{font-size:19px}.contents{min-height:auto}.chapter{margin-top:64px}h2{font-size:29px}pre{padding:12px}}
 @media screen and (max-width:600px){.diagram-network{display:none}.diagram-mobile{display:block;font-size:13px}.cover-panel h1{font-size:clamp(32px,8vw,43px)}table{font-size:11px}th,td{padding:7px}}
-@media print{@page{size:A4;margin:18mm 18mm 20mm}html{background:white}body{font-size:13.5px;line-height:1.5}main{max-width:none;margin:0;padding:0}.cover{min-height:254mm;break-after:page}.cover-panel{min-height:148mm;margin-top:12mm}.cover-details{padding-top:12mm}.contents{min-height:0;break-after:page;padding:0}.chapter{padding:0;margin:0;break-before:page}.chapter h2{font-size:28px}h1{font-size:50px}.contents li{padding:10px 0}a{text-decoration-thickness:1px}pre{padding:14px;margin:16px 0;font-size:10.5px}pre code{font-size:10.5px}h3{margin-top:20px}p,ul,ol{margin-bottom:12px}.chapter p{break-inside:avoid}}
+@media print{@page{size:A4;margin:16mm 18mm 18mm}html{background:white}body{font-size:13.5px;line-height:1.45}th,td{padding:7px 9px}pre code{line-height:1.4}pre{line-height:1.4}main{max-width:none;margin:0;padding:0}.cover{min-height:254mm;break-after:page}.cover-panel{min-height:148mm;margin-top:12mm}.cover-details{padding-top:12mm}.contents{min-height:0;break-after:page;padding:0}.chapter{padding:0;margin:0;break-before:page}.chapter h2{font-size:28px}h1{font-size:50px}.contents li{padding:10px 0}a{text-decoration-thickness:1px}pre{padding:14px;margin:16px 0;font-size:10.5px}pre code{font-size:10.5px}h3{margin-top:20px}p,ul,ol{margin-bottom:12px}.chapter p{break-inside:avoid}.chapter>p:has(+p:last-child){break-after:avoid}.chapter>h3{break-after:avoid}}
 </style></head><body><main>
 <section class="cover" aria-label="Cover"><div class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiNGRkFGMDAiLz4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgzMiAzMikgc2NhbGUoMC42NikgdHJhbnNsYXRlKC0zMiAtMzIpIj4KICAgIDxwYXRoIGQ9Ik00IDM0LjUgNTggNiA0MCA1OGwtMTEuNS0xNi41TDM2IDIyIDIwIDM3LjV6IiBmaWxsPSIjMEEwQTBBIi8+CiAgPC9nPgo8L3N2Zz4K" alt="" />Threadplane</div>
 <div class="cover-panel"><p class="kicker">Threadplane · Open source · Angular + React</p><h1>From Prototype to Production</h1><p class="subtitle">A hands-on guide to shipping agent chat in Angular and React, on LangSmith and AG-UI runtimes.</p></div>
 <div class="cover-details"><p>Engineering guide · 2026 · Version 0.4.0 · Reviewed December 14</p><a href="https://threadplane.ai">threadplane.ai</a></div></section>
 <nav class="contents" aria-label="Contents"><h2>Inside this guide</h2><p>Practical boundaries, current APIs, and decisions to make before you ship.</p><ol><li><a href="#know-what-you-are-shipping">Know what you are shipping</a></li><li><a href="#build-the-chat-in-angular">Build the chat in Angular</a></li><li><a href="#build-the-chat-in-react">Build the chat in React</a></li><li><a href="#choose-a-model-with-evidence">Choose a model with evidence</a></li><li><a href="#ship-on-langsmith">Ship on LangSmith</a></li><li><a href="#ship-on-an-ag-ui-runtime">Ship on an AG-UI runtime</a></li><li><a href="#handle-approvals-errors-and-recovery">Handle approvals, errors and recovery</a></li><li><a href="#test-trace-and-release">Test, trace and release</a></li><li><a href="#verification-record">Verification record</a></li></ol>
-<div class="scope"><p><strong>For engineers shipping an agent chat interface to production</strong></p><p>A hands-on guide for Threadplane 0.4.0 in Angular and React, on LangSmith deployments and on four AG-UI agent runtimes. Every code sample is type-checked against the libraries, and every runtime claim names how it was verified.</p><p>Sources and repository APIs reviewed December 14, 2026. Upstream versions, model catalogs and service behavior are dated observations, not a promise of support. Threadplane is free and open source; you own your backend, data and deployment.</p></div></nav>
+<div class="scope"><p><strong>For engineers shipping agent chat</strong></p><p>Build a trip planner with Angular or React. Connect it to LangSmith or an AG-UI runtime, handle approvals and recover a conversation after a network failure.</p><p>We reviewed external sources on December 14, 2026. Chapter nine separates the examples we compiled from the integrations we ran.</p></div></nav>
 <section class="chapter" id="know-what-you-are-shipping"><h2>Know what you are shipping</h2><p>A chat interface in front of an agent looks finished long before it is. The demonstration streams text, a tool card appears, and everyone agrees it works. Production asks different questions. Who holds the credential that reaches the agent? What does the screen show when the connection drops during an approval? Which thread does a returning user see? How do you know a prompt change did not make the product worse?</p>
-<p>This guide answers those questions with code. It teaches one application, built twice, on Threadplane 0.4.0: once in Angular and once in React. It then takes that application to production on a LangSmith deployment and on four agent runtimes that speak the AG-UI protocol. Every code sample is compiled against the libraries as part of this document&#39;s build. Every statement about a runtime says how it was checked, and the final chapter records what was not checked.</p>
+<p>Let’s build the same chat in Angular and React with Threadplane 0.4.0. We’ll connect it to LangGraph, switch to AG-UI, and follow a request from the browser to the agent and back. Chapter nine lists the examples we compiled and the deployments we tested.</p>
 <h3>The application: a trip planner</h3>
-<p>The running example is the trip planner in the Threadplane repository, under <code>examples/chat</code>. A traveller describes a trip. The agent streams an answer, calls tools to look up places, cites its sources, and titles the conversation. The traveller can leave, return, and continue the same thread. Where the agent proposes an action with consequences, such as a booking, it pauses and waits for a decision.</p>
+<p>We’ll use the graph in <code>examples/chat/python</code> to plan a trip. Ask for a three-day itinerary in Lisbon. Close the tab, open it again, and ask for a change to the second day. Can the agent pick up where you left off? We’ll use that same thread to walk through an approval.</p>
 <p>That is a small product, and it already contains every production concern in this guide: streaming, tool calls, shared state, persistence, a human decision, and a backend credential that must never reach the browser.</p>
 <h3>Three parts, three owners</h3>
 <figure class="flow-diagram"><p class="diagram-title">Who owns what</p><svg class="diagram-network" viewBox="0 0 600 408" role="img" aria-label="Who owns what" xmlns="http://www.w3.org/2000/svg"><desc>The interface sends intent to a server you own. That server decides who may run what and holds the backend credential. The runtime executes, saves checkpoints and calls tools.</desc><defs><marker id="arrow-architecture" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10" fill="#ADB3BA"/></marker></defs><path d="M268,60 H327" fill="none" stroke="#ADB3BA" stroke-width="1.5" marker-end="url(#arrow-architecture)"><title>request on your own origin</title></path><path d="M458,100 V132 H142 V159" fill="none" stroke="#ADB3BA" stroke-width="1.5" marker-end="url(#arrow-architecture)"><title>authorized run</title></path><path d="M268,204 H327" fill="none" stroke="#ADB3BA" stroke-width="1.5" marker-end="url(#arrow-architecture)"><title>context and proposals</title></path><path d="M142,244 V276 H142 V303" fill="none" stroke="#ADB3BA" stroke-width="1.5" marker-end="url(#arrow-architecture)"><title>save and restore</title></path><path d="M142,244 V276 H458 V303" fill="none" stroke="#ADB3BA" stroke-width="1.5" marker-end="url(#arrow-architecture)"><title>invoke</title></path><g><rect x="16" y="20" width="252" height="80" rx="10" fill="#F5F5F5" stroke="#E5E5E5"/><rect x="32" y="38" width="18" height="3" rx="1.5" fill="#FFAF00"/><text x="32" y="62" font-size="15" font-weight="600">Angular or React</text><text x="32" y="83" font-size="12" fill="#59616B">Intent and presentation</text></g><g><rect x="332" y="20" width="252" height="80" rx="10" fill="#F5F5F5" stroke="#E5E5E5"/><rect x="348" y="38" width="18" height="3" rx="1.5" fill="#FFAF00"/><text x="348" y="62" font-size="15" font-weight="600">Your server</text><text x="348" y="83" font-size="12" fill="#59616B">Identity, policy and credentials</text></g><g><rect x="16" y="164" width="252" height="80" rx="10" fill="#F5F5F5" stroke="#E5E5E5"/><rect x="32" y="182" width="18" height="3" rx="1.5" fill="#FFAF00"/><text x="32" y="206" font-size="15" font-weight="600">Agent runtime</text><text x="32" y="227" font-size="12" fill="#59616B">Model loop, tools and pauses</text></g><g><rect x="332" y="164" width="252" height="80" rx="10" fill="#F5F5F5" stroke="#E5E5E5"/><rect x="348" y="182" width="18" height="3" rx="1.5" fill="#FFAF00"/><text x="348" y="206" font-size="15" font-weight="600">Model provider</text><text x="348" y="227" font-size="12" fill="#59616B">Proposes text and tool calls</text></g><g><rect x="16" y="308" width="252" height="80" rx="10" fill="#F5F5F5" stroke="#E5E5E5"/><rect x="32" y="326" width="18" height="3" rx="1.5" fill="#FFAF00"/><text x="32" y="350" font-size="15" font-weight="600">Checkpoint store</text><text x="32" y="371" font-size="12" fill="#59616B">Threads outlive the tab</text></g><g><rect x="332" y="308" width="252" height="80" rx="10" fill="#F5F5F5" stroke="#E5E5E5"/><rect x="348" y="326" width="18" height="3" rx="1.5" fill="#FFAF00"/><text x="348" y="350" font-size="15" font-weight="600">Tools and systems</text><text x="348" y="371" font-size="12" fill="#59616B">Authorized effects</text></g></svg><ol class="diagram-mobile"><li>Angular or React → Your server: request on your own origin.</li><li>Your server → Agent runtime: authorized run.</li><li>Agent runtime → Model provider: context and proposals.</li><li>Agent runtime → Checkpoint store: save and restore.</li><li>Agent runtime → Tools and systems: invoke.</li></ol><figcaption>The interface sends intent to a server you own. That server decides who may run what and holds the backend credential. The runtime executes, saves checkpoints and calls tools.</figcaption></figure>
@@ -44,7 +44,7 @@ table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;line
 <p>The interface owns intent and presentation. It sends what the user asked for and renders what the agent reports. It owns no credentials and makes no authorization decisions.</p>
 <p>Your server owns identity and policy. It knows who the user is, which threads belong to them, and which backend credential to spend on their behalf. In this guide it is a small proxy; in your product it is probably an existing application server.</p>
 <p>The agent runtime owns execution. It runs the model loop, calls tools, saves checkpoints, and pauses for decisions. You can rent it, as a LangSmith deployment or an Amazon Bedrock AgentCore runtime, or run it yourself.</p>
-<p>Keep these three apart and most production questions have an obvious home. Blur them and you ship a browser that holds an API key.</p>
+<p>Keep the session in a component that stays mounted while the traveler checks a flight. If you own the session outside the chat, use <code>observeAgent(session)</code> in Angular or <code>useAgent(session)</code> in React to follow its state.</p>
 <h3>One contract, two frameworks</h3>
 <p>Threadplane separates the conversation from the framework that draws it. A session is a framework-neutral object, defined by <code>@threadplane/core</code>, that holds the conversation&#39;s state and exposes commands such as <code>submit</code>, <code>stop</code> and <code>resume</code>. Two packages create sessions: <code>@threadplane/langgraph</code> for the LangGraph API and <code>@threadplane/ag-ui</code> for any AG-UI endpoint. Neither contains framework code.</p>
 <p>Angular and React each observe a session in their own idiom. Angular reads signals. React reads immutable snapshots through a hook. The chat component in each framework takes the session and draws the transcript, composer, tool cards and approvals.</p>
@@ -52,50 +52,52 @@ table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:12px;line
 <thead>
 <tr>
 <th>Package</th>
-<th>What it holds</th>
-<th>Availability in 0.4.0</th>
+<th>What you use it for</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><code>@threadplane/core</code></td>
 <td>The session contract, error types and test doubles</td>
-<td>npm</td>
+</tr>
+<tr>
+<td><code>@threadplane/content</code></td>
+<td>Shared Markdown and message content</td>
 </tr>
 <tr>
 <td><code>@threadplane/langgraph</code></td>
 <td><code>createSession()</code> for the LangGraph API</td>
-<td>npm</td>
 </tr>
 <tr>
 <td><code>@threadplane/ag-ui</code></td>
 <td><code>createSession()</code> for AG-UI endpoints</td>
-<td>npm</td>
 </tr>
 <tr>
 <td><code>@threadplane/angular</code></td>
-<td><code>provideAgent()</code>, <code>injectAgent()</code>, and the chat components under <code>/chat</code></td>
-<td>npm</td>
+<td><code>provideAgent()</code>, <code>injectAgent()</code> and <code>ChatComponent</code> from <code>/chat</code></td>
 </tr>
 <tr>
 <td><code>@threadplane/react</code></td>
-<td><code>AgentProvider</code>, <code>useAgent()</code>, and <code>Chat</code> under <code>/chat</code></td>
-<td>Source build from the repository</td>
+<td><code>AgentProvider</code>, <code>useAgent()</code> and <code>Chat</code> from <code>/chat</code></td>
 </tr>
 </tbody></table>
-<blockquote>
-<p><strong>React is a source build</strong></p>
-<p>The React binding in 0.4.0 is built from the repository and is not published to npm. The React code in this guide compiles against that source. Do not expect <code>npm install @threadplane/react</code> to work; follow the <a href="https://threadplane.ai/docs/react/getting-started/quickstart">React quickstart</a> for the source-build steps.</p>
-</blockquote>
 <p>Because the session is the same object in both frameworks, everything after chapter three applies to both. A proxy, a runtime, an approval contract and an evaluation suite do not care which framework rendered the button.</p>
 <h3>Install</h3>
-<p>Angular applications on versions 20 through 22 install the binding and one backend package. Keep every Threadplane package on the same version.</p>
+<p>Choose your framework and the API your server exposes. Run one command in your application and commit the lockfile. Keep all Threadplane packages on the same version.</p>
+<p><strong>Angular 20–22</strong> · <a href="https://threadplane.ai/docs/angular/getting-started/quickstart">Angular quickstart</a></p>
 <pre><code class="language-bash"># LangGraph or a LangSmith deployment
 npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 
-# Any AG-UI endpoint
+# AG-UI
 npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 </code></pre>
-<p>The packages are MIT-licensed and run entirely inside your application. There is no Threadplane service between your browser and your agent, and no registration or runtime check. The <a href="https://threadplane.ai/docs/angular/getting-started/quickstart">Angular quickstart</a> covers the first run in more detail.</p>
+<p><strong>React and React DOM <code>^19.2.4</code></strong> · <a href="https://threadplane.ai/docs/react/getting-started/quickstart">React quickstart</a></p>
+<pre><code class="language-bash"># LangGraph or a LangSmith deployment
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/langgraph@0.4.0
+
+# AG-UI
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/ag-ui@0.4.0
+</code></pre>
+<p>Want to try the chat before you have a server? Both quickstarts begin with a simulated conversation.</p>
 </section>
 <section class="chapter" id="build-the-chat-in-angular"><h2>Build the chat in Angular</h2><p>An Angular integration has two pieces: one provider that knows how to create a session, and one component that renders it.</p>
 <h3>Provide the agent once</h3>
@@ -216,14 +218,14 @@ export class TripPlanner {
   protected readonly agent = injectAgent();
 
   protected answer(interruptId: string, approved: boolean): void {
-    // The value is the backend&#39;s contract. This graph reads { approved }.
+    const value = approved ? &#39;approved&#39; : &#39;denied&#39;;
     void this.agent.resume?.([
-      { interruptId, status: &#39;resolved&#39;, value: { approved } },
+      { interruptId, status: &#39;resolved&#39;, value },
     ]);
   }
 }
 </code></pre>
-<p>The response names the interrupt it answers. The value, here <code>{ approved }</code>, is whatever your graph reads when it resumes. Chapter seven covers the contracts that differ between runtimes.</p>
+<p>The chat example sends <code>&#39;approved&#39;</code> or <code>&#39;denied&#39;</code> to the graph. Both answers resolve the interrupt. Match the value to the tool that paused and show the user what they’re approving. Chapter seven covers the other runtimes.</p>
 </section>
 <section class="chapter" id="build-the-chat-in-react"><h2>Build the chat in React</h2><p>The React binding has the same two pieces with React&#39;s ownership rules: a provider component creates sessions, and hooks read them.</p>
 <h3>Provide the agent</h3>
@@ -245,7 +247,7 @@ export function TripPlanner() {
         localStorage.setItem(THREAD_KEY, id);
         setThreadId(id);
       }}
-      // Runs once per thread; the provider disposes each session it creates.
+      // The provider disposes each session it creates.
       createSession={(context) =&gt;
         import(&#39;@threadplane/langgraph&#39;).then(({ createSession }) =&gt;
           createSession({ ...context, apiUrl: &#39;/api&#39;, assistantId: &#39;chat&#39; })
@@ -288,16 +290,15 @@ export function TripPlannerChat() {
       renderInterrupt={(interrupt, respond) =&gt; (
         &lt;section aria-label=&quot;Approval required&quot; key={interrupt.id}&gt;
           &lt;p&gt;The agent is waiting for your decision.&lt;/p&gt;
-          {/* The value is the backend&#39;s contract. This graph reads { approved }. */}
-          &lt;button onClick={() =&gt; respond.resolve({ approved: true })}&gt;Approve&lt;/button&gt;
-          &lt;button onClick={() =&gt; respond.resolve({ approved: false })}&gt;Decline&lt;/button&gt;
+          &lt;button onClick={() =&gt; respond.resolve(&#39;approved&#39;)}&gt;Approve&lt;/button&gt;
+          &lt;button onClick={() =&gt; respond.resolve(&#39;denied&#39;)}&gt;Decline&lt;/button&gt;
         &lt;/section&gt;
       )}
     /&gt;
   );
 }
 </code></pre>
-<p><code>respond.resolve(value)</code> answers, and <code>respond.cancel()</code> declines on backends that support a cancelled response. If <code>session.resume</code> rejects, the interrupts can be answered again, and <code>onInterruptError</code> receives the failure.</p>
+<p>Use <code>respond.resolve(&#39;denied&#39;)</code> to decline the proposal. <code>respond.cancel()</code> sends a separate protocol status that the LangGraph adapter rejects. If <code>session.resume</code> rejects, <code>onInterruptError</code> receives the failure and the user can answer again.</p>
 <h3>What stays the same</h3>
 <p>The two frameworks differ in how they observe a session and nowhere else. The table is the whole translation.</p>
 <table>
@@ -405,7 +406,7 @@ export function TripPlannerChat() {
 
 
 
-<pre><code class="language-typescript">import { createServer } from &#39;node:http&#39;;
+<pre><code class="language-typescript">import { createServer, type IncomingMessage } from &#39;node:http&#39;;
 import { Readable } from &#39;node:stream&#39;;
 
 // Runs on your server. The browser calls /api/...; only this process holds
@@ -430,47 +431,65 @@ function permitted(path: string): boolean {
   }
 }
 
-createServer(async (req, res) =&gt; {
-  const [path, query] = (req.url ?? &#39;&#39;).split(&#39;?&#39;, 2);
-  if (!permitted(path)) {
-    res.writeHead(404).end();
-    return;
-  }
-  // Authenticate your own user here, before spending the deployment key.
-  try {
-    const chunks: Buffer[] = [];
-    for await (const chunk of req) chunks.push(chunk as Buffer);
-    const target = UPSTREAM + path.slice(&#39;/api&#39;.length) + (query ? `?${query}` : &#39;&#39;);
-    const upstream = await fetch(target, {
-      method: req.method,
-      headers: {
-        &#39;content-type&#39;: req.headers[&#39;content-type&#39;] ?? &#39;application/json&#39;,
-        &#39;x-api-key&#39;: API_KEY,
-      },
-      body: chunks.length ? Buffer.concat(chunks) : undefined,
-    });
-    res.writeHead(upstream.status, {
-      &#39;content-type&#39;: upstream.headers.get(&#39;content-type&#39;) ?? &#39;application/json&#39;,
-      &#39;cache-control&#39;: &#39;no-store&#39;,
-    });
-    if (!upstream.body) {
-      res.end();
+type Authorize = (req: IncomingMessage, body: Buffer) =&gt; Promise&lt;boolean&gt;;
+
+export function createProxy(authorize: Authorize) {
+  return createServer(async (req, res) =&gt; {
+    const url = req.url ?? &#39;&#39;;
+    const path = url.split(&#39;?&#39;)[0];
+    if (!permitted(path)) {
+      res.writeHead(404).end();
       return;
     }
-    // Pipe, never buffer: the reply is a server-sent event stream.
-    Readable.fromWeb(upstream.body as never)
-      .on(&#39;error&#39;, () =&gt; res.destroy())
-      .pipe(res);
-  } catch {
-    // One unreachable upstream must fail one request, not the process.
-    if (res.headersSent) res.destroy();
-    else res.writeHead(502).end();
-  }
-}).listen(8787);
+    try {
+      const chunks: Buffer[] = [];
+      let bytes = 0;
+      for await (const chunk of req) {
+        bytes += chunk.length;
+        if (bytes &gt; 1024 * 1024) {
+          res.writeHead(413).end();
+          return;
+        }
+        chunks.push(chunk as Buffer);
+      }
+      const body = Buffer.concat(chunks);
+      if (!(await authorize(req, body))) {
+        res.writeHead(403).end();
+        return;
+      }
+      const target = UPSTREAM + url.slice(&#39;/api&#39;.length);
+      const upstream = await fetch(target, {
+        redirect: &#39;error&#39;,
+        method: req.method,
+        headers: {
+          &#39;content-type&#39;: req.headers[&#39;content-type&#39;] ?? &#39;application/json&#39;,
+          &#39;x-api-key&#39;: API_KEY,
+        },
+        body: body.length ? body : undefined,
+      });
+      res.writeHead(upstream.status, {
+        &#39;content-type&#39;:
+          upstream.headers.get(&#39;content-type&#39;) ?? &#39;application/json&#39;,
+        &#39;cache-control&#39;: &#39;no-store&#39;,
+      });
+      if (!upstream.body) {
+        res.end();
+        return;
+      }
+      // Pipe, never buffer: the reply is a server-sent event stream.
+      Readable.fromWeb(upstream.body as never)
+        .on(&#39;error&#39;, () =&gt; res.destroy())
+        .pipe(res);
+    } catch {
+      // One unreachable upstream must fail one request, not the process.
+      if (res.headersSent) res.destroy();
+      else res.writeHead(502).end();
+    }
+  });
+}
 </code></pre>
-<p>Five properties make this route safe, and each is visible in the example.</p>
-<p>It forwards an allow-list of paths, not anything under the deployment, and it checks the decoded path, because an encoded parent segment would otherwise step outside the list. It reads the deployment address from its own configuration and never from the request. It streams the response instead of buffering it, because the reply is a server-sent event stream that may last minutes. It marks the response as not cacheable. It turns an unreachable agent server into one failed request; without the <code>catch</code>, a single upstream failure rejects out of the handler and stops the process for every user.</p>
-<p>The comment in the middle is the part only you can write. Before the route spends the deployment key, it must know who is asking: check your session cookie or token, and reject requests you cannot attribute. The trip planner&#39;s own proxy in the repository adds stricter path validation and tests for each rejection.</p>
+<p>The proxy checks the request path, adds the deployment key on the server and streams the response. It disables caching and returns HTTP 502 if it can’t reach the agent.</p>
+<p>Supply an <code>authorize</code> function before starting the proxy. Check the signed-in user, the operation and the thread they’re requesting. For searches, restrict results to that user. For new threads, record the owner. The example buffers up to 1 MiB of request data for your policy check. Adjust that limit to match your application.</p>
 <h3>Give each user their own threads</h3>
 <p>A proxy with one shared key gives every user the same authority. If thread identifiers are the only barrier between users, any user who learns an identifier can read the conversation.</p>
 <p>There are two ways to close that gap, and they combine.</p>
@@ -492,7 +511,7 @@ async def owner_only(ctx: Auth.types.AuthContext, value: dict) -&gt; dict:
     return owner  # also applied as a filter on reads
 </code></pre>
 <p>The handler is registered in the deployment&#39;s configuration file under an <code>auth</code> entry that points at the module. This snippet follows the documented contract and was not deployed for this guide; treat it as a starting point and test it against your identity provider. <a href="https://docs.langchain.com/langsmith/auth">Sources: authentication and access control</a> and <a href="https://docs.langchain.com/langsmith/custom-auth">custom authentication setup</a>.</p>
-<p>With a handler in place the browser can send a per-user token, and the session forwards it: pass <code>clientOptions: { defaultHeaders }</code> to <code>createSession()</code>.</p>
+<p>When calling a deployment with custom authentication, pass the user’s token through <code>clientOptions.defaultHeaders</code> in <code>createSession()</code>. The proxy above uses a server key and does not forward the browser’s authorization header.</p>
 <h3>Persistence is the deployment&#39;s job</h3>
 <p>A deployed agent server provides the checkpoint store, so the graph is compiled without one. Each thread&#39;s state is saved as checkpoints, and a returning user who presents the same thread identifier continues from the last one. <a href="https://docs.langchain.com/oss/python/langgraph/persistence">Source: LangGraph persistence</a>.</p>
 <p>Two cautions follow. An in-memory checkpointer, which keeps state in process memory, is for local development; a restart discards every conversation. And retaining a thread identifier in the browser is not the same as retaining the thread. The server decides how long history lives. The persistence guides for <a href="https://threadplane.ai/docs/angular/langgraph/guides/persistence">Angular</a> and <a href="https://threadplane.ai/docs/react/langgraph/guides/persistence">React</a> show how a client distinguishes an empty thread from an expired one.</p>
@@ -564,10 +583,9 @@ evaluate(
     experiment_prefix=&quot;release-candidate&quot;,
 )
 </code></pre>
-<p>This guide ran that shape for real: a three-example dataset, two exact evaluators and one model-graded evaluator for relevance, against the trip planner&#39;s graph. All three rows were scored. One row failed the substring evaluator.</p>
-<p>That failure is the useful part. An exact evaluator is cheap and brittle. Before treating a red cell as a product defect, read the row. Before trusting a model-graded evaluator, compare a sample of its verdicts with a person&#39;s. An evaluation suite is software, and it has bugs of its own.</p>
-<p>One operational note from the same run: uploads of experiment traces were rejected with a rate-limit response because the workspace had a usage limit set on retained traces. The experiment still completed and returned scores to the calling process. If your results never appear in the interface, check the workspace&#39;s usage limits before debugging your code. <a href="https://docs.langchain.com/langsmith/evaluation">Source: LangSmith evaluation</a>.</p>
-<p>The deployment guides for <a href="https://threadplane.ai/docs/angular/langgraph/guides/deployment">Angular</a> and <a href="https://threadplane.ai/docs/react/langgraph/guides/deployment">React</a> walk through the same deployment with the example&#39;s code in place.</p>
+<p>We ran three examples against the trip planner with two exact checks and one model grading relevance. All three rows returned scores. One answer failed the substring check. Read that answer before you change your prompt. Compare a sample of the model’s grades with your own, too.</p>
+<p>Our workspace hit its trace retention limit. We got the scores back, but LangSmith rejected the trace uploads. If your results are missing, check your workspace limits. <a href="https://docs.langchain.com/langsmith/evaluation">Source: LangSmith evaluation</a>.</p>
+<p>For the complete setup, follow the <a href="https://threadplane.ai/docs/angular/langgraph/guides/deployment">Angular</a> or <a href="https://threadplane.ai/docs/react/langgraph/guides/deployment">React</a> deployment guide.</p>
 </section>
 <section class="chapter" id="ship-on-an-ag-ui-runtime"><h2>Ship on an AG-UI runtime</h2><p>Not every agent is a LangGraph graph on an agent server. AG-UI is an open, event-based protocol that standardizes how an agent connects to a user-facing application. <a href="https://docs.ag-ui.com/introduction">Source: AG-UI overview</a>. A run is one HTTP POST, answered with a server-sent event stream: a run starts, text and tool calls arrive as events, state snapshots update shared state, and the run finishes or reports an error. <a href="https://docs.ag-ui.com/concepts/events">Sources: AG-UI events</a> and the <a href="https://docs.ag-ui.com/spec/1.0/basic/transports/http-sse">HTTP and server-sent events binding</a>.</p>
 <p>For the interface, moving to AG-UI changes one function. The component from chapter two is untouched.</p>
@@ -590,6 +608,7 @@ export const appConfig: ApplicationConfig = {
 </code></pre>
 <pre><code class="language-typescript">import { AgentProvider } from &#39;@threadplane/react&#39;;
 import { Chat } from &#39;@threadplane/react/chat&#39;;
+import &#39;@threadplane/react/chat/styles.css&#39;;
 
 export function TripPlanner() {
   return (
@@ -606,7 +625,7 @@ export function TripPlanner() {
 }
 </code></pre>
 <h3>The verified runtimes</h3>
-<p>Threadplane 0.4.0 was exercised against four server-side bridges. The table gives the version of each and the strongest check it passed. The tiers are defined below it, and chapter nine lists the exact runs.</p>
+<p>The table records the December 14 runs, before the stable release. The Strands example now pins <code>strands-agents</code> 1.70.0. The Mastra service in the 0.4.0 checkout uses <code>@ag-ui/mastra</code> 1.1.5. The 2.1.1 results came from a separate upgrade branch.</p>
 <table>
 <thead>
 <tr>
@@ -704,14 +723,15 @@ app = create_strands_app(agent, path=&quot;/invocations&quot;, ping_path=&quot;/
 
 <p><strong>A signing proxy</strong> keeps the runtime on AWS request signing. The browser calls your server, and your server signs the request with its own role and streams the response back. It is the same shape as the LangSmith proxy in chapter five, with a signature in place of a key. Use it when you already operate a server, when your users are not in an identity provider the runtime can trust, or when you want to enforce your own rules before any request reaches the runtime.</p>
 <p><strong>A token authorizer</strong> lets the browser call the runtime directly. You configure the runtime with your identity provider&#39;s discovery address and the client identifiers it should accept, and the browser sends the user&#39;s access token as a bearer header.</p>
-<pre><code class="language-typescript">import { createSession, type Session } from &#39;@threadplane/ag-ui&#39;;
+<pre><code class="language-typescript">import type { Session } from &#39;@threadplane/ag-ui&#39;;
 
 // `headers` is read once, when the session is created. A token that expires
 // during a long conversation belongs in `fetch`, which runs for every request.
-export function createAuthorizedSession(
+export async function createAuthorizedSession(
   url: string,
   currentToken: () =&gt; Promise&lt;string&gt;
-): Session {
+): Promise&lt;Session&gt; {
+  const { createSession } = await import(&#39;@threadplane/ag-ui&#39;);
   return createSession({
     url,
     fetch: async (input, init) =&gt; {
@@ -722,7 +742,7 @@ export function createAuthorizedSession(
   });
 }
 </code></pre>
-<p>The session captures <code>headers</code> once, when it is created. Access tokens expire, so supply the token through <code>fetch</code>, which runs for every request. Use this design when your users already sign in through a standards-based identity provider and you would rather not operate a streaming proxy.</p>
+<p>Await <code>createAuthorizedSession(url, currentToken)</code> in your provider’s session factory. The session captures <code>headers</code> once, when it is created. Access tokens expire, so supply the token through <code>fetch</code>, which runs for every request. Use this design when your users already sign in through a standards-based identity provider and you would rather not operate a streaming proxy.</p>
 <p>Both designs were run against a real runtime for this guide, and the observations are specific enough to plan around.</p>
 <table>
 <thead>
@@ -763,8 +783,7 @@ export function createAuthorizedSession(
 <p>The runtime guides for <a href="https://threadplane.ai/docs/angular/runtimes/aws-strands/overview">Angular</a> and <a href="https://threadplane.ai/docs/react/runtimes/aws-strands/overview">React</a> walk through the Strands example itself.</p>
 <h3>Mastra</h3>
 <p>Mastra is a TypeScript agent framework, and its AG-UI bridge exposes registered agents as an endpoint on the Mastra server. Mastra pauses a run by suspending a tool, and resumes it with data the tool&#39;s schema defines. Suspension depends on storage: without a storage provider configured, a resume fails because the saved snapshot cannot be found. <a href="https://mastra.ai/docs/agents/agent-approval">Source: Mastra human-in-the-loop</a>.</p>
-<p>Tell the session how to answer a Mastra pause with <code>interruptTransport: &#39;mastra-command&#39;</code>. The session then sends the decision in the form Mastra&#39;s resume expects.</p>
-<p>Version 2 of the bridge changed how a pause is signalled on the wire compared with version 1. Threadplane&#39;s Mastra example service keeps the earlier wire shape through a small compatibility layer, so the client setting above is unchanged. If you run the bridge without such a layer, verify the pause and resume exchange against your own server before release. The <a href="https://threadplane.ai/docs/angular/runtimes/mastra/overview">Mastra runtime guide</a> describes the example.</p>
+<p>The <a href="https://threadplane.ai/docs/angular/runtimes/mastra/overview">Mastra example</a> uses the default protocol transport. The session sends a top-level <code>resume</code> array. If your server expects <code>forwardedProps.command</code> with the tool call and run identifiers, set <code>interruptTransport: &#39;mastra-command&#39;</code>. Verify the interrupt and resume exchange when you upgrade the bridge.</p>
 <p>Mastra&#39;s approval setting is a workflow control. Its own documentation is explicit that it is not an access control, and the same is true of every approval in this guide.</p>
 <h3>Microsoft Agent Framework</h3>
 <p>The Agent Framework bridge mounts an agent on a FastAPI application with one call. A tool marked as requiring approval ends the run with the protocol&#39;s interrupt outcome, and the client resumes the same thread with a response for each interrupt. This is the protocol&#39;s native path, so the session needs no transport setting. <a href="https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/">Sources: Agent Framework AG-UI integration</a> and <a href="https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/human-in-the-loop">human-in-the-loop with AG-UI</a>.</p>
@@ -821,7 +840,7 @@ export function createAuthorizedSession(
 <tbody><tr>
 <td>LangGraph API</td>
 <td>A graph interrupt</td>
-<td>A value the graph reads, such as <code>{ approved: false }</code></td>
+<td>A value the graph reads, such as <code>&#39;denied&#39;</code></td>
 </tr>
 <tr>
 <td>LangGraph over AG-UI</td>
@@ -835,7 +854,7 @@ export function createAuthorizedSession(
 </tr>
 <tr>
 <td>Mastra</td>
-<td>A suspended tool; needs <code>interruptTransport: &#39;mastra-command&#39;</code></td>
+<td>A suspended tool in the campsite example</td>
 <td>A value matching the tool&#39;s resume schema</td>
 </tr>
 <tr>
@@ -1002,7 +1021,7 @@ export function buildScriptedChat() {
 </section>
 <section class="chapter" id="verification-record"><h2>Verification record</h2><p>This chapter states what was checked for this guide, how, and what was not. Reviewed on 14 December 2026.</p>
 <h3>Code in this guide</h3>
-<p>Every Angular and React sample is a file in the Threadplane repository, compiled against the library source as part of this document&#39;s build: the Angular samples with the Angular compiler in strict template mode, and the React samples with the TypeScript compiler. The Node samples compile the same way. The Python and shell snippets are not compiled by the build. The tracing variables, the evaluation script and the Strands entry point are reductions of code that was run; the custom authentication handler was written from the documented contract and was not deployed.</p>
+<p>The website tests compile the Angular examples with strict template checking and the React and Node examples with TypeScript against the repository APIs. They don’t run the Python and shell snippets. The tracing variables, evaluation script and Strands entry point are shortened versions of code used in the runs below. The custom authentication handler follows the documentation and hasn’t been deployed.</p>
 <h3>Runs performed</h3>
 <table>
 <thead>
@@ -1072,8 +1091,8 @@ export function buildScriptedChat() {
 <li>The AWS and LangSmith runs are dated manual observations. Nothing in continuous integration repeats them.</li>
 </ul>
 <h3>Framework baseline</h3>
-<p>Angular 22 is the active release and Angular 21 is in long-term support; earlier versions are no longer supported upstream. <a href="https://angular.dev/reference/releases">Source: Angular releases</a>. Threadplane&#39;s Angular packages declare peer support for versions 20 through 22, and the repository&#39;s own tests run on Angular 21.1. React 19.3 is the latest release, and the repository tests the React binding on React 19.2. <a href="https://react.dev/versions">Source: React versions</a>. A peer range is a statement of intent, not a tested matrix.</p>
+<p>The 0.4.0 workspace uses Angular 21.1.6 and React 19.2.4. Check your version against the <a href="https://threadplane.ai/docs/angular/chat/getting-started/installation">Angular installation guide</a> or <a href="https://threadplane.ai/docs/react/chat/getting-started/installation">React installation guide</a>. See <a href="https://angular.dev/reference/releases">Angular releases</a> and <a href="https://react.dev/versions">React versions</a> for upstream support.</p>
 <h3>How to read a claim in this guide</h3>
-<p>A sentence that cites a source repeats what that page said on the review date. A sentence in a table of observations describes one run on one day. A sentence with neither is the authors&#39; engineering judgment. All three go stale. Recheck the sources, rerun the checks against your own deployment, and trust your own evidence over this document.</p>
+<p>The links document what the providers supported on the review date. The results describe individual runs. Before you ship, repeat the checks against your own deployment with the versions in your lockfile.</p>
 </section>
 </main></body></html>

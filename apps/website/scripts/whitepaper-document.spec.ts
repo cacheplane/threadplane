@@ -10,6 +10,7 @@ import {
   type PaperId,
 } from './whitepaper-document';
 import { FIELD_REPORT } from '../src/lib/field-report';
+import { INSTALL_COMMANDS, REACT_INSTALL_COMMANDS } from '../src/lib/installation';
 import { nextConfig } from '../next.config';
 
 describe('authored whitepaper rendering', () => {
@@ -125,10 +126,15 @@ describe('published whitepapers', () => {
       expect(html).not.toMatch(/(?:src|href)="https?:\/\/fonts\./);
       expect(html).toContain('Angular');
       expect(html).toContain('React');
-      if (id === 'overview')
+      if (id === 'overview') {
         expect(chapters.map(({ title }) => title)).toEqual(
           FIELD_REPORT.chapters
         );
+        for (const commands of [INSTALL_COMMANDS, REACT_INSTALL_COMMANDS]) {
+          expect(source.split('\n')).toContain(commands.langgraph);
+          expect(source.split('\n')).toContain(commands.ag_ui);
+        }
+      }
       const links = [
         ...source.matchAll(/https:\/\/threadplane\.ai(\/docs\/[^)\s#]+)/g),
       ];
@@ -170,7 +176,7 @@ describe('published whitepapers', () => {
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
   }, 100_000);
 
-  it('compiles the exact React examples against the native source-build APIs', () => {
+  it('compiles the printed React examples against the local APIs', () => {
     const result = spawnSync(
       process.execPath,
       [

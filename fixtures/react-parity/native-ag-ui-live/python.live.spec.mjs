@@ -652,15 +652,51 @@ live(
 );
 
 live(
-  'a dropped connection is not retried, and its cause is described',
+  'a failed model ends the run with the RUN_ERROR the bridge reports',
   async (t) => {
     const owner = session(t, { url: clientTools.url + '/agent' });
     owner.clientTools.setCatalog([weatherSpec]);
-    // The model fails. This bridge then closes the connection with no RUN_ERROR.
+    // The model fails. ag-ui-langgraph 0.1.0 reports it as the run's terminal
+    // RUN_ERROR; 0.0.45 closed the connection with no terminal instead.
     clientTools.model.nextRequestError(400, {
       message: 'The model rejected the request.',
       type: 'invalid_request_error',
     });
+    assert.equal(await owner.submit(WEATHER), 'error');
+    const failed = owner.getSnapshot();
+    assert.equal(failed.run.terminal.type, 'RUN_ERROR');
+    assert.match(failed.run.terminal.message, /The model rejected the request/);
+    assert.equal(failed.error.kind, 'server');
+    assert.equal(failed.error.message, failed.run.terminal.message);
+    assert.equal(failed.error.recovery, 'retry');
+    assert.equal(failed.errorDiagnostic.name, 'RunError');
+    assert.equal(failed.errorDiagnostic.message, failed.error.message);
+    assert.ok(Object.isFrozen(failed.errorDiagnostic));
+    assert.ok(!(failed.errorDiagnostic instanceof Error));
+    assert.equal(
+      typeof owner.lifecycle.getSnapshot().streamErrorAt.at,
+      'number'
+    );
+    // The model answers the retry, which sends the same prompt again.
+    assert.equal(failed.inputBlocked, undefined);
+    assert.equal(await owner.retry(), 'success');
+    assert.equal(owner.getSnapshot().error, undefined);
+    assert.equal(owner.getSnapshot().errorDiagnostic, undefined);
+    assert.deepEqual(
+      texts(owner.getSnapshot()).filter(([role]) => role === 'user'),
+      [['user', WEATHER]]
+    );
+  }
+);
+
+live(
+  'a dropped connection is not retried, and its cause is described',
+  async (t) => {
+    const server = await serverFor(t, clientTools);
+    const owner = session(t, { url: server.url + 'agent' });
+    owner.clientTools.setCatalog([weatherSpec]);
+    // The connection drops after the run started, with no terminal event.
+    server.dropConnectionNext();
     assert.equal(await owner.submit(WEATHER), 'error');
     const failed = owner.getSnapshot();
     assert.equal(failed.run.terminal, undefined);

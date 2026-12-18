@@ -11,17 +11,19 @@ The LangGraph backend for [Threadplane](https://github.com/cacheplane/threadplan
   </a>
 </p>
 
-Use the framework-neutral session directly or connect it to [Threadplane's Angular AI chat UI](https://threadplane.ai/chat). The React preview uses private source builds.
+Use the framework-neutral session directly or connect it to [Angular](https://threadplane.ai/docs/angular/langgraph/getting-started/quickstart) or [React](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart).
 
 > Talking to a backend that is not LangGraph? See [`@threadplane/ag-ui`](https://www.npmjs.com/package/@threadplane/ag-ui): the same session contract over the AG-UI protocol.
 
 ## Install
 
-For an Angular app, install the matching 0.4.0-rc.4 release candidates. npm installs the required peers.
+Install the same version of the Angular and LangGraph packages. npm installs the required peers.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 ```
+
+If Angular's development server reports `Failed to resolve import "ws"` while loading LangSmith, run `npm install --save-dev ws@8.21.3` in the app and restart the server. Vite resolves this optional import before LangSmith can use its HTTP fallback.
 
 For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/langgraph/getting-started/installation) for the Angular provider.
 

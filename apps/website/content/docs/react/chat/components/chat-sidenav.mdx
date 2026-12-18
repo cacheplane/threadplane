@@ -1,32 +1,55 @@
 ---
-title: Chat Sidenav
-description: Control expanded, compact, and drawer navigation around a React conversation directory.
+title: ChatSidenav
+description: Add recent conversations and projects to a React navigation drawer with search, keyboard shortcuts and focus return.
 ---
 
 # ChatSidenav
 
-`ChatSidenav` presents conversation navigation in `expanded`, `collapsed`, or `drawer` mode. It does not fetch threads, select a conversation, or decide responsive breakpoints.
+Let's add a list of saved trips to the left of the conversation.
+On a narrow screen, we'll put the list in a drawer.
 
-The component is part of the experimental, private React source-build package.
+~~~tsx
+import { useState } from 'react';
+import {
+  ChatSidenav, ChatSidenavScrim, ChatSidenavSections, type ChatSidenavSectionsProps,
+} from '@threadplane/react/chat';
 
-## Own the mode and visibility
+export function Trips({ narrow, sections, search }: {
+  narrow: boolean;
+  sections: ChatSidenavSectionsProps;
+  search: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<'expanded' | 'collapsed'>('expanded');
+  return (
+    <>
+      <ChatSidenavScrim open={narrow && open} onDismiss={() => setOpen(false)} />
+      <ChatSidenav mode={narrow ? 'drawer' : mode} onModeChange={setMode}
+        open={open} onOpenChange={setOpen} onSearch={search} searchShortcut toggleShortcut
+        collapsedContent={<button type="button" onClick={search}>Find</button>}>
+        <ChatSidenavSections {...sections}
+          onThreadSelect={id => {
+            sections.onThreadSelect?.(id);
+            setOpen(false);
+          }}
+        />
+      </ChatSidenav>
+    </>
+  );
+}
+~~~
 
-Supply `mode`, `open`, `onOpenChange`, and `onModeChange`. The mode-change callback requests `expanded` or `collapsed`; the application chooses when a narrow viewport requires `drawer`.
+Pass your layout's breakpoint as `narrow` and supply `threads`, `archivedThreads`, `projects` and selection handlers through `sections`.
+`ChatSidenavSections` composes `ThreadList` and `ProjectList`.
+If you already have a connected directory, [ThreadSidebar](/docs/react/chat/guides/thread-routing) can populate the lists for you.
 
-Use `children` for full navigation and `collapsedContent` for compact content. Both remain mounted while their inactive region is hidden and inert. Closing a drawer preserves its children too.
+## Can I use the keyboard?
 
-Labels customize the navigation, launcher, close, expand, and collapse controls. Opening a drawer focuses Close; presentation changes restore focus only when it belongs to disappearing navigation controls. Escape in an open drawer requests closure.
+Try Ctrl or Command with K to search and B to toggle the wide navigation.
+Shortcuts skip editable targets, composition and handled events.
+The drawer focuses Close when it opens.
+Escape requests closure and focus returns to the launcher when the drawer had focus.
+The backdrop is a separate dismissal control and the drawer doesn't trap focus.
 
-## Add optional actions
-
-`onSearch` adds a search control. Set `searchShortcut` to enable Ctrl/Command+K, and `toggleShortcut` for Ctrl/Command+B outside drawer mode. Shortcuts respect editable targets, composition, and already handled events.
-
-Pass `devtools` with the session and a `render` function that returns `<ChatDebug {...panel} />` to add a footer Devtools button, with a dot while the session runs, that opens the debug panel docked to the bottom; production builds omit it, and the panel loads only on first press.
-
-`ChatSidenavScrim` is a separate controlled backdrop with `open`, `onDismiss`, and an optional accessible `label`. The application decides whether dismissal closes the drawer. This navigation is not a modal-dialog contract.
-
-## Follow the native implementation
-
-Run the [native chat application](/docs/react/chat/getting-started/installation) with `?presentation=sidenav`. Its `native-navigation.tsx` owns responsive selection, expansion preference, drawer visibility, and scrim placement. The directory and selected conversation retain their application-owned state.
-
-Import the chat stylesheet. Use [Layout modes](/docs/react/chat/guides/layout-modes) to compare navigation with popup and sidebar conversation shells.
+The full and compact contents stay mounted while the inactive region is hidden.
+For a development-only footer button, pass `devtools` with a session and a function that renders [ChatDebug](/docs/react/chat/components/chat-debug) with the supplied panel props.

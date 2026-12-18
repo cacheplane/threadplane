@@ -62,7 +62,8 @@
       },
       "dependsOn": [
         "prepare-install",
-        "nonstrict-types"
+        "nonstrict-types",
+        { "target": "engine", "projects": ["a2ui"] }
       ]
     },
     "test-devtools-bundle": {

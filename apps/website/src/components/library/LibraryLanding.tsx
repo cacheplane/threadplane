@@ -32,6 +32,7 @@ interface LibraryLandingProps {
   children?: ReactNode;
   description: string;
   reactDocs: string;
+  reactExample: string;
   angularDocs: string;
   features: LibraryFeature[];
   panes: MediumPane[];
@@ -54,6 +55,7 @@ export function LibraryLanding({
   children,
   description,
   reactDocs,
+  reactExample,
   angularDocs,
   features,
   panes,
@@ -95,9 +97,6 @@ export function LibraryLanding({
               React docs
             </Button>
           </div>
-          <p className="library-framework-note">
-            React guides cover the current source-build integration.
-          </p>
         </Container>
       </Section>
 
@@ -164,10 +163,10 @@ export function LibraryLanding({
                   Explore the working example in the docs, with the
                   implementation close at hand.
                 </p>
-                <ExampleButton variant="secondary" href={demoHref} reactHref={reactDocs + '?mode=run'}>
+                <ExampleButton variant="secondary" href={demoHref} reactHref={reactExample + '?mode=run'}>
                   See it live <span aria-hidden="true">↗</span>
                 </ExampleButton>
-                <Button variant="ghost" href={reactDocs + '?mode=code'}>
+                <Button variant="ghost" href={reactExample + '?mode=code'}>
                   View React code <span aria-hidden="true">↗</span>
                 </Button>
               </div>

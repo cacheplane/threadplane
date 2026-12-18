@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import {
   distTagForVersion,
@@ -14,7 +14,10 @@ async function writeJson(path, value) {
 }
 
 async function createWorkspace(projectVersions) {
-  const workspaceRoot = await mkdtemp(join(tmpdir(), 'tplane-release-versions-'));
+  const workspaceRoot = await mkdtemp(
+    join(tmpdir(), 'tplane-release-versions-')
+  );
+  onTestFinished(() => rm(workspaceRoot, { recursive: true, force: true }));
   const projects = Object.keys(projectVersions);
 
   await writeJson(join(workspaceRoot, 'nx.json'), {
@@ -45,6 +48,10 @@ async function createWorkspace(projectVersions) {
       name: `@threadplane/${projectName}`,
       version,
     });
+    await writeFile(
+      join(projectRoot, 'README.md'),
+      `npm install --save-exact @threadplane/${projectName}@${version}\n`
+    );
   }
 
   return workspaceRoot;
@@ -62,7 +69,11 @@ describe('verifyReleaseVersions', () => {
       verifyReleaseVersions({ workspaceRoot, expectedTag: 'v0.0.13' })
     ).resolves.toEqual({
       version: '0.0.13',
-      packages: ['@threadplane/chat', '@threadplane/langgraph', '@threadplane/render'],
+      packages: [
+        '@threadplane/chat',
+        '@threadplane/langgraph',
+        '@threadplane/render',
+      ],
     });
   });
 
@@ -138,6 +149,120 @@ describe('verifyReleaseVersions', () => {
     await expect(verifyReleaseVersions({ workspaceRoot })).rejects.toThrow(
       'Release project "telemetry" must publish from dist/{projectRoot}.'
     );
+  });
+});
+
+describe('release installation instructions', () => {
+  const version = '0.4.0-rc.6';
+  const old = '0.4.0-rc.5';
+
+  it('detects the rc.6 regression and syncs package instructions without moving the live guide', async () => {
+    const workspaceRoot = await createWorkspace({
+      react: version,
+      core: version,
+    });
+    const readme = join(workspaceRoot, 'libs/react/README.md');
+    const guide = join(workspaceRoot, 'README.md');
+    const previous = `npm install --save-exact @threadplane/react@${old} @threadplane/core@${old} react@19`;
+    const history = `Previously released @threadplane/react@${old}`;
+    await writeFile(guide, previous);
+    await writeFile(readme, [previous, history].join('\n'));
+    await expect(verifyReleaseVersions({ workspaceRoot })).rejects.toThrow(
+      /react.*README.md.*rc\.5.*rc\.6/
+    );
+    await verifyReleaseVersions({ workspaceRoot, syncReadmes: true });
+    expect(await readFile(readme, 'utf8')).toBe(
+      [previous.replaceAll(old, version), history].join('\n')
+    );
+    expect(await readFile(guide, 'utf8')).toBe(previous);
+    await verifyReleaseVersions({ workspaceRoot });
+  });
+
+  it.each(['', '@next', '@^0.4.0', '@0.4.0-rc.5'])(
+    'rejects a companion with pin "%s"',
+    async (pin) => {
+      const workspaceRoot = await createWorkspace({
+        react: version,
+        core: version,
+      });
+      await writeFile(
+        join(workspaceRoot, 'libs/react/README.md'),
+        `npm install --save-exact @threadplane/react@${version} @threadplane/core${pin}`
+      );
+      await expect(verifyReleaseVersions({ workspaceRoot })).rejects.toThrow(
+        /@threadplane\/core/
+      );
+    }
+  );
+
+  it('rejects a stale optional peer even when the package versions match', async () => {
+    const workspaceRoot = await createWorkspace({
+      react: version,
+      a2ui: version,
+    });
+    await writeJson(join(workspaceRoot, 'libs/react/package.json'), {
+      name: '@threadplane/react',
+      version,
+      peerDependencies: { '@threadplane/a2ui': old },
+      peerDependenciesMeta: { '@threadplane/a2ui': { optional: true } },
+    });
+    await expect(verifyReleaseVersions({ workspaceRoot })).rejects.toThrow(
+      /peerDependencies.*@threadplane\/a2ui/
+    );
+  });
+
+  it('leaves all READMEs alone when one package has no install command', async () => {
+    const workspaceRoot = await createWorkspace({
+      core: version,
+      react: version,
+    });
+    const path = join(workspaceRoot, 'libs/core/README.md');
+    const stale = `npm install --save-exact @threadplane/core@${old}`;
+    await writeFile(path, stale);
+    await writeFile(
+      join(workspaceRoot, 'libs/react/README.md'),
+      'See the docs.'
+    );
+    await expect(
+      verifyReleaseVersions({ workspaceRoot, syncReadmes: true })
+    ).rejects.toThrow(/install command/);
+    expect(await readFile(path, 'utf8')).toBe(stale);
+  });
+
+  it('keeps a stable release distinct from the last candidate and supports multiline commands', async () => {
+    const workspaceRoot = await createWorkspace({
+      content: '0.4.0',
+      core: '0.4.0',
+    });
+    const path = join(workspaceRoot, 'libs/content/README.md');
+    const command = [
+      'npm install --save-exact @threadplane/content@0.4.0 \\',
+      '  @threadplane/core@0.4.0-rc.6',
+    ].join('\n');
+    await writeFile(path, command);
+    await expect(verifyReleaseVersions({ workspaceRoot })).rejects.toThrow(
+      /core@0\.4\.0-rc\.6/
+    );
+    await verifyReleaseVersions({ workspaceRoot, syncReadmes: true });
+    expect(await readFile(path, 'utf8')).toBe(command.replace('-rc.6', ''));
+  });
+
+  it('checks the README and manifest in the actual npm tarball after the build', async () => {
+    const workspaceRoot = await createWorkspace({ react: version });
+    const dist = join(workspaceRoot, 'dist/libs/react');
+    await cp(join(workspaceRoot, 'libs/react'), dist, { recursive: true });
+    const verify = () => verifyReleaseVersions({ workspaceRoot, packed: true });
+    await verify();
+    await writeFile(
+      join(dist, 'README.md'),
+      `npm install --save-exact @threadplane/react@${old}`
+    );
+    await expect(verify()).rejects.toThrow(/README.md/);
+    await writeJson(join(dist, 'package.json'), {
+      name: '@threadplane/react',
+      version: old,
+    });
+    await expect(verify()).rejects.toThrow(/package.json/);
   });
 });
 

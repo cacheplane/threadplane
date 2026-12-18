@@ -20,7 +20,7 @@ import { reactCockpitConfiguration } from '../../../../../scripts/react-cockpit/
 const { backend: config } = reactCockpitConfiguration('deep-agents-planning');
 const backend = createAimockBackend({ root: resolve(__dirname, '../../../../..'), backend: config });
 beforeAll(() => backend.ensure(), 180000);
-afterAll(() => backend.close());
+afterAll(() => backend.close(), backend.closeTimeout);
 type Handler = (request: unknown, response: unknown, pathname: string) => Promise<boolean>;
 let server: Server | undefined,
   application: ReturnType<typeof createPlanningApplication> | undefined;

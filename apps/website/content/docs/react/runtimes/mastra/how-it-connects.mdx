@@ -1,0 +1,58 @@
+---
+title: How it connects
+description: Trace the reserve_campsite tool call through a Mastra pause, the React decision, and the resumed AG-UI run.
+---
+
+# How does Mastra resume a reservation?
+
+We have a message, a tool call, and an interrupt.
+Which one tells us that the agent is waiting on us?
+
+## Check the pause
+
+Mastra suspends `reserve_campsite`.
+Compare the site, nights, and total with the proposed tool call.
+The `on_interrupt` custom event helps describe the request.
+It can’t authorize a reservation on its own. The app also requires the current native pause.
+
+## Answer once
+
+The [React example](/docs/react/runtimes/mastra/overview) keeps the original pause ID together with the thread, source run, interrupt ID, and tool call ID.
+The example validates the pause before calling `resume`.
+Here we'll also pass the captured ID as `options.pause` so the session can reject a stale click.
+Read the ID from `decisionState(session.getSnapshot())` when the decision is native and ready.
+
+~~~ts
+import type { DecisionState, Session } from '@threadplane/ag-ui';
+
+export function answer(
+  session: Session,
+  pause: Extract<DecisionState, { kind: 'native' }>['id'],
+  interruptId: string,
+  approved: boolean,
+  signal: AbortSignal,
+) {
+  return session.resume(
+    [{ interruptId, status: 'resolved', value: { approved } }],
+    { pause, signal },
+  );
+}
+~~~
+
+Keep the pause ID opaque.
+A later request may reuse an interrupt ID, so check that this is still the active decision before calling `answer`.
+Disable the buttons while it settles.
+When you use `Chat` with `renderInterrupt`, `respond.resolve({ approved })` handles the answer through the shared session interface.
+Use one of these paths for the decision.
+
+## Did the tool finish?
+
+Wait for a distinct resumed run on the same thread, a successful root `RUN_FINISHED`, and a settled request.
+Match the tool result to the call we reviewed.
+If the connection drops, verify the outcome with the service before submitting again.
+
+Compare the literal JSON string returned by the tool with the site, nights, total, and confirmation code.
+The decline message ends with `Nothing was booked.`
+The service accepts the native top-level `resume` array used here, and the Angular example sends the same array. The service also accepts `forwardedProps.command.resume`, which the optional `mastra-command` transport sends. Don’t send both.
+
+Return to the [quickstart](/docs/react/runtimes/mastra/quickstart) and try declining the request.

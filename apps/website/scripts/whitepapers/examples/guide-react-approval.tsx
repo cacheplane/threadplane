@@ -8,9 +8,8 @@ export function TripPlannerChat() {
       renderInterrupt={(interrupt, respond) => (
         <section aria-label="Approval required" key={interrupt.id}>
           <p>The agent is waiting for your decision.</p>
-          {/* The value is the backend's contract. This graph reads { approved }. */}
-          <button onClick={() => respond.resolve({ approved: true })}>Approve</button>
-          <button onClick={() => respond.resolve({ approved: false })}>Decline</button>
+          <button onClick={() => respond.resolve('approved')}>Approve</button>
+          <button onClick={() => respond.resolve('denied')}>Decline</button>
         </section>
       )}
     />
