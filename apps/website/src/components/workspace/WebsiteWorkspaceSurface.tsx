@@ -210,6 +210,8 @@ export function WebsiteWorkspaceSurface({
   );
   const [discoveredRouteMode, setDiscoveredRouteMode] =
     useState<DiscoveredRouteMode | null>(null);
+  const discoveringMode =
+    requestedMode === undefined && discoveredRouteMode?.routePath !== routePath;
   const routeMode =
     frameworkNavigationIntent?.routePath === routePath
       ? frameworkNavigationIntent.mode
@@ -444,11 +446,12 @@ export function WebsiteWorkspaceSurface({
    * mounted with it — starts at zero. Nothing puts the reader back, so the
    * heading they followed is left off screen with no error anywhere.
    *
-   * This runs once, on the mount that takes the scrolling over. Later
-   * fragment navigation is same-document and the browser handles it inside
-   * the pane on its own. Guarded by e2e/docs-deep-link.spec.ts.
+   * On client navigation the provider can still show the previous mode
+   * until it applies the new route. Wait for that commit so a search hit
+   * from the API panel can scroll the newly mounted article.
    */
   useEffect(() => {
+    if (discoveringMode) return;
     const fragment = window.location.hash.slice(1);
     if (!fragment) return;
     let id: string;
@@ -459,7 +462,7 @@ export function WebsiteWorkspaceSurface({
       return;
     }
     document.getElementById(id)?.scrollIntoView({ block: 'start' });
-  }, [framework, routePath, routeMode]);
+  }, [discoveringMode, framework, routePath, routeMode]);
 
   // The site header owns the phone menu button; resolve its slot after mount so
   // the first client render matches the server markup (trigger in the toolbar).
@@ -481,6 +484,12 @@ export function WebsiteWorkspaceSurface({
     observer.observe(header, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [routePath]);
+
+  // Keep API available without mounting the entire generated index for a
+  // single commit when the previous route was in API mode. A null slot
+  // would disable the mode or select the built-in API panel instead.
+  const skipPendingIndex =
+    discoveringMode && defaultMode === 'Docs' && routeMode === null && apiSlot != null;
 
   return (
     <ThemeProvider theme="light">
@@ -511,7 +520,7 @@ export function WebsiteWorkspaceSurface({
           requestedMode={routeMode}
           docsSlot={docsSlot}
           runFallbackSlot={runFallbackSlot}
-          apiSlot={apiSlot}
+          apiSlot={skipPendingIndex ? false : apiSlot}
           defaultMode={defaultMode}
           pushIdentity={pushIdentity}
           pushMode={pushMode}

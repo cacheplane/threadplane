@@ -473,6 +473,40 @@ describe('WebsiteWorkspace', () => {
     }
   );
 
+  it('skips the guide API index when search leaves the standalone reference', async () => {
+    const path = '/docs/angular/langgraph/guides/testing';
+    const mounted = vi.fn();
+    function GuideApi() {
+      React.useEffect(() => { mounted(); }, []);
+      return <article>Guide API</article>;
+    }
+    window.history.replaceState({}, '', '/docs/api');
+    const view = renderWorkspace({
+      routePath: '/docs/api',
+      defaultMode: 'API',
+      apiSlot: <article>Standalone reference</article>,
+    });
+    expect(screen.getByText('Standalone reference')).toBeTruthy();
+    window.history.pushState({}, '', path);
+    view.rerender(
+      <RuntimeTargetProvider>
+        <WebsiteWorkspace
+          resolution={docsOnlyResolution}
+          presentation={docsOnlyPresentation}
+          contentBundle={emptyContent}
+          navigationTree={[]}
+          routePath={path}
+          docsSlot={<article>Guide text</article>}
+          apiSlot={<GuideApi />}
+        />
+      </RuntimeTargetProvider>
+    );
+    expect(await screen.findByText('Guide text')).toBeTruthy();
+    expect(mounted).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'API', exact: true }));
+    expect(await screen.findByText('Guide API')).toBeTruthy();
+  });
+
   it('keeps one shell instance mounted while route registrars change', async () => {
     const source = mappedResolution(
       'langgraph:core-capabilities:streaming:overview:python',

@@ -52,6 +52,40 @@ describe('DocsTOC', () => {
     vi.unstubAllGlobals();
   });
 
+  it('waits to measure the article until the outline becomes visible', () => {
+    let resize: (width: number) => void;
+    const disconnect = vi.fn();
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(callback: (entries: { contentRect: { width: number } }[]) => void) {
+        resize = (width) => callback([{ contentRect: { width } }]);
+      }
+      observe = vi.fn();
+      disconnect = disconnect;
+    });
+    const { container, unmount } = render(
+      <div className="docs-workspace-article">
+        <h2 id="first">First</h2>
+        <h2 id="second">Second</h2>
+        <DocsTOC headings={headings} />
+      </div>
+    );
+    const root = container.firstElementChild as HTMLElement;
+    act(() => resize(0));
+    fireEvent.scroll(root);
+    expect(root.getBoundingClientRect).not.toHaveBeenCalled();
+
+    act(() => resize(200));
+    expect(container.querySelector('[data-active]')?.textContent).toBe('First');
+    act(() => resize(0));
+    secondTop = 160;
+    fireEvent.scroll(root);
+    expect(container.querySelector('[data-active]')?.textContent).toBe('First');
+    act(() => resize(200));
+    expect(container.querySelector('[data-active]')?.textContent).toBe('Second');
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
+  });
+
   it('tracks the reading line inside the nearest workspace article scroller', () => {
     const { container } = render(
       <div className="docs-workspace-article">

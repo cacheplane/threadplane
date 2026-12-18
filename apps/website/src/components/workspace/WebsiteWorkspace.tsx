@@ -102,9 +102,12 @@ export function WebsiteWorkspace(props: WebsiteWorkspaceProps) {
   ]);
 
   if (!layout) return <WebsiteWorkspaceSurface {...props} />;
-  if (layout.activeToken === token) return null;
 
-  // Preserve the server-rendered article until the persistent shell registers.
+  // Only the first load needs the server-rendered article. On navigation the
+  // existing shell takes the new slot in the layout effect above. Mounting it
+  // here too makes the router measure a whole article it immediately removes.
+  if (layout.activeToken !== null) return null;
+
   return (
     <div
       ref={fallbackRef}
