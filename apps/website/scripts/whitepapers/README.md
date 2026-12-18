@@ -4,7 +4,7 @@ The four papers are authored in `apps/website/content/whitepapers`. Their HTML a
 
 ## Review evidence
 
-`evidence.json` retains the **7 November 2026** external research baseline, its publication revision and the next manual review dates.
+`evidence.json` records the **14 December 2026** external review for the overview and the **7 November 2026** review for the other three papers. The 0.4.0 installation commands and example versions were checked against `8f912379e` on **18 December 2026**.
 Each paper record lists the source URLs and the hash of the current Markdown.
 
 On **17 December 2026** we checked the package manifests and lockfile for the `0.4.0` release.

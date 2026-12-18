@@ -19,20 +19,21 @@ export const FIELD_REPORT = {
   kicker: 'Threadplane · Open source · Angular + React',
   /** The cover's standfirst, verbatim. */
   subtitle:
-    'Architecture, evaluation and operations for dependable agent products.',
+    'A hands-on guide to shipping agent chat in Angular and React, on LangSmith and AG-UI runtimes.',
   /** The cover's date line. */
   year: '2026',
   /** Verified against the file, and asserted against it in the spec. */
-  pages: 12,
+  pages: 34,
   /** The table of contents, in document order. */
   chapters: [
-    'Start with a bounded job',
-    'Put ownership at the architecture boundaries',
-    'Select models with representative evidence',
-    'Treat context as a governed working set',
-    'Execute tools through business contracts',
-    'Recover durable work without inventing certainty',
-    'Release against observable acceptance criteria',
-    'Dated capability and reference notes',
+    'Know what you are shipping',
+    'Build the chat in Angular',
+    'Build the chat in React',
+    'Choose a model with evidence',
+    'Ship on LangSmith',
+    'Ship on an AG-UI runtime',
+    'Handle approvals, errors and recovery',
+    'Test, trace and release',
+    'Verification record',
   ],
 } as const;

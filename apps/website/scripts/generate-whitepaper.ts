@@ -32,6 +32,7 @@ const font = (file: string) =>
 const fonts = {
   regular: font('Archivo-Regular.ttf'),
   semibold: font('Archivo-SemiBold.ttf'),
+  display: font('ArchivoBlack-Regular.ttf'),
   mono: font('JetBrainsMono-Bold.ttf'),
   logo: readFileSync(path.join(website, 'src/app/icon.svg')).toString('base64'),
 };
