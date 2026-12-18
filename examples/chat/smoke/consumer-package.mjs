@@ -12,6 +12,20 @@ export function applyAngularLane(packageJson, selectedLane) {
   };
 }
 
+// Update only pins from the previous scaffold. Keep user-selected versions.
+export function refreshConsumerDependencies(pkg, template) {
+  for (const [section, name, oldVersion] of [
+    ['dependencies', 'katex', '^0.17.0'],
+    ['dependencies', 'zod', '4.3.6'],
+    ['devDependencies', 'ws', '8.21.3'],
+  ]) {
+    if (pkg[section]?.[name] === oldVersion) {
+      pkg[section][name] = template[section][name];
+    }
+  }
+  pkg.overrides = { ...template.overrides, ...pkg.overrides };
+}
+
 export function strictNpmEnv(base = process.env) {
   return {
     ...base,

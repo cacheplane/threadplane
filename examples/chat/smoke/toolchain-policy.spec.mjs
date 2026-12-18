@@ -16,7 +16,7 @@ async function fixture(t, version) {
   await mkdir(bin);
   await mkdir(target);
   await writeFile(join(target, 'keep.txt'), 'existing consumer');
-  await writeFile(join(bin, 'npm'), `#!/bin/sh\nprintf '%s\\n' "$*" >> "$SMOKE_NPM_LOG"\ncase "$1" in\n  --version) printf '%s\\n' "$SMOKE_NPM_VERSION" ;;\n  view) printf '1.0.0\\n' ;;\n  install) exit 42 ;;\n  *) exit 43 ;;\nesac\n`, { mode: 0o755 });
+  await writeFile(join(bin, 'npm'), `#!/bin/sh\nprintf '%s\\n' "$*" >> "$SMOKE_NPM_LOG"\ncase "$1" in\n  --version) printf '%s\\n' "$SMOKE_NPM_VERSION" ;;\n  view) printf '1.0.0\\n' ;;\n  install|update) exit 42 ;;\n  *) exit 43 ;;\nesac\n`, { mode: 0o755 });
   return {
     target, log,
     async chooseInstall(answer, timeout = 5000) {
@@ -59,9 +59,9 @@ async function fixture(t, version) {
         });
       });
     },
-    run: (install) => spawnSync(process.execPath, [
+    run: (install, action = '--fresh') => spawnSync(process.execPath, [
       fileURLToPath(new URL('./cli.mjs', import.meta.url)),
-      '--non-interactive', '--fresh', '--target', target,
+      '--non-interactive', action, '--target', target,
       '--version', '1.0.0', '--no-start', install,
     ], {
       encoding: 'utf8',
@@ -90,6 +90,16 @@ test('accepts exactly npm 11.6.0 and reaches the normal install', async (t) => {
   assert.match(result.stderr, /npm exited 42/);
   assert.match(await readFile(f.log, 'utf8'), /\ninstall\n$/);
   assert.equal(JSON.parse(await readFile(join(f.target, 'package.json'), 'utf8')).packageManager, 'npm@11.6.0');
+});
+
+test('updates existing Angular peers together without replacing the app', async (t) => {
+  const f = await fixture(t, '11.6.0');
+  const pkg = { dependencies: { '@angular/core': '21.2.22', zod: '4.3.6' } };
+  await writeFile(join(f.target, 'package.json'), JSON.stringify(pkg));
+  const result = f.run('--install', '--update');
+  assert.match(result.stderr, /npm exited 42/);
+  assert.match(await readFile(f.log, 'utf8'), /\nupdate\n$/);
+  assert.equal(await readFile(join(f.target, 'keep.txt'), 'utf8'), 'existing consumer');
 });
 
 test('allows generation without installation using older npm', async (t) => {

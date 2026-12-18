@@ -10,14 +10,14 @@
   },
   "packageManager": "npm@11.6.0",
   "dependencies": {
-    "@angular/common": "^21.2.0",
+    "@angular/common": "^21.2.28",
     "@angular/cdk": "21.2.14",
-    "@angular/compiler": "^21.2.0",
-    "@angular/core": "^21.2.0",
-    "@angular/forms": "^21.2.0",
+    "@angular/compiler": "^21.2.28",
+    "@angular/core": "^21.2.28",
+    "@angular/forms": "^21.2.28",
     "@angular/google-maps": "21.2.14",
-    "@angular/platform-browser": "^21.2.0",
-    "@angular/router": "^21.2.0",
+    "@angular/platform-browser": "^21.2.28",
+    "@angular/router": "^21.2.28",
     "@threadplane/a2ui": "*",
     "@threadplane/ag-ui": "*",
     "@threadplane/angular": "*",
@@ -32,19 +32,27 @@
     "@ag-ui/client": "^1.0.4",
     "@ag-ui/core": "^1.0.4",
     "@json-render/core": "^0.16.0",
-    "katex": "^0.17.0",
+    "katex": "^0.19.1",
     "marked": "^16.0.0",
     "posthog-js": "^1.372.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0",
-    "zod": "4.3.6"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@angular/build": "^21.2.9",
-    "@angular/cli": "^21.2.9",
-    "@angular/compiler-cli": "^21.2.0",
+    "@angular/build": "^21.2.34",
+    "@angular/cli": "^21.2.34",
+    "@angular/compiler-cli": "^21.2.28",
     "@types/google.maps": "^3.58.1",
     "typescript": "~5.9.2",
-    "ws": "8.21.3"
+    "ws": "8.23.3"
+  },
+  "overrides": {
+    "css-what@7": "8.1.0",
+    "glob@13": "15.0.8",
+    "minimatch@10": "11.0.16",
+    "semver@7.7.2 || 7.7.4": "7.8.6",
+    "tar@7": "8.1.9",
+    "vite@7.3.7": "7.3.8"
   }
 }
