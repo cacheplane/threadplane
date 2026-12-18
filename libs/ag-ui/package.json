@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/ag-ui",
-  "version": "0.4.0-rc.7",
+  "version": "0.4.0",
   "description": "AG-UI sessions for Threadplane. Stream messages and tool calls from an AG-UI endpoint to Angular AI chat or a custom UI.",
   "keywords": [
     "ag-ui",
@@ -12,7 +12,7 @@
   ],
   "type": "module",
   "peerDependencies": {
-    "@threadplane/core": "0.4.0-rc.7",
+    "@threadplane/core": "0.4.0",
     "@ag-ui/client": "^1.0.4",
     "rxjs": "~7.8.0"
   },

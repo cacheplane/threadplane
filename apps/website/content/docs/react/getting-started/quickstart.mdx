@@ -90,7 +90,7 @@ If you'd like to watch it arrive a word at a time, [add a delay and a Stop butto
 
 Keep `Chat` and `AgentProvider`.
 Replace the factory with the one for your backend.
-Pass the provider's context through so the adapter receives the thread and cancellation information.
+Forward the provider's context so the adapter receives the current `threadId` and can report a new thread through `onThreadId`.
 
 ~~~ts
 import type { AgentSession } from '@threadplane/core';

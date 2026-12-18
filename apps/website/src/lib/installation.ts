@@ -58,7 +58,7 @@ export const REACT_INSTALL_COMMANDS = {
 } as const;
 
 export const REACT_INSTALL_GUIDE = `Let's start with [a simulated conversation](https://threadplane.ai/docs/react/getting-started/quickstart).
-In a project with React and React DOM \`^19.2.4\`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same release candidate version.
+In a project with React and React DOM \`^19.2.4\`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same version.
 
 \`\`\`sh
 ${react.fake}

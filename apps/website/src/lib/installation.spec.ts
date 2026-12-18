@@ -42,7 +42,7 @@ it('pins the published React packages and keeps stable verification separate', (
   for (const adapter of ['langgraph', 'ag-ui', 'a2ui']) {
     expect(REACT_INSTALL_GUIDE).toContain(`npm install --save-exact @threadplane/${adapter}@0.4.0-rc.7`);
   }
-  expect(REACT_INSTALL_GUIDE).not.toContain('checkout');
+  expect(REACT_INSTALL_GUIDE).not.toMatch(/checkout|preview|release candidate|unpublished/i);
   expect(REACT_CANDIDATE_COMMANDS).toEqual({
     fake: 'npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0',
     langgraph: 'npm install --save-exact @threadplane/langgraph@0.4.0',

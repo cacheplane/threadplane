@@ -25,7 +25,7 @@ Docs teach the capability before walking focused application code. Stream comple
 ## React
 
 Let's start with [a simulated conversation](https://threadplane.ai/docs/react/getting-started/quickstart).
-In a project with React and React DOM `^19.2.4`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same release candidate version.
+In a project with React and React DOM `^19.2.4`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same version.
 
 ```sh
 npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7

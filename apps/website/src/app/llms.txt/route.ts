@@ -11,7 +11,7 @@ function buildLlmsTxt(): string {
     '',
     '## Packages',
     '- Full generated Angular, React and shared API reference: https://threadplane.ai/docs/api',
-    '- Unpublished development APIs are explicitly labeled in the reference; consult the exact import path and package status.',
+    '- Use the import path shown for each entry point. Install matching versions of the SDK and its Threadplane peers.',
     '- @threadplane/react — AgentProvider, useAgent and useAgentSession. Import Chat from @threadplane/react/chat.',
     '- @threadplane/angular/chat — chat UI components (messages, input, tool calls, interrupt, debug, etc.) that read the injected Agent',
     '- @threadplane/angular — provideAgent(), injectAgent(), the Agent type, provideThreadDirectory(); the testing entry @threadplane/angular/testing has provideFakeAgent()',

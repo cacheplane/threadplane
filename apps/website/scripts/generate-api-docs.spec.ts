@@ -371,8 +371,10 @@ it('classifies the session packages as framework-neutral and the bindings by fra
     expect(framework(id), id).toBe('shared');
   for (const id of ['angular', 'angular/testing', 'angular/chat', 'angular/chat/debug', 'angular/render'])
     expect(framework(id), id).toBe('angular');
-  expect(framework('react')).toBe('react');
-  // Every package an Angular application installs is published.
+  for (const entry of SDK_ENTRYPOINTS.filter(({ project }) => project === 'react')) {
+    expect(entry, entry.id).toMatchObject({ framework: 'react', status: 'published' });
+  }
+  // Shared packages and Angular entry points are also public.
   for (const id of ['core', 'angular', 'angular/testing', 'content', 'langgraph', 'ag-ui'])
     expect(SDK_ENTRYPOINTS.find((entry) => entry.id === id)?.status, id).toBe('published');
 });
