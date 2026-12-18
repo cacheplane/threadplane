@@ -61,8 +61,11 @@ const SERVICES: readonly {
 
 export function PricingServices() {
   return (
-    <Section id="services" aria-label="Expert services">
+    <Section id="services" ariaLabelledBy="pricing-services-heading">
       <Container>
+        <h2 id="pricing-services-heading" className="sr-only">
+          Expert services
+        </h2>
         <div className="pricing-service-grid">
           {SERVICES.map((service) => {
             const href = `/contact?intent=enterprise&entry=${service.ctaId}`;

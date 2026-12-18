@@ -205,14 +205,18 @@ describe('ChatComponent — run-slot scrolling', () => {
     return scroll;
   }
 
-  it('observes the new regions and follows them to the bottom while pinned', () => {
+  it('observes the transcript, activity and interrupt together and follows them while pinned', () => {
     const fixture = create((h) => {
       h.agent.status.set('running');
       h.agent.interrupts.set([{ id: 'approve-1', value: {}, resumable: true }]);
     });
     fixture.detectChanges();
     const live = observers.find((o) => o.observed.length > 0);
-    expect(live?.observed.map((e) => e.className)).toEqual(['chat-run-activity', 'chat-interrupt-region']);
+    expect(live?.observed).toEqual([
+      fixture.nativeElement.querySelector('chat-message-list'),
+      fixture.nativeElement.querySelector('.chat-run-activity'),
+      fixture.nativeElement.querySelector('.chat-interrupt-region'),
+    ]);
     const scroll = scrollState(fixture);
     scroll.scrollTop = 0;
     live!.callback();

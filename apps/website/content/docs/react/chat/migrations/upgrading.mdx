@@ -1,0 +1,51 @@
+---
+title: Upgrading
+description: Move a React app that imports Threadplane from a checkout to matching 0.4.0 packages and verify session cleanup.
+---
+
+# Move a React app to 0.4.0
+
+If you've been importing React chat directly from a checkout, let's move those imports to the package entry points.
+
+## Goals
+
+1. Use matching packages and check their peers.
+2. Decide who disposes the session.
+3. Test two sends and a thread change.
+
+## Which imports change?
+
+Follow [Installation](/docs/react/chat/getting-started/installation) to install the `0.4.0` packages from npm.
+Replace the `file:` references for React, core, content and any adapters together.
+Remove aliases that point to library source, then check the versions in your lockfile.
+
+| If you use | Import from |
+| --- | --- |
+| `AgentProvider`, `useAgent` and `useAgentSession` | `@threadplane/react` |
+| `Chat`, `MessageList` and `ChatInput` | `@threadplane/react/chat` |
+| `createSession` | `@threadplane/langgraph` or `@threadplane/ag-ui` |
+| `createFakeAgentSession` | `@threadplane/core/testing` |
+| `Markdown` | `@threadplane/react/markdown` |
+| `ChatDebug` and `StateDiff` | `@threadplane/react/debug` |
+
+Import `@threadplane/react/chat/styles.css` once.
+Add `@threadplane/react/debug/styles.css` where you load the debug panel.
+
+## Who cleans up?
+
+If your app creates a session outside React, keep passing `session` to `Chat` and dispose it once the last view's done with it.
+If you move creation to [AgentProvider](/docs/react/chat/guides/lifecycle), return a fresh session from the async factory.
+Remove the old cleanup for that session.
+Release any subscriptions you set up yourself.
+
+## How do I check the upgrade?
+
+Run your type check, tests and production build with the package imports.
+Send a question, ask a follow-up and verify both use the same thread.
+Stop a longer reply and switch threads twice in quick succession.
+The last selection should win, even if the first request finishes later.
+
+## Conclusion
+
+You can keep your existing session management while you change the imports.
+Before moving it into a provider, check how you want to handle an [unsent draft when changing threads](/docs/react/chat/guides/thread-routing).

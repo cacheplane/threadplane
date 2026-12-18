@@ -57,11 +57,11 @@
       "sha256": "5e5dda834e87eed8869858040bf808e218c2b3f28a89f0e535cb42b9f706a347"
     },
     {
-      "step": "- name: Build and validate private React foundations",
+      "step": "- name: Build and validate Angular and React packages",
       "lanes": [
         "quality"
       ],
-      "sha256": "49e1e2853d2b70df03007215ced3a8124c72efc871250c9519e9c805b4d9a896"
+      "sha256": "69ca753917f47c513c08bccbb11dec95781c5f4f49fd4fb025f406e63f30a19b"
     },
     {
       "step": "- name: Verify isolated backend runtimes and types",
@@ -224,6 +224,13 @@
         "packages"
       ],
       "sha256": "f3ac7545563d686207960976b93ccd3b3176c5d32790c1170e4ffe65ccec0a4a"
+    },
+    {
+      "step": "- name: Verify A2UI 1.0 transport and installed native renderers",
+      "lanes": [
+        "packages"
+      ],
+      "sha256": "3c2f710931a422d41b0475bbb944536471c58e3ab52bf67db719eacdc7d41ab5"
     },
     {
       "step": "- name: Verify installed owned render state",

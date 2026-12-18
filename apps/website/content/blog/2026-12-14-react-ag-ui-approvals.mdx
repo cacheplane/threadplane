@@ -1,0 +1,39 @@
+---
+title: 'Human-in-the-Loop AI Agents with React and AG-UI'
+description: 'Walk through a refund decision in React. Match an AG-UI interrupt to the active run, handle edits and verify the result before showing success.'
+date: 2026-12-14
+tags: [react, AG-UI, tutorial, agentic-ui]
+author: threadplane
+---
+
+A support representative has two refund requests open. Both are for $40. One customer wants the full amount. The other has already received a partial credit.
+
+A refund card that identifies a request by the amount or the last message can easily act on the wrong case. The useful identity comes from the backend pause.
+
+## Inspect a pending request
+
+Open the [React AG-UI approval example](/docs/react/ag-ui/guides/interrupts?mode=run). Request a refund of 40 for customer C-42 and give a duplicate charge as the reason. The example simulates the refund.
+
+Wait for the refund card. Before choosing anything, inspect the amount, customer and reason. Open [Code](/docs/react/ag-ui/guides/interrupts?mode=code) and look for the approval policy that matches the pending request to the current run.
+
+The session owns the conversation and the protocol state. React observes the snapshot. The card presents choices. The application checks the decision and translates it into the response expected by that backend.
+
+## Test three separate paths
+
+Start a fresh example for each case.
+
+| Choice | What to verify |
+| --- | --- |
+| Issue the refund | The card accepts one decision. The resumed run confirms what happened. |
+| Edit and approve | Change 40 to 25. The decision carries the edited amount for the original request. |
+| Decline | The run receives the negative decision and the screen records that choice. |
+
+A person can change the amount while editing a draft. They cannot change which pending request owns that draft. Key the editor by the current request and discard stale input when a new request replaces it.
+
+## Handle a second click and a late reply
+
+Guard the command as soon as the first action starts. Check the current thread, run and interrupt again at submission. Treat the pause token as opaque. The server still has to authorize the operation and protect the external action from duplicate execution.
+
+If the connection drops before confirmation, an optimistic “Refund issued” would be misleading. The example requires a new conversation after an uncertain outcome. In an application with a reconciliation endpoint, read the original operation status before deciding whether another attempt is appropriate.
+
+For a graph reached directly through the LangGraph SDK, compare the [React interrupt example](/docs/react/langgraph/guides/interrupts). The review panel can look familiar while the command used to continue the work differs. [Choose the adapter](/docs/choosing-an-adapter) that matches the endpoint you actually have.

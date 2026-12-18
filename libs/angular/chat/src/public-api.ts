@@ -1,4 +1,6 @@
 export { TextTranscriptComponent } from './text-transcript.component';
+export { ɵprovideMeasuredHistory } from './lib/compositions/chat/measured-history';
+export { ChatNavigationDirective as ɵChatNavigation } from './lib/compositions/chat/chat-navigation.directive';
 export { ToolObservationComponent } from './tool-observation.component';
 
 // Shared types

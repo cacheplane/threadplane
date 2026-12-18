@@ -10,8 +10,8 @@ from src.agent import agent, availability_researcher, research_availability
 
 
 def _tool_names() -> list[str]:
-    # Private-attr coupling (StrandsAgent._tools) is frozen by the exact
-    # ag-ui-strands pin in requirements.txt.
+    # Recheck this private attribute when updating the ag-ui-strands
+    # version pinned in requirements.txt.
     return [t.tool_name for t in agent._tools]
 
 

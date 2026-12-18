@@ -3,8 +3,9 @@
   "id": "tools-react",
   "demo": "tools",
   "frontend": "react",
-  "recordedAt": "2026-10-30T18:35:17.372Z",
-  "sourceRevision": "c586a94bb20d9924058b9f6a067c709a159bd6b6",
+  "recordedAt": "2026-12-14T20:15:36.692Z",
+  "sourceRevision": "126289825c6cce32df253f812d43c6881f531e61",
+  "sourceTreeDirty": true,
   "sourceKind": "fixture-backed-langgraph",
   "sourceDescription": "Actual framework app and LangGraph runtime; existing aimock responses, 12-character chunks with 100ms fixture delay. No live provider requests.",
   "input": "What's the weather in San Francisco?",
@@ -17,8 +18,8 @@
     "mechanism": "native application stylesheet"
   },
   "edits": {
-    "trimStart": 0.565,
-    "trimEnd": 15.293,
+    "trimStart": 0.233,
+    "trimEnd": 14.299,
     "speed": 1
   },
   "phases": [
@@ -27,15 +28,15 @@
       "text": "Send a message."
     },
     {
-      "time": 3.116,
+      "time": 2.624,
       "text": "The browser runs the weather tool."
     },
     {
-      "time": 9.721,
+      "time": 9.064,
       "text": "The returned result completes the turn."
     }
   ],
-  "finalText": "React \u00b7 Experimental\n\nLangGraph client tools\nNew conversation\n\nTry simulated weather, a slow status check, a weather panel or snapshot, and a fictional booking decision. These browser tools use authored data; no real weather service or booking is contacted.\n\nUSER\n\nWhat's the weather in San Francisco?\n\nASSISTANT\n\nget_weather\nArguments\n{\n  \"location\": \"San Francisco\"\n}\nResult\n{\n  \"location\": \"San Francisco\",\n  \"temperatureF\": 68,\n  \"conditions\": \"Sunny\",\n  \"humidity\": 55,\n  \"windMph\": 8\n}\n\nTOOL\n\n{\"location\":\"San Francisco\",\"temperatureF\":68,\"conditions\":\"Sunny\",\"humidity\":55,\"windMph\":8}\n\nASSISTANT\n\nIt's 68\u00b0F and sunny in San Francisco right now.\n\nWeather panels\n\nNo weather panels yet.\n\nBooking decisions\n\nNo booking decisions yet.\n\nMessage\nSend\n\nResponse complete.",
+  "finalText": "LangGraph client tools\nNew conversation\nWeather panels\n\nNo weather panels yet.\n\nYou:\n\nWhat's the weather in San Francisco?\n\nAssistant:\nUsed 1 tool\n\nUsed 1 tool. 1 complete.\n\nAssistant:\n\nIt's 68°F and sunny in San Francisco right now.\n\nMessage\nSend\n\nResponse complete.\n\nABOUT THIS EXAMPLE\n\nTry simulated weather, a slow status check, a weather panel or snapshot, a fictional booking decision, or a trip that plans its steps. These browser tools use authored data; no real weather service or booking is contacted.\n\nReact",
   "requests": [
     {
       "method": "POST",
@@ -43,61 +44,62 @@
     },
     {
       "method": "POST",
-      "path": "/api/threads/4c421a84-fd69-4501-a20f-658dbf86cb0e/runs/stream"
+      "path": "/api/threads/5d7e078e-6577-4f43-bf6d-e5da729c60ce/runs/stream"
     },
     {
       "method": "GET",
-      "path": "/api/threads/4c421a84-fd69-4501-a20f-658dbf86cb0e/runs/01a18e18-103d-7f32-968e-a643579799f0"
+      "path": "/api/threads/5d7e078e-6577-4f43-bf6d-e5da729c60ce/runs/01a27632-1b37-7641-b6e3-4c16eea0fac6"
     },
     {
       "method": "POST",
-      "path": "/api/threads/4c421a84-fd69-4501-a20f-658dbf86cb0e/runs/stream"
+      "path": "/api/threads/5d7e078e-6577-4f43-bf6d-e5da729c60ce/runs/stream"
     },
     {
       "method": "GET",
-      "path": "/api/threads/4c421a84-fd69-4501-a20f-658dbf86cb0e/runs/01a18e18-1726-79c3-8926-a9b88e19026e"
+      "path": "/api/threads/5d7e078e-6577-4f43-bf6d-e5da729c60ce/runs/01a27632-212a-7ac1-96da-adfc8f8082a4"
     }
   ],
   "sourceHashes": {
-    "apps/website/scripts/record-docs-media.mjs": "66da48b538efb967f75ec92f98b1dfe91c7de9fe7b1e7e0a4d27b3b8ce47657c",
+    "apps/website/scripts/record-docs-media.mjs": "cd47d1dd2374ab2e937e92bf993a501857bf802f744e06ae023b6c9037e6d406",
     "apps/website/scripts/encode-docs-media.mjs": "c290872256a41268974dcf232c590b3933363533197d4cb36c49817892125ed7",
-    "libs/example-layouts/src/lib/install-embedded-theme.ts": "43ac4509c68c7e5b07afea1100f12b1db30ab8273c99d7bf7c9bdcd479d9b6bf",
-    "cockpit/langgraph/streaming/angular/e2e/fixtures/streaming.json": "5ce36b2b40561fbc46ba0dd2cb73a71b794d2ab1ad9fad9dc03a34b4886cbf74",
-    "cockpit/langgraph/streaming/python/src/graph.py": "97db9510fc245cfa0c151404869f6a35dc285cb501250743d4daab7ace556bf2",
-    "cockpit/langgraph/persistence/angular/e2e/fixtures/persistence.json": "3094094800130ddae423e1744792677314a553ec5b4198107bed4d0bb60d02a3",
-    "cockpit/langgraph/persistence/python/src/graph.py": "b61c7846814b394d9fdc0cd412a0a8936bfa2bba21d84aab80b7eacad764d20d",
-    "cockpit/langgraph/client-tools/angular/e2e/fixtures/client-tools.json": "ccfae8ada335ffaf6a0eef56d4bc69045200a1a12f5ae3c0079b6b6987d13906",
-    "cockpit/langgraph/client-tools/python/src/graph.py": "f11ff38e2f0da2450d74596c55791fc06da9e3dcdbc8f8c09a070164a76d5de7",
-    "cockpit/langgraph/client-tools/react/src/app.tsx": "8115a152be49a70200f59fb6c4f2db5be5df788b151a50819287029df98c8ccc",
-    "cockpit/langgraph/client-tools/react/src/application.ts": "bf436315c1ec054a598842f85eaad7bc4b72a8731569cd1a70e05eee41c9813e",
+    "libs/example-layouts/src/lib/install-embedded-theme.ts": "5ce6e76e6dd4494412f9fc74962e4063e64a22815e4f11f59c4e35146a0418ac",
+    "cockpit/langgraph/streaming/angular/e2e/fixtures/streaming.json": "3d9a078cfe07a72ff5e6550de664298aba6ea85c6e73e276eb3b325ebbf03fb8",
+    "cockpit/langgraph/streaming/python/src/graph.py": "32358a3d78bcdf47726c4208a9908f789449a8cdb65e0a436173d4b9f4f25e65",
+    "cockpit/langgraph/persistence/angular/e2e/fixtures/persistence.json": "9ff57a23ceee886b3a4923756c15c93a7d3394a726ae1eb81f86e570346687b4",
+    "cockpit/langgraph/persistence/python/src/graph.py": "65a88d78fbd98e423dd754d50171a3d0935c1b978a52123d4ea144bb22dbd745",
+    "cockpit/langgraph/client-tools/angular/e2e/fixtures/client-tools.json": "b97d3f9421630f5f7aa8b91115f59e9621274e8361e89c1b8d3c13c0949e0791",
+    "cockpit/langgraph/client-tools/python/src/graph.py": "ca265e70e42981e2bd70d716767f757da18f83ab3f388177f65801a61f712a1a",
+    "cockpit/langgraph/client-tools/react/src/app.tsx": "a37a73379827804fc16cd5c649e602eee37b5159041044e21e3e9112bcdb86c2",
+    "cockpit/langgraph/client-tools/react/src/application.ts": "b14a95e1776ae426e48b911cf0a519a0c1bfc72c0d4c0a2a26d25fb19a4b7eb5",
+    "cockpit/langgraph/client-tools/react/src/booking.tsx": "998e3245ee226a614d9dd08c9ebd6a2b9fefec7ae86e7b93a39bcbb07cde8e46",
     "cockpit/langgraph/client-tools/react/src/connection.ts": "f6be517fa3e1f99089700b0450d733b550c0a6b6b1f89d939b905e4bc5689a26",
-    "cockpit/langgraph/client-tools/react/src/main.tsx": "1076e3ea0204da9eef8c4115de1627df9593c961f3d9f303e93ee60c7139e5d6",
-    "cockpit/langgraph/client-tools/react/src/styles.css": "13a860cb6389b3565a66ca892f6cbdd8891df9081ac3e085c6cfac6d38f21f87",
-    "cockpit/langgraph/client-tools/react/src/tools.ts": "3525d1eb27c754b9b6cf83d3c690693ff18fa3cf015009effcaace9431e45fd4"
+    "cockpit/langgraph/client-tools/react/src/main.tsx": "7fb536c1d5ab0642e1899e1dfaa79cff7e61cc126dd8012439c7848a024dcee6",
+    "cockpit/langgraph/client-tools/react/src/styles.css": "d6e9203e5659c917e8814ff377fb103a321c5fc9c6a91cb0df5d1b1ff5226815",
+    "cockpit/langgraph/client-tools/react/src/tools.ts": "b71f7b5fe6c35ba5fa972855c83debb938248122ec788c89a4567b15a6d4b933"
   },
   "buildHashes": {
-    "dist/cockpit/langgraph/client-tools/react/assets/index-Coo0lH-P.js": "9a7c21e6efc669e3cd7ac63426d0ddc3dd704fb1ea322f7862b474e91a6a5ece",
-    "dist/cockpit/langgraph/client-tools/react/assets/index-Dg4_w1Np.css": "c09ba3c712705c76dd8242f89105274f90891a4957b1524cca6ddc6d64bbb5a8",
-    "dist/cockpit/langgraph/client-tools/react/build-proof.json": "edea9e7dfa84f9d407c7c921e90b62590581d0b1eda0ee4df626baa1b81e7b3a",
-    "dist/cockpit/langgraph/client-tools/react/index.html": "ce4de03c16991533fea60c916533c016cf666d23d378bbabd962b36a12c7575c"
+    "dist/cockpit/langgraph/client-tools/react/assets/index-B8PD6Ko5.js": "f56f1aed02ea60dee7bd6956d9022651dfd77c84b84532b42aa60fc2ea1ae28f",
+    "dist/cockpit/langgraph/client-tools/react/assets/index-BPxYguqu.css": "19d0f48e611d5e00191bd5fda60406f4a0a89bb1e6f4afeba94f3a4f27213608",
+    "dist/cockpit/langgraph/client-tools/react/build-proof.json": "42947b707078745dfc9b6daef076633ef30d895a6df4ac9294704eadd38effca",
+    "dist/cockpit/langgraph/client-tools/react/index.html": "5527540776c2d96793b65d256aacf7ee177bc90fdbd5c268819c01d5b9d5d205"
   },
-  "rawSha256": "2279eff19c97dc4c7ee08fd10caf9532385d9376d657592cf35ab60597d0ab6c",
+  "rawSha256": "3fa336f1499a7d8cca05dcad8e80cdba85f3c8a154cabcc168ecf594a0d83d7d",
   "reproduction": "node apps/website/scripts/record-docs-media.mjs tools react",
-  "duration": 14.72,
+  "duration": 14.08,
   "captions": [
     {
       "from": 0,
-      "to": 3.116,
+      "to": 2.624,
       "text": "Send a message."
     },
     {
-      "from": 3.116,
-      "to": 9.721,
+      "from": 2.624,
+      "to": 9.064,
       "text": "The browser runs the weather tool."
     },
     {
-      "from": 9.721,
-      "to": 14.72,
+      "from": 9.064,
+      "to": 14.08,
       "text": "The returned result completes the turn."
     }
   ],
@@ -106,11 +108,11 @@
     "commands": [
       [
         "-ss",
-        "0.565",
+        "0.233",
         "-i",
         "<raw-capture.webm>",
         "-t",
-        "14.728",
+        "14.065999999999999",
         "-an",
         "-vf",
         "fps=25,format=yuv420p",
@@ -126,11 +128,11 @@
       ],
       [
         "-ss",
-        "0.565",
+        "0.233",
         "-i",
         "<raw-capture.webm>",
         "-t",
-        "14.728",
+        "14.065999999999999",
         "-an",
         "-vf",
         "fps=25,format=yuv420p",
@@ -148,7 +150,7 @@
       ],
       [
         "-ss",
-        "12.72",
+        "12.08",
         "-i",
         "<capture-directory>/encoded/tools-react.mp4",
         "-frames:v",
@@ -173,25 +175,24 @@
   },
   "assets": {
     "tools-react.mp4": {
-      "sha256": "8aca61e43304cfae2dae7ecb61bd23fc9b8ba544de31d404536f1c2c90ac89b4",
-      "bytes": 188480
+      "sha256": "92ea3647149c052d83ce9ef08d5b718b940fba21a45b254f61e84ac8c36ec192",
+      "bytes": 151350
     },
     "tools-react.webm": {
-      "sha256": "bad3e2750b98058a8cec4f1d533fb603bc88fb5b0b210e4018501964333959bc",
-      "bytes": 199974
+      "sha256": "a72fbe7742a8f3a738020fec40a0fc4fbc5563e4f16858cfd30da93481272d6c",
+      "bytes": 146254
     },
     "tools-react.vtt": {
-      "sha256": "1964d0d226bbfc109fee2d6810d950659a46dec6c1c70e56a9d63aafe301e1d2",
+      "sha256": "811be526dc468a5de8f420db041f0cbc1191c99df356e3c895fecd7a67906a7c",
       "bytes": 191
     },
     "tools-react-poster.png": {
-      "sha256": "0f8706041c21823ade3033caf8b36cb43037f7a7d5f3978e984227d83cb435cd",
-      "bytes": 163023
+      "sha256": "48c36589d2c687ecb20f0961b60495c1a15dce6a4042a3b8d9b07149035dce43",
+      "bytes": 81821
     },
     "tools-react-transcript.txt": {
-      "sha256": "614a71c6e7d3d8c1161e70ec2b6c1746ed5716a2f1554614d7ff6e3e469c6bda",
-      "bytes": 1208
+      "sha256": "e1bc2e676dd0749a106e62302d795ffbb6a4b56db7250ff208ee1c7b5c398bb8",
+      "bytes": 953
     }
-  },
-  "sourceTreeDirty": true
+  }
 }

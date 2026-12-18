@@ -1,0 +1,58 @@
+---
+title: How it connects
+description: Trace the book_meeting tool call through an AWS Strands pause, the React decision, and the resumed AG-UI run.
+---
+
+# How does AWS Strands resume a meeting?
+
+We have a message, a tool call, and an interrupt.
+Which one tells us that the agent is waiting on us?
+
+## Check the pause
+
+Strands can call `check_availability` before it calls `book_meeting`.
+Check that the generic interrupt has `reason` set to `book_meeting`.
+The proposed topic and slot come from `metadata.reason`.
+Compare them with the arguments of the pending booking, even if the availability lookup and booking arrived together.
+
+## Answer once
+
+The [React example](/docs/react/runtimes/aws-strands/overview) keeps the original pause ID together with the thread, source run, interrupt ID, and tool call ID.
+The example validates the pause before calling `resume`.
+Here we'll also pass the captured ID as `options.pause` so the session can reject a stale click.
+Read the ID from `decisionState(session.getSnapshot())` when the decision is native and ready.
+
+~~~ts
+import type { DecisionState, Session } from '@threadplane/ag-ui';
+
+export function answer(
+  session: Session,
+  pause: Extract<DecisionState, { kind: 'native' }>['id'],
+  interruptId: string,
+  approved: boolean,
+  signal: AbortSignal,
+) {
+  return session.resume(
+    [{ interruptId, status: 'resolved', value: { approved } }],
+    { pause, signal },
+  );
+}
+~~~
+
+Keep the pause ID opaque.
+A later request may reuse an interrupt ID, so check that this is still the active decision before calling `answer`.
+Disable the buttons while it settles.
+When you use `Chat` with `renderInterrupt`, `respond.resolve({ approved })` handles the answer through the shared session interface.
+Use one of these paths for the decision.
+
+## Did the tool finish?
+
+Wait for a distinct resumed run on the same thread, a successful root `RUN_FINISHED`, and a settled request.
+Match the tool result to the call we reviewed.
+If the connection drops, verify the outcome with the service before submitting again.
+
+Decode the booking result once as JSON. Match `decisionId` to the pending tool call ID and check the original topic and slot.
+An approval returns `status: "booked"` with a fictional reservation reference. A decline returns `status: "declined"` and a null reservation.
+A schedule snapshot or assistant message alone cannot confirm the outcome.
+
+Return to the [quickstart](/docs/react/runtimes/aws-strands/quickstart) and try declining the request.

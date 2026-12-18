@@ -17,15 +17,16 @@ describe('AgUiPage', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(
       screen.getByRole('link', { name: 'React docs' }).getAttribute('href')
-    ).toBe('/docs/react/ag-ui/guides/interrupts');
+    ).toBe('/docs/react/ag-ui/getting-started/quickstart');
+    expect(
+      screen.getByRole('link', { name: /View React code/ }).getAttribute('href')
+    ).toBe('/docs/react/ag-ui/guides/interrupts?mode=code');
     expect(
       screen.getByRole('link', { name: 'Angular docs' }).getAttribute('href')
     ).toBe('/docs/angular/ag-ui/getting-started/quickstart');
     expect(
-      screen.getByText(
-        /React guides cover the current source-build integration/
-      )
-    ).toBeTruthy();
+      screen.queryByText(/source-build integration|React preview/i)
+    ).toBeNull();
     expect(screen.getAllByRole('tablist')).toHaveLength(1);
     expect(
       screen.getByRole('button', { name: 'Get the field report' })

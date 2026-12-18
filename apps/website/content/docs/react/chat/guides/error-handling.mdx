@@ -1,40 +1,77 @@
 ---
-title: Error Handling
-description: Distinguish React command settlement, response outcomes, and uncertain backend work before choosing recovery.
+title: Error handling
+description: Decide when a React chat should check the status of a run, retry a failed request or wait for a decision.
 ---
 
-# Handle outcomes explicitly
+# Can I send that question again?
 
-A fulfilled command is not always a successful response. A partial answer is useful display evidence, but it does not establish that the turn completed or was saved.
+Let's say your connection drops just after you ask an agent to reserve a hotel room.
+Before sending the request again, you'll want to know if the first reservation went through.
 
-These contracts belong to experimental, private React source-build packages.
+## Goals
 
-## Read the right outcome
+1. Distinguish a settled command from a successful reply.
+2. Check an uncertain request without repeating it.
+3. Offer Retry when the session supports it.
 
-Core `AgentSession.submit` returns a `CompleteOutcome`:
+## How did the attempt end?
 
-| Outcome | Interpretation |
+A fulfilled `session.submit` returns a `CompleteOutcome`.
+A rejected promise goes through your error handler instead.
+For a message that's finished streaming, you can also read `message.delivery.outcome`.
+
+| Outcome | What happened? |
 | --- | --- |
-| `success` | The session reports successful completion. |
-| `error` | The attempt failed. |
-| `aborted` | The attempt was cancelled. |
-| `interrupted` | The attempt ended with interruption. |
-| `paused` | The attempt awaits resumable input. |
+| `success` | The attempt completed successfully. Check saved history separately if your app requires it. |
+| `error` | The attempt failed. Read the classified error. |
+| `aborted` | The attempt was cancelled. Partial text can remain. |
+| `interrupted` | Delivery ended unexpectedly. Check the backend before resending. |
+| `paused` | The session's waiting for input. Check for [interrupts](/docs/react/chat/components/chat-interrupt-panel). |
 
-Application wrappers may instead publish `outcome` in their snapshot and return no result. Read their own admission and continuation policy. In the workbench, “settled” describes the application call, not model success.
+## When should I retry?
 
-## Preserve uncertainty
+[Chat](/docs/react/chat/components/chat) forwards a supported `session.checkStatus` when the error asks for a check.
+That reads the status without replaying the request.
+If the check finds that the message never reached the thread, the error becomes retryable.
+If a check is not available, wait until you can confirm what happened.
 
-Thread creation can reach the backend before the browser loses confirmation. Retrying the creation or submission blindly can duplicate work. The [streaming connection](/docs/react/langgraph/guides/streaming) disables SDK retries and requires the exact returned thread ID.
+When the error is retryable, `Chat` shows **Retry response** and calls `session.retry()`.
+The session knows which failed request to repeat, including a resume that did not contain a message.
+It sends again only what the backend shows never ran, and it reads the thread once more before resending a message.
 
-Its application permits continuation only after success. Stop, errors, pauses, interruptions, and unconfirmed creation require **New conversation**. Other examples support richer recovery only where they demonstrate a separate confirmation boundary.
+Pass `onRetry` to handle the retry yourself, for example to report a rejection.
 
-Optional core `checkStatus` reconciles without replaying the uncertain submission. Its presence does not authorize a hidden retry.
+~~~tsx
+import type { AgentSession } from '@threadplane/core';
+import { Chat } from '@threadplane/react/chat';
 
-## Present safe, useful feedback
+export function TripChat({ session, report }: {
+  session: AgentSession;
+  report: (reason: unknown) => void;
+}) {
+  const retry = session.retry
+    ? () => { void session.retry?.().catch(report); }
+    : undefined;
+  return <Chat session={session} onRetry={retry} />;
+}
+~~~
 
-Keep the visible transcript while showing a clear recovery action. Do not use the disappearance of a busy indicator as the only outcome signal. The supplied examples display bounded application error messages instead of raw provider diagnostics.
+`Chat` checks that the error is still current before invoking the callback.
+Keep provider diagnostics and credentials out of the alert.
 
-`Chat` displays the classified error's literal message and optional detail through [ChatError](/docs/react/chat/components/chat-error), forwards supported session status checks, and accepts an explicit application-owned retry intent. It catches session command rejections. Recovery `none` offers no action; an unavailable check never becomes a retry. The application handles async retry results and never needs to replay saved text implicitly. Compose `MessageList` and `ChatInput` yourself when your application needs more specific admission, reconciliation, or saved-history checks.
+## Conclusion
 
-Keep credentials and provider details server-side. See [Lifecycle](/docs/react/chat/guides/lifecycle) for preventing late failures from replacing a newer selection.
+A failed read, a failed send and an unconfirmed booking need different recovery steps.
+Try [ChatError](/docs/react/chat/components/chat-error) to see which button appears.
+In the [messages demo](/docs/react/chat/concepts/message-model), uncertain work requires **New conversation** and resetting won't repeat the previous question.
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Reconnect to a run" href="/docs/react/langgraph/guides/durable-execution">
+    Find out what happened while you were offline.
+  </Card>
+  <Card title="Test the conversation" href="/docs/react/ag-ui/guides/testing">
+    Send a predictable sequence of events without calling a model.
+  </Card>
+</CardGroup>

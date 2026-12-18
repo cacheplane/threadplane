@@ -31,6 +31,8 @@ export interface ApiNavigationProps {
 type NavigationHandlers = {
   onNavigate?: () => void;
   resolveHref?: (href: string) => string;
+  /** Phone menu: the host owns scope and search, so this renders the tree only. */
+  mobile?: boolean;
 };
 type NavigationProps = Omit<ApiNavigationProps, 'entrypoints' | 'symbols'> &
   NavigationHandlers & {
@@ -109,6 +111,7 @@ function ApiNavigationContent({
   activeHref,
   onNavigate,
   resolveHref = (href) => href,
+  mobile,
   scope,
   onScopeChange,
 }: NavigationProps & {
@@ -138,10 +141,11 @@ function ApiNavigationContent({
     .sort((a, b) => b.id.length - a.id.length)[0];
   return (
     <>
-      {onScopeChange ? (
+      {onScopeChange && !mobile ? (
         <ApiScopePicker value={scope} onChange={onScopeChange} />
       ) : null}
       <nav className="api-reference-navigation" aria-label="API reference">
+        {!mobile && (
         <div className="api-navigation-shortcuts">
           <Link
             href={resolveHref('/docs/api')}
@@ -154,6 +158,7 @@ function ApiNavigationContent({
             Guides and examples
           </Link>
         </div>
+        )}
         <ApiNavigationWindow
           key={`${scope}:${activeHref}`}
           libraries={libraries}
@@ -163,6 +168,7 @@ function ApiNavigationContent({
           activeHref={activeHref}
           resolveHref={resolveHref}
           onNavigate={onNavigate}
+          mobile={mobile}
         />
       </nav>
     </>

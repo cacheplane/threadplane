@@ -22,6 +22,51 @@ test('stale newsletter policy keeps a usable refresh action on mobile', async ({
   expect((await refresh.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
+test('the guide prompt leaves focused footer links visible and stays reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await expect(page.getByRole('dialog', { name: 'Mobile navigation' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Open menu' })).toBeFocused();
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.clock.fastForward(31_000);
+  const toast = page.locator('[data-announcement-toast]');
+  await expect(toast).toHaveAttribute('data-mounted', 'true');
+  await expect(toast).toHaveCSS('transition-duration', '0s');
+  const dismiss = toast.getByRole('button', { name: 'Dismiss' });
+  await dismiss.focus();
+  await page.keyboard.press('Shift+Tab');
+  const link = page.locator('footer a:focus');
+  await expect(link).toBeFocused();
+  await expect.poll(() => link.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return el.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  })).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(dismiss).toBeFocused();
+  await expect(toast).toHaveCSS('opacity', '1');
+  await page.keyboard.press('Escape');
+  await expect(toast).toHaveCount(0);
+});
+
+test('the migration checklist names each task and plain code can receive focus', async ({ page }) => {
+  await page.goto('/docs/angular/chat/migrations/upgrading');
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+  const tasks = page.locator('.docs-prose .task-list-item input');
+  await expect(tasks.first()).toBeVisible();
+  for (const task of await tasks.all()) await expect(task).toHaveAccessibleName(/\S/);
+
+  await page.goto('/docs/angular/chat/guides/streaming');
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+  const plain = page.locator('.docs-prose pre').filter({ hasText: 'Tokens arrive character-by-character' });
+  await expect(plain).toHaveAttribute('tabindex', '0');
+  await plain.focus();
+  await expect(plain).toBeFocused();
+});
+
 test('mobile navigation keeps focus inside its drawer', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 900 });
   await page.goto('/privacy');
@@ -74,10 +119,10 @@ for (const width of [320, 375, 768, 1440, 1920]) {
     for (const target of geometry.targets)
       expect(target.height, target.name || 'input').toBeGreaterThanOrEqual(44);
     await expect(
-      footer.getByRole('link', { name: 'React guide', exact: true })
-    ).toHaveAttribute('href', '/docs/react/getting-started/quickstart');
+      footer.getByRole('link', { name: 'Threadplane for React', exact: true })
+    ).toHaveAttribute('href', '/react');
     await expect(
-      footer.getByRole('link', { name: 'Angular guide', exact: true })
-    ).toHaveAttribute('href', '/docs/angular/getting-started/quickstart');
+      footer.getByRole('link', { name: 'Threadplane for Angular', exact: true })
+    ).toHaveAttribute('href', '/angular');
   });
 }

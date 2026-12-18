@@ -6,7 +6,7 @@ description: How the generative UI example authors a dashboard spec as message c
 
 An agent can return an interface rather than describe it. In this example, the model proposes a declarative json-render layout and the backend validates the operation before publishing the complete specification as assistant message content. The `<chat>` composition classifies that content and mounts it through the `views` registry you supply. The running example is an airline operations dashboard.
 
-Angular is the default Framework. Its render surface can update progressively as message content and state events arrive. Select **React** for the experimental native preview, which publishes confirmed layouts and data together only after verifying the exact saved checkpoint and tool evidence. Graph-state publication does not guarantee that browser painting happens atomically.
+The Angular example renders updates as message content and state events arrive. The [React dashboard example](/docs/react/chat/guides/generative-ui) waits for a saved checkpoint before displaying the layout and its data. For progressive updates, see [streaming in React](/docs/react/chat/guides/streaming).
 
 The detection and rendering are backend-neutral. This page uses `@threadplane/langgraph`; the same registry and store work over [AG-UI](/docs/angular/ag-ui/guides/json-render), where the backend delivers data differently.
 
@@ -68,7 +68,7 @@ The flow is prepare, required decision, admission, bounded execution when needed
 
 Action responses are derived from the executed receipt: an applied operation reports the actual layout or stored data, while rejected decisions, unsupported requests, and unfulfilled operations report no dashboard changes. Read-only interpretation uses model prose followed by an explicit no-change footer. Title generation is best effort and does not stream into the action response.
 
-A malformed decision with no executable calls can be saved as an honest no-op and the conversation can continue. A real failed or malformed tool batch does not become a confirmed native turn merely because the backend retained its prior state or recorded an outcome. The React preview fails closed, keeps its prior confirmed board, and requires **New** before further submissions when saved evidence cannot be confirmed.
+A malformed decision with no executable calls can be saved as an honest no-op and the conversation can continue. A real failed or malformed tool batch does not become a confirmed native turn merely because the backend retained its prior state or recorded an outcome. The React example disables submissions, keeps its prior confirmed board, and requires **New** before further submissions when saved evidence cannot be confirmed.
 
 ### Providing the agent
 

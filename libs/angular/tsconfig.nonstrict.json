@@ -6,6 +6,7 @@
   "files": [
     "chat/src/public-api.ts",
     "a2ui/public-api.ts",
+    "a2ui/v1/public-api.ts",
     "chat/debug/public-api.ts",
     "render/registry/public-api.ts",
     "render/deferred/public-api.ts",

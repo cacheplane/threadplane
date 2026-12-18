@@ -1,6 +1,60 @@
 import { expect, test } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 const quickstart = '/docs/angular/chat/getting-started/quickstart';
+
+test('mobile API search finishes broad searches and replaces pending results', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/api');
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+  const search = page.getByRole('searchbox', { name: 'Find an API' });
+  const count = page.locator('.api-reference-result-count');
+  const links = page.locator('.api-reference-symbols li a');
+  await search.fill('@threadplane');
+  await expect(count).toHaveText(/^\d+ APIs/);
+  const total = Number.parseInt(await count.innerText(), 10);
+  expect(total).toBeGreaterThan(100);
+  await expect(links).toHaveCount(total);
+
+  await search.fill('a');
+  await search.fill('mockagent');
+  await expect(count).toHaveText(/^\d+ APIs/);
+  await expect(links).toHaveCount(Number.parseInt(await count.innerText(), 10));
+  await expect(links.first()).toHaveText(/mockagent/i);
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(search).toBeFocused();
+  await expect(links).toHaveCount(0);
+});
+
+test('a keyboard-focused type link scrolls clear of the code block edge', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto('/docs/api/angular/chat/MockAgent');
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+  const link = page.locator('.api-reference-code').getByRole('link', { name: 'PlainValue' }).first();
+  await page.keyboard.press('Tab');
+  await link.focus();
+  await expect(link).toBeInViewport({ ratio: 0.99 });
+  await expect(link).toHaveCSS('outline-color', 'rgb(255, 255, 255)');
+});
+
+test('API symbol summaries and declarations share native monospace', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/api/angular/chat/MockAgent');
+  const article = page.locator('.api-reference-detail');
+  for (const selector of ['p code', 'pre code']) {
+    await expect(article.locator(selector).first()).toHaveCSS('font-family', /^ui-monospace,/);
+  }
+});
+
+test('case-only API names keep distinct HTML and Markdown pages', async ({ page, request }) => {
+  for (const name of ['MockAgent', 'mockAgent', 'MockAgent']) {
+    const suffix = `angular/chat/${name}`;
+    await page.goto(`/docs/api/${suffix}`);
+    await expect(page.locator('h1')).toHaveText(name);
+    const markdown = await request.get(`/api/markdown/api/${suffix}`);
+    expect((await markdown.text()).split('\n')[0]).toBe(`# ${name}`);
+  }
+});
 
 for (const width of [320, 390, 768, 1440]) {
   test(`API window navigation supports drill-down, scope changes and keyboard at ${width}px`, async ({
@@ -13,10 +67,7 @@ for (const width of [320, 390, 768, 1440]) {
       'data-hydrated',
       'true'
     );
-    const open = page.getByRole('button', {
-      name: width < 768 ? 'Open navigation' : 'Open context',
-      exact: true,
-    });
+    const open = browseDocsTrigger(page);
     if (width < 1024) await open.click();
     const nav = page.getByRole('navigation', {
       name: 'API reference',
@@ -29,16 +80,36 @@ for (const width of [320, 390, 768, 1440]) {
       name: '@threadplane/react/chat',
       exact: true,
     });
+    // On phones the Browse panel is the scroller; elsewhere the list scrolls itself.
+    const scrollTop = () =>
+      nav
+        .locator('.api-navigation-items')
+        .evaluate(
+          (list, phone) =>
+            ((phone && list.closest('.docs-mobile-menu-panel')) || list)
+              .scrollTop,
+          width < 768
+        );
+    // The import list loads the mono face on demand. A wrapping row can lose
+    // a line during the swap, changing scrollTop while the entry stays put.
+    await expect(entry).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     await entry.scrollIntoViewIfNeeded();
-    const previousScroll = await nav
-      .locator('.api-navigation-items')
-      .evaluate((el) => el.scrollTop);
+    const previousScroll = await scrollTop();
     await entry.click();
+    // A drilled-in level starts at its top.
+    if (width < 768) expect(await scrollTop()).toBe(0);
     await expect(page).toHaveURL('/docs/api');
+    // Phones search through the menu's own search field instead.
     await expect(
       nav.getByRole('searchbox', { name: 'Filter exports' })
-    ).toBeVisible();
-    const panelBounds = await nav.locator('[data-api-panel]').boundingBox();
+    ).toHaveCount(width < 768 ? 0 : 1);
+    // The scrolling container fits the viewport: on phones that is the Browse
+    // panel, which the level panel grows inside so its back row can stick.
+    const panelBounds = await (width < 768
+      ? page.locator('.docs-mobile-menu-panel:not([hidden])')
+      : nav.locator('[data-api-panel]')
+    ).boundingBox();
     expect(panelBounds).not.toBeNull();
     expect(
       (panelBounds?.y ?? 0) + (panelBounds?.height ?? 0)
@@ -48,41 +119,59 @@ for (const width of [320, 390, 768, 1440]) {
       'none'
     );
     const exportList = nav.locator('.api-navigation-items');
-    const exportScroll = await exportList.evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-      return {
-        top: el.scrollTop,
-        client: el.clientHeight,
-        height: el.scrollHeight,
-      };
-    });
-    expect(exportScroll.height).toBeGreaterThan(exportScroll.client);
-    expect(exportScroll.top).toBeGreaterThan(0);
-    await expect(
-      nav.getByRole('button', { name: 'Back to Chat', exact: true })
-    ).toBeInViewport();
+    const backRow = nav.getByRole('button', { name: 'Back to Chat', exact: true });
+    for (const position of ['middle', 'end'] as const) {
+      const exportScroll = await exportList.evaluate(
+        (list, { phone, position }) => {
+          // On phones the Browse panel scrolls the export list; elsewhere the list scrolls itself.
+          const el = (phone && list.closest('.docs-mobile-menu-panel')) || list;
+          el.scrollTop =
+            position === 'end'
+              ? el.scrollHeight
+              : (el.scrollHeight - el.clientHeight) / 2;
+          return {
+            top: el.scrollTop,
+            client: el.clientHeight,
+            height: el.scrollHeight,
+            scrollerTop: el.getBoundingClientRect().top,
+          };
+        },
+        { phone: width < 768, position }
+      );
+      expect(exportScroll.height).toBeGreaterThan(exportScroll.client);
+      expect(exportScroll.top).toBeGreaterThan(0);
+      // The back row is pinned to the top of the scrolling panel, so it is
+      // still visible anywhere in the export list.
+      await expect(backRow, position).toBeInViewport();
+      if (width < 768) {
+        const box = await backRow.boundingBox();
+        expect(
+          Math.abs((box?.y ?? -100) - exportScroll.scrollerTop),
+          position
+        ).toBeLessThanOrEqual(1);
+      }
+    }
     await nav
       .getByRole('button', { name: 'Back to Chat', exact: true })
       .click();
     await expect(entry).toBeFocused();
-    expect(
-      Math.abs(
-        (await nav
-          .locator('.api-navigation-items')
-          .evaluate((el) => el.scrollTop)) - previousScroll
-      )
-    ).toBeLessThanOrEqual(1);
+    await expect(entry).toBeInViewport();
+    expect(Math.abs((await scrollTop()) - previousScroll)).toBeLessThanOrEqual(
+      1
+    );
     await page.keyboard.press('ArrowLeft');
     await expect(
       nav.getByRole('button', { name: 'Chat', exact: true })
     ).toBeFocused();
     await page.keyboard.press('Enter');
     await entry.click();
-    const search = nav.getByRole('searchbox', { name: 'Filter exports' });
-    await search.fill('no-such-export');
-    await page.keyboard.press('Home');
-    await expect(search).toBeFocused();
-    await expect(nav.getByText('No matching exports.')).toBeVisible();
+    if (width >= 768) {
+      const search = nav.getByRole('searchbox', { name: 'Filter exports' });
+      await search.fill('no-such-export');
+      await page.keyboard.press('Home');
+      await expect(search).toBeFocused();
+      await expect(nav.getByText('No matching exports.')).toBeVisible();
+    }
     await page.locator('[data-api-scope]:visible').click();
     await page
       .getByRole('menuitemradio', { name: 'Angular', exact: true })
@@ -139,10 +228,7 @@ for (const width of [390, 1440]) {
       page.getByRole('heading', { level: 1, name: 'useAgent', exact: true })
     ).toBeVisible();
     await expect(page.locator('.api-reference-code').first()).toBeVisible();
-    if (width < 1024)
-      await page
-        .getByRole('button', { name: 'Open navigation', exact: true })
-        .click();
+    if (width < 1024) await browseDocsTrigger(page).click();
     await expect(page.locator('[data-api-scope]:visible')).toHaveAttribute(
       'data-api-scope',
       'react'
@@ -240,17 +326,13 @@ test('mobile API filters disclose accessibly and preserve the selected scope', a
   await expect(page.locator('.api-reference-result-count')).toContainText(
     'React'
   );
-  await page
-    .getByRole('button', { name: 'Open navigation', exact: true })
-    .click();
+  await browseDocsTrigger(page).click();
   await expect(page.locator('[data-api-scope]:visible')).toHaveAttribute(
     'data-api-scope',
     'react'
   );
   await page.keyboard.press('Escape');
-  await expect(
-    page.getByRole('button', { name: 'Open navigation', exact: true })
-  ).toBeFocused();
+  await expect(browseDocsTrigger(page)).toBeFocused();
 });
 
 for (const width of [320, 390, 768, 1024, 1440, 1920]) {

@@ -1,0 +1,105 @@
+---
+title: "Testing"
+description: "Run Vitest against a scripted AG-UI state event and a local HTTP stream, checking partial text and a complete answer."
+---
+
+# Test an AG-UI stream
+
+Let's write two tests for the trip planner.
+One checks the itinerary in state.
+The other checks that we can read the first few words of an answer while the server is still sending it.
+
+## Goals
+
+- Supply a scripted `FakeAgent`.
+- Check what `useAgentState` will read.
+- Verify a real HTTP stream with the same session factory.
+
+## Did the state event reach the session?
+
+[Install the adapter](/docs/react/ag-ui/getting-started/installation) and run `npm install -D vitest`.
+Save this as `itinerary.test.ts`.
+
+~~~ts
+import { EventType } from '@ag-ui/client';
+import { createSession, FakeAgent } from '@threadplane/ag-ui';
+import { expect, it } from 'vitest';
+
+it('publishes the destination', async () => {
+  const agent = new FakeAgent({
+    delayMs: 0,
+    script: [{
+      when: 'initial',
+      events: [{
+        type: EventType.STATE_SNAPSHOT,
+        snapshot: { destination: 'Portland' },
+      }],
+    }],
+  });
+  const session = createSession({ agent });
+  try {
+    expect(await session.submit('Plan a weekend.')).toBe('success');
+    expect(session.getSnapshot().state).toEqual({ destination: 'Portland' });
+  } finally {
+    await session.dispose();
+  }
+});
+~~~
+
+The fake supplies `RUN_STARTED` and `RUN_FINISHED` with matching IDs.
+You only need to describe what happens between them.
+The [core fake](/docs/react/langgraph/concepts/agent-contract) skips event processing altogether, which is handy for testing a component.
+
+## Does the HTTP response stream?
+
+Start `node agent.mjs` from the [quickstart](/docs/react/ag-ui/getting-started/quickstart).
+Save this as `stream.test.ts`.
+
+~~~ts
+import { createSession } from '@threadplane/ag-ui';
+import { expect, it } from 'vitest';
+
+it('publishes text before the reply ends', async () => {
+  const session = createSession({ url: 'http://127.0.0.1:3000/agent' });
+  const partial: string[] = [];
+  const release = session.subscribe(() => {
+    const last = session.getSnapshot().messages.at(-1);
+    if (last?.role === 'assistant' && last.delivery.phase === 'streaming') {
+      partial.push(last.content);
+    }
+  });
+  try {
+    expect(await session.submit('Plan a weekend in Portland.')).toBe('success');
+    expect(partial).toContain('Let’s visit ');
+    expect(session.getSnapshot().messages.at(-1)?.content)
+      .toBe('Let’s visit Powell’s Books.');
+  } finally {
+    release();
+    await session.dispose();
+  }
+});
+~~~
+
+~~~sh
+npx vitest run itinerary.test.ts stream.test.ts
+~~~
+
+Why subscribe before calling `submit`?
+By the time the promise resolves, the text we want to test has already changed.
+
+## Conclusion
+
+The scripted test checks how the adapter reads a state document.
+The HTTP test also exercises the endpoint and the client's event parser.
+If your browser gets all the text at once, [check for buffering](/docs/react/ag-ui/guides/troubleshooting) between the app and server.
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Check your endpoints" href="/docs/react/ag-ui/guides/deployment">
+    Test streaming and restoring a conversation separately.
+  </Card>
+  <Card title="Trace the events" href="/docs/react/ag-ui/reference/event-mapping">
+    See how individual events become messages in the transcript.
+  </Card>
+</CardGroup>

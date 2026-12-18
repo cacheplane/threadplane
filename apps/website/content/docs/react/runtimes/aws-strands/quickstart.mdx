@@ -1,0 +1,83 @@
+---
+title: Quickstart
+description: Run the AWS Strands service, connect React over AG-UI, and verify both answers to a meeting request.
+---
+
+# Connect React to AWS Strands
+
+For an offline setup, [run the standalone clients](/integrations/strands-agents#local). For a full chat UI, start with the [meeting example](/docs/react/runtimes/aws-strands/overview).
+If you already have a Python agent, [mount the bridge and connect your app](/docs/angular/runtimes/aws-strands/quickstart) instead.
+
+<Callout type="tip" title="Just want to try it?">
+You can use **Run** without setting up a server.
+</Callout>
+
+To follow along in your own app, [install the React and AG-UI packages](/docs/react/chat/getting-started/installation).
+
+~~~bash
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/ag-ui@0.4.0
+~~~
+
+If your endpoint is already running, skip to [Create the session](#create-the-session) and substitute your own proxy path for `/runtimes/aws-strands/agent`.
+
+## Start the server
+
+For the hosted option, [connect React to Bedrock and AgentCore](/docs/react/runtimes/aws-strands/agentcore).
+
+<Steps>
+<Step title="Configure the server">
+
+Set `OPENAI_API_KEY` in the server environment.
+You can select a model with `OPENAI_CHAT_MODEL`.
+
+</Step>
+<Step title="Start the service">
+
+From the repository root, with Python 3.12 and uv installed, run the following.
+
+~~~sh
+npx nx serve cockpit-runtimes-aws-strands-python
+~~~
+
+</Step>
+<Step title="Check the connection">
+
+Check `http://localhost:5331/ok`.
+Configure your app's development server to proxy `/runtimes/aws-strands/agent` to `http://localhost:5331/agent`.
+Allow the response to stream through the proxy.
+
+</Step>
+</Steps>
+
+## Create the session
+
+Use this factory in place of the fake in the [React quickstart](/docs/react/getting-started/quickstart).
+Keep the factory outside the component.
+
+~~~ts
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession({ ...context, url: '/runtimes/aws-strands/agent' });
+}
+~~~
+
+Add the [interrupt controls](/docs/react/runtimes/getting-started/introduction) to `Chat`.
+Send a request like **Q3 roadmap review** and inspect the arguments to `book_meeting` before responding.
+For the complete validation and result display, see [how it connects](/docs/react/runtimes/aws-strands/how-it-connects).
+
+## Verify the example
+
+Run the following from the repository root with the Playwright browser installed.
+The end-to-end test starts its own service and uses a deterministic model response.
+You can stop your local service first.
+
+~~~sh
+npx nx build cockpit-runtimes-aws-strands-react
+npx nx e2e cockpit-runtimes-aws-strands-react
+~~~
+
+Try both answers on separate requests.
+Then stop while a decision is pending and start over.
+The previous card should no longer accept a click.

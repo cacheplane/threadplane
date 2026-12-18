@@ -55,15 +55,15 @@ export interface ApiMemberGroup {
 }
 
 /**
- * Ids are bare (`#properties`) on the usual one-declaration page and carry the
- * declaration's own anchor when a symbol has several, so they stay unique.
+ * Ids are bare (`#properties`) on the usual one-declaration page and carry an
+ * `overload-N-` prefix when a symbol has several, so they stay unique.
  */
 export function apiSectionPrefix(
   symbol: Pick<ApiSymbol, 'declarations'>,
   index: number
 ): string {
   return symbol.declarations.length > 1
-    ? `${apiMemberAnchor(symbol.declarations[index], index)}-`
+    ? `overload-${index + 1}-`
     : '';
 }
 

@@ -6,6 +6,7 @@ import {
 } from '@threadplane/core';
 import { describe, expect, it } from 'vitest';
 import {
+  createMessageBatch,
   initialMessageState,
   reduceMessages,
   type MessageEvent,
@@ -20,6 +21,26 @@ function message(
 }
 
 describe('pure text and tool transitions', () => {
+  it('keeps distinct canonical locks across interleaved generations of one ID', () => {
+    const batch = createMessageBatch(initialMessageState(), 4);
+    for (const generation of ['a', 'b', 'a', 'b']) {
+      batch.apply({
+        type: 'message',
+        mode: 'canonical',
+        message: {
+          ...message('m', generation),
+          delivery: streamingDelivery(generation),
+        },
+      });
+    }
+    const result = batch.finish();
+    expect(result.canonical).toEqual([
+      { id: 'm', generation: 'a' },
+      { id: 'm', generation: 'b' },
+    ]);
+    expect(result.messages[0].content).toBe('b');
+  });
+
   it('uses explicit reasoning modes, preserving omission and appending even repeated or prefix-equal deltas', () => {
     let state = initialMessageState();
     const apply = (

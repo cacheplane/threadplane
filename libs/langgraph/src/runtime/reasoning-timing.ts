@@ -33,6 +33,12 @@ export function createReasoningTimer(
   return {
     /** Returns the messages, stamping `reasoningDurationMs` where measured. */
     observe(messages: readonly Message[]): readonly Message[] {
+      // Without a tracked step or new reasoning, there is no ID to rebind.
+      if (
+        timings.size === 0 &&
+        !messages.some((m) => m.role === 'assistant' && m.reasoning)
+      )
+        return messages;
       let at: number | undefined;
       const clock = () => (at ??= now());
       const present = new Set(messages.map((message) => message.id));

@@ -76,14 +76,14 @@ function setup(update: Partial<MastraSnapshot> = {}) {
     },
   };
 }
-it('starts empty, discloses fictional private preview, and keeps the reservation preset inert', () => {
+it('starts empty, discloses fictional booking, and keeps the reservation preset inert', () => {
   const h = setup();
   expect(
     h.view.getByRole('heading', { name: 'Mastra reservations' })
   ).toBeTruthy();
   expect(h.view.getByText(/No real reservation/)).toBeTruthy();
   expect(h.view.container.textContent).toContain(
-    'Private source-build preview'
+    'AG-UI'
   );
   expect(h.view.container.textContent).not.toContain('https://private.test');
   expect(h.view.getByRole('status').textContent).toBe('Ready.');

@@ -1,0 +1,39 @@
+---
+title: 'Agent UI Beyond Chat: Approvals, Dashboards and Workflows'
+description: 'Use a conversation to ask a question, a dashboard to explore the answer and a decision panel to review what the agent should do next.'
+date: 2026-12-14
+tags: [agentic-ui, generative-ui, react, AG-UI]
+author: threadplane
+---
+
+“Which flights are disrupted?” is easy to type. Comparing cancellation counts across several airlines is easier in a chart. Deciding whether to rebook a hundred people deserves a screen where a dispatcher can inspect the consequences.
+
+These are three different interactions within one task. Give each its own place in the interface.
+
+## Keep the question in the conversation
+
+A conversation is useful when the user still needs to describe the problem. Preserve the original question and any clarifications. A dispatcher who asked about cancellations should be able to see whether a later result includes delays.
+
+Once the agent starts looking up flights, show a compact activity row. Track the lookup by its tool-call identity so a second request can finish ahead of the first without replacing the wrong result.
+
+## Keep the answer in a view
+
+Open the [React dashboard example](/docs/react/ag-ui/guides/json-render?mode=run) and ask for an airline operations dashboard with key metrics, an on-time trend and recent disruptions. The example uses sample flight data.
+
+Now ask to filter recent disruptions to cancelled flights while keeping the layout. Watch the existing dashboard. The list can change while the surrounding panels stay in place.
+
+Three pieces make that possible.
+
+- **Layout** describes which views appear and where they go.
+- **State** holds the values those views read.
+- **Registry** maps allowed names to components supplied by the application.
+
+Try a different request, such as replacing the layout with one card for today's flights. This time you want a new arrangement. Compare the [Angular example](/docs/angular/ag-ui/guides/json-render?mode=run) and the [React implementation](/docs/react/ag-ui/guides/json-render?mode=code) to see how each application binds data to its views.
+
+## Give actions their own controls
+
+For a rebooking workflow, the next screen might show the affected flights, the passengers included, the estimated cost and the exact action awaiting approval. This would be an extension to the read-only dashboard example.
+
+A filter change must never silently change an action already under review. Bind the proposal to the set of flights the dispatcher saw. If the set changes, ask for a fresh review.
+
+The same design applies to expense reports and support refunds. [Try a human approval](/human-in-the-loop) and notice how much information a person needs before a button labeled “Approve” is meaningful.

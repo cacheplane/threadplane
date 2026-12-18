@@ -8,7 +8,8 @@ contract surfaces measured in the 2026-08-31 runtime-portability matrix:
 - shared state: SNAPSHOT-only, and honestly so. The Strands bridge never
   emits STATE_DELTA; outbound state exists only where a tool opts in via
   per-tool ``ToolBehavior`` hooks (``state_from_result`` on
-  ``check_availability``, ``state_from_args`` on ``book_meeting``), each of
+  ``check_availability``, ``state_from_args`` and ``state_from_result`` on
+  ``book_meeting``), each of
   which emits a full STATE_SNAPSHOT. Because our adapter applies snapshots
   with replacement semantics, a PARTIAL snapshot would clobber sibling
   state keys — so every hook here returns the COMPLETE state object.
@@ -26,16 +27,19 @@ contract surfaces measured in the 2026-08-31 runtime-portability matrix:
   wire events. (The bridge natively drops inner text deltas and would
   otherwise route delegation through CUSTOM MultiAgentHandoff + STEP_*;
   multi-agent routes also crash the stale PyPI ``ag-ui-strands`` 0.3.0
-  wheel — which is why this example installs ``ag-ui-strands`` 0.4.1 from PyPI, see
+  wheel — which is why this example installs ``ag-ui-strands`` >= 1.2.0 from PyPI, see
   pyproject.toml and docs/wire-capture-subagents.md.)
 
-Model: Strands' native OpenAI provider on plain ``OPENAI_API_KEY`` — no
-AWS credentials involved. ``OPENAI_BASE_URL`` is honored, which is how the
-aimock e2e harness intercepts model calls. See .env.example.
+Model: Strands' native OpenAI provider on plain ``OPENAI_API_KEY`` by
+default, with no AWS credentials involved. ``OPENAI_BASE_URL`` is honored,
+which is how the aimock e2e harness intercepts model calls. Set
+``STRANDS_MODEL_PROVIDER=bedrock`` to run the same agent on Amazon Bedrock.
+See .env.example.
 """
 
 import json
 import os
+from functools import lru_cache
 
 # Strands wires OpenTelemetry unconditionally and logs exporter noise when
 # no collector is listening. Disable the SDK before strands imports. (Env
@@ -44,7 +48,7 @@ os.environ.setdefault("OTEL_SDK_DISABLED", "true")
 os.environ.setdefault("OTEL_PYTHON_DISABLED_INSTRUMENTATIONS", "all")
 
 from strands import Agent, tool
-from strands.models.openai import OpenAIModel
+from strands.models import Model
 from strands.types.tools import ToolContext
 
 from ag_ui_strands import StrandsAgent, StrandsAgentConfig, ToolBehavior
@@ -60,17 +64,16 @@ _SLOTS = {
 }
 
 # region demo-state
-# Per-process demo state. The Strands bridge is SNAPSHOT-only: every
-# outbound state emission replaces the whole frontend state object, so each
-# ToolBehavior hook below composes and returns this COMPLETE object rather
-# than just the key it changed — a partial return would wipe the sibling
-# key. (Module-level state keeps the demo honest and simple; a real
-# deployment would key this per thread.)
-_state: dict = {"availability": None, "booking": None}
+# Bounded display cache only. Each hook replaces the entire snapshot.
+@lru_cache(maxsize=256)
+def _schedule(thread_id: str) -> dict:
+    return {"availability": None, "booking": None}
 
 
-def _complete_state() -> dict:
-    return {"availability": _state["availability"], "booking": _state["booking"]}
+def _update(context, **change) -> dict:
+    schedule = _schedule(context.input_data.thread_id)
+    schedule.update(change)
+    return schedule.copy()
 # endregion
 
 
@@ -99,14 +102,13 @@ async def availability_state(context) -> dict | None:
             return None
     if not isinstance(result, dict):
         return None
-    _state["availability"] = {"day": result.get("day"), "slots": result.get("slots", [])}
-    return _complete_state()
+    return _update(context, availability={"day": result.get("day"), "slots": result.get("slots", [])})
 # endregion
 
 
 # region book-meeting
 @tool(context=True)
-def book_meeting(topic: str, slot: str, tool_context: ToolContext) -> str:
+def book_meeting(topic: str, slot: str, tool_context: ToolContext) -> dict:
     """Book a meeting after a human approves it.
 
     Args:
@@ -114,20 +116,35 @@ def book_meeting(topic: str, slot: str, tool_context: ToolContext) -> str:
         slot: The chosen slot, e.g. 'Tuesday 10:00'.
 
     Returns:
-        A confirmation (or rejection) sentence.
+        A fictional booking receipt correlated with the tool call.
     """
     answer = tool_context.interrupt(
         "book_meeting",
         reason={"topic": topic, "slot": slot},
     )
-    payload = answer.get("response") or {}
-    approved = bool(payload.get("approved")) and not (
-        answer.get("cancelled") or payload.get("cancelled")
-    )
-    _state["booking"] = {"topic": topic, "slot": slot, "status": "booked" if approved else "declined"}
-    if not approved:
-        return f"The human declined. Meeting NOT booked: {topic}"
-    return f"Meeting booked for {slot}: {topic}"
+    return _receipt(topic, slot, tool_context.tool_use["toolUseId"], answer)
+
+
+def _receipt(topic, slot, call_id, answer):
+    payload = answer.get("response") if isinstance(answer, dict) else None
+    if (not isinstance(payload, dict) or set(payload) != {"approved"}
+            or type(payload["approved"]) is not bool or answer.get("cancelled")):
+        raise ValueError("An explicit Boolean decision is required")
+    if not isinstance(topic, str) or not topic.strip() or not isinstance(slot, str):
+        raise ValueError("Invalid meeting")
+    day, _, time = slot.partition(" ")
+    if time not in _SLOTS.get(day.lower(), ()):
+        raise ValueError("Slot unavailable")
+    approved = payload["approved"]
+    return {
+        "decisionId": call_id,
+        "topic": topic,
+        "slot": slot,
+        "status": "booked" if approved else "declined",
+        "reservation": f"demo-{call_id}" if approved else None,
+        "message": (f"Meeting booked for {slot}: {topic}" if approved
+                    else f"The human declined. Meeting NOT booked: {topic}"),
+    }
 # endregion
 
 
@@ -144,12 +161,30 @@ async def booking_state(context) -> dict | None:
             return None
     if not isinstance(tool_input, dict):
         return None
-    _state["booking"] = {
+    return _update(context, booking={
         "topic": tool_input.get("topic"),
         "slot": tool_input.get("slot"),
+        "decisionId": context.tool_use_id,
         "status": "pending",
-    }
-    return _complete_state()
+    })
+
+
+async def booking_result_state(context) -> dict | None:
+    """Publish only a receipt for this thread's current pending proposal."""
+    result = context.result_data
+    if isinstance(result, str):
+        try:
+            result = json.loads(result)
+        except ValueError:
+            return None
+    pending = _schedule(context.input_data.thread_id)["booking"]
+    if not pending or pending["status"] != "pending" or pending["decisionId"] != context.tool_use_id:
+        return None
+    if not isinstance(result, dict) or result.get("status") not in ("booked", "declined"):
+        return None
+    if any(result.get(key) != pending[key] for key in ("topic", "slot", "decisionId")):
+        return None
+    return _update(context, booking={**pending, "status": result["status"]})
 # endregion
 
 
@@ -213,13 +248,30 @@ the `research_availability` tool before proposing meeting slots.
 
 
 # region model
-def build_model() -> OpenAIModel:
-    """Strands' native OpenAI provider — plain OPENAI_API_KEY, no AWS creds.
+def build_model() -> Model:
+    """Pick the model provider from ``STRANDS_MODEL_PROVIDER``.
 
-    A placeholder key fails properly at request time (401) instead of at
+    ``openai`` (the default) is Strands' native OpenAI provider on plain
+    OPENAI_API_KEY, with no AWS credentials. ``bedrock`` is Strands' own
+    default provider, Amazon Bedrock, on the standard AWS credential chain.
+    """
+    provider = os.environ.get("STRANDS_MODEL_PROVIDER", "openai").strip().lower()
+    if provider == "bedrock":
+        return _build_bedrock_model()
+    if provider == "openai":
+        return _build_openai_model()
+    raise ValueError(
+        f"STRANDS_MODEL_PROVIDER must be 'openai' or 'bedrock', got {provider!r}"
+    )
+
+
+def _build_openai_model() -> Model:
+    """A placeholder key fails properly at request time (401) instead of at
     module import. OPENAI_BASE_URL redirects the client (used by the aimock
     e2e harness to replay fixtures).
     """
+    from strands.models.openai import OpenAIModel
+
     client_args: dict = {"api_key": os.environ.get("OPENAI_API_KEY", "unset-openai-api-key")}
     base_url = os.environ.get("OPENAI_BASE_URL")
     if base_url:
@@ -229,6 +281,24 @@ def build_model() -> OpenAIModel:
     # reasoning effort "none"; older models reject the parameter.
     params = {"reasoning_effort": "none"} if model_id.startswith(("gpt-5", "gpt-6")) else {}
     return OpenAIModel(client_args=client_args, model_id=model_id, params=params)
+
+
+def _build_bedrock_model() -> Model:
+    """Amazon Bedrock through the Converse API.
+
+    BEDROCK_MODEL_ID is a model id or an inference profile id. The region
+    comes from AWS_REGION; the credentials come from the usual AWS chain (a
+    profile locally, the execution role on AgentCore Runtime). Client construction
+    alone does not verify permission to invoke the chosen model.
+    """
+    from strands.models import BedrockModel
+
+    return BedrockModel(
+        model_id=os.environ.get(
+            "BEDROCK_MODEL_ID", "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+        ),
+        region_name=os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION"),
+    )
 # endregion
 
 
@@ -257,7 +327,10 @@ agent = StrandsAgent(
     config=StrandsAgentConfig(
         tool_behaviors={
             "check_availability": ToolBehavior(state_from_result=availability_state),
-            "book_meeting": ToolBehavior(state_from_args=booking_state),
+            "book_meeting": ToolBehavior(
+                state_from_args=booking_state,
+                state_from_result=booking_result_state,
+            ),
             "research_availability": ToolBehavior(
                 tool_stream_event_handler=emit_subagent_events,
             ),

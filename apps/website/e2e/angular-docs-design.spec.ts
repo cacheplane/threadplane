@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 import {
   chooseFramework,
   frameworkControl,
@@ -54,10 +55,7 @@ for (const width of [375, 1440]) {
     try {
       await chooseFramework(page, 'react');
       await expect.poll(() => intercepted).toBe(true);
-      if (width < 768)
-        await page
-          .getByRole('button', { name: 'Open navigation', exact: true })
-          .click();
+      if (width < 768) await browseDocsTrigger(page).click();
       await expect(
         page.locator('[data-framework-control]:visible')
       ).toBeDisabled();
@@ -155,6 +153,32 @@ test('framework reading treatment stays consistent on Angular and React navigati
   await expect(heading).toHaveCSS('color', before.color);
 });
 
+test('the phone menu footer framework menu opens upward inside a 320x568 viewport', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(angular);
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
+    'data-hydrated',
+    'true'
+  );
+  const control = await frameworkControl(page);
+  await expect(
+    control.locator('xpath=ancestor::footer[contains(@class, "docs-mobile-menu-footer")]')
+  ).toHaveCount(1);
+  await control.click();
+  const menu = page.getByRole('menu', { name: 'Frameworks', exact: true });
+  await expect(menu).toBeVisible();
+  const bounds = await menu.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds?.x ?? -1).toBeGreaterThanOrEqual(0);
+  expect(bounds?.y ?? -1).toBeGreaterThanOrEqual(0);
+  expect((bounds?.x ?? 0) + (bounds?.width ?? 0)).toBeLessThanOrEqual(320);
+  expect((bounds?.y ?? 0) + (bounds?.height ?? 0)).toBeLessThanOrEqual(568);
+  for (const item of await menu.getByRole('menuitemradio').all())
+    await expect(item).toBeInViewport({ ratio: 1 });
+});
+
 for (const width of [320, 375, 768, 1440]) {
   test(`Angular library picker fits a short window and releases keyboard focus at ${width}px`, async ({
     page,
@@ -185,6 +209,9 @@ for (const width of [320, 375, 768, 1440]) {
     await page.keyboard.press('Escape');
     await expect(frameworkMenu).not.toBeVisible();
     await expect(framework).toBeFocused();
+    // Phones browse libraries through the drill-down menu (docs-shell.spec.ts),
+    // so the library dropdown is not rendered below 768px.
+    if (width < 768) return;
     const trigger = page.locator('[data-docs-library-trigger]:visible');
     await trigger.click();
     const menu = page.getByRole('menu', { name: 'Libraries', exact: true });
@@ -227,20 +254,23 @@ for (const width of [320, 375, 768, 1440]) {
     );
     if (width < 1024) await frameworkControl(page);
     const search = page.getByRole('button', {
-      name: 'Search docs',
+      // The phone menu searches the API too and says so.
+      name: width < 768 ? 'Search docs and API' : 'Search docs',
       exact: true,
     });
     if (width < 1024)
       expect((await search.boundingBox())?.height).toBeGreaterThanOrEqual(44);
-    const library = page.locator('[data-docs-library-trigger]:visible');
-    await library.press('ArrowDown');
-    const menu = page.locator('.docs-sidebar-lib-menu:visible');
-    await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
-    await page.keyboard.press('End');
-    await expect(menu.getByRole('menuitemradio').last()).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(library).toBeFocused();
+    if (width >= 768) {
+      const library = page.locator('[data-docs-library-trigger]:visible');
+      await library.press('ArrowDown');
+      const menu = page.locator('.docs-sidebar-lib-menu:visible');
+      await expect(menu).toBeVisible();
+      await expect(menu.getByRole('menuitemradio').first()).toBeFocused();
+      await page.keyboard.press('End');
+      await expect(menu.getByRole('menuitemradio').last()).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(library).toBeFocused();
+    }
     await search.click();
     const dialog = page.getByRole('dialog', { name: 'Search documentation' });
     await expect(dialog).toBeVisible();

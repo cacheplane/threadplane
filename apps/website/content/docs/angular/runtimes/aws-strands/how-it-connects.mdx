@@ -58,12 +58,12 @@ The bridge emits `STATE_SNAPSHOT` and never `STATE_DELTA`. State reaches the wir
 StrandsAgentConfig(
     tool_behaviors={
         "check_availability": ToolBehavior(state_from_result=availability_state),
-        "book_meeting": ToolBehavior(state_from_args=booking_state),
+        "book_meeting": ToolBehavior(state_from_args=booking_state, state_from_result=booking_result_state),
     },
 )
 ```
 
-`state_from_result` fires after the tool returns. `state_from_args` fires as the tool call's arguments finish streaming, which is what puts a pending booking into state *before* the interrupt pauses the run.
+`state_from_result` fires after the tool returns. `state_from_args` fires as the tool call's arguments finish streaming, which is what puts a pending booking into state *before* the interrupt pauses the run. The booking tool registers both, so the pending snapshot is replaced by the decided one when the tool returns.
 
 Because the session applies a snapshot as a full replacement, both hooks return the complete state object. A hook that returns a partial object silently drops whatever the other hook had written.
 
@@ -72,9 +72,9 @@ Because the session applies a snapshot as a full replacement, both hooks return 
 An in-tree emitter registered as the delegation tool's `ToolBehavior.tool_stream_event_handler` consumes the specialist's re-yielded `stream_async` events as they cross the bridge.
 It emits `SUBAGENT_STARTED`, the specialist's tokens as `TEXT_MESSAGE_*` deltas attributed with `subagentRunId`, and `SUBAGENT_FINISHED`, nested between the delegation tool call's `TOOL_CALL_END` and `TOOL_CALL_RESULT`.
 
-## Native React preview
+## React
 
-The bounded React preview uses a native Session with a generic `book_meeting` interrupt. `metadata.reason` contains the topic and slot, with no tool-call id or approval schema. It preserves the opaque pause id and sends the resolved `{ approved }` decision through top-level native resume. Confirmation requires the distinct resumed run, matching normal root terminal, settled continuation, and matching canonical tool result decoded through exactly one JSON layer. The observed schedule snapshot and assistant prose are separate display evidence. Research specialist rendering remains in the canonical Angular example.
+[Follow this example in React](/docs/react/runtimes/aws-strands/how-it-connects).
 
 ## Next steps
 

@@ -107,11 +107,11 @@ export function GuidedReplayExplanation({
       aria-label="What to notice"
     >
       <div className="tp-learn-lesson-copy">
-        <h4>
+        <h3>
           {current
             ? stages[current.id].title
             : 'Follow your first working conversation.'}
-        </h4>
+        </h3>
         <p>
           {current
             ? stages[current.id].explanation

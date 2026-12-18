@@ -73,7 +73,7 @@ it('offers an editable inert Q3 preset and captures Send generation', () => {
   expect(
     h.view.getByRole('heading', { name: 'AWS Strands meetings' })
   ).toBeTruthy();
-  expect(h.view.container.textContent).toContain('Experimental');
+  expect(h.view.container.textContent).toContain('AG-UI · Developer runtime');
   expect(h.view.container.textContent).toContain('No real meeting');
   expect(h.view.container.textContent).not.toContain('secret.test');
   fireEvent.click(h.view.getByRole('button', { name: 'Q3 roadmap review' }));
@@ -180,7 +180,7 @@ it('cleanup failure requires reload and leaves Send, New and decision controls r
       status: 'cleanup-failed',
       canSend: false,
       canRespond: false,
-      error: 'Reload the preview to continue.',
+      error: 'Reload the example to continue.',
     })
   );
   expect(h.view.getByRole('status').textContent).toMatch(/reload/i);

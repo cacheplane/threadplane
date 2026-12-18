@@ -18,6 +18,20 @@
   --nav-row-pad: 14px;
 }
 
+/* On phones a docs page shows only the logo and the docs menu button, so its
+ * header is 48px. The signal is the nav's own data-route="docs", which Nav
+ * renders in the server HTML for every /docs route (the same routes that get
+ * the toolbar layout and the menu slot), so the first paint is already 48px
+ * and there is no jump at hydration. Every offset built on --nav-h follows.
+ * A /docs URL that renders the not-found or error page (.recovery-page) has
+ * no docs menu, so it keeps the 64px header and the site menu, like every
+ * other page. */
+@media (max-width: 47.999rem) {
+  :root:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) {
+    --nav-h: 48px;
+  }
+}
+
 .skip-link {
   position: fixed;
   top: 8px;
@@ -328,6 +342,8 @@
   z-index: 100;
   max-width: 360px;
   width: calc(100vw - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   box-shadow: var(--shadow-lg);
@@ -343,6 +359,24 @@
 .toast-root[data-mounted] {
   opacity: 1;
   transform: translateY(0);
+}
+/* The non-modal prompt follows the footer in tab order. Keep it reachable
+ * there, but never let it cover a keyboard user's current control. */
+body:has(:focus-visible) .toast-root[data-obscures-focus]:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+  transition: none;
+}
+.toast-root:focus-within {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-root {
+    transition: none;
+    transform: none;
+  }
 }
 [data-announcement-region][data-workspace-modal-hidden] {
   display: none;
@@ -362,6 +396,13 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
     width: auto;
     max-width: none;
     padding: 16px var(--space-5);
+  }
+}
+/* Phone docs pages pin the mode tabs to the bottom of the screen: the
+ * announcement sits above that bar instead of over its tabs. */
+@media (max-width: 47.999rem) {
+  html:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) .toast-root {
+    bottom: calc(56px + env(safe-area-inset-bottom) + var(--space-4));
   }
 }
 .toast-close {
@@ -475,6 +516,9 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
   /* A shared width and equal tracks give every dropdown the same rhythm. */
   width: 640px;
   max-width: calc(100vw - 48px);
+  max-height: calc(100dvh - var(--nav-h) - 8px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   animation: nav-panel-in 140ms ease-out;
 }
 @keyframes nav-panel-in {
@@ -484,6 +528,12 @@ html:has([data-website-workspace-host] [data-workspace-shell][data-workspace-mod
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .nav-mobile-overlay,
+  .nav-mobile-overlay * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+    animation: none !important;
+  }
   .nav-panel {
     animation: none;
   }

@@ -65,13 +65,13 @@ test('public React AG-UI JSON Render keeps Docs, Code, and Run aligned', async (
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React AG-UI JSON Render preview',
+      name: 'Render a dashboard from AG-UI state',
       exact: true,
     })
   ).toBeVisible();
   await expect(
     page.getByRole('heading', {
-      name: 'React AG-UI interrupts preview',
+      name: 'Resume a paused AG-UI run',
       exact: true,
     })
   ).toHaveCount(0);

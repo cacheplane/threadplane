@@ -11,7 +11,7 @@ test('public React selection keeps docs, code, runtime and history consistent', 
   await page.goto('/docs/react/langgraph/guides/streaming');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
-    page.getByRole('heading', { name: 'React streaming preview', exact: true })
+    page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })
   ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('react-preview-desktop.png') });
   await expect(
@@ -57,12 +57,22 @@ test('public React selection keeps docs, code, runtime and history consistent', 
   await documentationModes(page).getByRole('button', { name: 'Docs', exact: true }).click();
   await page.locator('[data-docs-control-plane-context]').getByRole('link', { name: 'Persistence', exact: true }).click();
   await expect(page).toHaveURL(/\/docs\/react\/langgraph\/guides\/persistence/);
-  await expect(page.getByRole('heading', { name: 'React persistence preview', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Open a saved LangGraph conversation', exact: true })).toBeVisible();
+});
+
+test('mobile framework navigation opens the React testing guide', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/docs/angular/langgraph/guides/testing');
+  await selectFramework(page, 'react');
+  await expect(page).toHaveURL('/docs/react/langgraph/guides/testing');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Test a LangGraph conversation', exact: true })
+  ).toBeVisible();
 });
 
 test('missing counterparts are explicit in mobile framework navigation', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/docs/angular/langgraph/guides/testing');
+  await page.goto('/docs/angular/langgraph/concepts/angular-signals');
   const control = await frameworkControl(page);
   await expect(control).toHaveAttribute('data-value', 'angular');
   await control.click();

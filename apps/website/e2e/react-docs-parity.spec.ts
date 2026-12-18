@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { frameworkControl, selectFramework } from './fixtures/framework-controls';
+import { selectWorkspaceMode } from './fixtures/workspace-controls';
 
 const route = '/docs/react/ag-ui/guides/interrupts';
 
@@ -23,15 +24,24 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(menu.getByRole('menuitemradio', { name: 'React', exact: true })).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Escape');
     await expect(picker).toBeFocused();
-    const compact = page.locator('[data-docs-navigation-compact]:visible');
-    await expect(compact.getByRole('link', { name: 'React quickstart', exact: true })).toBeVisible();
-    await expect(compact.getByRole('button', { name: 'Reference', exact: true })).toHaveAttribute('aria-expanded', 'false');
-    await expect(compact.getByRole('button', { name: 'Guides', exact: true })).toHaveAttribute('aria-expanded', 'true');
+    if (width < 768) {
+      const guides = page.getByRole('tabpanel', { name: 'Guides' });
+      await expect(guides.getByRole('region', { name: 'Guides', exact: true })
+        .getByRole('link', { name: 'Interrupts', exact: true })).toHaveAttribute('aria-current', 'page');
+      await guides.getByRole('button', { name: 'All guides' }).click();
+      await expect(guides.getByRole('link', { name: 'Quickstart', exact: true }))
+        .toHaveAttribute('href', '/docs/react/getting-started/quickstart');
+    } else {
+      const compact = page.locator('[data-docs-navigation-compact]:visible');
+      await expect(compact.getByRole('link', { name: 'React quickstart', exact: true })).toBeVisible();
+      await expect(compact.getByRole('button', { name: 'Reference', exact: true })).toHaveAttribute('aria-expanded', 'false');
+      await expect(compact.getByRole('button', { name: 'Guides', exact: true })).toHaveAttribute('aria-expanded', 'true');
+    }
     if (width < 1024) await page.keyboard.press('Escape');
-    await modes.getByRole('button', { name: 'API', exact: true }).click();
+    await selectWorkspaceMode(page, 'API');
     await expect(page.locator('[data-workspace-panel-target="API"]')).toBeVisible();
-    await modes.getByRole('button', { name: 'Docs', exact: true }).click();
-    await expect(page.locator('article h1')).toHaveText('React AG-UI interrupts preview');
+    await selectWorkspaceMode(page, 'Docs');
+    await expect(page.locator('article h1')).toHaveText('Resume a paused AG-UI run');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }

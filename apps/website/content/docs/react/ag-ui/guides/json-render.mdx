@@ -1,59 +1,66 @@
 ---
 title: "Generative UI"
-description: "Let the agent choose a dashboard layout while React supplies the components and data bindings."
+description: "Use RenderSpec to show an airline dashboard from AG-UI and update the data without replacing its layout."
 ---
 
-# React AG-UI JSON Render preview
+# Render a dashboard from AG-UI state
 
-Let the agent choose a dashboard layout while React supplies the components and data bindings. A later state update can refresh the dashboard without replacing the layout already displayed.
+Let's ask an agent to build an airline dashboard and then filter its data.
+Do we need a new layout just to show cancelled flights?
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Which components can the agent use?
 
-## Keep layout, data, and execution separate
+Choose **Run** and send **Show an airline operations dashboard with KPI cards, an on-time trend, flights by airline and recent disruptions.**
+Look for `render_spec` and the data tool calls.
 
-`RenderSpec` receives a specification, a registry, and optional state. The AG-UI session provides the observed backend data; the application validates the supported layout and passes those values to the renderer. The airline operations example uses fixed data to make the distinction visible: filtering disruptions changes the data, while choosing another layout changes the specification.
-
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
-
-## Render the authored dashboard
-
-Choose **Run** and send **Show an airline operations dashboard with KPI cards, an on-time trend, flights by airline and recent disruptions.** The agent calls **render_spec** and the data tools. Six authored read-only views display the layout: a dashboard grid, a container, a statistic card, a line chart, a bar chart and a data grid. Charts include accessible data tables.
-
-The native AG-UI session owns requests, conversation identity, complete message history and shared state. **useAgent** observes the application, the page draws literal native text inside a **MessageList**, **ToolActivityGroup** exposes server-tool details, and **ChatInput** admits a new question. **RenderSpec** resolves validated bindings against the latest dashboard state. A sent message offers **Edit**: a **MessageEditor** opens on its text, the session's **edit** command replaces that turn and every turn after it, and the dashboard returns to the one the kept turns produced until the new response arrives.
+The React application supplies six views.
+There's a dashboard grid, a container, a statistic card, two chart types and a data grid.
+The charts also provide accessible data tables.
+The example uses fixed data, so you can compare two layouts with the same numbers.
 
 <ExampleCode file="cockpit/ag-ui/json-render/react/src/app.tsx" />
 
 <ExampleCode file="cockpit/ag-ui/json-render/react/src/dashboard-views.tsx" />
 
-## Bind live data to a retained layout
+## Can I keep the dashboard and change the data?
 
-Send **Filter the recent disruptions to cancelled flights without changing the layout.** The data tool updates shared state. The dashboard already displayed under its original assistant reads that latest state, including while the current request is still working. Missing fields show a waiting message; empty lists and zero values remain valid data.
+Ask **Filter the recent disruptions to cancelled flights without changing the layout.**
+Watch the dashboard under the *first* answer.
+The AG-UI session publishes a state update and `RenderSpec` reads the latest values through the existing bindings.
+An empty result and a count of zero are valid.
+Missing fields display a waiting message.
 
-For a structural change, ask **Replace the layout with a single Flights today card.** Each accepted layout stays associated with the assistant that requested it. Earlier layouts continue reading the latest shared data, as in the Angular example.
-
-The application owns a bounded copy of seven supported data fields and the existing six-type catalog. It validates scalar values, supported state pointers, child references and tool associations before rendering. Labels and raw protocol text stay literal.
+Now ask **Replace the layout with a single Flights today card.**
+Each accepted layout stays under the assistant message that requested it.
+Both read the latest data.
 
 <ExampleCode file="cockpit/ag-ui/json-render/react/src/dashboard-data.ts" />
 
 <ExampleCode file="cockpit/ag-ui/json-render/react/src/dashboard-spec.ts" />
 
-## Confirm the native turn
+## Can the generated layout run a tool?
 
-Partial tool arguments, data updates and final message snapshots do not authorize another Send. The current root run must succeed with matching thread and run IDs, the submitted human message, its complete native prefix, associated results and a final assistant reply. The same confirmation supports ordinary text, batches and multiple tool rounds.
+These six views are read-only.
+The application checks the component type, state paths, child references and association with the tool call before rendering anything.
+If you add an interactive component, register a named handler for the action and validate its parameters.
+See [render events](/docs/react/render/guides/events) for a working form.
+
+A partial `render_spec` call doesn't finish the turn.
+The application checks the thread ID, root run ID, earlier messages, current question, results and final answer before accepting a follow-up.
+**Edit** replaces the selected turn and those that follow.
+**Stop**, an unknown layout or an uncertain result requires **New conversation** in this demo.
 
 <ExampleCode file="cockpit/ag-ui/json-render/react/src/dashboard-policy.ts" />
 
-The first Send creates a local UUID lazily. Confirmed follow-ups retain full native history on that UUID. **New conversation** clears the display and draft; its next Send creates a fresh UUID. **Stop** and page exit revoke active work. Unsupported layouts, malformed state, unknown tools, child agents, pauses, errors and uncertain outcomes require New. The example has no automatic replay, reconnect or saved-history restoration; a local UUID does not claim server persistence.
-
 <ExampleCode file="cockpit/ag-ui/json-render/react/src/application.ts" />
 
-## Use the existing server tools
+## Where does the spec come from?
 
-**Shared runtime** uses the examples site's existing JSON Render agent. Runtime settings can supply an authored **Developer runtime** AG-UI endpoint. Its address stays outside the visible preview. The browser supplies no tool executor.
+The connection creates a session with `@threadplane/ag-ui`.
+The server tools use the injected call ID to associate each response with the call that requested it.
+The graph can put the serialized layout into an empty assistant message while preserving any existing prose.
 
 <ExampleCode file="cockpit/ag-ui/json-render/react/src/connection.ts" />
-
-The graph retains its model, prompt, catalog, reducers and loop. Each tool's injected call ID also identifies its result message, so streamed results and final snapshots retain one causal identity. The injected ID is absent from model-facing arguments. The layout is serialized once; the existing post-processing moves it into an empty assistant message or preserves an assistant's prose. Angular uses the same endpoint and data.
 
 <ExampleCode file="cockpit/ag-ui/json-render/python/src/graph.py" />
 
@@ -61,13 +68,18 @@ The graph retains its model, prompt, catalog, reducers and loop. Each tool's inj
 
 <ExampleCode file="cockpit/ag-ui/json-render/python/src/server.py" />
 
-## Source build and verification
+## Conclusion
 
-From a Threadplane checkout with dependencies installed:
+A new layout needs a new spec.
+A change to the flight list only needs a [state update](/docs/react/ag-ui/reference/event-mapping).
 
-~~~sh
-npx nx build cockpit-ag-ui-json-render-react
-npx nx e2e cockpit-ag-ui-json-render-react
-~~~
+## What's next?
 
-The isolated build installs locked private artifacts with strict types. Browser checks run the actual compiled graph and AG-UI bridge with frozen providers, covering layout changes, shared-state updates, tool rounds, retained native history, cancellation and protected outcomes. Docs, Code and Run select this same implementation. AG-UI Streaming, Interrupts and Tool Views and Subagents and nine LangGraph topics also have React previews; other topics remain pending.
+<CardGroup cols={2}>
+  <Card title="Keep form state" href="/docs/react/render/guides/state-store">
+    Read and update the same value in two components.
+  </Card>
+  <Card title="Register a view" href="/docs/react/render/guides/registry">
+    Choose the React component for each type of element.
+  </Card>
+</CardGroup>

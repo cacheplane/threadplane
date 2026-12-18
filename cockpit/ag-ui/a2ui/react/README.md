@@ -1,6 +1,6 @@
 # Native React AG-UI A2UI
 
-This private experimental frontend shares the existing AG-UI A2UI Python graph and the closed flight presentation in `libs/cockpit-a2ui-react`. Angular remains the default on the canonical A2UI introduction guide.
+This React app shares the existing AG-UI A2UI Python graph and the closed flight presentation in `libs/cockpit-a2ui-react`. Angular remains the default on the canonical A2UI introduction guide.
 
 Run `npx nx e2e cockpit-ag-ui-a2ui-react` for uncached frozen preparation, one isolated installed-application proof, and the browser suite. Existing Python 3.12 and uv must be available; explicit absolute executable overrides are `THREADPLANE_AGUI_A2UI_PYTHON` and `THREADPLANE_AGUI_A2UI_UV`. `THREADPLANE_AGUI_A2UI_APPLICATION_ROOT` retains all attempted proof consumers, bytes and receipts. Python, caches and HOME are owned outside that uploaded subtree.
 

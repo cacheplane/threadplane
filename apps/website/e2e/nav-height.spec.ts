@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
-/** Fixed-header offsets must match the actual 64px bar at every breakpoint.
+/** Fixed-header offsets must match the actual bar (64px, or 48px on docs
+ * workspace pages below 768px) at every breakpoint.
  * Keep coverage on each side of md/lg: the custom panels, context drawer and
  * sticky reader all depend on this geometry. */
 const STEPS = [
@@ -13,11 +15,11 @@ const STEPS = [
 ];
 
 const SURFACES = [
-  { name: 'marketing', url: '/', expectedNavH: () => 64 },
+  { name: 'marketing', url: '/', expectedNavH: (_width: number) => 64 },
   {
     name: 'docs',
     url: '/docs/angular/langgraph/getting-started/introduction',
-    expectedNavH: () => 64,
+    expectedNavH: (width: number) => (width < 768 ? 48 : 64),
   },
 ];
 
@@ -53,18 +55,26 @@ for (const surface of SURFACES) {
       expect(
         variable,
         `--nav-h is ${variable} on ${surface.name} at ${step.width}px, but this ` +
-          `ladder is meant to declare ${surface.expectedNavH()}px. This is a ` +
+          `ladder is meant to declare ${surface.expectedNavH(step.width)}px. This is a ` +
           `DESIGN change, not drift — the checks above still passed, so the ` +
           `variable and the nav moved together. Update this table only if the ` +
           `new ladder is intended.`,
-      ).toBe(surface.expectedNavH());
+      ).toBe(surface.expectedNavH(step.width));
     });
   }
 }
 
-test('the docs nav does not grow with the breakpoint', async ({ page }) => {
+test('the docs nav is 48px on phones and does not grow above them', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/docs/angular/langgraph/getting-started/introduction');
+  const phone = await page
+    .locator('nav')
+    .first()
+    .evaluate((el) => el.getBoundingClientRect().height);
+  expect(phone).toBe(48);
+
   const heights: number[] = [];
-  for (const width of [375, 768, 1440]) {
+  for (const width of [768, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/docs/angular/langgraph/getting-started/introduction');
     heights.push(
@@ -74,8 +84,8 @@ test('the docs nav does not grow with the breakpoint', async ({ page }) => {
         .evaluate((el) => el.getBoundingClientRect().height),
     );
   }
-  const [phone] = heights;
-  for (const height of heights) expect(Math.abs(height - phone)).toBeLessThanOrEqual(1);
+  const [tablet] = heights;
+  for (const height of heights) expect(Math.abs(height - tablet)).toBeLessThanOrEqual(1);
 });
 
 test('the marketing nav keeps the same height at every breakpoint', async ({ page }) => {
@@ -124,7 +134,7 @@ test('keeps the tablet docs column and context drawer flush under the nav', asyn
       'true'
     );
 
-    await page.getByRole('button', { name: 'Open context' }).click();
+    await browseDocsTrigger(page).click();
     const overlay = page.getByRole('dialog', {
       name: 'Documentation control plane context',
     });
@@ -140,4 +150,46 @@ test('keeps the tablet docs column and context drawer flush under the nav', asyn
 
     expect(Math.abs(overlayTop - navBottom)).toBeLessThanOrEqual(1);
   });
+});
+
+test('the docs header holds only the logo and the docs menu button on phones', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const url of [
+    '/docs/api/angular/injectAgent',
+    '/docs/angular/langgraph/getting-started/introduction',
+  ]) {
+    await page.goto(url);
+    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
+      'data-hydrated',
+      'true'
+    );
+    const nav = page.locator('nav[data-site-navigation]');
+    const height = await nav.evaluate((el) => el.getBoundingClientRect().height);
+    expect(height).toBe(48);
+    const interactive = nav.locator(
+      'a:visible, button:visible, [role="button"]:visible'
+    );
+    await expect(interactive).toHaveCount(2);
+    await expect(nav.getByRole('link')).toHaveCount(1);
+    await expect(
+      nav.getByRole('button', { name: 'Browse docs', exact: true })
+    ).toBeVisible();
+    await expect(
+      page.locator('[data-workspace-toolbar]').getByRole('button', {
+        name: 'Browse docs',
+      })
+    ).toHaveCount(0);
+  }
+});
+
+test('the tablet context trigger stays in the toolbar at 900px', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto('/docs/angular/langgraph/getting-started/introduction');
+  await expect(
+    page
+      .locator('[data-workspace-toolbar]')
+      .getByRole('button', { name: 'Browse docs' })
+  ).toBeVisible();
 });

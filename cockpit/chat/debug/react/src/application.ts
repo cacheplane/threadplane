@@ -251,7 +251,7 @@ export function createDebugApplication(client: DebugClient) {
             canSubmit: false,
             activity: 'cleanup-failed' as const,
             error:
-              'The conversation could not close safely. Reload the preview to continue.',
+              'The conversation could not close safely. Reload the example to continue.',
           }
         : {}),
     });

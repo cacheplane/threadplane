@@ -5,6 +5,9 @@ import { DocsTOC } from '../../../components/docs/DocsTOC';
 import { AuthorByline } from '../../../components/blog/AuthorByline';
 import { TagChips } from '../../../components/blog/TagChips';
 import Link from 'next/link';
+import '../../../styles/docs.css';
+import '../../../styles/docs-diagrams.css';
+import '../../../styles/docs-network-diagrams.css';
 import '../../../styles/editorial.css';
 import {
   getAllPosts,
@@ -89,6 +92,7 @@ export default async function BlogPostPage({ params }: Params) {
         datePublished: published.toISOString(),
         dateModified: lastModified?.toISOString(),
         authorName: author.name,
+        organizationAuthor: post.frontmatter.author === 'threadplane',
         tags: post.frontmatter.tags,
         ogImage: post.frontmatter.ogImage,
       })

@@ -16,7 +16,6 @@ export const appConfig: ApplicationConfig = {
             url: connection.url,
             threadId: context.threadId,
             onThreadId: context.onThreadId,
-            interruptTransport: 'mastra-command',
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
           }),

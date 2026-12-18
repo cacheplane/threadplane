@@ -5,10 +5,10 @@ Stream messages, show tool calls and request human approval in an Angular 20–2
 
 ## Try a simulated reply
 
-Install the 0.4.0-rc.4 release candidate in your Angular app.
+Install the Angular package in your app.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0
 ```
 
 Import `ChatComponent` from `@threadplane/angular/chat`, an entry point inside
@@ -84,10 +84,10 @@ Signal prevents replacing its value through the binding but does not freeze data
 or add deep readonly types to caller-authored mutable fields.
 
 Keep the concrete session type when observing backend-specific fields. The
-LangGraph session exposes a broad readonly `values` map on its snapshot: `undefined`
-means no current application-values map is observed, while `{}` is an observed
-empty map. The binding preserves that field without inferring an application
-schema, validating values, or issuing extra reads. Values and messages arrive in
+LangGraph session publishes the graph's readonly `state` on its snapshot: `undefined`
+means no state is observed yet, while `{}` is an observed
+empty state. The binding preserves that field without inferring an application
+schema, validating it, or issuing extra reads. State and messages arrive in
 the same immutable snapshot. Observing adds no state-writing, SSR, or hydration
 support.
 
@@ -107,12 +107,11 @@ packages' `createSession`. This package does not claim full SSR or hydration
 support. The Angular peer range
 follows existing workspace policy; it is not a compatibility-matrix claim.
 
-Build with `npx nx build angular` (ng-packagr and partial Angular compilation).
-Run `npx nx test angular` and `npx nx run angular:type-tests` for real-session
-and strict type coverage. The tests use Angular 21.1.6.
+Working in the repository? Build with `npx nx build angular`, and run
+`npx nx test angular` and `npx nx run angular:type-tests`.
 
 `@threadplane/angular/chat` is a separate APF entry holding the chat UI: `<chat>`,
-its compositions and its headless primitives (see `chat/README.md`). Nothing in it
+its compositions and its headless primitives (see the [chat README](https://github.com/cacheplane/threadplane/blob/main/libs/angular/chat/README.md)). Nothing in it
 runs when it is imported: the first chat component an application creates sets up
 the chat styles and the development collector. It also exports two small standalone
 views. `TextTranscriptComponent` renders rows. Import it in your component's

@@ -371,6 +371,7 @@ export function MobileNavOverlay({
       aria-label={dialogLabel}
       data-state={state}
       data-variant={variant}
+      data-layout={controlPlaneLayout}
       className={
         variant === 'tablet'
           ? 'workspace-mobile-control-plane workspace-tablet-context-surface fixed z-50'

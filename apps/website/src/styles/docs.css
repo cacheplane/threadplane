@@ -136,6 +136,57 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   }
 }
 
+/* The docs menu button is portalled into the site header on phones: icon
+ * only, a 44px target whose 24px icon sits on the page gutter. */
+[data-workspace-navigation-slot] {
+  display: none;
+}
+@media (max-width: 47.999rem) {
+  [data-workspace-navigation-slot] {
+    display: flex;
+    align-items: center;
+  }
+  /* On phones the docs menu button replaces the site menu from the first
+   * paint. The workspace host mounts after hydration, so this keys on the
+   * nav's server-rendered data-route. A /docs URL that renders the not-found
+   * or error page (.recovery-page) has no docs menu and keeps the site menu. */
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) .nav-hamburger,
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) .nav-mobile-overlay {
+    display: none;
+  }
+  /* The toolbar copy renders first (server HTML) and moves into the header
+   * after hydration; hiding it avoids a breadcrumb shift. */
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page))
+    [data-workspace-toolbar]
+    .workspace-mobile-navigation-trigger {
+    display: none;
+  }
+  /* The empty browse slot would otherwise add an 8px gap before the
+   * breadcrumb, pushing it off the 16px gutter. */
+  body:has(nav[data-site-navigation][data-route='docs']):not(:has(.recovery-page)) [data-workspace-browse] {
+    display: none;
+  }
+  [data-workspace-navigation-slot] .workspace-mobile-navigation-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: -10px;
+    color: var(--color-text-primary);
+  }
+  [data-workspace-navigation-slot] .workspace-mobile-navigation-trigger svg {
+    width: 24px;
+    height: 24px;
+  }
+  [data-workspace-navigation-slot] [data-workspace-navigation-label] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
 @media (min-width: 48rem) and (max-width: 63.999rem) {
   .website-workspace-host .workspace-tablet-context-surface {
     top: var(--nav-h);
@@ -178,6 +229,16 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 
 .docs-prose [data-rehype-pretty-code-figure] [data-line] {
   padding: 0 0.25rem;
+}
+
+/* WebKit rounds individual line boxes. Use the same whole-pixel height
+ * in the placeholder and in the highlighted rows, even at larger fonts. */
+@supports (line-height: round(nearest, 1.7em, 1px)) and (contain-intrinsic-block-size: auto 1lh) {
+  .docs-prose code[data-deferred-code] {
+    line-height: round(nearest, 1.7em, 1px);
+    contain-intrinsic-block-size: auto calc(var(--docs-code-lines) * 1lh);
+    content-visibility: auto;
+  }
 }
 
 /* NOTE: the [data-rehype-pretty-code-title] rules were deleted — no code
@@ -845,6 +906,11 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 .mdx-pre {
   overflow-x: auto;
 }
+.mdx-pre:focus-visible,
+.mdx-pre-wrap > .mdx-pre-copy:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
 .mdx-pre-copy {
   position: absolute;
   top: 8px;
@@ -895,6 +961,21 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   border-top-right-radius: 0;
   border-top: 0;
   box-shadow: none;
+}
+.mdx-packed-example {
+  color: #a9b1d6;
+}
+.mdx-packed-example > code {
+  display: grid;
+}
+.mdx-packed-example [data-line] > span {
+  color: var(--shiki-dark) !important;
+  font-style: var(--shiki-dark-font-style, normal) !important;
+}
+/* Shiki leaves empty rows empty. Reserve one line without adding a space
+ * to the text readers copy. */
+.mdx-packed-example [data-line]:empty::before {
+  content: ' ';
 }
 
 /* mdx — CodeGroup */
@@ -1310,9 +1391,13 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: 20vh;
+  padding-top: clamp(12px, 100dvh - 470px, 20vh);
+  padding-bottom: 12px;
 }
 .docs-search-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 100%;
   width: 100%;
   max-width: 520px;
   background: var(--color-surface);
@@ -1328,11 +1413,15 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 .docs-search-input {
   width: 100%;
   border: none;
-  outline: none;
   font-family: var(--font-sans);
   font-size: 0.95rem;
   color: var(--color-text-primary);
   background: transparent;
+}
+.docs-search-input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
 }
 .docs-search-results {
   max-height: 320px;
@@ -1354,6 +1443,10 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 .docs-search-result[data-selected] {
   background: var(--color-accent-surface);
 }
+.docs-search-result[data-selected] .docs-search-result-title {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .docs-search-result-title {
   font-size: 0.875rem;
   color: var(--color-text-primary);
@@ -1366,7 +1459,7 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   padding: 2px var(--space-2);
   border-radius: 4px;
 }
-.docs-search-empty {
+.docs-search-empty:not(:empty) {
   padding: 16px;
   text-align: center;
   color: var(--color-text-muted);
@@ -1423,6 +1516,7 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 .docs-toc-link {
   position: relative;
+  overflow-wrap: anywhere;
   color: var(--color-text-muted);
   padding: var(--space-1) var(--space-3);
   font-size: 0.825rem;
@@ -1527,7 +1621,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
  * ${tokens.*} interpolations to replace) plus its migrated inline styles.
  */
 @keyframes blink { 0%,100% { opacity:0.5; } 50% { opacity:0; } }
-@keyframes fadeIn { from { opacity:0; transform:translateY(4px); } to { opacity:1; transform:translateY(0); } }
 
 .arch-flow-card {
   width: 100%;
@@ -1540,6 +1633,7 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 .arch-flow-header {
   padding: 10px 16px;
+  gap: 12px;
   border-bottom: 1px solid var(--color-border);
   display: flex;
   align-items: center;
@@ -1570,13 +1664,16 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   font-size: 11px;
   color: var(--color-text-muted);
 }
-.arch-flow-url-badge {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  color: var(--color-text-muted);
-  background: rgba(0, 0, 0, 0.04);
-  padding: 2px 6px;
-  border-radius: 4px;
+.arch-flow-replay {
+  min-height: 44px;
+  min-width: 72px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  cursor: pointer;
 }
 .arch-flow-body {
   display: flex;
@@ -1672,8 +1769,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   font-size: 10px;
 }
 .arch-flow-console-title {
-  font-size: 9px;
-  color: #4A527A;
+  font-size: 11px;
+  color: #a9b1d6;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   margin-bottom: 8px;
@@ -1684,10 +1781,12 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   gap: 6px;
   margin-bottom: 4px;
   align-items: flex-start;
-  animation: fadeIn 0.2s ease-out;
+}
+.arch-flow-log-row[data-pending] {
+  visibility: hidden;
 }
 .arch-flow-log-time {
-  color: #4A527A;
+  color: #a9b1d6;
   flex-shrink: 0;
   width: 36px;
   text-align: right;
@@ -1720,11 +1819,32 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 .arch-flow-log-message {
   color: #a9b1d6;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
-.arch-flow-log-empty {
-  color: #4A527A;
-  font-style: italic;
+@media (max-width: 640px) {
+  .arch-flow-body {
+    flex-direction: column;
+  }
+  .arch-flow-chat-panel {
+    border-right: 0;
+    min-height: 320px;
+  }
+  .arch-flow-log-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    justify-items: start;
+    gap: 4px 8px;
+    margin-bottom: 12px;
+  }
+  .arch-flow-log-message {
+    grid-column: 1 / -1;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arch-flow-cursor {
+    animation: none;
+  }
 }
 
 /* DocsPrevNext */
@@ -2092,9 +2212,7 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   padding: var(--space-3) 12px 24px;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-docs-control-plane-context] *,
-  .nav-mobile-overlay,
-  .nav-mobile-overlay * {
+  [data-docs-control-plane-context] * {
     scroll-behavior: auto !important;
     transition: none !important;
     animation: none !important;
@@ -2125,8 +2243,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 /* Page actions live in the workspace header menu, which styles its own rows
  * (workspace.css). Only the "On this page" heading list is docs-specific. */
 .docs-page-actions-headings {
-  max-height: 220px;
-  margin: 0 4px 4px var(--space-7);
+  max-height: min(40vh, 320px);
+  margin: 0 0 var(--space-1);
   padding-left: var(--space-2);
   overflow-y: auto;
 }
@@ -2144,6 +2262,20 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   text-decoration: none;
 }
 [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading[data-level="3"] { padding-left: 16px; color: var(--color-text-muted); }
+/* In the phone sheet the whole sheet scrolls, so the outline grows with it. */
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] .docs-page-actions-headings {
+  max-height: none;
+  margin: 0;
+  padding-left: 0;
+  overflow-y: visible;
+}
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] [role='menuitem'].docs-page-actions-heading {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 0;
+  font-size: 14px;
+}
+[data-workspace-toolbar-tools] [role='menu'][data-presentation='sheet'] [role='menuitem'].docs-page-actions-heading[data-level="3"] { padding-left: 32px; }
 [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading:hover,
 [data-workspace-toolbar-tools] [role='menuitem'].docs-page-actions-heading:focus-visible { background: var(--color-surface-dim); }
 [data-docs-control-plane-context] button:focus-visible,
@@ -2205,4 +2337,37 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 
 .website-workspace-fallback {
   display: contents;
+}
+
+/* The article is readable before the workspace registers. Keep it below
+ * the fixed site nav even if scripts never run. */
+.website-workspace-fallback[data-docs-reading] {
+  display: block;
+  padding-top: var(--nav-h);
+}
+
+/* Reserve the default toolbar and rail without mounting a second set of
+ * controls. docs-initial-links.spec.ts checks the handoff at each width. */
+@media (scripting: enabled) {
+  .website-workspace-fallback[data-docs-reading]::before {
+    content: '';
+    display: block;
+    height: 40px; /* Phone sub-bar, including the divider. */
+    border-bottom: 1px solid var(--color-border);
+    background: linear-gradient(#f6f7f9 0 0) var(--site-gutter) center /
+      min(20rem, 80%) 20px no-repeat;
+  }
+}
+@media (scripting: enabled) and (min-width: 48rem) {
+  .website-workspace-fallback[data-docs-reading]::before {
+    height: 72px;
+  }
+}
+@media (scripting: enabled) and (min-width: 64rem) {
+  .website-workspace-fallback[data-docs-reading] {
+    padding-inline-start: var(--workspace-navigation-width, 264px);
+  }
+  .website-workspace-fallback[data-docs-reading]::before {
+    height: 69px;
+  }
 }

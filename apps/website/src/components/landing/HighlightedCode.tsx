@@ -1,4 +1,5 @@
 import { codeToHtml } from 'shiki';
+import { codeColorReplacements } from '@threadplane/cockpit-shell';
 
 interface HighlightedCodeProps {
   code: string;
@@ -9,6 +10,7 @@ export async function HighlightedCode({ code, lang = 'typescript' }: Highlighted
   const html = await codeToHtml(code.trim(), {
     lang,
     theme: 'tokyo-night',
+    colorReplacements: codeColorReplacements,
   });
 
   return (

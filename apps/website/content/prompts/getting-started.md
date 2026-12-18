@@ -1,13 +1,13 @@
-Add Threadplane chat to my Angular 20–22 application using the 0.4.0-rc.4 release candidate.
+Add Threadplane chat to my Angular 20–22 application. Use the same version of the Angular package and the LangGraph adapter.
 
-Install: npm install --save-exact @threadplane/angular@0.4.0-rc.4 @threadplane/langgraph@0.4.0-rc.4
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 
 1. In app.config.ts, add provideAgent({ createSession: (context) => import('@threadplane/langgraph').then(({ createSession }) => createSession({ apiUrl: 'http://localhost:2024', assistantId: 'chat', ...context })) }) to the providers array. Import provideAgent from '@threadplane/angular'.
 
-2. Create a component that imports ChatComponent from '@threadplane/angular/chat' and calls injectAgent() from '@threadplane/angular' in the constructor or as a field initializer. injectAgent() MUST be called inside an Angular injection context — constructor or field initializer is correct; ngOnInit is not.
+2. Import ChatComponent from '@threadplane/angular/chat' and add it to the component's imports. Import injectAgent from '@threadplane/angular'. Declare protected readonly chat = injectAgent() as a field so the call runs in an Angular injection context.
 
-3. The component template can start with <chat [agent]="chat" />. For custom layouts, loop over chat.messages() with @for and call chat.submit(inputValue) from your input.
+3. Start with <chat [agent]="chat" /> in the template. If I need a custom layout, show me how to loop over chat.messages() with @for and call chat.submit(inputValue) from the form.
 
-4. In the createSession call, the apiUrl should point to the LangGraph server. For local dev this is http://localhost:2024. For production use the LangGraph Platform URL from environment.ts.
+4. Use http://localhost:2024 for local development. Read the production LangGraph URL from the application's configuration. Keep credentials on the server.
 
-The library is framework-integrated: no subscriptions, no async pipe needed — chat.messages() is an Angular Signal that updates token by token as the LLM responds.
+Build the app and send two messages. Verify that both replies appear in order in the same conversation.

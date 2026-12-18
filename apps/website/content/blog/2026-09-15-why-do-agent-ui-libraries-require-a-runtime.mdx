@@ -46,7 +46,7 @@ This post is about the extra hop.
 Every cell in the table below comes from the library's own docs, npm registry data, or source, checked on 2026-09-15, and the sources are listed at the end.
 Where I couldn't verify a cell, I say so in the section for that row rather than guess.
 
-| | Threadplane | Vercel AI SDK | TanStack AI | assistant-ui | CopilotKit |
+| Feature | Threadplane | Vercel AI SDK | TanStack AI | assistant-ui | CopilotKit |
 | --- | --- | --- | --- | --- | --- |
 | 📜 License | MIT | Apache-2.0 | MIT | MIT | MIT |
 | 💳 Paid tier | none | none | none | optional cloud | hosted threads; enterprise label on the direct prod path |
@@ -96,7 +96,7 @@ The [session factory](/blog/what-changes-when-the-runtime-changes) uses `@thread
 The **Vercel AI SDK**, **TanStack AI**, and **assistant-ui** don't require a vendor box.
 What they ask for instead is a route that you deploy, running their code, which the next section covers.
 
-**CopilotKit** requires [Copilot Runtime](https://docs.copilotkit.ai/copilot-runtime) in production.
+**CopilotKit** requires [Copilot Runtime](https://docs.copilotkit.ai/backend/copilot-runtime) in production.
 The provider throws in a production build unless you give it a runtime URL, a public API key, a license key, or a locally registered agent.
 The docs describe the runtime as the backend layer that connects your frontend to your agents, and call it "the recommended way."
 
@@ -121,8 +121,8 @@ Somebody's code has to do that, and where it runs decides almost everything else
 
 - **Threadplane**: in your agent. On the LangGraph adapter, LangGraph Platform runs your graph. On the AG-UI adapter, the loop belongs to whichever framework built the server, and [`@threadplane/middleware`](/docs/shared/middleware/getting-started/introduction) runs inside it when that framework is LangGraph behind the AG-UI bridge, which is how the [client-tools example](/docs/angular/ag-ui/guides/client-tools) is built.
 - **Vercel AI SDK**: [`ToolLoopAgent`](https://ai-sdk.dev/docs/agents/building-agents) or `streamText` inside your API route, twenty steps by default. A [`DirectChatTransport`](https://ai-sdk.dev/docs/ai-sdk-ui/transport) runs it in-process for tests and desktop apps.
-- **TanStack AI**: its [`chat()` server function](https://tanstack.com/ai/latest/docs/angular/chat/agentic-cycle), five iterations by default. Server tools, approvals, persistence, and MCP all live inside that call.
-- **assistant-ui**: [wherever you point it](https://www.assistant-ui.com/docs/angular/runtimes/pick-a-runtime). LocalRuntime runs your adapter in the client and calls your backend from there; the LangGraph, AG-UI, A2A, and ADK runtimes hand the loop to the agent server.
+- **TanStack AI**: its [`chat()` server function](https://tanstack.com/ai/latest/docs/chat/agentic-cycle), five iterations by default. Server tools, approvals, persistence, and MCP all live inside that call.
+- **assistant-ui**: [wherever you point it](https://www.assistant-ui.com/docs/runtimes/pick-a-runtime). LocalRuntime runs your adapter in the client and calls your backend from there; the LangGraph, AG-UI, A2A, and ADK runtimes hand the loop to the agent server.
 - **CopilotKit**: in the external framework the runtime [forwards to over AG-UI](https://docs.copilotkit.ai/concepts/architecture), or in a `BuiltInAgent` that runs in-process inside the runtime.
 
 For me, this is the actual design decision, and I think each answer is defensible.
@@ -144,8 +144,8 @@ The [architecture document](https://docs.ag-ui.com/concepts/architecture) names 
 
 - **Threadplane**: yes. That's the whole [AG-UI adapter](/docs/angular/ag-ui/getting-started/introduction), and it consumes the state, subagent, and custom events too.
 - **Vercel AI SDK**: no. It has its own [UI Message Stream protocol](https://ai-sdk.dev/docs/ai-sdk-ui/stream-protocol) over SSE, and the only AG-UI integration is a [server-side wrapper](https://github.com/ag-ui-protocol/ag-ui/tree/main/integrations/vercel-ai-sdk/typescript) that turns an AI SDK model into an AG-UI agent.
-- **TanStack AI**: yes. Since [May 2026](https://tanstack.com/blog/ag-ui-compliance) the client posts an AG-UI 0.0.52 `RunAgentInput`, and the [docs](https://tanstack.com/ai/latest/docs/migration/ag-ui-compliance) say it can hit any AG-UI server with no translation layer in between. I think this was the most important move in the space this year. Its documented [event list](https://tanstack.com/ai/latest/docs/angular/chat/stream-events) doesn't include the state snapshot and delta events.
-- **assistant-ui**: yes, through [`@assistant-ui/react-ag-ui`](https://www.assistant-ui.com/docs/angular/runtimes/ag-ui/overview) over the standard `HttpAgent`, with a [published table](https://www.assistant-ui.com/docs/angular/runtimes/ag-ui/runtime-options) that maps state, subagent, custom, and activity events.
+- **TanStack AI**: yes. Since [May 2026](https://tanstack.com/blog/ag-ui-compliance) the client posts an AG-UI 0.0.52 `RunAgentInput`, and the [docs](https://tanstack.com/ai/latest/docs/migration/ag-ui-compliance) say it can hit any AG-UI server with no translation layer in between. I think this was the most important move in the space this year. Its documented [event list](https://tanstack.com/ai/latest/docs/chat/stream-events) doesn't include the state snapshot and delta events.
+- **assistant-ui**: yes, through [`@assistant-ui/react-ag-ui`](https://www.assistant-ui.com/docs/runtimes/ag-ui/overview) over the standard `HttpAgent`, with a [published table](https://www.assistant-ui.com/docs/runtimes/ag-ui/runtime-options) that maps state, subagent, custom, and activity events.
 - **CopilotKit**: the free direct path is [`agents__unsafe_dev_only`](https://docs.copilotkit.ai/backend/self-managed-agents), and the docs say of that name, "The name is intentionally loud." The production direct path is `selfManagedAgents`, covered above. CopilotKit created AG-UI, so its runtime speaks it natively.
 
 ## 🧭 Talking to LangGraph Platform
@@ -157,7 +157,7 @@ Without that handler the platform sees only the API-key owner, which is usually 
 - **Threadplane**: yes, with the same-origin proxy recommended for the credential and `defaultHeaders` for the session token.
 - **Vercel AI SDK**: yes, a [`LangSmithDeploymentTransport`](https://ai-sdk.dev/providers/adapters/langchain) that connects from the browser and takes the API key as an option. I couldn't find a warning about that on the page, so treat it as a development convenience.
 - **TanStack AI**: no adapter. It integrates with model providers and coding-agent harnesses, not agent frameworks.
-- **assistant-ui**: yes, [`react-langgraph`](https://www.assistant-ui.com/docs/angular/runtimes/langgraph/overview) and a `react-langchain` runtime at feature parity, and the [quickstart](https://www.assistant-ui.com/docs/angular/runtimes/langgraph/quickstart) tells you to proxy in production so the key never reaches the client.
+- **assistant-ui**: yes, [`react-langgraph`](https://www.assistant-ui.com/docs/runtimes/langgraph/overview) and a `react-langchain` runtime. In production, use a server proxy to keep the key out of the browser.
 - **CopilotKit**: through Copilot Runtime, which has first-class [LangGraph Python](https://docs.copilotkit.ai/langgraph-python/backend/copilot-runtime) and TypeScript integrations.
 
 ## 🤝 Agent frameworks, providers, and protocols
@@ -167,9 +167,9 @@ This group is where the libraries differ most in *kind*, so I want to spell it o
 **Which agent frameworks connect.**
 
 - **Threadplane**: LangGraph natively, and any AG-UI server. The [adapter docs](/docs/choosing-an-adapter#measured-runtime-support) measure LangGraph, AWS Strands, Microsoft Agent Framework, and Mastra cell by cell, and list CrewAI, Pydantic AI, and AG2 as AG-UI backends.
-- **Vercel AI SDK**: official adapters for [LangChain and LangGraph](https://ai-sdk.dev/providers/adapters/langchain), and for [LlamaIndex](https://ai-sdk.dev/providers/adapters/llamaindex). [Mastra](https://mastra.ai/docs/frameworks/agentic-uis/ai-sdk) and [Pydantic AI](https://pydantic.dev/docs/ai/integrations/ui/vercel-ai/) ship their own adapters to its stream protocol.
-- **TanStack AI**: none by name. Interop is [AG-UI on the wire](https://tanstack.com/ai/latest/docs/angular/chat/connection-adapters). What it has instead is a set of [harness adapters](https://tanstack.com/ai/latest/docs/adapters/claude-code) for coding agents such as Claude Code, Codex, and OpenCode.
-- **assistant-ui**: [nine runtimes](https://www.assistant-ui.com/docs/angular/runtimes/pick-a-runtime), including AI SDK, LangGraph, LangChain, AG-UI, [A2A](https://www.assistant-ui.com/docs/angular/runtimes/a2a/overview), [Google ADK](https://www.assistant-ui.com/docs/angular/runtimes/google-adk/overview), and Claude Managed Agents. Mastra goes through the AI SDK runtime.
+- **Vercel AI SDK**: official adapters for [LangChain and LangGraph](https://ai-sdk.dev/providers/adapters/langchain), and for [LlamaIndex](https://ai-sdk.dev/providers/adapters/llamaindex). [Mastra](https://mastra.ai/integrations/agentic-ui/ai-sdk-ui) and [Pydantic AI](https://pydantic.dev/docs/ai/integrations/ui/vercel-ai/) ship their own adapters to its stream protocol.
+- **TanStack AI**: none by name. Interop is [AG-UI on the wire](https://tanstack.com/ai/latest/docs/transports/overview). What it has instead is a set of [harness adapters](https://tanstack.com/ai/latest/docs/adapters/claude-code) for coding agents such as Claude Code, Codex, and OpenCode.
+- **assistant-ui**: [runtime integrations](https://www.assistant-ui.com/docs/runtimes/pick-a-runtime), including AI SDK, LangGraph, LangChain, AG-UI, [A2A](https://www.assistant-ui.com/docs/runtimes/a2a/overview), [Google ADK](https://www.assistant-ui.com/docs/runtimes/google-adk/overview), and Claude Managed Agents. Mastra goes through the AI SDK runtime.
 - **CopilotKit**: [thirteen named integrations](https://docs.copilotkit.ai/llms.txt), all over AG-UI: LangGraph, Deep Agents, Google ADK, Mastra, CrewAI, Pydantic AI, Claude Agent SDK, Agno, AG2, LlamaIndex, AWS Strands, and Microsoft Agent Framework.
 
 **Which LLM providers connect.**
@@ -196,7 +196,7 @@ I build in Angular, so this is the row that decides the table for me.
 - **Vercel AI SDK**: [`@ai-sdk/angular`](https://www.npmjs.com/package/@ai-sdk/angular) exists and is current, with `Chat`, `Completion`, and `StructuredObject` classes on signals. There's no getting-started guide for it, an [open issue](https://github.com/vercel/ai/issues/12398) asks for one, and the [`useObject`](https://ai-sdk.dev/docs/ai-sdk-ui/object-generation) hook and the [AI Elements](https://elements.ai-sdk.dev/overview) component kit are React only.
 - **TanStack AI**: [`@tanstack/ai-angular`](https://tanstack.com/ai/latest/docs/api/ai-angular) is official and signals-based, with an `injectChat` family and a headless [`createChatHook`](https://tanstack.com/ai/latest/docs/ui/angular). There are no prebuilt Angular components, no [Angular devtools](https://tanstack.com/ai/latest/docs/getting-started/devtools), and [MCP Apps](https://tanstack.com/ai/latest/docs/mcp/apps) rendering is deferred for Angular.
 - **assistant-ui**: no Angular package. It's a [React library](https://www.assistant-ui.com/docs), with React Native and a terminal renderer, and Vue and Svelte packages in the repo that aren't published.
-- **CopilotKit**: [`@copilotkit/angular`](https://docs.copilotkit.ai/angular) is current and requires Angular 22. Its [feature page](https://docs.copilotkit.ai/angular/features) lists 41 supported items, including A2UI, Open Generative UI, MCP Apps, shared state, interrupts, and attachments.
+- **CopilotKit**: [`@copilotkit/angular`](https://docs.copilotkit.ai/angular) is current and requires Angular 22. Its [feature page](https://docs.copilotkit.ai/angular) lists 41 supported items, including A2UI, Open Generative UI, MCP Apps, shared state, interrupts, and attachments.
 
 Two of the four have first-class Angular support with docs.
 One has the package without the docs.
@@ -206,9 +206,9 @@ One is React only.
 
 - **Threadplane**: [four ready-made layouts](/docs/angular/chat/guides/layout-modes): the embedded [`<chat>`](/docs/angular/chat/components/chat) composition, a docked [sidebar](/docs/angular/chat/components/chat-sidebar) with overlay and push-content modes, a floating [popup](/docs/angular/chat/components/chat-popup) with its own launcher, and a [sidenav thread drawer](/docs/angular/chat/components/chat-sidenav). Each accepts named projection slots and per-message-type templates, so you replace one tool card or the composer without leaving the composition. Around them sit styled pieces for [interrupts](/docs/angular/chat/components/chat-interrupt-panel), [tool calls](/docs/angular/chat/components/chat-tool-call-card), [subagents](/docs/angular/chat/components/chat-subagent-card), [reasoning](/docs/angular/chat/components/chat-reasoning), a [trace timeline](/docs/angular/chat/components/chat-trace), and a [model picker](/docs/angular/chat/components/chat-select), all over the same [headless primitives](/docs/angular/chat/concepts/primitives-vs-compositions) and themed with [CSS custom properties](/docs/angular/chat/guides/theming).
 - **Vercel AI SDK**: the SDK ships [hooks only](https://ai-sdk.dev/docs/ai-sdk-ui/overview). [AI Elements](https://elements.ai-sdk.dev/overview) is a separate official kit built on shadcn, React only.
-- **TanStack AI**: unstyled `Chat`, `ChatMessages`, `ChatInput`, and `ToolApproval` on a [`/ui` subpath](https://tanstack.com/ai/latest/docs/migration/create-ui) for React, Solid, Vue, and Svelte, with `className` hooks and no CSS. Angular gets the headless factory only.
+- **TanStack AI**: unstyled `Chat`, `ChatMessages`, `ChatInput`, and `ToolApproval` on a [`/ui` subpath](https://tanstack.com/ai/latest/docs/ui/react) for React, Solid, Vue, and Svelte, with `className` hooks and no CSS. Angular gets the headless factory only.
 - **assistant-ui**: a [shadcn registry](https://www.assistant-ui.com/docs/installation) you copy into your project, in a Radix or Base UI flavor, over headless primitives, with a [CLI](https://www.assistant-ui.com/docs/cli).
-- **CopilotKit**: [`CopilotChat`, `CopilotSidebar`, `CopilotPopup`](https://docs.copilotkit.ai/prebuilt-components), and a threads drawer, with a slot system for replacement and a [headless entry](https://docs.copilotkit.ai/headless).
+- **CopilotKit**: [`CopilotChat`, `CopilotSidebar`, `CopilotPopup`](https://docs.copilotkit.ai/prebuilt-components/chat), and a threads drawer, with a slot system for replacement and a [headless entry](https://docs.copilotkit.ai/custom-look-and-feel/headless-ui).
 
 ## 🎨 Generative UI
 
@@ -221,9 +221,9 @@ One is React only.
 
 - **Threadplane**: A2UI v0.9 with an [18-component basic catalog](/docs/angular/chat/a2ui/catalog), and json-render through [`@threadplane/angular/render`](/docs/angular/render/getting-started/introduction), both on both adapters. [Tool-call cards and templates](/docs/angular/chat/components/chat-tool-call-template) for mechanism one. No MCP Apps.
 - **Vercel AI SDK**: [tool parts mapped to components](https://ai-sdk.dev/docs/ai-sdk-ui/generative-user-interfaces), an experimental [RSC `streamUI`](https://ai-sdk.dev/docs/ai-sdk-rsc/overview), and experimental [MCP Apps](https://ai-sdk.dev/docs/ai-sdk-core/mcp-apps) rendering that is React only. No A2UI in the SDK. json-render is a separate [Vercel Labs project](https://github.com/vercel-labs/json-render).
-- **TanStack AI**: [typed tool-call parts](https://tanstack.com/ai/latest/docs/migration/create-ui) mapped to components, and [MCP Apps](https://tanstack.com/ai/latest/docs/mcp/apps) through `@mcp-ui/client` for React and Preact only. No A2UI and no json-render anywhere in the tree.
-- **assistant-ui**: [tool UI](https://www.assistant-ui.com/docs/tools/tool-ui) through `defineToolkit`, a [`present` tool](https://www.assistant-ui.com/docs/tools/generative-ui) with a default vocabulary of 27 components, [A2UI over AG-UI](https://www.assistant-ui.com/docs/tools/a2ui) accepting both v0.9 and v1.0 payloads, [MCP Apps](https://www.assistant-ui.com/docs/tools/mcp-apps), and a [LangGraph data-UI](https://www.assistant-ui.com/docs/angular/runtimes/langgraph/generative-ui) path. An unstable [Interactables](https://www.assistant-ui.com/docs/tools/interactables) API for shared editable state.
-- **CopilotKit**: [six documented approaches](https://docs.copilotkit.ai/concepts/generative-ui-overview). [Components as tools](https://docs.copilotkit.ai/generative-ui/tool-based), tool-call rendering, [state rendering](https://docs.copilotkit.ai/generative-ui/state-rendering), [A2UI](https://docs.copilotkit.ai/generative-ui/a2ui) in fixed and dynamic schema modes, [MCP Apps](https://docs.copilotkit.ai/generative-ui/mcp-apps), and [Open Generative UI](https://docs.copilotkit.ai/generative-ui/open-generative-ui). A [cookbook](https://docs.copilotkit.ai/generative-ui/json-render) adds json-render as bring-your-own-components. The A2UI, MCP Apps, and Open Generative UI paths are runtime middlewares; whether they work on the direct `selfManagedAgents` path isn't stated in the docs.
+- **TanStack AI**: [typed tool-call parts](https://tanstack.com/ai/latest/docs/ui/react) mapped to components, and [MCP Apps](https://tanstack.com/ai/latest/docs/mcp/apps) through `@mcp-ui/client` for React and Preact only. No A2UI and no json-render anywhere in the tree.
+- **assistant-ui**: [tool UI](https://www.assistant-ui.com/docs/tools/tool-ui) through `defineToolkit`, a [`present` tool](https://www.assistant-ui.com/docs/tools/generative-ui) with a default vocabulary of 27 components, [A2UI over AG-UI](https://www.assistant-ui.com/docs/tools/a2ui) accepting both v0.9 and v1.0 payloads, [MCP Apps](https://www.assistant-ui.com/docs/tools/mcp-apps), and a [LangGraph data-UI](https://www.assistant-ui.com/docs/runtimes/langgraph/generative-ui) path. An unstable [Interactables](https://www.assistant-ui.com/docs/tools/interactables) API for shared editable state.
+- **CopilotKit**: [six documented approaches](https://docs.copilotkit.ai/concepts/generative-ui-overview). [Components as tools](https://docs.copilotkit.ai/generative-ui/tool-based), tool-call rendering, [state rendering](https://docs.copilotkit.ai/langgraph-python/generative-ui/state-rendering), [A2UI](https://docs.copilotkit.ai/generative-ui/a2ui) in fixed and dynamic schema modes, [MCP Apps](https://docs.copilotkit.ai/generative-ui/mcp-apps), and [Open Generative UI](https://docs.copilotkit.ai/generative-ui/open-generative-ui). A [cookbook](https://docs.copilotkit.ai/generative-ui/json-render) adds json-render as bring-your-own-components. The A2UI, MCP Apps, and Open Generative UI paths are runtime middlewares; whether they work on the direct `selfManagedAgents` path isn't stated in the docs.
 
 A2UI is becoming the shared vocabulary: Threadplane, assistant-ui, and CopilotKit all speak it, and CopilotKit's Angular package does too.
 
@@ -260,8 +260,8 @@ Both of these depend on whether the UI can see the agent's state, not just its m
 
 **Shared state.**
 Threadplane exposes a [`state()` signal](/docs/angular/langgraph/concepts/state-management) fed by LangGraph values or AG-UI snapshots and deltas.
-assistant-ui has [LangGraph state hooks](https://www.assistant-ui.com/docs/angular/runtimes/langgraph/overview) and `useAgUiState`.
-CopilotKit has [`useAgent` with `setState`](https://docs.copilotkit.ai/shared-state), [predictive state updates](https://docs.copilotkit.ai/langgraph-python/shared-state/predictive-state-updates), and an Angular `injectAgentStore`.
+assistant-ui has [LangGraph state hooks](https://www.assistant-ui.com/docs/runtimes/langgraph/overview) and `useAgUiState`.
+CopilotKit has [`useAgent` with `setState`](https://docs.copilotkit.ai/shared-state), [predictive state updates](https://docs.copilotkit.ai/langgraph-python/shared-state/streaming), and an Angular `injectAgentStore`.
 The Vercel AI SDK and TanStack AI have structured output, which is a different thing: a typed object the model produces, not a state the agent maintains.
 
 **Subagents.**
@@ -289,14 +289,14 @@ Threadplane has an [attachments slot](/docs/angular/chat/components/chat-input) 
 The Vercel AI SDK [sends files with a message](https://ai-sdk.dev/docs/ai-sdk-ui/chatbot) and has [transcription](https://ai-sdk.dev/docs/ai-sdk-core/transcription), speech, and image generation.
 TanStack AI has [multimodal message parts](https://tanstack.com/ai/latest/docs/advanced/multimodal-content) and hooks for image, audio, speech, video, and realtime voice.
 assistant-ui has [attachment adapters](https://www.assistant-ui.com/docs/api-reference/adapters/attachments), [dictation, speech synthesis, and realtime voice](https://www.assistant-ui.com/docs/guides/voice).
-CopilotKit has an [attachments config](https://docs.copilotkit.ai/multimodal-attachments) with a 20 MB default and [Whisper transcription](https://docs.copilotkit.ai/voice) in the runtime, on [Angular](https://docs.copilotkit.ai/angular/guides/voice-multimodal) too.
+CopilotKit has an [attachments config](https://docs.copilotkit.ai/multimodal-attachments) with a 20 MB default and [Whisper transcription](https://docs.copilotkit.ai/voice) in the runtime, on [Angular](https://docs.copilotkit.ai/angular/voice) too.
 
 ## 🔍 Debug, observability, and testing
 
 **Debug panels.**
 Every library has a local one, and none of them needs an account.
 Ours is a [`<chat-debug>`](/docs/angular/chat/components/chat-debug) panel for LangGraph checkpoints and state, from a debug-only entry point.
-[TanStack's devtools](https://tanstack.com/ai/latest/docs/getting-started/devtools) don't ship for Angular, and the others are [`@ai-sdk/devtools`](https://ai-sdk.dev/docs/ai-sdk-core/devtools), [`@assistant-ui/react-devtools`](https://www.assistant-ui.com/docs/devtools), and the [CopilotKit Inspector](https://docs.copilotkit.ai/deepagents/troubleshooting/inspector-dev-console).
+[TanStack's devtools](https://tanstack.com/ai/latest/docs/getting-started/devtools) don't ship for Angular, and the others are [`@ai-sdk/devtools`](https://ai-sdk.dev/docs/ai-sdk-core/devtools), [`@assistant-ui/react-devtools`](https://www.assistant-ui.com/docs/guides/devtools), and the [CopilotKit Inspector](https://docs.copilotkit.ai/deepagents/troubleshooting/inspector-dev-console).
 
 **Observability.**
 The [Vercel AI SDK](https://ai-sdk.dev/docs/ai-sdk-core/telemetry) and [TanStack AI](https://tanstack.com/ai/latest/docs/advanced/otel) both emit OpenTelemetry with the GenAI semantic conventions.
@@ -419,21 +419,21 @@ Checked 2026-09-15. Versions and stars from the npm registry and the GitHub API 
 - [UI overview](https://ai-sdk.dev/docs/ai-sdk-ui/overview) and [issue #12398](https://github.com/vercel/ai/issues/12398) on the missing Angular guide
 
 **TanStack AI**
-- [AG-UI compliance](https://tanstack.com/blog/ag-ui-compliance), [migration guide](https://tanstack.com/ai/latest/docs/migration/ag-ui-compliance), [connection adapters](https://tanstack.com/ai/latest/docs/angular/chat/connection-adapters)
+- [AG-UI compliance](https://tanstack.com/blog/ag-ui-compliance), [migration guide](https://tanstack.com/ai/latest/docs/migration/ag-ui-compliance), [connection adapters](https://tanstack.com/ai/latest/docs/transports/overview)
 - [Server tools](https://tanstack.com/ai/latest/docs/tools/server-tools), [Client tools](https://tanstack.com/ai/latest/docs/tools/client-tools), [Tool approval](https://github.com/TanStack/ai/blob/main/docs/interrupts/tool-approval.md), [MCP](https://tanstack.com/ai/latest/docs/tools/mcp), [MCP Apps](https://tanstack.com/ai/latest/docs/mcp/apps)
 - [Persistence](https://tanstack.com/ai/latest/docs/persistence/overview), [Devtools](https://tanstack.com/ai/latest/docs/getting-started/devtools), [OTel](https://tanstack.com/ai/latest/docs/advanced/otel), [Angular](https://tanstack.com/ai/latest/docs/api/ai-angular), [Angular UI](https://tanstack.com/ai/latest/docs/ui/angular)
 
 **assistant-ui**
-- [Pick a runtime](https://www.assistant-ui.com/docs/angular/runtimes/pick-a-runtime), [AG-UI runtime](https://www.assistant-ui.com/docs/angular/runtimes/ag-ui/overview), [AG-UI runtime options](https://www.assistant-ui.com/docs/angular/runtimes/ag-ui/runtime-options), [LangGraph quickstart](https://www.assistant-ui.com/docs/angular/runtimes/langgraph/quickstart)
+- [Pick a runtime](https://www.assistant-ui.com/docs/runtimes/pick-a-runtime), [AG-UI runtime](https://www.assistant-ui.com/docs/runtimes/ag-ui/overview), [AG-UI runtime options](https://www.assistant-ui.com/docs/runtimes/ag-ui/runtime-options), [LangGraph overview](https://www.assistant-ui.com/docs/runtimes/langgraph/overview)
 - [Tools](https://www.assistant-ui.com/docs/tools), [Tool UI](https://www.assistant-ui.com/docs/tools/tool-ui), [Generative UI](https://www.assistant-ui.com/docs/tools/generative-ui), [A2UI](https://www.assistant-ui.com/docs/tools/a2ui), [MCP Apps](https://www.assistant-ui.com/docs/tools/mcp-apps), [Multi-agent](https://www.assistant-ui.com/docs/tools/multi-agent)
-- [Pricing](https://www.assistant-ui.com/pricing), [Cloud](https://www.assistant-ui.com/docs/cloud), [custom persistence adapter](https://www.assistant-ui.com/docs/integrations/persistence/custom-adapter), [Devtools](https://www.assistant-ui.com/docs/devtools)
+- [Pricing](https://www.assistant-ui.com/pricing), [Cloud](https://www.assistant-ui.com/docs/cloud), [custom persistence adapter](https://www.assistant-ui.com/docs/integrations/persistence/custom-adapter), [Devtools](https://www.assistant-ui.com/docs/guides/devtools)
 
 **CopilotKit**
-- [Copilot Runtime](https://docs.copilotkit.ai/copilot-runtime), [Architecture](https://docs.copilotkit.ai/concepts/architecture), [Self-managed agents](https://docs.copilotkit.ai/backend/self-managed-agents), [Angular self-managed agents](https://docs.copilotkit.ai/angular/backend/self-managed-agents)
+- [Copilot Runtime](https://docs.copilotkit.ai/backend/copilot-runtime), [Architecture](https://docs.copilotkit.ai/concepts/architecture), [Self-managed agents](https://docs.copilotkit.ai/backend/self-managed-agents), [Angular self-managed agents](https://docs.copilotkit.ai/angular/backend/self-managed-agents)
 - [CopilotKitProvider.tsx](https://github.com/CopilotKit/CopilotKit/blob/main/packages/react-core/src/v2/providers/CopilotKitProvider.tsx), the production throw and the advisory licensing warning; [Issue #2186](https://github.com/CopilotKit/CopilotKit/issues/2186)
 - [Generative UI overview](https://docs.copilotkit.ai/concepts/generative-ui-overview), [A2UI](https://docs.copilotkit.ai/generative-ui/a2ui), [MCP Apps](https://docs.copilotkit.ai/generative-ui/mcp-apps), [Open Generative UI](https://docs.copilotkit.ai/generative-ui/open-generative-ui), [json-render](https://docs.copilotkit.ai/generative-ui/json-render)
 - [Human in the loop](https://docs.copilotkit.ai/human-in-the-loop), [Shared state](https://docs.copilotkit.ai/shared-state), [Subagents](https://docs.copilotkit.ai/multi-agent/subagents), [Threads explained](https://docs.copilotkit.ai/deepagents/intelligence/threads-explained), [Self-managed threads](https://docs.copilotkit.ai/threads-self-managed)
-- [Angular features](https://docs.copilotkit.ai/angular/features), [Inspector](https://docs.copilotkit.ai/deepagents/troubleshooting/inspector-dev-console), [Pricing](https://www.copilotkit.ai/pricing), [Series A](https://www.copilotkit.ai/blog/series-a)
+- [Angular features](https://docs.copilotkit.ai/angular), [Inspector](https://docs.copilotkit.ai/deepagents/troubleshooting/inspector-dev-console), [Pricing](https://www.copilotkit.ai/pricing), [Series A](https://www.copilotkit.ai/blog/series-a)
 
 **Protocols and platforms**
 - [AG-UI architecture](https://docs.ag-ui.com/concepts/architecture) and [HttpAgent](https://docs.ag-ui.com/sdk/js/client/http-agent)

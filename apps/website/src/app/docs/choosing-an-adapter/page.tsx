@@ -12,8 +12,8 @@ import '../../../styles/docs-entry.css';
 const PAGE_TITLE = 'Choosing an adapter';
 
 export const metadata = createPageMetadata({
-  title: 'LangGraph or AG-UI for Angular? Compare Adapters — Threadplane',
-  description: 'Compare LangGraph and AG-UI in Angular. See how each adapter handles streaming, threads and human approvals, with examples for both backends.',
+  title: 'LangGraph vs. AG-UI — Choosing an Agent Adapter | Threadplane',
+  description: 'Compare LangGraph and AG-UI for streaming, saved threads and human approvals. Choose a backend connection and follow Angular or React examples.',
   pathname: '/docs/choosing-an-adapter',
   type: 'website',
 });

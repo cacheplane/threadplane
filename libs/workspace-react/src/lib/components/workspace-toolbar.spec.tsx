@@ -1,5 +1,5 @@
 import { createRef, useState, type ReactNode } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import type { WorkspaceModeAvailabilityMap } from '../workspace-contracts';
 import {
@@ -93,9 +93,11 @@ describe('WorkspaceToolbar menu', () => {
     expect(menu.querySelector('[role="separator"]')).toBeNull();
     expect(menu.querySelector('[data-workspace-toolbar-page-actions]')).toBeNull();
     expect(Array.from(menu.children).map((child) => child.tagName)).toEqual([
-      'BUTTON',
-      'BUTTON',
+      'DIV',
     ]);
+    expect(
+      screen.getByRole('group', { name: 'Workspace' }).children
+    ).toHaveLength(2);
     expect(document.activeElement).toBe(
       screen.getByRole('menuitem', { name: 'Activity' })
     );
@@ -275,5 +277,138 @@ describe('WorkspaceToolbar menu', () => {
     }
     render(<Probe />);
     expect(screen.getByText('none')).toBeTruthy();
+  });
+
+  describe('presentation', () => {
+    type Listener = (event: { matches: boolean }) => void;
+    let matches = false;
+    let listeners: Listener[] = [];
+    const original = window.matchMedia;
+
+    const mockPhone = (value: boolean) => {
+      matches = value;
+      listeners = [];
+      window.matchMedia = ((query: string) => ({
+        get matches() {
+          return query === '(max-width: 47.999rem)' ? matches : false;
+        },
+        media: query,
+        addEventListener: (_: string, listener: Listener) => {
+          listeners.push(listener);
+        },
+        removeEventListener: (_: string, listener: Listener) => {
+          listeners = listeners.filter((entry) => entry !== listener);
+        },
+      })) as unknown as typeof window.matchMedia;
+    };
+
+    afterEach(() => {
+      window.matchMedia = original;
+      document.body.style.overflow = '';
+    });
+
+    it('is a popover without a scrim when the phone query does not match', () => {
+      mockPhone(false);
+      const { trigger } = renderToolbar({ pageActions: <PageItems /> });
+      fireEvent.click(trigger);
+      expect(screen.getByRole('menu').getAttribute('data-presentation')).toBe(
+        'popover'
+      );
+      expect(document.querySelector('[data-workspace-toolbar-scrim]')).toBeNull();
+      expect(document.querySelector('[data-workspace-toolbar-group-label]')).toBeNull();
+      expect(document.body.style.overflow).toBe('');
+    });
+
+    it('is a sheet with a scrim, labelled groups and a locked page on a phone', () => {
+      mockPhone(true);
+      const { trigger } = renderToolbar({ pageActions: <PageItems /> });
+      fireEvent.click(trigger);
+      expect(screen.getByRole('menu').getAttribute('data-presentation')).toBe(
+        'sheet'
+      );
+      expect(document.querySelector('[data-workspace-toolbar-scrim]')).not.toBeNull();
+      expect(document.body.style.overflow).toBe('hidden');
+      const labels = Array.from(
+        document.querySelectorAll('[data-workspace-toolbar-group-label]')
+      );
+      expect(labels.map((label) => label.textContent)).toEqual(['Workspace']);
+      expect(labels[0].getAttribute('aria-hidden')).toBe('true');
+      expect(
+        screen.getByRole('group', { name: 'Workspace' }).contains(labels[0])
+      ).toBe(true);
+    });
+
+    it('returns focus to the button when a resize past the phone range closes the sheet', () => {
+      mockPhone(true);
+      const { trigger } = renderToolbar({ pageActions: <PageItems /> });
+      fireEvent.click(trigger);
+      expect(screen.getByRole('menu')).toBeTruthy();
+      matches = false;
+      act(() => {
+        for (const listener of listeners) listener({ matches: false });
+      });
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('closes from the scrim, returns focus to the button and restores scrolling', () => {
+      mockPhone(true);
+      document.body.style.overflow = 'auto';
+      const { trigger } = renderToolbar({ pageActions: <PageItems /> });
+      fireEvent.click(trigger);
+      fireEvent.click(
+        document.querySelector('[data-workspace-toolbar-scrim]') as Element
+      );
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+      expect(document.body.style.overflow).toBe('auto');
+    });
+
+    it('keeps Tab inside the sheet and wraps between its first and last items', () => {
+      mockPhone(true);
+      const { trigger } = renderToolbar({ pageActions: <PageItems /> });
+      fireEvent.click(trigger);
+      const items = screen.getAllByRole('menuitem');
+      const last = items[items.length - 1];
+      last.focus();
+      fireEvent.keyDown(last, { key: 'Tab' });
+      expect(document.activeElement).toBe(items[0]);
+      fireEvent.keyDown(items[0], { key: 'Tab', shiftKey: true });
+      expect(document.activeElement).toBe(last);
+      expect(screen.getByRole('menu')).toBeTruthy();
+    });
+
+    it('closes on Escape with focus back on the button', () => {
+      mockPhone(true);
+      const { trigger } = renderToolbar();
+      fireEvent.click(trigger);
+      fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Activity' }), {
+        key: 'Escape',
+      });
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('closes when the viewport grows past the phone query while open', () => {
+      mockPhone(true);
+      const { trigger } = renderToolbar();
+      fireEvent.click(trigger);
+      act(() => {
+        matches = false;
+        listeners.forEach((listener) => listener({ matches: false }));
+      });
+      expect(screen.queryByRole('menu')).toBeNull();
+      expect(document.body.style.overflow).toBe('');
+    });
+
+    it('tells page actions which presentation they are in', () => {
+      mockPhone(true);
+      function Probe() {
+        return <span>{useWorkspaceToolbarMenu()?.presentation}</span>;
+      }
+      const { trigger } = renderToolbar({ pageActions: <Probe /> });
+      fireEvent.click(trigger);
+      expect(screen.getByText('sheet')).toBeTruthy();
+    });
   });
 });

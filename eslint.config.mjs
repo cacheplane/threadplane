@@ -16,6 +16,7 @@ export default [
       // Locally assembled example bundles; source lives in examples/chat.
       'apps/website/public/demo/**',
       '**/.install-collector/**',
+      'libs/a2ui/src/v1/engine.generated.js',
     ],
   },
   {
@@ -56,7 +57,7 @@ export default [
             },
             {
               sourceTag: 'layer:react',
-              onlyDependOnLibsWithTags: ['layer:core', 'layer:content', 'layer:react'],
+              onlyDependOnLibsWithTags: ['layer:core', 'layer:content', 'layer:a2ui', 'layer:react'],
               bannedExternalImports: ['@angular/*', '@langchain/*', '@ag-ui/*'],
             },
             {

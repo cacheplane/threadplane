@@ -391,6 +391,11 @@
   border-radius: var(--solutions-radius);
   background: #f6f7f9;
 }
+.solutions-code-intro a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .solutions-code-intro {
   margin: 24px 0 32px;
   font-size: 19px;

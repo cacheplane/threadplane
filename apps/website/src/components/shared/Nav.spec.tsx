@@ -28,7 +28,27 @@ describe('Docs mobile navigation', () => {
     pathnameRef.current = '/docs/angular/langgraph/guides/streaming';
   });
 
-  it('mounts the docs control plane, search trigger included, on the library-neutral docs index', () => {
+  it('marks docs routes in the server markup so the phone header height needs no hydration', () => {
+    const docs = render(<Nav />);
+    expect(docs.container.querySelector('nav[data-site-navigation]')?.getAttribute('data-route')).toBe('docs');
+    docs.unmount();
+    pathnameRef.current = '/pricing';
+    const marketing = render(<Nav />);
+    expect(marketing.container.querySelector('nav[data-site-navigation]')?.getAttribute('data-route')).toBe('marketing');
+  });
+
+  it('renders the workspace navigation slot on docs routes only', () => {
+    const { container, unmount } = render(<Nav />);
+    expect(container.querySelector('[data-workspace-navigation-slot]')).not.toBeNull();
+    unmount();
+    pathnameRef.current = '/pricing';
+    const marketing = render(<Nav />);
+    expect(
+      marketing.container.querySelector('[data-workspace-navigation-slot]'),
+    ).toBeNull();
+  });
+
+  it('mounts the docs control plane, search trigger included, on the library-neutral docs index', async () => {
     pathnameRef.current = '/docs';
     render(<Nav />);
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
@@ -42,10 +62,10 @@ describe('Docs mobile navigation', () => {
     // restore, cmd+k dispatch) is the same handler on every route and is
     // already covered by 'closes the drawer before dispatching mobile
     // search' below — asserting it again here would just be that same test.
-    expect(within(dialog).getByRole('button', { name: 'Search docs' })).toBeTruthy();
+    expect(await within(dialog).findByRole('button', { name: 'Search docs' })).toBeTruthy();
   });
 
-  it('does not invent a library on a library-neutral docs page', () => {
+  it('does not invent a library on a library-neutral docs page', async () => {
     pathnameRef.current = '/docs/choosing-an-adapter';
     render(<Nav />);
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
@@ -57,8 +77,8 @@ describe('Docs mobile navigation', () => {
     // saying where you are. That card is gone now (Task 3); what remains
     // observable is that the drawer still does not fabricate a library
     // selection for a library-neutral page.
+    expect(await within(dialog).findByRole('button', { name: 'Choose a library' })).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: 'LangGraph' })).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'Choose a library' })).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Search docs' })).toBeTruthy();
   });
 
@@ -123,10 +143,10 @@ describe('Docs mobile navigation', () => {
     );
     if (!panel) throw new Error('Expected the trigger to control a panel');
     expect(
-      within(panel).getByRole('link', { name: /@threadplane\/langgraph/ }).getAttribute('href'),
+      within(panel).getByRole('link', { name: /^LangGraph/ }).getAttribute('href'),
     ).toBe('/langgraph');
     expect(
-      within(panel).getByRole('link', { name: /@threadplane\/angular\/render/ }).getAttribute('href'),
+      within(panel).getByRole('link', { name: /^Generative UI/ }).getAttribute('href'),
     ).toBe('/render');
     expect(
       within(panel).getByRole('link', { name: /Choosing an adapter/ }).getAttribute('href'),
@@ -220,14 +240,14 @@ describe('Docs mobile navigation', () => {
     expect(within(dialog).getByLabelText(`${count} stars`).textContent).toBe(count);
   });
 
-  it('opens pre-pushed to the docs tree on a docs route, with no tab strip', () => {
+  it('opens pre-pushed to the docs tree on a docs route, with no tab strip', async () => {
     pathnameRef.current = '/docs/angular/langgraph/guides/streaming';
     render(<Nav />);
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     const dialog = screen.getByRole('dialog', { name: 'Mobile navigation' });
 
     expect(within(dialog).queryByRole('button', { name: 'Site' })).toBeNull();
-    expect(within(dialog).getByRole('button', { name: 'Search docs' })).toBeTruthy();
+    expect(await within(dialog).findByRole('button', { name: 'Search docs' })).toBeTruthy();
     expect(within(dialog).getByRole('button', { name: 'Guides' })).toBeTruthy();
     expect(within(dialog).queryByRole('button', { name: 'Learn' })).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Back to menu' })).toBeTruthy();
@@ -254,12 +274,12 @@ describe('Docs mobile navigation', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Libraries' }));
     expect(
-      within(dialog).getByRole('link', { name: /@threadplane\/angular\/chat/ }).getAttribute('href'),
+      within(dialog).getByRole('link', { name: /^Chat and conversations/ }).getAttribute('href'),
     ).toBe('/chat');
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Back to menu' }));
     expect(within(dialog).getByRole('button', { name: 'Libraries' })).toBeTruthy();
-    expect(within(dialog).queryByRole('link', { name: /@threadplane\/angular\/chat/ })).toBeNull();
+    expect(within(dialog).queryByRole('link', { name: /^Chat and conversations/ })).toBeNull();
   });
 
   it('shows the footer lead above the Choosing-an-adapter link in the Libraries level', () => {
@@ -388,13 +408,13 @@ describe('Docs mobile navigation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     const dialog = screen.getByRole('dialog', { name: 'Mobile navigation' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Libraries' }));
-    fireEvent.click(within(dialog).getByRole('link', { name: /@threadplane\/angular\/render/ }));
+    fireEvent.click(within(dialog).getByRole('link', { name: /^Generative UI/ }));
 
     expect(trackCtaClick).toHaveBeenCalledWith({
       surface: 'mobile_nav',
       destination_url: '/render',
       cta_id: 'mobile_nav_libraries_render',
-      cta_text: '@threadplane/angular/render',
+      cta_text: 'Generative UI',
     });
   });
 
@@ -432,7 +452,7 @@ describe('Docs mobile navigation', () => {
     fireEvent.click(trigger);
     const { focus, observation } = expectFocusAfterDrawerUnmount(trigger);
 
-    const destination = within(screen.getByRole('dialog')).getByRole('link', {
+    const destination = await within(screen.getByRole('dialog')).findByRole('link', {
       name: 'Persistence',
     });
     expect(destination.getAttribute('href')).toBe('/docs/angular/langgraph/guides/persistence');
@@ -478,7 +498,7 @@ describe('Docs mobile navigation', () => {
     document.removeEventListener('keydown', searchListener);
   });
 
-  it('cancels queued search and focus when the breakpoint changes after dismissal', () => {
+  it('cancels queued search and focus when the breakpoint changes after dismissal', async () => {
     const crossToDesktop = installDesktopMediaQuery();
     const frames = new Map<number, FrameRequestCallback>();
     let nextFrame = 0;
@@ -501,7 +521,7 @@ describe('Docs mobile navigation', () => {
     fireEvent.click(trigger);
     const focus = vi.spyOn(trigger, 'focus');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Search docs' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Search docs' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(frames.size).toBe(1);
 
@@ -537,11 +557,11 @@ describe('Docs mobile navigation', () => {
     expect(siteContent.inert).toBe(false);
   });
 
-  it('keeps the drawer open when Escape dismisses the nested library menu', () => {
+  it('keeps the drawer open when Escape dismisses the nested library menu', async () => {
     render(<Nav />);
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
     const dialog = screen.getByRole('dialog', { name: 'Mobile navigation' });
-    const libraryTrigger = within(dialog).getByRole('button', { name: 'LangGraph' });
+    const libraryTrigger = await within(dialog).findByRole('button', { name: 'LangGraph' });
     fireEvent.click(libraryTrigger);
 
     fireEvent.keyDown(within(dialog).getByRole('menuitemradio', { name: /LangGraph/ }), {
@@ -572,7 +592,7 @@ describe('Docs mobile navigation', () => {
       searchObservation.focusedTrigger = document.activeElement === trigger;
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Search docs' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Search docs' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Mobile navigation' })).toBeNull());
     await waitFor(() => expect(focus).toHaveBeenCalledOnce());
@@ -584,12 +604,12 @@ describe('Docs mobile navigation', () => {
     document.removeEventListener('keydown', searchListener);
   });
 
-  it('preserves page-level analytics for Docs links', () => {
+  it('preserves page-level analytics for Docs links', async () => {
     render(<Nav />);
     fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Mobile navigation' });
-    fireEvent.click(within(dialog).getByRole('link', { name: 'Streaming' }));
+    fireEvent.click(await within(dialog).findByRole('link', { name: 'Streaming' }));
 
     expect(trackCtaClick).toHaveBeenCalledWith({
       surface: 'mobile_nav',

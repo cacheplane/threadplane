@@ -5,7 +5,7 @@ import type { AgentError } from '@threadplane/core';
 export interface ChatErrorProps {
   /** Borrowed display projection; nullish errors render nothing. */
   readonly error: AgentError | null | undefined;
-  /** Application-owned retry request; never inferred from a session or draft. */
+  /** Retry request for a retryable error; `Chat` passes the app's `onRetry` or the session's `retry`. */
   readonly onRetry?: () => void;
   /** Application-owned status reconciliation request. */
   readonly onCheckStatus?: () => void;

@@ -1,0 +1,99 @@
+---
+title: "Adapters and Validation"
+description: "Parse a split JSONL stream, reject unsupported updates and check a guest name before building an A2UI action."
+---
+
+# How do I validate A2UI messages and form values?
+
+There are two questions I like to ask.
+Does my application understand the message?
+And has the traveler filled in the form?
+
+## What if a message arrives in pieces?
+
+Let's accept just one kind of update, a guest name for the Portland trip.
+
+~~~ts
+import { A2UI_WIRE_VERSION, createA2uiMessageParser } from '@threadplane/a2ui';
+
+const parser = createA2uiMessageParser();
+const chunks = [
+  'bad json\n{"unknown":{}}\n{"updateDataModel":{"surfaceId":"port',
+  'land","path":"/guest","value":"Ada"}}\n',
+  '{"updateDataModel":{"surfaceId":"portland","path":"/guest","value":3}}\n',
+];
+
+for (const chunk of chunks) {
+  for (const message of parser.push(chunk)) {
+    if (message.version !== A2UI_WIRE_VERSION || !('updateDataModel' in message)) continue;
+    const update = message.updateDataModel;
+    if (update.surfaceId !== 'portland' || update.path !== '/guest') continue;
+    if (typeof update.value !== 'string') continue;
+    console.log(update.value); // Ada
+  }
+}
+~~~
+
+The first chunk produces no messages.
+The parser skips the malformed line and the unknown operation, then holds the incomplete line.
+Our code accepts the name in the second chunk and rejects the number in the third.
+
+If you need to report every malformed line, keep the original lines and validate them before passing them to the parser.
+You can't recover a skipped line from `push`.
+For a full form, also check the [catalog ID](/docs/react/a2ui/guides/message-protocol), allowed components, prop shapes, paths and action names before applying an update.
+
+## How do I check a value before sending it?
+
+`A2uiSurface` handles input checks for event buttons.
+If you're building your own form, you can run those checks against the current snapshot.
+
+~~~ts
+import {
+  createA2uiActionMessage,
+  evaluateA2uiChecks,
+  type A2uiSurfaceSnapshot,
+} from '@threadplane/content/a2ui';
+import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
+
+const guest = { path: '/guest' };
+const surface: A2uiSurfaceSnapshot = {
+  surfaceId: 'portland',
+  catalogId: A2UI_BASIC_CATALOG_ID,
+  components: [
+    { id: 'root', component: 'Column', children: ['name', 'save'] },
+    {
+      id: 'name', component: 'TextField', label: 'Guest', value: guest,
+      checks: [{
+        condition: { call: 'required', args: { value: guest } },
+        message: 'Enter a guest name.',
+      }],
+    },
+    {
+      id: 'save', component: 'Button', child: 'label',
+      action: { event: { name: 'saveGuest', context: { guest } } },
+    },
+    { id: 'label', component: 'Text', text: 'Save guest' },
+  ],
+  dataModel: { guest: '' },
+};
+
+function submit(current: A2uiSurfaceSnapshot) {
+  const [failure] = evaluateA2uiChecks(current);
+  if (failure) return failure.message;
+  return createA2uiActionMessage(current, 'save')?.action.context['guest'];
+}
+
+console.log(submit(surface)); // Enter a guest name.
+console.log(submit({ ...surface, dataModel: { guest: 'Ada' } })); // Ada
+~~~
+
+A check passes when its condition resolves to `true`.
+`evaluateA2uiChecks` returns the first failing rule for each component, including the affected path when there is one.
+This example has a single button and one checked input.
+In the [React surface](/docs/react/chat/a2ui/surface-component), a button's own failed check disables just that button.
+
+`createA2uiActionMessage` resolves context from the snapshot you pass it.
+It doesn't run the checks or send the message.
+Validate the submitted data again when your server receives it.
+
+Try the [editable example](/docs/react/a2ui/getting-started/quickstart) to see the same correction in the browser.

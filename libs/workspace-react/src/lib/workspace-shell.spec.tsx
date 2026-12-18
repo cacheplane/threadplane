@@ -86,6 +86,7 @@ function renderWorkspace(options: {
   resizableNavigation?: boolean;
   container?: HTMLElement;
   strict?: boolean;
+  mobileNavigationTriggerContainer?: Element | null;
 }) {
   const selectedResolution = options.resolution ?? resolution;
   const selectedPresentation = options.presentation ?? presentation;
@@ -117,6 +118,9 @@ function renderWorkspace(options: {
           contextTrail={options.contextTrail}
           navigationLayout={options.navigationLayout}
           resizableNavigation={options.resizableNavigation}
+          mobileNavigationTriggerContainer={
+            options.mobileNavigationTriggerContainer
+          }
         />
       </WorkspaceProvider>
     </RuntimeTargetProvider>,
@@ -171,6 +175,14 @@ describe('WorkspaceShell persistent panel composition', () => {
     window.history.replaceState({}, '', '/');
     runModeFault.shouldThrow = false;
     vi.restoreAllMocks();
+  });
+
+  it('names both responsive toolbar triggers from their visible Browse docs text', () => {
+    renderWorkspace({ navigationLayout: 'toolbar' });
+
+    const triggers = screen.getAllByRole('button', { name: 'Browse docs' });
+    expect(triggers).toHaveLength(2);
+    for (const trigger of triggers) expect(trigger.textContent).toBe('Browse docs');
   });
 
   it('offers modes and utility panels without a rail in the toolbar layout', async () => {
@@ -847,6 +859,45 @@ describe('WorkspaceShell persistent panel composition', () => {
       'Docs panel unavailable.'
     );
     expect(screen.getByRole('button', { name: RUN_RAIL_ITEM })).toBeTruthy();
+  });
+});
+
+describe('WorkspaceShell mobile navigation trigger container', () => {
+  it('portals the mobile navigation trigger into the given container', async () => {
+    const slot = document.createElement('div');
+    document.body.appendChild(slot);
+    const { container } = renderWorkspace({
+      navigationLayout: 'toolbar',
+      docsSlot: <p>Guide content</p>,
+      mobileNavigationTriggerContainer: slot,
+    });
+    const trigger = within(slot).getByRole('button', {
+      name: 'Browse docs',
+    });
+    expect(
+      container
+        .querySelector('[data-workspace-toolbar]')
+        ?.contains(trigger)
+    ).toBe(false);
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(
+      screen.getByRole('dialog', { name: 'Workspace control plane' })
+    ).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    slot.remove();
+  });
+
+  it('keeps the trigger in the toolbar when no container is given', () => {
+    const { container } = renderWorkspace({ navigationLayout: 'toolbar' });
+    const toolbar = container.querySelector('[data-workspace-toolbar]');
+    expect(
+      within(toolbar as HTMLElement).getAllByRole('button', {
+        name: 'Browse docs',
+      })
+    ).toHaveLength(2);
   });
 });
 

@@ -1,9 +1,9 @@
 import { useAgent } from '@threadplane/react';
 import type { AgentSession } from '@threadplane/core';
 
-// Source-build profile. The application passes an existing owner.
+// The application owns the session.
 export function AgentStatus({ session }: { session: AgentSession }) {
+  // Unmounting releases this subscription.
   const snapshot = useAgent(session);
   return <p>Run status: {snapshot.status}</p>;
-  // Unmounting releases this subscription, not the session.
 }
