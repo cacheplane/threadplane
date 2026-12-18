@@ -125,7 +125,7 @@
 }
 .api-reference-secondary-filters {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
   gap: var(--space-4);
   margin-top: var(--space-4);
 }
@@ -701,6 +701,12 @@
   border-radius: 20px;
   background: #f6f7f9;
 }
+@media (max-width: 479px) {
+  .api-reference-search-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 @media (max-width: 767px) {
   .api-reference-filters {
     padding: var(--space-4);
@@ -738,6 +744,10 @@
   }
 }
 @media (max-width: 1023px) {
+  .api-reference-filters input,
+  .api-navigation-search input {
+    font-size: 16px;
+  }
   .api-reference-symbols li > a,
   .api-reference-navigation a,
   .api-reference-navigation button {

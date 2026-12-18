@@ -437,6 +437,28 @@ body:has([data-docs-reading]) {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
 }
+/* In landscape the two-row controls can leave only the sticky Back row. */
+@media (max-height: 480px) and (min-width: 480px) {
+  .docs-mobile-menu {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .docs-mobile-menu .docs-control-plane-search-trigger {
+    margin-right: var(--space-1);
+  }
+  .docs-mobile-menu-tabs {
+    margin: var(--space-2) var(--space-4) var(--space-2) var(--space-1);
+    padding-block: 0;
+  }
+  .docs-mobile-menu-panels,
+  .docs-mobile-menu-footer {
+    grid-column: 1 / -1;
+  }
+  .docs-mobile-menu-footer {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+}
 .docs-mobile-menu-footer-links > a {
   display: flex;
   align-items: center;

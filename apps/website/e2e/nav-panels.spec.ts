@@ -1,5 +1,30 @@
 import { test, expect, type Page } from '@playwright/test';
 
+for (const width of [390, 1440]) {
+  test(`library marks align with their labels on a fresh marketing visit at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/about');
+    if (width < 1024) await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('button', { name: 'Libraries', exact: true }).press('Enter');
+    const icons = page.locator('.nav-panel-item-chip :is(img, svg):visible');
+    await expect(icons).toHaveCount(9);
+    await expect(async () => {
+      const misaligned = await icons.evaluateAll((marks) =>
+        marks.slice(0, 8).flatMap((mark) => {
+          const label = mark.closest('.nav-panel-item')?.querySelector('.nav-panel-item-label');
+          if (!label) throw new Error('Missing navigation label');
+          const icon = mark.getBoundingClientRect();
+          const text = label.getBoundingClientRect();
+          const offset = Math.abs(icon.y + icon.height / 2 - text.y - text.height / 2);
+          const loaded = !(mark instanceof HTMLImageElement) || mark.naturalWidth > 0;
+          return loaded && icon.width === 20 && icon.height === 20 && offset <= 1 ? [] : [label.textContent];
+        })
+      );
+      expect(misaligned).toEqual([]);
+    }).toPass({ timeout: 5000 });
+  });
+}
+
 /**
  * jsdom has no layout engine, so the unit tests cannot see a panel that renders
  * into a quarter of its own width — which is exactly what shipped when the

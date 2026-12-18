@@ -207,6 +207,7 @@
 }
 .website-workspace-host .workspace-file-tree__file,
 .website-workspace-host .workspace-file-tree__folder {
+  width: 100%;
   min-height: var(--site-control-sm);
   padding-block: var(--space-1);
   gap: var(--space-2);
