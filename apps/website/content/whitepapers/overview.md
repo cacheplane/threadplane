@@ -182,6 +182,6 @@ Qwen's downloadable artifacts and its described hosted offering are separate dep
 ### Framework and package baseline
 
 The November review recorded [Angular 22](https://angular.dev/reference/releases) and [React 19.3](https://react.dev/versions) upstream.
-The repository uses Angular 21.1.6 and React 19.2.4.
+The repository uses Angular 21.2.28 and React 19.2.4.
 For the 0.4.0 examples, follow the [Angular](https://threadplane.ai/docs/angular/getting-started/introduction) or [React setup](https://threadplane.ai/docs/react/chat/getting-started/installation) for your application.
 The React examples use local packages from the same checkout.

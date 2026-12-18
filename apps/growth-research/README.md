@@ -199,11 +199,10 @@ its lock to `deployment-package-lock.json`. The build rejects stale direct depen
 locks. Do not copy the monorepo lock or workspace dependencies into the artifact.
 The workspace lock pins this app's testing helpers and runtime, together with
 lifecycle, to Dawn 0.8.26.
-The SDK remains nested under each app so its Zod 4 peer resolves to that app's
-version, rather than the root Zod 3 package. Regenerating the stale Dawn dependency lock entries
-with peer resolution enabled restores this layout, which clean `npm ci` preserves
-with the repository's existing install settings. The packaging suite checks
-SDK-local Zod resolution to catch regressions during later lock regeneration.
+The workspace and standalone deployment use the same patched Zod 4 version.
+The deployment manifest overrides the older AG-UI dependency that Dawn brings
+in because the standalone install cannot inherit the workspace override.
+The packaging suite checks the override and the SDK's Zod resolution.
 
 Set `GROWTH_RESEARCH_FIXTURE_MODE=synthetic-only` explicitly to permit model calls.
 The default blocks them. The fixed corpus contains `atlas` and `beacon`; tools accept

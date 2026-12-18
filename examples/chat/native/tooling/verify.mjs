@@ -19,7 +19,7 @@ import {
   noLinks,
   file,
 } from './retained-build.mjs';
-import { preparationEnvironment, selectedFramework } from './commands.mjs';
+import { nxBin, preparationEnvironment, selectedFramework } from './commands.mjs';
 import { readViewProof } from './view-proof.mjs';
 import { assertVerification } from './verification-checks.mjs';
 
@@ -147,7 +147,7 @@ export async function verify({
         const result = spawnSync(
           process.execPath,
           [
-            join(root, 'node_modules/nx/bin/nx.js'),
+            nxBin(root),
             'test',
             'native-conversation-' + framework,
             '--skip-nx-cache',

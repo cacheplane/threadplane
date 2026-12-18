@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import type { Spec } from '@json-render/core';
 import { RenderElementComponent } from '@threadplane/angular/render';
 
@@ -21,7 +21,6 @@ const JUSTIFY_MAP: Record<RowJustify, string> = {
 @Component({
   selector: 'a2ui-row',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Default,
   imports: [RenderElementComponent],
   template: `
     <div

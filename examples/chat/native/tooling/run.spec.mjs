@@ -201,7 +201,7 @@ test('foundation invocations build only the ordered selected libraries', () => {
     ['core', 'a2ui', 'content', 'react'].map((project) => ({
       command: process.execPath,
       args: [
-        '/owned/root/node_modules/nx/bin/nx.js',
+        join('/owned/root/node_modules/nx', createRequire(import.meta.url)('nx/package.json').bin.nx),
         'build',
         project,
         '--excludeTaskDependencies',

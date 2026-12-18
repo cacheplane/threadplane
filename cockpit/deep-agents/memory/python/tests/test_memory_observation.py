@@ -207,7 +207,7 @@ class MemoryGraphTests(unittest.IsolatedAsyncioTestCase):
 class DeploymentImportTests(unittest.TestCase):
     def test_pinned_versions_and_staged_shared_deployment_namespace_import(self):
         self.assertEqual({name:version(name) for name in ('deepagents','langchain','langgraph','langgraph-sdk')},
-                         {'deepagents':'0.7.11','langchain':'1.3.18','langgraph':'1.2.11','langgraph-sdk':'0.4.4'})
+                         {'deepagents':'0.7.11','langchain':'1.3.18','langgraph':'1.2.25','langgraph-sdk':'0.4.17'})
         self.assertFalse((ROOT/'src/__init__.py').exists())
         repo=ROOT.parents[3]
         self.assertIn('cpSync(sourceDir, stagedDir, { recursive: true })',

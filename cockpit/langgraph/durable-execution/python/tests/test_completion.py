@@ -76,7 +76,7 @@ class DurableCompletionTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([message.content for message in final['messages']], ['Second fictional request', 'Final answer'])
 
     async def test_missing_question_identity_cannot_fabricate_completion_authority(self):
-        for question in [HumanMessage(content='No ID'), HumanMessage(id='', content='Empty ID')]:
+        for question in [HumanMessage(content='No ID'), HumanMessage(id=None, content='Null ID'), HumanMessage(id='', content='Empty ID')]:
             with self.subTest(id=question.id):
                 graph = graph_for_test()
                 state = await graph.ainvoke(

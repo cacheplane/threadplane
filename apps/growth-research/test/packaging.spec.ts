@@ -2,7 +2,7 @@ import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { stageLangSmith } from '../scripts/package-langsmith.mts';
+import { deploymentManifest, stageLangSmith } from '../scripts/package-langsmith.mts';
 import { createRequire } from 'node:module';
 
 const roots: string[] = [];
@@ -38,6 +38,11 @@ async function fixture() {
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => rm(root, { recursive: true, force: true }))); });
 
 describe('standalone LangSmith packaging', () => {
+  it('keeps the patched app Zod for the older AG-UI dependency in the standalone build', async () => {
+    const manifest = deploymentManifest(JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')));
+    expect(manifest['overrides']).toEqual({ '@ag-ui/core@0.0.59': { zod: '$zod' } });
+  });
+
   it('resolves the Dawn SDK with its required Zod 4 peer in the workspace', () => {
     const appRequire = createRequire(new URL('../package.json', import.meta.url));
     const sdkRequire = createRequire(appRequire.resolve('@dawn-ai/sdk'));

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import type { Spec } from '@json-render/core';
 import { RenderElementComponent } from '@threadplane/angular/render';
 
@@ -6,7 +6,6 @@ import { RenderElementComponent } from '@threadplane/angular/render';
 @Component({
   selector: 'a2ui-modal',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Default,
   imports: [RenderElementComponent],
   template: `
     <!-- Entry point (trigger): always rendered inline, e.g. a button. -->

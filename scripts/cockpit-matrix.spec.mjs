@@ -9,6 +9,8 @@ import { delimiter, join } from 'node:path';
 import { classifyFromAffected } from './ci-scope.mjs';
 import * as matrixPolicy from './cockpit-matrix.mjs';
 
+const nxBin = fileURLToPath(import.meta.resolve('nx/bin/nx.js'));
+
 test('shared dependency setup changes qualify every existing cockpit browser target', () => {
   const caps = deriveCockpitCaps();
   assert.ok(caps.length > 0);
@@ -115,7 +117,7 @@ describe('runtime React e2e on shared aimock fixtures', () => {
     ['cockpit/runtimes/mastra/angular/e2e/fixtures/mastra.json', 'cockpit-runtimes-mastra-react'],
   ]) test(`${fixture} selects ${project}`, { timeout: 60000 }, () => {
     const affected = new Set(JSON.parse(execFileSync(process.execPath, [
-      'node_modules/nx/bin/nx.js', 'show', 'projects', '--affected', `--files=${fixture}`, '--json',
+      nxBin, 'show', 'projects', '--affected', `--files=${fixture}`, '--json',
     ], { cwd: root, encoding: 'utf8', timeout: 45000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, NX_DAEMON: 'false', NX_ISOLATE_PLUGINS: 'false', NX_LOAD_DOT_ENV_FILES: 'false' } })));
     assert.ok(affected.has(project));
     const selected = selectCockpitCaps(caps, affected, { fullFleet: false });
@@ -135,7 +137,7 @@ describe('native AG-UI A2UI actual Nx proof ownership', () => {
     'scripts/react-cockpit/ag-ui-a2ui-native-probe.mjs',
     'libs/cockpit-a2ui-react/src/surface.ts',
   ]) test(`native A2UI selects its capability lane for ${file}`, () => {
-    const affected = new Set(JSON.parse(execFileSync(process.execPath, ['node_modules/nx/bin/nx.js','show','projects','--affected',`--files=${file}`,'--json'], { cwd: root, encoding: 'utf8', timeout: 45000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, NX_DAEMON:'false', NX_ISOLATE_PLUGINS:'false' } })));
+    const affected = new Set(JSON.parse(execFileSync(process.execPath, [nxBin,'show','projects','--affected',`--files=${file}`,'--json'], { cwd: root, encoding: 'utf8', timeout: 45000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, NX_DAEMON:'false', NX_ISOLATE_PLUGINS:'false' } })));
     assert.ok(affected.has(native), 'Native canonical proof owner must be attributed by actual Nx');
     const caps = deriveCockpitCaps(root), selected = selectCockpitCaps(caps, affected, { fullFleet:false });
     assert.equal(selected.filter(cap => cap.angular === native).length, 1);
@@ -152,7 +154,7 @@ describe('native AG-UI A2UI actual Nx proof ownership', () => {
   });
   for (const file of ['fixtures/react-parity/native-ag-ui-a2ui-other/server.mjs', 'scripts/react-cockpit/ag-ui-a2ui-fixture.mjs.bak']) test(`native A2UI near-prefix plus unrelated lane remains accurately attributed for ${file}`, () => {
     const files = `${file},cockpit/chat/messages/react/src/app.tsx`;
-    const affected = new Set(JSON.parse(execFileSync(process.execPath,['node_modules/nx/bin/nx.js','show','projects','--affected',`--files=${files}`,'--json'], { cwd:root, encoding:'utf8', timeout:45000, maxBuffer:4*1024*1024, env:{...process.env,NX_DAEMON:'false',NX_ISOLATE_PLUGINS:'false'} })));
+    const affected = new Set(JSON.parse(execFileSync(process.execPath,[nxBin,'show','projects','--affected',`--files=${files}`,'--json'], { cwd:root, encoding:'utf8', timeout:45000, maxBuffer:4*1024*1024, env:{...process.env,NX_DAEMON:'false',NX_ISOLATE_PLUGINS:'false'} })));
     const caps=deriveCockpitCaps(root), selected=selectCockpitCaps(caps,affected,{fullFleet:false});
     assert.equal(selected.filter(cap=>cap.angular===native).length,affected.has(native)?1:0);
     assert.equal(selected.filter(cap=>cap.angular==='cockpit-chat-messages-react').length,1);
@@ -160,14 +162,14 @@ describe('native AG-UI A2UI actual Nx proof ownership', () => {
   });
   test('native A2UI exact owned fixture and unrelated Messages select both lanes once', () => {
     const files='fixtures/react-parity/native-ag-ui-a2ui/server.mjs,cockpit/chat/messages/react/src/app.tsx';
-    const affected=new Set(JSON.parse(execFileSync(process.execPath,['node_modules/nx/bin/nx.js','show','projects','--affected',`--files=${files}`,'--json'],{cwd:root,encoding:'utf8',timeout:45000,maxBuffer:4*1024*1024,env:{...process.env,NX_DAEMON:'false',NX_ISOLATE_PLUGINS:'false'}})));
+    const affected=new Set(JSON.parse(execFileSync(process.execPath,[nxBin,'show','projects','--affected',`--files=${files}`,'--json'],{cwd:root,encoding:'utf8',timeout:45000,maxBuffer:4*1024*1024,env:{...process.env,NX_DAEMON:'false',NX_ISOLATE_PLUGINS:'false'}})));
     const caps=deriveCockpitCaps(root), selected=selectCockpitCaps(caps,affected,{fullFleet:false});
     for(const name of [native,'cockpit-chat-messages-react']) assert.equal(selected.filter(cap=>cap.angular===name).length,1);
     assert.ok(selected.length<caps.length);
   });
   test('native A2UI nearby canonical fixture directory alone is not its owner', () => {
     const file='fixtures/react-parity/native-ag-ui-a2ui-other/server.mjs';
-    const affected=new Set(JSON.parse(execFileSync(process.execPath,['node_modules/nx/bin/nx.js','show','projects','--affected',`--files=${file}`,'--json'],{cwd:root,encoding:'utf8',timeout:45000,maxBuffer:4*1024*1024,env:{...process.env,NX_DAEMON:'false',NX_ISOLATE_PLUGINS:'false'}})));
+    const affected=new Set(JSON.parse(execFileSync(process.execPath,[nxBin,'show','projects','--affected',`--files=${file}`,'--json'],{cwd:root,encoding:'utf8',timeout:45000,maxBuffer:4*1024*1024,env:{...process.env,NX_DAEMON:'false',NX_ISOLATE_PLUGINS:'false'}})));
     assert.equal(affected.has(native),false);
     assert.equal(selectCockpitCaps(deriveCockpitCaps(root),affected,{fullFleet:false}).filter(cap=>cap.angular===native).length,0);
   });
@@ -192,7 +194,7 @@ describe('Debug proof files through actual Nx attribution and classification', (
     'cockpit/chat/debug/react/e2e/playwright.config.ts',
   ]) test(`selects the full Debug job for ${file}`, () => {
     const affected = new Set(JSON.parse(execFileSync(process.execPath, [
-      'node_modules/nx/bin/nx.js', 'show', 'projects', '--affected', `--files=${file}`, '--json',
+      nxBin, 'show', 'projects', '--affected', `--files=${file}`, '--json',
     ], { cwd: root, encoding: 'utf8', timeout: 45000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, NX_DAEMON: 'false', NX_ISOLATE_PLUGINS: 'false' } })));
     assert.ok(affected.has(project.name), `actual Nx owner for ${file}`);
     const scope = classifyFromAffected([file], [project]);
@@ -212,7 +214,7 @@ describe('Theming fixture files through actual Nx attribution', () => {
     'scripts/cockpit-matrix.spec.mjs',
   ]) test(`attributes ${file} without forcing the fleet`, () => {
     const affected = new Set(JSON.parse(execFileSync(process.execPath, [
-      'node_modules/nx/bin/nx.js', 'show', 'projects', '--affected', `--files=${file}`, '--json',
+      nxBin, 'show', 'projects', '--affected', `--files=${file}`, '--json',
     ], { cwd: root, encoding: 'utf8', timeout: 45000, maxBuffer: 4 * 1024 * 1024, env: { ...process.env, NX_DAEMON: 'false', NX_ISOLATE_PLUGINS: 'false' } })));
     const caps = deriveCockpitCaps(root);
     const fullFleet = !caps.some(cap => isCapAffected(cap, affected));

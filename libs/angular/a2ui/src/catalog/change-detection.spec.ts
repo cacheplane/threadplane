@@ -39,10 +39,11 @@ describe('A2UI catalog change detection', () => {
     const source = readFileSync(join(catalogDirectory, file), 'utf8');
     const onPush = (component as unknown as { ɵcmp: { onPush: boolean } }).ɵcmp
       .onPush;
-    it(`${file} explicitly preserves default change detection`, () => {
-      expect(source).toContain(
-        'changeDetection: ChangeDetectionStrategy.Default'
-      );
+    it(`${file} preserves eager change detection for Angular 20–22`, () => {
+      // Angular 21.2 emits explicit Default as Eager, unknown to the v20
+      // linker. All three linkers use eager checks for an omitted strategy
+      // in a declaration compiled by v21. Revisit before building with v22.
+      expect(source).not.toMatch(/changeDetection\s*:/);
       expect(onPush).toBe(false);
     });
   }
