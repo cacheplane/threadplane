@@ -159,6 +159,7 @@
     [(open)]="paletteOpen"
     [(query)]="searchQuery"
     [results]="searchResults()"
+    [loading]="threadsSvc.status() === 'loading'"
     (threadSelected)="onSearchSelect($event)"
     (closed)="paletteOpen.set(false)"
   />

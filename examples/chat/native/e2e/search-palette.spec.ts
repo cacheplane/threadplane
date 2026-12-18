@@ -108,11 +108,9 @@ for (const presentation of ['page', 'sidenav'] as const) {
       expect(await palette.evaluate((node) => node.matches(':modal'))).toBe(
         true
       );
-      await expect(palette.getByRole('option')).toHaveCount(3);
-      await expect(palette.getByRole('option').nth(1)).toContainText(
-        '<Beta> & archived'
-      );
-      expect(await palette.locator('beta').count()).toBe(0);
+      await expect(palette.getByRole('status')).toHaveText('Recent conversations');
+      await expect(palette.getByRole('option')).toHaveCount(2);
+      await expect(palette).not.toContainText('<Beta> & archived');
       await expect(palette).toContainText(
         'up to 50 loaded conversations across all projects, including archived'
       );
@@ -129,6 +127,9 @@ for (const presentation of ['page', 'sidenav'] as const) {
       await expect(palette).toBeVisible();
       await input.fill('beta');
       await expect(palette.getByRole('option')).toHaveCount(1);
+      await expect(palette.getByRole('option')).toContainText('<Beta> & archived');
+      await expect(palette.locator('mark')).toHaveText('Beta');
+      await expect(palette.locator('beta')).toHaveCount(0);
       // Composition is tracked independently of the per-key isComposing flag.
       await input.dispatchEvent('compositionstart');
       await page.keyboard.press('Enter');

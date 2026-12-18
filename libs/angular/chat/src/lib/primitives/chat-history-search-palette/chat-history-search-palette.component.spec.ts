@@ -14,6 +14,41 @@ function render(opts: { open?: boolean; query?: string; results?: ThreadMatch[];
 }
 
 describe('ChatHistorySearchPaletteComponent', () => {
+  it('shows recents, marks literal matches and restores focus on clear', () => {
+    const f = render({ results: [{ id: 'a', title: 'Lisbon [A]', dateLabel: 'Today' }] });
+    const root = f.nativeElement as HTMLElement;
+    expect(root.querySelector('[role=status]')?.textContent).toContain('Recent conversations');
+    expect(root.textContent).toContain('Today');
+    f.componentRef.setInput('query', '[a]');
+    f.detectChanges();
+    expect(root.querySelector('mark')?.textContent).toBe('[A]');
+    root.querySelector<HTMLButtonElement>('[aria-label="Clear search"]')?.click();
+    f.detectChanges();
+    expect(f.componentInstance.query()).toBe('');
+    expect(document.activeElement).toBe(root.querySelector('input'));
+  });
+
+  it('tracks identity through reorder and ignores stale or composing selections', () => {
+    const rows = [{ id: 'a', title: 'Alpha' }, { id: 'b', title: 'Beta' }];
+    const f = render({ results: rows });
+    const ids: string[] = [];
+    f.componentInstance.threadSelected.subscribe(id => ids.push(id));
+    const field = f.nativeElement.querySelector('input') as HTMLInputElement;
+    const key = (key: string, isComposing = false) =>
+      field.dispatchEvent(new KeyboardEvent('keydown', { key, isComposing, bubbles: true }));
+    key('ArrowDown');
+    f.componentRef.setInput('results', [...rows].reverse());
+    f.detectChanges();
+    key('Enter');
+    key('Enter', true);
+    f.componentRef.setInput('loading', true);
+    f.detectChanges();
+    key('Enter');
+    f.nativeElement.querySelector('[role=option]').click();
+    expect(field.hasAttribute('aria-activedescendant')).toBe(false);
+    expect(ids).toEqual(['b']);
+  });
+
   it('opens a native dialog with search focused and restores the opener', () => {
     const opener = document.body.appendChild(document.createElement('button'));
     opener.focus();

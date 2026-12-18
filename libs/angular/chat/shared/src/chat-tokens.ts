@@ -37,6 +37,7 @@ const LIGHT_TOKENS = `
   --tplane-chat-shadow-lg: var(--tplane-chat-elevation-float);
   --tplane-chat-elevation-float: 0 1px 2px rgb(0 0 0 / .04), 0 6px 16px rgb(0 0 0 / .08);
   --tplane-chat-focus-ring: var(--tplane-chat-primary);
+  --tplane-chat-search-accent: #ffaf00;
   --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
   --tplane-chat-scrim: rgb(0 0 0 / .32);
   --a2ui-primary: #2f6fed;
@@ -107,6 +108,7 @@ const DARK_TOKENS = `
   --tplane-chat-shadow-lg: var(--tplane-chat-elevation-float);
   --tplane-chat-elevation-float: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .5);
   --tplane-chat-focus-ring: var(--tplane-chat-primary);
+  --tplane-chat-search-accent: #ffaf00;
   --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
   --tplane-chat-scrim: rgb(0 0 0 / .6);
   --a2ui-primary: #8ab4ff;
@@ -309,7 +311,6 @@ export const REDUCED_MOTION_LOOP_SELECTORS: readonly string[] = [
   ".tp-tool-activity__label[data-active='true']",
   '.chat-genui-skeleton__row',
   '.a2ui-default-fallback__row',
-  '.chat-history-search-palette__skeleton-row',
   '.chat-sidenav__debug-dot--streaming',
   '.chat-welcome__beacon',
   'chat-debug .launcher__dot--streaming',

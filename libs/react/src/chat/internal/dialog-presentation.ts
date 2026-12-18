@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react';
 
 const tokens = [
   '--tp-chat-text',
+  '--tp-chat-bg',
+  '--tplane-chat-bg',
   '--tp-chat-muted',
   '--tp-chat-border',
   '--tp-chat-surface',
@@ -17,6 +19,9 @@ const tokens = [
   '--tplane-chat-elevation-float',
   '--tplane-chat-scrim',
   '--tplane-chat-focus-ring',
+  '--tplane-chat-search-accent',
+  '--tplane-chat-radius-card',
+  '--tplane-chat-radius-sm',
   '--tplane-chat-radius-menu',
   '--tplane-chat-radius-sheet',
   '--ds-text-primary',
