@@ -81,7 +81,8 @@
   width: 32px;
   height: 3px;
 }
-.tp-debug__resize:is(:hover, :focus-visible)::before { opacity: 0.8; }
+.tp-debug__resize:hover::before,
+.tp-debug__resize:focus-visible::before { opacity: 0.8; }
 .tp-debug__resize:focus-visible {
   outline: 2px solid var(--tplane-chat-focus-ring, Highlight);
   outline-offset: -2px;

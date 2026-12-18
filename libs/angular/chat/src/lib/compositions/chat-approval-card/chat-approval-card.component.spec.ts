@@ -261,6 +261,7 @@ describe('ChatApprovalCardComponent', () => {
       [agent]="agent"
       presentation="inline"
       [destructive]="destructive"
+      [autoFocus]="autoFocus"
       title="Save the comparison note to your workspace?"
       approveLabel="Save note"
       cancelLabel="Don't save"
@@ -271,14 +272,16 @@ describe('ChatApprovalCardComponent', () => {
   `,
 })
 class InlineHost {
+  autoFocus?: boolean;
   agent = mockAgent();
   destructive = false;
   lastAction: string | undefined = undefined;
 }
 
 describe('ChatApprovalCardComponent — inline', () => {
-  function render(destructive = false) {
+  function render(destructive = false, autoFocus?: boolean) {
     const fixture = TestBed.createComponent(InlineHost);
+    fixture.componentInstance.autoFocus = autoFocus;
     fixture.componentInstance.destructive = destructive;
     document.body.appendChild(fixture.nativeElement);
     fixture.componentInstance.agent.interrupts.set([{ id: 'i1', value: { folder: 'Comparisons' }, resumable: true }]);
@@ -307,6 +310,22 @@ describe('ChatApprovalCardComponent — inline', () => {
     render();
     expect(document.activeElement).toBe(composer);
     composer.remove();
+  });
+
+  it('keeps focus off the card when the host opts out even with no active control', () => {
+    const { root } = render(false, false);
+    expect(root.contains(document.activeElement)).toBe(false);
+  });
+
+  it('focuses the first action when the host requests a handoff from the composer', () => {
+    const composer = document.body.appendChild(document.createElement('textarea'));
+    try {
+      composer.focus();
+      const { root } = render(false, true);
+      expect(document.activeElement).toBe(root.querySelector('.chat-approval-card--inline button'));
+    } finally {
+      composer.remove();
+    }
   });
 
   it('blocks another decision until a new request arrives', () => {
@@ -401,7 +420,7 @@ describe('ChatApprovalCardComponent — a request that is not an interrupt', () 
     expect(panel.textContent).toContain('Confirm this fictional booking?');
     expect(panel.querySelector('.summary')!.textContent).toBe('Fictional trip to Portland');
     expect(panel.querySelector('button')?.textContent?.trim()).toBe('Confirm booking');
-    expect(panel.contains(document.activeElement)).toBe(false);
+    expect(document.activeElement).toBe(panel.querySelector('button'));
   });
 
   it('records the answer after the latest assistant message', () => {

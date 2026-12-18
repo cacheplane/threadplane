@@ -5,6 +5,9 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import ts from 'typescript';
 
+// Export contract fixtures need a callable value for each supported name.
+const stubExport = () => undefined;
+
 /**
  * The plain declaration proofs below compile hundreds of mutated fixtures.
  * Each fixture's own declarations are checked strictly (skipLibCheck: false),
@@ -151,7 +154,7 @@ test('content messages requires exactly its factory and nine pure display functi
     'citationTypeLabel',
     'citationSourceVisual',
   ];
-  const entry = Object.fromEntries(names.map((name) => [name, () => {}]));
+  const entry = Object.fromEntries(names.map((name) => [name, stubExport]));
   assert.doesNotThrow(() =>
     packageVerifier.assertSupportedExports('content/messages', entry)
   );
@@ -167,7 +170,7 @@ test('content messages requires exactly its factory and nine pure display functi
     () =>
       packageVerifier.assertSupportedExports('content/messages', {
         ...entry,
-        surprise: () => {},
+        surprise: stubExport,
       }),
     /unexpected exports/
   );
@@ -823,7 +826,7 @@ export interface ChatProps { readonly onRetry?: () => void; readonly renderMessa
 
 test('React chat entry supports resolveToolOutcome', () => {
   const entry = {};
-  for (const name of packageVerifier.supportedExportNames('react/chat')) entry[name] = () => {};
+  for (const name of packageVerifier.supportedExportNames('react/chat')) entry[name] = stubExport;
   assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/chat', entry));
   delete entry.resolveToolOutcome;
   assert.throws(() => packageVerifier.assertSupportedExports('react/chat', entry), /resolveToolOutcome/);
@@ -832,18 +835,18 @@ test('React chat entry supports resolveToolOutcome', () => {
 test('React chat entry supports the outcome registry and status panel', () => {
   for (const name of ['toolOutcomes', 'StatusPanel']) {
     const entry = {};
-    for (const supported of packageVerifier.supportedExportNames('react/chat')) entry[supported] = () => {};
+    for (const supported of packageVerifier.supportedExportNames('react/chat')) entry[supported] = stubExport;
     delete entry[name];
     assert.throws(() => packageVerifier.assertSupportedExports('react/chat', entry), new RegExp(name));
   }
 });
 
 test('core testing entry exposes only the fake session factory and the session conformance suites', () => {
-  const entry = () => Object.fromEntries(packageVerifier.supportedExportNames('core/testing').map((name) => [name, () => {}]));
+  const entry = () => Object.fromEntries(packageVerifier.supportedExportNames('core/testing').map((name) => [name, stubExport]));
   assert.throws(() => packageVerifier.assertSupportedExports('core/testing', {}), /createFakeAgentSession/);
-  assert.throws(() => packageVerifier.assertSupportedExports('core/testing', { createFakeAgentSession() {} }), /agentSessionConformanceScenarios/);
+  assert.throws(() => packageVerifier.assertSupportedExports('core/testing', { createFakeAgentSession: stubExport }), /agentSessionConformanceScenarios/);
   assert.doesNotThrow(() => packageVerifier.assertSupportedExports('core/testing', entry()));
-  assert.throws(() => packageVerifier.assertSupportedExports('core/testing', { ...entry(), mockAgent() {} }), /unexpected/);
+  assert.throws(() => packageVerifier.assertSupportedExports('core/testing', { ...entry(), mockAgent: stubExport }), /unexpected/);
   for (const name of packageVerifier.supportedExportNames('core/testing')) {
     const partial = entry();
     delete partial[name];
@@ -853,14 +856,14 @@ test('core testing entry exposes only the fake session factory and the session c
 
 test('JSON feature exposes only its owned factory', () => {
   assert.throws(() => packageVerifier.assertSupportedExports('content/json', {}), /createJson/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/json', { createJson() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('content/json', { createJson() {}, createJsonOwner() {} }), /unexpected/);
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/json', { createJson: stubExport }));
+  assert.throws(() => packageVerifier.assertSupportedExports('content/json', { createJson: stubExport, createJsonOwner: stubExport }), /unexpected/);
 });
 import * as packageVerifier from './verify-packages.mjs';
 test('render-state exposes exactly its owned factory', () => {
   assert.throws(() => packageVerifier.assertSupportedExports('content/render-state', {}), /createRenderState/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/render-state', { createRenderState() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('content/render-state', { createRenderState() {}, createStateStore() {} }), /unexpected/);
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/render-state', { createRenderState: stubExport }));
+  assert.throws(() => packageVerifier.assertSupportedExports('content/render-state', { createRenderState: stubExport, createStateStore: stubExport }), /unexpected/);
 });
 const renderStateTypes = ['RenderState', 'RenderStateValue', 'RenderStateSnapshot', 'RenderStateChange'];
 function installedOwner(t, declaration) {
@@ -918,12 +921,12 @@ test('selected public protocol package enumerates its actual legacy ESM root wit
 });
 test('A2UI feature exposes exactly its owned factory', () => {
   assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', {}), /createA2uiActionMessage/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiActionMessage() {} }), /createA2uiSurfaces/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {} }), /createA2uiActionMessage/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {} }), /evaluateA2uiChecks/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {}, evaluateA2uiChecks() {} }), /resolveA2uiValue/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {}, evaluateA2uiChecks() {}, resolveA2uiValue() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {}, evaluateA2uiChecks() {}, resolveA2uiValue() {}, createOwner() {} }), /unexpected/);
+  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiActionMessage: stubExport }), /createA2uiSurfaces/);
+  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport }), /createA2uiActionMessage/);
+  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport, createA2uiActionMessage: stubExport }), /evaluateA2uiChecks/);
+  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport, createA2uiActionMessage: stubExport, evaluateA2uiChecks: stubExport }), /resolveA2uiValue/);
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport, createA2uiActionMessage: stubExport, evaluateA2uiChecks: stubExport, resolveA2uiValue: stubExport }));
+  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport, createA2uiActionMessage: stubExport, evaluateA2uiChecks: stubExport, resolveA2uiValue: stubExport, createOwner: stubExport }), /unexpected/);
 });
 test('optional local peers require explicit selection and validate selected artifacts independent of traversal order', () => {
   const manifests = {
@@ -967,8 +970,8 @@ const reactMarkdown = { types: './src/markdown/index.d.ts', import: './src/markd
 
 test('React Markdown exposes exactly its implemented component', () => {
   assert.throws(() => packageVerifier.assertSupportedExports('react/markdown', {}), /Markdown/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/markdown', { Markdown() {}, MarkdownComponentsProvider() {}, MarkdownCopyButton() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('react/markdown', { Markdown() {}, MarkdownComponentsProvider() {}, MarkdownCopyButton() {}, createMarkdown() {} }), /unexpected/);
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/markdown', { Markdown: stubExport, MarkdownComponentsProvider: stubExport, MarkdownCopyButton: stubExport }));
+  assert.throws(() => packageVerifier.assertSupportedExports('react/markdown', { Markdown: stubExport, MarkdownComponentsProvider: stubExport, MarkdownCopyButton: stubExport, createMarkdown: stubExport }), /unexpected/);
 });
 test('React Markdown cannot disappear from package validation or consumer enumeration', (t) => {
   const exports = { '.': { types: './src/index.d.ts', import: './src/index.js', default: './src/index.js' } };
@@ -1119,7 +1122,8 @@ test('React chat requires its real supported export', () => {
   supported.useThreadRouting = component;
   assert.throws(() => packageVerifier.assertSupportedExports('react/chat', {}), /ApprovalCard/);
   for (const name of Object.keys(supported)) {
-    const { [name]: _omitted, ...rest } = supported;
+    const rest = { ...supported };
+    delete rest[name];
     assert.throws(() => packageVerifier.assertSupportedExports('react/chat', rest), new RegExp(`missing supported contract ${name}$`));
   }
   assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/chat', supported));
@@ -1138,12 +1142,12 @@ test('React render requires exactly the RenderSpec, lifecycle recorder, RenderDe
   const RenderSpec = () => null;
   const createRenderLifecycle = () => ({});
   assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', {}), /A2uiSurface/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {} }), /a2uiBasicCatalog/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {} }), /useA2uiSurfaceWriter/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {}, useA2uiSurfaceWriter() {} }), /A2uiMessageSurfaces/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {}, useA2uiSurfaceWriter() {}, A2uiMessageSurfaces() {} }), /a2uiClientCapabilities/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {}, useA2uiSurfaceWriter() {}, A2uiMessageSurfaces() {}, a2uiClientCapabilities() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {}, useA2uiSurfaceWriter() {}, A2uiMessageSurfaces() {}, a2uiClientCapabilities() {}, surfaceToSpec() {} }), /unexpected/);
+  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport }), /a2uiBasicCatalog/);
+  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport }), /useA2uiSurfaceWriter/);
+  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport, useA2uiSurfaceWriter: stubExport }), /A2uiMessageSurfaces/);
+  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport, useA2uiSurfaceWriter: stubExport, A2uiMessageSurfaces: stubExport }), /a2uiClientCapabilities/);
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport, useA2uiSurfaceWriter: stubExport, A2uiMessageSurfaces: stubExport, a2uiClientCapabilities: stubExport }));
+  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport, useA2uiSurfaceWriter: stubExport, A2uiMessageSurfaces: stubExport, a2uiClientCapabilities: stubExport, surfaceToSpec: stubExport }), /unexpected/);
   const RenderDevtools = () => null;
   assert.throws(() => packageVerifier.assertSupportedExports('react/render', {}), /RenderSpec/);
   assert.throws(() => packageVerifier.assertSupportedExports('react/render', { RenderSpec }), /createRenderLifecycle/);
@@ -1292,10 +1296,10 @@ test('installation footprint counts actual package files and bytes separately fr
 const reactDebug = { types: './src/debug/index.d.ts', import: './src/debug/index.js', default: './src/debug/index.js' };
 test('React Debug exposes exactly the passive components and the DevTools hook', () => {
  assert.throws(() => packageVerifier.assertSupportedExports('react/debug', {}), /ChatDebug/);
- assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug() {} }), /StateDiff/);
- assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug() {}, StateDiff() {} }), /useAgentDevtools/);
- assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug() {}, StateDiff() {}, useAgentDevtools() {} }));
- assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug() {}, StateDiff() {}, useAgentDevtools() {}, createSession() {} }), /unexpected/);
+ assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug: stubExport }), /StateDiff/);
+ assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug: stubExport, StateDiff: stubExport }), /useAgentDevtools/);
+ assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug: stubExport, StateDiff: stubExport, useAgentDevtools: stubExport }));
+ assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug: stubExport, StateDiff: stubExport, useAgentDevtools: stubExport, createSession: stubExport }), /unexpected/);
 });
 test('production root and chat bundle evidence rejects Debug JS or CSS', () => {
  for (const suffix of ['index.js', 'chat-debug.js', 'styles.css']) {
@@ -1318,8 +1322,14 @@ for (const [name, files, diagnostic] of [
 
 test('Debug CSS uses the established chat theme tokens and scopes every rule', () => {
  const css = readFileSync(new URL('../../libs/react/src/debug/styles.css', import.meta.url), 'utf8');
- const supported = new Set(['text', 'surface', 'border', 'accent', 'on-accent', 'muted', 'danger', 'gap']);
- for (const [, token] of css.matchAll(/var\(--tp-chat-([a-z-]+)/g)) assert.ok(supported.has(token), `Unknown chat token: ${token}`);
+ const supported = new Set(['text', 'bg', 'surface', 'border', 'accent', 'on-accent', 'muted', 'danger', 'gap']);
+ // The viewport hook writes geometry on the dock itself, independently of the theme.
+ const viewport = readFileSync(new URL('../../libs/react/src/chat/internal/use-chat-viewport.ts', import.meta.url), 'utf8');
+ for (const [, token] of css.matchAll(/var\(--tp-chat-([a-z-]+)/g)) {
+  if (token === 'viewport-height' || token === 'viewport-top') {
+   assert.ok(viewport.includes(`--tp-chat-${token}`), `Missing viewport measurement: ${token}`);
+  } else assert.ok(supported.has(token), `Unknown chat token: ${token}`);
+ }
  for (const token of ['text', 'surface', 'border', 'accent', 'on-accent']) assert.ok(css.includes(`--tp-chat-${token},`), `Expected established ${token} token`);
  for (const [, selector] of css.matchAll(/(?:^|})\s*([^{}]+)\{/g)) {
   if (selector.trim().startsWith('@media')) continue;

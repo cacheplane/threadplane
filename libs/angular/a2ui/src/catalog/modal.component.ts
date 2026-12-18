@@ -16,8 +16,8 @@ import { RenderElementComponent } from '@threadplane/angular/render';
         [attr.role]="isButton() ? null : 'button'"
         [attr.tabindex]="isButton() ? null : 0"
         (click)="show(dialog)"
-        (keydown.enter)="!isButton() && show(dialog, $event)"
-        (keydown.space)="!isButton() && show(dialog, $event)"
+        (keydown.enter)="activateTrigger(dialog, $event)"
+        (keydown.space)="activateTrigger(dialog, $event)"
       >
         <render-element [elementKey]="epKey" [spec]="spec()" />
       </div>
@@ -94,6 +94,8 @@ export class A2uiModalComponent {
    */
   readonly childKeys = input<string[]>([]);
   readonly spec = input.required<Spec>();
+  /** The v1 adapter resolves the trigger type before wrapping it as an opaque Node. */
+  readonly triggerIsButton = input<boolean>();
   // Framework inputs required by the render harness.
   readonly bindings = input<Record<string, string>>({});
   readonly emit = input<(event: string) => void>(() => { /* noop */ });
@@ -103,11 +105,16 @@ export class A2uiModalComponent {
 
   protected readonly isButton = computed(() => {
     const key = this.entryPointKey();
-    return !!key && this.spec().elements[key]?.type === 'Button';
+    return this.triggerIsButton() ?? (!!key && this.spec().elements[key]?.type === 'Button');
   });
 
-  protected show(dialog: HTMLDialogElement, event?: Event): void {
-    event?.preventDefault();
+  protected activateTrigger(dialog: HTMLDialogElement, event: Event): void {
+    if (this.isButton() || event.target !== event.currentTarget || event.defaultPrevented) return;
+    event.preventDefault();
+    if (!(event as KeyboardEvent).repeat) this.show(dialog);
+  }
+
+  protected show(dialog: HTMLDialogElement): void {
     this.open.set(true);
     dialog.showModal();
   }

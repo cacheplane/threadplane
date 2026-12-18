@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   TemplateRef,
+  afterRenderEffect,
   computed,
   contentChild,
   effect,
@@ -142,7 +143,7 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
           @if (bodyTemplate(); as tpl) {
             <ng-container *ngTemplateOutlet="tpl; context: { $implicit: p }"></ng-container>
           }
-          <button chatStatusPanelActions type="button" [disabled]="answered()" class="btn" [class.btn-primary]="!destructive()" [class.btn-danger]="destructive()" (click)="emit('approve')">{{ approveLabel() }}</button>
+          <button #firstAction chatStatusPanelActions type="button" [disabled]="answered()" class="btn" [class.btn-primary]="!destructive()" [class.btn-danger]="destructive()" (click)="emit('approve')">{{ approveLabel() }}</button>
           @if (showEdit()) {
             <button chatStatusPanelActions type="button" [disabled]="answered()" class="btn btn-secondary" (click)="emit('edit')">Edit</button>
           }
@@ -184,6 +185,8 @@ export class ChatApprovalCardComponent {
   readonly showEdit = input<boolean>(false);
   /** `inline` (default) renders a status panel in place; put the card in a `chatInterruptTemplate` so it sits at the end of the transcript. `dialog` opens a modal instead. */
   readonly presentation = input<ChatApprovalPresentation>('inline');
+  /** Inline only. By default focus the first action only when no control owns focus. */
+  readonly autoFocus = input<boolean>();
   /** Marks an action that cannot be undone: danger tint, the lead "This can't be undone." and a danger primary button. Name the exact effect in `approveLabel`, such as "Delete 12 drafts". */
   readonly destructive = input<boolean>(false);
   /** Primary button text. Name the action, such as "Save note". */
@@ -211,6 +214,7 @@ export class ChatApprovalCardComponent {
 
   protected readonly bodyTemplate = contentChild<TemplateRef<unknown>>('body');
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogEl');
+  private readonly firstAction = viewChild<ElementRef<HTMLButtonElement>>('firstAction');
   private readonly records = inject(CHAT_APPROVAL_RECORDS, { optional: true });
 
   /**
@@ -245,7 +249,13 @@ export class ChatApprovalCardComponent {
       effect(() => records.setWaiting(this, this.presentation() === 'inline' && !!this.payload()));
       inject(DestroyRef).onDestroy(() => records.setWaiting(this, false));
     }
-    // Inline requests can arrive while the user is typing. Preserve their focus.
+    // Keep focus in an active composer unless the host requests a handoff.
+    afterRenderEffect(() => {
+      const button = this.firstAction()?.nativeElement;
+      if (!button || button.disabled) return;
+      const doc = button.ownerDocument;
+      if (this.autoFocus() ?? (doc.activeElement === doc.body)) button.focus();
+    });
     effect(() => {
       const p = this.presentation() === 'dialog' && this.payload() && !this.answered();
       const dialog = this.dialogRef()?.nativeElement;

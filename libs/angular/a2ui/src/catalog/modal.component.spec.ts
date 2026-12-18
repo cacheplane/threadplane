@@ -11,6 +11,28 @@ class RenderStub {
 }
 
 describe('A2uiModalComponent', () => {
+  it('leaves Enter to the native trigger when v1 supplies opaque node keys', () => {
+    TestBed.overrideComponent(A2uiModalComponent, {
+      remove: { imports: [RenderElementComponent] },
+      add: { imports: [RenderStub] },
+    });
+    const fixture = TestBed.createComponent(A2uiModalComponent);
+    fixture.componentRef.setInput('childKeys', ['entry', 'content']);
+    fixture.componentRef.setInput('spec', { elements: { entry: { type: 'Node' } } });
+    fixture.componentRef.setInput('triggerIsButton', true);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const trigger = root.querySelector('.a2ui-modal__trigger');
+    if (!trigger) throw new Error('Missing modal trigger');
+    expect(trigger.hasAttribute('role')).toBe(false);
+    expect(trigger.hasAttribute('tabindex')).toBe(false);
+    const button = trigger.appendChild(document.createElement('button'));
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    button.dispatchEvent(enter);
+    expect(enter.defaultPrevented).toBe(false);
+    expect(root.querySelector('dialog')?.open).toBe(false);
+  });
+
   it('opens named content and dismisses without accepting a generated action', () => {
     TestBed.overrideComponent(A2uiModalComponent, {
       remove: { imports: [RenderElementComponent] },

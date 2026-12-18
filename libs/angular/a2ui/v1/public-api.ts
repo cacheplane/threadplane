@@ -113,6 +113,9 @@ class NodeView {
       errorText: node.errors[0] ?? '',
       spec: this.spec(),
       childKeys: children.map((child) => child.key),
+      ...(node.type === 'Modal' && view === nativeViews['Modal']
+        ? { triggerIsButton: children[0]?.type === 'Button' }
+        : {}),
       emit: () => this.press(),
     };
     const inputs = reflectComponentType(view)?.inputs ?? [];
