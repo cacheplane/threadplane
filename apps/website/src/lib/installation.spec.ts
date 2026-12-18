@@ -2,7 +2,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import {
+  ANGULAR_INSTALL_GUIDE,
   ANGULAR_SDK_VERSION,
+  INSTALL_COMMANDS,
   REACT_CANDIDATE_COMMANDS,
   REACT_INSTALL_GUIDE,
   REACT_SDK_VERSION,
@@ -32,15 +34,34 @@ it.each([
   }
 });
 
-it('pins the published React packages and keeps stable verification separate', () => {
+it('shows the stable Angular commands in the dialog and generated guides', () => {
+  const angular = 'npm install --save-exact @threadplane/angular@0.4.0';
+  expect(INSTALL_COMMANDS).toEqual({
+    fake: angular,
+    langgraph: `${angular} @threadplane/langgraph@0.4.0`,
+    ag_ui: `${angular} @threadplane/ag-ui@0.4.0`,
+  });
+  for (const command of Object.values(INSTALL_COMMANDS)) {
+    expect(ANGULAR_INSTALL_GUIDE.split('\n')).toContain(command);
+  }
+  expect(ANGULAR_INSTALL_GUIDE).not.toMatch(/release candidate|-rc\./i);
+});
+
+it('keeps the Angular prompt in llms-full.txt in sync with the LangGraph install command', () => {
+  const prompt = readFileSync(
+    join(resolveWebsiteDir(), 'content/prompts/getting-started.md'),
+    'utf8'
+  );
+  expect(prompt.split(/\r?\n/)).toContain(INSTALL_COMMANDS.langgraph);
+  expect(prompt).not.toMatch(/release candidate|-rc\./i);
+});
+
+it('uses the verified 0.4.0 commands in the React guide', () => {
   expect(REACT_INSTALL_GUIDE).toContain(
     '/docs/react/chat/getting-started/installation'
   );
-  expect(REACT_INSTALL_GUIDE).toContain(
-    'npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7'
-  );
-  for (const adapter of ['langgraph', 'ag-ui', 'a2ui']) {
-    expect(REACT_INSTALL_GUIDE).toContain(`npm install --save-exact @threadplane/${adapter}@0.4.0-rc.7`);
+  for (const command of Object.values(REACT_CANDIDATE_COMMANDS)) {
+    expect(REACT_INSTALL_GUIDE.split('\n')).toContain(command);
   }
   expect(REACT_INSTALL_GUIDE).not.toMatch(/checkout|preview|release candidate|unpublished/i);
   expect(REACT_CANDIDATE_COMMANDS).toEqual({

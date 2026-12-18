@@ -154,8 +154,8 @@ add_strands_fastapi_endpoint(app, bridge, "/agent")`}</code>
           </p>
           <pre tabIndex={0} aria-label="Install the TypeScript session">
             <code>
-              npm install --save-exact @threadplane/ag-ui@0.4.0-rc.7
-              @threadplane/core@0.4.0-rc.7
+              npm install --save-exact @threadplane/ag-ui@0.4.0
+              @threadplane/core@0.4.0
             </code>
           </pre>
           <pre tabIndex={0} aria-label="Connect a TypeScript client">

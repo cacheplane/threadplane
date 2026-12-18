@@ -1,4 +1,4 @@
-# Threadplane v0.4.0-rc.7
+# Threadplane v0.4.0
 
 Threadplane is an open-source UI layer for AI agents. Use it to show tool progress, keep track of durable threads, request human approval and render interfaces with your own components. The backend owns execution, storage and authorization.
 
@@ -28,20 +28,20 @@ Let's start with [a simulated conversation](https://threadplane.ai/docs/react/ge
 In a project with React and React DOM `^19.2.4`, [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) at the same version.
 
 ```sh
-npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
 ```
 
 Ready to connect your agent? Keep the same chat and install the adapter for your server.
 
 ```sh
 # LangGraph
-npm install --save-exact @threadplane/langgraph@0.4.0-rc.7
+npm install --save-exact @threadplane/langgraph@0.4.0
 
 # AG-UI
-npm install --save-exact @threadplane/ag-ui@0.4.0-rc.7
+npm install --save-exact @threadplane/ag-ui@0.4.0
 
 # Add this if your agent returns A2UI surfaces
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.7
+npm install --save-exact @threadplane/a2ui@0.4.0
 ```
 
 Follow the [LangGraph](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart) or [AG-UI](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart) quickstart to change the session factory.
@@ -71,24 +71,23 @@ For a pending [runtime decision](https://threadplane.ai/docs/react/runtimes/gett
 
 ## Angular installation
 
-Use the **0.4.0-rc.7 release candidate** in an Angular 20–22 app. Choose one command.
-npm installs the required peers. Keep the lockfile and use matching versions
-of the Angular package and adapter. The npm `latest` tags can differ.
+In your Angular 20–22 app, choose one command to install Threadplane **0.4.0**.
+npm installs the required peers. Keep the Angular package and your adapter at the same version and commit your lockfile.
 
 ```bash
 # Try a simulated reply in the browser
-npm install --save-exact @threadplane/angular@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0
 
 # Connect LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/langgraph@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 
 # Connect AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/ag-ui@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 ```
 
 `@threadplane/angular/chat` is an import path for `ChatComponent` inside
-`@threadplane/angular`. For the older stable 0.3.7 packages and migration
-steps, see the [installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation).
+`@threadplane/angular`. Upgrading from 0.3.7? Follow the
+[Angular migration guide](https://threadplane.ai/docs/angular/chat/migrations/upgrading).
 
 Keep every `@threadplane/*` package on the same version. `@threadplane/angular` holds `provideAgent()`, `injectAgent()` and the `Agent` type. `@threadplane/core` holds the `AgentSession` contract. `@threadplane/langgraph` and `@threadplane/ag-ui` hold `createSession()` for their backend; neither exports `provideAgent`, `injectAgent`, `toAgent`, `provideFakeAgent`, `LangGraphAgent`, `AgUiAgent` or `LangGraphThreadsAdapter`. `@ag-ui/core` is not a peer of `@threadplane/ag-ui`.
 

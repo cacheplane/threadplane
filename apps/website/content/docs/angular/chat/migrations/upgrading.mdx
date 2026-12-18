@@ -4,7 +4,7 @@ description: Upgrade Angular integrations deliberately, move to provideAgent({ c
 
 # Upgrade an integration
 
-The session provider is available in **0.4.0-rc.7**, a release candidate. This guide shows how to move from stable 0.3.7. If you need to stay on that version, use the [stable setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
+This guide walks you through upgrading an Angular app from 0.3.7 to **0.4.0**. If you need to keep the current providers for now, use the [0.3.7 setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
 
 ## Identify the integration first
 
@@ -25,14 +25,14 @@ Work through the checklist in order. Each step compiles on its own once the impo
 
 ### 1. Install the new packages
 
-Remove the old `@threadplane/chat` and `@threadplane/render` dependencies and replace the adapter in the same upgrade. Choose one command below. Update direct dependencies on `@threadplane/core`, `@threadplane/content`, `@threadplane/a2ui` and `@threadplane/telemetry` to the same release candidate if present. The new AG-UI adapter no longer requires a direct dependency on `@ag-ui/core`.
+Remove the old `@threadplane/chat` and `@threadplane/render` dependencies and replace the adapter in the same upgrade. Choose one command below. Update direct dependencies on `@threadplane/core`, `@threadplane/content`, `@threadplane/a2ui` and `@threadplane/telemetry` to 0.4.0 if present. The new AG-UI adapter no longer requires a direct dependency on `@ag-ui/core`.
 
 ```bash
 # LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/langgraph@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 
 # AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/ag-ui@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 ```
 
 Move the corresponding imports. Some optional components have their own entry points, listed below.

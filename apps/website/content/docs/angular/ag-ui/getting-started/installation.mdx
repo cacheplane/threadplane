@@ -15,10 +15,10 @@ Use a Node.js version supported by the selected Angular major. Angular 22 suppor
 
 ## Install packages
 
-Use the matching 0.4.0-rc.7 release candidates. If you use 0.3.7, follow the [migration guide](/docs/angular/chat/migrations/upgrading) before switching.
+Install the Angular package and the adapter at 0.4.0. If you use 0.3.7, follow the [migration guide](/docs/angular/chat/migrations/upgrading) before switching.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/ag-ui@0.4.0-rc.7
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 ```
 
 `@threadplane/angular/chat` provides the chat UI primitives. `@threadplane/ag-ui` provides `createSession()`, which runs an AG-UI backend behind the framework-neutral session contract from `@threadplane/core`. `@threadplane/angular` provides `provideAgent()` and `injectAgent()`, which turn that session into the `Agent` the primitives consume.
@@ -30,11 +30,11 @@ npm install --save-exact @threadplane/angular@0.4.0-rc.7 @threadplane/ag-ui@0.4.
 
 | Package             | Version   |
 | ------------------- | --------- |
-| `@threadplane/core` | `0.4.0-rc.7`   |
+| `@threadplane/core` | `0.4.0`   |
 | `@ag-ui/client`     | `^1.0.4`  |
 | `rxjs`              | `~7.8.0`  |
 
-`@threadplane/angular` declares `@angular/core` at `^20.0.0 || ^21.0.0 || ^22.0.0` and `@threadplane/core` and `@threadplane/content` at `0.4.0-rc.7`. RxJS is the stream type of the AG-UI client itself; `@threadplane/ag-ui` uses it only for `FakeAgent`.
+`@threadplane/angular` declares `@angular/core` at `^20.0.0 || ^21.0.0 || ^22.0.0` and `@threadplane/core` and `@threadplane/content` at `0.4.0`. The AG-UI client uses RxJS for its event stream. `FakeAgent` uses it to simulate that stream.
 
 <Callout type="warning" title="Keep one copy of RxJS">
 `@ag-ui/client` depends on one exact RxJS version, `7.8.1`. When your application resolves a different `7.8.x`, npm installs a second copy inside `@ag-ui/client`. `FakeAgent` and `createSession()` work with both copies. A class of your own that extends `AbstractAgent` and declares `run()` with `Observable` from `rxjs` does not compile, because its `Observable` is not the one the client declares.
