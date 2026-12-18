@@ -41,6 +41,33 @@ describe('terminal message batches', () => {
       delivery: { generation: id, phase: 'complete', outcome: 'success' },
     });
 
+  it('does not rebuild baseline membership for an aligned transcript plus a new tail', () => {
+    const history = Array.from({ length: 256 }, (_, i) => baseline(String(i)));
+    let iterations = 0;
+    const ids = history.map((m) => m.id);
+    const baselineIds = new Proxy(ids, {
+      get(target, key, receiver) {
+        if (key === Symbol.iterator) iterations++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const result = projectStream(
+      { ...initialMessageState(), messages: history },
+      { ...projection(), baselineIds },
+      {
+        type: 'values',
+        data: {
+          messages: [
+            ...history.map((m) => assistant(m.id, undefined, m.content)),
+            assistant('tail', undefined, 'reply'),
+          ],
+        },
+      }
+    );
+    expect(result.state.messages.at(-1)?.content).toBe('reply');
+    expect(iterations).toBe(0);
+  });
+
   it('shares the owned history with terminal candidates and still locks each generation', () => {
     const history = Array.from({ length: 256 }, (_, i) => baseline(String(i)));
     const before = {

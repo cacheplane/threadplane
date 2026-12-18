@@ -38,9 +38,12 @@ export function createPublication(
 
   function publish(input: LangGraphPublication): void {
     // Capture external ingress now, including when a listener queues a publish.
-    const captured = ownLangGraphSnapshot(input, current);
+    const base = current;
+    const captured = ownLangGraphSnapshot(input, base);
     schedule(() => {
-      const next = ownLangGraphSnapshot(captured, current);
+      // Reconcile again only if a queued or reentrant publish changed the base.
+      const next =
+        current === base ? captured : ownLangGraphSnapshot(captured, current);
       if (next === current) return;
       current = next;
       notifying = true;

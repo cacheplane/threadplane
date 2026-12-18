@@ -214,13 +214,17 @@ export function createMessageBatch(state: MessageState, size: number) {
   let messages: Message[] | undefined;
   let canonical: MessageState['canonical'][number][] | undefined;
   const positions = size > 1 ? new Map<string, number>() : undefined;
-  const generations = size > 1 ? new Map<string, Set<string>>() : undefined;
+  // Most IDs have one locked generation. Only allocate a set on a collision.
+  const generations =
+    size > 1 ? new Map<string, string | Set<string>>() : undefined;
 
   function remember(id: string, generation: string) {
     if (!generations) return;
     const known = generations.get(id);
-    if (known) known.add(generation);
-    else generations.set(id, new Set([generation]));
+    if (known === undefined) generations.set(id, generation);
+    else if (typeof known !== 'string') known.add(generation);
+    else if (known !== generation)
+      generations.set(id, new Set([known, generation]));
   }
 
   function indexState() {
@@ -274,8 +278,11 @@ export function createMessageBatch(state: MessageState, size: number) {
     const id = event.existingId ?? alias?.to ?? incoming.id;
     const index = position(id);
     const previous = (messages ?? state.messages)[index];
+    const known = generations?.get(id);
     const locked = generations
-      ? generations.get(id)?.has(generation) ?? false
+      ? typeof known === 'string'
+        ? known === generation
+        : known?.has(generation) ?? false
       : (canonical ?? state.canonical).some(
           (entry) => entry.id === id && entry.generation === generation
         );
