@@ -30,6 +30,23 @@ const child = (extra: Partial<SubagentInfo> = {}): SubagentInfo => ({
 });
 
 describe('SubagentCard', () => {
+  it('shows the task above the agent name and preserves manual disclosure on updates', () => {
+    const description = 'Compare retention windows';
+    const view = render(<SubagentCard subagent={child({ description })} />);
+    const summary = view.container.querySelector('summary');
+    expect(
+      summary?.querySelector('.tp-subagent-card__description')?.textContent
+    ).toBe(description);
+    expect(
+      summary?.querySelector('.tp-subagent-card__count')?.textContent
+    ).toContain('reference-reader');
+    summary?.click();
+    view.rerender(
+      <SubagentCard subagent={child({ description, status: 'running' })} />
+    );
+    expect(view.container.querySelector('details')?.open).toBe(true);
+  });
+
   it('hides the tools namespace', () => {
     const view = render(<SubagentCard subagent={child({ name: 'tools' })} />);
     expect(view.getByText('Subagent')).toBeTruthy();
@@ -42,7 +59,7 @@ describe('SubagentCard', () => {
     const details = card.querySelector('details')!;
     expect(details.open).toBe(false);
     expect(details.querySelector('summary')!.textContent).toBe(
-      'reference-readerComplete2 messages'
+      'reference-reader2 messagesComplete'
     );
     const messages = details.querySelectorAll('.tp-subagent-card__message');
     expect(messages).toHaveLength(2);
@@ -72,7 +89,7 @@ describe('SubagentCard', () => {
     );
   });
 
-  it('falls back to a generic name, counts one message in the singular and shows a description', () => {
+  it('uses the task alone when no readable agent name is available', () => {
     const view = render(
       <SubagentCard
         subagent={child({
@@ -83,7 +100,7 @@ describe('SubagentCard', () => {
       />
     );
     expect(view.container.querySelector('summary')!.textContent).toBe(
-      'SubagentComplete1 message'
+      'Reads both guides1 messageComplete'
     );
     expect(
       view.container.querySelector('.tp-subagent-card__description')!
@@ -95,7 +112,10 @@ describe('SubagentCard', () => {
   it('shows safe failure copy outside the disclosure and lets the app own child text', () => {
     const view = render(
       <SubagentCard
-        subagent={child({ status: 'error', errorSummary: 'The reader stopped.' })}
+        subagent={child({
+          status: 'error',
+          errorSummary: 'The reader stopped.',
+        })}
         className="mine"
         renderText={(message) => <em>{message.text?.toUpperCase()}</em>}
       />

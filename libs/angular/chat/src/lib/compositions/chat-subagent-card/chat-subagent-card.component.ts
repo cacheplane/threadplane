@@ -31,6 +31,14 @@ export function statusColor(status: AgentSubagentStatus): string {
   }
 }
 
+const statusPaths = {
+  pending: 'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  running: 'M21 12a9 9 0 1 1-9-9',
+  complete: 'M4 12l5 5L20 6',
+  error: 'M12 7v6m0 4h.01 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  unknown: 'M8 8a4 4 0 1 1 6 3.5Q12 13 12 14m0 4h.01',
+};
+
 const STATUS_LABELS: Record<AgentSubagentStatus, string> = {
   pending: 'Pending',
   running: 'Running',
@@ -57,23 +65,51 @@ function statusToTraceState(s: AgentSubagentStatus): TraceState {
   imports: [ChatTraceComponent, ChatToolCallCardComponent, ChatStreamingMdComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [CHAT_HOST_TOKENS, `
-    :host { display: block; }
-    .sac__name { color: var(--tplane-chat-text); font-weight: 500; font-size: var(--tplane-chat-font-size-sm); }
-    .sac__pill {
-      padding: 1px 8px;
-      border-radius: var(--tplane-chat-radius-launcher);
+    :host { display: block; min-width: 0; container-type: inline-size; }
+    .sac__summary {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 4px 12px;
+      overflow-wrap: anywhere;
+    }
+    .sac__icon {
+      width: 18px;
+      height: 18px;
+      padding: 9px;
+      box-sizing: content-box;
+      border-radius: var(--tplane-chat-radius-button);
+      background: var(--tplane-chat-surface-alt);
+      color: var(--tplane-chat-text);
+    }
+    .sac__heading { display: block; min-width: 0; }
+    .sac__task {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
+      color: var(--tplane-chat-text);
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    chat-trace[data-expanded="true"] .sac__task { display: block; }
+    .sac__count, .sac__pill {
+      color: var(--tplane-chat-text-muted);
       font-size: var(--tplane-chat-font-size-xs);
-      font-weight: 500;
+      line-height: 1.5;
     }
-    .sac__pill[data-status="unknown"],
-    .sac__pill[data-status="pending"] { background: var(--tplane-chat-surface-alt); color: var(--tplane-chat-text-muted); }
-    .sac__pill[data-status="running"] { background: var(--tplane-chat-warning-bg); color: var(--tplane-chat-warning-text); }
+    .sac__count { display: block; margin-top: 2px; }
+    .sac__pill { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
+    .sac__pill svg { flex: none; }
+    .sac__pill[data-status="running"] svg { color: var(--tplane-chat-warning-text); }
     .sac__pill[data-status="complete"] { color: var(--tplane-chat-success-text); }
-    .sac__pill[data-status="error"] { background: var(--tplane-chat-error-bg); color: var(--tplane-chat-error-text); }
-    @media (forced-colors: active) {
-      .sac__pill[data-status] { border: 1px solid CanvasText; background: Canvas; color: CanvasText; }
+    .sac__pill[data-status="error"], .sac__error { color: var(--tplane-chat-error-text); }
+    @container (max-width: 25rem) {
+      .sac__summary { grid-template-columns: auto minmax(0, 1fr); gap: 4px 8px; }
+      .sac__pill { grid-column: 2; }
     }
-    .sac__count { font-size: var(--tplane-chat-font-size-xs); color: var(--tplane-chat-text-muted); }
     .sac__msg { padding: 6px 0; }
     .sac__msg + .sac__msg { border-top: 1px solid var(--tplane-chat-separator); }
     .sac__reasoning {
@@ -84,12 +120,28 @@ function statusToTraceState(s: AgentSubagentStatus): TraceState {
     }
   `],
   template: `
-    <chat-trace [state]="state()">
-      <span traceLabel>
-        <!-- The space keeps a screen reader from running the name and status together. -->
-        <span class="sac__name">{{ title() }}</span>&ngsp;<span class="sac__pill" [attr.data-status]="subagent().status">{{ statusLabel() }}</span>
+    <chat-trace class="subagent" [state]="state()">
+      <span traceLabel class="sac__summary">
+        <svg class="sac__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M6 8v8m0-3c0-5 12 0 12-5M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+        </svg>
+        <span class="sac__heading">
+          <span class="sac__task" [class.sac__name]="!task()">{{ task() || agentName() || 'Subagent' }}</span>
+          <span class="sac__count">
+            @if (task() && agentName() && agentName() !== task()) {
+              <span class="sac__name">{{ agentName() }}</span> ·
+            }
+            {{ messageCount() }}
+          </span>
+        </span>
+        <span class="sac__pill" [attr.data-status]="subagent().status">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path [attr.d]="statusPaths[subagent().status]" />
+          </svg>{{ statusLabel() }}</span>
       </span>
-      <div class="sac__count" traceMeta>{{ messageCount() }}</div>
+      @if (subagent().status === 'error' && subagent().error) {
+        <div class="sac__error" role="alert">{{ subagent().error }}</div>
+      }
       @for (m of subagent().messages; track m.id) {
         <div class="sac__msg" [attr.data-role]="m.role">
           @if (m.reasoning) {
@@ -116,10 +168,11 @@ export class ChatSubagentCardComponent {
    * Sources an outcome declares are listed in the Sources panel of the message that started the subagent.
    */
   readonly toolOutcome = input<((activity: ToolActivityInfo) => ToolActivityOutcome | undefined) | undefined>(undefined);
-  /** The status in reader's words; `data-status` keeps the raw value for styling. */
-  protected readonly title = computed(() => {
+  protected readonly statusPaths = statusPaths;
+  protected readonly task = computed(() => this.subagent().description?.trim());
+  protected readonly agentName = computed(() => {
     const name = this.subagent().name?.trim();
-    return name && name !== 'tools' ? name : 'Subagent';
+    return name && name !== 'tools' ? name : undefined;
   });
   protected readonly statusLabel = computed(() => STATUS_LABELS[this.subagent().status]);
   readonly state = computed<TraceState>(() => statusToTraceState(this.subagent().status));

@@ -17,14 +17,17 @@ const STRUCTURE_CSS = /* @__PURE__ */ (() =>
 }
 .chat-overlay-pane {
   position: absolute;
+  width: max-content;
+  font-family: var(--tplane-chat-font-family);
+  color: var(--tplane-chat-text);
   pointer-events: auto;
 }
 `)();
 
-/** Returns the single shared overlay container appended to <body>, creating it
- *  (and injecting structural CSS) on first call. */
-export function getOverlayContainer(doc: Document): HTMLElement {
-  const existing = doc.querySelector<HTMLElement>('.' + CONTAINER_CLASS);
+/** A modal makes everything outside its subtree inert, including body portals. */
+export function getOverlayContainer(doc: Document, origin?: HTMLElement): HTMLElement {
+  const parent = origin?.closest('dialog[open]') ?? doc.body;
+  const existing = parent.querySelector<HTMLElement>(':scope > .' + CONTAINER_CLASS);
   if (existing) return existing;
 
   if (!doc.getElementById(STYLE_ID)) {
@@ -36,6 +39,6 @@ export function getOverlayContainer(doc: Document): HTMLElement {
 
   const container = doc.createElement('div');
   container.className = CONTAINER_CLASS;
-  doc.body.appendChild(container);
+  parent.appendChild(container);
   return container;
 }

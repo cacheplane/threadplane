@@ -50,6 +50,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 describe('inline previews', () => {
+  it('stays inside the owning dialog and returns focus to its marker', () => {
+    const v = render(
+      <dialog open>
+        <Markdown snapshot={snapshot()} citations={[source]} citationPreview />
+      </dialog>
+    );
+    const marker = v.getAllByRole('button')[0];
+    fireEvent.click(marker);
+    const close = within(v.container.querySelector('dialog')!).getByRole('button', {
+      name: 'Close',
+    });
+    act(() => close.focus());
+    fireEvent.keyDown(close, { key: 'Escape' });
+    expect(document.activeElement).toBe(marker);
+    expect(marker.getAttribute('aria-expanded')).toBe('false');
+  });
   it('adds a bounded local summary without a stylesheet and updates the same panel with Close still focused', () => {
     const initial = Object.freeze({
       ...source,
@@ -229,6 +245,29 @@ describe('inline previews', () => {
     expect(v.queryByRole('dialog')).toBeNull();
     expect(document.activeElement?.getAttribute('href')).toBe('/outer');
   });
+  it('dismisses a hover-only preview before the parent handles Escape', () => {
+    vi.useFakeTimers();
+    mockHover();
+    const parent = vi.fn();
+    const v = render(
+      <div onKeyDown={parent}>
+        <input />
+        <Markdown snapshot={snapshot()} citations={[source]} citationPreview />
+      </div>
+    );
+    const input = v.getByRole('textbox');
+    act(() => input.focus());
+    fireEvent.pointerEnter(v.getAllByRole('button')[0], { pointerType: 'mouse' });
+    act(() => vi.advanceTimersByTime(120));
+    expect(v.getByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(v.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(parent).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(parent).toHaveBeenCalledOnce();
+  });
+
   it('delays fine pointer hover, transfers into card, and never closes while focus is owned', () => {
     vi.useFakeTimers();
     vi.stubGlobal('matchMedia', () => ({ matches: true }));

@@ -86,7 +86,7 @@ interface ChatDebugInstance {
       class="chat-sidenav"
       aria-label="Sidebar navigation"
       tabindex="-1"
-      (keydown.escape)="onEscape()"
+      (keydown.escape)="onEscape($event)"
     >
       <div class="chat-sidenav__header">
         <ng-content select="[sidenavHeader]" />
@@ -401,8 +401,11 @@ export class ChatSidenavComponent {
     void this.ensureDebugPanel();
   }
 
-  protected onEscape(): void {
+  protected onEscape(event: Event): void {
+    if (event.defaultPrevented || (event.target as Element)?.closest?.('dialog[open]')) return;
     if (this.mode() === 'drawer' && this.open()) {
+      event.preventDefault();
+      event.stopPropagation();
       this.openChange.emit(false);
     }
   }

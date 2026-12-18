@@ -10761,6 +10761,15 @@
       "target": "libs/react/src/chat/citations.tsx"
     },
     {
+      "id": "source:libs/angular/chat/threads/src/focus-after-delete.ts",
+      "taskIds": [
+        "T22"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "reason": "Private Angular list focus recovery after the confirmed row disappears. React owns focus restoration through its controlled dialog and host list."
+    },
+    {
       "id": "source:libs/angular/chat/threads/src/chat-confirm-dialog.component.ts",
       "taskIds": [
         "T22"
@@ -17338,6 +17347,15 @@
       "treatment": "react",
       "status": "in-progress",
       "reason": "Listbox presentation and selection intent over the private anchored-menu engine: prefers space above the trigger, focuses the selected enabled option, and leaves value ownership with the caller."
+    },
+    {
+      "id": "source:libs/react/src/chat/internal/use-chat-viewport.ts",
+      "taskIds": [
+        "T30"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "reason": "Private visual viewport measurements keep chat panels above the software keyboard and preserve pinch zoom."
     },
     {
       "id": "source:libs/react/src/chat/internal/use-anchored-menu.ts",

@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { AgentStatus } from '@threadplane/core';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
+import { useChatViewport } from './internal/use-chat-viewport.js';
 
 declare const process: { readonly env: { readonly NODE_ENV?: string } };
 
@@ -194,6 +195,7 @@ export function ChatSidenav({
     null
   );
   const drawer = mode === 'drawer';
+  useChatViewport(root, drawer && open);
   const closedDrawer = drawer && !open;
   const collapsed = mode === 'collapsed';
   const shortcutEnabled = toggleShortcut === true;

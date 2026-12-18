@@ -105,7 +105,9 @@ they land.
 | ------------------------------- | ------ | ------------------------------------------ |
 | `--tplane-chat-radius-sm`       | 4px    | Inline code, small icons, task boxes       |
 | `--tplane-chat-radius-button`   | 8px    | Every button except pills and the launcher |
-| `--tplane-chat-radius-card`     | 8px    | Panels, cards, menus                       |
+| `--tplane-chat-radius-card`     | 8px    | Panels, cards                              |
+| `--tplane-chat-radius-menu`     | 12px   | Anchored menus and lists                   |
+| `--tplane-chat-radius-sheet`    | 16px   | Dialogs and floating windows               |
 | `--tplane-chat-radius-bubble`   | 15px   | Message bubbles                            |
 | `--tplane-chat-radius-input`    | 20px   | Composer                                   |
 | `--tplane-chat-radius-launcher` | 9999px | Launcher, pills                            |

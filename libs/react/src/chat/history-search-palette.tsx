@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
+import { useChatViewport } from './internal/use-chat-viewport.js';
 import {
   availableDialogTarget,
   dialogPresentation,
@@ -132,6 +133,7 @@ export function HistorySearchPalette({
           : null,
     });
   }, [open]);
+  useChatViewport(dialog, !!portal);
   useIsomorphicLayoutEffect(() => {
     const panel = dialog.current;
     if (!portal || !panel) return;

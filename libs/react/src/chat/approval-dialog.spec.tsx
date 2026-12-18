@@ -31,6 +31,24 @@ const actions = (approve = vi.fn(), decline = vi.fn()) =>
   ] as const;
 
 describe('ApprovalCard dialog presentation', () => {
+  it('keeps Escape local and ignores dismissal during a pending decision', () => {
+    const parent = vi.fn();
+    const dismiss = vi.fn();
+    const approve = vi.fn();
+    const view = render(
+      <div onKeyDown={parent}>
+        <ApprovalCard presentation="dialog" disabled actions={actions(approve)} onDismiss={dismiss}>
+          Review
+        </ApprovalCard>
+      </div>
+    );
+    const dialog = view.getByRole('dialog');
+    expect(fireEvent.keyDown(dialog, { key: 'Escape' })).toBe(true);
+    expect(parent).not.toHaveBeenCalled();
+    expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(false);
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(approve).not.toHaveBeenCalled();
+  });
   it('stays an inline region by default and opens no dialog', () => {
     const view = render(
       <ApprovalCard actions={actions()}>

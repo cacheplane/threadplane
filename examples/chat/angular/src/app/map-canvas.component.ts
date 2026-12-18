@@ -183,14 +183,16 @@ export class MapCanvasComponent {
     // viewport size at construction, so without a resize event the tiles render
     // grey and fitBounds frames the stale size. Re-sync on every container resize.
     afterNextRender(() => {
-      const ro = new ResizeObserver(() => {
-        const map = this.googleMap();
-        if (!map?.googleMap) return;
-        google.maps.event.trigger(map.googleMap, 'resize');
-        this.frameToBounds(map);
-      });
-      ro.observe(this.hostRef.nativeElement);
-      this.destroyRef.onDestroy(() => ro.disconnect());
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          const map = this.googleMap();
+          if (!map?.googleMap) return;
+          google.maps.event.trigger(map.googleMap, 'resize');
+          this.frameToBounds(map);
+        });
+        ro.observe(this.hostRef.nativeElement);
+        this.destroyRef.onDestroy(() => ro.disconnect());
+      }
 
       // Live-follow the app's light/dark toggle. colorScheme is init-only, so the
       // template @for remounts <google-map> when this signal flips.

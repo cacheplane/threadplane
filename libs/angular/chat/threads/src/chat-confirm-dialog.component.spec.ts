@@ -24,6 +24,25 @@ function render(opts: {
 }
 
 describe('ChatConfirmDialogComponent', () => {
+  it('opens a native dialog with cancel focused and restores the opener', () => {
+    const opener = document.body.appendChild(document.createElement('button'));
+    opener.focus();
+    // Simulate the native autofocus algorithm in jsdom.
+    HTMLDialogElement.prototype.showModal ??= function () {
+      this.open = true;
+      this.querySelector<HTMLElement>('[autofocus]')?.focus();
+    };
+    HTMLDialogElement.prototype.close ??= function () { this.open = false; };
+    const fixture = render();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('dialog')?.open).toBe(true);
+    expect(document.activeElement).toBe(root.querySelector('.chat-confirm-dialog__cancel'));
+    fixture.componentRef.setInput('open', false);
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
   it('renders nothing when open is false', () => {
     const fixture = render({ open: false });
     expect(fixture.nativeElement.querySelector('.chat-confirm-dialog')).toBeNull();
@@ -54,6 +73,7 @@ describe('ChatConfirmDialogComponent', () => {
     const fixture = render();
     let emits = 0;
     fixture.componentInstance.confirmed.subscribe(() => { emits++; });
+    (fixture.nativeElement.querySelector('.chat-confirm-dialog__confirm') as HTMLElement).click();
     (fixture.nativeElement.querySelector('.chat-confirm-dialog__confirm') as HTMLElement).click();
     expect(emits).toBe(1);
   });

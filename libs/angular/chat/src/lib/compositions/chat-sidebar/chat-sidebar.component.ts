@@ -69,7 +69,10 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     }
     .chat-sidebar__panel[data-open="true"] { transform: translateX(0); }
     @media (max-width: 640px) {
-      .chat-sidebar__panel { width: 100vw; }
+      .chat-sidebar__panel {
+        width: 100vw;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      }
     }
     .chat-sidebar__panel-header {
       flex: 0 0 auto;
@@ -91,9 +94,13 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       font-weight: 500;
       font-size: var(--tplane-chat-font-size-sm);
     }
+    @media (prefers-reduced-motion: reduce) {
+      .chat-sidebar__panel, .chat-sidebar__content, .chat-sidebar__launcher { transition: none; }
+    }
+    .chat-sidebar__close:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -3px; }
     .chat-sidebar__close {
       flex: 0 0 auto;
-      width: 32px; height: 32px;
+      width: 44px; height: 44px;
       background: transparent; border: 0; cursor: pointer;
       color: var(--tplane-chat-text-muted);
       border-radius: 50%;
@@ -105,7 +112,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     .chat-sidebar__launcher {
       position: fixed;
       bottom: calc(1rem + var(--tplane-chat-debug-claim-bottom, 0));
-      right: 1rem;
+      right: calc(1rem + var(--tplane-chat-debug-claim-right, 0px) + env(safe-area-inset-right, 0px));
       z-index: var(--tplane-chat-z-overlay-content, 30);
       transition: bottom var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
     }
@@ -218,7 +225,9 @@ export class ChatSidebarComponent {
       const win = this.document.defaultView;
       if (!win) return;
       const handler = (e: KeyboardEvent): void => {
+        if (e.defaultPrevented || e.isComposing || this.document.querySelector('dialog[open], [aria-modal="true"]')) return;
         if (closeOnEscape && this.open() && e.key === 'Escape') {
+          e.preventDefault();
           this.closeWindow();
         }
       };

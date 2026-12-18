@@ -11,21 +11,30 @@ export const CHAT_OVERFLOW_MENU_STYLES = `
     cursor: default;
   }
   .chat-overflow-menu {
-    position: fixed;
+    position: relative;
     z-index: var(--tplane-chat-z-menu, 60);
-    min-width: 160px;
+    box-sizing: border-box;
+    min-width: min(160px, var(--chat-overlay-width));
+    max-width: var(--chat-overlay-width);
+    max-height: var(--chat-overlay-height);
+    overflow: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
     padding: 4px;
     margin: 0;
     list-style: none;
     background: var(--tplane-chat-bg);
     border: 1px solid var(--tplane-chat-separator);
-    border-radius: var(--tplane-chat-radius-card);
+    border-radius: var(--tplane-chat-radius-menu);
     box-shadow: var(--tplane-chat-elevation-float);
   }
   .chat-overflow-menu__item {
-    display: block;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
     padding: 8px 12px;
-    border-radius: var(--tplane-chat-radius-sm);
+    border-radius: var(--tplane-chat-radius-button);
     color: var(--tplane-chat-text);
     font-size: var(--tplane-chat-font-size-sm);
     cursor: pointer;

@@ -14,6 +14,25 @@ function render(opts: { open?: boolean; query?: string; results?: ThreadMatch[];
 }
 
 describe('ChatHistorySearchPaletteComponent', () => {
+  it('opens a native dialog with search focused and restores the opener', () => {
+    const opener = document.body.appendChild(document.createElement('button'));
+    opener.focus();
+    // Simulate the native autofocus algorithm in jsdom.
+    HTMLDialogElement.prototype.showModal ??= function () {
+      this.open = true;
+      this.querySelector<HTMLElement>('[autofocus]')?.focus();
+    };
+    HTMLDialogElement.prototype.close ??= function () { this.open = false; };
+    const fixture = render();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('dialog')?.open).toBe(true);
+    expect(document.activeElement).toBe(root.querySelector('input'));
+    fixture.componentRef.setInput('open', false);
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
+
   it('renders nothing when open is false', () => {
     const fixture = render({ open: false });
     expect(fixture.nativeElement.querySelector('.chat-history-search-palette')).toBeNull();

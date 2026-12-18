@@ -90,6 +90,13 @@ export interface ChatDebugProps {
   readonly defaultOpen?: boolean;
   /** Where the panel docks until the user picks another edge. Defaults to `right`. */
   readonly defaultDock?: 'left' | 'right' | 'bottom';
+  /** Measured border box on the active edge. Zero releases the previous edge. */
+  readonly onDockSizeChange?: (
+    dock: 'left' | 'right' | 'bottom',
+    pixels: number
+  ) => void;
+  /** Set false when the host reserves room for continued interaction beside the panel. */
+  readonly closeOnOutsideClick?: boolean;
   /**
    * Makes the owner control visibility. While set, the panel shows exactly this
    * value and reports each request to open or close through `onOpenChange`.

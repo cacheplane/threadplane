@@ -18,7 +18,12 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       (click)="selected.emit(value())"
     >
       <ng-content select="[chatWelcomeSuggestionIcon]" />
-      <span class="chat-welcome-suggestion__label">{{ label() }}</span>
+      <span class="chat-welcome-suggestion__label">
+        {{ label() }}
+        @if (description()) {
+          <span class="chat-welcome-suggestion__hint" aria-hidden="true">{{ description() }}</span>
+        }
+      </span>
       <span class="chat-welcome-suggestion__chevron" aria-hidden="true">›</span>
     </button>
   `,
@@ -27,7 +32,7 @@ export class ChatWelcomeSuggestionComponent {
   protected readonly chatRuntime = injectChatRuntime();
   readonly label = input.required<string>();
   readonly value = input.required<string>();
-  /** Optional short description, surfaced as a hover/focus tooltip on the chip. */
+  /** Short guidance available before the user chooses the suggestion. */
   readonly description = input<string>();
   readonly selected = output<string>();
 }

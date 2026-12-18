@@ -3,12 +3,10 @@ body {
   background: var(--ds-bg, light-dark(#ffffff, #111111));
 }
 .tp-chat.debug-demo {
-  --debug-demo-panel-width: 30rem;
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  min-height: 100svh;
-  padding: clamp(1rem, 4vw, 2rem);
+  min-height: 0;
   background: var(--tp-chat-surface);
   color: var(--tp-chat-text);
   font-family: system-ui, sans-serif;
@@ -42,16 +40,4 @@ body {
 }
 .debug-demo .tp-chat__error {
   color: var(--tp-chat-danger);
-}
-.debug-demo .tp-debug__panel:is([data-dock='left'], [data-dock='right']) {
-  width: min(var(--debug-demo-panel-width), 100vw);
-}
-@media (min-width: 64rem) {
-  /* Keep side-docked diagnostics clear of the conversation's actions. */
-  .debug-demo:has(.tp-debug__panel[data-dock='right']) {
-    padding-right: calc(var(--debug-demo-panel-width) + clamp(1rem, 4vw, 2rem));
-  }
-  .debug-demo:has(.tp-debug__panel[data-dock='left']) {
-    padding-left: calc(var(--debug-demo-panel-width) + clamp(1rem, 4vw, 2rem));
-  }
 }

@@ -157,7 +157,7 @@ export function Select({
               </button>
             ))}
           </div>,
-          portal.document.body
+          portal.container
         )}
     </>
   );

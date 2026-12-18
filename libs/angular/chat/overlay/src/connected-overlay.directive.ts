@@ -35,7 +35,7 @@ const VIEWPORT_MARGIN = 8;
 
 /**
  * Applied to an `<ng-template>`. When `chatOverlayOpen` is true, the template
- * content is portaled into the shared body-level overlay container and
+ * content is portaled into the owning dialog or shared body container and
  * positioned connected to `chatOverlayOrigin`, repositioning live on
  * scroll/resize. Closes on outside mousedown (via the `chatOverlayOutsideClick`
  * output) and Tab; returns focus to the origin when focus was inside the pane.
@@ -52,6 +52,8 @@ const VIEWPORT_MARGIN = 8;
 })
 export class ChatConnectedOverlayDirective {
   readonly origin = input.required<ChatOverlayOriginDirective>({ alias: 'chatOverlayOrigin' });
+  /** Optional viewport point for a context menu. The origin still owns focus and theme. */
+  readonly point = input<{ x: number; y: number } | null>(null, { alias: 'chatOverlayPoint' });
   readonly open = input<boolean>(false, { alias: 'chatOverlayOpen' });
   readonly positions = input<ConnectedPosition[]>([], { alias: 'chatOverlayPositions' });
   readonly panelClass = input<string | string[]>('', { alias: 'chatOverlayPanelClass' });
@@ -79,7 +81,7 @@ export class ChatConnectedOverlayDirective {
     this.outsideClick.emit(e);
   };
   private readonly onKeydown = (e: KeyboardEvent) => {
-    if (e.key !== 'Tab' || !this.pane) return;
+    if (e.key !== 'Tab' || e.defaultPrevented || !this.pane) return;
     const active = this.document.activeElement;
     if (this.pane.contains(active) || active === this.origin().elementRef.nativeElement) {
       this.detached.emit();
@@ -95,7 +97,7 @@ export class ChatConnectedOverlayDirective {
   }
 
   private attach(): void {
-    if (this.pane) return;
+    if (this.pane) return this.reposition();
     const win = this.document.defaultView;
     if (!win) return; // SSR / detached document
 
@@ -104,7 +106,21 @@ export class ChatConnectedOverlayDirective {
     const pane = this.document.createElement('div');
     pane.className = 'chat-overlay-pane';
     for (const c of this.normalizePanelClass()) pane.classList.add(c);
-    getOverlayContainer(this.document).appendChild(pane);
+    const origin = this.origin().elementRef.nativeElement;
+    getOverlayContainer(this.document, origin).appendChild(pane);
+    // Keep scoped themes and custom token overrides when leaving the host subtree.
+    const source = win.getComputedStyle(origin);
+    const inherited = win.getComputedStyle(pane);
+    const overrides: string[] = [];
+    for (let i = 0; i < source.length; i++) {
+      const name = source.item(i);
+      if (name?.startsWith('--tplane-chat-') && source.getPropertyValue(name) !== inherited.getPropertyValue(name)) {
+        overrides.push(name);
+      }
+    }
+    for (const name of overrides) {
+      pane.style.setProperty(name, source.getPropertyValue(name));
+    }
 
     this.viewRef = this.viewContainerRef.createEmbeddedView(this.templateRef);
     this.viewRef.detectChanges();
@@ -115,8 +131,10 @@ export class ChatConnectedOverlayDirective {
 
     win.addEventListener('scroll', this.onScrollOrResize, { capture: true, passive: true });
     win.addEventListener('resize', this.onScrollOrResize, { passive: true });
+    win.visualViewport?.addEventListener('resize', this.onScrollOrResize);
+    win.visualViewport?.addEventListener('scroll', this.onScrollOrResize);
     this.document.addEventListener('mousedown', this.onDocMouseDown, true);
-    this.document.addEventListener('keydown', this.onKeydown, true);
+    this.document.addEventListener('keydown', this.onKeydown);
     if (typeof win.ResizeObserver === 'function') {
       this.resizeObs = new win.ResizeObserver(() => this.scheduleReposition());
       this.resizeObs.observe(this.origin().elementRef.nativeElement);
@@ -136,11 +154,15 @@ export class ChatConnectedOverlayDirective {
   private reposition(): void {
     const win = this.document.defaultView;
     if (!win || !this.pane) return;
+    const viewport = narrowViewport(win, VIEWPORT_MARGIN);
+    this.pane.style.setProperty('--chat-overlay-width', `${viewport.width}px`);
+    this.pane.style.setProperty('--chat-overlay-height', `${viewport.height}px`);
     const r = this.pane.getBoundingClientRect();
+    const point = this.point();
     const result = computeConnectedPosition({
-      originRect: this.origin().elementRef.nativeElement.getBoundingClientRect(),
+      originRect: point ? new DOMRect(point.x, point.y) : this.origin().elementRef.nativeElement.getBoundingClientRect(),
       overlaySize: { width: r.width, height: r.height },
-      viewport: narrowViewport(win, VIEWPORT_MARGIN),
+      viewport,
       positions: this.positions(),
     });
     this.pane.style.top = `${Math.round(result.top)}px`;
@@ -154,9 +176,11 @@ export class ChatConnectedOverlayDirective {
     if (win) {
       win.removeEventListener('scroll', this.onScrollOrResize, { capture: true } as EventListenerOptions);
       win.removeEventListener('resize', this.onScrollOrResize);
+      win.visualViewport?.removeEventListener('resize', this.onScrollOrResize);
+      win.visualViewport?.removeEventListener('scroll', this.onScrollOrResize);
     }
     this.document.removeEventListener('mousedown', this.onDocMouseDown, true);
-    this.document.removeEventListener('keydown', this.onKeydown, true);
+    this.document.removeEventListener('keydown', this.onKeydown);
     this.resizeObs?.disconnect();
     this.resizeObs = null;
 

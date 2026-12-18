@@ -156,8 +156,6 @@
   }
 
   <chat-history-search-palette
-    [cdkTrapFocus]="paletteOpen()"
-    (keydown.escape)="paletteOpen.set(false)"
     [(open)]="paletteOpen"
     [(query)]="searchQuery"
     [results]="searchResults()"

@@ -156,6 +156,8 @@ const GEOMETRY_TOKENS = `
   --tplane-chat-radius-bubble: 15px;
   --tplane-chat-radius-input: 20px;
   --tplane-chat-radius-card: 8px;
+  --tplane-chat-radius-menu: 12px;
+  --tplane-chat-radius-sheet: 16px;
   --tplane-chat-radius-sm: 4px;
   --tplane-chat-radius-button: 8px;
   --tplane-chat-radius-launcher: 9999px;

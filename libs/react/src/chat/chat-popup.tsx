@@ -2,6 +2,7 @@
 import { useId, useRef, type ReactNode } from 'react';
 import { shortcutTargetIsEditable } from './chat-sidenav.js';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
+import { useChatViewport } from './internal/use-chat-viewport.js';
 
 /** Controlled popup visibility, accessible labels, Escape dismissal policy, and persistent panel content. */
 export interface ChatPopupProps {
@@ -42,29 +43,7 @@ export function ChatPopup({
   const wasOpen = useRef(false);
   const root = useRef<HTMLDivElement>(null);
 
-  useIsomorphicLayoutEffect(() => {
-    const element = root.current;
-    const viewport = element?.ownerDocument.defaultView?.visualViewport;
-    if (!element || !viewport) return;
-    const update = () => {
-      if (viewport.scale !== 1) return;
-      element.style.setProperty(
-        '--tp-chat-viewport-height',
-        `${viewport.height}px`
-      );
-      element.style.setProperty(
-        '--tp-chat-viewport-top',
-        `${viewport.offsetTop}px`
-      );
-    };
-    update();
-    viewport.addEventListener('resize', update);
-    viewport.addEventListener('scroll', update);
-    return () => {
-      viewport.removeEventListener('resize', update);
-      viewport.removeEventListener('scroll', update);
-    };
-  }, []);
+  useChatViewport(root);
 
   // One printable character; anything else leaves the shortcut off.
   const shortcutKey =

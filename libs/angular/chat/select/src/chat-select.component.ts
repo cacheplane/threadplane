@@ -28,8 +28,7 @@ let nextChatSelectId = 0;
 
 /**
  * Generic single-select dropdown. The menu renders through the chat
- * connected-overlay primitive (a body-level portal), so it is never clipped by
- * an ancestor's `overflow` and never trapped by an ancestor `transform`.
+ * connected-overlay primitive in the owning dialog or at body level.
  *
  * Inputs: options (required), value (two-way), placeholder, disabled, menuLabel,
  * panelClass (extra class(es) on the overlay pane — the menu is portaled, so
@@ -88,6 +87,11 @@ let nextChatSelectId = 0;
             [attr.aria-selected]="opt.value === value()"
             (click)="selectOption(opt)"
           >
+            <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16">
+              @if (opt.value === value()) {
+                <path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+              }
+            </svg>
             <span class="chat-select__option-label">{{ opt.label }}</span>
             @if (opt.description) {
               <span class="chat-select__option-desc">{{ opt.description }}</span>
@@ -138,7 +142,9 @@ export class ChatSelectComponent {
 
   protected onAttached(pane: HTMLElement): void {
     this.menuPane = pane;
-    this.focusOption(0);
+    const enabled = this.queryOptions().filter((b) => !b.disabled);
+    const selected = enabled.find((b) => b.getAttribute('aria-selected') === 'true');
+    (selected ?? enabled[0] ?? pane.querySelector<HTMLElement>('[role="listbox"]'))?.focus();
   }
 
   protected toggle(): void {
@@ -150,12 +156,14 @@ export class ChatSelectComponent {
     if (opt.disabled) return;
     this.value.set(opt.value);
     this.open.set(false);
+    this.queryTrigger()?.focus();
   }
 
   protected onTriggerKeydown(e: KeyboardEvent): void {
     if (this.disabled()) return;
     if (e.key === 'Escape' && this.open()) {
       e.preventDefault();
+      e.stopPropagation();
       this.open.set(false);
       return;
     }
@@ -169,6 +177,7 @@ export class ChatSelectComponent {
   protected onMenuKeydown(e: KeyboardEvent): void {
     if (e.key === 'Escape') {
       e.preventDefault();
+      e.stopPropagation();
       this.open.set(false);
       this.queryTrigger()?.focus();
       return;
@@ -185,10 +194,6 @@ export class ChatSelectComponent {
         (t as HTMLButtonElement).click();
       }
     }
-  }
-
-  private focusOption(index: number): void {
-    this.queryOptions()[index]?.focus();
   }
 
   private moveFocus(dir: 1 | -1): void {

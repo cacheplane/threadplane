@@ -226,18 +226,20 @@
   position: absolute;
   top: 16px;
   left: 16px;
-  width: min(360px, 36vw);
-  max-height: calc(100vh - 120px);
+  box-sizing: border-box;
+  width: min(360px, max(16rem, calc(100% - var(--tplane-chat-sidebar-claim-right, 0px) - 32px)), calc(100% - 32px));
+  max-height: calc(100% - 32px - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
   background: var(--tplane-chat-bg);
   border: 1px solid var(--tplane-chat-separator);
-  border-radius: var(--tplane-chat-radius-card);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  border-radius: var(--tplane-chat-radius-sheet);
+  box-shadow: var(--tplane-chat-elevation-float);
   z-index: 10;
+  overscroll-behavior: contain;
 }
 .demo-shell__app-body .demo-shell__main {
   position: relative;
-  z-index: 5;
+  /* Keep the map below the itinerary and let fixed chat controls layer above it. */
   flex: 1 1 auto;
   min-width: 0;
 }

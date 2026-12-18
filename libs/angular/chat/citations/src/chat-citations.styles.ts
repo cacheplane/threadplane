@@ -154,11 +154,15 @@ export const CHAT_CITATION_PREVIEW_STYLES = `
   :host { display: block; }
   .chat-citation-preview {
     width: 320px;
-    max-width: calc(100vw - 24px);
+    max-width: var(--chat-overlay-width, calc(100vw - 16px));
+    max-height: var(--chat-overlay-height, calc(100dvh - 16px));
+    overflow: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
     box-sizing: border-box;
     background: var(--tplane-chat-surface);
     border: 1px solid var(--tplane-chat-separator);
-    border-radius: var(--tplane-chat-radius-card);
+    border-radius: var(--tplane-chat-radius-menu);
     box-shadow: var(--tplane-chat-elevation-float);
     padding: var(--tplane-chat-space-3);
     text-align: left;

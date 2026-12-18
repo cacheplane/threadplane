@@ -129,6 +129,7 @@ describe('ChatProjectListComponent', () => {
     expect(deleteSpy).toHaveBeenCalledWith('p1');
     const remaining = fixture.nativeElement.querySelectorAll('.chat-project-list__item');
     expect(remaining.length).toBe(1);
+    expect(document.activeElement).toBe(remaining[0]);
     resolveDelete();
     await new Promise((r) => setTimeout(r, 0));
   });

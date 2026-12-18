@@ -104,6 +104,7 @@ function hasHistory(
 
       /* ── Docked panel ─────────────────────────────────────────────── */
       .panel {
+        --tplane-chat-focus-ring: var(--tplane-chat-debug-accent);
         box-sizing: border-box;
         pointer-events: auto;
         max-width: calc(100vw - var(--tplane-chat-sidebar-claim-right, 0px));
@@ -118,9 +119,9 @@ function hasHistory(
         animation: chat-debug-panel-enter 120ms ease;
       }
       .panel--right {
-        top: 0;
+        top: var(--debug-top, 0px);
+        height: var(--debug-height, 100dvh);
         right: var(--tplane-chat-sidebar-claim-right, 0);
-        bottom: 0;
         width: min(var(--panel-size, var(--tplane-chat-debug-panel-size-w, 420px)), 50vw);
         border-right: 0;
         border-top-left-radius: var(--tplane-chat-debug-radius-panel);
@@ -129,9 +130,9 @@ function hasHistory(
         transition: right var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
       }
       .panel--left {
-        top: 0;
+        top: var(--debug-top, 0px);
+        height: var(--debug-height, 100dvh);
         left: 0;
-        bottom: 0;
         width: min(var(--panel-size, var(--tplane-chat-debug-panel-size-w, 420px)), 50vw);
         border-left: 0;
         border-top-right-radius: var(--tplane-chat-debug-radius-panel);
@@ -141,8 +142,8 @@ function hasHistory(
       .panel--bottom {
         left: 0;
         right: var(--tplane-chat-sidebar-claim-right, 0);
-        bottom: 0;
-        height: min(var(--panel-size, var(--tplane-chat-debug-panel-size-h, 40vh)), 60dvh);
+        bottom: calc(100dvh - var(--debug-height, 100dvh) - var(--debug-top, 0px));
+        height: min(var(--panel-size, var(--tplane-chat-debug-panel-size-h, 40vh)), calc(var(--debug-height, 100dvh) * 0.6));
         border-bottom: 0;
         border-top-left-radius: var(--tplane-chat-debug-radius-panel);
         border-top-right-radius: var(--tplane-chat-debug-radius-panel);
@@ -166,11 +167,16 @@ function hasHistory(
         }
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        .panel, .launcher__dot--streaming { animation: none; transition: none; }
+      }
       .panel__header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        padding: 12px 16px;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 10px 12px;
         border-bottom: 1px solid var(--tplane-chat-debug-border);
         min-height: 44px;
         box-sizing: border-box;
@@ -201,8 +207,8 @@ function hasHistory(
         background: transparent;
         border: 0;
         border-radius: var(--tplane-chat-radius-sm);
-        width: 24px;
-        height: 22px;
+        width: 30px;
+        height: 28px;
         padding: 0;
         color: var(--tplane-chat-debug-text-subtle);
         cursor: pointer;
@@ -227,8 +233,8 @@ function hasHistory(
         background: transparent;
         border: 0;
         border-radius: var(--tplane-chat-radius-card);
-        width: 26px;
-        height: 26px;
+        width: 32px;
+        height: 32px;
         margin-left: 4px;
         color: var(--tplane-chat-debug-text-subtle);
         cursor: pointer;
@@ -236,6 +242,14 @@ function hasHistory(
         align-items: center;
         justify-content: center;
         transition: background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), color var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
+      }
+      .panel__dock-btn:focus-visible, .panel__close:focus-visible {
+        outline: 2px solid var(--tplane-chat-focus-ring);
+        outline-offset: -2px;
+      }
+      @media (pointer: coarse) {
+        .panel__actions { flex-wrap: wrap; }
+        .panel__dock-btn, .panel__close, .launcher { width: 44px; height: 44px; }
       }
       .panel__close:hover {
         background: var(--tplane-chat-debug-surface);
@@ -296,7 +310,7 @@ function hasHistory(
         height: 8px;
         cursor: ns-resize;
       }
-      .panel__resize:focus-visible { outline: 2px solid var(--tplane-chat-debug-accent); outline-offset: -2px; }
+      .panel__resize:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -2px; }
       .panel__body {
         flex: 1;
         min-height: 0;
@@ -626,6 +640,15 @@ export class ChatDebugComponent {
       const panel = this.panel()?.nativeElement;
       if (!panel) return;
       const html = panel.ownerDocument.documentElement;
+      const viewport = panel.ownerDocument.defaultView?.visualViewport;
+      const updateViewport = () => {
+        if (!viewport || viewport.scale !== 1) return;
+        panel.style.setProperty('--debug-height', viewport.height + 'px');
+        panel.style.setProperty('--debug-top', viewport.offsetTop + 'px');
+      };
+      updateViewport();
+      viewport?.addEventListener('resize', updateViewport);
+      viewport?.addEventListener('scroll', updateViewport);
       const dock = this.dockState();
       const edge = '--tplane-chat-debug-claim-' + dock;
       const occupy = '--tplane-chat-occupy-' + dock;
@@ -642,6 +665,8 @@ export class ChatDebugComponent {
       observer?.observe(panel, { box: 'border-box' });
       onCleanup(() => {
         observer?.disconnect();
+        viewport?.removeEventListener('resize', updateViewport);
+        viewport?.removeEventListener('scroll', updateViewport);
         html.style.removeProperty(edge);
         html.style.removeProperty(occupy);
         delete html.dataset['threadplaneChatDebug'];
@@ -677,9 +702,15 @@ export class ChatDebugComponent {
     this.activeTabId.set(id);
   }
 
-  @HostListener('document:keydown.escape')
-  protected onEsc(): void {
-    if (this.open()) this.setOpen(false);
+  @HostListener('document:keydown.escape', ['$event'])
+  protected onEsc(event: Event): void {
+    if (!this.open() || (event instanceof KeyboardEvent && event.isComposing) || event.defaultPrevented) return;
+    const doc = this.hostEl.nativeElement.ownerDocument;
+    if (doc.querySelector('dialog[open], [aria-modal="true"]')) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest('chat-popup, chat-sidebar, [role="listbox"], [role="menu"]')) return;
+    event.preventDefault();
+    this.setOpen(false);
   }
 
   /**
@@ -690,7 +721,9 @@ export class ChatDebugComponent {
   protected onDocumentClick(event: MouseEvent): void {
     if (!this.open() || !this.closeOnOutsideClick()) return;
     const path = event.composedPath();
-    if (path.includes(this.hostEl.nativeElement)) return;
+    if (path.includes(this.hostEl.nativeElement) || path.some(node =>
+      node instanceof Element && node.matches('dialog, [aria-modal="true"], [role="menu"], [role="listbox"]')
+    )) return;
     this.setOpen(false);
   }
 }

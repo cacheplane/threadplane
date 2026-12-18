@@ -9,6 +9,24 @@ import type { ToolActivityInfo } from '../../primitives/chat-tool-activity/chat-
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
 
 describe('ChatSubagentCardComponent', () => {
+  it('leads with the delegated task and keeps the full task and error readable when expanded', () => {
+    TestBed.configureTestingModule({ imports: [ChatSubagentCardComponent] });
+    const fixture = TestBed.createComponent(ChatSubagentCardComponent);
+    const description = 'Compare the two retention policies. '.repeat(6).trim();
+    fixture.componentRef.setInput('subagent', {
+      id: 'c', name: 'Research', description, status: 'error',
+      error: 'Policy unavailable', messages: [], toolCalls: [],
+    } satisfies AgentSubagent);
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('.sac__task')?.textContent).toBe(description);
+    expect(host.querySelector('.sac__count')?.textContent).toContain('Research');
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain('Policy unavailable');
+    host.querySelector('button')?.click();
+    fixture.detectChanges();
+    expect(host.querySelector('button')?.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('replaces the tools namespace until the delegated name arrives', () => {
     TestBed.configureTestingModule({ imports: [ChatSubagentCardComponent] });
     const fixture = TestBed.createComponent(ChatSubagentCardComponent);
@@ -74,7 +92,7 @@ describe('ChatSubagentCardComponent', () => {
     expect(text).toContain('Research');
     expect(text).toContain('2 messages');
     // Name and status are separate words to a screen reader, not "Researchrunning".
-    expect(host.querySelector('.chat-trace__label')?.textContent?.trim()).toBe('Research Running');
+    expect(host.querySelector('.sac__pill')?.textContent).toBe('Running');
     expect(text).not.toContain('tc-root');
     // Without app labels the call shows its technical name.
     expect(host.querySelector('.tcc__name')?.textContent).toBe('search');
@@ -219,7 +237,7 @@ describe('ChatSubagentCardComponent — a child whose ending was never seen', ()
     } satisfies AgentSubagent);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('.chat-trace__label')?.textContent?.trim()).toBe('Research Status unavailable');
+    expect(host.querySelector('.sac__pill')?.textContent).toBe('Status unavailable');
     expect(host.querySelector('.sac__pill')?.getAttribute('data-status')).toBe('unknown');
     expect(fixture.componentInstance.state()).toBe('done');
     // No longer working: collapsed like a completed child, with the count still shown.

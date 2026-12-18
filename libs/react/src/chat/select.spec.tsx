@@ -60,6 +60,24 @@ afterEach(() => {
 const trigger = (view: ReturnType<typeof render>) =>
   view.container.querySelector<HTMLButtonElement>('.tp-select__trigger')!;
 
+it('keeps the focused list in its dialog and consumes only the first Escape', () => {
+  const escape = vi.fn();
+  const view = render(
+    <dialog open onKeyDown={escape}>
+      <Controlled initial="b" />
+    </dialog>
+  );
+  fireEvent.click(trigger(view));
+  const list = view.getByRole('listbox');
+  expect(list.parentElement).toBe(view.getByRole('dialog'));
+  expect(document.activeElement?.textContent).toBe('Bravo');
+  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  expect(escape).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(trigger(view));
+  fireEvent.keyDown(trigger(view), { key: 'Escape' });
+  expect(escape).toHaveBeenCalledOnce();
+});
+
 it('exports the controlled select as a runtime component', () => {
   expect('Select' in chat && typeof chat.Select).toBe('function');
 });

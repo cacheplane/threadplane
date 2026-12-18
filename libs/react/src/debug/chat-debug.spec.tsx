@@ -30,6 +30,28 @@ const base: ChatDebugProps = {
   selection,
   inspection: { status: 'ready', selection, values: { historical: 'then' } },
 };
+it('reports the active dock, resizes by keyboard and releases space on close', () => {
+  const onDockSizeChange = vi.fn();
+  const v = render(<ChatDebug {...base} onDockSizeChange={onDockSizeChange} />);
+  const handle = v.getByRole('separator', { name: 'Resize chat debug' });
+  const panel = v.getByRole('region', { name: 'Chat debug' });
+  Object.defineProperty(panel, 'offsetWidth', { value: 360 });
+  fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+  expect(panel.style.width).toBe('376px');
+  fireEvent.click(v.getByRole('button', { name: 'Dock left' }));
+  expect(onDockSizeChange).toHaveBeenLastCalledWith('left', 360);
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(panel.style.width).toBe('376px');
+  fireEvent.click(v.getByRole('button', { name: 'Dock bottom' }));
+  expect(handle.getAttribute('aria-orientation')).toBe('horizontal');
+  expect(panel.style.width).toBe('');
+  Object.defineProperty(panel, 'offsetHeight', { value: 260 });
+  fireEvent.keyDown(handle, { key: 'ArrowUp' });
+  expect(panel.style.height).toBe('276px');
+  fireEvent.click(v.getByRole('button', { name: 'Close debug panel' }));
+  expect(onDockSizeChange).toHaveBeenLastCalledWith('bottom', 0);
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -717,7 +739,9 @@ it('can be driven by its owner: controlled open, initial dock and no launcher', 
   expect(
     v.getByRole('region', { name: 'Chat debug' }).getAttribute('data-dock')
   ).toBe('bottom');
-  expect(v.queryByRole('button', { name: /^(Open|Hide) debug panel$/ })).toBeNull();
+  expect(
+    v.queryByRole('button', { name: /^(Open|Hide) debug panel$/ })
+  ).toBeNull();
   fireEvent.click(v.getByRole('button', { name: 'Close debug panel' }));
   expect(onOpenChange).toHaveBeenCalledWith(false);
   // The owner has not changed `open`, so the panel stays open.

@@ -3,7 +3,7 @@
 // Minimal port of CDK's FlexibleConnectedPositionStrategy fit logic
 // (~/repos/components/src/cdk/overlay/position/flexible-connected-position-strategy.ts):
 // _getOriginPoint + _getOverlayPoint + _getOverlayFit + _pushOverlayOnScreen.
-// Omits flexible-dimensions, grow-after-open, RTL, and virtual-keyboard handling.
+// Omits flexible-dimensions, grow-after-open and RTL.
 
 export type HorizontalConnectionPos = 'start' | 'center' | 'end';
 export type VerticalConnectionPos = 'top' | 'center' | 'bottom';
@@ -109,13 +109,19 @@ export function computeConnectedPosition(args: ComputeArgs): OverlayPositionResu
   return { top: pushed.y, left: pushed.x, position: best!.pos };
 }
 
-export function narrowViewport(win: { innerWidth: number; innerHeight: number }, margin: number): Rect {
+interface ViewportWindow {
+  innerWidth: number;
+  innerHeight: number;
+  visualViewport?: Pick<VisualViewport, 'offsetLeft' | 'offsetTop' | 'width' | 'height'> | null;
+}
+
+export function narrowViewport(win: ViewportWindow, margin: number): Rect {
+  const visual = win.visualViewport;
+  const left = (visual?.offsetLeft ?? 0) + margin;
+  const top = (visual?.offsetTop ?? 0) + margin;
+  const width = Math.max(0, (visual?.width ?? win.innerWidth) - 2 * margin);
+  const height = Math.max(0, (visual?.height ?? win.innerHeight) - 2 * margin);
   return {
-    left: margin,
-    top: margin,
-    right: win.innerWidth - margin,
-    bottom: win.innerHeight - margin,
-    width: win.innerWidth - 2 * margin,
-    height: win.innerHeight - 2 * margin,
+    left, top, right: left + width, bottom: top + height, width, height,
   };
 }

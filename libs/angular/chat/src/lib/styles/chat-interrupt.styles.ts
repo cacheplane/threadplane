@@ -1,6 +1,10 @@
 export const CHAT_INTERRUPT_STYLES = `
   :host { display: block; }
   .chat-interrupt {
+    box-sizing: border-box;
+    max-height: min(60dvh, 40rem);
+    overflow: auto;
+    overflow-wrap: anywhere;
     background: var(--tplane-chat-warning-bg);
     color: var(--tplane-chat-warning-text);
     border-left: 3px solid var(--tplane-chat-warning-text);

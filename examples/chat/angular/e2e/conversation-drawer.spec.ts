@@ -62,8 +62,9 @@ test('conversation search temporarily owns focus and returns it to the drawer', 
   await expect(drawer).not.toHaveAttribute('aria-modal', 'true');
   await palette.getByRole('button', { name: 'Close', exact: true }).focus();
   await page.keyboard.press('Tab');
-  // The search scrim is also a legitimate dismissal control inside its trap.
-  await expect.poll(() => page.locator('chat-history-search-palette').evaluate(element => element.contains(document.activeElement))).toBe(true);
+  await expect(input).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(palette.getByRole('button', { name: 'Close', exact: true })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(palette).toHaveCount(0);
   await expect(search).toBeFocused();

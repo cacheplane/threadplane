@@ -55,6 +55,20 @@ test('chat and navigation follow the resized devtools dock and reclaim space on 
   await expect.poll(() => chat.boundingBox()).toEqual(original);
 });
 
+test('Escape closes conversation search before the docked inspector', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openDemo(page, '/embed');
+  await openChatDevtools(page);
+  const search = page.getByRole('button', { name: 'Search conversations' });
+  await search.click();
+  const dialog = page.getByRole('dialog', { name: 'Search conversations' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(search).toBeFocused();
+  await expect(page.getByRole('region', { name: 'Chat devtools' })).toBeVisible();
+});
+
 test('chat-debug devtools: opens from the sidenav with accessible controls and closes cleanly', async ({
   page,
 }) => {
