@@ -270,7 +270,7 @@ test('plain declaration proof checks navigation, sidebar and thread-list type-on
   writeFileSync(join(directory, 'package.json'), JSON.stringify({ name: '@threadplane/react', type: 'module', exports: { './chat': { types: './chat.d.ts' } } }));
   writeFileSync(join(consumer, 'package.json'), '{"type":"module"}');
   const declaration = `export interface ThreadRenameFormProps { readonly value: string; readonly onValueChange: (value: string) => void; readonly onSubmit: () => void; readonly onCancel: () => void; readonly pending?: boolean; readonly error?: string; readonly label?: string; readonly className?: string; }
-export interface HistorySearchResult { readonly id: string; readonly title: string; readonly subtitle?: string; }
+export interface HistorySearchResult { readonly id: string; readonly title: string; readonly subtitle?: string; readonly dateLabel?: string; readonly archived?: boolean; }
 export interface HistorySearchPaletteProps { readonly open: boolean; readonly query: string; readonly results: readonly HistorySearchResult[]; readonly onQueryChange: (query: string) => void; readonly onSelect: (id: string) => void; readonly onClose: () => void; readonly loading?: boolean; readonly label?: string; readonly description?: string; readonly placeholder?: string; readonly closeLabel?: string; readonly className?: string; readonly returnFocusTo?: HTMLElement | null; }
 export interface TimelineItem { readonly id: string; readonly label: string; readonly description?: string; readonly disabled?: boolean; }
 export interface TimelineProps { readonly items: readonly TimelineItem[]; readonly onSelect: (id: string) => void; readonly selectedId?: string | null; readonly label?: string; readonly className?: string; readonly onReplay?: (id: string) => void; readonly onFork?: (id: string) => void; readonly renderItem?: (item: TimelineItem, isSelected: boolean, index: number) => import('react').ReactNode; }
@@ -653,6 +653,14 @@ export interface ChatProps { readonly onRetry?: () => void; readonly renderMessa
     ['HistorySearchResult', 'readonly id: string;', 'id: string;'],
     ['HistorySearchResult', 'readonly title: string;', 'readonly title?: string;'],
     ['HistorySearchResult', 'readonly subtitle?: string;', 'readonly subtitle?: number;'],
+    ['HistorySearchResult', 'readonly dateLabel?: string;', ''],
+    ['HistorySearchResult', 'readonly dateLabel?: string;', 'readonly dateLabel?: number;'],
+    ['HistorySearchResult', 'readonly dateLabel?: string;', 'readonly dateLabel: string;'],
+    ['HistorySearchResult', 'readonly dateLabel?: string;', 'dateLabel?: string;'],
+    ['HistorySearchResult', 'readonly archived?: boolean;', ''],
+    ['HistorySearchResult', 'readonly archived?: boolean;', 'readonly archived?: string;'],
+    ['HistorySearchResult', 'readonly archived?: boolean;', 'readonly archived: boolean;'],
+    ['HistorySearchResult', 'readonly archived?: boolean;', 'archived?: boolean;'],
     ['HistorySearchPaletteProps', 'readonly open: boolean;', 'readonly open?: boolean;'],
     ['HistorySearchPaletteProps', 'readonly query: string;', 'query: string;'],
     ['HistorySearchPaletteProps', 'readonly results: readonly HistorySearchResult[];', 'readonly results: HistorySearchResult[];'],
