@@ -10,7 +10,7 @@ using the locked `@cacheplane/partial-markdown` 0.6.1 parser. The root stays emp
 Install it yourself only when your own code imports from it, and keep it on the same version as `@threadplane/core`.
 
 ```bash
-npm install --save-exact @threadplane/content@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7
+npm install --save-exact @threadplane/content@0.4.0 @threadplane/core@0.4.0
 ```
 
 `/json` exports `createJson`, an application-owned incremental JSON document using
@@ -320,7 +320,7 @@ are inert and updates throw. The unchanged generic React/Angular bindings can
 borrow this observer shape; releasing a view does not dispose the owner.
 
 Native views accept the whole `MarkdownSnapshot` through the
-`@threadplane/angular/markdown` entry and the unpublished `@threadplane/react/markdown` entry. The app
+`@threadplane/angular/markdown` entry and the `@threadplane/react/markdown` entry. The app
 owns this object and observes it with `useAgent` or `observeAgent`; the views do
 not parse, update, subscribe to or dispose it. Keep an owner outside rendering and
 release it when its document lifetime ends, independently of a view's lifetime.

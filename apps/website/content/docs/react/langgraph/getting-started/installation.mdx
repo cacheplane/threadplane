@@ -10,7 +10,7 @@ Let's add the LangGraph SDK to the trip planner so it can create a thread and st
 ## What do I need?
 
 Start with [React installation](/docs/react/chat/getting-started/installation).
-We'll use the same release candidate for the adapter and `@threadplane/core`.
+We'll use the same version for the adapter and `@threadplane/core`.
 
 ## Which packages do I install?
 
@@ -32,6 +32,12 @@ Check the installed versions against the adapter's peer dependencies.
 
 The JavaScript SDK makes requests to your LangGraph server.
 You'll run the graph separately.
+
+## What if TypeScript can't find `Symbol.asyncDispose`?
+
+Some LangChain declarations use `Symbol.asyncDispose`.
+If your app lists its TypeScript libraries explicitly and you see this error, add `"ESNext.Disposable"` to the existing `compilerOptions.lib` array.
+Keep your other libraries, such as `"ES2022"` and `"DOM"`, in the array.
 
 ## How do I check the installation?
 

@@ -150,8 +150,7 @@ add_strands_fastapi_endpoint(app, bridge, "/agent")`}</code>
             request.
           </p>
           <p>
-            Install the tested release candidates together. The default npm tags
-            can differ.
+            Install matching versions of the adapter and core package.
           </p>
           <pre tabIndex={0} aria-label="Install the TypeScript session">
             <code>

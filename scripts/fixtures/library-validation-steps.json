@@ -57,11 +57,11 @@
       "sha256": "5e5dda834e87eed8869858040bf808e218c2b3f28a89f0e535cb42b9f706a347"
     },
     {
-      "step": "- name: Build and validate private React foundations",
+      "step": "- name: Build and validate Angular and React packages",
       "lanes": [
         "quality"
       ],
-      "sha256": "49e1e2853d2b70df03007215ced3a8124c72efc871250c9519e9c805b4d9a896"
+      "sha256": "69ca753917f47c513c08bccbb11dec95781c5f4f49fd4fb025f406e63f30a19b"
     },
     {
       "step": "- name: Verify isolated backend runtimes and types",

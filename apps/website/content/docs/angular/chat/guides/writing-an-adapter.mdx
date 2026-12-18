@@ -361,7 +361,7 @@ A session imports only `@threadplane/core`, so the package needs no Angular peer
 }
 ```
 
-The conformance suites live in `@threadplane/core/testing`, part of the same package, so there is nothing extra to install for them; add `@threadplane/angular/chat` as a development dependency only if you want its Vitest-bound runners.
+The conformance suites ship with `@threadplane/core` at `@threadplane/core/testing`. For the Vitest runners, add `@threadplane/angular` as a development dependency and import them from `@threadplane/angular/chat/testing`.
 
 While `@threadplane/core` is pre-1.0, every minor release can carry a breaking change. Use an explicit range that stops before the next minor, and widen it as you verify newer releases. The backend packages in this repository pin the exact version they were built against.
 

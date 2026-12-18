@@ -9,7 +9,7 @@ Use React and React DOM `^19.2.4`.
 Let's [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) together so they use the same version.
 
 ```sh
-npm install --save-exact @threadplane/react@0.4.0-rc.7 @threadplane/core@0.4.0-rc.7 @threadplane/content@0.4.0-rc.7
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
 ```
 
 ## Send your first message
@@ -53,16 +53,16 @@ Run the command for your server.
 
 ```sh
 # LangGraph
-npm install --save-exact @threadplane/langgraph@0.4.0-rc.7
+npm install --save-exact @threadplane/langgraph@0.4.0
 
 # AG-UI
-npm install --save-exact @threadplane/ag-ui@0.4.0-rc.7
+npm install --save-exact @threadplane/ag-ui@0.4.0
 ```
 
 If your agent returns A2UI surfaces, install the protocol package as well.
 
 ```sh
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.7
+npm install --save-exact @threadplane/a2ui@0.4.0
 ```
 
 Copy the matching factory and pass it to `AgentProvider` as `createSession`.
@@ -109,7 +109,7 @@ Keep model credentials on the server.
 | `@threadplane/react/debug` | `ChatDebug`, a development panel for session state. |
 
 If your agent sends A2UI v0.9 or v0.9.1, keep using `@threadplane/react/a2ui`.
-For [A2UI Basic 1.0](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-10-preview), create a separate runtime for each agent in a session.
+For [A2UI Basic 1.0](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10), create a separate runtime for each agent in a session.
 Keep the runtime across renders and call `runtime.dispose()` when the session ends.
 
 Import the stylesheets you use once in your app.

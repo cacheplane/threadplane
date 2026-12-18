@@ -1,6 +1,6 @@
 # @threadplane/a2ui
 
-The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](https://github.com/cacheplane/threadplane), the open-source thread-plane for agents, with **v0.9.1** at the root and an opt-in **1.0 preview** in source builds. It defines the wire format an agent uses to drive a UI surface, plus the parser and resolver that read it — framework-agnostic, pure TypeScript, no Angular dependency, usable in any TypeScript environment.
+The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](https://github.com/cacheplane/threadplane), the open-source thread-plane for agents, with **v0.9.1** at the root and opt-in **1.0** support at `@threadplane/a2ui/v1`. It defines the wire format an agent uses to drive a UI surface, plus the parser and resolver that read it — framework-agnostic, pure TypeScript, no Angular dependency, usable in any TypeScript environment.
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@threadplane/a2ui">
@@ -21,17 +21,17 @@ The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](http
 
 ## Install
 
-This command targets the version in this checkout. For an unpublished build, install the local tarball instead.
+Install the same version as your Angular or React renderer.
 
 ```bash
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.7
+npm install --save-exact @threadplane/a2ui@0.4.0
 ```
 
 The root import needs no peers. Its parser frames legacy input and can accept an unfamiliar version. Select the protocol before parsing an untrusted stream. Passing 1.0 through the legacy store can leave unresolved bindings in v0.9 actions.
 
-## A2UI 1.0 preview
+## A2UI Basic 1.0
 
-The 1.0 entry points are available starting with 0.4.0-rc.7. Install matching Threadplane builds. For an unpublished candidate, use local tarballs for all packages. The v1 entry includes its own engine and needs no extra SDK or validation peer. Load it only on routes that use it.
+The v1 entry includes its own engine and needs no extra SDK or validation peer. Load it only on routes that use it.
 
 | Feature | Existing imports | Opt-in 1.0 imports |
 | --- | --- | --- |
@@ -89,10 +89,10 @@ const stream = createA2uiStream(runtime);
 2. Run `inspectA2ui(frame)` locally for migration hints. Review component IDs, collisions and references in child lists, tabs, modals and templates. Convert bindings only in dynamic positions. Keep `updateDataModel.path`, template paths and ordinary application data intact. Use `@accessibility`, `@checks`, `@catalogId` and `@metadata` for component mixins. Escape a literal leading `@` with `@@` in evaluated dictionaries.
 3. Create the surface before updating it. Every update needs a value. A null value deletes a named property, resets the root object or preserves an array slot as null. Review old literal nulls manually. Bind TextField values and replace `validationRegexp` with a regex check. Repeat blocking predicates on the button. Basic Text supports headings, emphasis, strong text, lists and inline code. Links and images show labels and alt text without navigation or media requests. HTML is escaped.
 4. Use `runtime.a2aMetadata()` for outgoing A2A messages to the creating agent. Requests for `sendDataModel` fail unless the host sets `allowDataModel: true`. Only opt in if every field can be shared. Keep application labels and transport metadata outside the wire envelope.
-5. RPC is opt-in. Register `rendererFunctions` with a catalog ID, name, explicit `allowedCallers: 'agentOnly'` or `'rendererOrAgent'`, argument and result predicates, and a `run` handler. Register separate `agentFunctions` contracts for `runtime.callAgent(surfaceId, call)`. The runtime checks correlated responses and times out after 30 seconds by default. It rejects remote privileged operations and nested calls in renderer RPC arguments. A handler may still finish locally after cancellation, so use side-effect-safe handlers. For reactive calls, declare the same function in a trusted catalog document and provide its matching `agentFunctions` contract. Set `catalogId` on the call if the surface uses a different default. Identical reactive calls share work within one surface. Use this only for cacheable reads. Explicit `callAgent` calls remain independent. Pending checks follow the core’s non-failing pending behavior. Validate the action again on the server. Inline catalog negotiation and automatic AG-UI 1.0 transport are outside this preview.
+5. RPC is opt-in. Register `rendererFunctions` with a catalog ID, name, explicit `allowedCallers: 'agentOnly'` or `'rendererOrAgent'`, argument and result predicates, and a `run` handler. Register separate `agentFunctions` contracts for `runtime.callAgent(surfaceId, call)`. The runtime checks correlated responses and times out after 30 seconds by default. It rejects remote privileged operations and nested calls in renderer RPC arguments. A handler may still finish locally after cancellation, so use side-effect-safe handlers. For reactive calls, declare the same function in a trusted catalog document and provide its matching `agentFunctions` contract. Set `catalogId` on the call if the surface uses a different default. Identical reactive calls share work within one surface. Use this only for cacheable reads. Explicit `callAgent` calls remain independent. Pending checks follow the core’s non-failing pending behavior. Validate the action again on the server. The host handles catalog negotiation and AG-UI transport for 1.0.
 6. For rollback, stop advertising 1.0 for new sessions. Drain or restart existing sessions explicitly. Retain the matching reader for saved histories.
 
-### Preview compatibility
+### Compatibility and limits
 
 The runtime rejects wire collections above 10,000 entries or frames above 524,288 JSON values, including containers. It bounds JSON nesting and pointer depth before evaluation. Array validation stops at the first invalid element. Bound total traffic and session lifetime at the transport too. The private engine uses the compatibility API in Zod 4.6.7 with additional early termination for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). The template parser preserves a literal `null` inside function arguments and renders a standalone null interpolation as empty text.
 

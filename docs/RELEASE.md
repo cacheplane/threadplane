@@ -127,7 +127,7 @@ and getting-started prompt. Preserve historical examples, including the stable
 npm run generate-agent-context
 npx nx run website:generate-api-docs
 (cd apps/website && npx vitest run --config vite.config.mts)
-npx nx build website
+GROWTH_FORM_POLICY=growth_v1 npx nx build website
 ```
 
 Review the generated root README and public agent guides. Generated API files
@@ -240,7 +240,11 @@ and recorded provenance for the signed tag. Repeat these checks each release.
 
 1. Before tagging, run `--packed` after the build. The installed package checks
    exercise the tarballs without relying on an unpublished optional peer.
-   Keep peer checking enabled.
+   Keep peer checking enabled. When testing the three-package React install
+   before publication, serve the whole release group from a local registry.
+   npm can consult the optional A2UI peer metadata even when the app omits it.
+   Installing three tarballs against a registry missing the matching A2UI
+   version can produce `ERESOLVE`. Confirm the app still omits A2UI.
 2. After publication, run the following from the release checkout.
 
    ```bash
@@ -257,7 +261,7 @@ and recorded provenance for the signed tag. Repeat these checks each release.
 4. Install the matching LangGraph, AG-UI and A2UI packages. Exercise two turns
    with each adapter, then type-check and build again. Check the chat CSS and
    each JavaScript entry point in the published package's `exports`.
-5. Starting with rc.7, render the [A2UI Basic 1.0 form](../libs/a2ui/README.md#a2ui-10-preview)
+5. Starting with rc.7, render the [A2UI Basic 1.0 form](../libs/a2ui/README.md#a2ui-basic-10)
    with `A2uiV1Surface` from `@threadplane/react/a2ui/v1`. Pass the example's
    `runtime` and `surfaceId="booking"`. Enter **Ada** and click **Save guest**.
    In the runtime's `send` callback, check that `message.action.context.guest`

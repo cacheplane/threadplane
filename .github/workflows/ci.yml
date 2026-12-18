@@ -275,10 +275,10 @@ jobs:
           node --test scripts/react-parity/*.spec.mjs fixtures/react-parity/traces.spec.mjs
           node scripts/react-parity/inventory.mjs --check --drift warn
           node scripts/react-parity/verify-boundaries.mjs
-      - name: Build and validate private React foundations
+      - name: Build and validate Angular and React packages
         if: matrix.lane == 'quality'
         run: npx nx run-many -t lint test type-tests build --projects=$FOUNDATIONS --parallel=2
-      - name: Build private foundations for isolated validation
+      - name: Build SDK packages for isolated validation
         if: matrix.lane == 'native' || matrix.lane == 'packages'
         run: npx nx run-many -t build --projects=$FOUNDATIONS --parallel=2 --skip-nx-cache
       - name: Verify isolated backend runtimes and types

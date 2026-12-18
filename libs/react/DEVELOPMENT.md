@@ -36,7 +36,7 @@ not suppress controls during streaming. Non-assistant controls, standalone
 Handlers, clipboard writes, status and disabled states remain application-owned.
 Full T23 parity remains open.
 
-Private, unpublished React binding for app-owned sessions. The root exports
+The root entry point supports app-owned sessions. It exports
 `useAgent(session)`, which accepts `getSnapshot()` and `subscribe(notify)` methods
 and returns their concrete `TSnapshot` through React's `useSyncExternalStore`.
 The observer contract is structural:
@@ -156,10 +156,10 @@ useEffect(
 A listener receives only events emitted after it registers. `data` is frozen
 plain data.
 
-The root retains `use client`. Server rendering and hydration are not supported
-by this binding. No backend constructor is exported here; the current real
-LangGraph runtime is still a private development composition seam. This API is
-under development and is not a published compatibility or feature-parity claim.
+The root retains `use client`. `useAgent(session)` reads the current snapshot
+for server rendering. Create interactive sessions inside a client boundary.
+Import `createSession` from `@threadplane/langgraph` or
+`@threadplane/ag-ui` and pass the async factory to `AgentProvider`.
 
 Build with `npx nx build react`; run `npx nx test react` and
 `npx nx run react:type-tests` for real-session and strict type coverage. React
@@ -265,7 +265,7 @@ conventional `language-*` class from the first word of its info string when
 that is a plain identifier, so your own highlighter can find it; the binding
 does no highlighting itself. The root binding stays headless;
 custom node registries, legacy migration,
-SSR and hydration remain outside this private feature.
+SSR and hydration remain outside this component.
 
 Set readonly `citationPreview` to `true` to replace resolved inline markers outside
 anchors with source buttons: `<Markdown snapshot={snapshot} citations={sources}
@@ -443,7 +443,7 @@ supplied; ratings use the separate controlled `MessageRating` below. Rendering,
 updating and unmounting invoke no action.
 Compatible same-ID updates and reordering retain each native button and its focus
 where native disabled behavior permits; activation calls the current argumentless
-callback. This private feature does not complete T28 or establish public release parity.
+callback.
 
 ```tsx
 import { MessageActions } from '@threadplane/react/chat';
@@ -914,7 +914,7 @@ spec and "Response source" for A2UI. Pass `{ summary, spec, a2ui }` instead of
 A message shown as a surface gets no built-in message actions. A custom
 `renderMessage` keeps full ownership of its rows.
 
-## Controlled welcome content (private React T22 slice)
+## Controlled welcome content
 
 `@threadplane/react/chat` exports `Welcome`, `WelcomeSuggestion` and their readonly
 props. `Welcome` presents controlled `title`, `children` and `suggestions` slots,
@@ -999,10 +999,8 @@ true; `className` customizes presentation. Text remains literal.
 
 These views own no session, subscription, draft, visibility, focus, command or
 submission lifecycle. The app chooses when to show the greeting and how selection
-affects its draft. Native React dogfoods a separate bounded T23 composition that
-prefills and focuses the existing input, leaving sending explicit. Styles remain
-opt-in through `/chat/styles.css`. This private, unpublished slice does not establish
-full T22/T23 or legacy welcome parity.
+affects its draft. The native React example prefills and focuses the input and
+leaves sending to the user. Import `/chat/styles.css` to apply the styles.
 
 ## Controlled suggested replies
 
@@ -1020,7 +1018,7 @@ occurrence checks. This does not generate AI suggestions or establish full parit
 
 ## Controlled conversation lists
 
-The private `ThreadList` view from `@threadplane/react/chat` renders supplied
+The `ThreadList` view from `@threadplane/react/chat` renders supplied
 conversation rows without owning their data or selection:
 
 ```tsx
@@ -1112,7 +1110,7 @@ serve as the menu's invoking element.
 
 An empty collection renders an empty list. The application owns loaded-title
 filtering, loading/error/empty notices, data fetching and execution. Native Delete
-uses the existing action slot; shared project catalogs, broader drag interaction parity and live timestamp refresh remain future work. This is a bounded private T29 slice.
+uses the existing action slot; shared project catalogs, broader drag interaction parity and live timestamp refresh remain future work.
 
 ### Built-in conversation and project actions
 
@@ -1183,7 +1181,7 @@ are exported as `ThreadActionAdapter` and `ProjectActionAdapter`.
 
 ## Controlled conversation rename editor
 
-`ThreadRenameForm` is a private controlled inline editor from
+`ThreadRenameForm` is a controlled inline editor from
 `@threadplane/react/chat`. Supply `value`, `onValueChange`, `onSubmit` and
 `onCancel`; optional `label`, `className`, `pending` and `error` describe the
 application-owned operation. The form focuses and selects its input on mount,
@@ -1235,7 +1233,7 @@ Moves preserve keyed rows, selected session, draft and running response.
 
 ## Controlled confirmation dialog
 
-The private chat entry exports `ConfirmDialog` and readonly `ConfirmDialogProps`.
+The chat entry exports `ConfirmDialog` and readonly `ConfirmDialogProps`.
 Supply controlled `open`, literal `title`, synchronous `onConfirm` and `onCancel`;
 optional `body`, `confirmLabel`, `cancelLabel`, `tone` (`normal` or `destructive`),
 `pending`, `className` and `returnFocusTo` customize the intent UI. Opt-in chat CSS
@@ -1248,8 +1246,8 @@ to close retains modal ownership. The component owns no HTTP or command promises
 A hidden marker supplies the owner document and local theme, font and direction;
 the dialog portals to that document's body. SSR renders no open modal. Stable nodes
 survive controlled updates. Cleanup restores an available same-document invoker
-only while the modal owns focus, preserving deliberate focus elsewhere. This is a
-bounded private T22 primitive, not a complete overlay-stack manager.
+only while the modal owns focus, preserving deliberate focus elsewhere. The app coordinates
+multiple overlays.
 
 Native React composes permanent conversation Delete through this dialog with an
 immutable title/ID/request identity and closes it before dispatch. Cancel never
@@ -1265,7 +1263,7 @@ and running response. The ThreadList row API is unchanged; full T29 parity remai
 
 ## Controlled command menu
 
-The private chat entry also exports `OverflowMenu`, `OverflowMenuProps` and
+The chat entry also exports `OverflowMenu`, `OverflowMenuProps` and
 `OverflowMenuItem`. Supply readonly ordered items with unique stable string IDs
 and literal labels, required `label`, controlled `open`/`onOpenChange`, and
 `onSelect(itemId, event)`:
@@ -1362,12 +1360,12 @@ export function AnswerRating({ messageId, value, onRate }: {
 ```
 
 Use the stable row identity from `MessageList` (`row.id`) and scope stored ratings
-to their conversation. This private feature does not add copy or regeneration
-commands, a feedback backend, or public release parity.
+to their conversation. The app supplies copy and regeneration commands and
+persists feedback.
 
 ## Controlled select
 
-The private chat entry also exports `Select`, `SelectProps` and `SelectOption`.
+The chat entry also exports `Select`, `SelectProps` and `SelectOption`.
 Supply readonly ordered options with unique string values and literal labels, a
 controlled `value` with `onValueChange(value, event)`, controlled
 `open`/`onOpenChange`, and a required `label` naming the list:
@@ -1423,7 +1421,7 @@ A model-select slot on the `Chat` composition is not provided.
 
 ## Controlled chat panels
 
-`ChatPopup` is a private non-modal shell from `@threadplane/react/chat`:
+`ChatPopup` is a non-modal shell from `@threadplane/react/chat`:
 
 ```tsx
 import { useState } from 'react';
@@ -1490,13 +1488,11 @@ The layout reserves 28rem at the inline end only while open with `pushContent`;
 closing or disabling it restores the page width. At 640px and below it always
 overlays with no reservation. Reservation applies only inside this sidebar's
 layout wrapper; it does not coordinate peer panels or claim global page edges.
-`className` still customizes the popup shell. Peer-panel edge claims, SSR,
-hydration and public release remain separate work. Both panels are private
-contributor APIs.
+`className` still customizes the popup shell. Both panels require a client boundary.
 
 ### Controlled conversation navigation
 
-The private `/chat` entry also exports `ChatSidenav`, `ChatSidenavMode`,
+The `/chat` entry also exports `ChatSidenav`, `ChatSidenavMode`,
 `ChatSidenavProps`, `ChatSidenavScrim` and `ChatSidenavScrimProps`. The navigation
 shell accepts application-owned navigation as `children`:
 
@@ -1628,7 +1624,7 @@ per explicit request, without adding backend search or commands.
 
 ### Controlled loaded-conversation search
 
-The private `@threadplane/react/chat` entry exports `HistorySearchPalette`,
+The `@threadplane/react/chat` entry exports `HistorySearchPalette`,
 `HistorySearchPaletteProps` and `HistorySearchResult`. Supply controlled `open`,
 `query`, readonly `results` and `onQueryChange`, `onSelect`, `onClose` callbacks.
 Results have unique exact `id`, literal `title` and optional `subtitle`; the
@@ -1646,12 +1642,11 @@ renders a hidden marker without DOM globals or callbacks. Import chat styles.
 Native React dogfoods title search among up to 50 loaded rows across projects
 and archives. Its inline filters remain independent until an explicit pick,
 which reveals the selected row and uses the existing application selection path.
-This bounded private slice does not provide backend-wide search or full T29/T30
-parity.
+Search covers only the rows the app has loaded.
 
 ## Read-only render trees
 
-The private `@threadplane/react/render` client entry exports `RenderSpec`.
+The `@threadplane/react/render` client entry exports `RenderSpec`.
 Prepare and validate a plain-data tree in application composition, then supply
 an authored registry and explicit immutable state:
 
@@ -1761,10 +1756,8 @@ contract later returns. Hidden or missing elements, null specs, removal and
 transitions to direct registrations reset the lifetime. Stable repeated keys retain
 it. StrictMode effect cleanup does not reset admission or issue owner commands.
 
-This private client contract adds no observation or owner lifetime: the app owns
-state writes, commands and disposal. Forms, catalog views, actions, automatic
-schema validation, SSR, hydration, public release and full legacy parity remain
-outside this readiness slice.
+The app owns state writes, commands and disposal. This readiness check excludes
+forms, catalog views, actions, automatic schema validation, SSR and hydration.
 
 State and resolved values must be finite, acyclic plain data. Functions, symbols,
 accessors and non-plain objects are rejected. Raw props also reject `undefined`
@@ -1779,7 +1772,7 @@ dogfoods this bounded feature by preparing the existing typed terminal trip
 recap outside rendering. This is not arbitrary streamed JSON rendering or full
 render parity. The root entry stays headless.
 
-## Private Debug first slice
+## Chat debugging
 
 `@threadplane/react/debug` exports `ChatDebug` and narrow readonly data types.
 Import `@threadplane/react/debug/styles.css` explicitly for the scoped panel CSS.
@@ -1814,7 +1807,7 @@ tab, beside Inspect. They are notifications of the same kind: a press hands the
 application the row's ownership token and starts nothing, and the buttons are
 disabled while `activity.busy` and for rows that are not inspectable. Running
 anything from a checkpoint is the application's job. Comparison between
-historical checkpoints and full T29 parity remain outside this private slice. When the selected inspection and current
+historical checkpoints is unsupported. When the selected inspection and current
 observation are both ready and match the panel's ownership tokens, the State tab
 offers **Compare selected checkpoint with current state**. The inspected
 checkpoint is the before state; the current observation is the after state.
@@ -1838,7 +1831,7 @@ outside-click close retain outside focus. Outside actions activate before dismis
 so a host layout change cannot move their targets before the click. User-close
 restores the launcher only while focus remains owned by that panel.
 
-### Passive state comparison (private React Debug)
+### Passive state comparison
 
 `StateDiff` and readonly `StateDiffProps` are also available from
 `@threadplane/react/debug`, using the same explicit stylesheet. Supply `before`
@@ -1858,7 +1851,7 @@ Missing properties remain distinct from null, false and empty strings. The JSON
 output is literal and bounded; this is app-owned plain-data comparison, not SDK
 decoding or hostile Proxy isolation.
 
-### Loaded project navigation (private React T29 slice)
+### Loaded project navigation
 
 `ProjectList` from `@threadplane/react/chat` presents a readonly supplied
 `ProjectListItem[]` (`id`, `name`) with controlled `activeProjectId` and
@@ -1882,7 +1875,7 @@ New conversations use the selected project as described below, and pinned reorde
 pins, including other projects. Confirmed deletion is described below; shared catalogs and full T29 parity remain open. Confirmed
 conversation assignment/removal is described below. See the naming slice below for persistence behavior.
 
-### Project creation and browser-local names (private React T29 slice)
+### Project creation and browser-local names
 
 `ProjectList.renderActions(project)` receives the original readonly item and
 composes application-owned controls beside selection. Absent/null/false/undefined
@@ -1913,7 +1906,7 @@ transcript, composer draft and running session without extra network calls.
 Confirmed project deletion is described below; shared catalogs and full T29 parity remain open. Confirmed
 conversation assignment/removal is described below.
 
-### Native project action menus (private React T29/T30 slice)
+### Native project action menus
 
 Native full project rows compose the existing controlled `OverflowMenu` through
 `ProjectList.renderActions`. Each contextual **More actions** trigger offers
@@ -1938,7 +1931,7 @@ proof covers unchanged queued notification, genuine scrolling, reopening and the
 retained pin/unpin flow without retries or added timeouts.
 
 
-### Confirmed conversation project assignment (private React T29 slice)
+### Confirmed conversation project assignment
 
 Native full active and archived directories now compose an application-owned
 **Move to project** command from the existing React row action and selection
@@ -1971,7 +1964,7 @@ row is hidden. Compact rails remain selection-only. New conversations inherit th
 reordering and full T29 parity remain open.
 
 
-### Conversation creation in the selected project (private React T29 slice)
+### Conversation creation in the selected project
 
 Native React **New** captures the current project filter and sends its exact ID
 in the initial conversation creation metadata. **All conversations** retains the
@@ -1994,9 +1987,9 @@ Navigation, disposal and newer creation intents fence late completions.
 
 The association survives backend reloads; the selected project filter stays
 ephemeral. Confirmed project deletion is described below. Shared catalogs, broader drag interaction parity and full T29 parity
-remain open. This is private native dogfood with no new library export.
+remain open. The native example uses existing library exports.
 
-### Confirmed project deletion (private native React T29 slice)
+### Confirmed project deletion
 
 Native React **Delete project** captures an exact project ID and asks for
 confirmation. It preserves conversations, including archived conversations and
@@ -2028,7 +2021,7 @@ Catalog updates preserve the latest observed entries without an atomic multi-tab
 guarantee. Project names remain browser-local. Shared catalogs, broader drag interaction parity
 and full T29 parity remain open; this slice adds no public library export.
 
-### Controlled checkpoint timeline (private React T29 slice)
+### Controlled checkpoint timeline
 
 `@threadplane/react/chat` exports `Timeline`, `TimelineItem` and `TimelineProps`.
 Supply readonly `items` with unique exact UI `id`, literal `label`, optional
@@ -2060,7 +2053,7 @@ or page identities retire old selections and callbacks. This slice displays only
 metadata; historical values, replay/fork, live branch timelines and full T29
 parity remain open.
 
-### Native pinned conversation drag ordering (private)
+### Native pinned conversation drag ordering
 
 Native React full active directories now compose desktop drag handles beside
 pinned conversation actions. Drop above or below another visible pin to use the

@@ -526,7 +526,7 @@ describe('website docs bindings', () => {
 
   it('keeps React descriptions current and never advertises a framework preview', () => {
     const maturityLabel =
-      /React (?:SDK |package )?(?:is |remains )?(?:experimental|(?:\w+ ){0,3}preview)\b|experimental (?:native )?React/i;
+      /React (?:SDK |package )?(?:is |remains )?(?:experimental|(?:\w+ ){0,3}preview)\b|experimental (?:native )?React|\brelease candidates?\b|\bunpublished\b/i;
     expect('Preview a saved checkpoint').not.toMatch(maturityLabel);
     expect('React streaming preview').toMatch(maturityLabel);
     for (const document of getAllDocSlugs('react')) {
