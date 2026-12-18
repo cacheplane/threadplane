@@ -37,9 +37,14 @@ describe('packed highlighted code', () => {
     const packed = packCodeLines(lines);
     if (!packed) throw new Error('lines were not packed');
     expect(unpackCodeLines(packed)).toEqual(lines);
-    const html = unpackCode({ ...packed, open: '', close: '', line: '<span>' }, escapeLikeReact);
-    expect(html).toContain(`<span style="color:var(--token-50)">${'x'.repeat(51)}</span>`);
-    expect(html.replace(/<[^>]+>/g, '')).toBe(packed.text);
+    const html = unpackCode(
+      { ...packed, open: '', close: '', line: '<span>' },
+      escapeLikeReact
+    );
+    const expected = lines[1]
+      .map(({ style, text }) => `<span style="${style}">${text}</span>`)
+      .join('');
+    expect(html).toBe(`<span></span>\n<span>${expected}</span>\n<span></span>`);
   });
 
   it('rebuilds the highlighter markup exactly, from a fraction of its size', async () => {
