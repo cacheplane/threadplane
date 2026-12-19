@@ -48,6 +48,11 @@ export function exampleVisualChecks(path: string, name: string) {
         }
         const header = page.locator('.ex-header');
         await expect(header).toBeVisible();
+        await expect(header).toHaveCSS('background-color', theme === 'dark' ? 'rgb(21, 37, 62)' : 'rgb(255, 255, 255)');
+        await expect(header).toHaveCSS('color', theme === 'dark' ? 'rgb(245, 245, 245)' : 'rgb(10, 10, 10)');
+        if (await page.locator('.streaming-json').count()) {
+          await expect(page.locator('.streaming-json')).toHaveCSS('background-color', 'rgb(21, 37, 62)');
+        }
         await expect(header.locator('h1')).toHaveCSS('font-size', '15px');
         const trigger = header.getByRole('button', { name: 'About this example' });
         await trigger.click();

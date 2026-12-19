@@ -16,9 +16,9 @@ textarea {
 }
 button {
   cursor: pointer;
-  border: 1px solid var(--ds-border, light-dark(#49685b, #666666));
-  background: var(--ds-surface, light-dark(white, #1c1c1c));
-  color: var(--ds-accent, light-dark(#18312a, #a7d8bc));
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  color: var(--ds-accent);
   border-radius: 0.6rem;
   padding: 0.65rem 0.9rem;
 }
@@ -28,7 +28,7 @@ button:disabled {
 }
 button:focus-visible,
 textarea:focus-visible:where(:not(.tp-chat-input__textarea)) {
-  outline: 3px solid var(--ds-accent, light-dark(#28795b, #a7d8bc));
+  outline: 3px solid var(--ds-accent);
   outline-offset: 3px;
 }
 h2 {
@@ -41,7 +41,7 @@ p {
 .preview-note {
   margin: 8px 16px;
   font-size: 0.85rem;
-  color: var(--ds-text-secondary, light-dark(#4b5c70, #b5b5b5));
+  color: var(--ds-text-secondary);
 }
 .preset {
   align-self: start;
@@ -61,7 +61,7 @@ dd {
   overflow-wrap: anywhere;
 }
 .backend-result {
-  border-top: 1px solid var(--ds-border, light-dark(#b9c4d1, #666666));
+  border-top: 1px solid var(--ds-border);
   padding-top: 12px;
   overflow-wrap: anywhere;
 }

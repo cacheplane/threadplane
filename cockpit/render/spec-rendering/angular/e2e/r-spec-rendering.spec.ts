@@ -13,6 +13,13 @@ test.describe('Render Spec Rendering Example', () => {
 
   test('shows streaming JSON pane', async ({ page }) => {
     await expect(page.locator('pre')).toBeVisible();
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      const accent = colorScheme === 'dark' ? 'rgb(255, 175, 0)' : 'rgb(21, 37, 62)';
+      await expect(page.locator('.json-pane')).toHaveCSS('background-color', 'rgb(21, 37, 62)');
+      await expect(page.locator('.tab--on')).toHaveCSS('background-color', accent);
+      await expect(page.getByRole('button', { name: 'Play or pause' })).toHaveCSS('background-color', accent);
+    }
   });
 
   test('narrow playback works from JSON and retains position on return to output', async ({ page }) => {

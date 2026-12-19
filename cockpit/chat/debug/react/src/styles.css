@@ -3,12 +3,11 @@ body {
   background: var(--ds-bg, light-dark(#ffffff, #111111));
 }
 .tp-chat.debug-demo {
-  --tp-chat-bg: var(--tp-chat-surface);
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
   min-height: 0;
-  background: var(--tp-chat-surface);
+  background: var(--ds-canvas);
   color: var(--tp-chat-text);
   font-family: system-ui, sans-serif;
   line-height: 1.5;

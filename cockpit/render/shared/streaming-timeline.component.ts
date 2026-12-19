@@ -6,80 +6,78 @@ import { StreamingSimulator } from './streaming-simulator';
   standalone: true,
   styles: `
     :host {
-      --tl-green: var(--ds-render-green, #1a7a40);
-      --tl-green-bright: #35b06a;
       display: block;
     }
     .tl {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      padding: 0.75rem 1rem;
-      background: var(--ds-surface, #1c1c1c);
-      border-top: 1px solid var(--ds-border, #2d2d2d);
+      padding: 8px 16px;
+      background: var(--ds-canvas);
+      border-top: 1px solid var(--ds-border);
     }
     .tl__play {
-      width: 34px;
-      height: 34px;
-      border-radius: 999px;
+      width: 44px;
+      height: 44px;
+      border-radius: 6px;
       border: 0;
       flex-shrink: 0;
-      color: #eafff2;
-      background: var(--tl-green);
+      color: var(--ds-text-inverted);
+      background: var(--ds-accent);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 2px 12px rgba(26, 122, 64, 0.5);
-      transition: transform 0.1s ease, box-shadow 0.15s ease;
+      transition: transform 0.1s ease, background 0.15s ease;
     }
-    .tl__play:hover { box-shadow: 0 3px 16px rgba(53, 176, 106, 0.6); }
+    .tl__play:hover { background: var(--ds-accent-hover); }
     .tl__play:active { transform: scale(0.94); }
     .tl__track {
       flex: 1;
       min-width: 0;
       width: 100%;
       height: 34px;
-      accent-color: var(--tl-green-bright);
+      accent-color: var(--ds-accent);
       cursor: pointer;
     }
     .tl__count {
       flex-shrink: 0;
       min-width: 100px;
       text-align: right;
-      font-family: var(--ds-font-mono, ui-monospace, monospace);
+      font-family: var(--ds-font-mono);
       font-size: 11px;
-      color: var(--ds-text-muted, #a0a0a0);
+      color: var(--ds-text-muted);
       font-variant-numeric: tabular-nums;
     }
-    .tl__count b { color: var(--ds-text-primary, #f5f5f5); font-weight: 600; }
+    .tl__count b { color: var(--ds-text-primary); font-weight: 600; }
     .tl__speeds { display: flex; gap: 4px; flex-shrink: 0; }
     .tl__speed {
-      font-size: 10.5px;
+      min-height: 44px;
+      font-size: 12px;
       padding: 5px 10px;
-      border-radius: 7px;
-      border: 1px solid var(--ds-border, #2d2d2d);
-      background: var(--ds-surface-dim, #0a0a0a);
-      color: var(--ds-text-muted, #a0a0a0);
+      border-radius: 6px;
+      border: 1px solid var(--ds-border);
+      background: var(--ds-canvas);
+      color: var(--ds-text-muted);
       cursor: pointer;
       transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
     }
-    .tl__speed:hover { color: var(--ds-text-secondary, #c8c8c8); }
+    .tl__speed:not(.tl__speed--on):hover { color: var(--ds-text-secondary); }
     .tl__speed--on {
-      color: var(--tl-green-bright);
-      border-color: rgba(53, 176, 106, 0.35);
-      background: rgba(53, 176, 106, 0.12);
+      color: var(--ds-text-inverted);
+      border-color: transparent;
+      background: var(--ds-accent);
       font-weight: 600;
     }
     .tl__action {
       font-size: 13px;
       padding: 5px 10px;
-      border-radius: 7px;
+      border-radius: 6px;
       border: 1px solid var(--ds-border);
-      background: var(--ds-surface);
+      background: var(--ds-canvas);
       color: var(--ds-text-primary);
       cursor: pointer;
-      min-height: 36px;
+      min-height: 44px;
     }
     @container example (width < 620px) {
       /* Keep transport controls and the scrubber accessible at phone widths. */
@@ -89,9 +87,8 @@ import { StreamingSimulator } from './streaming-simulator';
         gap: 6px 12px;
       }
       .tl__track { grid-column: 1 / -1; }
-      .tl__action { min-height: 44px; }
       .tl__count { grid-column: 1 / 3; text-align: start; }
-      .tl__play, .tl__speed { width: 44px; height: 44px; }
+      .tl__speed { width: 44px; }
     }
   `,
   template: `

@@ -53,6 +53,9 @@
 .tp-example .tp-chat-input__footer > [role='alert'] { color: var(--tp-chat-danger, light-dark(#b42318, #ff8a80)); }
 /* Override standalone demo sizing without overriding dock padding. */
 .tp-example.tp-example {
+  font-family: var(--ds-font-sans);
+  background: var(--ex-canvas);
+  color: var(--ex-ink);
   max-width: none;
   min-height: 0;
   margin: 0;
@@ -105,6 +108,12 @@
 }
 .playback p { margin: 0; font-variant-numeric: tabular-nums; }
 .playback .buttons button:first-child { min-width: 4.5em; }
+.ex-render .playback .buttons button:first-child {
+  background: var(--ex-selected);
+  border-color: transparent;
+  color: var(--ex-on-selected);
+}
+.ex-render .playback .buttons button:first-child:hover { background: var(--ds-accent-hover); }
 .playback .buttons { display: flex; gap: 4px; flex-wrap: nowrap; }
 .playback button, .playback select { min-height: 44px; min-width: 0; padding: 6px 8px; }
 .playback input { min-width: 0; width: 100%; min-height: 32px; margin: 0; }
@@ -159,17 +168,8 @@
   padding: 16px;
   min-width: 0;
   flex: 1;
-  background: #111;
-  color: #e8e8e8;
 }
-.ex-render .streaming-json :is(h2, .empty) { color: #d4d4d4; }
-.ex-render .streaming-json pre {
-  margin: 0;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font-size: 0.8rem;
-  line-height: 1.5;
-}
+.ex-render .streaming-json pre { margin: 0; }
 
 /* Keep example prompts aligned with the conversation's reading column. */
 .tp-example .seed-prompts {

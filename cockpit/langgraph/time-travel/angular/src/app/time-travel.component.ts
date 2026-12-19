@@ -84,8 +84,8 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
       background: var(--ds-surface-tinted, rgba(255, 255, 255, 0.04));
     }
     .row--active {
-      background: var(--ds-accent-surface, rgba(100, 195, 253, 0.08));
-      border-color: var(--ds-accent-border, rgba(100, 195, 253, 0.25));
+      background: var(--ds-accent-surface);
+      border-color: var(--ds-accent-border);
     }
     .badge {
       flex-shrink: 0;
@@ -104,8 +104,8 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
       opacity: 0.45;
     }
     .badge--active {
-      background: var(--ds-accent, #64c3fd);
-      color: #08243a;
+      background: var(--ds-accent);
+      color: var(--ds-text-inverted);
     }
     .info {
       flex: 1;
@@ -145,8 +145,8 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
       transition: border-color 0.15s ease, color 0.15s ease;
     }
     .btn:hover {
-      border-color: var(--ds-accent-border, rgba(100, 195, 253, 0.25));
-      color: var(--ds-accent, #64c3fd);
+      border-color: var(--ds-accent-border);
+      color: var(--ds-accent);
     }
   `,
   template: `

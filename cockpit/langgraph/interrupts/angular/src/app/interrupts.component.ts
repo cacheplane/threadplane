@@ -71,7 +71,7 @@ const WELCOME_SUGGESTIONS = [
     }
     .btn--primary {
       background: var(--ds-accent);
-      color: #08243a;
+      color: var(--ds-text-inverted);
       border: 0;
       border-radius: var(--ds-radius-sm);
       padding: 6px 12px;

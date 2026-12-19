@@ -17,10 +17,10 @@ textarea {
 }
 button {
   cursor: pointer;
-  border: 1px solid var(--ds-border, light-dark(#bdcbc2, #666666));
+  border: 1px solid var(--ds-border);
   border-radius: 8px;
-  background: var(--ds-surface, light-dark(#fff, #1c1c1c));
-  color: var(--ds-accent, light-dark(#234735, #a7d8bc));
+  background: var(--ds-surface);
+  color: var(--ds-accent);
   padding: 0.65rem 0.9rem;
 }
 button:disabled {
@@ -30,7 +30,7 @@ button:disabled {
 button:focus-visible,
 summary:focus-visible,
 textarea:focus-visible:where(:not(.tp-chat-input__textarea)) {
-  outline: 3px solid var(--ds-accent, light-dark(#468667, #a7d8bc));
+  outline: 3px solid var(--ds-accent);
   outline-offset: 3px;
 }
 .eyebrow {
@@ -39,7 +39,7 @@ textarea:focus-visible:where(:not(.tp-chat-input__textarea)) {
   font-weight: 650;
   letter-spacing: 0.12em;
   margin: 0;
-  color: var(--ds-text-secondary, light-dark(#456753, #b5b5b5));
+  color: var(--ds-text-secondary);
 }
 
 .conversation-empty {
@@ -47,16 +47,16 @@ textarea:focus-visible:where(:not(.tp-chat-input__textarea)) {
   overflow: auto;
   padding: 16px 12px;
   text-align: center;
-  color: var(--ds-text-secondary, light-dark(#667269, #b5b5b5));
+  color: var(--ds-text-secondary);
 }
 .conversation-empty > span {
   font-size: 2rem;
-  color: var(--ds-accent, light-dark(#44825c, #a7d8bc));
+  color: var(--ds-accent);
 }
 .conversation-empty h2 {
   font-size: 1.15rem;
   font-weight: 550;
-  color: var(--ds-text-secondary, light-dark(#354a3e, #b5b5b5));
+  color: var(--ds-text-secondary);
 }
 .conversation-empty p {
   font-size: 0.9rem;
@@ -75,7 +75,7 @@ textarea:focus-visible:where(:not(.tp-chat-input__textarea)) {
   font-weight: 600;
 }
 .plan-authority {
-  color: var(--ds-text-secondary, light-dark(#566a58, #b5b5b5));
+  color: var(--ds-text-secondary);
   font-size: 0.79rem;
   line-height: 1.5;
 }
@@ -90,14 +90,14 @@ progress {
   border: none;
   border-radius: 8px;
   overflow: hidden;
-  background: var(--ds-surface-tinted, light-dark(#d6dfd0, #282828));
-  accent-color: var(--ds-accent, light-dark(#42805b, #a7d8bc));
+  background: var(--ds-surface-tinted);
+  accent-color: var(--ds-accent);
 }
 progress::-webkit-progress-bar {
-  background: var(--ds-surface-tinted, light-dark(#d6dfd0, #282828));
+  background: var(--ds-surface-tinted);
 }
 progress::-webkit-progress-value {
-  background: var(--ds-accent, light-dark(#42805b, #a7d8bc));
+  background: var(--ds-accent);
 }
 .plan-items {
   padding: 0;
@@ -108,7 +108,7 @@ progress::-webkit-progress-value {
   display: flex;
   gap: 12px;
   padding: 14px 0;
-  border-bottom: 1px solid var(--ds-border, light-dark(#d5dece, #666666));
+  border-bottom: 1px solid var(--ds-border);
   min-width: 0;
 }
 .plan-items li > div {
@@ -126,29 +126,29 @@ progress::-webkit-progress-value {
   height: 25px;
   display: grid;
   place-items: center;
-  border: 1px solid var(--ds-border, light-dark(#a9b9a2, #666666));
+  border: 1px solid var(--ds-border);
   border-radius: 50%;
   font-size: 0.75rem;
-  color: var(--ds-text-secondary, light-dark(#547153, #b5b5b5));
+  color: var(--ds-text-secondary);
 }
 [data-plan-status='completed'] .plan-marker {
-  background: var(--ds-accent, #3f7450);
+  background: var(--ds-accent);
   color: var(--ds-text-inverted, white);
-  border-color: var(--ds-border, light-dark(#3f7450, #a7d8bc));
+  border-color: var(--ds-border);
 }
 .plan-item-status {
   font-size: 0.75rem;
-  color: var(--ds-text-secondary, light-dark(#5c7059, #b5b5b5));
+  color: var(--ds-text-secondary);
 }
 .plan-empty {
   font-size: 0.92rem;
-  color: var(--ds-text-secondary, light-dark(#65755f, #b5b5b5));
+  color: var(--ds-text-secondary);
   line-height: 1.7;
   padding: 30px 0;
 }
 .plan-explanation {
   font-size: 0.75rem;
-  color: var(--ds-text-secondary, light-dark(#64745e, #b5b5b5));
+  color: var(--ds-text-secondary);
   line-height: 1.6;
   margin: 20px 0 0;
 }
@@ -160,14 +160,14 @@ progress::-webkit-progress-value {
 .request-error {
   font-size: 0.82rem;
   line-height: 1.6;
-  color: var(--ds-accent, light-dark(#7d4c24, #ffcb8a));
-  background: var(--ds-surface-tinted, light-dark(#fff5de, #352a16));
+  color: var(--ds-accent);
+  background: var(--ds-surface-tinted);
   border-radius: 8px;
   padding: 12px;
 }
 .response-status {
   font-size: 0.78rem;
-  color: var(--ds-text-secondary, light-dark(#627067, #b5b5b5));
+  color: var(--ds-text-secondary);
   margin-bottom: 0;
 }
 

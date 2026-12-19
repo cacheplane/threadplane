@@ -126,10 +126,10 @@ let threadCounter = 0;
     }
     .thread--active {
       font-weight: 600;
-      background: var(--ds-accent-surface, rgba(100, 195, 253, 0.08));
+      background: var(--ds-accent-surface);
     }
     .thread--active:hover {
-      background: var(--ds-accent-surface, rgba(100, 195, 253, 0.08));
+      background: var(--ds-accent-surface);
     }
     .footer {
       padding: 0.5rem;
@@ -142,8 +142,8 @@ let threadCounter = 0;
       font-weight: 600;
       border: 0;
       border-radius: var(--ds-radius-sm, 6px);
-      background: var(--ds-accent, #64c3fd);
-      color: var(--ds-text-inverted, #08243a);
+      background: var(--ds-accent);
+      color: var(--ds-text-inverted);
       cursor: pointer;
       transition: background 0.15s ease;
     }
