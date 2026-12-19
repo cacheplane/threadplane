@@ -300,16 +300,29 @@ function hasHistory(
         touch-action: none;
         z-index: 1;
         inset: 0 auto 0 0;
-        width: 8px;
+        width: 10px;
         cursor: ew-resize;
       }
       .panel--left .panel__resize { left: auto; right: 0; }
       .panel--bottom .panel__resize {
         inset: 0 0 auto;
         width: auto;
-        height: 8px;
+        height: 10px;
         cursor: ns-resize;
       }
+      .panel__resize::before {
+        content: '';
+        position: absolute;
+        inset: 50% auto auto 50%;
+        transform: translate(-50%, -50%);
+        width: 3px;
+        height: 32px;
+        border-radius: 2px;
+        background: currentColor;
+        opacity: 0.25;
+      }
+      .panel--bottom .panel__resize::before { width: 32px; height: 3px; }
+      .panel__resize:hover::before, .panel__resize:focus-visible::before { opacity: 0.8; }
       .panel__resize:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -2px; }
       .panel__body {
         flex: 1;
@@ -371,6 +384,7 @@ function hasHistory(
               type="button"
               class="panel__dock-btn"
               [class.is-active]="dockState() === 'left'"
+              [attr.aria-pressed]="dockState() === 'left'"
               (click)="setDock('left')"
               aria-label="Dock left"
             >
@@ -392,6 +406,7 @@ function hasHistory(
               type="button"
               class="panel__dock-btn"
               [class.is-active]="dockState() === 'bottom'"
+              [attr.aria-pressed]="dockState() === 'bottom'"
               (click)="setDock('bottom')"
               aria-label="Dock bottom"
             >
@@ -413,6 +428,7 @@ function hasHistory(
               type="button"
               class="panel__dock-btn"
               [class.is-active]="dockState() === 'right'"
+              [attr.aria-pressed]="dockState() === 'right'"
               (click)="setDock('right')"
               aria-label="Dock right"
             >
@@ -663,7 +679,9 @@ export class ChatDebugComponent {
       measure();
       const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
       observer?.observe(panel, { box: 'border-box' });
+      window.addEventListener('resize', measure);
       onCleanup(() => {
+        window.removeEventListener('resize', measure);
         observer?.disconnect();
         viewport?.removeEventListener('resize', updateViewport);
         viewport?.removeEventListener('scroll', updateViewport);

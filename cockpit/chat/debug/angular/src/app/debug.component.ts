@@ -5,20 +5,20 @@ import { injectAgent } from '@threadplane/angular';
 import type { LangGraphSession } from '@threadplane/langgraph';
 import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
 
-/**
- * DebugComponent pairs the standard `<chat>` composition with
- * `<chat-debug>`, the devtools dock that carries the timeline, state
- * inspector, and diff viewer.
- *
- * `<chat-debug>` renders `display: contents` and mounts its own fixed
- * launcher, so it adds no layout of its own; both elements carry the
- * layout's `main` projection attribute, and `<chat>` supplies the
- * transcript and the composer that produce the runs to inspect.
- */
 @Component({
   selector: 'app-debug',
   standalone: true,
   imports: [ChatComponent, ChatDebugComponent, ExampleChatLayoutComponent],
+  styles: `
+    /* The inspector publishes its measured border box on the document root. */
+    example-chat-layout {
+      box-sizing: border-box;
+      padding-left: var(--tplane-chat-debug-claim-left, 0px);
+      padding-right: var(--tplane-chat-debug-claim-right, 0px);
+      padding-bottom: var(--tplane-chat-debug-claim-bottom, 0px);
+    }
+    :host-context([data-threadplane-chat-debug]) .open-debug { display: none; }
+  `,
   template: `
     <example-chat-layout
       title="Chat debug"
@@ -26,11 +26,13 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
     >
       <button headerActions type="button" [disabled]="isLoading()"
         (click)="newConversation(conversation)">New conversation</button>
+      <button headerActions type="button" class="open-debug" aria-label="Open chat devtools"
+        (click)="debug.setOpen(true)">Devtools</button>
       <chat placeholder="Ask an aviation question…" #conversation [welcomeDisabled]="true" main [agent]="agent">
         <p chatFooterStatus role="status" class="example-submission-status">{{ isLoading() ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>
       </chat>
-      <chat-debug main [agent]="agent" />
     </example-chat-layout>
+    <chat-debug #debug [agent]="agent" launcher="none" [closeOnOutsideClick]="false" />
   `,
 })
 export class DebugPageComponent {
