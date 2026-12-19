@@ -96,19 +96,17 @@ export function PackedCodeLines({
       ),
     [styles, text, runs, highlight]
   );
-  // Even unhighlighted, laying out thousands of offscreen lines blocks the
-  // first frame when returning to Docs. A preformatted line takes one line
-  // height at any font size. Keep the text in the DOM for find and copy.
-  const style = large
-    ? ({
-        ...props.style,
-        '--docs-code-lines': text.split('\n').length,
-      } as CSSProperties)
-    : props.style;
+  // Even short, eagerly highlighted fences can add hundreds of offscreen
+  // tokens to the first layout. Reserve one line height per source line so
+  // the browser can skip layout while keeping the text for find and copy.
+  const style = {
+    ...props.style,
+    '--docs-code-lines': text.split('\n').length,
+  } as CSSProperties;
   return (
     <code
       {...props}
-      data-deferred-code={large || undefined}
+      data-deferred-code
       style={style}
       ref={ref}
       dangerouslySetInnerHTML={{ __html: html }}

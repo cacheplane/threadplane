@@ -9,11 +9,13 @@ The Python package is `threadplane-middleware`. It is the Python LangGraph twin 
 
 ## Install
 
+Use Python 3.11 or later. When upgrading, refresh your lockfile and install into a fresh virtual environment to avoid carrying over unused packages.
+
 ```bash
-pip install threadplane-middleware
+python -m pip install --upgrade threadplane-middleware "langchain-core>=1.9.4" "langgraph>=1.3.2"
 ```
 
-The package depends on `langchain-core>=0.3.0` and `langgraph>=0.3.0`.
+These minimum versions move LangSmith and the LangGraph SDK from `orjson` to `meteorjson`. Starting with `threadplane-middleware` 0.2.0, the package enforces these minimums.
 
 Install your model provider package separately, for example `langchain-openai` when using `ChatOpenAI`.
 

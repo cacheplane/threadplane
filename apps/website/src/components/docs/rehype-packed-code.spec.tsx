@@ -35,6 +35,14 @@ async function render(source: string, options = mdxCompileOptions) {
 const fence = (lang: string, code: string, meta = '') =>
   ['```' + lang + (meta ? ` ${meta}` : ''), code, '```'].join('\n');
 
+// The line count and containment marker are the only additions permitted
+// on eagerly highlighted fences, including titled and numbered examples.
+function withoutLayoutHints(html: string) {
+  return html
+    .replace(/;--docs-code-lines:\d+/, '')
+    .replace(' data-deferred-code="true"', '');
+}
+
 const TSX = [
   "import { useState } from 'react';",
   '',
@@ -59,13 +67,15 @@ describe('rehypePackedCode', () => {
     ],
     ['bash', 'npm install @threadplane/angular'],
     ['json', '{\n  "a": [1, 2, {"b": null}]\n}'],
-  ])('renders a %s fence to the markup it had before', async (lang, code) => {
+  ])('reserves the %s fence height without changing its tokens', async (lang, code) => {
     const source = `Intro with \`inline\` code.\n\n${fence(lang, code)}\n`;
     const packed = await render(source);
     const plain = await render(source, withoutPacking);
     expect(packed.packed).toBe(1);
     expect(plain.packed).toBe(0);
-    expect(packed.html).toBe(plain.html);
+    expect(packed.html).toContain(`--docs-code-lines:${code.split('\n').length}"`);
+    expect(packed.html).toContain('data-deferred-code="true"');
+    expect(withoutLayoutHints(packed.html)).toBe(plain.html);
     expect(packed.html).toContain('<span data-line="">');
   });
 
@@ -82,7 +92,7 @@ describe('rehypePackedCode', () => {
   ])('keeps the markup of a block with %s', async (_name, source) => {
     const packed = await render(source);
     const plain = await render(source, withoutPacking);
-    expect(packed.html).toBe(plain.html);
+    expect(withoutLayoutHints(packed.html)).toBe(plain.html);
   });
 
   it('leaves inline code alone', async () => {
