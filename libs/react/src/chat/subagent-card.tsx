@@ -1,4 +1,5 @@
 'use client';
+import { ActionIcon } from '../internal/action-icon.js';
 import type { ReactNode } from 'react';
 import {
   ToolActivity,
@@ -115,19 +116,9 @@ export function SubagentCard({
             </span>
           </span>
           <span className="tp-subagent-card__status">
-            <svg
-              aria-hidden="true"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
+            <ActionIcon>
               <path d={statusPaths[subagent.status]} />
-            </svg>
+            </ActionIcon>
             {labels[subagent.status]}
           </span>
         </summary>

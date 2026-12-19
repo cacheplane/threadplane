@@ -19823,6 +19823,21 @@
       "taskIds": ["T26"], "treatment": "react", "status": "in-progress"
     },
     {
+      "id": "source:libs/react/src/chat/internal/message-action-button.tsx",
+      "taskIds": ["T23"], "treatment": "react", "status": "in-progress",
+      "reason": "Shared button markup for built-in message actions and ratings."
+    },
+    {
+      "id": "source:libs/react/src/internal/action-icon.tsx",
+      "taskIds": ["T23", "T26"], "treatment": "react", "status": "in-progress",
+      "reason": "Shared decorative SVG for chat controls and Markdown copy buttons."
+    },
+    {
+      "id": "source:libs/react/src/internal/copy-feedback.tsx",
+      "taskIds": ["T23", "T26"], "treatment": "react", "status": "in-progress",
+      "reason": "Shared clipboard feedback and icon for message and code-block Copy."
+    },
+    {
       "id": "source:libs/react/src/markdown/clipboard.ts",
       "taskIds": ["T26"], "treatment": "react", "status": "in-progress",
       "reason": "Shared clipboard write with a selection-copy fallback for message and code-block Copy."
