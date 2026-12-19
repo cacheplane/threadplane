@@ -317,7 +317,7 @@ function hasHistory(
         transform: translate(-50%, -50%);
         width: 3px;
         height: 32px;
-        border-radius: 2px;
+        border-radius: var(--tplane-chat-debug-radius-pill);
         background: currentColor;
         opacity: 0.25;
       }
