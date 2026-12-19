@@ -1,0 +1,11 @@
+{
+  "name": "threadplane-railway-config",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test railway.test.mjs"
+  },
+  "devDependencies": {
+    "railway": "3.26.0"
+  }
+}
