@@ -5,10 +5,8 @@ on:
     paths:
       - '.github/workflows/railway-config.yml'
       - 'deployments/railway/**'
-      - 'deployments/ag-ui-dev/railway.json'
-      - 'deployments/ag-ui-maf/railway.json'
-      - 'deployments/ag-ui-mastra/railway.json'
-      - 'examples/ag-ui/python/railway.json'
+      - 'deployments/ag-ui-*/Dockerfile'
+      - 'examples/ag-ui/python/Dockerfile'
   workflow_dispatch:
 
 permissions:

@@ -11,12 +11,11 @@ below. That's why the Dockerfile path is always `Dockerfile`.
 | threadplane-ag-ui                                            | ag-ui-mastra | `deployments/ag-ui-mastra` |
 | [ag-ui-demo](./ag-ui-demo/.railway/railway.ts)               | ag-ui-demo   | `examples/ag-ui/python`    |
 
-Railway [stops reading legacy configuration on January 1, 2027](https://docs.railway.com/infrastructure-as-code#migrating-from-config-as-code).
-The December audit found that dev and demo read `railway.json`. MAF and Mastra
-had no Railway health check and allowed ten retries. We want all four services
-to pass `GET /ok` within 60 seconds and restart on failure up to three times.
-Each keeps one replica in `us-west2`. Railway continues to manage service variables
-and generated domains.
+Edit the linked project file to change a service's settings. Each service
+uses one replica in `us-west2`, checks `GET /ok` within 60 seconds and restarts
+up to three times on failure. Railway manages variables and generated domains.
+An application deployment uploads the Docker build context. Apply configuration
+changes separately from the project directory.
 
 ## Check a change
 
@@ -32,7 +31,7 @@ run **Railway configuration** manually on `main`. Each plan uses the existing
 project token for its environment. Exit code 2 means drift. Exit code 1 means
 the plan failed. The workflow never applies changes.
 
-## Migrate one project at a time
+## Change one project at a time
 
 Coordinate a quiet window with anyone deploying the services. Start with the
 standalone demo. Use a clean checkout of the reviewed commit. From the repo
@@ -48,24 +47,22 @@ cd deployments/railway/threadplane-ag-ui
 project_id=5d9f70b9-895c-4319-b1e2-9a433d68b57c
 ```
 
-Use the pinned CLI throughout. Older releases can combine file generation and
-cutover. Sign in with `railway_cli login` if needed after defining the function.
-Linking sets the local CLI target for this directory. Keep the snapshots private.
+Use the pinned CLI throughout. Sign in with `railway_cli login` if needed
+after defining the function. Linking sets the local CLI target for this
+directory. Keep the plan private.
 
 ```sh
 railway_cli() { npx --yes @railway/cli@5.91.1 "$@"; }
 railway_cli link --project "$project_id" --environment production
 railway_cli status
 railway_cli config partials list
-railway_cli config migrate status
-snapshot=$(mktemp -d)
-(cd "$snapshot" && railway_cli config pull --project "$project_id" --environment production --pin --variables unmanaged)
+plan_dir=$(mktemp -d)
 ```
 
-Compare the pulled file with `.railway/railway.ts`. Check the project ID,
-environment, services, mounts and any pending dashboard edits. Stop if the
-inventory has changed or a named partial owns resources. A whole-project apply
-can delete anything omitted. Never include variable values in the export.
+Compare the service list with `.railway/railway.ts`. Check the project ID,
+environment, mounts and any pending dashboard edits. Stop if the inventory
+has changed or a named partial owns resources. A whole-project apply can
+delete anything omitted.
 
 These services run demos. We can recreate the demo data. Keep the existing
 Mastra volume attached so conversations survive routine deployments.
@@ -81,21 +78,14 @@ Run this in the chosen project directory. Keep that directory and its
 `.railway` files unchanged through apply.
 
 ```sh
-railway_cli config plan --environment production --out "$snapshot/plan.json"
+railway_cli config plan --project "$project_id" --environment production --verbose --out "$plan_dir/plan.json"
 ```
 
-If a stored **Config File** path blocks planning, coordinate approval for
-cutover first. Record the paths, then run `railway_cli config migrate cutover`
-once for the verified project. This clears the paths without redeploying.
-Keep `.railway/.cac-migration.json` for undo. Re-run the plan. Services that
-auto-detect a root file have no stored path to clear. Skip cutover for them.
-
-The December 19 plans showed two updates for the demo and six for the shared
-project. Neither project had a stored Config File path. Check again before
-applying. Expect only Dockerfile, health check and restart policy differences.
-Stop for any destructive warning, even if the resource count is zero, or for
-any create, delete, replacement, source, variable, domain, volume, region,
-replica or sleep change. Resolve unexpected differences and review a fresh plan.
+Expect zero changes when the live project matches the file. Otherwise, review
+each difference against the intended change. Stop for any destructive warning,
+even when the destroy count is zero. Check sources, variables, domains,
+volumes, regions, replicas and sleep settings. Resolve unexpected differences
+and review a fresh plan before continuing.
 
 ### Apply and verify
 
@@ -103,8 +93,8 @@ Only after approval, apply the exact reviewed plan from the same directory.
 If the configuration or the live environment changed, start with a fresh plan.
 
 ```sh
-railway_cli config apply --environment production --plan "$snapshot/plan.json"
-railway_cli config plan --environment production --detailed-exit-code
+railway_cli config apply --environment production --plan "$plan_dir/plan.json"
+railway_cli config plan --project "$project_id" --environment production --detailed-exit-code
 ```
 
 Expect exit code 0 on the second command. Watch any resulting deployments
@@ -117,18 +107,22 @@ doesn't prove the new image started.
   Python cockpit routes. It doesn't cover Mastra or the standalone demo.
 - Verify Mastra still uses the same volume and can resume a suspended thread.
 
-Once both projects pass, remove the four `railway.json` files in a follow-up
-PR, along with the legacy comparison in the test, workflow path filters and
-stale service documentation. Keep the inventory and policy assertions.
-Verify both plans and the next deployments again. A root file can still
-override settings until it is removed or the cutoff arrives.
+With the workspace dependencies and Playwright Chromium installed, run the
+following from the repo root. The Mastra tests use the live model to approve
+and cancel fictional reservations. The standalone demo tests check the page
+and its origin policy.
+
+```sh
+PRODUCTION_SMOKE=true BASE_URL=https://threadplane.ai \
+  WEBSITE_URL=https://threadplane.ai EXAMPLES_URL=https://examples.threadplane.ai \
+  npx playwright test apps/website/e2e/platform-production-smoke.spec.ts \
+  --config apps/website/playwright.config.ts --workers=1 --reporter=list \
+  --grep 'mastra: (Approve|Cancel)|AG-UI demo \(ag-ui.threadplane.ai'
+```
 
 ### Roll back
 
-Pause deployments. If only the path cutover ran, use
-`railway_cli config migrate undo` from the original directory and verify
-`railway_cli config migrate status`. Undo restores paths only. Make sure the
-files still exist in the upload before restoring paths. After an apply,
-review a new plan against the saved pre-change configuration and restore the
-previous settings with approval. Restore a known-good image if needed, keeping
-the original volume attached. After the cutoff, use IaC for recovery.
+Pause deployments. Revert the affected settings in the project file and
+review a fresh plan against production. Check for changes from other work
+before applying the approved rollback. If needed, restore a known-good image
+with the original volume attached. Repeat the drift and application checks.
