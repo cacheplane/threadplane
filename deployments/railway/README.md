@@ -67,10 +67,11 @@ environment, services, mounts and any pending dashboard edits. Stop if the
 inventory has changed or a named partial owns resources. A whole-project apply
 can delete anything omitted. Never include variable values in the export.
 
-Before migrating Mastra, verify that `ag-ui-mastra-volume` is still mounted at
-`/data` and `AG_UI_MASTRA_DB_PATH` points to `/data/mastra.db`. Confirm a
-recoverable database backup with the owner. The audit found no Railway backups.
-A configuration snapshot cannot restore the database.
+Before changing `threadplane-ag-ui`, [back up Mastra and verify a restore](./mastra-backup.md).
+Confirm that `ag-ui-mastra-volume` still has 5000 MB in `us-west2`, is mounted
+at `/data` and `AG_UI_MASTRA_DB_PATH` points to `/data/mastra.db`. Omitting
+the region and size makes Railway plan a destructive reset of both fields,
+even when the summary reports zero resources to destroy.
 
 ### Review the plan
 
@@ -87,7 +88,10 @@ once for the verified project. This clears the paths without redeploying.
 Keep `.railway/.cac-migration.json` for undo. Re-run the plan. Services that
 auto-detect a root file have no stored path to clear. Skip cutover for them.
 
-Expect only Dockerfile, health check and restart policy differences. Stop for
+The December 19 plans showed two updates for the demo and six for the shared
+project. Neither project had a stored Config File path. Check again before
+applying. Expect only Dockerfile, health check and restart policy differences.
+Stop for any destructive warning, even if the resource count is zero, or for
 any create, delete, replacement, source, variable, domain, volume, region,
 replica or sleep change. Resolve unexpected differences and review a fresh plan.
 

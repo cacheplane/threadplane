@@ -85,13 +85,13 @@ test('only Mastra mounts the existing volume, at /data', async () => {
     project
   );
   const volume = resources.find((r) => r.type === 'volume');
-  assert.deepEqual(volume.config, {});
+  assert.deepEqual(volume.config, { region: 'us-west2', sizeMB: 5000 });
   const mastra = resources.find((r) => r.name === 'ag-ui-mastra');
   assert.deepEqual(mastra.volumeAttachments, {
     'ag-ui-mastra-volume': {
       volume: volume.address,
       mountPath: '/data',
-      volumeConfig: {},
+      volumeConfig: volume.config,
     },
   });
 });

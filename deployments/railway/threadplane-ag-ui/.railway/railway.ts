@@ -7,7 +7,12 @@ export default defineRailway((ctx) => {
     throw new Error('Expected the threadplane-ag-ui project in production.');
   }
 
-  const data = volume('ag-ui-mastra-volume');
+  // Omitting these existing values plans a destructive reset to null.
+  const data = volume('ag-ui-mastra-volume', {
+    region: 'us-west2',
+    sizeMB: 5000,
+  });
+
   // Each railway up runs from the service's Docker build context.
   const runtime = {
     build: { builder: 'DOCKERFILE', dockerfilePath: 'Dockerfile' },
