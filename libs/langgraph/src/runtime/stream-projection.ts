@@ -1,6 +1,7 @@
 import {
   completeDelivery,
   streamingDelivery,
+  ɵsameMessageHistory,
   type AgentError,
   type AgentRecovery,
   type Message,
@@ -8,12 +9,18 @@ import {
 } from '@threadplane/core';
 import {
   createMessageBatch,
+  isUniqueTranscript,
   reduceMessages,
   replayCanonical,
   type MessageState,
 } from './message-reducer.js';
 import type { StreamEvent } from './transport.types.js';
-import { ownMessage, ownToolCall, sameMessage } from './ownership.js';
+import {
+  pendingToolCallIds,
+  ownMessage,
+  ownToolCall,
+  sameMessage,
+} from './ownership.js';
 import { record, roleOf } from './wire-message.js';
 import { projectCitations } from './citation-projection.js';
 import { projectReasoning } from './reasoning-projection.js';
@@ -40,7 +47,7 @@ export interface StreamProjection {
     readonly turnEnded?: boolean;
     readonly excludedIds?: readonly string[];
   };
-  readonly baselineIds: readonly string[];
+  readonly baselineIds: ReadonlySet<string>;
   /** Historical completed calls may echo, but cannot become a new invocation. */
   readonly baselineCallIds?: readonly string[];
   readonly currentAssistantId?: string;
@@ -97,6 +104,10 @@ export function settledCall(
     : { ...base, status: 'complete' as const, result: content, ...parts };
 }
 
+// A negative search remains valid across assistant-only tail updates with
+// the same owned call list. New calls and edits to tool results invalidate it.
+const checkedResults = new WeakMap<readonly Message[], ReadonlySet<string>>();
+
 /** Pure projection of text and finalized tool data from root stream events.
  * Values are interim while the stream is open. EOF or a distinct next assistant
  * confirms a terminal candidate. Same-ID chunks invalidate only that message's
@@ -136,9 +147,14 @@ export function projectStream(
     record(raw['response_metadata'])?.['model_provider'] === 'openai'
       ? canonicalId(id)
       : id;
-  const normalizeIds = (ids: readonly string[]) => [
-    ...new Set(ids.map(canonicalId)),
-  ];
+  // Membership lists were normalized on the first frame. Without aliases
+  // or model-run openings, no ID can have acquired a different owner.
+  const normalizeIds = (ids: readonly string[]) =>
+    projection.responseIdentity &&
+    !identity.evidence.aliases.length &&
+    !identity.evidence.openings?.length
+      ? ids
+      : [...new Set(ids.map(canonicalId))];
   projection = {
     ...projection,
     responseIdentity: identity.evidence,
@@ -203,7 +219,6 @@ export function projectStream(
     };
   }
   const batch = createMessageBatch(state, incoming.length);
-  let baselineIds: Set<string> | undefined;
   // A single terminal snapshot usually needs no lookup. Materialize the
   // first occurrence of each ID only for step transitions or prior candidates.
   let firstCandidate: Map<string, Message> | undefined;
@@ -225,13 +240,7 @@ export function projectStream(
     // that run opened. Equal text, node names and adjacency never do.
     const id = projectedId(raw, wireId);
     const previous = batch.get(id, position);
-    // History usually arrives in order. Index only on a mismatch with more
-    // rows to come. A single tail lookup does not need a transcript-sized set.
-    const baseline =
-      projection.baselineIds[position] === id ||
-      (position + 1 === incoming.length && !baselineIds
-        ? projection.baselineIds.includes(id)
-        : (baselineIds ??= new Set(projection.baselineIds)).has(id));
+    const baseline = projection.baselineIds.has(id);
     const calls = Array.isArray(raw['tool_calls'])
       ? raw['tool_calls']
           .map(record)
@@ -424,23 +433,41 @@ export function projectStream(
         };
     }
   }
+  const previousMessages = state.messages;
   state = batch.finish();
   // A ToolMessage is conclusive execution evidence, even when it precedes its
   // matching AI message in a batch. Its string content remains wire text.
-  for (const message of state.messages) {
-    if (message.role !== 'tool' || !message.toolCallId) continue;
-    const call = state.toolCalls.find(
-      (entry) => entry.id === message.toolCallId
-    );
-    if (call?.status === 'pending')
-      state = reduceMessages(state, {
-        type: 'tool',
-        toolCall: settledCall(
-          call,
-          message.content,
-          projection.toolEvidence?.[message.toolCallId]
-        ),
-      });
+  const pending = pendingToolCallIds(state.toolCalls);
+  if (pending?.size) {
+    const calls = state.toolCalls;
+    const checked =
+      checkedResults.get(previousMessages) === pending &&
+      (state.messages === previousMessages ||
+        ɵsameMessageHistory(previousMessages, state.messages));
+    if (!checked) {
+      for (const message of state.messages) {
+        if (
+          message.role !== 'tool' ||
+          !message.toolCallId ||
+          !pending.has(message.toolCallId)
+        )
+          continue;
+        const call = state.toolCalls.find(
+          (entry) => entry.id === message.toolCallId
+        );
+        if (call?.status === 'pending')
+          state = reduceMessages(state, {
+            type: 'tool',
+            toolCall: settledCall(
+              call,
+              message.content,
+              projection.toolEvidence?.[message.toolCallId]
+            ),
+          });
+      }
+    }
+    if (calls === state.toolCalls && isUniqueTranscript(state.messages))
+      checkedResults.set(state.messages, pending);
   }
   // Settle wire evidence before pruning so ToolMessages later in this same
   // batch remain conclusive. Only obsolete pending calls lose their projection.

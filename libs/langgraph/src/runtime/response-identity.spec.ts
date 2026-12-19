@@ -16,7 +16,7 @@ import { answerPending } from './testing/answer-pending';
 
 const projection = (): StreamProjection => ({
   generation: 'physical-run',
-  baselineIds: [],
+  baselineIds: new Set<string>(),
   sawAssistant: false,
   terminal: false,
   paused: false,
@@ -267,7 +267,7 @@ describe('explicit identity isolation', () => {
         state: initialMessageState(),
         projection: {
           ...projection(),
-          baselineIds: [baseline] as readonly string[],
+          baselineIds: new Set([baseline]) as ReadonlySet<string>,
         },
       };
       for (const event of [
@@ -429,7 +429,7 @@ describe('identity lifetime and contradiction boundaries', () => {
     const before = replay([chunk('provisional', [textItem()])]);
     const next = projectStream(
       before.state,
-      { ...projection(), generation: 'new', baselineIds: ['provisional'] },
+      { ...projection(), generation: 'new', baselineIds: new Set(['provisional']) },
       values(full('canonical', [textItem()]))
     );
     expect(next.state.messages.map((m) => m.id)).toEqual([

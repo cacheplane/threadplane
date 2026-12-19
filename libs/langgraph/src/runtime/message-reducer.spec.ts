@@ -21,6 +21,35 @@ function message(
 }
 
 describe('pure text and tool transitions', () => {
+  it('does not route a delta to a duplicate tail on an unverified transcript', () => {
+    const last = message('a', 'duplicate');
+    const result = reduceMessages(
+      {
+        ...initialMessageState(),
+        messages: Object.freeze([message('a', 'first'), last]),
+      },
+      { type: 'message', mode: 'delta', message: message('a', '!') }
+    );
+    expect(result.messages[0].content).toBe('first!');
+    expect(result.messages[1]).toBe(last);
+  });
+
+  it('does not cache lock misses from shallowly frozen external data', () => {
+    const lock = { id: 'a', generation: 'old' };
+    const delta = {
+      type: 'message',
+      mode: 'delta',
+      message: message('a', 'x'),
+    } as const;
+    const initial = {
+      ...initialMessageState(),
+      canonical: Object.freeze([lock]),
+    };
+    const first = reduceMessages(initial, delta);
+    lock.generation = 'run-1';
+    expect(reduceMessages(first, delta)).toBe(first);
+  });
+
   it('keeps first-occurrence lookup for duplicate IDs and invalidates offsets after reconciliation', () => {
     const first = message('a', 'first');
     const duplicate = message('a', 'duplicate');

@@ -114,7 +114,7 @@ function project(events: readonly StreamEvent[]) {
     state: initialMessageState(),
     projection: {
       generation: 'run',
-      baselineIds: [],
+      baselineIds: new Set<string>(),
       sawAssistant: false,
       terminal: false,
       paused: false,
@@ -215,7 +215,7 @@ describe('a model run continuing the response it opened', () => {
       state: initialMessageState(),
       projection: {
         generation: 'run',
-        baselineIds: ['lc_run--earlier'],
+        baselineIds: new Set<string>(['lc_run--earlier']),
         sawAssistant: false,
         terminal: false,
         paused: false,
@@ -299,7 +299,7 @@ describe('a recorded OpenAI Responses run', () => {
       projection: {
         generation: 'run',
         userId: RECORDED_USER_ID,
-        baselineIds: [],
+        baselineIds: new Set<string>(),
         sawAssistant: false,
         terminal: false,
         paused: false,

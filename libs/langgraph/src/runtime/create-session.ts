@@ -1617,7 +1617,7 @@ export function createSession(
     const streamingToolCalls = projectStreamingToolCalls(
       streamingCalls,
       [],
-      state.toolCalls.map((call) => call.id)
+      streamingCalls.size ? state.toolCalls.map((call) => call.id) : []
     );
     publication.publish({
       status,
@@ -2185,7 +2185,7 @@ export function createSession(
 
   /** The assistant text of a stopped attempt, by the ids the session shows. */
   function unsavedAnswers(attempt: Attempt): readonly StoppedAnswer[] {
-    const before = new Set(attempt.projection.baselineIds);
+    const before = attempt.projection.baselineIds;
     return state.messages
       .filter(
         (message) =>
@@ -3044,7 +3044,7 @@ export function createSession(
               generation: attempt.generation,
               messageIdPrefix: `${attempt.generation}-step-${groups}`,
               userId: attempt.projection.userId,
-              baselineIds: state.messages.map((message) => message.id),
+              baselineIds: new Set(state.messages.map((m) => m.id)),
               sawAssistant: false,
               terminal: false,
               paused: false,
@@ -3232,7 +3232,7 @@ export function createSession(
       projection: {
         generation,
         userId,
-        baselineIds: state.messages.map((m) => m.id),
+        baselineIds: new Set(state.messages.map((m) => m.id)),
         sawAssistant: false,
         terminal: false,
         paused: false,
