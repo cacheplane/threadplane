@@ -488,6 +488,11 @@ export function packCandidate(directory, destination) {
   );
 }
 
+// A version-qualified override only relaxes the matching declared edge.
+export function effectiveRange(overrides, name, range) {
+  return overrides[`${name}@${range}`] ?? overrides[name] ?? range;
+}
+
 /** Resolve dependencies where the lock actually placed them, including nested SDK vendors. */
 export function lockedVendorGraph(
   lock,
@@ -537,11 +542,10 @@ export function lockedVendorGraph(
       Object.entries(edges).map(([name, range]) => {
         const target = resolveDependency(path, name),
           dependency = packages[target];
+        const expected = effectiveRange(effectiveRanges, name, range);
         assert.ok(
-          satisfies(dependency.version, effectiveRanges[name] ?? range),
-          `Locked ${target}@${dependency.version} must satisfy ${
-            effectiveRanges[name] ?? range
-          }`
+          satisfies(dependency.version, expected),
+          `Locked ${target}@${dependency.version} must satisfy ${expected}`
         );
         todo.push(target);
         return [name, dependency.version];

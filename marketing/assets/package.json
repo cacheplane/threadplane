@@ -12,7 +12,7 @@
   "sideEffects": false,
   "private": true,
   "dependencies": {
-    "satori": "^0.12.0",
+    "satori": "^0.33.5",
     "@resvg/resvg-js": "^2.6.2",
     "react": "^19.0.0"
   }

@@ -5,7 +5,7 @@
     "overview": {
       "reviewedAt": "2026-12-14",
       "reviewDue": "2027-03-14",
-      "sourceSha256": "28193ed242c18a85821b74c8c8d96d14949bed141176d9e1505fddf4db53e047",
+      "sourceSha256": "efc75e36e0d46e7b5b8c3bbcef829d14ef2d094181346e49a9c8d42e61ac1ccb",
       "sources": [
         "https://aistudio.google.com/docs/models",
         "https://angular.dev/reference/releases",
@@ -51,7 +51,7 @@
     "angular": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "eab603aa1aa302f7e87901ae1e6067e2d30da4a73739f3af5672d85693b243b8",
+      "sourceSha256": "96c31eab6c5af72034e92b6d41ddae86aa04c25fe1672efb94ab2fccb9eeac5f",
       "sources": [
         "https://a2a-protocol.org/latest/specification/",
         "https://a2ui.org/specification/v1.0-a2ui/",
@@ -82,7 +82,7 @@
     "render": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "931aa966cb44f25fdb6a4e43fd5457522e006dcd84260a74e59b337042f1a63f",
+      "sourceSha256": "256665b196c72c62e8a5e9365c3943bc67394d3d200ce811039162ed36696021",
       "sources": [
         "https://a2ui.org/specification/v1.0-a2ui/",
         "https://angular.dev/reference/releases",
@@ -108,7 +108,7 @@
     "chat": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "7efe2f60953f8d1e0ef64e941c069a625ed2ae16b9ef883b412f3c72468ac421",
+      "sourceSha256": "dc9d26aea63ec7c77bd0bd65d425d5e2d6433c4e74a4a81f8b24a8216d7f5140",
       "sources": [
         "https://angular.dev/reference/releases",
         "https://docs.langchain.com/langsmith/observability",
@@ -202,7 +202,7 @@
         "node_modules/@angular/core",
         "version"
       ],
-      "value": "21.1.6"
+      "value": "21.2.28"
     },
     {
       "file": "package-lock.json",

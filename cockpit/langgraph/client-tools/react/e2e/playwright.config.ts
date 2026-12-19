@@ -5,7 +5,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // aimock + real `langgraph dev`, shared with cockpit/langgraph/client-tools/angular.
   globalSetup: './global-setup-impl.ts',
-  globalTeardown: require.resolve('../../../../../libs/e2e-harness/src/global-teardown'),
+  globalTeardown: '../../../../../libs/e2e-harness/src/global-teardown.ts',
   webServer: {
     command: 'node scripts/react-cockpit/serve.mjs client-tools',
     cwd: '../../../../..', url: 'http://127.0.0.1:4603', reuseExistingServer: false, timeout: 10000,

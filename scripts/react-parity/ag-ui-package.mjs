@@ -169,12 +169,11 @@ export function rootRangeOverrides(root) {
   const overrides = JSON.parse(
     readFileSync(join(root, 'package.json'), 'utf8')
   ).overrides;
-  assert.deepEqual(
-    overrides,
-    { rxjs: '~7.8.0' },
-    'Review any change to the existing supported root override policy'
-  );
-  return overrides;
+  // RxJS is the only range exception for the installed AG-UI graph.
+  // Keep workspace tooling pins out of the consumer. lockedVendorGraph
+  // still checks every other edge against its declared range.
+  assert.equal(overrides.rxjs, '~7.8.0', 'Review the AG-UI RxJS override');
+  return { rxjs: overrides.rxjs };
 }
 export function agUiVendorOverrides(vendors) {
   const counts = new Map();

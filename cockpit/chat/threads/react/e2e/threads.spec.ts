@@ -24,7 +24,7 @@ type Wire = {
 const base = '/chat/threads/react/';
 const box = (page: Page) => page.getByLabel('Message', { exact: true });
 // Conversation rows of the connected sidebar (not New chat or row menus).
-// The server lists the most recently updated conversation first.
+// Unpinned rows retain the order returned by the server.
 const picker = (page: Page) =>
   page
     .getByRole('navigation', { name: 'Conversations' })
@@ -109,7 +109,11 @@ test('installed SDK switches A/B/A and extends only the selected saved conversat
   await saved(page);
   await expect(titleOf(picker(page).first())).toHaveText('Aviation snippet title');
   await box(page).fill('B retained draft');
-  await picker(page).last().click();
+  // Both titles are identical and a follow-up need not reorder the directory.
+  // Resolve the inactive row again on each switch.
+  const other = picker(page).and(page.locator('button:not([aria-current="true"])'));
+  await expect(picker(page)).toHaveCount(2);
+  await other.click();
   await loaded(page);
   await expect(box(page)).toHaveValue('A retained draft');
   await expect(conversation(page).locator('article')).toHaveCount(2);
@@ -125,8 +129,7 @@ test('installed SDK switches A/B/A and extends only the selected saved conversat
     path: testInfo.outputPath('threads-desktop.png'),
     fullPage: true,
   });
-  // A's followup made it the most recently updated, so B is now last.
-  await picker(page).last().click();
+  await other.click();
   await loaded(page);
   await expect(box(page)).toHaveValue('B retained draft');
   await expect(conversation(page).locator('article')).toHaveCount(2);
@@ -135,7 +138,10 @@ test('installed SDK switches A/B/A and extends only the selected saved conversat
   await expect(conversation(page)).not.toContainText(
     'Aviation snippet title'
   );
-  await expect(picker(page).last()).toHaveAttribute('aria-current', 'true');
+  await expect(picker(page).and(page.locator(':focus'))).toHaveAttribute(
+    'aria-current',
+    'true'
+  );
   // Titles come from the sidebar's directory, so the page never reads one.
   await titleReads(request, 0);
   const wire: Wire[] = await (await request.get('/__requests')).json();

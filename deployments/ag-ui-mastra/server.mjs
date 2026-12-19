@@ -151,8 +151,40 @@ export function createAgUiServer() {
       resourceId: input.threadId,
     });
 
+    // The examples send the original Mastra command. Bridge 2.x accepts
+    // AG-UI resume entries keyed by the suspended run and tool call.
+    const command = input.forwardedProps?.command;
+    const pending = command?.interruptEvent;
+    if (
+      input.resume === undefined &&
+      typeof pending?.runId === 'string' && pending.runId &&
+      typeof pending.toolCallId === 'string' && pending.toolCallId &&
+      command.resume !== undefined
+    ) {
+      input = {
+        ...input,
+        resume: [{
+          interruptId: `${pending.runId}::${pending.toolCallId}`,
+          status: 'resolved',
+          payload: command.resume,
+        }],
+      };
+    }
     const sub = bridge.run(input).subscribe({
       next: (event) => {
+        // Preserve the notice older clients read before the terminal outcome.
+        if (event.type === 'RUN_FINISHED' && event.outcome?.type === 'interrupt') {
+          for (const interrupt of event.outcome.interrupts) {
+            const data = interrupt.metadata?.mastra;
+            if (data?.type === 'mastra_suspend') {
+              write({
+                type: 'CUSTOM',
+                name: 'on_interrupt',
+                value: JSON.stringify({ ...data, toolCallId: interrupt.toolCallId, subagentRunId: interrupt.subagentRunId }),
+              });
+            }
+          }
+        }
         for (const e of injector.eventsFor(event)) write(e);
         if (rewound !== undefined && event.type === 'RUN_STARTED')
           write({ type: 'STATE_SNAPSHOT', snapshot: rewound });

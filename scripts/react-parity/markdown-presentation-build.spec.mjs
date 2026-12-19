@@ -1184,8 +1184,11 @@ test('Angular foundation requires exactly eighteen root seeds and only core, con
   assert.deepEqual(presentation.angularFoundationPresentationSeeds, angularFoundationSeeds);
   assert.equal(derived.profile, 'angular-foundation');
   assert.deepEqual(Object.keys(derived.manifest.dependencies).sort(), [...angularFoundationSeeds, ...Object.keys(input.tarballs)].sort());
-  assert.equal(derived.manifest.overrides, undefined);
+  assert.equal(derived.manifest.overrides['semver@7.7.4'], '7.8.6');
   assertPresentationInstallation(input.consumer, derived, input.tarballs);
+  const missingOverride = structuredClone(derived);
+  delete missingOverride.manifest.overrides;
+  assert.throws(() => assertPresentationInstallation(input.consumer, missingOverride, input.tarballs));
   assert.equal(JSON.stringify(input.root), before);
   for (const name of angularFoundationSeeds)
     assert.throws(() => deriveAngularFoundation(input, angularFoundationSeeds.filter(seed => seed !== name)), /eighteen selected Angular foundation seeds required/);
@@ -1199,7 +1202,7 @@ test('Angular foundation requires exactly eighteen root seeds and only core, con
     assert.throws(() => deriveAngularFoundation({ ...input, tarballs: { ...input.tarballs, ['@threadplane/' + project]: input.tarballs['@threadplane/core'] } }), /a2ui and telemetry tarballs required/);
 });
 
-test('Angular foundation keeps repository nested Vite placement and integrity without SDK or React', (t) => {
+test('Angular foundation keeps hoisted Vite and nested esbuild integrity without SDK or React', (t) => {
   const bytes = readFileSync(new URL('../../package-lock.json', import.meta.url));
   const root = JSON.parse(bytes);
   const input = angularFoundationFixture(t, { manifests: {
@@ -1207,9 +1210,10 @@ test('Angular foundation keeps repository nested Vite placement and integrity wi
     angular: { peerDependencies: { '@angular/core': '^21.0.0' } },
   } });
   const derived = deriveAngularFoundation({ ...input, root });
-  const path = 'node_modules/@angular/build/node_modules/vite';
-  assert.ok(root.packages[path]?.integrity);
-  assert.deepEqual(derived.lock.packages[path], root.packages[path]);
+  for (const path of ['node_modules/vite', 'node_modules/@angular/build/node_modules/esbuild']) {
+    assert.ok(root.packages[path]?.integrity);
+    assert.deepEqual(derived.lock.packages[path], root.packages[path]);
+  }
   for (const [path, record] of Object.entries(selectPresentationLock(root, angularFoundationSeeds)))
     assert.deepEqual(derived.lock.packages[path], record);
   assert.ok(!Object.keys(derived.lock.packages).some(path => /node_modules\/(?:@langchain\/|@ag-ui\/|react$|react-dom$|@types\/react)/.test(path)));
@@ -1364,7 +1368,7 @@ test('selected Angular profile derives the exact local closure, seeds and physic
     Object.keys(derived.manifest.dependencies).sort(),
     [...angularSeeds, ...Object.keys(input.tarballs)].sort()
   );
-  assert.equal(derived.manifest.overrides, undefined);
+  assert.equal(derived.manifest.overrides['rolldown@1.0.0-rc.4'], '1.5.1');
   for (const [path, record] of Object.entries(
     selectPresentationLock(input.root, angularSeeds)
   ))
@@ -1407,9 +1411,9 @@ test('selected Angular uses the repository-locked Angular toolchain and SDK clos
     );
   assert.equal(
     Object.keys(selectPresentationLock(root, angularSeeds)).length,
-    658
+    608
   );
-  assert.equal(canonicalVendorGraph(root, angularSeeds).length, 434);
+  assert.equal(canonicalVendorGraph(root, angularSeeds).length, 394);
   assert.ok(
     Object.keys(derived.lock.packages).some((path) =>
       path.includes('/node_modules/', 'node_modules/'.length)

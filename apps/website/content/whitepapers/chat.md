@@ -191,7 +191,7 @@ The approval buttons in this paper tell the application what the analyst decided
 If the session supports `resume`, the application can use the pending interrupt ID to send that decision.
 Try the [Angular chat quickstart](https://threadplane.ai/docs/angular/chat/getting-started/quickstart) or the [React chat quickstart](https://threadplane.ai/docs/react/chat/getting-started/quickstart) to see how the components connect to a session.
 
-The repository uses Angular 21.1.6 and React 19.2.4.
+The repository uses Angular 21.2.28 and React 19.2.4.
 The November review recorded [Angular 22](https://angular.dev/reference/releases) and [React 19.3](https://react.dev/versions) upstream.
 Connecting Agents to Applications covers session ownership and transport.
 Generative Interfaces looks at how to render an evidence comparison.

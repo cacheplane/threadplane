@@ -626,7 +626,7 @@ State these limits to yourself before you rely on the tables above.
 
 ### Framework baseline
 
-The 0.4.0 workspace uses Angular 21.1.6 and React 19.2.4. Check your version against the [Angular installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation) or [React installation guide](https://threadplane.ai/docs/react/chat/getting-started/installation). See [Angular releases](https://angular.dev/reference/releases) and [React versions](https://react.dev/versions) for upstream support.
+The 0.4.0 workspace uses Angular 21.2.28 and React 19.2.4. Check your version against the [Angular installation guide](https://threadplane.ai/docs/angular/chat/getting-started/installation) or [React installation guide](https://threadplane.ai/docs/react/chat/getting-started/installation). See [Angular releases](https://angular.dev/reference/releases) and [React versions](https://react.dev/versions) for upstream support.
 
 ### How to read a claim in this guide
 

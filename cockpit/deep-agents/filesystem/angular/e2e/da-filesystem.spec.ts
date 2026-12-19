@@ -32,7 +32,10 @@ test('da-filesystem: the workspace fills in, the report write pauses, and approv
 
   // Approving resumes with { decisions: [{ type: 'approve' }] }; the write then
   // completes and the row stops being pending.
-  await clickInterruptActionAndWaitFinal(page, 'Accept');
+  const finalBubble = await clickInterruptActionAndWaitFinal(page, 'Accept');
+  await expect(finalBubble).toContainText('/reports/kase-runway.md');
   await expect(pendingRow).not.toHaveAttribute('data-pending', 'true');
   await expect(page.locator('[data-testid="file-row"]')).toHaveCount(2);
+  await pendingRow.click();
+  await expect(page.getByTestId('file-preview')).toContainText('Runway Suitability Note: KASE');
 });

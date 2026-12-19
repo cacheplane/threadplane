@@ -427,7 +427,7 @@ export async function createClientToolsServer({
     assert.match(ready.python, /^3\.12\./);
     assert.equal(ready.versions['ag-ui-langgraph'], '0.1.0');
     assert.equal(ready.versions['ag-ui-protocol'], '1.0.0');
-    assert.equal(ready.versions.langgraph, '1.2.4');
+    assert.equal(ready.versions.langgraph, '1.3.5');
     assert.equal(
       ready.modules['src.graph'],
       realpathSync(join(root, 'cockpit/ag-ui/client-tools/python/src/graph.py'))
