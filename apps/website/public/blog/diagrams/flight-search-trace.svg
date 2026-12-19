@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 460" width="700" height="460" role="img" aria-labelledby="d-title d-desc">
-  <title id="d-title">One tool call, two HTTP attempts</title>
-  <desc id="d-desc">The assistant requests search_flights in m2 and receives m3 for call c7. Of the 6.5 seconds spent in the tool, 5 seconds go to a timeout, 0.5 to backoff and 1 to a successful request.</desc>
+  <title id="d-title">The model chose PDX once. The app sent two requests.</title>
+  <desc id="d-desc">The model supplies PDX in tool call c7. The first HTTP request times out after five seconds. The app waits half a second, then retries with PDX. One second later the airline returns flight F42.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0.5 L9.5,5 L0,9.5 z" fill="#15253E"/>
@@ -18,12 +18,12 @@
 
   <rect x="0.5" y="0.5" width="699" height="459" rx="12" fill="#fff" stroke="#e5e5e5"/>
   <text class="t-eyebrow" x="40" y="36" text-anchor="start">FLIGHT SEARCH · MESSAGE HISTORY</text>
-  <text class="t-head" x="40" y="66" text-anchor="start">One tool call, two HTTP attempts</text>
+  <text class="t-head" x="40" y="66" text-anchor="start">The model chose PDX once. The app sent two requests.</text>
 
   <rect x="40" y="96" width="245" height="78" rx="8" fill="#f2f5f9" stroke="#c3d1e2"/>
   <rect x="40" y="96" width="4" height="78" rx="0" fill="#15253E" stroke="none"/>
-  <text class="t-eyebrow" x="60" y="122" text-anchor="start">m2 · ASSISTANT</text>
-  <text class="t-title" x="60" y="151" text-anchor="start">search_flights(PDX)</text>
+  <text class="t-eyebrow" x="60" y="122" text-anchor="start">m2 · MODEL REQUEST</text>
+  <text class="t-title" x="60" y="151" text-anchor="start">search_flights → PDX</text>
   <path class="edge" d="M285,136 H411"/>
   <text class="t-edge" x="350" y="124" text-anchor="middle">Call ID c7</text>
   <rect x="415" y="96" width="245" height="78" rx="8" fill="#f2f5f9" stroke="#c3d1e2"/>
@@ -41,12 +41,12 @@
   <rect x="504" y="281" width="44" height="32" rx="3" fill="#c3d1e2" stroke="none"/>
   <rect x="548" y="281" width="88" height="32" rx="3" fill="#53749a" stroke="none"/>
   <rect x="64" y="345" width="12" height="12" rx="2" fill="#15253E" stroke="none"/>
-  <text class="t-edge" x="84" y="357" text-anchor="start">First attempt</text>
+  <text class="t-edge" x="84" y="357" text-anchor="start">Search for PDX</text>
   <text class="t-meta" x="84" y="384" text-anchor="start">5.0 s · timeout</text>
   <rect x="262" y="345" width="12" height="12" rx="2" fill="#c3d1e2" stroke="none"/>
   <text class="t-edge" x="282" y="357" text-anchor="start">Retry delay</text>
   <text class="t-meta" x="282" y="384" text-anchor="start">0.5 s</text>
   <rect x="460" y="345" width="12" height="12" rx="2" fill="#53749a" stroke="none"/>
-  <text class="t-edge" x="480" y="357" text-anchor="start">Second attempt</text>
+  <text class="t-edge" x="480" y="357" text-anchor="start">Retry for PDX</text>
   <text class="t-meta" x="480" y="384" text-anchor="start">1.0 s · HTTP 200</text>
 </svg>
