@@ -6,8 +6,10 @@ test.describe('Render Repeat Loops Example', () => {
     await page.waitForSelector('app-repeat-loops', { state: 'attached' });
   });
 
-  test('renders spec picker and timeline', async ({ page }) => {
-    await expect(page.locator('button', { hasText: 'Simple List' })).toBeVisible();
+  test('renders the sample picker and timeline', async ({ page }) => {
+    const picker = page.getByRole('combobox', { name: 'Sample' });
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('option:checked')).toHaveText('Simple List');
     await expect(page.locator('streaming-timeline')).toBeVisible();
   });
 
@@ -16,9 +18,7 @@ test.describe('Render Repeat Loops Example', () => {
   });
 
   test('repeats one row per /items entry and re-renders when an item is added', async ({ page }) => {
-    // Selecting a spec restarts the stream, so the render output settles
-    // on the complete Simple List spec.
-    await page.locator('button', { hasText: 'Simple List' }).click();
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
 
     const renderedRows = page.locator('[primary] demo-text p');
     await expect(renderedRows).toHaveText(['Alpha', 'Beta', 'Gamma'], { timeout: 30_000 });

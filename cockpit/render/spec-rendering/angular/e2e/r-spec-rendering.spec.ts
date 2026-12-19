@@ -6,9 +6,27 @@ test.describe('Render Spec Rendering Example', () => {
     await page.waitForSelector('app-spec-rendering', { state: 'attached' });
   });
 
-  test('renders spec picker and timeline', async ({ page }) => {
-    await expect(page.locator('button', { hasText: 'Heading + Text' })).toBeVisible();
+  test('renders the sample picker and timeline', async ({ page }) => {
+    const picker = page.getByRole('combobox', { name: 'Sample' });
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('option:checked')).toHaveText('Heading + Text');
     await expect(page.locator('streaming-timeline')).toBeVisible();
+  });
+
+  test('keeps keyboard sample selection when switching views', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.getByRole('button', { name: 'JSON', exact: true }).click();
+    const picker = page.getByRole('combobox', { name: 'Sample' });
+    await picker.press('Space');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(picker).toBeFocused();
+    await expect(page.getByRole('status')).toHaveText('Paused · 0 characters');
+    await expect(picker.locator('option:checked')).toHaveText('Card + Badge');
+    await picker.press('Space');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Output', exact: true }).click();
+    await expect(picker.locator('option:checked')).toHaveText('Card + Badge');
   });
 
   test('shows streaming JSON pane', async ({ page }) => {
@@ -17,24 +35,20 @@ test.describe('Render Spec Rendering Example', () => {
       await page.emulateMedia({ colorScheme });
       const accent = colorScheme === 'dark' ? 'rgb(255, 175, 0)' : 'rgb(21, 37, 62)';
       await expect(page.locator('.json-pane')).toHaveCSS('background-color', 'rgb(21, 37, 62)');
-      await expect(page.locator('.tab--on')).toHaveCSS('background-color', accent);
-      await expect(page.getByRole('button', { name: 'Play or pause' })).toHaveCSS('background-color', accent);
+      await expect(page.getByRole('button', { name: 'Play', exact: true })).toHaveCSS('background-color', accent);
     }
   });
 
   test('narrow playback works from JSON and retains position on return to output', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
     const source = page.getByRole('complementary', { name: 'JSON' });
-    const playback = page.getByRole('button', { name: 'Play or pause' });
-    const picker = page.getByRole('button', { name: 'Heading + Text' });
-    await expect(picker).toBeVisible();
-    for (const sample of await page.locator('.tabs button').all()) {
-      await expect(sample).toBeInViewport({ ratio: 1 });
-    }
-    expect(await page.locator('.split__header').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const playback = page.getByRole('button', { name: 'Play', exact: true });
+    const picker = page.getByRole('combobox', { name: 'Sample' });
+    await expect(picker).toBeInViewport({ ratio: 1 });
+    expect(await page.locator('.ex-header').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
     await expect(source).toBeHidden();
     await page.getByRole('button', { name: 'JSON', exact: true }).click();
-    await expect(picker).toBeHidden();
+    await expect(picker).toBeVisible();
     await expect(source).toBeVisible();
     await expect(playback).toBeInViewport();
     const fastest = page.getByRole('button', { name: '4x' });
@@ -47,8 +61,8 @@ test.describe('Render Spec Rendering Example', () => {
     await track.press('Home');
     await track.press('ArrowRight');
     await expect(track).toHaveValue('1');
-    const count = page.locator('.tl__count b');
-    await expect(count).toHaveText('1');
+    const count = page.getByRole('status');
+    await expect(count).toHaveText('Paused · 1 character');
     await track.click();
     await expect(source.locator('pre')).toContainText('{');
     const position = await count.innerText();

@@ -288,19 +288,21 @@ export function SkillsDemo({
           Mid-size jet at KASE
         </button>
       </div>
-      <label>
-        Saved conversations{' '}
-        <select
+      <label className="ex-history">
+        Saved conversations
+        <select className="ex-select"
           aria-label="Saved conversations"
           value={snapshot.threadId ?? ''}
-          disabled={snapshot.busy}
+          disabled={snapshot.busy || snapshot.history.length === 0}
           onChange={(event) => {
             if (!event.target.value) return;
             setDraft('');
             void application.selectConversation(event.target.value);
           }}
         >
-          <option value="">Choose a saved conversation</option>
+          <option value="" disabled>
+            {snapshot.history.length ? 'Choose a saved conversation' : 'No saved conversations yet'}
+          </option>
           {snapshot.history.map((entry) => (
             <option key={entry.id} value={entry.id}>
               {entry.label}

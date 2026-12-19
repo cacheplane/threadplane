@@ -5,6 +5,7 @@
       <h1>{{ title() }}</h1>
       <span class="ex-framework">Angular</span>
       <ng-content select="[headerActions]" />
+      <ng-content select="[header]" />
       @if (description()) {
         <button type="button" class="ex-about" aria-label="About this example"
           aria-haspopup="dialog" (click)="about.showModal()">
@@ -47,7 +48,6 @@
         <p class="ex-notice">{{ info().notice }}</p>
       }
       @if (render) {
-        <div class="split__header"><ng-content select="[header]" /></div>
         <div class="split__primary"><ng-content select="[primary]" /></div>
       } @else {
         <ng-content select="[main]" />

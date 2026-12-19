@@ -6,8 +6,10 @@ test.describe('Render Element Rendering Example', () => {
     await page.waitForSelector('app-element-rendering', { state: 'attached' });
   });
 
-  test('renders spec picker and timeline', async ({ page }) => {
-    await expect(page.locator('button', { hasText: 'Parent + Children' })).toBeVisible();
+  test('renders the sample picker and timeline', async ({ page }) => {
+    const picker = page.getByRole('combobox', { name: 'Sample' });
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('option:checked')).toHaveText('Parent + Children');
     await expect(page.locator('streaming-timeline')).toBeVisible();
   });
 

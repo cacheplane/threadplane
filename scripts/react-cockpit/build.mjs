@@ -40,7 +40,7 @@ try {
     const path = join('libs/example-layouts/src/lib', file);
     cpSync(join(root, path), join(consumer, path));
   }
-  for (const file of ['react-example.tsx', 'react-example.css', 'tool-presentation.ts'])
+  for (const file of ['react-example.tsx', 'react-example.css', 'example-controls.css', 'tool-presentation.ts'])
     cpSync(join(root, 'cockpit/shared', file), join(consumer, 'cockpit/shared', file));
   cpSync(join(root, appPath, 'src'), join(app, 'src'), {
     recursive: true,

@@ -1,5 +1,5 @@
 // eslint-disable-next-line @nx/enforce-module-boundaries -- The isolated consumer copies this internal example layout.
-import { ExampleLayout, PlaybackControls } from '../../../../shared/react-example';
+import { ExampleLayout, PlaybackControls, SamplePicker } from '../../../../shared/react-example';
 import { useEffect, useSyncExternalStore } from 'react';
 import { useAgent } from '@threadplane/react';
 import { RenderSpec } from '@threadplane/react/render';
@@ -41,10 +41,11 @@ export function RepeatDemo({
           <pre>{state.rawJson}</pre>
         </section>
       }
-      transport={<PlaybackControls samples={samples} playback={playback} state={state} />}
+      transport={<PlaybackControls playback={playback} state={state} />}
     >
       <header>
         <h1>Repeat Loops</h1>
+        <SamplePicker samples={samples} selected={state.selected} onSelect={playback.select} />
       </header>
       <p>
         Add, remove and reorder local items. Each row keeps its identity when

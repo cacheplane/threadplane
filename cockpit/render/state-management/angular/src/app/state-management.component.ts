@@ -177,19 +177,19 @@ class DemoCardComponent {
       accent-color: var(--ds-accent);
       cursor: pointer;
     }
-    .control-input,
-    .control-select {
+    .control-row .ex-select { flex: 1; }
+    .control-input {
       flex: 1;
       min-width: 0;
-      padding: 5px 8px;
-      font-size: 12px;
+      min-height: 44px;
+      padding: 8px 12px;
+      font-size: 14px;
       color: var(--ds-text-primary, #f5f5f5);
-      background: var(--ds-surface-dim, #0a0a0a);
-      border: 1px solid var(--ds-border, #2d2d2d);
-      border-radius: var(--ds-radius-sm, 6px);
+      background: var(--ds-surface);
+      border: 1px solid var(--ds-border-strong);
+      border-radius: 8px;
     }
-    .control-input:focus,
-    .control-select:focus {
+    .control-input:focus {
       outline: none;
       border-color: var(--ds-accent);
       box-shadow: 0 0 0 3px var(--ds-accent-glow);
@@ -219,21 +219,14 @@ class DemoCardComponent {
       title="State Management"
       description="Edit the local state and watch its values appear in the view. Playback controls keep your edits."
     >
-      <!-- Spec picker + streaming status -->
-      <div header class="bar">
-        <span class="bar__lbl">Spec</span>
-        <div class="tabs">
+      <label header class="ex-sample">
+        Sample
+        <select #sample class="ex-select" [value]="activeIndex" (change)="selectSpec(sample.selectedIndex)">
           @for (spec of specs; track spec.label; let i = $index) {
-            <button type="button" class="tab" [class.tab--on]="i === activeIndex" (click)="selectSpec(i)">
-              {{ spec.label }}
-            </button>
+            <option [value]="i">{{ spec.label }}</option>
           }
-        </div>
-        <span class="status">
-          <span class="status__dot" [class.status__dot--live]="simulator.playing()"></span>
-          {{ statusLabel() }}
-        </span>
-      </div>
+        </select>
+      </label>
 
       <!-- Left: live render output -->
       <!-- #region render-surface -->
@@ -263,16 +256,16 @@ class DemoCardComponent {
       <div primary class="controls">
         <div class="cap">State Controls</div>
         <div class="control-row">
-          <span class="control-label">Name</span>
-          <input class="control-input" type="text" [value]="getState('/user/name')" (input)="setState('/user/name', $any($event.target).value)" />
+          <label class="control-label" for="state-name">Name</label>
+          <input id="state-name" class="control-input" type="text" [value]="getState('/user/name')" (input)="setState('/user/name', $any($event.target).value)" />
         </div>
         <div class="control-row">
-          <span class="control-label">Age</span>
-          <input class="control-input" type="number" [value]="getState('/user/age')" (input)="setState('/user/age', +$any($event.target).value)" />
+          <label class="control-label" for="state-age">Age</label>
+          <input id="state-age" class="control-input" type="number" [value]="getState('/user/age')" (input)="setState('/user/age', +$any($event.target).value)" />
         </div>
         <div class="control-row">
-          <span class="control-label">Theme</span>
-          <select class="control-select" (change)="setState('/settings/theme', $any($event.target).value)">
+          <label class="control-label" for="state-theme">Theme</label>
+          <select id="state-theme" class="ex-select" [value]="getState('/settings/theme')" (change)="setState('/settings/theme', $any($event.target).value)">
             <option value="dark">Dark</option>
             <option value="light">Light</option>
           </select>
@@ -333,11 +326,6 @@ export class StateManagementComponent implements OnDestroy {
     return Math.round(this.simulator.progress() * 100);
   }
 
-  protected statusLabel(): string {
-    if (this.simulator.playing()) return 'Streaming';
-    return this.simulator.position() >= this.simulator.total() ? 'Complete' : 'Paused';
-  }
-
   protected streamStateLabel(): string {
     if (this.simulator.playing()) return 'Streaming…';
     return this.simulator.position() >= this.simulator.total() ? 'Complete' : 'Paused';
@@ -346,7 +334,6 @@ export class StateManagementComponent implements OnDestroy {
   protected selectSpec(index: number): void {
     this.activeIndex = index;
     this.simulator.setSource(this.specs[index].json);
-    this.simulator.play();
   }
 
   ngOnDestroy(): void {

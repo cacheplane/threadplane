@@ -97,42 +97,15 @@
   margin: 8px 16px;
   max-width: calc(100% - 32px);
 }
-.ex-transport .playback {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 26ch auto;
-  align-items: center;
+.ex-history {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px 12px;
-  font-size: 13px;
-  padding: 8px 16px;
-  border-top: 1px solid var(--ex-border);
+  align-items: center;
+  color: var(--ds-text-secondary);
+  font: 500 14px/20px var(--ds-font-sans);
 }
-.playback p { margin: 0; font-variant-numeric: tabular-nums; }
-.playback .buttons button:first-child { min-width: 4.5em; }
-.ex-render .playback .buttons button:first-child {
-  background: var(--ex-selected);
-  border-color: transparent;
-  color: var(--ex-on-selected);
-}
-.ex-render .playback .buttons button:first-child:hover { background: var(--ds-accent-hover); }
-.playback .buttons { display: flex; gap: 4px; flex-wrap: nowrap; }
-.playback button, .playback select { min-height: 44px; min-width: 0; padding: 6px 8px; }
-.playback input { min-width: 0; width: 100%; min-height: 32px; margin: 0; }
-.playback [role='alert'] { grid-column: 1/-1; }
-.playback-speeds { display: flex; gap: 4px; }
-.playback-speeds button { min-width: 38px; }
-.playback-speeds [aria-pressed=true] {
-  background: var(--ex-selected);
-  color: var(--ex-on-selected);
-}
-@container example (max-width: 920px) {
-  .ex-transport .playback { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; }
-  .playback [role='status'] { font-size: 12px; }
-  .playback button { padding-inline: 5px; }
-  .playback input { grid-column: 1 / -1; }
-  .playback [role='status'] { text-align: start; }
-  .playback-speeds { justify-self: end; }
-  .playback-speeds button { min-width: 44px; }
-}
+.ex-history .ex-select { flex: 1 1 15rem; max-width: 26rem; }
 
 /* Render samples share the same task controls and JSON inspector. */
 .ex-render .tp-example__content > section { flex: none; overflow-wrap: anywhere; }
@@ -152,7 +125,7 @@
 .ex-render .controls label:not(.visibility-toggle) { display: grid; gap: 8px; }
 .ex-render .controls .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .ex-render .controls p { width: 100%; margin: 0; font-size: 0.875rem; }
-:where(.ex-render :is(.controls, .playback)) :is(button, select, input[type='text'], input[type='number']) {
+:where(.ex-render .controls) :is(button, input[type='text'], input[type='number']) {
   min-width: 0;
   min-height: 44px;
   font: inherit;
@@ -162,8 +135,8 @@
   background: var(--ex-canvas);
   color: inherit;
 }
-.ex-render :is(.controls, .playback) button { cursor: pointer; }
-.ex-render :is(.controls, .playback) button:disabled { cursor: default; opacity: 0.5; }
+.ex-render .controls button { cursor: pointer; }
+.ex-render .controls button:disabled { cursor: default; opacity: 0.5; }
 .ex-render .streaming-json {
   padding: 16px;
   min-width: 0;

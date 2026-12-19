@@ -22,7 +22,7 @@ describe('ExampleSplitLayoutComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('header h1')?.textContent).toBe('Render Spec');
     expect(el.querySelector('dialog p')?.textContent).toBe('Watch a sample render.');
-    expect(el.querySelector('.ex-task [header]')?.textContent).toBe('Samples');
+    expect(el.querySelector('.ex-header [header]')?.textContent).toBe('Samples');
     expect(el.querySelector('.ex-task [primary]')?.textContent).toBe('Output');
     const source = el.querySelector('aside[aria-label="JSON"] pre');
     expect(source?.textContent).toBe('JSON source');

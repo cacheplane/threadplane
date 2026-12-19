@@ -141,7 +141,7 @@ test('React Computed Functions restores fresh playback through frontend history'
     page
       .locator('iframe')
       .contentFrame()
-      .getByRole('button', { name: 'Play or pause', exact: true })
+      .getByRole('button', { name: 'Play', exact: true })
   ).toBeVisible();
   await page.goBack({ waitUntil: 'domcontentloaded' });
   await expectFreshRun(page);

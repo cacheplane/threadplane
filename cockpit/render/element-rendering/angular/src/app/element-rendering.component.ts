@@ -137,8 +137,7 @@ class DemoCardComponent {
       accent-color: var(--ds-accent);
       cursor: pointer;
     }
-    .control-input,
-    .control-select {
+    .control-input {
       flex: 1;
       min-width: 0;
       padding: 5px 8px;
@@ -148,8 +147,7 @@ class DemoCardComponent {
       border: 1px solid var(--ds-border, #2d2d2d);
       border-radius: var(--ds-radius-sm, 6px);
     }
-    .control-input:focus,
-    .control-select:focus {
+    .control-input:focus {
       outline: none;
       border-color: var(--ds-accent);
       box-shadow: 0 0 0 3px var(--ds-accent-glow);
@@ -203,21 +201,14 @@ class DemoCardComponent {
       title="Element Rendering"
       description="Render ordered children and nested views. Choose whether the native renderer shows the conditional detail."
     >
-      <!-- Spec picker + streaming status -->
-      <div header class="bar">
-        <span class="bar__lbl">Spec</span>
-        <div class="tabs">
+      <label header class="ex-sample">
+        Sample
+        <select #sample class="ex-select" [value]="activeIndex" (change)="selectSpec(sample.selectedIndex)">
           @for (spec of specs; track spec.label; let i = $index) {
-            <button type="button" class="tab" [class.tab--on]="i === activeIndex" (click)="selectSpec(i)">
-              {{ spec.label }}
-            </button>
+            <option [value]="i">{{ spec.label }}</option>
           }
-        </div>
-        <span class="status">
-          <span class="status__dot" [class.status__dot--live]="simulator.playing()"></span>
-          {{ statusLabel() }}
-        </span>
-      </div>
+        </select>
+      </label>
 
       <!-- Left: live render output -->
       <!-- #region render-spec-host -->
@@ -310,11 +301,6 @@ export class ElementRenderingComponent implements OnDestroy {
     return Math.round(this.simulator.progress() * 100);
   }
 
-  protected statusLabel(): string {
-    if (this.simulator.playing()) return 'Streaming';
-    return this.simulator.position() >= this.simulator.total() ? 'Complete' : 'Paused';
-  }
-
   protected streamStateLabel(): string {
     if (this.simulator.playing()) return 'Streaming…';
     return this.simulator.position() >= this.simulator.total() ? 'Complete' : 'Paused';
@@ -323,7 +309,6 @@ export class ElementRenderingComponent implements OnDestroy {
   protected selectSpec(index: number): void {
     this.activeIndex = index;
     this.simulator.setSource(this.specs[index].json);
-    this.simulator.play();
   }
 
   ngOnDestroy(): void {

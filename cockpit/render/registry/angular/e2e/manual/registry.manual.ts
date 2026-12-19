@@ -6,8 +6,10 @@ test.describe('Render Registry Example', () => {
     await page.waitForSelector('app-registry', { state: 'attached' });
   });
 
-  test('renders spec picker and timeline', async ({ page }) => {
-    await expect(page.locator('button', { hasText: 'Basic Types' })).toBeVisible();
+  test('renders the sample picker and timeline', async ({ page }) => {
+    const picker = page.getByRole('combobox', { name: 'Sample' });
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('option:checked')).toHaveText('Basic Types');
     await expect(page.locator('streaming-timeline')).toBeVisible();
   });
 

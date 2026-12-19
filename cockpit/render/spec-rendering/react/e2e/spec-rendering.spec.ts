@@ -124,3 +124,19 @@ test('fits a narrow viewport and exposes no API fixture', async ({
     expect((await request.get(route)).status()).toBe(404);
   expect((await request.post('/api/native/threads')).status()).toBe(405);
 });
+
+test('keeps keyboard sample selection when switching views', async ({ page }) => {
+  await page.goto(base);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.getByRole('button', { name: 'JSON', exact: true }).click();
+  const picker = page.getByRole('combobox', { name: 'Sample' });
+  await picker.press('Space');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(picker).toBeFocused();
+  await expect(picker.locator('option:checked')).toHaveText('Card + Badge');
+  await picker.press('Space');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Output', exact: true }).click();
+  await expect(picker.locator('option:checked')).toHaveText('Card + Badge');
+});

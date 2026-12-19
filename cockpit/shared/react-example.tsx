@@ -142,11 +142,28 @@ export function ExampleLayout({
   );
 }
 
-/** The playback controller belongs to the demo and stays live when panes switch. */
-export function PlaybackControls({ samples, playback, state }: {
+/** Sample selection belongs to both the output and source views. */
+export function SamplePicker({ samples, selected, onSelect }: {
   readonly samples: readonly string[];
+  readonly selected: number;
+  readonly onSelect: (index: number) => void;
+}) {
+  return (
+    <label className="ex-sample">
+      Sample
+      <select className="ex-select" value={selected}
+        onChange={event => onSelect(event.currentTarget.selectedIndex)}>
+        {samples.map((label, index) => (
+          <option key={label} value={index}>{label}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** The playback controller belongs to the demo and stays live when panes switch. */
+export function PlaybackControls({ playback, state }: {
   readonly playback: {
-    select(index: number): void;
     play(): void;
     pause(): void;
     finish(): void;
@@ -159,7 +176,6 @@ export function PlaybackControls({ samples, playback, state }: {
     readonly position: number;
     readonly total: number;
     readonly playing: boolean;
-    readonly selected: number;
     readonly speed: 1 | 2 | 4;
   };
 }) {
@@ -168,17 +184,6 @@ export function PlaybackControls({ samples, playback, state }: {
     : state.phase[0].toUpperCase() + state.phase.slice(1);
   return (
     <section aria-label="Playback controls" className="playback">
-      <select
-        aria-label="Sample"
-        value={state.selected}
-        onChange={(event) => playback.select(Number(event.target.value))}
-      >
-        {samples.map((label, index) => (
-          <option key={index} value={index}>
-            {label}
-          </option>
-        ))}
-      </select>
       <div className="buttons">
         <button
           type="button"
@@ -209,7 +214,7 @@ export function PlaybackControls({ samples, playback, state }: {
         onChange={(event) => playback.seek(Number(event.target.value))}
       />
       <p role="status">
-        {phase} · {state.position} characters
+        {phase} · <span aria-live="off">{state.position} {state.position === 1 ? 'character' : 'characters'}</span>
       </p>
       <div className="playback-speeds" role="group" aria-label="Playback speed">
         {([1, 2, 4] as const).map(speed => (

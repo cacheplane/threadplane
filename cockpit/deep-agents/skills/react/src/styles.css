@@ -1,3 +1,5 @@
+@import '../../../../shared/example-controls.css';
+
 :root {
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
@@ -10,10 +12,6 @@
 body {
   margin: 0;
 }
-.skills-demo select {
-  max-width: 100%;
-  min-height: 44px;
-}
 .skills-demo :is(label, .seed-prompts) {
   margin: 8px 16px 0;
   overflow-wrap: anywhere;
@@ -24,8 +22,7 @@ body {
 .skills-demo h3:where(:not(.tp-markdown *)) {
   font-size: 1rem;
 }
-.skills-demo button,
-.skills-demo select {
+.skills-demo button {
   font: inherit;
 }
 .skills-demo button {

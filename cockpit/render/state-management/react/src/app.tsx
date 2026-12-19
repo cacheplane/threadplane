@@ -1,5 +1,5 @@
 // eslint-disable-next-line @nx/enforce-module-boundaries -- The isolated consumer copies this internal example layout.
-import { ExampleLayout, PlaybackControls } from '../../../../shared/react-example';
+import { ExampleLayout, PlaybackControls, SamplePicker } from '../../../../shared/react-example';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useAgent } from '@threadplane/react';
 import { RenderSpec } from '@threadplane/react/render';
@@ -63,10 +63,11 @@ export function StateDemo({
           <pre>{state.rawJson}</pre>
         </section>
       }
-      transport={<PlaybackControls samples={samples} playback={playback} state={state} />}
+      transport={<PlaybackControls playback={playback} state={state} />}
     >
       <header>
         <h1>State Management</h1>
+        <SamplePicker samples={samples} selected={state.selected} onSelect={playback.select} />
       </header>
       <p>
         Edit the local state and watch its values appear in the view. Playback
@@ -109,7 +110,7 @@ export function StateDemo({
         </label>
         <label>
           Theme
-          <select
+          <select className="ex-select"
             value={host.settings.theme}
             onChange={(event) => {
               const value = event.target.value;

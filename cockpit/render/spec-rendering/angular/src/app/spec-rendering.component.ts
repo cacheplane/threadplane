@@ -149,21 +149,14 @@ class DemoCardComponent {
       title="Render Spec"
       description="Watch a local JSON sample become a view as its text arrives."
     >
-      <!-- Spec picker + streaming status -->
-      <div header class="bar">
-        <span class="bar__lbl">Spec</span>
-        <div class="tabs">
+      <label header class="ex-sample">
+        Sample
+        <select #sample class="ex-select" [value]="activeIndex" (change)="selectSpec(sample.selectedIndex)">
           @for (spec of specs; track spec.label; let i = $index) {
-            <button type="button" class="tab" [class.tab--on]="i === activeIndex" (click)="selectSpec(i)">
-              {{ spec.label }}
-            </button>
+            <option [value]="i">{{ spec.label }}</option>
           }
-        </div>
-        <span class="status">
-          <span class="status__dot" [class.status__dot--live]="simulator.playing()"></span>
-          {{ statusLabel() }}
-        </span>
-      </div>
+        </select>
+      </label>
 
       <!-- #region render-surface -->
       <!-- Left: live render output -->
@@ -233,11 +226,6 @@ export class SpecRenderingComponent implements OnDestroy {
     return Math.round(this.simulator.progress() * 100);
   }
 
-  protected statusLabel(): string {
-    if (this.simulator.playing()) return 'Streaming';
-    return this.simulator.position() >= this.simulator.total() ? 'Complete' : 'Paused';
-  }
-
   protected streamStateLabel(): string {
     if (this.simulator.playing()) return 'Streaming…';
     return this.simulator.position() >= this.simulator.total() ? 'Complete' : 'Paused';
@@ -246,7 +234,6 @@ export class SpecRenderingComponent implements OnDestroy {
   protected selectSpec(index: number): void {
     this.activeIndex = index;
     this.simulator.setSource(this.specs[index].json);
-    this.simulator.play();
   }
 
   ngOnDestroy(): void {
