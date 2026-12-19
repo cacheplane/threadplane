@@ -8,6 +8,7 @@ import { installExampleViewport } from './example-viewport';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
+      container: example-chat / inline-size;
       position: fixed;
       top: var(--example-viewport-top, 0px);
       left: 0;
@@ -42,7 +43,7 @@ import { installExampleViewport } from './example-viewport';
       border-bottom: 1px solid var(--tplane-chat-separator, #e5e5e5);
       background: var(--tplane-chat-surface, #fff);
     }
-    .layout__header h1 { flex: 1 1 0%; min-width: 0; margin: 0; font-size: 14px; line-height: 21px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .layout__header h1 { flex: 1 1 6rem; min-width: 0; margin: 0; font-size: 14px; line-height: 21px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .layout__actions { display: flex; align-items: center; flex: none; flex-wrap: wrap; max-width: 100%; gap: 8px; }
     .layout__actions:empty { display: none; }
     .layout__about { padding: 16px; color: var(--tplane-chat-text-muted, #737373); font-size: 12px; line-height: 1.6; }
@@ -55,15 +56,14 @@ import { installExampleViewport } from './example-viewport';
       border-top: 1px solid var(--tplane-chat-separator, #e5e5e5);
       overflow-y: auto;
       min-height: 0;
-      max-height: calc(var(--example-viewport-height, 100dvh) * 0.2);
-      height: calc(var(--example-viewport-height, 100dvh) * 0.2);
+      height: 20%;
     }
     .layout__sidebar:empty { display: none; }
-    @media (min-width: 768px) {
+    /* A docked inspector can leave much less space than the viewport. */
+    @container example-chat (min-width: 768px) {
       .layout { flex-direction: row; }
       .layout--sidebar-left { flex-direction: row-reverse; }
       .layout__sidebar {
-        max-height: none;
         height: auto;
         width: var(--example-layout-sidebar-width, 18rem);
         border-top: 0;
