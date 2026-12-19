@@ -7,7 +7,7 @@ dependencies = [
     "langchain-openai>=0.3",
     "langgraph-api>=0.8.7",
     "python-dotenv>=1.0",
-    "threadplane-middleware>=0.0.2",
+    "threadplane-middleware>=0.2.0",
 ]
 
 [tool.uv]

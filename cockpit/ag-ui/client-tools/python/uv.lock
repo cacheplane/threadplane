@@ -188,7 +188,7 @@ requires-dist = [
     { name = "langchain-openai", specifier = ">=0.3" },
     { name = "langgraph", specifier = ">=0.3" },
     { name = "langsmith", specifier = ">=0.2" },
-    { name = "threadplane-middleware", specifier = ">=0.0.1" },
+    { name = "threadplane-middleware", specifier = ">=0.2.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.29" },
 ]
 
@@ -999,15 +999,15 @@ wheels = [
 
 [[package]]
 name = "threadplane-middleware"
-version = "0.1.0"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "langchain-core" },
     { name = "langgraph" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f7/87/1b8f5bfbc8144847133ff8e30084546b37607d148a8ace9c5a171354a10e/threadplane_middleware-0.1.0.tar.gz", hash = "sha256:66d550d267b38301e24e0e2eab4df1b83af533272e0b276f6757b13fed184ec7", size = 99030, upload-time = "2026-09-08T19:54:04.607Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fe/a7/bf0225b4d03bf690c9bb628090c96889bb75c6e4f88ba97767a1e304a537/threadplane_middleware-0.2.0.tar.gz", hash = "sha256:29cec96870fe63dc17836f2d59f7648cd7f069eb9d53f3b091012368837ae97d", size = 89989, upload-time = "2026-12-19T23:28:54.588Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/da/c3/e29d9e4d56beb2c8745725b620b7bcb4841469cf7f5014bff3589da5702f/threadplane_middleware-0.1.0-py3-none-any.whl", hash = "sha256:c5682ec2a380a19ec9bfc408f808b031b37acf3a87488988493c0ecbb3f3f602", size = 6872, upload-time = "2026-09-08T19:54:03.149Z" },
+    { url = "https://files.pythonhosted.org/packages/c3/43/dd8f18469c5c7681c6c0e988dc6438081ee05c4553a23f3b9c4c319ba60e/threadplane_middleware-0.2.0-py3-none-any.whl", hash = "sha256:fcc5732b9472e00479c08462d3531c29df83d28a7957a9a25594223fd7a71e0e", size = 6950, upload-time = "2026-12-19T23:28:53.57Z" },
 ]
 
 [[package]]
