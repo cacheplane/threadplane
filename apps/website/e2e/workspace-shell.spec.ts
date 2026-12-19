@@ -415,6 +415,28 @@ test.describe('workspace shell', () => {
     expect(missing?.status()).toBe(404);
   });
 
+  test('only builds desktop navigation when the docs toolbar has room for it', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(streamingDocsPath);
+    await expectMode(page, 'Docs');
+    const pane = page.locator(
+      '[data-workspace-desktop-navigation] [data-control-plane-pane]'
+    );
+    await expect(pane).toHaveCount(0);
+    await page.setViewportSize({ width: 1023, height: 844 });
+    await expect(browseDocsTrigger(page)).toBeVisible();
+    await expect(pane).toHaveCount(0);
+    await page.setViewportSize({ width: 1024, height: 844 });
+    await expect(
+      pane.getByRole('button', { name: 'Search docs' })
+    ).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await browseDocsTrigger(page).click();
+    await expect(page.getByRole('tab', { name: 'Guides' })).toBeVisible();
+  });
+
   test('renders the desktop docs pane and persistent mode toolbar at the 64rem breakpoint', async ({
     page,
   }) => {

@@ -38,7 +38,7 @@ test.afterEach(async ({ page }) => {
 });
 
 async function expectFreshRun(page: Page) {
-  await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
+  await expectFrameworkControl(page, 'react');
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === reactRoute &&
@@ -175,7 +175,6 @@ test('local React Render Spec remains usable on a narrow screen', async ({
   await page.goto(`${reactRoute}?mode=run`, {
     waitUntil: 'domcontentloaded',
   });
-  await expectFrameworkControl(page);
   await expectFreshRun(page);
   const example = frame(page);
   await example.getByRole('button', { name: 'Finish', exact: true }).click();

@@ -4,6 +4,7 @@ import { stat, symlink } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { chromium, expect, type Locator, type Page } from '@playwright/test';
+import { expectFrameworkControl } from '../e2e/fixtures/framework-controls';
 import {
   DOCS_AUDIT_ROUTES,
   DOCS_AUDIT_WIDTHS,
@@ -605,9 +606,7 @@ async function main() {
             }
           }
           if (target.path.startsWith('/docs/react/'))
-            await expect(
-              page.locator('[data-framework-control]').first()
-            ).toHaveAttribute('data-value', 'react');
+            await expectFrameworkControl(page, 'react');
           const actualKinds = await page
             .locator('figure[data-docs-diagram][data-diagram-kind]')
             .evaluateAll((els) =>

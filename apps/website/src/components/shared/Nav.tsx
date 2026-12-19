@@ -6,8 +6,7 @@ import { LogoMark } from '../ui/LogoMark';
 import { NavDesktop } from './NavDesktop';
 import { NavMobile } from './NavMobile';
 
-export function Nav({ githubStars = null }: { githubStars?: number | null }) {
-  const starCount = githubStars?.toLocaleString('en-US') ?? null;
+export function Nav({ starCount = null }: { starCount?: string | null }) {
   const pathname = usePathname();
   const isDocsPage = pathname.startsWith('/docs');
   const navRef = useRef<HTMLElement>(null);

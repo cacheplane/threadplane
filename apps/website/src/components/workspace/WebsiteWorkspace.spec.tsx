@@ -473,6 +473,34 @@ describe('WebsiteWorkspace', () => {
     }
   );
 
+  it.each(['code', 'api'] as const)('opens a direct %s link without mounting Docs first', async (mode) => {
+    const path = '/docs/angular/langgraph/guides/streaming';
+    window.history.replaceState({}, '', `${path}?mode=${mode}`);
+    const resolution = mappedResolution('streaming', 'streaming', [
+      'Docs', 'Code', 'API',
+    ]);
+    const mounted = vi.fn();
+    function Article() {
+      React.useEffect(() => {
+        mounted();
+      }, []);
+      return <article>Streaming</article>;
+    }
+    renderWorkspace({
+      routePath: path,
+      resolution,
+      presentation: mappedPresentation(resolution),
+      docsSlot: <Article />,
+      apiSlot: <article>Guide API</article>,
+    });
+    await waitFor(() =>
+      expect(activeWorkspaceMode()).toBe(mode === 'code' ? 'Code' : 'API')
+    );
+    expect(mounted).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
+    expect((await screen.findByRole('article')).textContent).toBe('Streaming');
+  });
+
   it('skips the guide API index when search leaves the standalone reference', async () => {
     const path = '/docs/angular/langgraph/guides/testing';
     const mounted = vi.fn();

@@ -1,5 +1,5 @@
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
-import { selectFramework } from './fixtures/framework-controls';
+import { expectFrameworkControl, selectFramework } from './fixtures/framework-controls';
 import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 import { fromPageOrReactPreview } from './fixtures/react-preview-requests';
@@ -62,7 +62,7 @@ test.describe('native Debug Website', () => {
     expect((await page.goto(reactRoute))?.status()).toBe(200);
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
     await expect(page.getByRole('heading', { name: 'ChatDebug', exact: true })).toBeVisible();
-    await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
+    await expectFrameworkControl(page, 'react');
     await page.screenshot({ path: info.outputPath('docs.png') });
     await mode(page, 'Code');
     const files = ['app.tsx', 'application.ts', 'authority.ts', 'checkpoint-page.ts', 'inspection-values.ts', 'connection.ts', 'main.tsx', 'styles.css', 'project.json', 'graph.py', 'debug.md'];

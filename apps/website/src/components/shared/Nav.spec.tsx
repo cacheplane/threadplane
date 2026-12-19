@@ -228,10 +228,9 @@ describe('Docs mobile navigation', () => {
     ).toBe('https://github.com/cacheplane/threadplane');
   });
 
-  it.each([1234, 0])('shows %s GitHub stars in desktop and mobile navigation', (stars) => {
+  it.each(['1,234', '0'])('shows %s GitHub stars in desktop and mobile navigation', (count) => {
     pathnameRef.current = '/';
-    render(<Nav githubStars={stars} />);
-    const count = stars.toLocaleString('en-US');
+    render(<Nav starCount={count} />);
     const desktopLink = screen.getByRole('link', { name: `GitHub repository, ${count} stars` });
     expect(within(desktopLink).getByText(count)).toBeTruthy();
 

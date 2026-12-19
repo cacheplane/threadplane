@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from 'react';
@@ -40,6 +41,19 @@ import {
 const isTabletViewport = () =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(min-width: 48rem) and (max-width: 63.999rem)').matches;
+
+// The toolbar has separate phone and tablet drawers. Avoid building an
+// invisible second tree of navigation controls and API exports below 64rem.
+const compactToolbar = '(max-width: 63.999rem)';
+const isCompactToolbar = () =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(compactToolbar).matches;
+const subscribeToolbar = (notify: () => void) => {
+  const query = window.matchMedia?.(compactToolbar);
+  query?.addEventListener('change', notify);
+  return () => query?.removeEventListener('change', notify);
+};
+const serverCompactToolbar = () => false;
 
 const toLabel = (value: string) =>
   value
@@ -164,6 +178,12 @@ export function WorkspaceShell({
   mobileNavigationTriggerContainer,
 }: WorkspaceShellProps) {
   const toolbarLayout = navigationLayout === 'toolbar';
+  const compact = useSyncExternalStore(
+    subscribeToolbar,
+    isCompactToolbar,
+    serverCompactToolbar
+  );
+  const showDesktopNavigation = !toolbarLayout || !compact;
   const defaultNavigationWidth = toolbarLayout ? 264 : undefined;
   const RootElement = rootElement;
   const rootRef = useRef<HTMLElement>(null);
@@ -431,17 +451,19 @@ export function WorkspaceShell({
         inert={isMobileModalActive ? true : undefined}
         aria-hidden={isMobileModalActive ? true : undefined}
       >
-        <CockpitControlPlane
-          {...controlPlaneProps}
-          layout={toolbarLayout ? 'pane' : 'full'}
-          onUtilityDismissed={
-            toolbarLayout
-              ? () => toolbarUtilityTriggerRef.current?.focus()
-              : undefined
-          }
-          onModeSelected={handlePrimaryModeSelected}
-        />
-        {resizableNavigation && (
+        {showDesktopNavigation && (
+          <CockpitControlPlane
+            {...controlPlaneProps}
+            layout={toolbarLayout ? 'pane' : 'full'}
+            onUtilityDismissed={
+              toolbarLayout
+                ? () => toolbarUtilityTriggerRef.current?.focus()
+                : undefined
+            }
+            onModeSelected={handlePrimaryModeSelected}
+          />
+        )}
+        {resizableNavigation && showDesktopNavigation && (
           <NavigationResizeHandle
             width={navigationWidth}
             defaultWidth={defaultNavigationWidth}

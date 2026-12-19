@@ -52,7 +52,7 @@ test.describe('native MAF Website', () => {
       expect(response?.status()).toBe(200);
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
       await expect(page.getByRole('heading', { name: 'Review an expense with Microsoft Agent Framework', exact: true })).toBeVisible();
-      await expect(page.locator('[data-example-file="cockpit/runtimes/microsoft-agent-framework/react/src/approval-policy.ts"]')).toBeVisible();
+      await expect(page.locator('[data-example-file="cockpit/runtimes/microsoft-agent-framework/react/src/approval-policy.ts"]:visible')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath('docs.png') });
       await mode(page, 'Code');

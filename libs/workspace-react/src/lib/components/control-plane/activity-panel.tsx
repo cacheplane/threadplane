@@ -23,15 +23,9 @@ export interface ActivityPanelProps {
   formatTimestamp?: (timestamp: string) => string;
 }
 
-const compactTimestampFormatter = new Intl.DateTimeFormat(undefined, {
-  hour: '2-digit',
-  minute: '2-digit',
-});
-
-const accessibleTimestampFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
+// Loading a guide should not initialize locale data for an unopened panel.
+let compactTimestampFormatter: Intl.DateTimeFormat | undefined;
+let accessibleTimestampFormatter: Intl.DateTimeFormat | undefined;
 
 function parsedTimestamp(timestamp: string): Date | null {
   const date = new Date(timestamp);
@@ -40,12 +34,22 @@ function parsedTimestamp(timestamp: string): Date | null {
 
 function defaultTimestamp(timestamp: string): string {
   const date = parsedTimestamp(timestamp);
-  return date ? compactTimestampFormatter.format(date) : timestamp;
+  if (!date) return timestamp;
+  compactTimestampFormatter ??= new Intl.DateTimeFormat(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  return compactTimestampFormatter.format(date);
 }
 
 function accessibleTimestamp(timestamp: string): string {
   const date = parsedTimestamp(timestamp);
-  return date ? accessibleTimestampFormatter.format(date) : timestamp;
+  if (!date) return timestamp;
+  accessibleTimestampFormatter ??= new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+  return accessibleTimestampFormatter.format(date);
 }
 
 function SeverityIcon({ severity }: { severity: ActivitySeverity }) {
