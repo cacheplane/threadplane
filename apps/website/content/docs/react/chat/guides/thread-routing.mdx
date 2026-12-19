@@ -130,6 +130,10 @@ Use `features` and `labels` to adjust built-in controls, `extraActions` to appen
 [ChatSidenavSections](/docs/react/chat/components/chat-sidenav) composes `ProjectList` and `ThreadList` for your own data.
 
 Let's add search and actions for the selected trip.
+
+`HistorySearchPalette` highlights matching title text. Your app supplies the results in display order. The native example shows the five most recently updated active conversations for an empty query and searches loaded titles, including archived conversations, as you type.
+
+Each result can include a `subtitle` for the project, a formatted `dateLabel`, and an `archived` flag for the archive icon. Use `--tplane-chat-search-accent` to theme the selection indicator and matching text.
 This example assumes your parent has already loaded the results and handles each confirmed command.
 
 ~~~tsx

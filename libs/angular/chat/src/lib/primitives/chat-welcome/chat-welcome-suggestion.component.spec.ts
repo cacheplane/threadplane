@@ -56,6 +56,7 @@ describe('ChatWelcomeSuggestionComponent', () => {
     fixture.detectChanges();
     const button = (fixture.nativeElement as HTMLElement).querySelector('button')!;
     expect(button.getAttribute('title')).toBe('What this prompt demonstrates');
+    expect(button.textContent).toContain('What this prompt demonstrates');
     expect(button.getAttribute('aria-description')).toBe('What this prompt demonstrates');
   });
 

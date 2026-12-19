@@ -84,7 +84,8 @@ function loopingAnimationTargets(): { file: string; target: string }[] {
       );
       const selectorList = source.slice(start + 1, open);
       for (const raw of selectorList.split(',')) {
-        const target = raw.trim().replace(/^:host(\([^)]*\))?\s*/, '');
+        // Host conditions may include a nested :not(.subagent).
+        const target = raw.trim().replace(/^:host(?:\((?:[^()]|\([^()]*\))*\))?\s*/, '');
         out.push({ file, target });
       }
     }

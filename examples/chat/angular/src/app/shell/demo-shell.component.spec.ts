@@ -161,6 +161,27 @@ describe('DemoShell — mode signal', () => {
 });
 
 describe('DemoShell — toolbar layout', () => {
+  it('shows five recent active conversations and searches archived titles too', () => {
+    const rows = Array.from({ length: 7 }, (_, i) => ({
+      id: String(i), title: 'Trip ' + i, pinned: false, archived: i === 6,
+      projectId: null, updatedAt: i,
+    }));
+    const snapshot = { threads: rows.slice(0, 6), archived: rows.slice(6), status: 'idle' as const };
+    const directory = provideThreadDirectory<DemoThreadDirectory>({
+      createDirectory: () => ({ ...createDirectoryFake(), getSnapshot: () => snapshot }),
+    });
+    TestBed.configureTestingModule({
+      providers: [directory, ItineraryStore, provideRouter([])],
+    });
+    const shell = TestBed.createComponent(DemoShell).componentInstance as unknown as {
+      searchQuery: ReturnType<typeof signal<string>>;
+      searchResults: () => { id: string; archived?: boolean }[];
+    };
+    expect(shell.searchResults().map(row => row.id)).toEqual(['5', '4', '3', '2', '1']);
+    shell.searchQuery.set(' TRIP 6 ');
+    expect(shell.searchResults()).toMatchObject([{ id: '6', archived: true }]);
+  });
+
   it('limits modal semantics to the active drawer or search and clears drawer state on desktop', () => {
     const width = Object.getOwnPropertyDescriptor(window, 'innerWidth');
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 320 });

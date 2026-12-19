@@ -246,6 +246,29 @@ it('holds answers until every pending interrupt has one, then sends them togethe
   ]);
 });
 
+it('sends only the first response while resume is pending', async () => {
+  const fake = createFakeAgentSession({
+    interrupts: [{ id: 'i1', message: 'Refund $20?' }],
+  });
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => { finish = resolve; });
+  const attempts: string[] = [];
+  const session: AgentSession = {
+    ...fake.session,
+    resume: async (responses, options) => {
+      attempts.push(responses[0].status);
+      await pending;
+      if (!fake.session.resume) throw new Error('Fake session must support resume');
+      return fake.session.resume(responses, options);
+    },
+  };
+  const view = render(<Chat session={session} renderInterrupt={card} />);
+  fireEvent.click(view.getByText('Approve i1'));
+  fireEvent.click(view.getByText('Cancel i1'));
+  await act(async () => finish());
+  expect(attempts).toEqual(['resolved']);
+});
+
 it('lets the interrupts be answered again after resume rejects', async () => {
   let fail = true;
   const fake = createFakeAgentSession({

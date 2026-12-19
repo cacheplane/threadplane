@@ -36,6 +36,24 @@ afterEach(() => {
 it('exports the controlled chat menu as a runtime component', () => {
   expect('OverflowMenu' in chat && typeof chat.OverflowMenu).toBe('function');
 });
+it('clamps to the visible viewport when zoomed or above a keyboard', () => {
+  const viewport = Object.assign(new EventTarget(), {
+    width: 300,
+    height: 240,
+    offsetLeft: 100,
+    offsetTop: 80,
+  });
+  vi.stubGlobal('visualViewport', viewport);
+  const view = render(<Controlled initial />);
+  const menu = view.getByRole('menu');
+  expect(menu.style.left).toBe('108px');
+  expect(menu.style.top).toBe('88px');
+  expect(menu.style.getPropertyValue('--tp-menu-width')).toBe('284px');
+  viewport.height = 190;
+  act(() => { viewport.dispatchEvent(new Event('resize')); });
+  expect(menu.style.getPropertyValue('--tp-menu-height')).toBe('174px');
+});
+
 it('reveals measured placement before attempting browser focus', () => {
   const original = HTMLElement.prototype.focus;
   vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (

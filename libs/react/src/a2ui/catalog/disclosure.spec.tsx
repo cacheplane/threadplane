@@ -244,6 +244,18 @@ describe('A2UI Modal', () => {
     expect(view.queryByText('Fare rules')).toBeNull();
   });
 
+  it('leaves Escape to the native modal without dismissing a parent drawer', () => {
+    const parent = vi.fn();
+    const view = render(
+      <div onKeyDown={parent}>
+        <A2uiSurface surface={modal()} />
+      </div>
+    );
+    fireEvent.click(view.getByRole('button', { name: 'Details' }));
+    expect(fireEvent.keyDown(view.getByRole('dialog'), { key: 'Escape' })).toBe(true);
+    expect(parent).not.toHaveBeenCalled();
+  });
+
   it('opens a native modal dialog named by the trigger', () => {
     const view = render(<A2uiSurface surface={modal()} />);
     const trigger = view.getByRole('button', { name: 'Details' });

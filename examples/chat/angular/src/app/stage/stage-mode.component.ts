@@ -170,6 +170,7 @@ function stageProviders(replay?: StageReplayTransport): Provider[] {
             [agent]="debugAgent"
             dock="right"
             [defaultOpen]="true"
+            [closeOnOutsideClick]="false"
             launcher="floating"
             (replayRequested)="openLiveDemo()"
             (forkRequested)="openLiveDemo()"
@@ -182,6 +183,7 @@ function stageProviders(replay?: StageReplayTransport): Provider[] {
             [agent]="debugAgent"
             dock="bottom"
             [defaultOpen]="true"
+            [closeOnOutsideClick]="false"
             launcher="floating"
             (replayRequested)="openLiveDemo()"
             (forkRequested)="openLiveDemo()"
@@ -196,7 +198,15 @@ function stageProviders(replay?: StageReplayTransport): Provider[] {
   styles: [
     `
       :host { display: block; height: 100%; }
-      .stage { display: flex; flex-direction: column; height: 100%; }
+      .stage {
+        display: flex;
+        flex-direction: column;
+        box-sizing: border-box;
+        height: 100%;
+        padding-left: var(--tplane-chat-debug-claim-left, 0px);
+        padding-right: var(--tplane-chat-debug-claim-right, 0px);
+        padding-bottom: var(--tplane-chat-debug-claim-bottom, 0px);
+      }
       .stage__bar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; font: 12px/1.3 system-ui, sans-serif; border-bottom: 1px solid rgba(128,128,128,.25); }
       .stage__url { opacity: .6; }
       .stage__pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid #b5731a; color: #b5731a; }
@@ -204,15 +214,7 @@ function stageProviders(replay?: StageReplayTransport): Provider[] {
       .stage__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
       .stage__open { margin-left: auto; color: inherit; opacity: .7; }
       .stage__surface { position: relative; flex: 1; min-height: 0; display: flex; }
-      /* chat-debug's right dock is position: fixed at width: var(--panel-size, 420px)
-         (libs/angular/chat/debug/.../chat-debug.component.ts, .panel--right), so it is out of
-         flow and would sit ON TOP of the transcript. 420 + 16 gutter = 436px. */
       .stage__column { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-      .stage[data-dock='right'][data-debug-open='true'] .stage__column { padding-right: var(--stage-devtools-width, 436px); }
-      .stage[data-dock='left'][data-debug-open='true'] .stage__column { padding-left: var(--stage-devtools-width, 436px); }
-      /* The bottom dock is fixed to the viewport bottom at 40vh; below 768px no
-         panel renders at all, so the column keeps its full height. */
-      .stage[data-dock='bottom'][data-debug-open='true'] .stage__column { padding-bottom: 40vh; }
       .stage__column > chat { flex: 1; min-height: 0; }
       .stage__interrupt:empty { display: none; }
       .stage__interrupt { padding: 8px 12px 0; }

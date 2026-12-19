@@ -52,41 +52,26 @@ import { suggestionsForAppMode } from './welcome-suggestions';
       }
       .welcome-suggestions__row {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
+        justify-content: center;
         gap: 12px;
         max-width: 100%;
       }
       .welcome-suggestions__featured {
-        flex: 1 1 0;
+        flex: 1 1 260px;
         min-width: 0;
         max-width: 380px;
-        overflow: hidden;
-      }
-      /* chat-welcome-suggestion host is display: inline-block by default
-       * (sizes to content). At narrow viewports this lets the inner
-       * button overflow the wrapper and get clipped at the wrapper's
-       * right edge ("hard right border"). Force block sizing here so
-       * the host follows the wrapper's flex-shrunk width and the
-       * label inside ellipsizes. */
-      .welcome-suggestions__featured ::ng-deep chat-welcome-suggestion {
-        display: block;
-        width: 100%;
       }
       .welcome-suggestions__featured ::ng-deep .chat-welcome-suggestion {
         width: 100%;
-      }
-      .welcome-suggestions__featured ::ng-deep .chat-welcome-suggestion__label {
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        min-width: 0;
-        flex: 1 1 auto;
       }
       /* Make the "More prompts" dropdown match the featured chip visually.
          Scoped to .welcome-suggestions__row so the model picker (also
          chat-select, elsewhere) is untouched. */
       .welcome-suggestions__row ::ng-deep chat-select .chat-select__trigger {
         height: auto;
+        min-height: 44px;
         padding: 10px 16px;
         background: var(--tplane-chat-surface);
         color: var(--tplane-chat-text);
@@ -99,13 +84,13 @@ import { suggestionsForAppMode } from './welcome-suggestions';
         border-color: var(--tplane-chat-text-muted);
         color: var(--tplane-chat-text);
       }
-      /* The menu portals to a body-level CDK overlay pane, so it's no longer a
+      /* The menu portals to an overlay pane, so it is no longer a
          descendant of <chat-select>. Target the overlay panelClass instead.
          ::ng-deep here intentionally emits a global rule (the pane is outside
          this component's view). */
       ::ng-deep .welcome-suggestions__menu-panel .chat-select__menu {
-        min-width: 320px;
-        max-width: 480px;
+        min-width: min(320px, var(--chat-overlay-width));
+        max-width: min(480px, var(--chat-overlay-width));
         width: max-content;
       }
       .welcome-suggestions__row > chat-select {

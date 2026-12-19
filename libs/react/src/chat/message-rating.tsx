@@ -1,5 +1,7 @@
 'use client';
 
+import { ActionIcon } from '../internal/action-icon.js';
+import { MessageActionButton } from './internal/message-action-button.js';
 /** A positive or negative judgement of one response. */
 export type MessageRatingValue = 'up' | 'down';
 
@@ -45,9 +47,8 @@ export function MessageRating({
   className,
 }: MessageRatingProps) {
   const option = (rating: MessageRatingValue, text: string) => (
-    <button
-      type="button"
-      className="tp-message-actions__action tp-message-actions__action--icon-only tp-message-rating__option"
+    <MessageActionButton
+      className="tp-message-rating__option"
       data-rating={rating}
       aria-pressed={value === rating}
       title={text}
@@ -57,25 +58,12 @@ export function MessageRating({
           onValueChange(value === rating ? null : rating, messageId);
       }}
     >
-      <span className="tp-message-actions__icon" aria-hidden="true">
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          focusable="false"
-        >
-          {paths[rating].map((d) => (
-            <path key={d} d={d} />
-          ))}
-        </svg>
-      </span>
-      <span className="tp-message-actions__label">{text}</span>
-    </button>
+      <ActionIcon>
+        {paths[rating].map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </ActionIcon>
+    </MessageActionButton>
   );
   return (
     <div

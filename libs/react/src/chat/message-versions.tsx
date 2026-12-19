@@ -1,4 +1,5 @@
 'use client';
+import { ActionIcon } from '../internal/action-icon.js';
 import { useEffect, useRef, useState } from 'react';
 
 /** The version on screen, how many there are, and where a choice goes. */
@@ -51,20 +52,9 @@ export function MessageVersions({
         disabled={disabled || index <= 0}
         onClick={() => onSelect(index - 1)}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          focusable="false"
-        >
+        <ActionIcon>
           <path d="M15 18l-6-6 6-6" />
-        </svg>
+        </ActionIcon>
       </button>
       <span className="tp-message-versions__label">
         {index + 1} of {count}
@@ -77,20 +67,9 @@ export function MessageVersions({
         disabled={disabled || index >= count - 1}
         onClick={() => onSelect(index + 1)}
       >
-        <svg
-          viewBox="0 0 24 24"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          focusable="false"
-        >
+        <ActionIcon>
           <path d="M9 18l6-6-6-6" />
-        </svg>
+        </ActionIcon>
       </button>
       <span className="tp-chat-sr-only" role="status" aria-live="polite">
         {announcement}

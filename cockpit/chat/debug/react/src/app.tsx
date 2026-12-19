@@ -1,6 +1,6 @@
 // eslint-disable-next-line @nx/enforce-module-boundaries -- The isolated consumer copies this internal example layout.
 import { ExampleFooter, ExampleLayout } from '../../../../shared/react-example';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useAgent } from '@threadplane/react';
 import {
   ChatInput,
@@ -48,6 +48,7 @@ export function DebugDemo({
   readonly application: DebugApplication;
   readonly onReady: () => void;
 }) {
+  const [insets, setInsets] = useState({ left: 0, right: 0, bottom: 0 });
   const snapshot = useAgent(application);
   useEffect(() => {
     onReady();
@@ -88,7 +89,10 @@ export function DebugDemo({
         ]
       : undefined;
   return (
-    <ExampleLayout className="tp-chat debug-demo">
+    <ExampleLayout
+      className="tp-chat debug-demo"
+      style={{ paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: insets.bottom }}
+    >
       <header className="debug-demo__header">
         <div>
           <h1>Chat debug</h1>
@@ -165,6 +169,10 @@ export function DebugDemo({
         <p className="debug-demo__status" role="status">{status}</p>
       </ExampleFooter>
       <ChatDebug
+        closeOnOutsideClick={false}
+        onDockSizeChange={(dock, pixels) =>
+          setInsets(old => old[dock] === pixels ? old : { ...old, [dock]: pixels })
+        }
         contextKey={snapshot.contextKey}
         current={snapshot.current}
         checkpointPage={snapshot.checkpointPage}

@@ -21,7 +21,8 @@ describe('WelcomeSuggestionsComponent', () => {
     const label = fx.nativeElement.querySelector(
       'chat-welcome-suggestion .chat-welcome-suggestion__label',
     ) as HTMLElement;
-    expect(label.textContent?.trim()).toBe(FEATURED_SUGGESTIONS[0].label);
+    expect(label.textContent).toContain(FEATURED_SUGGESTIONS[0].label);
+    expect(label.querySelector('.chat-welcome-suggestion__hint')?.textContent).toContain(FEATURED_SUGGESTIONS[0].description);
   });
 
   it('renders the overflow chat-select with "More prompts" placeholder', () => {
@@ -48,7 +49,8 @@ describe('WelcomeSuggestionsComponent', () => {
     const label = fx.nativeElement.querySelector(
       'chat-welcome-suggestion .chat-welcome-suggestion__label',
     ) as HTMLElement;
-    expect(label.textContent?.trim()).toBe(ITINERARY_SUGGESTIONS[0].label);
+    expect(label.textContent).toContain(ITINERARY_SUGGESTIONS[0].label);
+    expect(label.querySelector('.chat-welcome-suggestion__hint')?.textContent).toContain(ITINERARY_SUGGESTIONS[0].description);
     // The remaining itinerary prompts lead the "More prompts" set, followed by
     // this demo's existing capability prompts (preserved, not replaced).
     const opts = fx.componentInstance['moreOptions']() as { value: string; label: string }[];
@@ -72,10 +74,10 @@ describe('WelcomeSuggestionsComponent', () => {
   // tags, so we assert against the component's compiled styles string instead
   // of relying on getComputedStyle — same approach used for border-width above.
   it('widens the More prompts dropdown menu in the component styles', () => {
-    const cls: any = WelcomeSuggestionsComponent;
-    const styles = ((cls['ɵcmp'] as { styles?: string[] })?.styles ?? []).join(' ');
-    expect(styles).toMatch(/chat-select__menu[^}]*min-width:\s*320px/);
-    expect(styles).toMatch(/chat-select__menu[^}]*max-width:\s*480px/);
+    const cls = WelcomeSuggestionsComponent as unknown as { ɵcmp?: { styles: string[] } };
+    const styles = (cls.ɵcmp?.styles ?? []).join(' ');
+    expect(styles).toContain('min-width: min(320px, var(--chat-overlay-width))');
+    expect(styles).toContain('max-width: min(480px, var(--chat-overlay-width))');
   });
 
   it('overrides the More prompts trigger to match the featured chip styling', () => {

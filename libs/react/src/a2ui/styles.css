@@ -356,12 +356,12 @@
   box-sizing: border-box;
   width: min(512px, calc(100vw - 2 * var(--a2ui-spacing-4)));
   max-width: none;
-  max-height: calc(100vh - 2 * var(--a2ui-spacing-4));
+  max-height: calc(100dvh - 2 * var(--a2ui-spacing-4));
   margin: auto;
   padding: 0;
   overflow: auto;
   border: 1px solid var(--a2ui-outline);
-  border-radius: var(--a2ui-shape-medium);
+  border-radius: var(--a2ui-shape-large);
   background: var(--a2ui-surface);
   color: var(--a2ui-on-surface);
   box-shadow: var(--a2ui-elevation-4);
@@ -370,6 +370,7 @@
   background: var(--a2ui-scrim, rgba(0, 0, 0, 0.4));
 }
 .a2ui-modal__panel {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -377,6 +378,8 @@
   padding: var(--a2ui-spacing-5);
 }
 .a2ui-modal__close {
+  min-width: 44px;
+  min-height: 44px;
   align-self: flex-end;
   padding: var(--a2ui-spacing-1) var(--a2ui-spacing-2);
   border: 1px solid var(--a2ui-outline);

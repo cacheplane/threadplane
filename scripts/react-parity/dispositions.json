@@ -3,6 +3,13 @@
   "purpose": "Planning ownership for the reviewed migration scope. Existing task assignments are preserved; in-progress records identify bounded runtime/configuration subsets, not whole-task completion. Inventory validation is not React parity.",
   "rows": [
     {
+      "id": "source:libs/react/test/required-element.ts",
+      "taskIds": ["T36"],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Shared DOM assertion for React component tests, outside the published source tree."
+    },
+    {
       "id": "asset:libs/a2ui/.gitignore",
       "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
     },
@@ -2907,9 +2914,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/default-fallback.tsx",
-      "reason": "Native component. Unknown/unready render fallback with safe metadata display. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec accepts an application fallback for unknown elements and otherwise renders nothing. Pending registered elements use RenderPendingFallback."
     },
     {
       "id": "component:libs/angular/render/src/lib/render-element.component.ts#RenderElementComponent",
@@ -2917,9 +2924,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-element.tsx",
-      "reason": "Native component. Native registry dispatch, scoped bindings/repeats, readiness latch, actions and host events. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "The internal Element component resolves registry entries, props, bindings and readiness inside RenderSpec. It has no standalone React export."
     },
     {
       "id": "component:libs/angular/render/src/lib/render-spec.component.ts#RenderSpecComponent",
@@ -2927,9 +2934,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-spec.tsx",
-      "reason": "Native component. Root spec/state lifecycle, registry/context composition, events and cleanup. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec owns the React tree, state and event lifecycle. The Angular component API does not map one-to-one to React props."
     },
     {
       "id": "component:libs/angular/render/src/lib/render-spec.component.ts#RenderSpecCore",
@@ -8134,9 +8141,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/default-fallback.tsx",
-      "reason": "Native component. Unknown/unready render fallback with safe metadata display. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec accepts an application fallback for unknown elements and otherwise renders nothing. Pending registered elements use RenderPendingFallback."
     },
     {
       "id": "export:libs/angular/render/registry/public-api.ts#DefaultFallbackComponent",
@@ -8144,9 +8151,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/default-fallback.tsx",
-      "reason": "Native component. Unknown/unready render fallback with safe metadata display. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec accepts an application fallback for unknown elements and otherwise renders nothing. Pending registered elements use RenderPendingFallback."
     },
     {
       "id": "export:libs/angular/render/src/public-api.ts#RENDER_CONFIG",
@@ -8224,9 +8231,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-element.tsx",
-      "reason": "Native component. Native registry dispatch, scoped bindings/repeats, readiness latch, actions and host events. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "The internal Element component resolves registry entries, props, bindings and readiness inside RenderSpec. It has no standalone React export."
     },
     {
       "id": "export:libs/angular/render/src/public-api.ts#RenderEvent",
@@ -8282,9 +8289,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-spec.tsx",
-      "reason": "Native component. Root spec/state lifecycle, registry/context composition, events and cleanup. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec owns the React tree, state and event lifecycle. The Angular component API does not map one-to-one to React props."
     },
     {
       "id": "export:libs/angular/render/src/public-api.ts#RenderStateChangeEvent",
@@ -10759,6 +10766,15 @@
       "status": "in-progress",
       "reason": "Private Citations preserves supplied order by default, literal metadata, safe links and opt-in source modals/disclosure. Optional borrowed snapshot merges unseen Markdown definitions, prefers whole provider records by exact ID and stably orders combined sources by index; the shared private converter also supplies inline snippets. Optional readonly renderCard receives the latest borrowed Citation and replaces keyed list-item contents, retaining compatible custom descendants through reorder and metadata corrections. Native assistant rows compose CitationPreview and literal source-type text for Markdown-only and mixed Sources, with local expansion and retired removed previews. Default rows compose passive CitationCard local icons/monograms, normalized type badges, hostname and formatted publication; native custom cards compose it beside the retained explicit preview. Provider icons are never fetched. The collapsible header visual gap is closed with the first three sources in exact resolved displayed order, private shared local markers and a decorative expansion chevron. Provider images remain deferred T26 work.",
       "target": "libs/react/src/chat/citations.tsx"
+    },
+    {
+      "id": "source:libs/angular/chat/threads/src/focus-after-delete.ts",
+      "taskIds": [
+        "T22"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "reason": "Private Angular list focus recovery after the confirmed row disappears. React owns focus restoration through its controlled dialog and host list."
     },
     {
       "id": "source:libs/angular/chat/threads/src/chat-confirm-dialog.component.ts",
@@ -17340,6 +17356,15 @@
       "reason": "Listbox presentation and selection intent over the private anchored-menu engine: prefers space above the trigger, focuses the selected enabled option, and leaves value ownership with the caller."
     },
     {
+      "id": "source:libs/react/src/chat/internal/use-chat-viewport.ts",
+      "taskIds": [
+        "T30"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "reason": "Private visual viewport measurements keep chat panels above the software keyboard and preserve pinch zoom."
+    },
+    {
       "id": "source:libs/react/src/chat/internal/use-anchored-menu.ts",
       "taskIds": [
         "T22"
@@ -19796,6 +19821,21 @@
     {
       "id": "source:libs/angular/chat/src/lib/markdown/views/markdown-code-copy.component.ts",
       "taskIds": ["T26"], "treatment": "react", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/react/src/chat/internal/message-action-button.tsx",
+      "taskIds": ["T23"], "treatment": "react", "status": "in-progress",
+      "reason": "Shared button markup for built-in message actions and ratings."
+    },
+    {
+      "id": "source:libs/react/src/internal/action-icon.tsx",
+      "taskIds": ["T23", "T26"], "treatment": "react", "status": "in-progress",
+      "reason": "Shared decorative SVG for chat controls and Markdown copy buttons."
+    },
+    {
+      "id": "source:libs/react/src/internal/copy-feedback.tsx",
+      "taskIds": ["T23", "T26"], "treatment": "react", "status": "in-progress",
+      "reason": "Shared clipboard feedback and icon for message and code-block Copy."
     },
     {
       "id": "source:libs/react/src/markdown/clipboard.ts",

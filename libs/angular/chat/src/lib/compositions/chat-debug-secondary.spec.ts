@@ -7,6 +7,26 @@ import { StateInspectorComponent } from '../../../debug/src/lib/compositions/cha
 import { TimelineInspectorComponent } from '../../../debug/src/lib/compositions/chat-debug/inspectors/timeline-inspector.component';
 
 describe('chat debug secondary entrypoint', () => {
+  it('lets the frontmost dialog consume Escape without closing the inspector', () => {
+    const fixture = TestBed.createComponent(ChatDebugComponent);
+    fixture.componentRef.setInput('agent', mockAgent());
+    fixture.componentInstance.setOpen(true);
+    fixture.detectChanges();
+    const modal = document.createElement('dialog');
+    modal.open = true;
+    document.body.append(modal);
+    try {
+      modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.panel')).toBeTruthy();
+    } finally {
+      modal.remove();
+    }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.panel')).toBeNull();
+  });
+
   it('exports ChatDebugComponent from @threadplane/angular/chat/debug', () => {
     expect(typeof ChatDebugComponent).toBe('function');
   });

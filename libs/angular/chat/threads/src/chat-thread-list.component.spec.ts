@@ -137,6 +137,7 @@ describe('ChatThreadListComponent', () => {
       fixture.detectChanges();
       const remaining = fixture.nativeElement.querySelectorAll('.chat-thread-list__item');
       expect(remaining.length).toBe(1);
+      expect(document.activeElement).toBe(remaining[0]);
       expect(deleteSpy).toHaveBeenCalledWith('t1');
       resolveDelete();
       await new Promise((r) => setTimeout(r, 0));

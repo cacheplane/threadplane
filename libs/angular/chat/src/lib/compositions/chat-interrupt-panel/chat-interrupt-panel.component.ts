@@ -2,6 +2,7 @@ import {
   Component,
   computed,
   input,
+  linkedSignal,
   output,
   ChangeDetectionStrategy,
 } from '@angular/core';
@@ -78,6 +79,9 @@ export function interruptReasonText(interrupt: AgentInterrupt | undefined): stri
       margin: 0 0 12px;
       color: var(--tplane-chat-text);
       white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 40dvh;
+      overflow: auto;
     }
     .chat-interrupt-panel__actions {
       display: flex;
@@ -114,10 +118,10 @@ export function interruptReasonText(interrupt: AgentInterrupt | undefined): stri
         </p>
         <p class="chat-interrupt-panel__body">{{ interruptReason() }}</p>
         <div class="chat-interrupt-panel__actions">
-          <button type="button" class="btn btn-primary" (click)="action.emit('accept')">Accept</button>
-          <button type="button" class="btn btn-secondary" (click)="action.emit('edit')">Edit</button>
-          <button type="button" class="btn btn-secondary" (click)="action.emit('respond')">Respond</button>
-          <button type="button" class="btn btn-text" (click)="action.emit('ignore')">Ignore</button>
+          <button type="button" [disabled]="answered()" class="btn btn-primary" (click)="choose('accept')">Accept</button>
+          <button type="button" [disabled]="answered()" class="btn btn-secondary" (click)="choose('edit')">Edit</button>
+          <button type="button" [disabled]="answered()" class="btn btn-secondary" (click)="choose('respond')">Respond</button>
+          <button type="button" [disabled]="answered()" class="btn btn-text" (click)="choose('ignore')">Ignore</button>
         </div>
       </div>
     }
@@ -130,6 +134,17 @@ export class ChatInterruptPanelComponent {
   readonly action = output<InterruptAction>();
 
   readonly interrupt = computed(() => getInterruptFromAgent(this.agent()));
+
+  protected readonly answered = linkedSignal({
+    source: computed(() => this.interrupt()?.id),
+    computation: () => false,
+  });
+
+  protected choose(action: InterruptAction): void {
+    if (this.answered()) return;
+    if (action === 'accept' || action === 'ignore') this.answered.set(true);
+    this.action.emit(action);
+  }
 
   readonly interruptReason = computed(() => interruptReasonText(this.interrupt()));
 }

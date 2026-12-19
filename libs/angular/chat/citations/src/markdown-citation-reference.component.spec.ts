@@ -51,6 +51,58 @@ describe('MarkdownCitationReferenceComponent', () => {
     expect(a.textContent).toContain('1');
   });
 
+  it('allows Tab into the preview and Escape back to the same marker without reopening', () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.debugElement.injector.get(CitationsResolverService).message.set({
+      id: 'm1', role: 'assistant', content: 'x', delivery: staticDelivery('m1'),
+      citations: [{ id: 'src1', index: 1, url: 'https://example.com' }],
+    });
+    fixture.detectChanges();
+    const marker = fixture.nativeElement.querySelector('.chat-citation-marker');
+    marker.focus();
+    fixture.detectChanges();
+    marker.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    const link = document.querySelector('.chat-citation-preview__open')!;
+    expect(document.activeElement).toBe(link);
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    link.dispatchEvent(escape);
+    fixture.detectChanges();
+    expect(escape.defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(marker);
+    expect(marker.getAttribute('aria-expanded')).toBe('false');
+    expect(link.isConnected).toBe(false);
+  });
+
+  it('consumes Escape when hovering a marker with focus elsewhere in the drawer', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.debugElement.injector.get(CitationsResolverService).message.set({
+      id: 'm1', role: 'assistant', content: 'x', delivery: staticDelivery('m1'),
+      citations: [{ id: 'src1', index: 1, url: 'https://example.com' }],
+    });
+    fixture.detectChanges();
+    const marker = fixture.nativeElement.querySelector('.chat-citation-marker');
+    const other = document.createElement('button');
+    fixture.nativeElement.append(other);
+    other.focus();
+    const parentKeydown = vi.fn();
+    fixture.nativeElement.addEventListener('keydown', parentKeydown);
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    try {
+      marker.dispatchEvent(new MouseEvent('mouseenter'));
+      await new Promise((resolve) => setTimeout(resolve, 140));
+      fixture.detectChanges();
+      expect(marker.getAttribute('aria-expanded')).toBe('true');
+      other.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      fixture.detectChanges();
+      expect(marker.getAttribute('aria-expanded')).toBe('false');
+      expect(parentKeydown).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(other);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('renders a button-role pill without href when the citation has no url', () => {
     const fixture = TestBed.createComponent(HostComponent);
     const svc = fixture.debugElement.injector.get(CitationsResolverService);

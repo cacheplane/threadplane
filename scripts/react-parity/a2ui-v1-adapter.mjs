@@ -201,7 +201,8 @@ function snapshot(id) {
           )
         ],
       ];
-    if (node.type === 'Modal' && !host.querySelector('dialog,[role="dialog"]'))
+    // Angular retains the closed dialog shell and mounts its content on open.
+    if (node.type === 'Modal' && !host.querySelector('dialog[open], [role="dialog"]:not(dialog)'))
       mounted = mounted.slice(0, 1);
     let position = 0;
     value.children = mounted.map((c) =>

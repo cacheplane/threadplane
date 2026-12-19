@@ -100,6 +100,26 @@ describe('ChatSidenav devtools', () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it('keeps the dock available after closing the drawer and clicking the workspace', async () => {
+    const onOpenChange = vi.fn();
+    const props = { mode: 'drawer' as const, onOpenChange, devtools: devtools(fakeSession()) };
+    const view = render(shell({ ...props, open: true }));
+    fireEvent.click(view.getByRole('button', { name: 'Open chat devtools' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    view.rerender(shell({ ...props, open: false }));
+    const panel = view.getByRole('region', { name: 'Chat debug' });
+    expect(panel.closest('[inert]')).toBeNull();
+    const launcher = view.getByRole('button', { name: 'Open conversations' });
+    await act(async () => {
+      fireEvent.click(document.body);
+      await new Promise(resolve => setTimeout(resolve, 10));
+    });
+    expect(panel.isConnected).toBe(true);
+    fireEvent.keyDown(panel, { key: 'Escape' });
+    expect(panel.isConnected).toBe(false);
+    expect(document.activeElement).toBe(launcher);
+  });
+
   it('keeps the button but hides the label in collapsed mode', () => {
     const view = render(
       shell({ mode: 'collapsed', devtools: devtools(fakeSession()) })

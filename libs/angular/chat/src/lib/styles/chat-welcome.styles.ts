@@ -69,8 +69,10 @@ export const CHAT_WELCOME_STYLES = `
 `;
 
 export const CHAT_WELCOME_SUGGESTION_STYLES = `
-  :host { display: inline-block; }
+  :host { display: inline-block; max-width: 100%; }
   .chat-welcome-suggestion {
+    min-height: 44px;
+    max-width: 100%;
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
@@ -94,6 +96,20 @@ export const CHAT_WELCOME_SUGGESTION_STYLES = `
     outline: 2px solid var(--tplane-chat-focus-ring);
     outline-offset: 2px;
   }
-  .chat-welcome-suggestion__label { white-space: nowrap; }
+  .chat-welcome-suggestion__label { overflow-wrap: anywhere; }
+  .chat-welcome-suggestion:has(.chat-welcome-suggestion__hint) {
+    border-radius: var(--tplane-chat-radius-bubble);
+    text-align: start;
+  }
+  .chat-welcome-suggestion__hint {
+    display: block;
+    font-size: var(--tplane-chat-font-size-xs);
+    color: var(--tplane-chat-text-muted);
+    line-height: 1.5;
+    margin-top: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chat-welcome-suggestion:active { transform: none; }
+  }
   .chat-welcome-suggestion__chevron { display: none; }
 `;

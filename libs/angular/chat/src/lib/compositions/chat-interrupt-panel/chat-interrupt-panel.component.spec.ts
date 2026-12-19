@@ -134,6 +134,7 @@ describe('ChatInterruptPanelComponent', () => {
     fixture.detectChanges();
     expect(root.querySelector('.chat-interrupt-panel__body')?.textContent).toBe('Approve the refund?');
     root.querySelector<HTMLButtonElement>('.btn-primary')?.click();
+    root.querySelector<HTMLButtonElement>('.btn-primary')?.click();
     expect(actions).toEqual(['accept']);
 
     agent.interrupts.set([]);

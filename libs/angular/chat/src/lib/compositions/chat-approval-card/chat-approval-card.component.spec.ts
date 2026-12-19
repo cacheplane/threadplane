@@ -221,6 +221,21 @@ describe('ChatApprovalCardComponent', () => {
     expect(dialog.open).toBe(false);
   });
 
+  it('respects an Escape consumed by a child before dismissing the approval', () => {
+    host.agent.interrupts.set([{ id: 'nested', value: { amount: 1 }, resumable: true }]);
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    const child = dialog.querySelector('.amount')!;
+    const consumed = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    consumed.preventDefault();
+    child.dispatchEvent(consumed);
+    expect(dialog.open).toBe(true);
+    expect(host.lastAction).toBeUndefined();
+    child.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(host.lastAction).toBe('cancel');
+    expect(dialog.open).toBe(false);
+  });
+
   it('emits "cancel" when the native dialog cancel event fires (Escape)', () => {
     host.agent.interrupts.set([{
       id: 'int-esc',
@@ -229,6 +244,7 @@ describe('ChatApprovalCardComponent', () => {
     }]);
     fixture.detectChanges();
     const dialog = fixture.nativeElement.querySelector('dialog.chat-approval-card') as HTMLDialogElement;
+    expect(dialog.getAttribute('aria-label')).toBe('Approval required');
     // Native dialog dispatches 'cancel' on Escape. Simulate it directly.
     const cancelEvent = new Event('cancel', { cancelable: true });
     dialog.dispatchEvent(cancelEvent);
@@ -245,6 +261,7 @@ describe('ChatApprovalCardComponent', () => {
       [agent]="agent"
       presentation="inline"
       [destructive]="destructive"
+      [autoFocus]="autoFocus"
       title="Save the comparison note to your workspace?"
       approveLabel="Save note"
       cancelLabel="Don't save"
@@ -255,14 +272,16 @@ describe('ChatApprovalCardComponent', () => {
   `,
 })
 class InlineHost {
+  autoFocus?: boolean;
   agent = mockAgent();
   destructive = false;
   lastAction: string | undefined = undefined;
 }
 
 describe('ChatApprovalCardComponent — inline', () => {
-  function render(destructive = false) {
+  function render(destructive = false, autoFocus?: boolean) {
     const fixture = TestBed.createComponent(InlineHost);
+    fixture.componentInstance.autoFocus = autoFocus;
     fixture.componentInstance.destructive = destructive;
     document.body.appendChild(fixture.nativeElement);
     fixture.componentInstance.agent.interrupts.set([{ id: 'i1', value: { folder: 'Comparisons' }, resumable: true }]);
@@ -278,22 +297,46 @@ describe('ChatApprovalCardComponent — inline', () => {
     expect(panel.getAttribute('data-tone')).toBe('warning');
     expect(panel.querySelector('.tp-status-panel__lead')!.textContent!.trim()).toBe('Waiting for your approval.');
     expect(panel.textContent).toContain('Save the comparison note to your workspace?');
+    expect(root.querySelectorAll('.args')).toHaveLength(1);
     expect(panel.querySelector('.args')!.textContent).toBe('save_note · folder: Comparisons');
     const buttons = Array.from(panel.querySelectorAll('button')).map((b) => b.textContent!.trim());
     expect(buttons).toEqual(['Save note', "Don't save"]);
     expect(panel.closest('[role="alert"]')).toBeNull();
   });
 
-  it('moves focus to the first action when it appears', () => {
-    const { root } = render();
-    expect(document.activeElement).toBe(root.querySelector('.chat-approval-card--inline button'));
+  it('preserves composer focus when an inline request arrives', () => {
+    const composer = document.body.appendChild(document.createElement('textarea'));
+    composer.focus();
+    render();
+    expect(document.activeElement).toBe(composer);
+    composer.remove();
   });
 
-  it('emits approve and cancel from the named actions', () => {
+  it('keeps focus off the card when the host opts out even with no active control', () => {
+    const { root } = render(false, false);
+    expect(root.contains(document.activeElement)).toBe(false);
+  });
+
+  it('focuses the first action when the host requests a handoff from the composer', () => {
+    const composer = document.body.appendChild(document.createElement('textarea'));
+    try {
+      composer.focus();
+      const { root } = render(false, true);
+      expect(document.activeElement).toBe(root.querySelector('.chat-approval-card--inline button'));
+    } finally {
+      composer.remove();
+    }
+  });
+
+  it('blocks another decision until a new request arrives', () => {
     const { fixture, root } = render();
     root.querySelectorAll<HTMLButtonElement>('.chat-approval-card--inline button')[1].click();
     expect(fixture.componentInstance.lastAction).toBe('cancel');
     root.querySelectorAll<HTMLButtonElement>('.chat-approval-card--inline button')[0].click();
+    expect(fixture.componentInstance.lastAction).toBe('cancel');
+    fixture.componentInstance.agent.interrupts.set([{ id: 'next', value: {}, resumable: true }]);
+    fixture.detectChanges();
+    root.querySelector<HTMLButtonElement>('.chat-approval-card--inline button')!.click();
     expect(fixture.componentInstance.lastAction).toBe('approve');
   });
 
@@ -376,7 +419,8 @@ describe('ChatApprovalCardComponent — a request that is not an interrupt', () 
     const panel = root.querySelector<HTMLElement>('.chat-approval-card--inline')!;
     expect(panel.textContent).toContain('Confirm this fictional booking?');
     expect(panel.querySelector('.summary')!.textContent).toBe('Fictional trip to Portland');
-    expect(document.activeElement?.textContent?.trim()).toBe('Confirm booking');
+    expect(panel.querySelector('button')?.textContent?.trim()).toBe('Confirm booking');
+    expect(document.activeElement).toBe(panel.querySelector('button'));
   });
 
   it('records the answer after the latest assistant message', () => {

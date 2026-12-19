@@ -279,7 +279,11 @@ export class DemoShell {
       );
       measure();
       if (typeof ResizeObserver === 'undefined') return;
-      const observer = new ResizeObserver(measure);
+      const observer = new ResizeObserver(() => {
+        measure();
+        this.shellWidth.set(shell.clientWidth);
+      });
+      observer.observe(shell);
       observer.observe(toolbar, { box: 'border-box' });
       destroyRef.onDestroy(() => observer.disconnect());
     });
@@ -423,14 +427,6 @@ export class DemoShell {
       window.addEventListener('resize', onResize);
       inject(DestroyRef).onDestroy(() => window.removeEventListener('resize', onResize));
     }
-
-    effect(() => {
-      const q = this.searchQuery();
-      if (this.searchDebounceTimer !== null) clearTimeout(this.searchDebounceTimer);
-      this.searchDebounceTimer = setTimeout(() => {
-        this.searchQueryDebounced.set(q);
-      }, 150);
-    });
   }
 
   /** Parsed URL — single source for both the active mode AND the URL's
@@ -553,11 +549,6 @@ export class DemoShell {
   /** Current palette query. Two-way bound. */
   protected readonly searchQuery = signal<string>('');
 
-  /** Debounced query — applied 150ms after the last keystroke. */
-  private readonly searchQueryDebounced = signal<string>('');
-
-  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-
   /** Viewport width, refreshed on window resize. Drives drawer push/overlay decision. */
   private readonly viewportWidth = signal<number>(
     typeof window !== 'undefined' ? window.innerWidth : 1440,
@@ -574,12 +565,13 @@ export class DemoShell {
     (this.persistence.read('sidenavMode') as 'expanded' | 'collapsed' | null) ?? 'expanded',
   );
 
-  /** Computed sidenav mode: App mode forces drawer (the cockpit reclaims the
-   *  full width for the map + overlay), then viewport forces drawer below
-   *  768px, else user preference. */
+  /** Available width after the debug dock has taken its share of the viewport. */
+  private readonly shellWidth = signal(0);
   protected readonly sidenavMode = computed<ChatSidenavMode>(() => {
-    if (this.appMode() === 'on') return 'drawer';
-    return this.viewportWidth() >= 768 ? this.storedDesktopMode() : 'drawer';
+    if (this.appMode() === 'on' || this.viewportWidth() < 768) return 'drawer';
+    // A side dock can leave too little space for the expanded nav and composer.
+    if (this.shellWidth() > 0 && this.shellWidth() < 680) return 'collapsed';
+    return this.storedDesktopMode();
   });
 
   /** Active threads filtered by the selected project (or all when none selected). */
@@ -589,17 +581,26 @@ export class DemoShell {
     return sel === null ? all : all.filter((t) => t.projectId === sel);
   });
 
-  /** Client-side title filter over the loaded threads. */
+  /** Only loaded titles are searched. The empty query shows the five most recent active threads. */
   protected readonly searchResults = computed<ThreadMatch[]>(() => {
-    const q = this.searchQueryDebounced().toLowerCase().trim();
-    if (!q) return [];
-    const active = this.threadsSvc.threads()
-      .filter((t) => (t.title ?? '').toLowerCase().includes(q))
-      .map((t) => ({ id: t.id, title: t.title ?? t.id }));
-    const archived = this.threadsSvc.archivedThreads()
-      .filter((t) => (t.title ?? '').toLowerCase().includes(q))
-      .map((t) => ({ id: t.id, title: t.title ?? t.id, subtitle: 'Archived' }));
-    return [...active, ...archived].slice(0, 50);
+    const q = this.searchQuery().trim().toLowerCase();
+    const active = this.threadsSvc.threads();
+    const rows = q
+      ? [...active, ...this.threadsSvc.archivedThreads()]
+          .filter(row => (row.title || row.id).toLowerCase().includes(q))
+          .slice(0, 50)
+      : [...active].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)).slice(0, 5);
+    const names = new Map(this.projectsSvc.projects().map(p => [p.id, p.name]));
+    const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+    return rows.map(row => ({
+      id: row.id,
+      title: row.title || row.id,
+      subtitle: [row.projectId && names.get(row.projectId), row.archived && 'Archived']
+        .filter(Boolean).join(' · '),
+      archived: row.archived,
+      dateLabel: row.updatedAt != null && Number.isFinite(row.updatedAt)
+        ? date.format(row.updatedAt) : undefined,
+    }));
   });
 
   protected readonly modeOptions = [
@@ -925,6 +926,7 @@ export class DemoShell {
 
   protected onSearchSelect(threadId: string): void {
     this.onThreadSelected(threadId);
+    this.drawerOpen.set(false);
     this.paletteOpen.set(false);
     this.searchQuery.set('');
   }
@@ -936,6 +938,7 @@ export class DemoShell {
     this.searchOpener = this.drawerModalOpen()
       ? this.host.querySelector<HTMLElement>('chat-sidenav [aria-label="Search conversations"]')
       : this.document.activeElement as HTMLElement | null;
+    this.searchQuery.set('');
     this.paletteOpen.set(true);
   }
 

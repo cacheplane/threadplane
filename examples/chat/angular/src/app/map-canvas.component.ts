@@ -19,6 +19,8 @@ import { GoogleMapsLoader } from './google-maps-loader';
 import { environment } from '../environments/environment';
 
 const DAY_COLORS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'];
+type LocatedStop = ItineraryStop & google.maps.LatLngLiteral;
+
 const PARIS_CENTER: google.maps.LatLngLiteral = { lat: 48.8566, lng: 2.3522 };
 
 /** The app's active light/dark scheme, read from the `<html data-color-scheme>`
@@ -134,7 +136,7 @@ export class MapCanvasComponent {
   private readonly markers = viewChildren(MapAdvancedMarker);
 
   protected readonly stopsWithCoords = computed(() =>
-    this.store.stops().filter((s) => s.lat != null && s.lng != null),
+    this.store.stops().filter((s): s is LocatedStop => s.lat != null && s.lng != null),
   );
 
   /** One marker view per coord'd stop. The pin <div> is built here (not in a
@@ -144,7 +146,7 @@ export class MapCanvasComponent {
     this.stopsWithCoords().map((s) => ({
       id: s.id,
       stop: s,
-      position: { lat: s.lat!, lng: s.lng! },
+      position: { lat: s.lat, lng: s.lng },
       content: this.makePin(s.day),
     })),
   );
@@ -183,14 +185,16 @@ export class MapCanvasComponent {
     // viewport size at construction, so without a resize event the tiles render
     // grey and fitBounds frames the stale size. Re-sync on every container resize.
     afterNextRender(() => {
-      const ro = new ResizeObserver(() => {
-        const map = this.googleMap();
-        if (!map?.googleMap) return;
-        google.maps.event.trigger(map.googleMap, 'resize');
-        this.frameToBounds(map);
-      });
-      ro.observe(this.hostRef.nativeElement);
-      this.destroyRef.onDestroy(() => ro.disconnect());
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(() => {
+          const map = this.googleMap();
+          if (!map?.googleMap) return;
+          google.maps.event.trigger(map.googleMap, 'resize');
+          this.frameToBounds(map);
+        });
+        ro.observe(this.hostRef.nativeElement);
+        this.destroyRef.onDestroy(() => ro.disconnect());
+      }
 
       // Live-follow the app's light/dark toggle. colorScheme is init-only, so the
       // template @for remounts <google-map> when this signal flips.
@@ -209,7 +213,7 @@ export class MapCanvasComponent {
       return;
     }
     if (stops.length === 1) {
-      this.center.set({ lat: stops[0].lat!, lng: stops[0].lng! });
+      this.center.set({ lat: stops[0].lat, lng: stops[0].lng });
       this.zoom.set(13);
       return;
     }
@@ -263,11 +267,11 @@ export class MapCanvasComponent {
   }
 
   protected readonly polylines = computed(() => {
-    const byDay = new Map<number, ItineraryStop[]>();
+    const byDay = new Map<number, LocatedStop[]>();
     for (const s of this.stopsWithCoords()) byDay.set(s.day, [...(byDay.get(s.day) ?? []), s]);
     return [...byDay.entries()]
       .filter(([, stops]) => stops.length >= 2)
-      .map(([day, stops]) => ({ day, path: stops.map((s) => ({ lat: s.lat!, lng: s.lng! })) }));
+      .map(([day, stops]) => ({ day, path: stops.map((s) => ({ lat: s.lat, lng: s.lng })) }));
   });
 
   private makePin(day: number): HTMLElement {

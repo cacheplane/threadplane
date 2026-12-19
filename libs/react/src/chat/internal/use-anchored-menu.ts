@@ -9,6 +9,7 @@ import {
   type MouseEvent,
 } from 'react';
 import { useIsomorphicLayoutEffect } from './isomorphic-layout-effect.js';
+import { dialogPresentation } from './dialog-presentation.js';
 
 /**
  * Private controlled anchored-menu engine shared by the chat menu and select.
@@ -35,20 +36,6 @@ export interface AnchoredMenuOptions {
 /** Keystrokes further apart than this start a new typeahead search. */
 const TYPEAHEAD_RESET_MS = 500;
 
-const tokens = [
-  '--tp-chat-text',
-  '--tp-chat-muted',
-  '--tp-chat-border',
-  '--tp-chat-surface',
-  '--tp-chat-accent',
-  '--tp-chat-on-accent',
-  '--tp-chat-danger',
-  '--ds-text-primary',
-  '--ds-text-secondary',
-  '--ds-border',
-  '--ds-surface',
-  '--ds-accent',
-];
 function ancestors(anchor: HTMLElement): HTMLElement[] {
   const result: HTMLElement[] = [];
   for (let node: HTMLElement | null = anchor; node; node = node.parentElement)
@@ -76,30 +63,6 @@ function available(anchor: HTMLElement): boolean {
     })
   );
 }
-function snapshot(anchor: HTMLElement): CSSProperties {
-  const win = anchor.ownerDocument.defaultView;
-  if (!win) return {};
-  const chain = ancestors(anchor).map((node) => win.getComputedStyle(node));
-  const resolved = (name: string) =>
-    chain
-      .map((style) => style.getPropertyValue(name))
-      .find((value) => value.trim()) ?? '';
-  const result: Record<string, string> = {};
-  for (const token of tokens) result[token] = resolved(token);
-  for (const name of [
-    'direction',
-    'font-family',
-    'font-size',
-    'font-weight',
-    'line-height',
-    'color-scheme',
-  ])
-    result[name.replace(/-([a-z])/g, (_, char: string) => char.toUpperCase())] =
-      resolved(name);
-  if (!result['direction'])
-    result['direction'] = anchor.closest('[dir]')?.getAttribute('dir') ?? 'ltr';
-  return result;
-}
 
 export function useAnchoredMenu({
   open,
@@ -121,6 +84,7 @@ export function useAnchoredMenu({
   const typed = useRef({ text: '', at: 0 });
   const [portal, setPortal] = useState<{
     document: Document;
+    container: HTMLElement;
     style: CSSProperties;
   } | null>(null);
   const [placement, setPlacement] = useState<CSSProperties>({
@@ -182,10 +146,17 @@ export function useAnchoredMenu({
     const panel = menu.current;
     const win = portal?.document.defaultView;
     if (!anchor || !panel || !win) return;
+    const viewport = win.visualViewport;
+    const x = (viewport?.offsetLeft ?? 0) + 8;
+    const y = (viewport?.offsetTop ?? 0) + 8;
+    const roomX = Math.max(0, (viewport?.width ?? win.innerWidth) - 16);
+    const roomY = Math.max(0, (viewport?.height ?? win.innerHeight) - 16);
+    panel.style.setProperty('--tp-menu-width', `${roomX}px`);
+    panel.style.setProperty('--tp-menu-height', `${roomY}px`);
     const rect = anchor.getBoundingClientRect();
     const box = panel.getBoundingClientRect();
-    const width = Math.min(box.width, Math.max(0, win.innerWidth - 16));
-    const height = Math.min(box.height, Math.max(0, win.innerHeight - 16));
+    const width = Math.min(box.width, roomX);
+    const height = Math.min(box.height, roomY);
     const point = context.current.anchorPoint;
     const usePoint =
       point && Number.isFinite(point.x) && Number.isFinite(point.y);
@@ -198,14 +169,14 @@ export function useAnchoredMenu({
     const above = (usePoint ? point.y : rect.top) - height - gap;
     const preferred =
       side === 'above'
-        ? above < 8
+        ? above < y
           ? below
           : above
-        : below + height > win.innerHeight - 8
+        : below + height > y + roomY
         ? above
         : below;
-    const left = Math.max(8, Math.min(aligned, win.innerWidth - width - 8));
-    const top = Math.max(8, Math.min(preferred, win.innerHeight - height - 8));
+    const left = Math.max(x, Math.min(aligned, x + roomX - width));
+    const top = Math.max(y, Math.min(preferred, y + roomY - height));
     setPlacement((previous) =>
       previous.visibility !== 'hidden' &&
       previous.left === left &&
@@ -244,7 +215,11 @@ export function useAnchoredMenu({
       return;
     }
     setPlacement({ visibility: 'hidden' });
-    setPortal({ document: anchor.ownerDocument, style: snapshot(anchor) });
+    setPortal({
+      document: anchor.ownerDocument,
+      container: anchor.closest('dialog') ?? anchor.ownerDocument.body,
+      style: dialogPresentation(anchor),
+    });
   }, [open, disabled, openingRequest]);
 
   useIsomorphicLayoutEffect(() => {
@@ -312,7 +287,7 @@ export function useAnchoredMenu({
     const observer = new win.MutationObserver((records) => {
       if (!available(anchor)) suppress();
       else {
-        const presentation = snapshot(anchor);
+        const presentation = dialogPresentation(anchor);
         const presentationChanged = Object.entries(portal.style).some(
           ([name, value]) => Reflect.get(presentation, name) !== value
         );
@@ -348,6 +323,8 @@ export function useAnchoredMenu({
       close();
     };
     win.addEventListener('resize', resize);
+    win.visualViewport?.addEventListener('resize', check);
+    win.visualViewport?.addEventListener('scroll', check);
     return () => {
       observer.disconnect();
       layout?.disconnect();
@@ -355,6 +332,8 @@ export function useAnchoredMenu({
       doc.removeEventListener('focusin', outside);
       doc.removeEventListener('scroll', scroll, true);
       win.removeEventListener('resize', resize);
+      win.visualViewport?.removeEventListener('resize', check);
+      win.visualViewport?.removeEventListener('scroll', check);
     };
     // Opening is the focus boundary; callback/item rerenders must preserve focus.
   }, [portal]);

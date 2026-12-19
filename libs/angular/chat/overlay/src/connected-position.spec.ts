@@ -9,6 +9,14 @@ function rect(left: number, top: number, width: number, height: number) {
   return { left, top, width, height, right: left + width, bottom: top + height };
 }
 
+it('keeps margins relative to the visible area after zoom or opening a keyboard', () => {
+  const viewport = narrowViewport({
+    innerWidth: 800, innerHeight: 600,
+    visualViewport: { width: 320, height: 240, offsetLeft: 20, offsetTop: 100 },
+  }, 8);
+  expect(viewport).toEqual(rect(28, 108, 304, 224));
+});
+
 describe('computeConnectedPosition', () => {
   const viewport = narrowViewport({ innerWidth: 1000, innerHeight: 800 }, 8);
 

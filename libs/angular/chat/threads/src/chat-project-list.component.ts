@@ -1,4 +1,5 @@
 // libs/angular/chat/threads/src/chat-project-list.component.ts
+import { injectFocusAfterDelete } from './focus-after-delete';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -53,7 +54,7 @@ export interface ProjectActionAdapter {
     @if (showNewProjectButton()) {
       <button type="button" class="chat-project-list__new" (click)="onNewProjectClicked()">+ New project</button>
     }
-    <ul class="chat-project-list">
+    <ul class="chat-project-list" tabindex="-1" aria-label="Projects">
       @if (creatingProject()) {
         <li class="chat-project-list__item-wrap">
           <input
@@ -154,7 +155,10 @@ export class ChatProjectListComponent {
     const renames = this.pendingRenames();
     return this.projects()
       .filter((p) => !hidden.has(p.id))
-      .map((p) => (renames.has(p.id) ? ({ ...p, name: renames.get(p.id)! }) : p));
+      .map((p) => {
+        const name = renames.get(p.id);
+        return name === undefined ? p : { ...p, name };
+      });
   });
 
   protected readonly currentMenuItems = computed<OverflowMenuItem[]>(() => {
@@ -267,6 +271,8 @@ export class ChatProjectListComponent {
     }
   }
 
+  private readonly focusAfterDelete = injectFocusAfterDelete();
+
   protected async performDelete(): Promise<void> {
     const projectId = this.confirmDeleteId();
     this.confirmDeleteId.set(null);
@@ -274,6 +280,7 @@ export class ChatProjectListComponent {
     const a = this.actions();
     if (!a?.delete) return;
 
+    this.focusAfterDelete(this.visibleProjects().findIndex((row) => row.id === projectId));
     this.pendingHidden.update((s) => new Set([...s, projectId]));
     try {
       await a.delete(projectId);

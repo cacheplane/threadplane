@@ -107,6 +107,12 @@ Selecting a conversation is a signal write. When `provideAgent({ threadId: ACTIV
 | `projectSelected` | `string` | A project is chosen. |
 | `newProjectRequested` | `void` | The new-project action is clicked. |
 
+## Search conversations
+
+Handle `searchOpened` by opening `chat-history-search-palette`. Bind `[(open)]` and `[(query)]`, supply `[results]`, and navigate on `(threadSelected)`. Your app controls filtering and order. The chat example shows the five most recently updated active conversations for an empty query and searches loaded titles, including archived conversations, as you type.
+
+Each match can include a `subtitle` for the project, a formatted `dateLabel`, and an `archived` flag for the archive icon. Use `--tplane-chat-search-accent` to theme the selection indicator and matching text.
+
 ## The Thread contract
 
 ```typescript

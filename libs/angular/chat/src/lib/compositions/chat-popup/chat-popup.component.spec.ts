@@ -48,6 +48,28 @@ function createPopupFixture() {
 }
 
 describe('ChatPopupComponent', () => {
+  it('leaves Escape to the frontmost modal or nested control', () => {
+    const { fixture } = createPopupFixture();
+    const component = fixture.componentInstance;
+    component.openWindow();
+    fixture.detectChanges();
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    escape.preventDefault();
+    window.dispatchEvent(escape);
+    expect(component.open()).toBe(true);
+    const modal = document.createElement('dialog');
+    modal.open = true;
+    document.body.append(modal);
+    try {
+      modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(component.open()).toBe(true);
+    } finally {
+      modal.remove();
+    }
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.open()).toBe(false);
+  });
+
   it('makes closed content inert and returns focused drafts to the launcher on close', () => {
     const { fixture } = createPopupFixture();
     const host = fixture.nativeElement as HTMLElement;

@@ -105,7 +105,9 @@ they land.
 | ------------------------------- | ------ | ------------------------------------------ |
 | `--tplane-chat-radius-sm`       | 4px    | Inline code, small icons, task boxes       |
 | `--tplane-chat-radius-button`   | 8px    | Every button except pills and the launcher |
-| `--tplane-chat-radius-card`     | 8px    | Panels, cards, menus                       |
+| `--tplane-chat-radius-card`     | 8px    | Panels, cards                              |
+| `--tplane-chat-radius-menu`     | 12px   | Anchored menus and lists                   |
+| `--tplane-chat-radius-sheet`    | 16px   | Dialogs and floating windows               |
 | `--tplane-chat-radius-bubble`   | 15px   | Message bubbles                            |
 | `--tplane-chat-radius-input`    | 20px   | Composer                                   |
 | `--tplane-chat-radius-launcher` | 9999px | Launcher, pills                            |
@@ -285,8 +287,9 @@ old modal for apps that opt in.)
   panel uses the danger tint, leads with "This can't be undone.", and the
   primary button states the exact effect: "Delete 12 drafts". This needs a way
   for the app to mark a tool as destructive.
-- Focus moves to the panel's first action when it appears, and back to the
-  composer after you answer.
+- An inline approval preserves focus in the active control. Its first action
+  receives focus when the document body has focus or the host sets `autoFocus`
+  to true. After an answer, focus returns to the composer if no other control has focus.
 
 ### 6.5 Retry
 
@@ -349,7 +352,7 @@ Every component change checks:
 | Grouped failure alert | Open. `div.tp-tool-activity__error` in chat-tool-calls has no styles because the class is styled only inside chat-tool-activity | 6.2 |
 | Tool rows | Done. `toolLabel` receives the call's arguments, grouped rows show only the Failed status word in the danger color, and declared sources are listed once in the message's Sources panel. Without a panel, an open group lists each call's sources under its row (a collapsed group keeps them below it) | 6.2 |
 | Progress | Done in `chat-tool-calls`: current step with shimmer, elapsed time and Stop when collapsed; "Working · 1 of 3 done" and a step list when expanded. Upcoming steps come from the optional `agent.plan` signal, which the LangGraph and AG-UI adapters read from a `todos` list in agent state. The `chat-tool-activity-group` primitive, which has no agent, shows the same elapsed time and working heading, takes `plan`, and offers Stop through `stoppable` and a `(stop)` output | 6.3 |
-| Approvals | Done. `chat-approval-card` defaults to the inline panel (warning, or danger with `destructive`), with named action labels, focus on the first action and back to the composer, the composer hint, and the one-line "Approved: save note" record after answering (session-only; not persisted with the thread). `presentation="dialog"` keeps the modal | 6.4 |
+| Approvals | Done. `chat-approval-card` defaults to the inline panel (warning, or danger with `destructive`), with named action labels, optional focus on the first action and a return to the composer, the composer hint, and the one-line "Approved: save note" record after answering (session-only; not persisted with the thread). `presentation="dialog"` keeps the modal | 6.4 |
 | A2UI accent | Done. `--a2ui-primary` is `#2f6fed` with white text in light (4.55:1) and `#8ab4ff` with `#0b1220` text in dark (8.96:1); a spec holds button, body, link and error text at 4.5:1 for the chat defaults and the four presets in `libs/angular/chat/src/themes` | 7 |
 | Retry and receipts | Done. Declared retry, receipts, the "Retrying toSorted read" lead (with the progress shimmer) while a later call repeats the failed one, and "Retry response" on retryable run errors | 6.5, 6.6 |
 

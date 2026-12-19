@@ -41,15 +41,16 @@ describe('chat-popup launcher offset tokens', () => {
   it('positions the launcher host from the offset tokens', () => {
     const styles = popupStyles();
 
-    expect(styles).toContain('bottom: var(--tplane-chat-launcher-offset-y)');
-    expect(styles).toContain('right: var(--tplane-chat-launcher-offset-x)');
+    expect(styles).toContain('bottom: calc(var(--tplane-chat-launcher-offset-y) + var(--popup-bottom))');
+    expect(styles).toContain('--popup-inset: calc(var(--tplane-chat-launcher-offset-x)');
+    expect(styles).toContain('inset-inline-end: var(--popup-inset)');
   });
 
   it('anchors the popup window to the same horizontal offset', () => {
     expect(
       ruleBody(popupStyles(), '.chat-popup__window'),
       'the window must track the launcher when the offset is overridden'
-    ).toContain('right: var(--tplane-chat-launcher-offset-x)');
+    ).toContain('inset-inline-end: var(--popup-inset)');
   });
 
   it('leaves no hard-coded corner offsets on the launcher host', () => {

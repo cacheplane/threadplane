@@ -63,7 +63,7 @@ Pass a card as `approval` to override `renderInterrupt`.
 Omit `approval` or set it to `undefined` to restore the callback.
 Passing `null` hides both.
 Your app then handles the pending state and dispatch.
-The card focuses the first action by default.
+An inline card keeps focus in the composer or any other active control. When focus is on the document body, or when the card opens as a dialog, the first action receives focus by default. Use `autoFocus={true}` to move focus explicitly.
 Use `autoFocus={false}` if you're coordinating multiple cards, `destructive` for irreversible changes or `presentation="dialog"` with `onDismiss` to handle Escape.
 
 While a card's pending, the composer asks for an answer.

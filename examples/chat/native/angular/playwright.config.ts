@@ -7,6 +7,7 @@ export default defineConfig({
   testMatch: [
     '**/e2e/visual-parity.spec.ts',
     '**/e2e/conversation.spec.ts',
+    '**/e2e/search-palette.spec.ts',
     '**/e2e/production.spec.ts',
     '**/angular/development.spec.ts',
   ],

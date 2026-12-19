@@ -5,6 +5,20 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 
 import * as runtimeSmoke from './runtime-smoke.mjs';
+import { parseArgs, runtimeCommandArgs } from './cli.mjs';
+
+test('generator forwards an explicit runtime port and otherwise keeps the default', () => {
+  const portFor = (...args) => runtimeSmoke.parseRuntimeArgs(
+    runtimeCommandArgs('consumer', parseArgs(['--runtime', ...args])).slice(1)
+  ).port;
+  assert.equal(portFor('--port', '4567'), 4567);
+  assert.equal(portFor(), 4300);
+  for (const bad of ['0', '65536', '3.5', 'foo']) {
+    assert.throws(() => portFor('--port', bad), /--port must be/);
+  }
+  assert.throws(() => portFor('--port'), /requires a value/);
+  assert.throws(() => parseArgs(['--port', '4567']), /requires --runtime/);
+});
 
 const { COMPATIBILITY_PACKAGES, parseRuntimeArgs } = runtimeSmoke;
 

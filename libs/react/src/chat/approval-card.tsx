@@ -23,7 +23,7 @@ export interface ApprovalCardProps {
    * primary button. Name the exact effect in the first action, such as "Delete 12 drafts".
    */
   readonly destructive?: boolean;
-  /** Moves focus to the first action when the card appears. Defaults to true. */
+  /** Focus the first action on mount. Inline cards preserve an existing focus by default. */
   readonly autoFocus?: boolean;
   /**
    * `inline` (default) renders the panel where the card is placed. `dialog` shows the same content
@@ -52,7 +52,7 @@ export function ApprovalCard({
   title = 'Approval request',
   disabled = false,
   destructive = false,
-  autoFocus = true,
+  autoFocus,
   presentation = 'inline',
   onDismiss,
   className,
@@ -61,7 +61,7 @@ export function ApprovalCard({
   const firstAction = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const dismiss = useRef(onDismiss);
-  dismiss.current = onDismiss;
+  dismiss.current = disabled ? undefined : onDismiss;
   const modal = presentation === 'dialog';
   // Before the focus effect below, so the first action is focusable inside the open modal.
   useIsomorphicLayoutEffect(() => {
@@ -69,6 +69,7 @@ export function ApprovalCard({
     if (!modal || !panel) return;
     // Escape asks the app; only unmounting the card closes it.
     const cancel = (event: Event) => {
+      if (event.defaultPrevented) return;
       event.preventDefault();
       dismiss.current?.();
     };
@@ -80,8 +81,10 @@ export function ApprovalCard({
     };
   }, [modal]);
   useEffect(() => {
-    // Once, when the card appears.
-    if (autoFocus) firstAction.current?.focus();
+    const doc = firstAction.current?.ownerDocument;
+    if (autoFocus ?? (modal || doc?.activeElement === doc?.body)) {
+      firstAction.current?.focus();
+    }
   }, []);
   const Panel = modal ? 'dialog' : 'section';
   return (
@@ -97,6 +100,9 @@ export function ApprovalCard({
         .join(' ')}
       data-tone={destructive ? 'danger' : 'warning'}
       aria-labelledby={heading}
+      onKeyDown={(event) => {
+        if (modal && event.key === 'Escape') event.stopPropagation();
+      }}
     >
       <p className="tp-status-panel__lead">
         {destructive ? "This can't be undone." : 'Waiting for your approval.'}

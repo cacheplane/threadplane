@@ -1,3 +1,4 @@
+import { requiredElement } from '../../test/required-element';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SubagentCard, type SubagentInfo, type SubagentStatus } from './index';
@@ -30,20 +31,42 @@ const child = (extra: Partial<SubagentInfo> = {}): SubagentInfo => ({
 });
 
 describe('SubagentCard', () => {
+  it('shows the task above the agent name and preserves manual disclosure on updates', () => {
+    const description = 'Compare retention windows';
+    const view = render(<SubagentCard subagent={child({ description })} />);
+    const summary = view.container.querySelector('summary');
+    expect(
+      summary?.querySelector('.tp-subagent-card__description')?.textContent
+    ).toBe(description);
+    expect(
+      summary?.querySelector('.tp-subagent-card__count')?.textContent
+    ).toContain('reference-reader');
+    summary?.click();
+    view.rerender(
+      <SubagentCard subagent={child({ description, status: 'running' })} />
+    );
+    expect(view.container.querySelector('details')?.open).toBe(true);
+  });
+
+  it('hides the tools namespace', () => {
+    const view = render(<SubagentCard subagent={child({ name: 'tools' })} />);
+    expect(view.getByText('Subagent')).toBeTruthy();
+  });
+
   it('summarises the child closed, with its messages and tool activity behind the disclosure', () => {
     const view = render(<SubagentCard subagent={child()} />);
-    const card = view.container.querySelector('.tp-subagent-card')!;
+    const card = requiredElement(view.container.querySelector('.tp-subagent-card'));
     expect(card.getAttribute('data-status')).toBe('complete');
-    const details = card.querySelector('details')!;
+    const details = requiredElement(card.querySelector('details'));
     expect(details.open).toBe(false);
-    expect(details.querySelector('summary')!.textContent).toBe(
-      'reference-readerComplete2 messages'
+    expect(requiredElement(details.querySelector('summary')).textContent).toBe(
+      'reference-reader2 messagesComplete'
     );
     const messages = details.querySelectorAll('.tp-subagent-card__message');
     expect(messages).toHaveLength(2);
     expect(messages[0].textContent).toContain('Compare both guides');
     expect(messages[0].textContent).toContain('Reading the references');
-    const activity = messages[0].querySelector('.tp-tool-activity')!;
+    const activity = requiredElement(messages[0].querySelector('.tp-tool-activity'));
     expect(activity.getAttribute('data-tool-id')).toBe('c1');
     expect(activity.textContent).toContain('Reading a reference');
     expect(messages[1].querySelector('.tp-tool-activity')).toBeNull();
@@ -60,14 +83,14 @@ describe('SubagentCard', () => {
   ])('labels status %s as %s', (status, label) => {
     const view = render(<SubagentCard subagent={child({ status })} />);
     expect(
-      view.container.querySelector('.tp-subagent-card__status')!.textContent
+      requiredElement(view.container.querySelector('.tp-subagent-card__status')).textContent
     ).toBe(label);
     expect(view.queryAllByRole('alert')).toHaveLength(
       status === 'error' ? 1 : 0
     );
   });
 
-  it('falls back to a generic name, counts one message in the singular and shows a description', () => {
+  it('uses the task alone when no readable agent name is available', () => {
     const view = render(
       <SubagentCard
         subagent={child({
@@ -77,11 +100,11 @@ describe('SubagentCard', () => {
         })}
       />
     );
-    expect(view.container.querySelector('summary')!.textContent).toBe(
-      'SubagentComplete1 message'
+    expect(requiredElement(view.container.querySelector('summary')).textContent).toBe(
+      'Reads both guides1 messageComplete'
     );
     expect(
-      view.container.querySelector('.tp-subagent-card__description')!
+      requiredElement(view.container.querySelector('.tp-subagent-card__description'))
         .textContent
     ).toBe('Reads both guides');
     expect(view.container.querySelector('.tp-subagent-card__text')).toBeNull();
@@ -90,7 +113,10 @@ describe('SubagentCard', () => {
   it('shows safe failure copy outside the disclosure and lets the app own child text', () => {
     const view = render(
       <SubagentCard
-        subagent={child({ status: 'error', errorSummary: 'The reader stopped.' })}
+        subagent={child({
+          status: 'error',
+          errorSummary: 'The reader stopped.',
+        })}
         className="mine"
         renderText={(message) => <em>{message.text?.toUpperCase()}</em>}
       />
@@ -99,7 +125,7 @@ describe('SubagentCard', () => {
     expect(alert.textContent).toBe('The reader stopped.');
     expect(alert.closest('details')).toBeNull();
     expect(view.container.querySelector('.tp-subagent-card.mine')).toBeTruthy();
-    expect(view.container.querySelector('em')!.textContent).toBe(
+    expect(requiredElement(view.container.querySelector('em')).textContent).toBe(
       'READING THE REFERENCES'
     );
     expect(view.container.querySelector('.tp-subagent-card__text')).toBeNull();

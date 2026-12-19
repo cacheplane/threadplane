@@ -31,7 +31,13 @@ type Component = Assert<
 type Result = Assert<
   Equal<
     HistorySearchResult,
-    { readonly id: string; readonly title: string; readonly subtitle?: string }
+    {
+      readonly id: string;
+      readonly title: string;
+      readonly subtitle?: string;
+      readonly dateLabel?: string;
+      readonly archived?: boolean;
+    }
   >
 >;
 const row: HistorySearchResult = {

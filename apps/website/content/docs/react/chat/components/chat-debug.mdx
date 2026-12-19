@@ -11,6 +11,8 @@ Let's find out what changed in a trip without sending another message.
 
 Choose **Run**, ask a question and open the debug panel.
 Changing tabs and docking the panel perform no network reads.
+
+Drag the inside edge to resize the panel, or focus the separator and use the arrow keys. To keep the conversation beside the inspector, use `onDockSizeChange(dock, pixels)` to reserve that much space on the corresponding edge. The previous edge reports zero when the panel moves or closes. Set `closeOnOutsideClick={false}` to keep the panel open while interacting with the conversation.
 Choose **Refresh checkpoints** to request the latest ten entries.
 Then choose **Inspect** on one checkpoint.
 Your current transcript stays in place and the selected state appears separately.

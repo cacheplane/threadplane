@@ -1,28 +1,24 @@
 // libs/angular/chat/threads/src/chat-confirm-dialog.styles.ts
 export const CHAT_CONFIRM_DIALOG_STYLES = `
   :host { display: contents; }
-  .chat-confirm-dialog__scrim {
-    position: fixed;
-    inset: 0;
+  .chat-confirm-dialog::backdrop {
     background: var(--tplane-chat-scrim);
-    z-index: var(--tplane-chat-z-confirm-scrim, 70);
-    border: 0;
-    padding: 0;
-    cursor: pointer;
   }
   .chat-confirm-dialog {
-    position: fixed;
-    top: 30vh;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(420px, 90vw);
-    z-index: var(--tplane-chat-z-confirm, 71);
-    padding: 20px;
+    box-sizing: border-box;
+    margin: auto;
+    padding: 0;
+    width: min(420px, 100% - 32px);
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    overflow-wrap: anywhere;
+    overscroll-behavior: contain;
     background: var(--tplane-chat-bg);
     border: 1px solid var(--tplane-chat-separator);
-    border-radius: var(--tplane-chat-radius-card);
+    border-radius: var(--tplane-chat-radius-sheet);
     box-shadow: var(--tplane-chat-elevation-float);
   }
+  .chat-confirm-dialog__panel { padding: 20px; }
   .chat-confirm-dialog__title {
     margin: 0 0 8px 0;
     color: var(--tplane-chat-text);
@@ -37,6 +33,7 @@ export const CHAT_CONFIRM_DIALOG_STYLES = `
   }
   .chat-confirm-dialog__actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: 8px;
   }
@@ -59,7 +56,7 @@ export const CHAT_CONFIRM_DIALOG_STYLES = `
   }
   .chat-confirm-dialog__confirm--destructive {
     background: var(--tplane-chat-destructive);
-    color: var(--a2ui-on-primary);
+    color: var(--tplane-chat-on-destructive);
     border-color: transparent;
   }
   .chat-confirm-dialog__confirm--destructive:hover {

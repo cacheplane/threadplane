@@ -61,6 +61,7 @@ test.describe('stage replay', () => {
     await page.goto(`/stage?t=${target}`);
     const card = page.locator('chat-subagent-card').last();
     await expect(card).toBeInViewport({ timeout: 60_000 });
+    await expect(card.locator('.sac__name')).toHaveText(/^(research|Subagent)$/i);
     await expect(card).toContainText(/90|120/);
     await page.goto(`/stage?t=${tl.totalMs}`);
     await expect(page.locator('a2ui-surface').first()).toBeAttached({ timeout: 60_000 });
