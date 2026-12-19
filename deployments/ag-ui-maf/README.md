@@ -15,9 +15,12 @@ now possible but has not been done. To merge, delete this directory, drop its
 entry from `DEPLOYMENTS` in the generator, and remove the `AG_UI_MAF_URL` route in
 `scripts/ag-ui-proxy.ts`.
 
+See the [shared Railway configuration](../railway/threadplane-ag-ui/.railway/railway.ts)
+for the build, health check and restart settings.
+
 | File / dir | Source | Edit? |
 | --- | --- | --- |
-| `Dockerfile`, `entrypoint.sh`, `railway.json`, `README.md` | hand-written | yes |
+| `Dockerfile`, `entrypoint.sh`, `README.md` | hand-written | yes |
 | `server.py`, `requirements.txt`, `deps/` | generated | no |
 
 Regenerate with `npx tsx scripts/generate-ag-ui-deployment-config.ts` (writes both deployments).

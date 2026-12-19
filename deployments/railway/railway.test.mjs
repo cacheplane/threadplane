@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { statSync } from 'node:fs';
 import { test } from 'node:test';
 import { createRailwayContext, project } from 'railway/iac';
 import demo from './ag-ui-demo/.railway/railway.ts';
@@ -67,11 +67,11 @@ for (const { name, id, program, uploads } of targets) {
         multiRegionConfig: { 'us-west2': { numReplicas: 1 } },
       });
 
-      // Keep both deployment paths consistent until the legacy files retire.
-      const file = new URL(`${dir}/railway.json`, import.meta.url);
-      const { $schema, ...legacy } = JSON.parse(readFileSync(file, 'utf8'));
-      const { multiRegionConfig, ...deploy } = node.deploy;
-      assert.deepEqual(legacy, { build: node.build, deploy }, file.pathname);
+      const dockerfile = new URL(
+        `${dir}/${node.build.dockerfilePath}`,
+        import.meta.url
+      );
+      assert.ok(statSync(dockerfile).isFile(), dockerfile.pathname);
     }
   });
 }
