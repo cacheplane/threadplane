@@ -1076,6 +1076,42 @@ describe('WebsiteWorkspace', () => {
     replaceHistory.mockRestore();
   });
 
+  it('only starts an example on demand and keeps it for the same capability', async () => {
+    const workspace = (topic: string, requestedMode: string | null) => {
+      const resolution = mappedResolution(topic, topic, ['Docs', 'Run', 'Code', 'API']);
+      return (
+        <RuntimeTargetProvider>
+          <WebsiteWorkspace
+            resolution={resolution}
+            presentation={mappedPresentation(resolution)}
+            contentBundle={{ ...emptyContent, runtimeUrl: 'https://runtime.example.test/demo' }}
+            navigationTree={[]}
+            routePath={`/docs/angular/langgraph/guides/${topic}`}
+            docsSlot={<article>{topic}</article>}
+            requestedMode={requestedMode}
+          />
+        </RuntimeTargetProvider>
+      );
+    };
+    const { rerender } = render(workspace('streaming', null));
+    await waitFor(() => expect(activeWorkspaceMode()).toBe('Docs'));
+    for (const mode of [null, 'code', 'api']) {
+      rerender(workspace('streaming', mode));
+      expect(document.querySelector('[data-workspace-panel="Run"]')).toBeNull();
+    }
+    rerender(workspace('streaming', 'run'));
+    await waitFor(() => expect(document.querySelector('iframe')).toBeTruthy());
+    const frame = document.querySelector('iframe');
+    rerender(workspace('streaming', null));
+    expect(document.querySelector('iframe')).toBe(frame);
+    rerender(workspace('streaming', 'run'));
+    expect(document.querySelector('iframe')).toBe(frame);
+    rerender(workspace('persistence', null));
+    expect(document.querySelector('iframe')).toBeNull();
+    rerender(workspace('streaming', null));
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
   it('uses the Website same-origin ingest proxy for the real runtime iframe', async () => {
     const source = mappedResolution(
       'langgraph:core-capabilities:streaming:overview:python',

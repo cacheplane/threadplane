@@ -19,7 +19,9 @@ for (const route of [
 test('API filters leave room for the search hint and package name', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/docs/api/angular/chat');
-  const filters = page.locator('.api-reference-filters');
+  const workspace = page.locator('[data-workspace-shell]');
+  await expect(workspace).toHaveAttribute('data-hydrated', 'true');
+  const filters = workspace.locator('.api-reference-filters:visible');
   const input = filters.locator('input');
   await expect(input).toBeVisible();
   await page.evaluate(() => document.fonts.ready);

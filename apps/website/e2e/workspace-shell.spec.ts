@@ -126,6 +126,36 @@ test.describe('workspace shell', () => {
     await hideDevelopmentIndicator(page);
   });
 
+  test('reading Docs, Code and API leaves the live example unloaded until Run', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    let runtimeRequests = 0;
+    page.on('request', (request) => {
+      if (
+        request.isNavigationRequest() &&
+        !request.redirectedFrom() &&
+        new URL(request.url()).searchParams.has('cockpit_host')
+      ) {
+        runtimeRequests++;
+      }
+    });
+    await page.goto(streamingDocsPath);
+    await expectMode(page, 'Docs');
+    for (const mode of ['Code', 'API', 'Docs'] as const) {
+      await modeButton(page, mode).click();
+      await expectMode(page, mode);
+      await expect(page.locator('[data-workspace-panel="Run"]')).toHaveCount(0);
+    }
+    expect(runtimeRequests).toBe(0);
+    await modeButton(page, 'Run').click();
+    await expectMode(page, 'Run');
+    await expect(
+      page.locator('iframe[title="LangGraph Streaming live example"]')
+    ).toBeVisible();
+    await expect.poll(() => runtimeRequests).toBe(1);
+  });
+
   test('moves Docs to Run to Code to API to Docs without replacing the runtime frame', async ({
     page,
   }) => {
