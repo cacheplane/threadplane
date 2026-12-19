@@ -67,6 +67,42 @@ test.describe('ExampleCode on a docs page', () => {
   const file =
     'cockpit/langgraph/streaming/angular/src/app/streaming.component.ts';
 
+  for (const [name, selector] of [
+    ['snippet', '.docs-prose > [data-rehype-pretty-code-figure] pre'],
+    ['example file', `.mdx-example-code[data-example-file="${file}"] pre`],
+  ]) {
+    test(`offscreen ${name} reserves its height and scrolls to the last column`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(route);
+      await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+      const pre = page.locator(selector).first();
+      await expect(pre).not.toBeInViewport();
+      await expect(pre.locator('code')).toHaveCSS('content-visibility', 'auto');
+      await page.evaluate(() => document.fonts.ready);
+      const height = () => pre.evaluate((el) => el.offsetHeight);
+      const reserved = await height();
+      await pre.scrollIntoViewIfNeeded();
+      await expect(pre.locator('[data-line] > span').first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      // The grid's intrinsic width can resolve a few frames after it enters
+      // the viewport. Wait for an actual scroll range before using it.
+      await expect.poll(() => pre.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+      expect(await height()).toBe(reserved);
+      const end = await pre.evaluate((el) => {
+        const code = el.querySelector('code');
+        if (!code) throw new Error('Expected a code block inside the scroller');
+        el.scrollLeft = el.scrollWidth;
+        return {
+          scrolled: el.scrollLeft,
+          lastColumn: code.getBoundingClientRect().left + code.scrollWidth,
+          right: el.getBoundingClientRect().right,
+        };
+      });
+      expect(end.scrolled).toBeGreaterThan(0);
+      expect(end.lastColumn).toBeLessThanOrEqual(end.right);
+    });
+  }
+
   test('renders a highlighted, titled, copyable block from the example file', async ({
     page,
     context,
