@@ -382,6 +382,42 @@ describe('WorkspaceProvider route mode ownership', () => {
     expect(replaceMode).not.toHaveBeenCalled();
   });
 
+  it.each(['Select Run', 'Open Settings'])(
+    'waits for %s before starting the runtime configuration deadline',
+    (action) => {
+      vi.useFakeTimers();
+      try {
+        const trackRuntimeTransition = vi.fn();
+        const props = providerProps({
+          deferRuntime: true,
+          contentBundle: {
+            ...contentBundle,
+            runtimeUrl: 'https://runtime.example.test/frame',
+          },
+          trackRuntimeTransition,
+        });
+        render(
+          <TestedWorkspaceProvider {...props}>
+            <Readout />
+            <RuntimeGenerationReadout />
+          </TestedWorkspaceProvider>
+        );
+        const phase = () =>
+          JSON.parse(screen.getByLabelText('Runtime generations').textContent ?? '').phase;
+        act(() => {
+          vi.advanceTimersByTime(30_000);
+        });
+        expect(phase()).toBe('not_configured');
+        expect(trackRuntimeTransition).not.toHaveBeenCalled();
+        expect(screen.getByLabelText('Activity count').textContent).toBe('0');
+        fireEvent.click(screen.getByRole('button', { name: action }));
+        expect(phase()).toBe('configuring');
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  );
+
   it('selects the active adapter slot while the controller alone owns target generation', () => {
     const runtimeContent = {
       ...contentBundle,

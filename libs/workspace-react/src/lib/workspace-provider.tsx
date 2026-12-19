@@ -74,6 +74,8 @@ export interface WorkspaceProviderProps {
   readonly replaceMode: (mode: WorkspaceMode) => void;
   readonly resolveIdentityHref?: (entry: CockpitManifestEntry) => string;
   readonly getSessionId: WorkspaceSessionIdProvider;
+  /** Wait for Run or runtime settings, then keep that example alive across modes. */
+  readonly deferRuntime?: boolean;
   readonly runtimeTelemetry?: RuntimeFrameTelemetry;
   readonly trackNavigation?: TrackNavigation;
   readonly trackModeChange?: TrackModeChange;
@@ -159,7 +161,7 @@ const createLocalActivityInput = (
 export function WorkspaceProvider({
   resolution,
   presentation,
-  contentBundle,
+  contentBundle: sourceBundle,
   routePath,
   requestedMode,
   docsSlot = null,
@@ -171,6 +173,7 @@ export function WorkspaceProvider({
   replaceMode,
   resolveIdentityHref = (entry) => entry.docsPath,
   getSessionId,
+  deferRuntime = false,
   runtimeTelemetry,
   trackNavigation,
   trackModeChange,
@@ -187,11 +190,39 @@ export function WorkspaceProvider({
     }),
     [presentation, resolution, runFallbackSlot, apiSlot]
   );
-  const [activeMode, setActiveMode] = useState<WorkspaceMode>(() =>
+  const [activeMode, setMode] = useState<WorkspaceMode>(() =>
     normalizedMode(requestedMode, resolution, modeAvailability, defaultMode)
   );
   const [activeUtility, setActiveUtilityState] =
     useState<WorkspaceUtility>(null);
+  const resolutionKey = routeIdentityKey(resolution);
+  const runtimeKey =
+    deferRuntime && modeAvailability.Run.available && sourceBundle.runtimeUrl
+      ? JSON.stringify([resolutionKey, sourceBundle.runtimeUrl])
+      : null;
+  const [startedRuntime, setStartedRuntime] = useState(
+    activeMode === 'Run' ? runtimeKey : null
+  );
+  // Record intent when applying a mode. On client navigation activeMode can
+  // still be Run for the previous guide while the new example is resolving.
+  const setActiveMode = useCallback(
+    (mode: WorkspaceMode) => {
+      setMode(mode);
+      setStartedRuntime((current) =>
+        mode === 'Run' || current === runtimeKey ? runtimeKey : null
+      );
+    },
+    [runtimeKey]
+  );
+  // The controller and panel must see the same URL. Starting just the
+  // controller would arm its handshake deadline before a frame exists.
+  const contentBundle = useMemo(
+    () =>
+      runtimeKey && startedRuntime !== runtimeKey
+        ? { ...sourceBundle, runtimeUrl: null }
+        : sourceBundle,
+    [runtimeKey, sourceBundle, startedRuntime]
+  );
   const [activityOpenCycle, setActivityOpenCycle] = useState(0);
   const [seenActivityCount, setSeenActivityCount] = useState(0);
   const [events, dispatchActivity] = useReducer(activityReducer, []);
@@ -255,10 +286,9 @@ export function WorkspaceProvider({
         lastNormalizationRef.current = null;
       }
     },
-    [modeAvailability, replaceMode, resolution, defaultMode]
+    [modeAvailability, replaceMode, resolution, defaultMode, setActiveMode]
   );
 
-  const resolutionKey = routeIdentityKey(resolution);
   useEffect(() => {
     applyRouteMode(requestedMode, true);
   }, [applyRouteMode, requestedMode, resolutionKey]);
@@ -316,19 +346,21 @@ export function WorkspaceProvider({
       capability,
       modeAvailability,
       pushMode,
+      setActiveMode,
       trackModeChange,
     ]
   );
 
   const setActiveUtility = useCallback(
     (utility: WorkspaceUtility) => {
+      if (utility === 'settings') setStartedRuntime(runtimeKey);
       if (utility === 'activity' && activeUtility !== 'activity') {
         setActivityOpenCycle((cycle) => cycle + 1);
         setSeenActivityCount(events.length);
       }
       setActiveUtilityState(utility);
     },
-    [activeUtility, events.length]
+    [activeUtility, events.length, runtimeKey]
   );
 
   const clearActivity = useCallback(() => {

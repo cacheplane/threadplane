@@ -516,6 +516,7 @@ export function WebsiteWorkspaceSurface({
           resolution={resolution}
           presentation={presentation}
           contentBundle={contentBundle}
+          deferRuntime={toolbarLayout}
           routePath={routePath}
           requestedMode={routeMode}
           docsSlot={docsSlot}
