@@ -235,6 +235,11 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
  * in the placeholder and in the highlighted rows, even at larger fonts. */
 @supports (line-height: round(nearest, 1.7em, 1px)) and (contain-intrinsic-block-size: auto 1lh) {
   .docs-prose code[data-deferred-code] {
+    /* Paint containment clips overflowing tokens. Size the grid to its
+     * longest line so the enclosing pre can scroll to the last column. */
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
     line-height: round(nearest, 1.7em, 1px);
     contain-intrinsic-block-size: auto calc(var(--docs-code-lines) * 1lh);
     content-visibility: auto;
