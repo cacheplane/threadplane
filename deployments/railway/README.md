@@ -67,7 +67,9 @@ environment, services, mounts and any pending dashboard edits. Stop if the
 inventory has changed or a named partial owns resources. A whole-project apply
 can delete anything omitted. Never include variable values in the export.
 
-Before changing `threadplane-ag-ui`, [back up Mastra and verify a restore](./mastra-backup.md).
+These services run demos. We can recreate the demo data. Keep the existing
+Mastra volume attached so conversations survive routine deployments.
+
 Confirm that `ag-ui-mastra-volume` still has 5000 MB in `us-west2`, is mounted
 at `/data` and `AG_UI_MASTRA_DB_PATH` points to `/data/mastra.db`. Omitting
 the region and size makes Railway plan a destructive reset of both fields,
