@@ -32,18 +32,30 @@ export function acquireWorkspaceViewport(document: Document): () => void {
         `${viewport.pageTop ?? view.scrollY + viewport.offsetTop}px`,
         `${viewport.offsetTop}px`,
       ];
+      if (written && values.every((value, index) => value === written?.[index]))
+        return;
       written = values;
       properties.forEach((name, index) =>
         style.setProperty(name, values[index])
       );
     };
-    update();
+    // CSS supplies 100dvh until layout. Reading visualViewport during the
+    // shell commit forces the browser to lay out the entire article twice.
+    const initialLayout = view.ResizeObserver
+      ? new view.ResizeObserver(() => {
+          initialLayout?.disconnect();
+          update();
+        })
+      : null;
+    if (initialLayout) initialLayout.observe(document.documentElement);
+    else update();
     viewport.addEventListener('resize', update);
     viewport.addEventListener('scroll', update);
     view.addEventListener('scroll', update);
     binding = {
       users: 0,
       dispose() {
+        initialLayout?.disconnect();
         viewport.removeEventListener('resize', update);
         viewport.removeEventListener('scroll', update);
         view.removeEventListener('scroll', update);

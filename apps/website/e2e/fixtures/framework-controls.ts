@@ -3,9 +3,11 @@ import { browseDocsTrigger } from './workspace-controls';
 
 /** Framework choices live in the same adaptive navigation on desktop and mobile. */
 export async function frameworkControl(page: Page) {
-  await expect(
-    page.locator('[data-framework-selector]').first()
-  ).toBeAttached();
+  // Compact screens only mount the picker when the drawer opens.
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
+    'data-hydrated',
+    'true'
+  );
   const visible = page.locator('[data-framework-control]:visible');
   if (!(await visible.count())) await browseDocsTrigger(page).click();
   await expect(visible).toBeVisible();
@@ -13,12 +15,13 @@ export async function frameworkControl(page: Page) {
   return visible;
 }
 
-export async function expectFrameworkControl(page: Page) {
-  const openedDrawer = !(await page
-    .locator('[data-framework-control]:visible')
-    .count());
-  await expect(await frameworkControl(page)).toBeVisible();
-  if (openedDrawer) {
+export async function expectFrameworkControl(
+  page: Page,
+  framework?: 'angular' | 'react'
+) {
+  const control = await frameworkControl(page);
+  if (framework) await expect(control).toHaveAttribute('data-value', framework);
+  if (await control.evaluate((el) => !!el.closest('[role="dialog"]'))) {
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-framework-control]:visible')).toHaveCount(
       0
@@ -68,10 +71,7 @@ export async function selectFramework(
     'data-workspace-framework',
     framework
   );
-  await expect(
-    page.locator('[data-framework-control]').first()
-  ).toHaveAttribute('data-value', framework);
-  await expect(page.locator('[data-framework-control]').first()).toBeEnabled();
+  await expectFrameworkControl(page, framework);
   if (previous !== framework && oldFrame) {
     await expect
       .poll(() => oldFrame.evaluate((element) => element.isConnected))

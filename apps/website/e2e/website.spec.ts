@@ -379,9 +379,11 @@ for (const viewport of [
       await expect(page.locator('nav[data-site-navigation]')).toHaveAttribute('inert', '');
 
       const close = dialog.getByRole('button', { name: 'Close navigation' });
-      const closeBox = await close.boundingBox();
-      expect(closeBox?.width).toBeGreaterThanOrEqual(44);
-      expect(closeBox?.height).toBeGreaterThanOrEqual(44);
+      // During drawer entry the translated box can have fractional edges.
+      await expect.poll(async () => {
+        const box = await close.boundingBox();
+        return box ? Math.min(box.width, box.height) : 0;
+      }).toBeGreaterThanOrEqual(44);
 
       await expect(dialog.getByRole('button', { name: 'Framework', exact: true })).toBeVisible();
       // Phones get the Browse menu: Guides and API tabs instead of the library dropdown.

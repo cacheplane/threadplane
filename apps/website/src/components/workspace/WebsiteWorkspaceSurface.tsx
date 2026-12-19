@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   useTransition,
   type ReactNode,
 } from 'react';
@@ -86,6 +87,13 @@ interface DiscoveredRouteMode {
   readonly mode: string | null;
 }
 
+function readCurrentRouteMode(routePath: string): DiscoveredRouteMode | null {
+  if (typeof window === 'undefined') return null;
+  const url = new URL(window.location.href);
+  if (url.pathname !== new URL(routePath, url.origin).pathname) return null;
+  return { routePath, mode: readWorkspaceModeQuery(url.searchParams) };
+}
+
 interface FrameworkNavigationIntent extends DiscoveredRouteMode {
   readonly sourcePath: string;
   readonly href: string;
@@ -163,6 +171,19 @@ const trackRuntimeTransition: TrackRuntimeTransition = (
 const resolveIdentityHref = (entry: CockpitManifestEntry): string =>
   getWorkspaceDestinationPath(entry);
 
+// The persistent header can add or replace the phone menu slot on navigation.
+// Use it immediately when present, without a second synchronous shell render.
+const readNavigationSlot = () =>
+  document.querySelector('[data-workspace-navigation-slot]');
+const serverNavigationSlot = () => null;
+function subscribeNavigationSlot(notify: () => void) {
+  const header = document.querySelector('nav[data-site-navigation]');
+  if (!header || typeof MutationObserver === 'undefined') return () => undefined;
+  const observer = new MutationObserver(notify);
+  observer.observe(header, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
 export function WebsiteWorkspaceSurface({
   resolution,
   presentation,
@@ -208,8 +229,12 @@ export function WebsiteWorkspaceSurface({
     },
     [routePath]
   );
+  // The layout mounts this surface after hydrating the server article. Start
+  // in the requested panel so direct links don't rebuild a throwaway article.
   const [discoveredRouteMode, setDiscoveredRouteMode] =
-    useState<DiscoveredRouteMode | null>(null);
+    useState<DiscoveredRouteMode | null>(() =>
+      requestedMode === undefined ? readCurrentRouteMode(routePath) : null
+    );
   const discoveringMode =
     requestedMode === undefined && discoveredRouteMode?.routePath !== routePath;
   const routeMode =
@@ -266,14 +291,13 @@ export function WebsiteWorkspaceSurface({
 
   useEffect(() => {
     const discoverCurrentMode = () => {
-      const currentUrl = new URL(window.location.href);
-      const destinationPath = new URL(routePath, window.location.origin)
-        .pathname;
-      if (currentUrl.pathname !== destinationPath) return;
-      setDiscoveredRouteMode({
-        routePath,
-        mode: readWorkspaceModeQuery(currentUrl.searchParams),
-      });
+      const next = readCurrentRouteMode(routePath);
+      if (!next) return;
+      setDiscoveredRouteMode((previous) =>
+        previous?.routePath === next.routePath && previous.mode === next.mode
+          ? previous
+          : next
+      );
     };
     const restoreHistoryMode = () => {
       setFrameworkNavigationIntent(null);
@@ -464,26 +488,11 @@ export function WebsiteWorkspaceSurface({
     document.getElementById(id)?.scrollIntoView({ block: 'start' });
   }, [discoveringMode, framework, routePath, routeMode]);
 
-  // The site header owns the phone menu button; resolve its slot after mount so
-  // the first client render matches the server markup (trigger in the toolbar).
-  const [navigationSlot, setNavigationSlot] = useState<Element | null>(null);
-  useLayoutEffect(() => {
-    const sync = () =>
-      setNavigationSlot(
-        document.querySelector('[data-workspace-navigation-slot]')
-      );
-    sync();
-    // The header lives in the root layout and renders the slot only on docs
-    // routes. After client navigation it can commit after this surface, or
-    // replace the slot element even after one was found, so the header stays
-    // observed for as long as this route is mounted. Each mutation costs one
-    // selector lookup, and setState ignores an unchanged slot.
-    const header = document.querySelector('nav[data-site-navigation]');
-    if (!header || typeof MutationObserver === 'undefined') return undefined;
-    const observer = new MutationObserver(sync);
-    observer.observe(header, { childList: true, subtree: true });
-    return () => observer.disconnect();
-  }, [routePath]);
+  const navigationSlot = useSyncExternalStore(
+    subscribeNavigationSlot,
+    readNavigationSlot,
+    serverNavigationSlot
+  );
 
   // Keep API available without mounting the entire generated index for a
   // single commit when the previous route was in API mode. A null slot

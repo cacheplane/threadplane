@@ -139,7 +139,7 @@ export default async function RootLayout({
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
-        <Nav githubStars={githubStars} />
+        <Nav starCount={githubStars?.toLocaleString('en-US')} />
         <div id="site-content">
           <main id="main-content" tabIndex={-1}>
             <WebsiteWorkspaceRoot>{children}</WebsiteWorkspaceRoot>
