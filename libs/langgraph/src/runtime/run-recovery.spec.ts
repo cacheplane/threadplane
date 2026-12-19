@@ -94,7 +94,7 @@ describe('owned physical run evidence', () => {
     const projection: StreamProjection = {
       generation: 'old',
       userId: 'user',
-      baselineIds: [],
+      baselineIds: new Set<string>(),
       currentAssistantId: 'current',
       sawAssistant: true,
       terminal: true,

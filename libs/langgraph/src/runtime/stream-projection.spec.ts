@@ -19,7 +19,7 @@ const assistant = (id: string, ids?: string[], content = '') => ({
 const projection = (): StreamProjection => ({
   generation: 'run',
   userId: user.id,
-  baselineIds: [],
+  baselineIds: new Set<string>(),
   sawAssistant: false,
   terminal: false,
   paused: false,
@@ -41,6 +41,28 @@ describe('terminal message batches', () => {
       delivery: { generation: id, phase: 'complete', outcome: 'success' },
     });
 
+  it('does not walk history for tool results without a pending call', () => {
+    let roleReads = 0;
+    const saved = {
+      ...baseline('saved'),
+      get role() {
+        roleReads++;
+        return 'assistant' as const;
+      },
+    };
+    const result = projectStream(
+      { ...initialMessageState(), messages: [saved] },
+      { ...projection(), baselineIds: new Set(['saved']) },
+      {
+        type: 'messages',
+        messageMetadata: {},
+        messages: [{ type: 'AIMessageChunk', id: 'tail', content: 'A' }],
+      }
+    );
+    expect(result.state.messages.at(-1)?.content).toBe('A');
+    expect(roleReads).toBe(0);
+  });
+
   it('avoids per-ID maps for an ordered snapshot and its first replay', () => {
     const history = Array.from({ length: 32 }, (_, i) => baseline('row-' + i));
     let state = initialMessageState();
@@ -54,7 +76,7 @@ describe('terminal message batches', () => {
     try {
       const terminal = projectStream(
         state,
-        { ...projection(), baselineIds: history.map((m) => m.id) },
+        { ...projection(), baselineIds: new Set(history.map((m) => m.id)) },
         {
           type: 'values',
           data: {
@@ -78,14 +100,8 @@ describe('terminal message batches', () => {
 
   it('does not rebuild baseline membership for an aligned transcript plus a new tail', () => {
     const history = Array.from({ length: 256 }, (_, i) => baseline(String(i)));
-    let iterations = 0;
-    const ids = history.map((m) => m.id);
-    const baselineIds = new Proxy(ids, {
-      get(target, key, receiver) {
-        if (key === Symbol.iterator) iterations++;
-        return Reflect.get(target, key, receiver);
-      },
-    });
+    const baselineIds = new Set(history.map((m) => m.id));
+    const iterations = vi.spyOn(baselineIds, Symbol.iterator);
     const result = projectStream(
       { ...initialMessageState(), messages: history },
       { ...projection(), baselineIds },
@@ -100,7 +116,7 @@ describe('terminal message batches', () => {
       }
     );
     expect(result.state.messages.at(-1)?.content).toBe('reply');
-    expect(iterations).toBe(0);
+    expect(iterations).not.toHaveBeenCalled();
   });
 
   it('shares the owned history with terminal candidates and still locks each generation', () => {
@@ -111,7 +127,7 @@ describe('terminal message batches', () => {
     };
     const terminal = projectStream(
       before,
-      { ...projection(), baselineIds: history.map((m) => m.id) },
+      { ...projection(), baselineIds: new Set(history.map((m) => m.id)) },
       {
         type: 'values',
         data: {
@@ -156,7 +172,7 @@ describe('terminal message batches', () => {
     const old = baseline('old');
     const terminal = projectStream(
       { ...initialMessageState(), messages: [old] },
-      { ...projection(), baselineIds: [old.id] },
+      { ...projection(), baselineIds: new Set([old.id]) },
       {
         type: 'values',
         data: { messages: [assistant('old', undefined, 'history')] },
@@ -176,7 +192,7 @@ describe('terminal message batches', () => {
     const old = baseline('old');
     const terminal = projectStream(
       { ...initialMessageState(), messages: [old] },
-      { ...projection(), baselineIds: [old.id] },
+      { ...projection(), baselineIds: new Set([old.id]) },
       {
         type: 'values',
         data: {
@@ -228,7 +244,7 @@ describe('terminal message batches', () => {
       before,
       {
         ...projection(),
-        baselineIds: history.map((message) => message.id),
+        baselineIds: new Set(history.map((message) => message.id)),
       },
       {
         type: 'messages',
@@ -474,7 +490,7 @@ describe('resume projection turn ownership', () => {
     const next: StreamProjection = {
       ...projection(),
       generation: 'resume',
-      baselineIds: state.messages.map((message) => message.id),
+      baselineIds: new Set(state.messages.map((message) => message.id)),
       resume: { turnIds: ['step'] },
     };
     return { state, projection: next };
@@ -556,7 +572,7 @@ describe('resume projection turn ownership', () => {
       withOld,
       {
         ...before.projection,
-        baselineIds: [...before.projection.baselineIds, 'old'],
+        baselineIds: new Set([...before.projection.baselineIds, 'old']),
       },
       {
         type: 'values',

@@ -5,6 +5,8 @@ import {
   type ToolCall,
 } from '@threadplane/core';
 import {
+  freezeOwnedMessages,
+  freezeToolCalls,
   ownMessage,
   ownToolCall,
   sameMessage,
@@ -136,6 +138,7 @@ export function reduceMessages(
       return state;
   }
   if (event.type === 'remove-pending-tools') {
+    if (!event.ids.length) return state;
     // Authoritative assistant corrections can retract unexecuted calls. Keep
     // running/settled facts and any call still owned by a distinct assistant.
     const toolCalls = state.toolCalls.filter(
@@ -150,7 +153,10 @@ export function reduceMessages(
     );
     return toolCalls.length === state.toolCalls.length
       ? state
-      : Object.freeze({ ...state, toolCalls: Object.freeze(toolCalls) });
+      : Object.freeze({
+          ...state,
+          toolCalls: freezeToolCalls(toolCalls, state.toolCalls),
+        });
   }
   if (event.type === 'tool-unsettled') {
     // Only an execution owner can withdraw a local running projection. This
@@ -160,7 +166,10 @@ export function reduceMessages(
     if (call?.status !== 'running') return state;
     const toolCalls = [...state.toolCalls];
     toolCalls[index] = ownToolCall({ ...call, status: 'pending' });
-    return Object.freeze({ ...state, toolCalls: Object.freeze(toolCalls) });
+    return Object.freeze({
+      ...state,
+      toolCalls: freezeToolCalls(toolCalls, state.toolCalls),
+    });
   }
   if (event.type === 'tool') {
     const index = state.toolCalls.findIndex(
@@ -179,7 +188,10 @@ export function reduceMessages(
     const toolCalls = [...state.toolCalls];
     if (index < 0) toolCalls.push(incoming);
     else toolCalls[index] = incoming;
-    return Object.freeze({ ...state, toolCalls: Object.freeze(toolCalls) });
+    return Object.freeze({
+      ...state,
+      toolCalls: freezeToolCalls(toolCalls, state.toolCalls),
+    });
   }
   if (event.type === 'complete') {
     let changed = false;
@@ -196,7 +208,12 @@ export function reduceMessages(
       });
     });
     return changed
-      ? Object.freeze({ ...state, messages: Object.freeze(messages) })
+      ? Object.freeze({
+          ...state,
+          messages: uniqueTranscripts.has(state.messages)
+            ? freezeUniqueMessages(messages)
+            : Object.freeze(messages),
+        })
       : state;
   }
 
@@ -211,9 +228,39 @@ type TextEvent = Extract<MessageEvent, { type: 'message' }>;
 // Other inputs must retain first-occurrence lookup, even on a positional hit.
 const uniqueTranscripts = new WeakSet<readonly Message[]>();
 
-export function freezeUniqueMessages(messages: Message[]): readonly Message[] {
+export function isUniqueTranscript(messages: readonly Message[]): boolean {
+  return uniqueTranscripts.has(messages);
+}
+
+export function freezeUniqueMessages(
+  messages: Message[],
+  unchangedHistory?: readonly Message[]
+): readonly Message[] {
   uniqueTranscripts.add(messages);
-  return Object.freeze(messages);
+  return freezeOwnedMessages(messages, unchangedHistory);
+}
+
+// Subsequent turns retain earlier generation locks. A single active stream
+// repeatedly asks the same question of the same immutable lock array.
+type Lock = MessageState['canonical'][number];
+type Locks = MessageState['canonical'];
+const lastLockMiss = new WeakMap<Locks, Lock | null>();
+
+function freezeLocks(draft: Lock[], prior: Locks): Locks {
+  // Cache only reducer-created records. A caller could freeze its array while
+  // retaining mutable entries. Every new lock list starts without a miss.
+  if (!prior.length || lastLockMiss.has(prior)) lastLockMiss.set(draft, null);
+  return Object.freeze(draft);
+}
+
+function hasLock(locks: Locks, id: string, generation: string) {
+  if (!locks.length) return false;
+  const miss = lastLockMiss.get(locks);
+  if (miss?.id === id && miss.generation === generation) return false;
+  if (locks.some((entry) => entry.id === id && entry.generation === generation))
+    return true;
+  if (miss !== undefined) lastLockMiss.set(locks, { id, generation });
+  return false;
 }
 
 /** A values frame and its canonical replay each own one short-lived draft.
@@ -221,7 +268,8 @@ export function freezeUniqueMessages(messages: Message[]): readonly Message[] {
  * Single deltas avoid building a transcript-sized index. */
 export function createMessageBatch(state: MessageState, size: number) {
   let messages: Message[] | undefined;
-  let canonical: MessageState['canonical'][number][] | undefined;
+  let tailOnly = true;
+  let canonical: Lock[] | undefined;
   let unique = !state.messages.length || uniqueTranscripts.has(state.messages);
   let positions: Map<string, number> | undefined;
   // Most IDs have one locked generation. Only allocate a set on a collision.
@@ -248,7 +296,12 @@ export function createMessageBatch(state: MessageState, size: number) {
   function position(id: string, hint?: number) {
     const rows = messages ?? state.messages;
     if (unique && hint !== undefined && rows[hint]?.id === id) return hint;
-    if (size <= 1) return rows.findIndex((message) => message.id === id);
+    if (size <= 1) {
+      // A chunk usually targets the active assistant. A tail hit is only
+      // conclusive when an earlier occurrence of the same ID is impossible.
+      if (unique && rows.at(-1)?.id === id) return rows.length - 1;
+      return rows.findIndex((message) => message.id === id);
+    }
     if (!positions) {
       const index = new Map<string, number>();
       rows.forEach(({ id }, i) => {
@@ -265,12 +318,18 @@ export function createMessageBatch(state: MessageState, size: number) {
         ...state,
         messages: messages
           ? unique
-            ? freezeUniqueMessages(messages)
+            ? freezeUniqueMessages(
+                messages,
+                tailOnly ? state.messages : undefined
+              )
             : Object.freeze(messages)
           : state.messages,
-        canonical: canonical ? Object.freeze(canonical) : state.canonical,
+        canonical: canonical
+          ? freezeLocks(canonical, state.canonical)
+          : state.canonical,
       });
       messages = undefined;
+      tailOnly = true;
       canonical = undefined;
     }
     return state;
@@ -305,9 +364,7 @@ export function createMessageBatch(state: MessageState, size: number) {
       ? typeof known === 'string'
         ? known === generation
         : known?.has(generation) ?? false
-      : (canonical ?? state.canonical).some(
-          (entry) => entry.id === id && entry.generation === generation
-        );
+      : hasLock(canonical ?? state.canonical, id, generation);
     if (
       event.mode === 'delta' &&
       previous?.delivery.generation === generation &&
@@ -321,6 +378,7 @@ export function createMessageBatch(state: MessageState, size: number) {
         ? previous
         : mergeMessage(event, id, previous, locked);
     if (next !== previous) {
+      if (index < 0 || index !== state.messages.length - 1) tailOnly = false;
       messages ??= [...state.messages];
       if (index < 0) {
         positions?.set(id, messages.length);
@@ -380,7 +438,7 @@ export function replayCanonical(
     return Object.freeze({
       ...state,
       messages: messages ? freezeUniqueMessages(messages) : state.messages,
-      canonical: Object.freeze(canonical),
+      canonical: freezeLocks(canonical, state.canonical),
     });
   }
   const batch = createMessageBatch(state, candidates.length);
