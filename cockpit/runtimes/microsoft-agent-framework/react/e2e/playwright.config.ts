@@ -12,7 +12,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   // aimock + the real AG-UI server, shared with cockpit/runtimes/microsoft-agent-framework/angular.
   globalSetup: './global-setup-impl.ts',
-  globalTeardown: require.resolve('../../../../../libs/e2e-harness/src/global-teardown'),
+  globalTeardown: '../../../../../libs/e2e-harness/src/global-teardown.ts',
   webServer: {
     command:
       'node scripts/react-cockpit/serve.mjs runtimes-microsoft-agent-framework --no-parent',
