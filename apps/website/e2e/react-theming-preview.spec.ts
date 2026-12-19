@@ -1,3 +1,4 @@
+import { selectExampleView } from './fixtures/example-inspector';
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 import { selectFramework } from './fixtures/framework-controls';
 import { test, expect, type Page } from '@playwright/test';
@@ -143,10 +144,12 @@ test.describe('native Theming Website', () => {
       const draft = 'Exact unsent aviation draft ✈ café';
       await frame.getByLabel('Message', { exact: true }).fill(draft);
       for (const name of ['Dark', 'Light', 'Ocean', 'Forest']) {
+        await selectExampleView(frame, 'Theme');
         await frame.getByRole('button', { name, exact: true }).click();
         await expect(
           frame.getByRole('button', { name, exact: true })
         ).toHaveAttribute('aria-pressed', 'true');
+        await selectExampleView(frame, 'Chat');
         await expect(frame.getByLabel('Message', { exact: true })).toHaveValue(
           draft
         );
@@ -163,6 +166,7 @@ test.describe('native Theming Website', () => {
       await expect(frame.getByLabel('Message', { exact: true })).toHaveValue(
         draft
       );
+      await selectExampleView(frame, 'Theme');
       await expect(
         frame.getByRole('button', { name: 'Forest', exact: true })
       ).toHaveAttribute('aria-pressed', 'true');
@@ -170,6 +174,7 @@ test.describe('native Theming Website', () => {
         []
       );
       expect(observations.get(page)?.requests).toEqual([]);
+      await selectExampleView(frame, 'Chat');
       await frame
         .getByLabel('Message', { exact: true })
         .fill('Explain lift ✈ café');
@@ -231,8 +236,10 @@ test.describe('native Theming Website', () => {
       await frame
         .getByLabel('Message', { exact: true })
         .fill('Retained follow-up draft');
+      await selectExampleView(frame, 'Theme');
       for (const name of ['Light', 'Ocean', 'Forest', 'Dark'])
         await frame.getByRole('button', { name, exact: true }).click();
+      await selectExampleView(frame, 'Chat');
       for (const name of ['Code', 'Docs', 'Run'] as const)
         await mode(page, name);
       expect(

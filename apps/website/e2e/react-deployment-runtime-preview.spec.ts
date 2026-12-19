@@ -1,3 +1,4 @@
+import { expectSharedRuntime } from './fixtures/example-inspector';
 // The preview server (`serve.mjs <example> --backend`) runs the real graph under
 // `langgraph dev` on aimock fixtures shared with the Angular example; controls
 // come from scripts/react-cockpit/langgraph-proxy.mjs.
@@ -86,9 +87,7 @@ test('switching away releases the held Deployment Runtime stream and returning s
   await request.post(origin + '/__hold/stream', { data: { afterText: 'Reply to' } });
   await page.goto('/docs/react/langgraph/guides/deployment?mode=run');
   const frame = page.frameLocator('iframe');
-  await expect(
-    frame.getByRole('region', { name: 'Runtime connection' })
-  ).toContainText('Shared runtime');
+  await expectSharedRuntime(frame);
   await frame.getByLabel('Message', { exact: true }).fill('Hold');
   await frame.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(

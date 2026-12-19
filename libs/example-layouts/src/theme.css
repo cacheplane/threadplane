@@ -1,19 +1,10 @@
 /*
  * @threadplane/example-layouts/theme.css
  *
- * Tailwind v4 entry point for embedded example apps. The host (cockpit)
- * applies `--ds-*` variables to `<html>` via `installEmbeddedTheme()`;
- * this file provides:
- *
- *   1. Tailwind v4 import — utility class generation.
- *   2. `dark:` variant rule — `dark:bg-foo` lights up when
- *      `<html data-theme="dark">`.
- *   3. Namespace bridge — chat library and other internal namespaces
- *      can be wired to the design-tokens palette here, in one place.
+ * Angular examples use the Preflight reset and the design tokens below.
+ * Importing all of Tailwind ships the unused default theme in every frame.
  */
-@import "tailwindcss";
-
-@custom-variant dark (&:where([data-theme="dark"] *));
+@import "tailwindcss/preflight.css" layer(base);
 
 /* Projected actions retain their application-owned behavior. */
 example-chat-layout [headerActions],
