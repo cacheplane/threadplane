@@ -1,4 +1,9 @@
 import { join } from 'node:path';
+import { createRequire } from 'node:module';
+
+// Use the installed CLI layout, but run it from the isolated build workspace.
+const nxEntry = createRequire(import.meta.url)('nx/package.json').bin.nx;
+export const nxBin = (root) => join(root, 'node_modules/nx', nxEntry);
 
 export function selectedFramework(framework = 'react') {
   if (framework !== 'react' && framework !== 'angular')
@@ -68,7 +73,7 @@ export function foundationCommands(root, framework) {
     (target) => ({
       command: process.execPath,
       args: [
-        join(root, 'node_modules/nx/bin/nx.js'),
+        nxBin(root),
         target.includes(':') ? 'run' : 'build',
         target,
         '--excludeTaskDependencies',

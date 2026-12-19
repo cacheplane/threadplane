@@ -10,7 +10,7 @@ function currentSourcePage(): string {
 }
 
 export function track(event: AnalyticsEventName, properties: AnalyticsProperties = {}) {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || !posthog.__loaded) return;
 
   try {
     posthog.capture(event, {

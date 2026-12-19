@@ -7,7 +7,7 @@
     "node": ">=24.0.0"
   },
   "devDependencies": {
-    "esbuild": "0.27.4"
+    "esbuild": "0.28.2"
   },
   "dependencies": {
     "@dawn-ai/cli": "0.8.26",
@@ -18,9 +18,9 @@
     "@neondatabase/serverless": "0.10.4",
     "@react-email/render": "2.1.0",
     "@threadplane-internal/growth": "0.0.0",
-    "hono": "4.13.5",
+    "hono": "4.13.27",
     "resend": "6.10.0",
-    "zod": "4.4.3",
+    "zod": "4.6.7",
     "@threadplane-internal/growth-capture": "0.0.0"
   }
 }

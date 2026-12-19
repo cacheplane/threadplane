@@ -262,7 +262,7 @@ test('development: authored refresh, native diagnostics, browser abort and owned
       first.consumer
     );
     expect(before.packages.typescript).toBe('5.9.3');
-    expect(before.packages.vite).toBe('7.3.1');
+    expect(before.packages.vite).toBe('7.3.8');
     const served: string[] = [];
     const pendingResponses: Promise<void>[] = [];
     page.on('response', (response) => {

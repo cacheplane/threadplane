@@ -224,7 +224,7 @@ The transcript should continue to receive updates.
 
 | Area | Upstream research baseline | Repository baseline |
 | --- | --- | --- |
-| Angular | 22 active | Tested with 21.1.6, peer range includes 20–22 |
+| Angular | 22 active | Tested with 21.2.28, peer range includes 20–22 |
 | React | 19.3 | Tested with 19.2.4 |
 | AG-UI | Specification 1.0 | Client peer ^1.0.4, client and core locked at 1.0.5 |
 | A2UI | Published specification v1.0 | Local wire constant v0.9 |

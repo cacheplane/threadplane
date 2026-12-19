@@ -224,7 +224,7 @@ Research checked on 7 November 2026. The chapter links are primary protocol and 
 | --- | --- |
 | Angular rendering | `@threadplane/angular/render` with `defineAngularRegistry` |
 | React rendering | `@threadplane/react/render` with `RenderSpec`. See the [local setup](https://threadplane.ai/docs/react/render/getting-started/installation). |
-| Framework test baselines | Angular 21.1.6 and React 19.2.4 |
+| Framework test baselines | Angular 21.2.28 and React 19.2.4 |
 | Upstream frameworks in November | Angular 22 and React 19.3 |
 | json-render | Upstream changelog 0.22.0; local dependency 0.16.0 |
 | A2UI | Upstream published v1.0; local wire constant v0.9 |

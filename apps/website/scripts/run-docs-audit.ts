@@ -402,7 +402,7 @@ async function main() {
       server = spawn(
         process.execPath,
         [
-          join(root, 'node_modules/nx/bin/nx.js'),
+          require.resolve('nx/bin/nx.js'),
           'run',
           'website:serve:production',
           '--hostname=127.0.0.1',
