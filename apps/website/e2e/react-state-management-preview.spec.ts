@@ -48,7 +48,7 @@ async function expectFreshRun(page: Page) {
     'Run'
   );
   await expect(iframe(page)).toBeVisible();
-  await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
+  await expectFrameworkControl(page, 'react');
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === reactRoute &&
@@ -224,7 +224,6 @@ test('local React State Management remains usable on a narrow screen', async ({
     waitUntil: 'domcontentloaded',
   });
   await expectFreshRun(page);
-  await expectFrameworkControl(page);
   const frame = page.frameLocator('iframe');
   await frame.getByRole('textbox', { name: 'Name' }).fill('Grace');
   await frame.getByRole('button', { name: 'Finish' }).click();
