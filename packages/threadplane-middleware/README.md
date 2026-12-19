@@ -19,8 +19,13 @@ The catalog is read from `state["tools"]`, falling back to
 
 ## Installation
 
+Version 0.2.0 requires Python 3.11 or later, `langchain-core>=1.9.4` and
+`langgraph>=1.3.2`. If you use Python 3.10, recreate your virtual environment
+with a supported interpreter before upgrading. Refresh your lockfile so
+LangSmith and the LangGraph SDK use `meteorjson` in place of `orjson`.
+
 ```bash
-pip install threadplane-middleware
+python -m pip install "threadplane-middleware>=0.2.0"
 ```
 
 ## Usage
@@ -92,6 +97,6 @@ already receives one; omit it and the ambient run context is used.
 ## Development
 
 ```bash
-uv venv
-uv run --extra test python -m pytest -q
+uv audit --locked
+uv run --locked --extra test python -m pytest -q
 ```

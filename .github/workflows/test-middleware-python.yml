@@ -1,0 +1,33 @@
+name: Test Python middleware
+
+on:
+  pull_request:
+    paths:
+      - 'packages/threadplane-middleware/**'
+      - '.github/workflows/test-middleware-python.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python middleware (${{ matrix.python }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        python: ['3.11', '3.15']
+    defaults:
+      run:
+        working-directory: packages/threadplane-middleware
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Audit the full lockfile
+        if: matrix.python == '3.11'
+        run: uv audit --locked
+      - name: Test the installed package
+        run: uv run --locked --no-editable --extra test python -m pytest -q
