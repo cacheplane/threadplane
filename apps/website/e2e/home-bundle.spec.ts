@@ -63,6 +63,12 @@ test.describe('homepage bundle', () => {
     for (const path of ['/', DOCS_ROUTE]) {
       const scripts = await routeScripts(request, path);
       expect(scripts.length).toBeGreaterThan(0);
+      // The SDK owns this configuration key. A static import in any client
+      // component would put it back in the framework bootstrap.
+      expect(
+        scripts.some((body) => body.includes('opt_out_useragent_filter')),
+        path
+      ).toBe(false);
       expect(scripts.some((body) => body.includes(DOCS_CATALOG_MARKER)), path).toBe(path === DOCS_ROUTE);
       await page.goto(path);
       const hasWorkspaceStyles = await page.evaluate(() =>
