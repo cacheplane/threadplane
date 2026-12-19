@@ -1,9 +1,19 @@
 'use client';
 
-import { useContext, useLayoutEffect, useRef } from 'react';
-import { flushSync } from 'react-dom';
+import {
+  Activity,
+  startTransition,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { isDocsReadingRoute } from '../../lib/docs-presentation';
-import { deferDocsLinkHandoff, hasBusyDocsLink } from './docs-link-handoff';
+import {
+  deferDocsLinkHandoff,
+  hasBusyDocsLink,
+  watchDocsActivation,
+} from './docs-link-handoff';
 import {
   captureDocsDisclosures,
   DocsDisclosureHandoff,
@@ -28,62 +38,59 @@ export function WebsiteWorkspace(props: WebsiteWorkspaceProps) {
   if (!tokenRef.current) tokenRef.current = {};
   const token = tokenRef.current;
   const fallbackRef = useRef<HTMLDivElement>(null);
-  const didRegisterRef = useRef(false);
+  const [interacting, setInteracting] = useState(false);
   const disclosureHandoffRef = useRef<{
     routePath: string;
     snapshot: DocsDisclosureSnapshot;
   } | null>(null);
 
+  // Input interrupts the pending registration via the layout effect cleanup.
+  // Keep listening across prop changes until activation finishes, then take
+  // a new disclosure snapshot and retry with the latest article.
   useLayoutEffect(() => {
-    if (!layout) return undefined;
-    let current = true;
-    let registered = false;
-    const register = () => {
-      if (!current) return;
-      if (!didRegisterRef.current && host) {
-        const snapshot = captureDocsDisclosures(host);
-        if (snapshot)
-          disclosureHandoffRef.current = {
-            routePath: props.routePath,
-            snapshot,
-          };
-      }
-      const handoff = disclosureHandoffRef.current;
-      const registration =
-        handoff?.routePath === props.routePath
-          ? {
-              ...props,
-              docsSlot: (
-                <DocsDisclosureHandoff snapshot={handoff.snapshot}>
-                  {props.docsSlot}
-                </DocsDisclosureHandoff>
-              ),
-            }
-          : props;
-      didRegisterRef.current = true;
-      registered = true;
-      layout.register(token, registration, WebsiteWorkspaceSurface);
-    };
     const host = fallbackRef.current;
-    let cancel: (() => void) | undefined;
-    if (!didRegisterRef.current && host && hasBusyDocsLink(host)) {
-      cancel = deferDocsLinkHandoff(host, () => {
-        // This task runs outside React's lifecycle. Commit before another input
-        // can start against the article that is about to be replaced.
-        if (current && host.isConnected && !hasBusyDocsLink(host))
-          flushSync(register);
-      });
-    } else {
-      register();
+    if (!host) return undefined;
+    return interacting
+      ? deferDocsLinkHandoff(host, () => setInteracting(false))
+      : watchDocsActivation(host, () => setInteracting(true));
+  }, [interacting, layout?.activeToken]);
+
+  useLayoutEffect(() => {
+    if (!layout || interacting) return undefined;
+    const host = fallbackRef.current;
+    if (host && hasBusyDocsLink(host)) {
+      setInteracting(true);
+      return undefined;
     }
-    return () => {
-      current = false;
-      cancel?.();
-      if (registered) layout.unregister(token);
-    };
+    if (host) {
+      const snapshot = captureDocsDisclosures(host);
+      disclosureHandoffRef.current = snapshot
+        ? { routePath: props.routePath, snapshot }
+        : null;
+    }
+    const handoff = disclosureHandoffRef.current;
+    const registration =
+      handoff?.routePath === props.routePath
+        ? {
+            ...props,
+            docsSlot: (
+              <DocsDisclosureHandoff snapshot={handoff.snapshot}>
+                {props.docsSlot}
+              </DocsDisclosureHandoff>
+            ),
+          }
+        : props;
+    const register = () =>
+      layout.register(token, registration, WebsiteWorkspaceSurface);
+    // The server article is already usable. Yield during the initial mount,
+    // but keep later navigation in sync with the existing shell.
+    if (host) startTransition(register);
+    else register();
+    return () => layout.unregister(token);
   }, [
     layout?.register,
     layout?.unregister,
+    interacting,
     token,
     props.resolution,
     props.presentation,
@@ -114,7 +121,10 @@ export function WebsiteWorkspace(props: WebsiteWorkspaceProps) {
       className="website-workspace-fallback"
       data-docs-reading={isDocsReadingRoute(props.routePath) || undefined}
     >
-      {props.docsSlot ?? null}
+      {/* Keep the article inline and visible without JavaScript. A visible
+          Activity lets React hydrate it on input or skip the temporary
+          widgets entirely when the workspace takes over first. */}
+      <Activity mode="visible">{props.docsSlot ?? null}</Activity>
     </div>
   );
 }
