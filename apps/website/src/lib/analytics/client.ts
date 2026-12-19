@@ -1,6 +1,6 @@
 'use client';
 
-import posthog from 'posthog-js';
+import { capture } from './posthog';
 import { analyticsEvents, type AnalyticsEventName, type AnalyticsProperties } from './events';
 import { getSourcePage, toSafeAnalyticsString } from '@threadplane/telemetry/shared';
 
@@ -10,16 +10,8 @@ function currentSourcePage(): string {
 }
 
 export function track(event: AnalyticsEventName, properties: AnalyticsProperties = {}) {
-  if (typeof window === 'undefined' || !posthog.__loaded) return;
-
-  try {
-    posthog.capture(event, {
-      source_page: currentSourcePage(),
-      ...properties,
-    });
-  } catch (err) {
-    console.error('[posthog] client capture failed:', err);
-  }
+  if (typeof window === 'undefined') return;
+  capture(event, { source_page: currentSourcePage(), ...properties });
 }
 
 export function trackCtaClick(properties: AnalyticsProperties) {
