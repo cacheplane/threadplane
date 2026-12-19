@@ -65,11 +65,6 @@ body {
   }
 }
 
-.seed-prompts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
 .flight-details {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -84,10 +79,11 @@ body {
   overflow-wrap: anywhere;
 }
 
-.tool-observation {
-  padding: 1rem;
-  margin-block: 0.75rem;
-  border: 1px solid var(--ds-border, light-dark(#cbd5e1, #9dc1ff));
-  border-radius: 0.75rem;
-  min-width: 0;
+.tool-calls-demo .ex-inspector summary {
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.tool-calls-demo .ex-inspector pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

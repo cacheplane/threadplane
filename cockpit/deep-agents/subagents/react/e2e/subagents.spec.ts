@@ -161,6 +161,8 @@ test('parallel actual native observations survive canonical load and followup', 
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Specialists', exact: true }).click();
+  await expect(page.locator('.child-observations section').first()).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth
@@ -170,12 +172,15 @@ test('parallel actual native observations survive canonical load and followup', 
     path: testInfo.outputPath('parallel-mobile.png'),
     fullPage: true,
   });
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await send(page, 'Brief me on KASE and KDEN again.');
   await saved(page);
+  await page.getByRole('button', { name: 'Specialists', exact: true }).click();
   await expect(page.getByLabel('Observed dispatch count')).toHaveText(
     '8 observed task dispatches'
   );
   await expect(page.locator('.child-observations section')).toHaveCount(8);
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await canonicalCards(page, request);
   await proof(request, 'canonical-followup', testInfo);
 });

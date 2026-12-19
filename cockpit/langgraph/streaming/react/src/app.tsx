@@ -73,7 +73,7 @@ export function StreamingDemo({
     : 'Ready.';
 
   return (
-    <ExampleLayout className="streaming-demo">
+    <ExampleLayout example="langgraph/streaming" className="streaming-demo">
       <header>
         <div>
           <h1>LangGraph streaming</h1>

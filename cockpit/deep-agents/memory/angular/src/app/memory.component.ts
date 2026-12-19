@@ -47,7 +47,7 @@ const SUGGESTIONS = [
     ExampleChatLayoutComponent,
   ],
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="deep-agents/memory"
       title="Deep Agents Memory"
       description="Teach the agent about your operation, then start a new conversation and ask what it remembers. Stop cancels local delivery; backend work may continue."
     >
@@ -109,7 +109,6 @@ const SUGGESTIONS = [
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-        padding: 1rem;
         background: var(--tplane-chat-bg);
         color: var(--tplane-chat-text);
       }

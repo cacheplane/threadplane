@@ -23,7 +23,7 @@ const WELCOME_SUGGESTIONS = [
   standalone: true,
   imports: [ChatComponent, ChatWelcomeSuggestionComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="ag-ui/a2ui"
       title="Plan a flight"
       description="Flight preview: request a flight form, edit your details, and select a demonstration flight. This preview makes no booking or payment."
     >

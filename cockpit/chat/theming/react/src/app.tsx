@@ -86,7 +86,43 @@ export function ThemingDemo({
       : 'Ready.';
   return (
     <ExampleLayout
+      example="chat/theming"
       className={`tp-chat theming-demo theming-demo--${theme}`}
+      inspector={
+        <>
+          <h2>Chat palette</h2>
+          <div
+            className="theming-demo__palettes"
+            role="group"
+            aria-label="Chat palette"
+          >
+            {themes.map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={theme === id}
+                onClick={() => setTheme(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <details className="theming-demo__tokens" aria-label="Chat CSS variables">
+            <summary>Eight chat CSS tokens</summary>
+            <p>
+              Each palette sets these properties on this chat. Try a different
+              palette while keeping your draft.
+            </p>
+            <ul>
+              {chatTokens.map((token) => (
+                <li key={token}>
+                  <code>{token}</code>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </>
+      }
       data-theme={theme}
     >
       <header className="theming-demo__header">
@@ -106,22 +142,6 @@ export function ThemingDemo({
         any time; your conversation and draft stay in place. Continue after the
         response is saved.
       </p>
-      <div
-        className="theming-demo__palettes"
-        role="group"
-        aria-label="Chat palette"
-      >
-        {themes.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={theme === id}
-            onClick={() => setTheme(id)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
       <MessageList
         running={
           snapshot.activity === 'creating' || snapshot.activity === 'running'
@@ -169,20 +189,6 @@ export function ThemingDemo({
           {status}
         </p>
       </ExampleFooter>
-      <details className="theming-demo__tokens" aria-label="Chat CSS variables">
-        <summary>Eight chat CSS tokens</summary>
-        <p>
-          Each palette sets these properties on this chat. Try a different
-          palette while keeping your draft.
-        </p>
-        <ul>
-          {chatTokens.map((token) => (
-            <li key={token}>
-              <code>{token}</code>
-            </li>
-          ))}
-        </ul>
-      </details>
     </ExampleLayout>
   );
 }

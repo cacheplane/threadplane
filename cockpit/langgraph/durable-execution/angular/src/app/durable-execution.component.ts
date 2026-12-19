@@ -47,7 +47,6 @@ const STEP_LABELS: Record<string, string> = {
       --st-error: #e0645a;
     }
     .panel {
-      padding: 1rem;
       background: var(--ds-surface, #1c1c1c);
       color: var(--ds-text-primary, #f5f5f5);
       height: 100%;
@@ -140,7 +139,7 @@ const STEP_LABELS: Record<string, string> = {
     }
   `,
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="langgraph/durable-execution"
       title="LangGraph durable execution"
       description="Follow a request through Analyze, Plan and Generate. Each completed node saves a checkpoint on the server."
     >

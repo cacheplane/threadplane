@@ -33,24 +33,6 @@ textarea:focus-visible:where(:not(.tp-chat-input__textarea)) {
   outline: 3px solid var(--ds-accent, light-dark(#468667, #a7d8bc));
   outline-offset: 3px;
 }
-.planning-demo {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 52px 32px 28px;
-}
-.planning-demo > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-}
-h1 {
-  font-size: clamp(1.9rem, 3.2vw, 2.7rem);
-  letter-spacing: -0.045em;
-  margin: 8px 0 12px;
-  line-height: 1.12;
-  font-weight: 600;
-}
 .eyebrow {
   text-transform: uppercase;
   font-size: 0.75rem;
@@ -59,28 +41,11 @@ h1 {
   margin: 0;
   color: var(--ds-text-secondary, light-dark(#456753, #b5b5b5));
 }
-.introduction {
-  max-width: 700px;
-  line-height: 1.6;
-  color: var(--ds-text-secondary, light-dark(#596861, #b5b5b5));
-  margin: 6px 0 30px;
-}
-.planning-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(280px, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-.conversation-panel {
-  min-width: 0;
-  background: var(--ds-surface, light-dark(#fff, #1c1c1c));
-  border: 1px solid var(--ds-border, light-dark(#d8dfd5, #666666));
-  border-radius: 16px;
-  padding: 24px;
-}
+
 .conversation-empty {
-  min-height: 210px;
-  padding: 38px 12px;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 12px;
   text-align: center;
   color: var(--ds-text-secondary, light-dark(#667269, #b5b5b5));
 }
@@ -102,13 +67,7 @@ h1 {
   padding: 6px 0;
   overflow-wrap: anywhere;
 }
-.plan-panel {
-  min-width: 0;
-  background: var(--ds-surface-tinted, light-dark(#edf2e8, #203420));
-  border: 1px solid var(--ds-border, light-dark(#d1dbc9, #666666));
-  border-radius: 16px;
-  padding: 26px;
-}
+
 .plan-heading h2 {
   font-size: 1.3rem;
   letter-spacing: -0.025em;
@@ -211,34 +170,7 @@ progress::-webkit-progress-value {
   color: var(--ds-text-secondary, light-dark(#627067, #b5b5b5));
   margin-bottom: 0;
 }
-@media (max-width: 720px) {
-  .planning-demo {
-    padding: 28px 16px;
-  }
-  .planning-demo > header {
-    align-items: flex-start;
-    gap: 12px;
-  }
-  .planning-demo > header button {
-    font-size: 0.75rem;
-    padding: 0.55rem 0.65rem;
-    flex-shrink: 0;
-  }
-  .planning-layout {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-  }
-  .conversation-panel,
-  .plan-panel {
-    padding: 18px;
-  }
-  h1 {
-    font-size: 1.85rem;
-  }
-  .introduction {
-    font-size: 0.9rem;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -246,28 +178,5 @@ progress::-webkit-progress-value {
     scroll-behavior: auto !important;
     animation: none !important;
     transition: none !important;
-  }
-}
-
-/* Keep the application-owned workspace beside its own scrollable transcript. */
-.tp-example.planning-demo .tp-example__content { overflow: hidden; }
-.tp-example.planning-demo .planning-layout {
-  flex: 1;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-  align-items: stretch;
-}
-.tp-example.planning-demo .conversation-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.tp-example.planning-demo .plan-panel { min-height: 0; overflow: auto; }
-@media (max-width: 720px) {
-  .tp-example.planning-demo .planning-layout {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 20dvh);
-    gap: 8px;
   }
 }

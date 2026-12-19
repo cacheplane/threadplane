@@ -107,7 +107,16 @@ export function SubagentsDemo({
     ? 'Response complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="streaming-demo">
+    <ExampleLayout
+      example="ag-ui/subagents"
+      className="streaming-demo"
+      about={
+        <section aria-label="Runtime connection">
+          <h3>Runtime connection</h3>
+          <p>{connection.label}</p>
+        </section>
+      }
+    >
       <header>
         <div>
           <h1>AG-UI trip specialists</h1>
@@ -124,10 +133,6 @@ export function SubagentsDemo({
         Plan a fictional trip. Research, booking and itinerary specialists share
         their progress with the main agent.
       </p>
-      <section aria-label="Runtime connection">
-        <h2>Runtime connection</h2>
-        <p>{connection.label}</p>
-      </section>
       <section aria-label="Conversation" className="specialist-conversation">
         <ol>
           {transcript

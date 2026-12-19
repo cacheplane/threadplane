@@ -49,7 +49,7 @@ const WELCOME_SUGGESTIONS = [
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="ag-ui/interrupts"
       title="AG-UI approvals"
       description="Draft a fictional refund, review its amount, and approve, edit or cancel it. No real payment is issued. The conversation continues after each completed decision."
     >

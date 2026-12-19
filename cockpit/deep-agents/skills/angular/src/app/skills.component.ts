@@ -53,7 +53,7 @@ const SUGGESTIONS = [
   standalone: true,
   imports: [ChatComponent, ChatWelcomeSuggestionComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="deep-agents/skills"
       title="Deep Agents skills"
       description="Inspect progressive disclosure of skill metadata, instructions, and reference files. Aviation examples use fixed sample data. Stop cancels local delivery; backend work may continue."
     >
@@ -114,7 +114,6 @@ const SUGGESTIONS = [
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-        padding: 1rem;
         background: var(--tplane-chat-bg);
         color: var(--tplane-chat-text);
       }

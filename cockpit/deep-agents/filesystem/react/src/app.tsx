@@ -118,7 +118,7 @@ function FilesystemOwner({ connection, onReady }: Props) {
       ? 'Confirming saved workspace…'
       : 'Receiving response…'
     : snapshot.phase === 'paused'
-    ? 'Awaiting approval.'
+    ? 'Awaiting approval. Review the proposal in Files.'
     : snapshot.phase === 'saved'
     ? 'Response saved.'
     : snapshot.phase === 'stopped'
@@ -129,111 +129,11 @@ function FilesystemOwner({ connection, onReady }: Props) {
     ? 'Response failed.'
     : 'Ready.';
   return (
-    <ExampleLayout className="filesystem-demo">
-      <header>
-        <div>
-          <h1>A workspace for the flight ahead.</h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (currentView()) {
-              setDraft('');
-              void application.newConversation();
-            }
-          }}
-        >
-          New conversation
-        </button>
-      </header>
-      <p className="introduction">
-        Build a runway note using fixed aviation lookup data. Read actual files
-        and review proposed report changes before they run.
-      </p>
-      <div className="filesystem-layout">
-        <section className="conversation-panel" aria-label="Chat">
-          <div className="seed-prompts" aria-label="Example prompts">
-            {[
-              {
-                label: 'Runway note for KASE',
-                text: 'Work up a runway suitability note for KASE. Save your raw lookups to /notes/kase-data.md, then write the finished note to /reports/kase-runway.md.',
-              },
-            ].map((prompt) => (
-              <button
-                key={prompt.label}
-                type="button"
-                disabled={snapshot.busy || !snapshot.canSubmit}
-                onClick={() => {
-                  const current = application.getSnapshot();
-                  if (currentView() && !current.busy && current.canSubmit)
-                    setDraft(prompt.text);
-                }}
-              >
-                {prompt.label}
-              </button>
-            ))}
-          </div>
-          {!snapshot.rows.length && (
-            <div className="conversation-empty">
-              <span aria-hidden="true">↗</span>
-              <h2>Start with what you want to do.</h2>
-              <p>
-                A message creates your conversation. Suggestions just fill the
-                draft.
-              </p>
-            </div>
-          )}
-          <MessageList
-            running={snapshot.busy && snapshot.phase !== 'confirming'}
-            typingIndicator={{ announce: false }}
-            key={`messages:${snapshot.viewGeneration}`}
-            rows={snapshot.rows}
-            renderMessage={renderRow}
-            label="Conversation"
-          />
-          <ExampleFooter>
-            {snapshot.error && (
-              <p role="alert" className="request-error">
-                {snapshot.error}
-              </p>
-            )}
-            <ChatInput
-              key={`composer:${snapshot.viewGeneration}`}
-              label="Message"
-              value={draft}
-              onValueChange={(text) => {
-                if (currentView()) setDraft(text);
-              }}
-              placeholder="Ask for a runway note…"
-              hint="Enter to send. Shift+Enter adds a new line."
-              busy={snapshot.busy}
-              disabled={snapshot.busy || !snapshot.canSubmit}
-              onStop={
-                snapshot.busy
-                  ? () => {
-                      if (currentView()) void application.stop();
-                    }
-                  : undefined
-              }
-              onSubmit={(text) => {
-                const current = application.getSnapshot();
-                if (
-                  !currentView() ||
-                  current.busy ||
-                  !current.canSubmit ||
-                  !text.trim()
-                )
-                  return false;
-                void application.submit(text);
-                return currentView() && application.getSnapshot().busy;
-              }}
-            />
-            <p role="status" className="response-status">
-              {status}
-            </p>
-          </ExampleFooter>
-        </section>
-        <div className="workspace-column">
+    <ExampleLayout
+      className="filesystem-demo"
+      example="deep-agents/filesystem"
+      inspector={
+        <>
           <WorkspacePanel
             key={`workspace:${snapshot.viewGeneration}`}
             observed={snapshot.observedWorkspace}
@@ -256,8 +156,109 @@ function FilesystemOwner({ connection, onReady }: Props) {
                 void application.decide(choice, snapshot.decisionToken);
             }}
           />
+        </>
+      }
+    >
+      <header>
+        <div>
+          <h1>A workspace for the flight ahead.</h1>
         </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (currentView()) {
+              setDraft('');
+              void application.newConversation();
+            }
+          }}
+        >
+          New conversation
+        </button>
+      </header>
+      <p>
+        Build a runway note using fixed aviation lookup data. Read actual files
+        and review proposed report changes before they run.
+      </p>
+      <div className="seed-prompts" aria-label="Example prompts">
+        {[
+          {
+            label: 'Runway note for KASE',
+            text: 'Work up a runway suitability note for KASE. Save your raw lookups to /notes/kase-data.md, then write the finished note to /reports/kase-runway.md.',
+          },
+        ].map((prompt) => (
+          <button
+            key={prompt.label}
+            type="button"
+            disabled={snapshot.busy || !snapshot.canSubmit}
+            onClick={() => {
+              const current = application.getSnapshot();
+              if (currentView() && !current.busy && current.canSubmit)
+                setDraft(prompt.text);
+            }}
+          >
+            {prompt.label}
+          </button>
+        ))}
       </div>
+      {!snapshot.rows.length && (
+        <div className="conversation-empty">
+          <span aria-hidden="true">↗</span>
+          <h2>Start with what you want to do.</h2>
+          <p>
+            A message creates your conversation. Suggestions just fill the
+            draft.
+          </p>
+        </div>
+      )}
+      <MessageList
+        running={snapshot.busy && snapshot.phase !== 'confirming'}
+        typingIndicator={{ announce: false }}
+        key={`messages:${snapshot.viewGeneration}`}
+        rows={snapshot.rows}
+        renderMessage={renderRow}
+        label="Conversation"
+      />
+      <ExampleFooter>
+        {snapshot.error && (
+          <p role="alert" className="request-error">
+            {snapshot.error}
+          </p>
+        )}
+        <ChatInput
+          key={`composer:${snapshot.viewGeneration}`}
+          label="Message"
+          value={draft}
+          onValueChange={(text) => {
+            if (currentView()) setDraft(text);
+          }}
+          placeholder="Ask for a runway note…"
+          hint="Enter to send. Shift+Enter adds a new line."
+          busy={snapshot.busy}
+          disabled={snapshot.busy || !snapshot.canSubmit}
+          onStop={
+            snapshot.busy
+              ? () => {
+                  if (currentView()) void application.stop();
+                }
+              : undefined
+          }
+          onSubmit={(text) => {
+            const current = application.getSnapshot();
+            if (
+              !currentView() ||
+              current.busy ||
+              !current.canSubmit ||
+              !text.trim()
+            )
+              return false;
+            void application.submit(text);
+            return currentView() && application.getSnapshot().busy;
+          }}
+        />
+        <p role="status" className="response-status">
+          {status}
+        </p>
+      </ExampleFooter>
     </ExampleLayout>
   );
 }

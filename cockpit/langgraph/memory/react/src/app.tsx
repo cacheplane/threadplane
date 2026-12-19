@@ -58,7 +58,28 @@ export function MemoryDemo({
     ? 'Start a new conversation to continue.'
     : 'Ready.';
   return (
-    <ExampleLayout className="memory-demo">
+    <ExampleLayout
+      example="langgraph/memory"
+      className="memory-demo"
+      inspector={
+        <section aria-label="Learned facts" className="learned-facts">
+          <h2>Learned facts</h2>
+          <p>Confirmed facts for this thread.</p>
+          {snapshot.facts.length ? (
+            <dl>
+              {snapshot.facts.map((fact) => (
+                <div key={fact.key}>
+                  <dt>{fact.key}</dt>
+                  <dd>{fact.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p>No facts yet.</p>
+          )}
+        </section>
+      }
+    >
       <header>
         <div>
           <h1>LangGraph memory</h1>
@@ -82,22 +103,6 @@ export function MemoryDemo({
         rows={snapshot.rows}
         label="Conversation"
       />
-      <section aria-label="Learned facts" className="learned-facts">
-        <h2>Learned facts</h2>
-        <p>Confirmed facts for this thread.</p>
-        {snapshot.facts.length ? (
-          <dl>
-            {snapshot.facts.map((fact) => (
-              <div key={fact.key}>
-                <dt>{fact.key}</dt>
-                <dd>{fact.value}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p>No facts yet.</p>
-        )}
-      </section>
       <ExampleFooter>
         {snapshot.error && <p role="alert">{snapshot.error}</p>}
         <ChatInput

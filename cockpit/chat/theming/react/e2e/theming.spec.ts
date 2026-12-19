@@ -89,6 +89,16 @@ test.afterEach(async ({ page, request }, info) => {
   }
 });
 for (const width of [1280, 390]) {
+  async function selectPalette(page: Page, name: string, accent?: string) {
+    if (width < 860)
+      await page.getByRole('button', { name: 'Theme', exact: true }).click();
+    const palette = page.getByRole('button', { name, exact: true });
+    await palette.click();
+    await expect(palette).toHaveAttribute('aria-pressed', 'true');
+    if (accent) await expect(palette).toHaveCSS('background-color', accent);
+    if (width < 860)
+      await page.getByRole('button', { name: 'Chat', exact: true }).click();
+  }
   test(`four actual palettes preserve draft, graph conversation and isolation at ${width}`, async ({
     page,
     request,
@@ -121,19 +131,12 @@ for (const width of [1280, 390]) {
       .getByLabel('Message', { exact: true })
       .fill('Exact unsent aviation draft  ✈');
     for (const [name, surface, text, border, accent] of expected) {
-      await page.getByRole('button', { name, exact: true }).click();
-      await expect(
-        page.getByRole('button', { name, exact: true })
-      ).toHaveAttribute('aria-pressed', 'true');
+      await selectPalette(page, name, accent);
       await expect(page.locator('main')).toHaveCSS('background-color', surface);
       await expect(page.locator('main')).toHaveCSS('color', text);
       await expect(
         page.getByRole('button', { name: 'New conversation' })
       ).toHaveCSS('border-top-color', border);
-      await expect(page.getByRole('button', { name, exact: true })).toHaveCSS(
-        'background-color',
-        accent
-      );
       await expect(page.getByLabel('Message', { exact: true })).toHaveValue(
         'Exact unsent aviation draft  ✈'
       );
@@ -157,7 +160,7 @@ for (const width of [1280, 390]) {
       .getByLabel('Message', { exact: true })
       .fill('Retained follow-up draft');
     for (const [name, , text] of expected) {
-      await page.getByRole('button', { name, exact: true }).click();
+      await selectPalette(page, name);
       await expect(
         page
           .locator(
@@ -273,7 +276,7 @@ for (const width of [1280, 390]) {
       .fill('Draft during stream');
     const before = await requests(request);
     for (const [name] of expected) {
-      await page.getByRole('button', { name, exact: true }).click();
+      await selectPalette(page, name);
       await expect(page.getByLabel('Message', { exact: true })).toHaveValue(
         'Draft during stream'
       );
@@ -286,7 +289,7 @@ for (const width of [1280, 390]) {
     );
     const confirming = await requests(request);
     for (const [name] of expected) {
-      await page.getByRole('button', { name, exact: true }).click();
+      await selectPalette(page, name);
       await expect(page.getByLabel('Message', { exact: true })).toHaveValue(
         'Draft during stream'
       );

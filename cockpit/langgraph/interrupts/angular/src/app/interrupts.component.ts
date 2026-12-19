@@ -81,7 +81,7 @@ const WELCOME_SUGGESTIONS = [
     }
   `,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="langgraph/interrupts"
       title="LangGraph interrupts"
       description="Review a simulated refund, then approve, edit, or decline it. No real charge is issued."
     >

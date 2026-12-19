@@ -38,7 +38,7 @@ for (const width of [375, 1280]) {
       `Dispatch question ${index + 1}: explain the runway, weather, and terrain considerations for this flight.`
     ).join('\n\n'));
     await expect(page.getByText('Response saved.', { exact: true })).toBeVisible();
-    const transcript = page.locator('.conversation-panel .tp-chat > .tp-chat-list');
+    const transcript = page.locator('.planning-chat > .tp-chat-list');
     const input = page.getByRole('textbox', { name: 'Message' });
     await expect.poll(() => transcript.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
     const inputBox = await input.boundingBox();
@@ -58,6 +58,7 @@ for (const width of [375, 1280]) {
       expect(await page.evaluate(() => scrollY)).toBe(0);
     }
     expect(await transcript.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    if (width === 375) await page.getByRole('button', { name: 'Plan', exact: true }).click();
     await plan(page).getByText('Saved plan', { exact: true }).scrollIntoViewIfNeeded();
     await expect(plan(page).getByText('Saved plan', { exact: true })).toBeInViewport();
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -287,6 +288,7 @@ test('mobile, keyboard and reduced motion preserve readable literal plan without
       () => document.documentElement.scrollWidth <= innerWidth
     )
   ).toBe(true);
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await expect(plan(page).getByText('3 of 4 completed')).toBeVisible();
   if (process.env.PLANNING_CAPTURE_SCREENSHOTS === '1')
     await page.screenshot({
@@ -294,8 +296,10 @@ test('mobile, keyboard and reduced motion preserve readable literal plan without
       fullPage: true,
     });
   await configure(request, { scenario: 'long-content' });
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await send(page, 'Long literal plan');
   await expect(page.getByText('Response saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth

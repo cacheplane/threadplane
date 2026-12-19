@@ -25,7 +25,8 @@ test('plays local computation, pauses, rewinds and resets with owned source', as
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   const position = page.getByRole('slider');
   await expect
-    .poll(async () => Number(await position.inputValue()))
+    // Sample frequently so the short demo cannot finish between Play and Pause.
+    .poll(async () => Number(await position.inputValue()), { intervals: [25] })
     .toBeGreaterThan(160);
   await page.getByRole('button', { name: 'Pause', exact: true }).click();
   const paused = await position.inputValue();

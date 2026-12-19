@@ -18884,6 +18884,51 @@
       "reason": "Private Angular injection seam for the shared runtime inspection bridge; no public SDK API."
     },
     {
+      "id": "asset:libs/example-layouts/src/lib/adaptive.css",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private layout resource shared by the Angular and React examples."
+    },
+    {
+      "id": "asset:libs/example-layouts/src/lib/example-layout.html",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private Angular example shell with equivalent inspector controls in cockpit/shared/react-example.tsx."
+    },
+    {
+      "id": "component:libs/example-layouts/src/lib/example-layout.ts#ExampleLayout",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private Angular example shell with equivalent inspector controls in cockpit/shared/react-example.tsx."
+    },
+    {
+      "id": "source:libs/example-layouts/src/lib/example-info.ts",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private layout resource shared by the Angular and React examples."
+    },
+    {
+      "id": "source:libs/example-layouts/src/lib/example-layout.ts",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private Angular example shell with equivalent inspector controls in cockpit/shared/react-example.tsx."
+    },
+    {
       "id": "source:libs/example-layouts/src/lib/example-viewport.ts",
       "taskIds": [
         "T33"

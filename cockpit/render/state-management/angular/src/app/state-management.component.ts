@@ -269,7 +269,7 @@ class DemoCardComponent {
     .json__foot .state--idle { color: var(--code-muted); font-weight: 400; }
     .json__foot .pct { color: var(--code-muted); font-variant-numeric: tabular-nums; }
     .controls {
-      flex-shrink: 0;
+      margin-top: 1rem;
       padding: 1rem;
       border-top: 1px solid var(--ds-border, #2d2d2d);
       background: var(--ds-surface, #1c1c1c);
@@ -325,7 +325,7 @@ class DemoCardComponent {
     }
   `,
   template: `
-    <example-split-layout
+    <example-split-layout example="render/state-management"
       title="State Management"
       description="Edit the local state and watch its values appear in the view. Playback controls keep your edits."
     >
@@ -357,8 +357,8 @@ class DemoCardComponent {
       </div>
       <!-- #endregion render-surface -->
 
-      <!-- Right: syntax-colored streaming JSON + state controls -->
-      <div secondary style="display: flex; flex-direction: column; height: 100%;">
+      <!-- Streaming JSON -->
+      <div secondary>
         <div class="json-pane">
           <div class="cap">Streaming JSON</div>
           <pre class="json" #jsonScroll>@for (tok of jsonTokens(); track $index) {<span [class]="'j-' + tok.kind">{{ tok.text }}</span>}<span class="json__cursor"></span></pre>
@@ -367,29 +367,29 @@ class DemoCardComponent {
             <span class="pct">{{ percent() }}%</span>
           </div>
         </div>
-
-        <!-- #region state-controls -->
-        <div class="controls">
-          <div class="cap">State Controls</div>
-          <div class="control-row">
-            <span class="control-label">Name</span>
-            <input class="control-input" type="text" [value]="getState('/user/name')" (input)="setState('/user/name', $any($event.target).value)" />
-          </div>
-          <div class="control-row">
-            <span class="control-label">Age</span>
-            <input class="control-input" type="number" [value]="getState('/user/age')" (input)="setState('/user/age', +$any($event.target).value)" />
-          </div>
-          <div class="control-row">
-            <span class="control-label">Theme</span>
-            <select class="control-select" (change)="setState('/settings/theme', $any($event.target).value)">
-              <option value="dark">Dark</option>
-              <option value="light">Light</option>
-            </select>
-          </div>
-          <p class="control-hint">Edits update the state store live. Elements bound via <code>$state</code> react instantly.</p>
-        </div>
-        <!-- #endregion state-controls -->
       </div>
+
+      <!-- #region state-controls -->
+      <div primary class="controls">
+        <div class="cap">State Controls</div>
+        <div class="control-row">
+          <span class="control-label">Name</span>
+          <input class="control-input" type="text" [value]="getState('/user/name')" (input)="setState('/user/name', $any($event.target).value)" />
+        </div>
+        <div class="control-row">
+          <span class="control-label">Age</span>
+          <input class="control-input" type="number" [value]="getState('/user/age')" (input)="setState('/user/age', +$any($event.target).value)" />
+        </div>
+        <div class="control-row">
+          <span class="control-label">Theme</span>
+          <select class="control-select" (change)="setState('/settings/theme', $any($event.target).value)">
+            <option value="dark">Dark</option>
+            <option value="light">Light</option>
+          </select>
+        </div>
+        <p class="control-hint">Edits update the state store live. Elements bound via <code>$state</code> react instantly.</p>
+      </div>
+      <!-- #endregion state-controls -->
 
       <!-- Transport -->
       <streaming-timeline footer [simulator]="simulator" />

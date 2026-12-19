@@ -208,6 +208,8 @@ async function send(container: HTMLElement) {
 it('starts Dark, labels the demo and explains real chat tokens and aviation questions', async () => {
   const h = await mount();
   expect(h.container.querySelector('h1')?.textContent).toBe('Chat theming');
+  const inspector = h.container.querySelector('aside[aria-label="Theme"]');
+  expect(inspector?.contains(button(h.container, 'Dark'))).toBe(true);
   expect(button(h.container, 'Dark').getAttribute('aria-pressed')).toBe('true');
   for (const name of ['Light', 'Ocean', 'Forest'])
     expect(button(h.container, name).getAttribute('aria-pressed')).toBe(
@@ -223,7 +225,7 @@ it('starts Dark, labels the demo and explains real chat tokens and aviation ques
     'danger',
     'gap',
   ])
-    expect(h.container.textContent).toContain(`--tp-chat-${token}`);
+    expect(inspector?.textContent).toContain(`--tp-chat-${token}`);
   expect(input(h.container).placeholder).toContain('aviation');
   expect(h.ready).toHaveBeenCalledTimes(1);
   expect(h.effects()).toEqual([0, 0, 0, 0, 0, 0, 0]);

@@ -46,7 +46,34 @@ export function DurableDemo({
     (step) => step.id === snapshot.latestCheckpoint
   );
   return (
-    <ExampleLayout className="durable-demo">
+    <ExampleLayout
+      example="langgraph/durable-execution"
+      className="durable-demo"
+      inspector={
+        <section
+          className="saved-checkpoints"
+          aria-label="Saved pipeline checkpoints"
+        >
+          <h2>Saved pipeline checkpoints</h2>
+          <ol>
+            {snapshot.checkpoints.map((step) => (
+              <li key={step.id}>
+                {step.label} — {step.status}
+              </li>
+            ))}
+          </ol>
+          <p>
+            {latest
+              ? `Latest checkpoint: ${latest.label}`
+              : 'No checkpoint observed for this request yet.'}
+          </p>
+          <p>
+            Checkpoints track completed nodes. A final reply replaces the
+            intermediate drafts.
+          </p>
+        </section>
+      }
+    >
       <header>
         <div>
           <h1>LangGraph durable execution</h1>
@@ -63,28 +90,6 @@ export function DurableDemo({
         Follow a request through Analyze, Plan and Generate. Each completed node
         saves a checkpoint on the server.
       </p>
-      <section
-        className="saved-checkpoints"
-        aria-label="Saved pipeline checkpoints"
-      >
-        <h2>Saved pipeline checkpoints</h2>
-        <ol>
-          {snapshot.checkpoints.map((step) => (
-            <li key={step.id}>
-              {step.label} — {step.status}
-            </li>
-          ))}
-        </ol>
-        <p>
-          {latest
-            ? `Latest checkpoint: ${latest.label}`
-            : 'No checkpoint observed for this request yet.'}
-        </p>
-        <p>
-          Checkpoints track completed nodes. A final reply replaces the
-          intermediate drafts.
-        </p>
-      </section>
       <MessageList
         running={
           snapshot.activity === 'creating' || snapshot.activity === 'running'

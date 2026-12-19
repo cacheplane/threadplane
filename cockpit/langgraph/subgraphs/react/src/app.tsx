@@ -39,7 +39,65 @@ export function SubgraphsDemo({
     ? 'Response complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="subgraphs-demo">
+    <ExampleLayout
+      example="langgraph/subgraphs"
+      className="subgraphs-demo"
+      inspector={
+        <>
+          <section aria-label="Research boundary">
+            <h2>Research boundary</h2>
+            <p>
+              {snapshot.route === 'nested'
+                ? 'Nested — research boundary confirmed.'
+                : snapshot.route === 'direct'
+                ? 'Direct — no child observed for this turn.'
+                : snapshot.route === 'unconfirmed'
+                ? 'Current route unconfirmed.'
+                : 'Awaiting the current route.'}
+            </p>
+            {snapshot.route === 'nested' && (
+              <dl>
+                <div>
+                  <dt>Topic sent to child</dt>
+                  <dd>{snapshot.topic}</dd>
+                </div>
+                <div>
+                  <dt>Brief returned by child</dt>
+                  <dd>{snapshot.brief}</dd>
+                </div>
+              </dl>
+            )}
+            <p>
+              The child shares only the topic and brief with the parent. Its
+              internal stream remains separate from this conversation.
+            </p>
+          </section>
+          <section aria-label="Child observations">
+            <h2>Child observations</h2>
+            {snapshot.children.length ? (
+              snapshot.children.map((child) => (
+                <div key={JSON.stringify(child.namespace)}>
+                  <p>Observed child stream</p>
+                  <ol>
+                    {child.namespace.map((segment, index) => (
+                      <li key={index}>
+                        <code>{segment}</code>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))
+            ) : (
+              <p>No child stream observed for this turn.</p>
+            )}
+            <p>
+              Namespaces identify observed streams. They do not expose child
+              execution status or controls.
+            </p>
+          </section>
+        </>
+      }
+    >
       <header>
         <div>
           <h1>LangGraph subgraphs</h1>
@@ -64,57 +122,6 @@ export function SubgraphsDemo({
         rows={snapshot.rows}
         label="Conversation"
       />
-      <section aria-label="Research boundary">
-        <h2>Research boundary</h2>
-        <p>
-          {snapshot.route === 'nested'
-            ? 'Nested — research boundary confirmed.'
-            : snapshot.route === 'direct'
-            ? 'Direct — no child observed for this turn.'
-            : snapshot.route === 'unconfirmed'
-            ? 'Current route unconfirmed.'
-            : 'Awaiting the current route.'}
-        </p>
-        {snapshot.route === 'nested' && (
-          <dl>
-            <div>
-              <dt>Topic sent to child</dt>
-              <dd>{snapshot.topic}</dd>
-            </div>
-            <div>
-              <dt>Brief returned by child</dt>
-              <dd>{snapshot.brief}</dd>
-            </div>
-          </dl>
-        )}
-        <p>
-          The child shares only the topic and brief with the parent. Its
-          internal stream remains separate from this conversation.
-        </p>
-      </section>
-      <section aria-label="Child observations">
-        <h2>Child observations</h2>
-        {snapshot.children.length ? (
-          snapshot.children.map((child) => (
-            <div key={JSON.stringify(child.namespace)}>
-              <p>Observed child stream</p>
-              <ol>
-                {child.namespace.map((segment, index) => (
-                  <li key={index}>
-                    <code>{segment}</code>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ))
-        ) : (
-          <p>No child stream observed for this turn.</p>
-        )}
-        <p>
-          Namespaces identify observed streams. They do not expose child
-          execution status or controls.
-        </p>
-      </section>
       <ExampleFooter>
         {snapshot.error && <p role="alert">{snapshot.error}</p>}
         <ChatInput

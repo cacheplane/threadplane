@@ -93,7 +93,7 @@ body {
 }
 .theming-demo .theming-demo__palettes {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.5rem;
 }
 .theming-demo button:where(:not(.tp-chat-input button)) {
@@ -156,11 +156,4 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 0.5rem;
   padding-inline-start: 1.25rem;
-}
-@media (max-width: 36rem) {
-  .theming-demo .theming-demo__header,
-  .theming-demo .theming-demo__palettes {
-    flex-direction: column;
-    align-items: stretch;
-  }
 }

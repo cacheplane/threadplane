@@ -49,11 +49,15 @@ for (const width of [320, 375]) {
           () => document.documentElement.scrollWidth <= innerWidth
         )
       ).toBe(true);
-      await expect(
-        page
-          .getByRole('complementary', { name: 'About this example' })
-          .getByRole('group', { name: 'Composer settings' })
-      ).toBeAttached();
+      await page.getByRole('button', { name: 'Composer', exact: true }).click();
+      const settings = page.getByRole('group', { name: 'Composer settings' });
+      await expect(settings).toBeVisible();
+      await expect(input).toBeHidden();
+      await settings.getByLabel('Custom placeholder').fill('New placeholder');
+      await page.getByRole('button', { name: 'Chat', exact: true }).click();
+      await expect(settings).toBeHidden();
+      await expect(input).toHaveValue('A draft after resizing');
+      await expect(input).toHaveAttribute('placeholder', 'New placeholder');
     });
   }
 }

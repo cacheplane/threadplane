@@ -140,6 +140,8 @@ it('changes placeholder and keyboard preference locally, submitting the raw draf
   expect(h.box().placeholder).toBe('Your question…');
   const raw = '  first line\nsecond line  ';
   fireEvent.change(h.box(), { target: { value: raw } });
+  const inspector = h.view.getByRole('complementary', { name: 'Composer' });
+  expect(inspector.textContent).toContain('Unsent');
   fireEvent.keyDown(h.box(), { key: 'Enter' });
   expect(h.app.submit).not.toHaveBeenCalled();
   expect(h.app.newConversation).not.toHaveBeenCalled();
@@ -150,6 +152,7 @@ it('changes placeholder and keyboard preference locally, submitting the raw draf
   fireEvent.keyDown(h.box(), { key: 'Enter', ctrlKey: true });
   expect(h.app.submit).toHaveBeenCalledExactlyOnceWith(raw);
   expect(h.box().value).toBe('');
+  expect(inspector.textContent).toContain('Empty');
 });
 
 it('clears the old draft immediately on local reset and preserves a newer draft across delayed cleanup and remount', async () => {

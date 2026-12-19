@@ -56,6 +56,21 @@ function frames() {
 }
 
 describe('local parser playback ownership', () => {
+  it('changes playback speed without resetting progress or resuming a pause', () => {
+    const clock = frames();
+    const store = createPlayback(samples(), clock.scheduler);
+    store.play();
+    clock.tick();
+    const position = store.getSnapshot().position;
+    store.setSpeed(4);
+    clock.tick();
+    expect(store.getSnapshot().position).toBe(position + 16);
+    store.pause();
+    store.setSpeed(2);
+    expect(clock.count()).toBe(0);
+    store.dispose();
+  });
+
   it('starts empty, stable and paused without scheduling work', () => {
     const clock = frames();
     const store = createPlayback(samples(), clock.scheduler);

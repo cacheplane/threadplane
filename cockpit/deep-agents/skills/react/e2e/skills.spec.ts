@@ -120,6 +120,8 @@ test('actual Skills root index, successful literal reads, followup and exact ret
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Skills', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Skills index' })).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth

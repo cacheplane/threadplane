@@ -16,7 +16,7 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
   standalone: true,
   imports: [ChatComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="langgraph/deployment-runtime"
       title="LangGraph deployment runtime"
       description="Send a message to the connected LangGraph runtime. Completed replies stay in this conversation until you start a new one."
     >

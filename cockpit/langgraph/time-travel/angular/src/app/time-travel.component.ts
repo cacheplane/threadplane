@@ -1,4 +1,4 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, ElementRef, signal, viewChild } from '@angular/core';
 import { ChatComponent } from '@threadplane/angular/chat';
 import { injectAgent } from '@threadplane/angular';
 import {
@@ -12,7 +12,7 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
 /**
  * TimeTravelComponent demonstrates selecting and forking from past checkpoints.
  *
- * Layout: chat panel (flex-1) + checkpoint timeline sidebar (w-72).
+ * Layout: chat with an adaptive checkpoint timeline.
  *
  * Key integration points:
  * - `historyState: true` on the session (app.config.ts) -- keeps checkpoints
@@ -150,12 +150,12 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
     }
   `,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="langgraph/time-travel"
       title="LangGraph time travel"
       description="Load saved checkpoints, select a completed source, then fork with your message. Send continues the conversation shown above."
     >
       <!-- Chat panel -->
-      <chat placeholder="Write a message to send or fork…" [welcomeDisabled]="true" main [agent]="agent" class="block flex-1">
+      <chat #conversation placeholder="Write a message to send or fork…" [welcomeDisabled]="true" main [agent]="agent" class="block flex-1">
         <p chatFooterStatus role="status" class="example-submission-status">{{ agent.status() === 'running' ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>
       </chat>
 
@@ -164,7 +164,13 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
       <div sidebar class="panel">
         <div class="head">
           <h2 class="cap">Timeline</h2>
-          <p class="sub">{{ checkpoints().length }} checkpoint(s)</p>
+          <p class="sub">{{ checkpoints().length }} checkpoint(s) · Fork sends your chat draft.</p>
+          <button class="btn" type="button" (click)="refresh()"
+            [disabled]="!agent.threadId() || refreshing() || forking() || agent.status() === 'running'">
+            Refresh saved checkpoints
+          </button>
+          <p role="status" class="sub">{{ refreshStatus() }}</p>
+          <p class="sub" role="status">{{ feedback() }}</p>
           <p class="sub" data-testid="selected-branch">Branch: {{ agent.branch() || 'latest' }}</p>
         </div>
 
@@ -208,7 +214,8 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
                 <button
                   class="btn"
                   title="Fork from this checkpoint"
-                  (click)="fork(state)"
+                  [disabled]="!state.id || refreshing() || forking() || agent.status() === 'running'"
+                  (click)="fork(state, conversation)"
                 >
                   Fork
                 </button>
@@ -222,6 +229,33 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
   `,
 })
 export class TimeTravelComponent {
+  private readonly chat = viewChild.required<ChatComponent, ElementRef<HTMLElement>>(
+    ChatComponent, { read: ElementRef },
+  );
+  protected readonly feedback = signal('');
+  protected readonly forking = signal(false);
+  protected readonly refreshing = signal(false);
+  protected readonly refreshStatus = signal('');
+
+  protected async refresh(): Promise<void> {
+    if (!this.agent.threadId() || this.refreshing() || this.forking() || this.agent.status() === 'running') return;
+    this.refreshing.set(true);
+    this.refreshStatus.set('Refreshing checkpoints…');
+    this.feedback.set('');
+    try {
+      if (!this.agent.load) {
+        this.refreshStatus.set('History is unavailable for this connection.');
+        return;
+      }
+      await this.agent.load();
+      this.refreshStatus.set('Checkpoints refreshed.');
+    } catch {
+      this.refreshStatus.set('Could not refresh checkpoints. Try again.');
+    } finally {
+      this.refreshing.set(false);
+    }
+  }
+
   // #region history
   protected readonly agent = injectAgent<LangGraphSession>();
 
@@ -297,14 +331,32 @@ export class TimeTravelComponent {
    * and the original path stays intact. Per-run LangGraph settings are
    * grouped under `run`.
    */
-  protected fork(state: LangGraphCheckpoint): void {
+  protected async fork(state: LangGraphCheckpoint, conversation: ChatComponent): Promise<void> {
     const checkpointId = state.id;
-    if (!checkpointId) return;
+    if (!checkpointId || this.refreshing() || this.forking() || this.agent.status() === 'running') return;
+    const input = this.chat().nativeElement.querySelector<HTMLTextAreaElement>('chat-input textarea');
+    const message = input?.value.trim();
+    if (!message) {
+      this.feedback.set('Write a message in Chat, then return to Timeline to fork.');
+      return;
+    }
     this.selectedCheckpointId.set(checkpointId);
-    void this.agent.submit(
-      { message: 'Try a different approach from here.' },
-      { run: { checkpointId } },
-    );
+    this.refreshStatus.set('');
+    this.forking.set(true);
+    this.feedback.set('Starting a branch…');
+    try {
+      const outcome = await this.agent.submit({ message }, { run: { checkpointId } });
+      if (outcome === 'success') {
+        if (input?.value.trim() === message) conversation.clearDraft();
+        this.feedback.set('Branch created.');
+      } else {
+        this.feedback.set('The branch was not confirmed. Check the conversation.');
+      }
+    } catch {
+      this.feedback.set('Could not start a branch. Your draft is still available.');
+    } finally {
+      this.forking.set(false);
+    }
   }
   // #endregion
 }

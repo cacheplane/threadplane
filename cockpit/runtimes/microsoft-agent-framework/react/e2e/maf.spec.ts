@@ -187,12 +187,14 @@ for (const scenario of ['approval', 'batch'])
         const draft = page.getByRole('region', {
           name: 'Predictive expense draft',
         });
+        if (width === 390) await page.getByRole('button', { name: 'Expense', exact: true }).click();
         await expect(draft).toContainText('Blue Finch Bistro');
         await expect(draft).toContainText('meals');
         await expect(draft).toContainText('$220.00');
         await expect(draft).toContainText(
           'Team dinner for 4 attendees; receipt attached.'
         );
+        if (width === 390) await page.getByRole('button', { name: 'Chat', exact: true }).click();
         await expect(
           page.getByRole('textbox', { name: 'Message', exact: true })
         ).toBeDisabled();
@@ -288,9 +290,6 @@ for (const scenario of ['approval', 'batch'])
         const result = page.getByRole('region', {
           name: 'Observed backend result',
         });
-        await expect(result.locator('pre')).toHaveText(
-          decision === 'Approve' ? approved : rejected
-        );
         await expect(
           page.getByRole('textbox', { name: 'Message', exact: true })
         ).toBeEnabled();
@@ -311,16 +310,21 @@ for (const scenario of ['approval', 'batch'])
           fullPage: true,
         });
         for (const control of [
-          result.locator('pre'),
           page.getByRole('textbox', { name: 'Message', exact: true }),
           page.getByRole('button', { name: 'Send', exact: true }),
           page.getByRole('button', { name: 'New conversation', exact: true }),
           page.getByRole('status'),
         ])
           await withinViewport(control);
+        if (width === 390) await page.getByRole('button', { name: 'Expense', exact: true }).click();
+        await expect(result.locator('pre')).toHaveText(
+          decision === 'Approve' ? approved : rejected
+        );
+        await withinViewport(result.locator('pre'));
         await result.screenshot({
           path: test.info().outputPath('literal-result-region.png'),
         });
+        if (width === 390) await page.getByRole('button', { name: 'Chat', exact: true }).click();
         const records = await runs(request),
           calls = await model(request);
         expect(records).toHaveLength(2);

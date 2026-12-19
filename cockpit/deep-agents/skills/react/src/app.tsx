@@ -251,7 +251,11 @@ export function SkillsDemo({
     ? 'Response saved.'
     : 'Ready.';
   return (
-    <ExampleLayout className="skills-demo">
+    <ExampleLayout
+      className="skills-demo"
+      example="deep-agents/skills"
+      inspector={<SkillPanels index={snapshot.index} reads={snapshot.reads} />}
+    >
       <header>
         <div>
           <h1>Deep Agents skills</h1>
@@ -304,45 +308,37 @@ export function SkillsDemo({
           ))}
         </select>
       </label>
-      <div className="skills-workspace">
-        <div className="skills-chat">
-          <MessageList
-            running={
-              snapshot.activity === 'creating' ||
-              snapshot.activity === 'running'
-            }
-            typingIndicator={{ announce: false }}
-            rows={snapshot.rows}
-            renderMessage={renderRow}
-            label="Conversation"
-          />
-          <ExampleFooter>
-            {snapshot.error && <p role="alert">{snapshot.error}</p>}
-            <ChatInput
-              key={snapshot.viewGeneration}
-              label="Message"
-              value={draft}
-              onValueChange={setDraft}
-              placeholder="Ask about aircraft and runway requirements…"
-              hint="Enter to send. Shift+Enter adds a new line."
-              busy={snapshot.busy}
-              disabled={!snapshot.canSubmit && !snapshot.busy}
-              onStop={snapshot.busy ? () => void application.stop() : undefined}
-              onSubmit={(text) => {
-                const current = application.getSnapshot();
-                if (!current.canSubmit || current.busy || !text.trim())
-                  return false;
-                void application.submit(text);
-                return true;
-              }}
-            />
-            <p role="status">{status}</p>
-          </ExampleFooter>
-        </div>
-        <aside className="skills-sidebar" aria-label="Skills sidebar">
-          <SkillPanels index={snapshot.index} reads={snapshot.reads} />
-        </aside>
-      </div>
+      <MessageList
+        running={
+          snapshot.activity === 'creating' || snapshot.activity === 'running'
+        }
+        typingIndicator={{ announce: false }}
+        rows={snapshot.rows}
+        renderMessage={renderRow}
+        label="Conversation"
+      />
+      <ExampleFooter>
+        {snapshot.error && <p role="alert">{snapshot.error}</p>}
+        <ChatInput
+          key={snapshot.viewGeneration}
+          label="Message"
+          value={draft}
+          onValueChange={setDraft}
+          placeholder="Ask about aircraft and runway requirements…"
+          hint="Enter to send. Shift+Enter adds a new line."
+          busy={snapshot.busy}
+          disabled={!snapshot.canSubmit && !snapshot.busy}
+          onStop={snapshot.busy ? () => void application.stop() : undefined}
+          onSubmit={(text) => {
+            const current = application.getSnapshot();
+            if (!current.canSubmit || current.busy || !text.trim())
+              return false;
+            void application.submit(text);
+            return true;
+          }}
+        />
+        <p role="status">{status}</p>
+      </ExampleFooter>
     </ExampleLayout>
   );
 }

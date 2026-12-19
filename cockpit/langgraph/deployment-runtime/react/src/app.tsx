@@ -42,7 +42,19 @@ export function DeploymentDemo({
     ? 'Response complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="deployment-demo">
+    <ExampleLayout
+      example="langgraph/deployment-runtime"
+      className="deployment-demo"
+      about={
+        <section aria-label="Runtime connection">
+          <h3>Runtime connection</h3>
+          <p>{connection.label}</p>
+          <p>
+            Assistant: <code>deployment-runtime</code>
+          </p>
+        </section>
+      }
+    >
       <header>
         <div>
           <h1>LangGraph deployment runtime</h1>
@@ -59,13 +71,6 @@ export function DeploymentDemo({
         Send a message to the connected LangGraph runtime. Completed replies
         stay in this conversation until you start a new one.
       </p>
-      <section aria-label="Runtime connection">
-        <h2>Runtime connection</h2>
-        <p>{connection.label}</p>
-        <p>
-          Assistant: <code>deployment-runtime</code>
-        </p>
-      </section>
       <MessageList
         running={
           snapshot.activity === 'creating' || snapshot.activity === 'running'

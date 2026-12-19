@@ -40,7 +40,7 @@ const WELCOME_SUGGESTIONS = [
   standalone: true,
   imports: [ChatComponent, ChatWelcomeSuggestionComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="chat/generative-ui"
       title="Chat generative UI"
       description="Explore airline operations with fixture data. Confirmed dashboards stay in the conversation and refresh together when a new update is saved."
     >

@@ -128,7 +128,55 @@ function StrandsPresentation({
     disposed: 'Conversation closed.',
   }[snapshot.status];
   return (
-    <ExampleLayout className="strands-demo">
+    <ExampleLayout
+      className="strands-demo"
+      example="runtimes/aws-strands"
+      inspector={
+        <>
+          <section
+            aria-label="Last observed schedule"
+            className="observed-schedule"
+          >
+            <h2>Last observed schedule</h2>
+            <p>
+              The last snapshot the backend published. It shows the decision
+              once the meeting tool returns. The separate backend result is what
+              confirms it.
+            </p>
+            {snapshot.schedule?.availability ? (
+              <p>
+                Availability · {snapshot.schedule.availability.day}:{' '}
+                {snapshot.schedule.availability.slots.join(', ') ||
+                  'No slots observed'}
+              </p>
+            ) : (
+              <p>No availability observed yet.</p>
+            )}
+            {snapshot.schedule?.booking ? (
+              <>
+                <MeetingDetails meeting={snapshot.schedule.booking} />
+                <p>
+                  Observed booking status:{' '}
+                  {snapshot.schedule.booking.status ?? 'Not observed'}
+                </p>
+              </>
+            ) : (
+              <p>No booking observed yet.</p>
+            )}
+          </section>
+          {snapshot.result !== null && (
+            <section
+              aria-label="Observed backend result"
+              className="backend-result"
+            >
+              <h2>Observed backend result</h2>
+              <p>Confirmed from the meeting receipt</p>
+              <pre>{snapshot.result}</pre>
+            </section>
+          )}
+        </>
+      }
+    >
       <header>
         <div>
           <h1>AWS Strands meetings</h1>
@@ -191,47 +239,6 @@ function StrandsPresentation({
           </ApprovalCard>
         )}
       </TextTranscript>
-      <section
-        aria-label="Last observed schedule"
-        className="observed-schedule"
-      >
-        <h2>Last observed schedule</h2>
-        <p>
-          The last snapshot the backend published. It shows the decision once
-          the meeting tool returns. The separate backend result is what
-          confirms it.
-        </p>
-        {snapshot.schedule?.availability ? (
-          <p>
-            Availability · {snapshot.schedule.availability.day}:{' '}
-            {snapshot.schedule.availability.slots.join(', ') ||
-              'No slots observed'}
-          </p>
-        ) : (
-          <p>No availability observed yet.</p>
-        )}
-        {snapshot.schedule?.booking ? (
-          <>
-            <MeetingDetails meeting={snapshot.schedule.booking} />
-            <p>
-              Observed booking status:{' '}
-              {snapshot.schedule.booking.status ?? 'Not observed'}
-            </p>
-          </>
-        ) : (
-          <p>No booking observed yet.</p>
-        )}
-      </section>
-      {snapshot.result !== null && (
-        <section
-          aria-label="Observed backend result"
-          className="backend-result"
-        >
-          <h2>Observed backend result</h2>
-          <p>Confirmed from the meeting receipt</p>
-          <pre>{snapshot.result}</pre>
-        </section>
-      )}
       <ExampleFooter>
         {snapshot.error && <p role="alert">{snapshot.error}</p>}
         <section aria-label="Compose message">

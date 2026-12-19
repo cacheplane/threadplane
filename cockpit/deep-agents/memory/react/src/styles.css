@@ -10,43 +10,19 @@
 body {
   margin: 0;
 }
-.memory-demo {
-  max-width: 64rem;
-  margin: auto;
-  padding: 1.5rem;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+.memory-demo select {
+  max-width: 100%;
+  min-height: 44px;
 }
-.memory-demo,
-.memory-demo * {
-  min-width: 0;
+.memory-demo :is(label, .seed-prompts) {
+  margin: 8px 16px 0;
   overflow-wrap: anywhere;
-}
-.memory-demo > header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-.memory-demo > h1 {
-  font-size: 1.5rem;
-  margin: 0;
 }
 .memory-demo h2:where(:not(.tp-markdown *)) {
   font-size: 1.1rem;
 }
 .memory-demo h3:where(:not(.tp-markdown *)) {
   font-size: 1rem;
-}
-.memory-demo > p {
-  margin-block: 0.5rem;
-}
-.eyebrow {
-  color: var(--ds-text-secondary, light-dark(#606b76, #b5b5b5));
-  font-size: 0.8rem;
 }
 .memory-demo button,
 .memory-demo select {
@@ -58,23 +34,6 @@ body {
 .memory-demo button:disabled {
   cursor: default;
 }
-.memory-demo .tp-chat-list {
-  min-height: 12rem;
-  max-height: 32rem;
-  overflow: auto;
-  flex: 1;
-}
-.memory-workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 1.5rem;
-}
-.memory-chat {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
 .seed-prompts {
   display: flex;
   flex-wrap: wrap;
@@ -83,7 +42,10 @@ body {
 .memory-panel {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.5rem;
+}
+.memory-panel p {
+  margin: 0;
 }
 .tool-observation pre:where(:not(.tp-markdown *)) {
   white-space: pre-wrap;
@@ -107,53 +69,10 @@ body {
   color: var(--ds-text-secondary, light-dark(#606b76, #b5b5b5));
   font-size: 0.9rem;
 }
-@media (max-width: 42rem) {
-  .memory-workspace {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .memory-demo {
-    padding: 1rem;
-  }
-}
 
-.memory-panel {
-  border: 1px solid var(--ds-border, light-dark(#cbd5e1, #9dc1ff));
-  border-radius: 0.75rem;
-  padding: 1rem;
-  max-height: 32rem;
-  overflow: auto;
-}
 .memory-panel pre:where(:not(.tp-markdown *)) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   max-height: 22rem;
   overflow: auto;
-}
-
-/* Keep the application-owned workspace beside its own scrollable transcript. */
-.tp-example.memory-demo .tp-example__content { overflow: hidden; }
-.tp-example.memory-demo .memory-workspace {
-  flex: 1;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-  align-items: stretch;
-}
-.tp-example.memory-demo .memory-chat {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-.tp-example.memory-demo .memory-chat > .tp-chat-list {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
-}
-.tp-example.memory-demo .memory-chat > :not(.tp-chat-list) { flex-shrink: 0; }
-.tp-example.memory-demo .memory-sidebar { min-height: 0; overflow: auto; }
-@media (max-width: 672px) {
-  .tp-example.memory-demo .memory-workspace {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 20dvh);
-    gap: 8px;
-  }
 }

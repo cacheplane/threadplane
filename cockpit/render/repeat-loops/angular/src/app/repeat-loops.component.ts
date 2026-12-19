@@ -227,7 +227,7 @@ class DemoCardComponent {
     .json__foot .state--idle { color: var(--code-muted); font-weight: 400; }
     .json__foot .pct { color: var(--code-muted); font-variant-numeric: tabular-nums; }
     .controls {
-      flex-shrink: 0;
+      margin-top: 1rem;
       padding: 1rem;
       border-top: 1px solid var(--ds-border, #2d2d2d);
       background: var(--ds-surface, #1c1c1c);
@@ -307,7 +307,7 @@ class DemoCardComponent {
     .list-row__remove:hover { color: #ef4444; }
   `,
   template: `
-    <example-split-layout
+    <example-split-layout example="render/repeat-loops"
       title="Repeat Loops"
       description="Add, remove and reorder local items. Each row keeps its identity when the list changes. Playback controls keep your edits."
     >
@@ -339,8 +339,8 @@ class DemoCardComponent {
       </div>
       <!-- #endregion -->
 
-      <!-- Right: syntax-colored streaming JSON + List Controls -->
-      <div secondary style="display: flex; flex-direction: column; height: 100%;">
+      <!-- Streaming JSON -->
+      <div secondary>
         <div class="json-pane">
           <div class="cap">Streaming JSON</div>
           <pre class="json" #jsonScroll>@for (tok of jsonTokens(); track $index) {<span [class]="'j-' + tok.kind">{{ tok.text }}</span>}<span class="json__cursor"></span></pre>
@@ -349,20 +349,20 @@ class DemoCardComponent {
             <span class="pct">{{ percent() }}%</span>
           </div>
         </div>
-
-        <!-- #region list-controls -->
-        <div class="controls">
-          <div class="cap">List Controls</div>
-          <button class="control-btn" type="button" style="width:100%" (click)="addItem()">+ Add Item</button>
-          <div style="margin-top:0.6rem">
-            @for (item of getItems(); track $index) {
-              <div class="list-row"><span>{{ item.label }}</span><button class="list-row__remove" type="button" (click)="removeItem($index)">×</button></div>
-            }
-          </div>
-          <p class="control-hint">Mutates the <code>/items</code> array in the state store.</p>
-        </div>
-        <!-- #endregion -->
       </div>
+
+      <!-- #region list-controls -->
+      <div primary class="controls">
+        <div class="cap">List Controls</div>
+        <button class="control-btn" type="button" style="width:100%" (click)="addItem()">+ Add Item</button>
+        <div style="margin-top:0.6rem">
+          @for (item of getItems(); track $index) {
+            <div class="list-row"><span>{{ item.label }}</span><button class="list-row__remove" type="button" (click)="removeItem($index)">×</button></div>
+          }
+        </div>
+        <p class="control-hint">Mutates the <code>/items</code> array in the state store.</p>
+      </div>
+      <!-- #endregion -->
 
       <!-- Transport -->
       <streaming-timeline footer [simulator]="simulator" />

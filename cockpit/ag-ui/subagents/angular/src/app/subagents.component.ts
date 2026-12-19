@@ -23,7 +23,7 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
   standalone: true,
   imports: [ChatComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="ag-ui/subagents"
       title="AG-UI trip specialists"
       description="Plan a fictional trip. Research, booking and itinerary specialists share their progress with the main agent."
     >

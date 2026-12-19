@@ -175,7 +175,11 @@ export function MemoryDemo({
     ? 'Response saved.'
     : 'Ready.';
   return (
-    <ExampleLayout className="memory-demo">
+    <ExampleLayout
+      className="memory-demo"
+      example="deep-agents/memory"
+      inspector={<MemoryPanel memory={snapshot.memory} />}
+    >
       <header>
         <div>
           <h1>Deep Agents Memory</h1>
@@ -241,50 +245,42 @@ export function MemoryDemo({
           ))}
         </select>
       </label>
-      <div className="memory-workspace">
-        <div className="memory-chat">
-          <MessageList
-            running={
-              snapshot.activity === 'creating' ||
-              snapshot.activity === 'running'
-            }
-            typingIndicator={{ announce: false }}
-            rows={snapshot.rows}
-            renderMessage={renderRow}
-            label="Conversation"
-          />
-          {snapshot.scopeWarning && (
-            <p role="alert" data-testid="memory-scope-warning">
-              {snapshot.scopeWarning}
-            </p>
-          )}
-          <ExampleFooter>
-            {snapshot.error && <p role="alert">{snapshot.error}</p>}
-            <ChatInput
-              key={snapshot.viewGeneration}
-              label="Message"
-              value={draft}
-              onValueChange={setDraft}
-              placeholder="Teach the agent or ask what it remembers…"
-              hint="Enter to send. Shift+Enter adds a new line."
-              busy={snapshot.busy}
-              disabled={!snapshot.canSubmit && !snapshot.busy}
-              onStop={snapshot.busy ? () => void application.stop() : undefined}
-              onSubmit={(text) => {
-                const current = application.getSnapshot();
-                if (!current.canSubmit || current.busy || !text.trim())
-                  return false;
-                void application.submit(text);
-                return true;
-              }}
-            />
-            <p role="status">{status}</p>
-          </ExampleFooter>
-        </div>
-        <aside className="memory-sidebar" aria-label="Memory sidebar">
-          <MemoryPanel memory={snapshot.memory} />
-        </aside>
-      </div>
+      <MessageList
+        running={
+          snapshot.activity === 'creating' || snapshot.activity === 'running'
+        }
+        typingIndicator={{ announce: false }}
+        rows={snapshot.rows}
+        renderMessage={renderRow}
+        label="Conversation"
+      />
+      {snapshot.scopeWarning && (
+        <p role="alert" data-testid="memory-scope-warning">
+          {snapshot.scopeWarning}
+        </p>
+      )}
+      <ExampleFooter>
+        {snapshot.error && <p role="alert">{snapshot.error}</p>}
+        <ChatInput
+          key={snapshot.viewGeneration}
+          label="Message"
+          value={draft}
+          onValueChange={setDraft}
+          placeholder="Teach the agent or ask what it remembers…"
+          hint="Enter to send. Shift+Enter adds a new line."
+          busy={snapshot.busy}
+          disabled={!snapshot.canSubmit && !snapshot.busy}
+          onStop={snapshot.busy ? () => void application.stop() : undefined}
+          onSubmit={(text) => {
+            const current = application.getSnapshot();
+            if (!current.canSubmit || current.busy || !text.trim())
+              return false;
+            void application.submit(text);
+            return true;
+          }}
+        />
+        <p role="status">{status}</p>
+      </ExampleFooter>
     </ExampleLayout>
   );
 }

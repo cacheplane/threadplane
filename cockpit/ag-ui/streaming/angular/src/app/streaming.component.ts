@@ -19,7 +19,7 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
   standalone: true,
   imports: [ChatComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="ag-ui/streaming"
       title="AG-UI streaming"
       description="Watch an ordinary text reply arrive from the connected AG-UI agent. This example keeps the current conversation until you start a new one. Tools, pauses and uncertain outcomes require a new conversation."
     >

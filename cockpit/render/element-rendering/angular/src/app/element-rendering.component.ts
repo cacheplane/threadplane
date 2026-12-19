@@ -229,7 +229,7 @@ class DemoCardComponent {
     .json__foot .state--idle { color: var(--code-muted); font-weight: 400; }
     .json__foot .pct { color: var(--code-muted); font-variant-numeric: tabular-nums; }
     .controls {
-      flex-shrink: 0;
+      margin-top: 1rem;
       padding: 1rem;
       border-top: 1px solid var(--ds-border, #2d2d2d);
       background: var(--ds-surface, #1c1c1c);
@@ -309,7 +309,7 @@ class DemoCardComponent {
     .list-row__remove:hover { color: #ef4444; }
   `,
   template: `
-    <example-split-layout
+    <example-split-layout example="render/element-rendering"
       title="Element Rendering"
       description="Render ordered children and nested views. Choose whether the native renderer shows the conditional detail."
     >
@@ -341,8 +341,8 @@ class DemoCardComponent {
       </div>
       <!-- #endregion -->
 
-      <!-- Right: JSON + Controls -->
-      <div secondary style="display:flex; flex-direction:column; height:100%">
+      <!-- Streaming JSON -->
+      <div secondary>
         <div class="json-pane">
           <div class="cap">Streaming JSON</div>
           <pre class="json" #jsonScroll>@for (tok of jsonTokens(); track $index) {<span [class]="'j-' + tok.kind">{{ tok.text }}</span>}<span class="json__cursor"></span></pre>
@@ -351,15 +351,15 @@ class DemoCardComponent {
             <span class="pct">{{ percent() }}%</span>
           </div>
         </div>
+      </div>
 
-        <div class="controls">
-          <div class="cap">Controls</div>
-          <label class="control-row">
-            <input type="checkbox" class="control-check" [checked]="showDetail()" (change)="onToggleDetail($event)" />
-            <span class="control-label" style="min-width:auto">Show Detail</span>
-          </label>
-          <p class="control-hint">Toggles <code>/showDetail</code> in the state store. Elements with <code>visible</code> bindings react instantly.</p>
-        </div>
+      <div primary class="controls">
+        <div class="cap">Controls</div>
+        <label class="control-row">
+          <input type="checkbox" class="control-check" [checked]="showDetail()" (change)="onToggleDetail($event)" />
+          <span class="control-label" style="min-width:auto">Show Detail</span>
+        </label>
+        <p class="control-hint">Toggles <code>/showDetail</code> in the state store. Elements with <code>visible</code> bindings react instantly.</p>
       </div>
 
       <!-- Transport -->

@@ -46,7 +46,8 @@ const SUGGESTIONS = [
   standalone: true,
   imports: [ChatComponent, ChatWelcomeSuggestionComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="deep-agents/planning"
+      [inspectorProgress]="todos().length ? completedCount() + '/' + todos().length : ''"
       title="A plan for the flight ahead."
       description="Build a dispatch brief using fixed aviation lookup data. Watch the assistant build and revise its plan alongside the conversation."
     >
@@ -104,7 +105,6 @@ const SUGGESTIONS = [
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-        padding: 1rem;
         background: var(--tplane-chat-bg);
         color: var(--tplane-chat-text);
       }

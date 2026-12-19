@@ -9,11 +9,11 @@ test.describe('Chat Input Example', () => {
   test('renders the chat input interface with state sidebar', async ({ page }) => {
     await expect(page.locator('chat-input')).toBeVisible();
     await expect(page.locator('aside')).toBeVisible();
-    await expect(page.locator('aside h3')).toHaveText('Input State');
+    await expect(page.locator('aside legend')).toHaveText('Composer settings');
   });
 
-  test('displays the features list', async ({ page }) => {
-    await expect(page.locator('aside')).toContainText('Custom placeholder text');
-    await expect(page.locator('aside')).toContainText('Enter to send');
+  test('displays the composer settings', async ({ page }) => {
+    await expect(page.locator('aside')).toContainText('Custom placeholder');
+    await expect(page.locator('aside')).toContainText('Enter sends a message');
   });
 });

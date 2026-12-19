@@ -1,0 +1,218 @@
+/* Measure the space left by an embed or a dock, not the browser window. */
+.ex-shell {
+  --ex-border: var(--tplane-chat-separator, var(--tp-chat-border, var(--ds-border, light-dark(#e5e5e5, #333))));
+  --ex-canvas: var(--tplane-chat-bg, var(--tp-chat-bg, var(--ds-bg, light-dark(#fff, #111))));
+  --ex-ink: var(--tplane-chat-text, var(--tp-chat-text, var(--ds-text-primary, light-dark(#1c1c1c, #f5f5f5))));
+  --ex-secondary: var(--tplane-chat-text-muted, color-mix(in srgb, var(--ex-ink) 69%, var(--ex-canvas)));
+  --ex-tint: color-mix(in srgb, var(--ex-canvas) 96%, var(--ex-ink));
+  --ex-selected: light-dark(#15253e, #ffaf00);
+  --ex-on-selected: light-dark(#fff, #111);
+  container: example / inline-size;
+  position: fixed;
+  top: var(--example-viewport-top, 0px);
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: var(--example-viewport-height, 100dvh);
+  box-sizing: border-box;
+  font-family: var(--tplane-chat-font-family, ui-sans-serif, system-ui, -apple-system, sans-serif);
+  background: var(--ex-canvas);
+  color: var(--ex-ink);
+}
+/* Embedded frames can follow a host theme that differs from the device. */
+[data-theme="dark"] .ex-shell, .ex-shell[data-theme="dark"] { color-scheme: dark; }
+[data-theme="light"] .ex-shell, .ex-shell[data-theme="light"] { color-scheme: light; }
+
+.ex-layout, .ex-body, .ex-task {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.ex-layout, .ex-task { flex-direction: column; }
+.ex-shell .ex-header {
+  background: var(--tplane-chat-surface, var(--ex-canvas));
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex: none;
+  box-sizing: border-box;
+  padding: 9px 16px;
+  gap: 6px 9px;
+  border-block-end: 1px solid var(--ex-border);
+  line-height: 1.5;
+}
+.ex-header > :first-child { min-width: 0; }
+.ex-header h1 {
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: inherit;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ex-header :is(.eyebrow, [class$='__eyebrow'], .a2ui-eyebrow) { display: none; }
+.ex-framework {
+  margin-inline-end: auto;
+  color: var(--ex-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+.ex-header .ex-framework { padding-inline-start: 10px; border-inline-start: 1px solid var(--ex-border); }
+.ex-shell :is(.ex-header, .ex-switch, .ex-dialog) button:where(:not(.tp-debug__panel *)) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 1px solid var(--ex-border);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 540;
+  color: inherit;
+  background: var(--ex-canvas);
+  cursor: pointer;
+}
+.ex-shell :is(.ex-header, .ex-switch, .ex-dialog) button:where(:not(.tp-debug__panel *, [aria-pressed=true], [aria-expanded=true])):hover { background: var(--ex-tint); }
+.ex-shell :is(.ex-header, .ex-switch, .ex-dialog) button:where(:not(.tp-debug__panel *)):focus-visible {
+  outline: 2px solid var(--ex-selected);
+  outline-offset: 2px;
+}
+.ex-shell .ex-header .ex-toggle[aria-expanded=true],
+.ex-shell .ex-switch [aria-pressed=true] {
+  background: var(--ex-selected);
+  color: var(--ex-on-selected);
+  border-color: transparent;
+}
+.ex-header :is(.ex-about, .ex-toggle) svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ex-switch { display: none; }
+.ex-inspector {
+  box-sizing: border-box;
+  flex: none;
+  min-height: 0;
+  width: clamp(288px, 29%, 348px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  background: var(--ex-tint);
+  border-inline-start: 1px solid var(--ex-border);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.ex-inspector > * { min-width: 0; }
+.ex-inspector :is(h2, h3) {
+  font-size: 15px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  margin: 0 0 10px;
+  text-transform: none;
+  color: var(--ex-ink);
+}
+.ex-render .ex-inspector { width: 41%; padding: 0; }
+.ex-inspector:empty { display: none; }
+.ex-transport { flex: none; min-width: 0; }
+.ex-task .ex-prompt {
+  flex: none;
+  align-self: flex-start;
+  margin: 8px 16px;
+  border: 1px solid var(--ex-border);
+  border-radius: 24px;
+  padding: 10px 16px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  background: var(--ex-canvas);
+  color: var(--ex-ink);
+}
+.ex-task .ex-prompt:hover { background: var(--ex-tint); }
+.ex-task > :is(.ex-hint, .ex-notice) {
+  flex: none;
+  margin: 0;
+  padding: 9px 16px;
+  background: var(--ex-tint);
+  color: var(--ex-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ex-task > .ex-notice {
+  font-size: 12px;
+  color: var(--ex-ink);
+  background: color-mix(in srgb, #ffaf00 12%, var(--ex-canvas));
+}
+.ex-shell .ex-dialog {
+  box-sizing: border-box;
+  width: min(26rem, calc(100% - 32px));
+  max-height: min(85dvh, var(--example-viewport-height, 100dvh));
+  padding: 24px;
+  background: var(--ex-canvas);
+  color: var(--ex-ink);
+  border: 1px solid var(--ex-border);
+  border-radius: 20px;
+  box-shadow: 0 20px 70px #0002;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.ex-dialog::backdrop { background: rgb(7 15 28 / 38%); }
+.ex-dialog h2 { font-size: 18px; line-height: 1.4; letter-spacing: -.025em; margin: 0 32px 18px 0; }
+.ex-dialog h3 { font-size: 14px; margin: 16px 0 4px; }
+.ex-dialog p { color: var(--ex-secondary); margin: 0; }
+.ex-dialog .ex-framework { margin-top: 20px; }
+.ex-shell .ex-dialog .ex-close {
+  position: absolute;
+  inset: 13px 13px auto auto;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  border: 0;
+  border-radius: 50%;
+}
+@container example (width >= 860px) {
+  .ex-collapsed .ex-inspector { display: none; }
+}
+@container example (width < 860px) {
+  .ex-shell .ex-header { padding: 6px 12px; gap: 5px 7px; }
+  .ex-header > :first-child { margin-inline-end: auto; flex: 1 1 6rem; }
+  .ex-shell .ex-header .ex-toggle, .ex-header .ex-about span, .ex-header .ex-framework { display: none; }
+  .ex-shell .ex-header button:where(:not(.tp-debug__panel *)) { min-height: 44px; padding-inline: 9px; }
+  .ex-shell .ex-header .ex-about { min-width: 44px; }
+  .ex-switch { display: flex; flex: none; padding: 5px 12px; gap: 4px; background: var(--ex-tint); }
+  .ex-shell .ex-switch button { flex: 1; min-height: 44px; border-color: transparent; }
+  .ex-layout:not(.ex-show-panel) .ex-inspector, .ex-show-panel .ex-task { display: none; }
+  .ex-body .ex-inspector { width: 100%; border-inline-start: 0; }
+  .ex-shell .ex-dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+}
+@container example (width < 360px) {
+  .ex-shell .ex-header { padding-inline: 8px; }
+  .ex-header > :first-child { flex-basis: 50%; }
+}
+@media (max-height: 520px) {
+  .ex-task > .ex-hint { display: none; }
+}

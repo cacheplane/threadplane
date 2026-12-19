@@ -152,7 +152,7 @@ let threadCounter = 0;
     }
   `,
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="langgraph/persistence"
       title="LangGraph persistence"
       description="Create two conversations, then switch between them to load their saved history from the server."
     >

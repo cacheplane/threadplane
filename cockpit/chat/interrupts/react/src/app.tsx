@@ -119,7 +119,23 @@ export function InterruptsDemo({
     setFocusOwed(true);
   };
   return (
-    <ExampleLayout className="interrupts-demo">
+    <ExampleLayout
+      example="chat/interrupts"
+      className="interrupts-demo"
+      inspector={
+        <>
+          <h2>Booking status</h2>
+          <p>{decision ? 'Awaiting your decision in Chat.' : status}</p>
+          {records.length > 0 && (
+            <ol>
+              {records.map((record, index) => (
+                <li key={index}>{record.label} — {record.verdict}</li>
+              ))}
+            </ol>
+          )}
+        </>
+      }
+    >
       <header>
         <div>
           <h1>Chat interrupts</h1>

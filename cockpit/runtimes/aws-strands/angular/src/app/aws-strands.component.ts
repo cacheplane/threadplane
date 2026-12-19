@@ -62,99 +62,79 @@ interface Booking {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="runtimes/aws-strands"
       title="AWS Strands meetings"
       description="Review a fictional meeting, then approve or decline it. No real meeting is booked."
     >
-      <div main class="strands-shell">
-      <chat placeholder="Ask about a fictional meeting…" [welcomeDisabled]="true" [agent]="agent" class="strands-chat">
+      <chat main placeholder="Ask about a fictional meeting…" [welcomeDisabled]="true" [agent]="agent" class="flex-1 min-w-0">
         <p chatFooterStatus role="status" class="example-submission-status">{{ answering() ? 'Sending decision…' : agent.status() === 'running' ? 'Receiving response…' : confirmation() || (agent.error() ? 'Response failed.' : 'Ready.') }}</p>
-          <div chatWelcomeSuggestions>
-            @for (s of suggestions; track s.value) {
-              <chat-welcome-suggestion
-                [label]="s.label"
-                [value]="s.value"
-                [description]="s.description"
-                (selected)="send($event)"
-              />
-            }
-          </div>
-          <!-- The approval sits at the end of the transcript, inline. -->
-          <ng-template chatInterruptTemplate>
-            @if (proposal(); as current) {
-              <chat-approval-card
-                [agent]="agent"
-                title="Booking approval required"
-                (action)="onAction($event, current)"
-              >
-                <ng-template #body>
-                  <div class="approval-body">
-                      <div class="approval-row">
-                        <span class="approval-label">Topic</span>
-                        <strong>{{ current.topic }}</strong>
-                      </div>
-                      <div class="approval-row">
-                        <span class="approval-label">Slot</span>
-                        <strong>{{ current.slot }}</strong>
-                      </div>
-                  </div>
-                </ng-template>
-              </chat-approval-card>
-            } @else if (!answering()) {
-              <p role="alert">Unable to verify this proposal. Check its status before continuing.</p>
-            }
-          </ng-template>
-        </chat>
-        <aside class="state-panel" data-testid="schedule-state">
-          <h2 class="state-title">Shared state — schedule</h2>
-          @if (availability(); as a) {
-            <section class="state-section">
-              <h3 class="state-heading">Availability — {{ a.day }}</h3>
-              <ul class="slot-list">
-                @for (slot of a.slots; track slot) {
-                  <li class="slot">{{ slot }}</li>
-                }
-              </ul>
-            </section>
+        <div chatWelcomeSuggestions>
+          @for (s of suggestions; track s.value) {
+            <chat-welcome-suggestion
+              [label]="s.label"
+              [value]="s.value"
+              [description]="s.description"
+              (selected)="send($event)"
+            />
           }
-          @if (booking(); as b) {
-            <section class="state-section" data-testid="booking-state">
-              <h3 class="state-heading">Booking — {{ b.status }}</h3>
-              <dl class="state-grid">
-                <dt>Topic</dt><dd>{{ b.topic }}</dd>
-                <dt>Slot</dt><dd>{{ b.slot }}</dd>
-              </dl>
-            </section>
+        </div>
+        <!-- The approval sits at the end of the transcript, inline. -->
+        <ng-template chatInterruptTemplate>
+          @if (proposal(); as current) {
+            <chat-approval-card
+              [agent]="agent"
+              title="Booking approval required"
+              (action)="onAction($event, current)"
+            >
+              <ng-template #body>
+                <div class="approval-body">
+                    <div class="approval-row">
+                      <span class="approval-label">Topic</span>
+                      <strong>{{ current.topic }}</strong>
+                    </div>
+                    <div class="approval-row">
+                      <span class="approval-label">Slot</span>
+                      <strong>{{ current.slot }}</strong>
+                    </div>
+                </div>
+              </ng-template>
+            </chat-approval-card>
+          } @else if (!answering()) {
+            <p role="alert">Unable to verify this proposal. Check its status before continuing.</p>
           }
-          @if (!availability() && !booking()) {
-            <p class="state-empty">Nothing scheduled yet — availability and the pending booking snapshot here.</p>
-          }
-        </aside>
-
-        <!-- region approval-card -->
-        <!-- endregion -->
+        </ng-template>
+      </chat>
+      <div sidebar class="state-panel" data-testid="schedule-state">
+        <h2 class="state-title">Shared state — schedule</h2>
+        @if (availability(); as a) {
+          <section class="state-section">
+            <h3 class="state-heading">Availability — {{ a.day }}</h3>
+            <ul class="slot-list">
+              @for (slot of a.slots; track slot) {
+                <li class="slot">{{ slot }}</li>
+              }
+            </ul>
+          </section>
+        }
+        @if (booking(); as b) {
+          <section class="state-section" data-testid="booking-state">
+            <h3 class="state-heading">Booking — {{ b.status }}</h3>
+            <dl class="state-grid">
+              <dt>Topic</dt><dd>{{ b.topic }}</dd>
+              <dt>Slot</dt><dd>{{ b.slot }}</dd>
+            </dl>
+          </section>
+        }
+        @if (!availability() && !booking()) {
+          <p class="state-empty">Nothing scheduled yet — availability and the pending booking snapshot here.</p>
+        }
       </div>
+
+      <!-- region approval-card -->
+      <!-- endregion -->
     </example-chat-layout>
   `,
   styles: [`
-    .strands-shell {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 280px;
-      gap: 16px;
-      height: 100%;
-    }
-
-    .strands-chat {
-      min-width: 0;
-      height: 100%;
-    }
-
-    .state-panel {
-      border-left: 1px solid var(--tplane-chat-separator);
-      padding: 16px;
-      overflow-y: auto;
-    }
-
     .state-title {
       margin: 0 0 12px;
       font-size: var(--tplane-chat-font-size-sm);
@@ -228,16 +208,6 @@ interface Booking {
     .approval-code {
       color: var(--tplane-chat-text);
       font-family: var(--tplane-chat-font-mono);
-    }
-
-    @media (max-width: 720px) {
-      .strands-shell {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .state-panel {
-        display: none;
-      }
     }
   `],
 })

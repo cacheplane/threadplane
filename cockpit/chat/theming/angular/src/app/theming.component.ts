@@ -61,7 +61,7 @@ const THEMES: Record<string, Record<string, string>> = {
   imports: [ChatComponent, ExampleChatLayoutComponent, TitleCasePipe],
   template: `
     <!-- #region theme-picker -->
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="chat/theming"
       title="Chat theming"
       description="Ask an aviation question and watch the answer arrive. Switch palettes at any time; your conversation and draft stay in place. Continue after the response is saved."
     >
@@ -104,7 +104,6 @@ const THEMES: Record<string, Record<string, string>> = {
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding: 1rem;
       background: var(--tplane-chat-bg);
       color: var(--tplane-chat-text);
     }

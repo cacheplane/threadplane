@@ -6,7 +6,9 @@ The preset fills the input only. First Send creates the local conversation UUID 
 
 The conversation displays ordinary projected native text. Confirmed decisions show the exact observed backend tool-result JSON string separately. Assistant prose or transport completion alone cannot confirm a reservation. Missing terminal/result, unsupported pauses and errors require New; accepted decisions are never replayed. Stop and New revoke old controls, and New is available during active work. A replacement waits for owned cleanup before another Send.
 
-Shared mode uses `/runtimes/mastra/agent`, served by the existing Mastra production proxy. A neutral configured AG-UI Developer target is supported. Endpoints and credentials are not displayed. This example does not implement packing lists, weather or child agents.
+The Packing list inspector shows any named `packing_list` the runtime publishes in shared state. It also shows the confirmed reservation result. The list is read-only and can stay empty throughout a reservation.
+
+Shared mode uses `/runtimes/mastra/agent`, served by the existing Mastra production proxy. A neutral configured AG-UI Developer target is supported. Endpoints and credentials are not displayed. This example does not implement weather or child agents.
 
 From the repository root:
 

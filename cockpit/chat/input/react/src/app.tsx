@@ -78,8 +78,9 @@ export function InputDemo({
     : 'Ready.';
   return (
     <ExampleLayout
+      example="chat/input"
       className="input-demo"
-      about={
+      inspector={
         <fieldset className="input-settings">
           <legend>Composer settings</legend>
           <label className="input-settings__placeholder">
@@ -106,6 +107,12 @@ export function InputDemo({
             />
             Disable message input
           </label>
+          <dl className="input-settings__state">
+            <dt>Draft</dt>
+            <dd>{draft.trim() ? 'Unsent' : 'Empty'}</dd>
+            <dt>Activity</dt>
+            <dd>{snapshot.activity}</dd>
+          </dl>
         </fieldset>
       }
     >

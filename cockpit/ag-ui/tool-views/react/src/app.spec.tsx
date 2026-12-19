@@ -59,7 +59,7 @@ it('shows lazy ready native input and keeps the endpoint out of the visible UI',
   expect(ready).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('status', { name: 'Conversation status' }).textContent).toBe('Ready.');
   expect(
-    screen.getByRole('region', { name: 'Runtime connection' }).textContent
+    screen.getByRole('region', { name: 'Runtime connection', hidden: true }).textContent
   ).toContain('Shared runtime');
   expect(screen.queryByText('PRIVATE_ENDPOINT')).toBeNull();
   expect(application.submit).not.toHaveBeenCalled();

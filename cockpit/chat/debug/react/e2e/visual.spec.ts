@@ -8,7 +8,7 @@ for (const theme of ['light', 'dark'] as const) {
   test(`Debug shell follows the page theme: ${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme });
     await page.goto('/chat/debug/react/');
-    const header = page.locator('.tp-example__conversation > header');
+    const header = page.locator('.ex-header');
     await expect(header).toHaveCSS('background-color', theme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(28, 28, 28)');
     await expect(header).toHaveCSS('color', theme === 'light' ? 'rgb(28, 28, 28)' : 'rgb(245, 245, 245)');
     await expect(header).toHaveCSS('border-bottom-color', theme === 'light' ? 'rgb(229, 229, 229)' : 'rgb(45, 45, 45)');
