@@ -440,14 +440,17 @@ test.describe('Production: live AG-UI provider canaries', () => {
         await page.goto(
           `${EXAMPLES_URL}/${mastra ? 'runtimes/mastra' : 'ag-ui/interrupts'}/`
         );
-        const initialResponse = nextAgentResponse(page);
-        await page
-          .getByText(
-            mastra ? 'Reserve the campsite' : 'Refund a duplicate charge',
-            { exact: true }
-          )
-          .click();
-        const initialEvents = await completedAgentEvents(await initialResponse);
+        // The visible hint is excluded from the button's accessible name.
+        const suggestion = page.getByRole('button', {
+          name: mastra ? 'Reserve the campsite' : 'Refund a duplicate charge',
+          exact: true,
+        });
+        await expect(suggestion).toBeVisible();
+        const [initialResponse] = await Promise.all([
+          nextAgentResponse(page),
+          suggestion.click(),
+        ]);
+        const initialEvents = await completedAgentEvents(initialResponse);
         expect(initialEvents).toEqual(
           expect.arrayContaining([
             expect.objectContaining({ type: 'CUSTOM', name: 'on_interrupt' }),
