@@ -18,7 +18,7 @@ import { ChatDebugComponent } from '@threadplane/angular/chat/debug';
 
 ## What the demo does
 
-The Run tab mounts `<chat>` and `<chat-debug>`, both bound to the same LangGraph agent, inside the shared example layout shell, `<example-chat-layout>`. The panel keeps itself out of the layout — its host renders `display: contents`, and the launcher and the panel are both fixed-position — so all it adds to the page is a small round status pill in the top-right corner above the chat. Click the pill and the docked Chat Devtools panel opens, with a Timeline tab listing the agent's checkpoints and a State tab pretty-printing the agent's current state under a Copy button. Pressing Escape or clicking outside the panel closes it.
+In the Run tab, choose **Devtools** beside **New conversation**. The Timeline tab lists checkpoints and the State tab shows the agent's current state. The chat stays usable while you inspect it. Press Escape or choose **Close** to restore the full chat area.
 
 Before the first turn the Timeline tab shows its empty state: "No checkpoints yet. Send a message to populate the timeline." Send a message through the composer and it fills, one row per checkpoint the run wrote. The dock buttons in the header move the panel between the left, bottom and right edges, and the choice is persisted, as is the open state and the selected tab.
 
@@ -75,7 +75,7 @@ provideAgent({
 
 ### Mounting the panel
 
-The component projects `<chat>` and `<chat-debug>` into `<example-chat-layout>` and binds one field on each. `injectAgent()` returns the agent provided above, and it is handed straight to both `[agent]` inputs. Nothing else is bound, so the panel runs on its defaults: docked right, closed on first load, with the floating launcher visible.
+The example passes the same agent from `injectAgent()` to `<chat>` and `<chat-debug>`. It places the inspector beside `<example-chat-layout>` and uses a header button to open it. The layout reserves the panel's measured width or height as padding, so the header, transcript and composer move together when you resize or change docks.
 
 <ExampleCode file="debug.component.ts" />
 
