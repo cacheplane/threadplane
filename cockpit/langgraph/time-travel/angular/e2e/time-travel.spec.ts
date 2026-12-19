@@ -52,16 +52,20 @@ test('time-travel: fork starts at the selected checkpoint, not the thread tip', 
   if (!originalTipId)
     throw new Error('Completed second turn did not produce a checkpoint');
 
+  await page.getByRole('button', { name: 'Refresh saved checkpoints' }).click();
+  await expect(page.getByText('Checkpoints refreshed.')).toBeVisible();
+  const fork = page.locator('.row').filter({ hasText: checkpointId })
+    .getByRole('button', { name: 'Fork', exact: true });
+  const composer = page.locator('chat-input textarea');
+  await fork.click();
+  await expect(page.getByText('Write a message in Chat, then return to Timeline to fork.')).toBeVisible();
+  await composer.fill('Try a different approach from here.');
   const forkRun = page.waitForRequest(
     (request) =>
       request.method() === 'POST' &&
       new URL(request.url()).pathname.endsWith('/runs/stream')
   );
-  await page
-    .locator('.row')
-    .filter({ hasText: checkpointId })
-    .getByRole('button', { name: 'Fork', exact: true })
-    .click();
+  await fork.click();
   const body = (await forkRun).postDataJSON();
   expect(body.checkpoint).toEqual({
     checkpoint_id: checkpointId,
@@ -86,6 +90,7 @@ test('time-travel: fork starts at the selected checkpoint, not the thread tip', 
       'Try a different approach from here.',
       'This reply belongs to the checkpoint fork.',
     ]);
+  await expect(composer).toHaveValue('');
   await expect(page.locator('.row--active .id')).toHaveText(checkpointId);
 
   // The thread now has two branches from that checkpoint. Selecting a

@@ -108,7 +108,34 @@ export function ToolCallsDemo({
     ? 'Start a new conversation to continue.'
     : 'Ready.';
   return (
-    <ExampleLayout className="tool-calls-demo">
+    <ExampleLayout
+      example="chat/tool-calls"
+      className="tool-calls-demo"
+      inspector={
+        <>
+          <h2>Tool calls</h2>
+          {snapshot.observations.size ? (
+            Array.from(snapshot.observations.values()).flat().map((card) => (
+              <details key={card.id}>
+                <summary>
+                  <code>{card.name}</code> — {card.resultText === undefined ? 'Request' : 'Result'}
+                </summary>
+                <h3>Arguments</h3>
+                <pre>{card.argumentsText}</pre>
+                <h3>Result</h3>
+                {card.resultText === undefined ? (
+                  <p>No result observed.</p>
+                ) : (
+                  <pre>{card.resultText}</pre>
+                )}
+              </details>
+            ))
+          ) : (
+            <p>Flight, airport and route lookups will appear here.</p>
+          )}
+        </>
+      }
+    >
       <header>
         <div>
           <h1>Chat tool calls</h1>

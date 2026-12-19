@@ -1,3 +1,4 @@
+import { expectSharedRuntime } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
 import { test, expect } from '@playwright/test';
@@ -84,9 +85,7 @@ test('switching away releases the held AG-UI Streaming stream and returning stay
     '/docs/react/ag-ui/reference/event-mapping?mode=run'
   );
   const frame = page.frameLocator('iframe');
-  await expect(
-    frame.getByRole('region', { name: 'Runtime connection' })
-  ).toContainText('Shared runtime');
+  await expectSharedRuntime(frame);
   await frame.getByLabel('Message', { exact: true }).fill('Hold');
   await frame.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(

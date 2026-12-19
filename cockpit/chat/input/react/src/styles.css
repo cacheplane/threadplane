@@ -87,6 +87,20 @@ body {
   height: 1rem;
   margin: 0;
 }
+.input-settings__state {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--ex-border);
+}
+.input-settings__state dd {
+  margin: 0;
+  text-align: end;
+  text-transform: capitalize;
+}
 [role='alert'] {
   color: var(--tp-chat-danger, light-dark(#a52323, #ff8a80));
 }

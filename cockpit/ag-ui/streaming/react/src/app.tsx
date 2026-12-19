@@ -43,7 +43,16 @@ export function StreamingDemo({
     ? 'Response complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="streaming-demo">
+    <ExampleLayout
+      example="ag-ui/streaming"
+      className="streaming-demo"
+      about={
+        <section aria-label="Runtime connection">
+          <h3>Runtime connection</h3>
+          <p>{connection.label}</p>
+        </section>
+      }
+    >
       <header>
         <div>
           <h1>AG-UI streaming</h1>
@@ -62,10 +71,6 @@ export function StreamingDemo({
         new one. Tools, pauses and uncertain outcomes require a new
         conversation.
       </p>
-      <section aria-label="Runtime connection">
-        <h2>Runtime connection</h2>
-        <p>{connection.label}</p>
-      </section>
       {/*
         Plain text rows, shown literally. A sent message offers Edit: the new
         text replaces that turn and every turn after it, here and on the server.

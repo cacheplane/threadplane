@@ -42,7 +42,37 @@ export function PersistenceDemo({
     ? 'Response complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="persistence-demo">
+    <ExampleLayout
+      example="langgraph/persistence"
+      className="persistence-demo"
+      inspector={
+        <section aria-label="Saved conversations" className="saved-conversations">
+          <h2>Saved conversations</h2>
+          <p>
+            This list belongs to the current page. Reloading clears the list;
+            conversation history is saved on the server.
+          </p>
+          {snapshot.conversations.length ? (
+            <div className="conversation-picker">
+              {snapshot.conversations.map((entry) => (
+                <button
+                  key={entry.id}
+                  type="button"
+                  aria-pressed={snapshot.selectedId === entry.id}
+                  disabled={snapshot.busy || entry.availability === 'unavailable'}
+                  onClick={() => void application.select(entry)}
+                >
+                  {entry.label}
+                  {entry.availability === 'unavailable' ? ' — unavailable' : ''}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p>No saved conversations yet.</p>
+          )}
+        </section>
+      }
+    >
       <header>
         <div>
           <h1>LangGraph persistence</h1>
@@ -59,31 +89,6 @@ export function PersistenceDemo({
         Create two conversations, then switch between them to load their saved
         history from the server.
       </p>
-      <section aria-label="Saved conversations" className="saved-conversations">
-        <h2>Saved conversations</h2>
-        <p>
-          This list belongs to the current page. Reloading clears the list;
-          conversation history is saved on the server.
-        </p>
-        {snapshot.conversations.length ? (
-          <div className="conversation-picker">
-            {snapshot.conversations.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                aria-pressed={snapshot.selectedId === entry.id}
-                disabled={snapshot.busy || entry.availability === 'unavailable'}
-                onClick={() => void application.select(entry)}
-              >
-                {entry.label}
-                {entry.availability === 'unavailable' ? ' — unavailable' : ''}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p>No saved conversations yet.</p>
-        )}
-      </section>
       <MessageList
         running={
           snapshot.activity === 'creating' || snapshot.activity === 'running'

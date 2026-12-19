@@ -162,7 +162,7 @@ function GenerativeUiOwner({ connection, onReady }: Props) {
     ? 'Response saved.'
     : 'Ready.';
   return (
-    <ExampleLayout className="dashboard-demo">
+    <ExampleLayout example="chat/generative-ui" className="dashboard-demo">
       <header>
         <div>
           <h1>Chat generative UI</h1>

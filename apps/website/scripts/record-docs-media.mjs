@@ -250,7 +250,7 @@ try {
         else
           await expect(
             page.getByRole('button', {
-              name: frontend === 'react' ? 'Play' : 'Play or pause',
+              name: 'Play',
               exact: true,
             })
           ).toBeVisible();
@@ -282,7 +282,7 @@ try {
         if (demo === 'ui') {
           await page
             .getByRole('button', {
-              name: frontend === 'react' ? 'Play' : 'Play or pause',
+              name: 'Play',
               exact: true,
             })
             .click();

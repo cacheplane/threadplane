@@ -359,6 +359,7 @@ test('long optional title is bounded and wraps on mobile', async ({
   await submit(page, 'First');
   await saved(page);
   // The sidebar shows the full server title without widening the page.
+  await page.getByRole('button', { name: 'Threads', exact: true }).click();
   await expect(titleOf(picker(page).first())).toHaveText(/^Long authored title/);
   expect(
     await page.evaluate(

@@ -379,10 +379,12 @@ test('literal content and checkpoint controls fit a 390px viewport', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/langgraph/time-travel/react/');
   await send(page, 'Literal');
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
   await page.getByRole('button', { name: 'Refresh saved checkpoints' }).click();
   await expect(
     page.getByRole('button', { name: 'Select checkpoint 1' })
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await expect(transcript(page)).toContainText(
     '<script>literal answer</script>'
   );

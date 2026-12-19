@@ -73,7 +73,7 @@ export function ClientToolsDemo({
     ? 'Start a new conversation to continue.'
     : 'Ready.';
   return (
-    <ExampleLayout className="client-tools-demo">
+    <ExampleLayout example="langgraph/client-tools" className="client-tools-demo">
       <header>
         <div>
           <h1>LangGraph client tools</h1>

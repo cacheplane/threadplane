@@ -179,6 +179,8 @@ test('literal genuine teach, same-thread edit, new-thread scoped prompt recall a
   }, null, 2));
   await page.screenshot({ path: info.outputPath('memory-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Memory', exact: true }).click();
+  await expect(page.getByTestId('memory-file').locator('pre')).toHaveText(updated, { useInnerText: false });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('memory-mobile.png'), fullPage: true });
   await page.reload();
@@ -187,6 +189,7 @@ test('literal genuine teach, same-thread edit, new-thread scoped prompt recall a
   await configure(request, 'recall');
   await send(page, 'Recall after reload'); await saved(page);
   expect(await page.getByLabel('Saved conversations').inputValue()).not.toBe(second);
+  await page.getByRole('button', { name: 'Memory', exact: true }).click();
   await expect(page.getByText('The memory file is present and empty.')).toBeVisible();
 });
 for (const scenario of ['recall', 'empty'] as const) test(`missing and present empty remain distinct: ${scenario}`, async ({ page, request }) => {

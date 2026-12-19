@@ -1,9 +1,10 @@
 // eslint-disable-next-line @nx/enforce-module-boundaries -- The isolated consumer copies this internal example layout.
 import { ExampleFooter, ExampleLayout } from '../../../../shared/react-example';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAgent } from '@threadplane/react';
 import {
   ChatInput,
+  type ChatInputHandle,
   MessageList,
   Reasoning,
   Citations,
@@ -50,6 +51,9 @@ export function DebugDemo({
 }) {
   const [insets, setInsets] = useState({ left: 0, right: 0, bottom: 0 });
   const snapshot = useAgent(application);
+  const composer = useRef<ChatInputHandle>(null);
+  const [draft, setDraft] = useState('');
+  useEffect(() => setDraft(''), [snapshot.contextKey]);
   useEffect(() => {
     onReady();
   }, [onReady]);
@@ -90,6 +94,13 @@ export function DebugDemo({
       : undefined;
   return (
     <ExampleLayout
+      example="chat/debug"
+      prompt={
+        <button className="ex-prompt" type="button" onClick={() => {
+          if (!draft) setDraft('What is a jet bridge?');
+          composer.current?.focus();
+        }}>What is a jet bridge?</button>
+      }
       className="tp-chat debug-demo"
       style={{ paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: insets.bottom }}
     >
@@ -103,6 +114,27 @@ export function DebugDemo({
         >
           New conversation
         </button>
+        <ChatDebug
+          closeOnOutsideClick={false}
+          onDockSizeChange={(dock, pixels) =>
+            setInsets(old => old[dock] === pixels ? old : { ...old, [dock]: pixels })
+          }
+          contextKey={snapshot.contextKey}
+          current={snapshot.current}
+          checkpointPage={snapshot.checkpointPage}
+          selection={snapshot.selection}
+          inspection={snapshot.inspection}
+          activity={{ busy: snapshot.busy, status }}
+          storageKey="threadplane-chat-debug-preferences"
+          onRefresh={(request) => {
+            void application.refresh(request);
+            return undefined;
+          }}
+          onInspect={(selection) => {
+            void application.inspect(selection);
+            return undefined;
+          }}
+        />
       </header>
       <p>
         Ask an aviation question. Watch the answer, processing result and
@@ -138,6 +170,9 @@ export function DebugDemo({
           </p>
         )}
         <ChatInput
+          ref={composer}
+          value={draft}
+          onValueChange={setDraft}
           key={snapshot.contextKey}
           label="Message"
           placeholder="Ask an aviation question…"
@@ -168,27 +203,6 @@ export function DebugDemo({
         />
         <p className="debug-demo__status" role="status">{status}</p>
       </ExampleFooter>
-      <ChatDebug
-        closeOnOutsideClick={false}
-        onDockSizeChange={(dock, pixels) =>
-          setInsets(old => old[dock] === pixels ? old : { ...old, [dock]: pixels })
-        }
-        contextKey={snapshot.contextKey}
-        current={snapshot.current}
-        checkpointPage={snapshot.checkpointPage}
-        selection={snapshot.selection}
-        inspection={snapshot.inspection}
-        activity={{ busy: snapshot.busy, status }}
-        storageKey="threadplane-chat-debug-preferences"
-        onRefresh={(request) => {
-          void application.refresh(request);
-          return undefined;
-        }}
-        onInspect={(selection) => {
-          void application.inspect(selection);
-          return undefined;
-        }}
-      />
     </ExampleLayout>
   );
 }

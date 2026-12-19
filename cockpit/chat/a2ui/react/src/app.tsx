@@ -71,7 +71,7 @@ export function A2uiDemo({
     ? 'Response saved.'
     : 'Ready.';
   return (
-    <ExampleLayout className="a2ui-demo">
+    <ExampleLayout example="chat/a2ui" className="a2ui-demo">
       <header>
         <div>
           <h1>Plan a flight</h1>

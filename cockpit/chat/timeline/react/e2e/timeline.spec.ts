@@ -412,6 +412,8 @@ test('literal and long content stays contained on desktop and mobile', async ({
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Timeline', exact: true }).click();
+  await expect(preview(page).locator('article')).toHaveCount(2);
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth

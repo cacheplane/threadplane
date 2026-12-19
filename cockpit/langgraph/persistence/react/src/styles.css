@@ -68,22 +68,13 @@ body {
   }
 }
 
-.saved-conversations {
-  padding: 1rem;
-  border: 1px solid var(--ds-border, light-dark(#dce1e6, #666666));
-  border-radius: 0.5rem;
-}
-.saved-conversations h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
-}
 .saved-conversations p {
   margin-bottom: 0.5rem;
   overflow-wrap: anywhere;
 }
 .conversation-picker {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.5rem;
 }
 .conversation-picker button {

@@ -164,6 +164,7 @@ for (const scenario of ['approval', 'batch'])
           });
         await expect(card).toContainText('Q3 roadmap review');
         await expect(card).toContainText('Tuesday 10:00');
+        if (width === 390) await page.getByRole('button', { name: 'Schedule', exact: true }).click();
         await expect(observed).toContainText(
           'Observed booking status: pending'
         );
@@ -180,6 +181,7 @@ for (const scenario of ['approval', 'batch'])
             ? snapshot.availability.slots.join(', ')
             : 'No availability observed yet.'
         );
+        if (width === 390) await page.getByRole('button', { name: 'Chat', exact: true }).click();
         await expect(
           page.getByRole('textbox', { name: 'Message', exact: true })
         ).toBeDisabled();
@@ -250,17 +252,9 @@ for (const scenario of ['approval', 'batch'])
         const result = page.getByRole('region', {
           name: 'Observed backend result',
         });
-        await expect(result.locator('pre')).toHaveText(
-          literal(decision === 'Approve')
-        );
         await expect(
           page.getByRole('region', { name: 'Conversation' })
         ).toContainText('The Q3 roadmap review booking decision is complete.');
-        await expect(observed).toContainText(
-          `Observed booking status: ${
-            decision === 'Approve' ? 'booked' : 'declined'
-          }`
-        );
         await expect(
           page.getByRole('button', { name: 'Approve', exact: true })
         ).toHaveCount(0);
@@ -278,15 +272,25 @@ for (const scenario of ['approval', 'batch'])
           fullPage: true,
         });
         for (const c of [
-          result.locator('pre'),
           page.getByRole('button', { name: 'Send', exact: true }),
           page.getByRole('textbox', { name: 'Message', exact: true }),
           page.getByRole('status'),
         ])
           await withinViewport(c);
+        if (width === 390) await page.getByRole('button', { name: 'Schedule', exact: true }).click();
+        await expect(result.locator('pre')).toHaveText(
+          literal(decision === 'Approve')
+        );
+        await expect(observed).toContainText(
+          `Observed booking status: ${
+            decision === 'Approve' ? 'booked' : 'declined'
+          }`
+        );
+        await withinViewport(result.locator('pre'));
         await result.screenshot({
           path: test.info().outputPath('literal-result-region.png'),
         });
+        if (width === 390) await page.getByRole('button', { name: 'Chat', exact: true }).click();
         const records = await runs(request),
           calls_ = await model(request);
         expect(records).toHaveLength(2);

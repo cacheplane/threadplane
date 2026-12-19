@@ -1,4 +1,4 @@
-import { Component, computed } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import {
   ChatInputComponent as ChatInputPrimitive,
   ChatMessageListComponent,
@@ -15,7 +15,7 @@ import type { LangGraphSession } from '@threadplane/langgraph';
 /**
  * InputComponent showcases ChatInputComponent features including
  * keyboard handling, disabled state, and custom placeholder.
- * A sidebar displays the current input state.
+ * An inspector changes the composer settings and displays its live state.
  *
  * ChatMessageListComponent renders nothing on its own — it discovers
  * projected `<ng-template chatMessageTemplate="...">` blocks via
@@ -35,7 +35,7 @@ import type { LangGraphSession } from '@threadplane/langgraph';
     ExampleTranscriptDirective,
   ],
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="chat/input"
       title="Chat input"
       description="Try the keyboard shortcuts and customize your composer. You can draft your next message while a response arrives."
     >
@@ -65,35 +65,43 @@ import type { LangGraphSession } from '@threadplane/langgraph';
           </chat-message-list>
         </div>
         <!-- #region input-strip -->
-        <div class="input-strip">
+        <fieldset class="input-strip" [disabled]="disabled()" aria-label="Message composer">
           <!-- chat-input submits to [agent] itself; (submitted) is a
                notification only — re-submitting it here would double the
                user message. -->
-          <chat-input #composer [agent]="agent" placeholder="Ask an aviation question…"><p chatInputFooter class="composer-help">Enter to send. Shift+Enter adds a new line.</p></chat-input>
+          <chat-input #composer [agent]="agent" [placeholder]="placeholder()"
+            [submitOnEnter]="submitOnEnter()" (keydown)="alternateSend($event, composer)">
+            <p chatInputFooter class="composer-help">{{ submitOnEnter()
+              ? 'Enter to send. Shift+Enter adds a new line.'
+              : 'Ctrl/Command+Enter to send. Enter adds a new line.' }}</p>
+          </chat-input>
           <p role="status" class="example-submission-status">{{ isLoading() ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>
-        </div>
+        </fieldset>
         <!-- #endregion -->
       </section>
-      <div sidebar class="panel">
-        <h3 class="cap">Input State</h3>
+      <fieldset sidebar class="panel">
+        <legend>Composer settings</legend>
+        <label>Custom placeholder
+          <input #hint type="text" [value]="placeholder()" (input)="placeholder.set(hint.value)" />
+        </label>
+        <label>
+          <input #enter type="checkbox" [checked]="submitOnEnter()" (change)="submitOnEnter.set(enter.checked)" />
+          Enter sends a message
+        </label>
+        <label>
+          <input #disable type="checkbox" [checked]="disabled()" [disabled]="isLoading()"
+            (change)="disabled.set(disable.checked)" />
+          Disable message input
+        </label>
         <!-- #region state-panel -->
-        <dl class="metric-list">
-          <dt class="metric-label">Stream Status</dt>
-          <dd class="metric-value">{{ streamStatus() }}</dd>
-          <dt class="metric-label">Is Loading</dt>
-          <dd class="metric-value">{{ isLoading() }}</dd>
+        <dl>
+          <dt>Draft</dt>
+          <dd>{{ composer.messageText().trim() ? 'Unsent' : 'Empty' }}</dd>
+          <dt>Activity</dt>
+          <dd>{{ streamStatus() }}</dd>
         </dl>
         <!-- #endregion -->
-        <div>
-          <h4 class="cap">Features</h4>
-          <ul class="info-list">
-            <li>Custom placeholder text</li>
-            <li>Enter to send</li>
-            <li>Shift+Enter for newline</li>
-            <li>Auto-disable while streaming</li>
-          </ul>
-        </div>
-      </div>
+      </fieldset>
     </example-chat-layout>
   `,
   styles: [`
@@ -117,6 +125,9 @@ import type { LangGraphSession } from '@threadplane/langgraph';
     .composer-help { margin: 6px 16px 0; color: var(--tplane-chat-text-muted); font-size: 14px; line-height: 22.4px; }
 
     .input-strip {
+      border: 0;
+      min-width: 0;
+      margin: 0;
       padding: 0.5rem 0;
       border-top: 1px solid var(--tplane-chat-separator);
       background: var(--tplane-chat-surface);
@@ -125,57 +136,50 @@ import type { LangGraphSession } from '@threadplane/langgraph';
     .panel {
       display: flex;
       flex-direction: column;
-      gap: 0.75rem;
-      padding: 1rem;
-      background: var(--tplane-chat-bg);
-      color: var(--tplane-chat-text);
-    }
-
-    .cap {
+      gap: 12px;
       margin: 0;
-      color: var(--tplane-chat-text-muted);
-      font-size: var(--tplane-chat-font-size-xs);
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      line-height: var(--tplane-chat-line-height-tight);
-      text-transform: uppercase;
+      min-width: 0;
+      padding: 12px;
+      border: 1px solid var(--ex-border);
+      border-radius: 8px;
     }
-
-    .info-list,
-    .metric-list {
-      margin: 0;
-      padding: 0;
-      color: var(--tplane-chat-text-muted);
-      font-size: var(--tplane-chat-font-size-xs);
-      line-height: var(--tplane-chat-line-height);
-      list-style: none;
+    legend { padding: 0 6px; font-weight: 600; }
+    label { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    input[type="text"] {
+      box-sizing: border-box;
+      flex: 1 1 15rem;
+      min-width: 0;
+      max-width: 100%;
+      padding: 7px;
+      font: inherit;
+      border: 1px solid var(--tplane-chat-text-muted);
+      border-radius: 4px;
     }
-
-    .info-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-      margin-top: 0.5rem;
-    }
-
-    .metric-list {
+    input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+    dl {
       display: grid;
-      gap: 0.25rem;
+      grid-template-columns: auto 1fr;
+      gap: 4px 12px;
+      margin: 0;
+      padding-top: 12px;
+      border-top: 1px solid var(--ex-border);
     }
-
-    .metric-label {
-      color: var(--tplane-chat-text-muted);
-      font-weight: 700;
-    }
-
-    .metric-value {
-      margin: 0 0 0.5rem;
-      color: var(--tplane-chat-text);
-      font-family: var(--tplane-chat-font-mono);
-    }
+    dd { margin: 0; text-align: end; text-transform: capitalize; }
   `],
 })
 export class InputComponent {
+  protected readonly placeholder = signal('Ask an aviation question…');
+  protected readonly submitOnEnter = signal(true);
+  protected readonly disabled = signal(false);
+
+  protected alternateSend(event: KeyboardEvent, composer: ChatInputPrimitive): void {
+    if (this.submitOnEnter() || this.disabled() || event.defaultPrevented ||
+        event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.shiftKey ||
+        event.isComposing || event.keyCode === 229 || !(event.target instanceof HTMLTextAreaElement)) return;
+    event.preventDefault();
+    composer.onSubmit();
+  }
+
   protected newConversation(composer: ChatInputPrimitive): void {
     if (this.isLoading()) return;
     this.agent.switchThread(null);

@@ -45,7 +45,15 @@ for (const width of [1280, 844, 390]) {
     const headerAction = page.getByRole('button', { name: 'New conversation' });
     const title = page.getByRole('heading', { name: 'Chat debug', exact: true });
     const status = page.getByText('Ready.', { exact: true });
-    const about = page.getByRole('complementary');
+    const about = page.getByRole('button', { name: 'About this example' });
+    const prompt = page.getByRole('button', { name: PROMPT, exact: true });
+    await prompt.click();
+    await expect(composer).toHaveValue(PROMPT);
+    await expect(composer).toBeFocused();
+    await composer.fill('My existing draft');
+    await prompt.click();
+    await expect(composer).toHaveValue('My existing draft');
+    await composer.clear();
     await headerAction.click({ trial: true });
     const original = await composer.boundingBox();
     await openDock(page);
@@ -70,8 +78,8 @@ for (const width of [1280, 844, 390]) {
         await expect.poll(() => title.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
         await expect.poll(async () => {
           const footer = await bounds(status);
-          const sidebar = await bounds(about);
-          return footer.y + footer.height <= sidebar.y + 1 || footer.x + footer.width <= sidebar.x + 1;
+          const header = await bounds(about);
+          return header.y + header.height <= footer.y && footer.y + footer.height <= 801;
         }).toBe(true);
         await send.click({ trial: true });
         await composer.click();

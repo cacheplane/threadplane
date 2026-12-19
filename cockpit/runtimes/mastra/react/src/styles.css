@@ -16,9 +16,9 @@ textarea {
 }
 button {
   cursor: pointer;
-  border: 1px solid var(--ds-border, light-dark(#49685b, #666666));
-  background: var(--ds-surface, light-dark(white, #1c1c1c));
-  color: var(--ds-accent, light-dark(#18312a, #a7d8bc));
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  color: var(--ds-accent);
   border-radius: 0.6rem;
   padding: 0.65rem 0.9rem;
 }
@@ -28,27 +28,8 @@ button:disabled {
 }
 button:focus-visible,
 textarea:focus-visible:where(:not(.tp-chat-input__textarea)) {
-  outline: 3px solid var(--ds-accent, light-dark(#28795b, #a7d8bc));
+  outline: 3px solid var(--ds-accent);
   outline-offset: 3px;
-}
-.mastra-demo {
-  width: min(100%, 52rem);
-  margin: 0 auto;
-  padding: 1.5rem;
-  display: grid;
-  gap: 1.2rem;
-}
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-h1 {
-  font-size: clamp(1.7rem, 5vw, 2.25rem);
-  line-height: 1.15;
-  margin: 0.3rem 0;
 }
 h2 {
   font-size: 1.15rem;
@@ -57,18 +38,14 @@ p {
   margin: 0;
   line-height: 1.6;
 }
-.eyebrow {
-  color: var(--ds-text-secondary, light-dark(#466456, #b5b5b5));
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
 .preview-note {
-  color: var(--ds-text-secondary, light-dark(#4d6258, #b5b5b5));
-  font-size: 0.9rem;
+  margin: 8px 16px;
+  font-size: 0.85rem;
+  color: var(--ds-text-secondary);
 }
 .preset {
-  justify-self: start;
+  align-self: start;
+  margin: 0 16px 8px;
 }
 .reservation-details {
   display: grid;
@@ -84,11 +61,9 @@ dd {
   overflow-wrap: anywhere;
 }
 .backend-result {
-  min-width: 0;
-  background: var(--ds-surface, light-dark(#fff, #1c1c1c));
-  border: 1px solid var(--ds-border, light-dark(#cddad2, #666666));
-  border-radius: 0.75rem;
-  padding: 1rem;
+  border-top: 1px solid var(--ds-border);
+  padding-top: 12px;
+  overflow-wrap: anywhere;
 }
 .backend-result h2 {
   margin-top: 0;
@@ -106,10 +81,6 @@ pre:where(:not(.tp-markdown *)) {
   font-weight: 600;
 }
 @media (max-width: 440px) {
-  .mastra-demo {
-    padding: 1rem;
-    gap: 1rem;
-  }
   .reservation-details {
     grid-template-columns: 1fr;
     gap: 0.3rem;

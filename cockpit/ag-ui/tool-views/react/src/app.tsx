@@ -49,7 +49,16 @@ export function ToolViewsDemo({
     ? 'Response complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="streaming-demo">
+    <ExampleLayout
+      example="ag-ui/tool-views"
+      className="streaming-demo"
+      about={
+        <section aria-label="Runtime connection">
+          <h3>Runtime connection</h3>
+          <p>{connection.label}</p>
+        </section>
+      }
+    >
       <header>
         <div>
           <h1>AG-UI weather cards</h1>
@@ -66,10 +75,6 @@ export function ToolViewsDemo({
         Ask for a city’s weather. The agent runs a server tool and the page
         displays its demo reading alongside the conversation.
       </p>
-      <section aria-label="Runtime connection">
-        <h2>Runtime connection</h2>
-        <p>{connection.label}</p>
-      </section>
       <section aria-label="Conversation" className="weather-conversation">
         <ol>
           {snapshot.views.map((message, index) => (

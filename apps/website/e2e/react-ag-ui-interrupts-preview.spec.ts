@@ -1,3 +1,4 @@
+import { expectSharedRuntime } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
 import { test, expect } from '@playwright/test';
@@ -66,7 +67,7 @@ for (const phase of ['paused', 'resume']) {
     await request.post(origin + '/__reset');
     await page.goto('/docs/react/ag-ui/guides/interrupts?mode=run');
     const frame = page.frameLocator('iframe');
-    await expect(frame.getByRole('region', { name: 'Runtime connection' })).toContainText('Shared runtime');
+    await expectSharedRuntime(frame);
     await frame.getByLabel('Message', { exact: true }).fill(phase === 'resume' ? 'Resume hold' : 'Fictional refund');
     await frame.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(frame.getByRole('status')).toHaveText('Awaiting your decision.');

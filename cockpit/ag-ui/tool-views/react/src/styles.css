@@ -53,10 +53,11 @@ body {
 }
 .streaming-demo section[aria-label='Conversation'] {
   flex: 1;
-  min-height: 8rem;
-  max-height: 55dvh;
+  min-height: 0;
+  overflow: auto;
+  padding: 1rem;
 }
-.streaming-demo section {
+.streaming-demo section section {
   border: 1px solid var(--ds-border, light-dark(#dce1e6, #666666));
   border-radius: 0.5rem;
   padding: 1rem;
@@ -102,10 +103,6 @@ body {
   .streaming-demo > header {
     align-items: flex-start;
   }
-}
-.weather-conversation {
-  min-height: 12rem;
-  overflow: auto;
 }
 .weather-conversation > ol {
   list-style: none;

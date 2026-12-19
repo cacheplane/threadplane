@@ -1,0 +1,77 @@
+@let panel = info().panel;
+<div class="ex-layout" [class.ex-collapsed]="collapsed()" [class.ex-show-panel]="showPanel()">
+  @if (title()) {
+    <header class="ex-header">
+      <h1>{{ title() }}</h1>
+      <span class="ex-framework">Angular</span>
+      <ng-content select="[headerActions]" />
+      <ng-content select="[header]" />
+      @if (description()) {
+        <button type="button" class="ex-about" aria-label="About this example"
+          aria-haspopup="dialog" (click)="about.showModal()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M11 11h1v5h1M12 7h.1" />
+          </svg>
+          <span>About</span>
+        </button>
+      }
+      @if (panel) {
+        <button type="button" class="ex-toggle" [attr.aria-expanded]="!collapsed()"
+          aria-controls="example-inspector" (click)="collapsed.set(!collapsed())">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="3" />
+            <path d="M14 4v16" />
+          </svg>
+          {{ panel }}
+        </button>
+      }
+    </header>
+  }
+  @if (panel) {
+    <div class="ex-switch" role="group" aria-label="Example view">
+      <button type="button" [attr.aria-pressed]="!showPanel()" aria-controls="example-task"
+        (click)="showPanel.set(false)">{{ render ? 'Output' : 'Chat' }}</button>
+      <button type="button" [attr.aria-pressed]="showPanel()" aria-controls="example-inspector"
+        [attr.aria-label]="panel" [attr.aria-description]="inspectorProgress() || null"
+        (click)="showPanel.set(true)">{{ panel }}{{ inspectorProgress() ? ' · ' + inspectorProgress() : '' }}</button>
+    </div>
+  }
+  <div class="ex-body">
+    <div class="ex-task" id="example-task">
+      @if (!panel && info().hint) {
+        <ng-content select="[prompt]">
+          <p class="ex-hint">{{ info().hint }}</p>
+        </ng-content>
+      }
+      @if (info().notice) {
+        <p class="ex-notice">{{ info().notice }}</p>
+      }
+      @if (render) {
+        <div class="split__primary"><ng-content select="[primary]" /></div>
+      } @else {
+        <ng-content select="[main]" />
+      }
+    </div>
+    @if (panel) {
+      <aside class="ex-inspector" id="example-inspector" [attr.aria-label]="panel">
+        <ng-content select="[sidebar], [secondary]" />
+      </aside>
+    }
+  </div>
+  @if (render) {
+    <div class="ex-transport"><ng-content select="[footer]" /></div>
+  }
+  <dialog #about class="ex-dialog" closedby="any" aria-labelledby="example-about-title">
+    <h2 id="example-about-title">About this example</h2>
+    <button type="button" class="ex-close" aria-label="Close" (click)="about.close()">×</button>
+    <h3>{{ title() }}</h3>
+    <p>{{ description() }}</p>
+    @if (info().hint) {
+      <h3>Try this</h3>
+      <p>{{ info().hint }}</p>
+    }
+    <ng-content select="[about]" />
+    <p class="ex-framework">Angular</p>
+  </dialog>
+</div>

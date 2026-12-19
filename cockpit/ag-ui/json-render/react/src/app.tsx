@@ -54,13 +54,12 @@ export function DashboardDemo({
     : 'Ready.';
   return (
     <ExampleLayout
+      example="ag-ui/json-render"
       className="dashboard-demo"
       about={
         <section aria-label="Runtime connection" className="runtime-details">
-          <details>
-            <summary>Runtime connection</summary>
-            <p>{connection.label}</p>
-          </details>
+          <h3>Runtime connection</h3>
+          <p>{connection.label}</p>
         </section>
       }
     >

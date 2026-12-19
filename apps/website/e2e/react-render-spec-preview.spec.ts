@@ -1,3 +1,4 @@
+import { expectEmptySource } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
 import { test, expect, type Page } from '@playwright/test';
@@ -56,9 +57,7 @@ async function expectFreshRun(page: Page) {
   await expect(
     example.getByRole('slider', { name: 'Playback position' })
   ).toHaveValue('0');
-  await expect(
-    example.getByRole('region', { name: 'Streaming JSON' }).locator('pre')
-  ).toHaveText('');
+  await expectEmptySource(example);
   await expect(
     example.getByRole('region', { name: 'Render output' })
   ).toContainText('Play a sample to see its view.');

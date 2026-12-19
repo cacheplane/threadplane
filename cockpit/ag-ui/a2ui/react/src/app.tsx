@@ -75,7 +75,7 @@ export function A2uiDemo({
     ? 'Preview confirmed.'
     : 'Ready.';
   return (
-    <ExampleLayout className="a2ui-demo">
+    <ExampleLayout example="ag-ui/a2ui" className="a2ui-demo">
       <header>
         <div>
           <h1>Plan a flight</h1>

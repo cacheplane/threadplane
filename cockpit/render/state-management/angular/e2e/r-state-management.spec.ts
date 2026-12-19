@@ -6,8 +6,10 @@ test.describe('Render State Management Example', () => {
     await page.waitForSelector('app-state-management', { state: 'attached' });
   });
 
-  test('renders spec picker and timeline', async ({ page }) => {
-    await expect(page.locator('button', { hasText: 'User Profile' })).toBeVisible();
+  test('renders the sample picker and timeline', async ({ page }) => {
+    const picker = page.getByRole('combobox', { name: 'Sample' });
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('option:checked')).toHaveText('User Profile');
     await expect(page.locator('streaming-timeline')).toBeVisible();
   });
 

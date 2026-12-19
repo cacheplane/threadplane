@@ -7,6 +7,7 @@ import {
   createConnectedApplication,
   type PlanningConnection,
 } from './connection';
+import { planProgress } from './plan-state';
 import { PlanPanel } from './plan-panel';
 const SUGGESTIONS = [
   {
@@ -59,8 +60,22 @@ function PlanningOwner({ connection, onReady }: Props) {
     : snapshot.phase === 'failed'
     ? 'Response failed.'
     : 'Ready.';
+  const progress = snapshot.observedPlan.kind === 'valid'
+    ? planProgress(snapshot.observedPlan.items) : undefined;
   return (
-    <ExampleLayout className="planning-demo">
+    <ExampleLayout
+      className="planning-demo"
+      example="deep-agents/planning"
+      inspectorProgress={progress?.total ? `${progress.completed}/${progress.total}` : undefined}
+      inspector={
+        <PlanPanel
+          observed={snapshot.observedPlan}
+          saved={snapshot.savedPlan}
+          phase={snapshot.phase}
+          notice={snapshot.notice}
+        />
+      }
+    >
       <header>
         <div>
           <h1>A plan for the flight ahead.</h1>
@@ -74,71 +89,59 @@ function PlanningOwner({ connection, onReady }: Props) {
           New conversation
         </button>
       </header>
-      <p className="introduction">
+      <p>
         Build a dispatch brief using fixed aviation lookup data. Watch the
         assistant build and revise its plan alongside the conversation.
       </p>
-      <div className="planning-layout">
-        <section className="conversation-panel" aria-label="Chat">
-          {/*
-            Chat's defaults own the transcript: message rows, tool activity, the
-            plan the agent declared, the typing indicator and the composer. The
-            application is its session, so admission and saved-plan
-            confirmation stay here; a new conversation remounts it.
-          */}
-          <Chat
-            key={`chat:${snapshot.viewGeneration}`}
-            session={application.agent}
-            className="planning-chat"
-            label="Message"
-            placeholder="Ask for a dispatch brief…"
-            hint="Enter to send. Shift+Enter adds a new line."
-            disabled={!snapshot.busy && !snapshot.canSubmit}
-            // The footer status already announces progress.
-            typingIndicator={{ announce: false }}
-            welcome={{
-              title: (
-                <div className="conversation-empty">
-                  <span aria-hidden="true">↗</span>
-                  <h2>Start with what you want to do.</h2>
-                  <p>A message creates your conversation.</p>
-                </div>
-              ),
-              suggestions: SUGGESTIONS.map((prompt) => (
-                <WelcomeSuggestion
-                  key={prompt.label}
-                  label={prompt.label}
-                  value={prompt.value}
-                  disabled={snapshot.busy || !snapshot.canSubmit}
-                  onSelect={(text) => {
-                    const current = application.getSnapshot();
-                    if (currentView() && !current.busy && current.canSubmit)
-                      void application.submit(text);
-                  }}
-                />
-              )),
-            }}
-            inputFooter={
-              <>
-                {snapshot.error && (
-                  <p role="alert" className="request-error">
-                    {snapshot.error}
-                  </p>
-                )}
-                <p role="status" className="response-status">
-                  {status}
-                </p>
-              </>
-            }
-          />
-        </section>
-        <PlanPanel
-          observed={snapshot.observedPlan}
-          saved={snapshot.savedPlan}
-          phase={snapshot.phase}
-          notice={snapshot.notice}
-        />
-      </div>
+      {/*
+        Chat owns the transcript and composer. The application checks the saved
+        plan and starts a new session when the conversation changes.
+      */}
+      <Chat
+        key={`chat:${snapshot.viewGeneration}`}
+        session={application.agent}
+        className="planning-chat"
+        label="Message"
+        placeholder="Ask for a dispatch brief…"
+        hint="Enter to send. Shift+Enter adds a new line."
+        disabled={!snapshot.busy && !snapshot.canSubmit}
+        // The footer status already announces progress.
+        typingIndicator={{ announce: false }}
+        welcome={{
+          title: (
+            <div className="conversation-empty">
+              <span aria-hidden="true">↗</span>
+              <h2>Start with what you want to do.</h2>
+              <p>A message creates your conversation.</p>
+            </div>
+          ),
+          suggestions: SUGGESTIONS.map((prompt) => (
+            <WelcomeSuggestion
+              key={prompt.label}
+              label={prompt.label}
+              value={prompt.value}
+              disabled={snapshot.busy || !snapshot.canSubmit}
+              onSelect={(text) => {
+                const current = application.getSnapshot();
+                if (currentView() && !current.busy && current.canSubmit)
+                  void application.submit(text);
+              }}
+            />
+          )),
+        }}
+        inputFooter={
+          <>
+            {snapshot.error && (
+              <p role="alert" className="request-error">
+                {snapshot.error}
+              </p>
+            )}
+            <p role="status" className="response-status">
+              {status}
+            </p>
+          </>
+        }
+      />
     </ExampleLayout>
   );
 }

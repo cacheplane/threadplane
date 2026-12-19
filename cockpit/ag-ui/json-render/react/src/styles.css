@@ -196,7 +196,7 @@ body {
   padding: 0.15rem 0.5rem;
   font-size: 0.85rem;
 }
-.dashboard-demo .runtime-details { border: 0; padding: 0; font-size: 12px; }
+.dashboard-demo .runtime-details { border: 0; padding: 0; }
 .dashboard-demo {
   --dashboard-chart-color: var(--ds-text-primary, light-dark(#0a0a0a, #f5f5f5));
 }

@@ -222,6 +222,7 @@ test('pagehide disposes held extraction and fences late facts', async ({
 test('long literal facts fit at a mobile width', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await send(page, 'Literal');
+  await page.getByRole('button', { name: 'Facts', exact: true }).click();
   await expect(facts(page)).toContainText('<script>tea</script>');
   expect(
     await page.evaluate(

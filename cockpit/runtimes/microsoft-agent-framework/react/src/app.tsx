@@ -135,7 +135,45 @@ function MafPresentation({
     disposed: 'Conversation closed.',
   }[snapshot.status];
   return (
-    <ExampleLayout className="maf-demo">
+    <ExampleLayout
+      className="maf-demo"
+      example="runtimes/microsoft-agent-framework"
+      inspector={
+        <>
+          {!snapshot.draft && (
+            <section>
+              <h2>Expense draft</h2>
+              <p>
+                Details appear here when the agent prepares a draft. Review and
+                decide in Chat.
+              </p>
+            </section>
+          )}
+          {snapshot.draft && (
+            <section
+              aria-label="Predictive expense draft"
+              className="predictive-draft"
+            >
+              <h2>Predictive expense draft</h2>
+              <p>
+                Read-only preview. Decisions use the separate expense approval.
+              </p>
+              <ExpenseDetails expense={snapshot.draft} />
+            </section>
+          )}
+          {snapshot.result !== null && (
+            <section
+              aria-label="Observed backend result"
+              className="backend-result"
+            >
+              <h2>Observed backend result</h2>
+              <p>The expense tool returned this exact text:</p>
+              <pre>{snapshot.result}</pre>
+            </section>
+          )}
+        </>
+      }
+    >
       <header>
         <div>
           <h1>Microsoft Agent Framework expenses</h1>
@@ -198,26 +236,6 @@ function MafPresentation({
           </ApprovalCard>
         )}
       </TextTranscript>
-      {snapshot.draft && (
-        <section
-          aria-label="Predictive expense draft"
-          className="predictive-draft"
-        >
-          <h2>Predictive expense draft</h2>
-          <p>Read-only preview. Decisions use the separate expense approval.</p>
-          <ExpenseDetails expense={snapshot.draft} />
-        </section>
-      )}
-      {snapshot.result !== null && (
-        <section
-          aria-label="Observed backend result"
-          className="backend-result"
-        >
-          <h2>Observed backend result</h2>
-          <p>The expense tool returned this exact text:</p>
-          <pre>{snapshot.result}</pre>
-        </section>
-      )}
       <ExampleFooter>
         {snapshot.error && <p role="alert">{snapshot.error}</p>}
         <section aria-label="Compose message">

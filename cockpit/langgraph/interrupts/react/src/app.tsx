@@ -192,7 +192,7 @@ export function InterruptsDemo({
     ? 'Start a new conversation to continue.'
     : 'Ready.';
   return (
-    <ExampleLayout className="interrupts-demo">
+    <ExampleLayout example="langgraph/interrupts" className="interrupts-demo">
       <header>
         <div>
           <h1>LangGraph interrupts</h1>

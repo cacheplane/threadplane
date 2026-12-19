@@ -76,7 +76,7 @@ export function MessagesDemo({
     ? 'Start a new conversation to continue.'
     : 'Ready.';
   return (
-    <ExampleLayout className="messages-demo" about={<>
+    <ExampleLayout example="chat/messages" className="messages-demo" about={<>
       <h3>Primitives used</h3>
       <ul><li>Message list</li><li>Message input</li><li>Response status</li></ul>
     </>}>

@@ -39,7 +39,7 @@ const SUGGESTIONS = [
   standalone: true,
   imports: [ChatComponent, ChatWelcomeSuggestionComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="deep-agents/subagents"
       title="Deep Agents subagents"
       description="Dispatch sample field research and weather tasks, and inspect separate native child streams. Aviation lookups use fixed sample data, including weather. Stop cancels local delivery; it does not roll back backend work."
     >
@@ -80,7 +80,6 @@ const SUGGESTIONS = [
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-        padding: 1rem;
         background: var(--tplane-chat-bg);
         color: var(--tplane-chat-text);
       }

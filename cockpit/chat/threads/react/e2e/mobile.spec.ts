@@ -17,6 +17,8 @@ test('mobile A/B/A preserves drafts and a usable transcript after viewport reduc
     .getByRole('navigation', { name: 'Conversations' })
     .getByRole('list', { name: 'Recent' })
     .locator('.tp-thread-list__button');
+  const threads = page.getByRole('button', { name: 'Threads', exact: true });
+  const chat = page.getByRole('button', { name: 'Chat', exact: true });
   await input().fill('A first');
   await input().press('Enter');
   await expect(page.getByRole('status')).toHaveText('Response saved.');
@@ -29,7 +31,9 @@ test('mobile A/B/A preserves drafts and a usable transcript after viewport reduc
   await expect(page.getByRole('status')).toHaveText('Response saved.');
   await input().fill('B mobile draft');
   // The server lists the newest-created conversation (B) first.
+  await threads.click();
   await picker.last().click();
+  await chat.click();
   await expect(page.getByRole('status')).toHaveText('Conversation loaded.');
   await expect(input()).toHaveValue('A mobile draft');
   await expect(transcript).toContainText('A first');
@@ -39,7 +43,9 @@ test('mobile A/B/A preserves drafts and a usable transcript after viewport reduc
   await expect(input()).toBeFocused();
   await expect(input()).toHaveValue('A mobile draft');
   expect((await transcript.boundingBox())?.height).toBeGreaterThan(80);
+  await threads.click();
   await picker.first().click();
+  await chat.click();
   await expect(page.getByRole('status')).toHaveText('Conversation loaded.');
   await expect(input()).toHaveValue('B mobile draft');
   await expect(transcript).toContainText('B first');

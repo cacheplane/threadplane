@@ -6,8 +6,10 @@ test.describe('Render Repeat Loops Example', () => {
     await page.waitForSelector('app-repeat-loops', { state: 'attached' });
   });
 
-  test('renders spec picker and timeline', async ({ page }) => {
-    await expect(page.locator('button', { hasText: 'Simple List' })).toBeVisible();
+  test('renders the sample picker and timeline', async ({ page }) => {
+    const picker = page.getByRole('combobox', { name: 'Sample' });
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('option:checked')).toHaveText('Simple List');
     await expect(page.locator('streaming-timeline')).toBeVisible();
   });
 

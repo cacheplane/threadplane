@@ -251,7 +251,11 @@ export function SkillsDemo({
     ? 'Response saved.'
     : 'Ready.';
   return (
-    <ExampleLayout className="skills-demo">
+    <ExampleLayout
+      className="skills-demo"
+      example="deep-agents/skills"
+      inspector={<SkillPanels index={snapshot.index} reads={snapshot.reads} />}
+    >
       <header>
         <div>
           <h1>Deep Agents skills</h1>
@@ -284,19 +288,21 @@ export function SkillsDemo({
           Mid-size jet at KASE
         </button>
       </div>
-      <label>
-        Saved conversations{' '}
-        <select
+      <label className="ex-history">
+        Saved conversations
+        <select className="ex-select"
           aria-label="Saved conversations"
           value={snapshot.threadId ?? ''}
-          disabled={snapshot.busy}
+          disabled={snapshot.busy || snapshot.history.length === 0}
           onChange={(event) => {
             if (!event.target.value) return;
             setDraft('');
             void application.selectConversation(event.target.value);
           }}
         >
-          <option value="">Choose a saved conversation</option>
+          <option value="" disabled>
+            {snapshot.history.length ? 'Choose a saved conversation' : 'No saved conversations yet'}
+          </option>
           {snapshot.history.map((entry) => (
             <option key={entry.id} value={entry.id}>
               {entry.label}
@@ -304,45 +310,37 @@ export function SkillsDemo({
           ))}
         </select>
       </label>
-      <div className="skills-workspace">
-        <div className="skills-chat">
-          <MessageList
-            running={
-              snapshot.activity === 'creating' ||
-              snapshot.activity === 'running'
-            }
-            typingIndicator={{ announce: false }}
-            rows={snapshot.rows}
-            renderMessage={renderRow}
-            label="Conversation"
-          />
-          <ExampleFooter>
-            {snapshot.error && <p role="alert">{snapshot.error}</p>}
-            <ChatInput
-              key={snapshot.viewGeneration}
-              label="Message"
-              value={draft}
-              onValueChange={setDraft}
-              placeholder="Ask about aircraft and runway requirements…"
-              hint="Enter to send. Shift+Enter adds a new line."
-              busy={snapshot.busy}
-              disabled={!snapshot.canSubmit && !snapshot.busy}
-              onStop={snapshot.busy ? () => void application.stop() : undefined}
-              onSubmit={(text) => {
-                const current = application.getSnapshot();
-                if (!current.canSubmit || current.busy || !text.trim())
-                  return false;
-                void application.submit(text);
-                return true;
-              }}
-            />
-            <p role="status">{status}</p>
-          </ExampleFooter>
-        </div>
-        <aside className="skills-sidebar" aria-label="Skills sidebar">
-          <SkillPanels index={snapshot.index} reads={snapshot.reads} />
-        </aside>
-      </div>
+      <MessageList
+        running={
+          snapshot.activity === 'creating' || snapshot.activity === 'running'
+        }
+        typingIndicator={{ announce: false }}
+        rows={snapshot.rows}
+        renderMessage={renderRow}
+        label="Conversation"
+      />
+      <ExampleFooter>
+        {snapshot.error && <p role="alert">{snapshot.error}</p>}
+        <ChatInput
+          key={snapshot.viewGeneration}
+          label="Message"
+          value={draft}
+          onValueChange={setDraft}
+          placeholder="Ask about aircraft and runway requirements…"
+          hint="Enter to send. Shift+Enter adds a new line."
+          busy={snapshot.busy}
+          disabled={!snapshot.canSubmit && !snapshot.busy}
+          onStop={snapshot.busy ? () => void application.stop() : undefined}
+          onSubmit={(text) => {
+            const current = application.getSnapshot();
+            if (!current.canSubmit || current.busy || !text.trim())
+              return false;
+            void application.submit(text);
+            return true;
+          }}
+        />
+        <p role="status">{status}</p>
+      </ExampleFooter>
     </ExampleLayout>
   );
 }

@@ -35,7 +35,7 @@ const SUGGESTIONS = [
   ],
   template: `
     <!-- #region layout -->
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="chat/tool-calls"
       title="Chat tool calls"
       description="Explore read-only aviation tools with demo data. Inspect the observed arguments and results for each assistant request."
     >
@@ -75,7 +75,6 @@ const SUGGESTIONS = [
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding: 1rem;
       background: var(--tplane-chat-bg);
       color: var(--tplane-chat-text);
     }

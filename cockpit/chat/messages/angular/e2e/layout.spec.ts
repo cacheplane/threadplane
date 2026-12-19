@@ -71,10 +71,16 @@ for (const viewport of [{ width: 375, height: 812 }, { width: 1280, height: 900 
       await expect(input).toHaveValue('A draft after scrolling');
       await expect(input).toBeFocused();
 
-      const docs = page.locator('[sidebar]');
+      const trigger = page.getByRole('button', { name: 'About this example' });
+      await trigger.click();
+      const docs = page.getByRole('dialog', { name: 'About this example' });
       await docs.getByText('Response status', { exact: true }).scrollIntoViewIfNeeded();
       await expect(docs.getByRole('heading', { name: 'Primitives used' })).toBeVisible();
       await expect(docs.getByText('Response status', { exact: true })).toBeInViewport();
+      await page.keyboard.press('Escape');
+      await expect(docs).toBeHidden();
+      await expect(trigger).toBeFocused();
+      await expect(input).toHaveValue('A draft after scrolling');
       await expectUnobstructed(input);
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expectMessagesShell(page, viewport.width, viewport.height);

@@ -95,9 +95,12 @@ test('the authored developer endpoint routes all native requests and stays out o
     });</script><iframe id="pilot" title="React preview" style="width:100%;height:700px" src="http://127.0.0.1:4613/ag-ui/subagents/react/"></iframe></body></html>`);
   await expect(page.locator('#state')).toHaveText('Ready');
   const frame = page.frameLocator('#pilot');
+  await frame.getByRole('button', { name: 'About this example' }).click();
   await expect(
     frame.getByRole('region', { name: 'Runtime connection' })
   ).toContainText('Developer runtime');
+  await page.keyboard.press('Escape');
+  await expect(frame.getByRole('dialog')).toBeHidden();
   let priorIds: string[] = [];
   for (const mode of ['sequential', 'direct']) {
     await frame.getByLabel('Message', { exact: true }).fill(mode);

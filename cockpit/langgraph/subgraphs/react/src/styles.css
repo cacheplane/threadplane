@@ -50,15 +50,6 @@ body {
   min-height: 8rem;
   max-height: 40dvh;
 }
-.subgraphs-demo section {
-  border: 1px solid var(--ds-border, light-dark(#dce1e6, #666666));
-  border-radius: 0.5rem;
-  padding: 1rem;
-}
-.subgraphs-demo section h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
-}
 .subgraphs-demo section p + p {
   margin-top: 0.5rem;
 }

@@ -131,12 +131,33 @@ it('seeds a read-only demo draft without creating or submitting a conversation',
   fireEvent.click(h.view.getByRole('button', { name: 'Flight UA123' }));
   expect(h.box().value).toBe("What's the status of UA123?");
   expect(h.app.submit).not.toHaveBeenCalled();
-  expect(h.view.getByText(/demo data/i)).toBeTruthy();
+  expect(h.view.getByText('Read-only demo data.').closest('dialog')).toBeNull();
   fireEvent.keyDown(h.box(), { key: 'Enter' });
   expect(h.app.submit).toHaveBeenCalledExactlyOnceWith(
     "What's the status of UA123?"
   );
   expect(h.box().value).toBe('');
+});
+it('updates the open inspector with literal results without resetting the draft', () => {
+  const h = composition();
+  const call = { id: 'ua', name: 'lookup_flight', argumentsText: '{"flight":"UA123"}' };
+  const panel = h.view.getByRole('complementary', { name: 'Tool calls' });
+  fireEvent.change(h.box(), { target: { value: 'Next flight' } });
+  act(() => h.update({ observations: new Map([['message', [call]]]) }));
+  const details = panel.querySelector('details');
+  if (!details) throw new Error('Missing tool disclosure');
+  details.open = true;
+  expect(details.textContent).toContain(call.argumentsText);
+  expect(details.textContent).toContain('No result observed.');
+  const resultText = '<button>example</button>';
+  act(() => h.update({
+    observations: new Map([['message', [{ ...call, resultText }]]]),
+  }));
+  expect(panel.querySelector('details')).toBe(details);
+  expect(details.open).toBe(true);
+  expect(details.textContent).toContain(resultText);
+  expect(details.querySelector('button')).toBeNull();
+  expect(h.box().value).toBe('Next flight');
 });
 it('preserves the draft when the owner rejects submit and keeps Stop available during confirmation', () => {
   const h = composition();

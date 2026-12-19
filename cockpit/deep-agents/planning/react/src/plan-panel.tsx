@@ -49,7 +49,7 @@ export function PlanPanel({
       ? 'Failed response · last update not confirmed'
       : 'Unconfirmed update · last saved plan retained';
   return (
-    <aside className="plan-panel" aria-label="Plan">
+    <div className="plan-panel">
       <div className="plan-heading">
         <p className="eyebrow">Plan</p>
         <h2>A clear path forward</h2>
@@ -98,6 +98,6 @@ export function PlanPanel({
           )}
         </details>
       )}
-    </aside>
+    </div>
   );
 }

@@ -53,6 +53,7 @@ async function confirmed(page: Page) {
 }
 async function open(page: Page) {
   await page
+    .locator('.ex-header')
     .getByRole('button', { name: 'Open debug panel', exact: true })
     .click();
 }

@@ -77,72 +77,11 @@ function TimelineOwner({ connection, onReady }: Props) {
     ? 'Response saved.'
     : 'Ready.';
   return (
-    <ExampleLayout className="timeline-demo">
-      <header>
-        <div>
-          <h1>Chat timeline</h1>
-        </div>
-        <button
-          type="button"
-          disabled={snapshot.busy}
-          onClick={() => {
-            if (currentView()) void application.newConversation();
-          }}
-        >
-          New conversation
-        </button>
-      </header>
-      <p>
-        Select a saved checkpoint to preview it. Send always continues the
-        current conversation. Fork from here uses the message in the composer to
-        continue from the selected checkpoint.
-      </p>
-      <div className="timeline-layout">
-        <section className="current-panel" aria-label="Current conversation">
-          <h2>Current conversation</h2>
-          <MessageList
-            running={
-              snapshot.activity === 'creating' ||
-              snapshot.activity === 'running'
-            }
-            typingIndicator={{ announce: false }}
-            key={`current:${snapshot.viewGeneration}`}
-            rows={snapshot.rows}
-            renderMessage={renderMessage}
-            label="Current messages"
-          />
-          <ExampleFooter>
-            {snapshot.error && <p role="alert">{snapshot.error}</p>}
-            <ChatInput
-              key={`composer:${snapshot.viewGeneration}`}
-              label="Message"
-              value={snapshot.draft}
-              onValueChange={(text) => {
-                if (currentView()) application.setDraft(text);
-              }}
-              placeholder="Write a message…"
-              hint="Enter to send. Shift+Enter adds a new line."
-              busy={snapshot.busy}
-              disabled={snapshot.busy || !snapshot.canSubmit}
-              onStop={
-                snapshot.busy && snapshot.activity !== 'replacing'
-                  ? () => {
-                      if (currentView()) void application.stop();
-                    }
-                  : undefined
-              }
-              onSubmit={(text) => {
-                const current = application.getSnapshot();
-                if (!currentView() || !current.canSubmit || current.busy)
-                  return false;
-                void application.submit(text);
-                return true;
-              }}
-            />
-            <p role="status">{status}</p>
-          </ExampleFooter>
-        </section>
-        <aside className="history-panel" aria-label="Timeline">
+    <ExampleLayout
+      example="chat/timeline"
+      className="timeline-demo"
+      inspector={
+        <div className="history-panel">
           <nav className="checkpoint-picker" aria-label="Saved checkpoints">
             <div className="panel-heading">
               <h2>Saved checkpoints</h2>
@@ -278,8 +217,72 @@ function TimelineOwner({ connection, onReady }: Props) {
               successful fork becomes the current conversation.
             </p>
           </section>
-        </aside>
-      </div>
+        </div>
+      }
+    >
+      <header>
+        <div>
+          <h1>Chat timeline</h1>
+        </div>
+        <button
+          type="button"
+          disabled={snapshot.busy}
+          onClick={() => {
+            if (currentView()) void application.newConversation();
+          }}
+        >
+          New conversation
+        </button>
+      </header>
+      <p>
+        Select a saved checkpoint to preview it. Send always continues the
+        current conversation. Fork from here uses the message in the composer to
+        continue from the selected checkpoint.
+      </p>
+      <section className="current-panel" aria-label="Current conversation">
+        <h2>Current conversation</h2>
+        <MessageList
+          running={
+            snapshot.activity === 'creating' ||
+            snapshot.activity === 'running'
+          }
+          typingIndicator={{ announce: false }}
+          key={`current:${snapshot.viewGeneration}`}
+          rows={snapshot.rows}
+          renderMessage={renderMessage}
+          label="Current messages"
+        />
+        <ExampleFooter>
+          {snapshot.error && <p role="alert">{snapshot.error}</p>}
+          <ChatInput
+            key={`composer:${snapshot.viewGeneration}`}
+            label="Message"
+            value={snapshot.draft}
+            onValueChange={(text) => {
+              if (currentView()) application.setDraft(text);
+            }}
+            placeholder="Write a message…"
+            hint="Enter to send. Shift+Enter adds a new line."
+            busy={snapshot.busy}
+            disabled={snapshot.busy || !snapshot.canSubmit}
+            onStop={
+              snapshot.busy && snapshot.activity !== 'replacing'
+                ? () => {
+                    if (currentView()) void application.stop();
+                  }
+                : undefined
+            }
+            onSubmit={(text) => {
+              const current = application.getSnapshot();
+              if (!currentView() || !current.canSubmit || current.busy)
+                return false;
+              void application.submit(text);
+              return true;
+            }}
+          />
+          <p role="status">{status}</p>
+        </ExampleFooter>
+      </section>
     </ExampleLayout>
   );
 }

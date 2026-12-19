@@ -402,6 +402,8 @@ export async function runInstalledApplicationProof(options) {
       ...files(join(root, appPath, 'src')),
       join(root, 'cockpit/shared/react-example.tsx'),
       join(root, 'cockpit/shared/react-example.css'),
+      join(root, 'libs/example-layouts/src/lib/adaptive.css'),
+      join(root, 'libs/example-layouts/src/lib/example-info.ts'),
       ...files(join(root, 'libs/cockpit-a2ui-react/src')),
       ...files(join(root, 'libs/cockpit-runtime-bridge/src')),
     ].filter(

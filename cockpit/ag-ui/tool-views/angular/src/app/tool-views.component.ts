@@ -17,7 +17,7 @@ import { WeatherCardComponent } from './weather-card.component';
   standalone: true,
   imports: [ChatComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="ag-ui/tool-views"
       title="AG-UI weather cards"
       description="Ask for a city’s weather. The agent runs a server tool and the page displays its demo reading alongside the conversation."
     >

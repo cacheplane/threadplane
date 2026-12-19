@@ -245,9 +245,23 @@ async function send(h: Awaited<ReturnType<typeof mount>>) {
 it('initial render and New are lazy and ready is signalled', async () => {
   const h = await mount();
   expect(h.container.querySelector('h1')?.textContent).toBe('Chat debug');
+  expect(button(h.container, 'Open debug panel').closest('header')).toBe(
+    h.container.querySelector('.ex-header')
+  );
   expect(h.ready).toHaveBeenCalledOnce();
   expect(h.effects()).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
   await click(h.container, 'New conversation');
+  expect(h.effects()).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+});
+it('suggests a prompt without overwriting an unsent draft', async () => {
+  const h = await mount();
+  const prompt = 'What is a jet bridge?';
+  const input = h.container.querySelector('textarea');
+  await click(h.container, prompt);
+  expect(input?.value).toBe(prompt);
+  await draft(h.container, 'Keep this draft');
+  await click(h.container, prompt);
+  expect(input?.value).toBe('Keep this draft');
   expect(h.effects()).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
 });
 it('panel open/dock/tabs/close preserve draft and application snapshots without SDK effects', async () => {

@@ -40,7 +40,7 @@ const WELCOME_SUGGESTIONS = [
     ExampleChatLayoutComponent,
   ],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="langgraph/streaming"
       title="LangGraph streaming"
       description="Watch an answer arrive as the agent writes it."
     >
