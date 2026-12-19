@@ -64,13 +64,18 @@ test.describe('Render Spec Rendering Example', () => {
     const count = page.getByRole('status');
     await expect(count).toHaveText('Paused · 1 character');
     await track.click();
+    // The slider updates before Angular paints the new position in both panes.
+    await expect(track).not.toHaveValue('1');
+    const position = await track.inputValue();
+    const paused = `Paused · ${position} characters`;
+    await expect(count).toHaveText(paused);
     await expect(source.locator('pre')).toContainText('{');
-    const position = await count.innerText();
     await page.getByRole('button', { name: 'Output', exact: true }).click();
     await expect(picker).toBeVisible();
-    await expect(count).toHaveText(position);
+    await expect(track).toHaveValue(position);
+    await expect(count).toHaveText(paused);
     await playback.click();
-    await expect(count).not.toHaveText(position);
+    await expect(track).not.toHaveValue(position);
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
     await expect(track).toHaveValue((await track.getAttribute('max')) ?? '');
     await page.getByRole('button', { name: 'Reset', exact: true }).click();
