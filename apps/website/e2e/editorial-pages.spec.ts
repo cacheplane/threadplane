@@ -69,11 +69,11 @@ test('post pages put the contents rail left of a narrow text column at 1440px', 
   const rail = await page.locator('.docs-toc').boundingBox();
   const paragraph = await page.locator('.docs-prose > p').first().boundingBox();
   const code = await page.locator('.docs-prose > figure').first().boundingBox();
-  expect(rail && paragraph && code).toBeTruthy();
-  expect(rail!.x + rail!.width).toBeLessThan(paragraph!.x);
-  expect(paragraph!.width).toBeLessThanOrEqual(620);
+  if (!rail || !paragraph || !code) throw new Error('rail, paragraph and code block must render');
+  expect(rail.x + rail.width).toBeLessThan(paragraph.x);
+  expect(paragraph.width).toBeLessThanOrEqual(620);
   // Code, tables and pictures keep the width the article had before.
-  expect(code!.width).toBeGreaterThanOrEqual(700);
+  expect(code.width).toBeGreaterThanOrEqual(700);
 });
 
 test('post pages swap the rail for the collapsible contents at 375px', async ({ page }) => {

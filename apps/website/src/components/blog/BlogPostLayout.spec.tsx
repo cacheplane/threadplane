@@ -15,7 +15,7 @@ describe('BlogPostLayout', () => {
         <p>Body</p>
       </BlogPostLayout>,
     );
-    const layout = container.querySelector('.blog-post-layout')!;
+    const layout = container.querySelector('.blog-post-layout') as HTMLElement;
     expect(layout.getAttribute('data-rail')).toBe('left');
     const children = [...layout.children];
     expect(children[0].matches('.blog-post-rail')).toBe(true);
@@ -30,7 +30,7 @@ describe('BlogPostLayout', () => {
         <p>Body</p>
       </BlogPostLayout>,
     );
-    const layout = container.querySelector('.blog-post-layout')!;
+    const layout = container.querySelector('.blog-post-layout') as HTMLElement;
     expect(layout.getAttribute('data-rail')).toBe('none');
     expect(layout.querySelector('.blog-post-rail')).toBeNull();
     expect(layout.querySelector('.blog-mobile-toc')).toBeNull();

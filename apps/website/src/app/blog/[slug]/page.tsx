@@ -4,7 +4,8 @@ import { MdxRenderer } from '../../../components/docs/MdxRenderer';
 import { BlogPostLayout } from '../../../components/blog/BlogPostLayout';
 import { leadFigureFor } from '../../../components/blog/figures/lead-figures';
 import { AuthorByline } from '../../../components/blog/AuthorByline';
-import { TagChips } from '../../../components/blog/TagChips';
+import { CopyLinkButton } from '../../../components/blog/CopyLinkButton';
+import { PostEnd } from '../../../components/blog/PostEnd';
 import Link from 'next/link';
 import '../../../styles/docs.css';
 import '../../../styles/docs-diagrams.css';
@@ -130,10 +131,8 @@ export default async function BlogPostPage({ params }: Params) {
         <div className="blog-post-byline-row">
           <AuthorByline author={author} />
           <span className="blog-post-meta">{minutes} min read</span>
+          <CopyLinkButton />
         </div>
-        {post.frontmatter.tags && post.frontmatter.tags.length > 0 ? (
-          <TagChips tags={post.frontmatter.tags} />
-        ) : null}
       </header>
       {LeadFigure ? (
         <div className="blog-post-lead">
@@ -142,6 +141,7 @@ export default async function BlogPostPage({ params }: Params) {
       ) : null}
       <BlogPostLayout headings={headings}>
         <MdxRenderer source={post.content} docsPath={`/blog/${slug}`} variant="blog" />
+        <PostEnd post={post} />
       </BlogPostLayout>
     </article>
   );

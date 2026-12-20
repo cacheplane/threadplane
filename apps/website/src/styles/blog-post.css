@@ -217,3 +217,192 @@
     margin-bottom: 56px;
   }
 }
+
+/* Copy link, in the byline row */
+.blog-copy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #e3e5e9;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-accent);
+  font: 500 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+.blog-copy-link:hover {
+  background: #f6f7f9;
+}
+.blog-copy-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* The end of a post (components/blog/PostEnd.tsx) */
+.post-end {
+  max-width: var(--post-wide);
+  margin: 96px auto 0;
+  padding-top: 48px;
+  border-top: 1px solid #e3e5e9;
+}
+.post-end-row {
+  display: grid;
+  gap: 24px;
+}
+.post-end-row[data-has-next] {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.post-end-author {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.post-end-monogram {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: #fff4d6;
+  font: 600 18px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+}
+.post-end-author-copy p {
+  margin: 0;
+}
+.post-end-name {
+  color: var(--color-accent);
+  font-size: 18px;
+  font-weight: 600;
+}
+.post-end-role {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.editorial-page .post-end-bio {
+  margin-top: 12px;
+  max-width: 48ch;
+  color: var(--color-text-secondary);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.post-end-links {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.post-end-links a {
+  color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+.post-end-next {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--color-accent);
+  color: #fff;
+  text-decoration: none;
+}
+.post-end-next:hover {
+  background: #1d3254;
+}
+.post-end-next:focus-visible {
+  outline: 2px solid #e1a100;
+  outline-offset: 3px;
+}
+.post-end-next-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff4d6;
+}
+.post-end-next-label {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.blog-post-page .post-end .tag-chips {
+  justify-content: flex-start;
+  margin-top: 32px;
+}
+.post-end-related {
+  margin-top: 72px;
+}
+.editorial-page .post-end-related-title {
+  margin: 0 0 24px;
+  color: var(--color-accent);
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.post-end-related-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.post-end-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.post-end-card-cover svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 600 / 315;
+  border-radius: 12px;
+  outline: 1px solid rgb(21 37 62 / 0.08);
+  outline-offset: -1px;
+  transition: transform 160ms ease;
+}
+.post-end-card:hover .post-end-card-cover svg {
+  transform: translateY(-2px);
+}
+.post-end-card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.post-end-card-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.post-end-card-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.post-end-card:hover .post-end-card-title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-end-card-cover svg {
+    transition: none;
+  }
+}
+@media (max-width: 767px) {
+  .post-end-row[data-has-next] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .post-end-related-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
