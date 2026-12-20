@@ -1,14 +1,53 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function holdWorkspaceScripts(page: Page) {
+  let release!: () => void;
+  const scripts = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/_next/**', async (route) => {
+    if (route.request().resourceType() === 'script') await scripts;
+    await route.continue();
+  });
+  return release;
+}
+
+for (const mode of ['Docs', 'Code', 'API']) {
+  test(`Streaming defers offscreen blocks before opening ${mode}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const release = await holdWorkspaceScripts(page);
+    const query = mode === 'Docs' ? '' : `?mode=${mode.toLowerCase()}`;
+    const article = page.locator('.website-workspace-fallback article');
+    const example = article.locator('.mdx-example-code').last();
+    try {
+      await page.goto(`/docs/angular/langgraph/guides/streaming${query}`, { waitUntil: 'commit' });
+      await expect(article.locator('h1')).toBeInViewport();
+      await expect(article.locator('video')).toBeInViewport();
+      await expect(example).toHaveCSS('content-visibility', 'auto');
+      await expect(example).not.toBeInViewport();
+      if (mode === 'Docs') {
+        // A fragment jump must use the actual heights even before hydration.
+        const heading = article.locator('h2[id]').last();
+        await heading.evaluate((el) => { location.hash = el.id; });
+        await expect(example).toHaveCSS('content-visibility', 'visible');
+        await expect(heading).toBeInViewport();
+      }
+    } finally {
+      release();
+    }
+    const workspace = page.locator('[data-workspace-shell]');
+    await expect(workspace).toHaveAttribute('data-hydrated', 'true');
+    await expect(workspace).toHaveAttribute('data-workspace-mode', mode);
+    await expect(article).toHaveCount(0);
+    if (mode === 'Docs') {
+      await expect(workspace.locator('article h2[id]').last()).toBeInViewport();
+      await expect(workspace.locator('.mdx-example-code').last()).toHaveCSS('content-visibility', 'visible');
+    }
+  });
+}
 
 for (const width of [390, 768, 1440]) {
   test(`docs title clears the nav and stays in place through hydration at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    let release: () => void = () => undefined;
-    const scripts = new Promise<void>((resolve) => { release = resolve; });
-    await page.route('**/_next/**', async (route) => {
-      if (route.request().resourceType() === 'script') await scripts;
-      await route.continue();
-    });
+    const release = await holdWorkspaceScripts(page);
     const title = page.locator('main h1');
     const position = () => title.evaluate(async (el) => {
       await document.fonts.ready;
