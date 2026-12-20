@@ -1,0 +1,54 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest';
+import { renderToString } from 'react-dom/server';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { ChatReplay, type ReplayTurn } from './ChatReplay';
+
+const turns: ReplayTurn[] = [
+  { id: 'a', role: 'user', text: 'Find a flight to Portland after 6 pm.' },
+  { id: 'b', role: 'assistant', text: 'Which Portland do you mean?' },
+  { id: 'c', role: 'user', text: 'Portland, Maine (PWM).' },
+];
+
+describe('ChatReplay', () => {
+  it('renders the turns it is told to show on the server', () => {
+    const html = renderToString(<ChatReplay label="Friday" turns={turns} shown={2} />);
+    expect(html).toContain('Find a flight to Portland after 6 pm.');
+    expect(html).toContain('Which Portland do you mean?');
+    expect(html).not.toContain('Portland, Maine (PWM).');
+  });
+
+  it('names the conversation and its speakers', () => {
+    render(<ChatReplay label="Friday" turns={turns} shown={3} />);
+    const chat = screen.getByRole('group', { name: 'Friday' });
+    expect(chat.querySelectorAll('[data-role="user"] .blog-chat-speaker')[0].textContent).toBe('Me');
+    expect(chat.querySelector('[data-role="assistant"] .blog-chat-speaker')?.textContent).toBe('Assistant');
+  });
+
+  it('calls onSelect with the id of the decision button pressed', () => {
+    const onSelect = vi.fn();
+    render(
+      <ChatReplay
+        label="Friday"
+        turns={turns}
+        shown={2}
+        decision={{
+          title: 'Which Portland?',
+          actions: [
+            { id: 'PWM', label: 'Portland, Maine (PWM)' },
+            { id: 'PDX', label: 'Portland, Oregon (PDX)' },
+          ],
+          onSelect,
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Portland, Oregon (PDX)' }));
+    expect(onSelect).toHaveBeenCalledWith('PDX');
+  });
+
+  it('shows the status line and what comes after', () => {
+    render(<ChatReplay label="Friday" turns={turns} shown={1} status="Spinner · 8 s" after={<p>Itinerary</p>} />);
+    expect(screen.getByText('Spinner · 8 s')).toBeTruthy();
+    expect(screen.getByText('Itinerary')).toBeTruthy();
+  });
+});

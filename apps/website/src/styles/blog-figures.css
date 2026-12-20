@@ -47,3 +47,111 @@
     font-size: 14px;
   }
 }
+
+/* Chat replay (figures/ChatReplay.tsx): the Threadplane chat's look, as markup. */
+.blog-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.06);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.blog-chat-log {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.blog-chat-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 85%;
+  margin: 0;
+}
+.blog-chat-turn[data-role='user'] {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+.blog-chat-speaker {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+.editorial-page .blog-chat-text {
+  margin: 0;
+  color: #1c1c1c;
+  line-height: 1.5;
+}
+.blog-chat-turn[data-role='user'] .blog-chat-text {
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: #f1f2f4;
+}
+.editorial-page .blog-chat-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.blog-chat-status::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid #d9dde3;
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+}
+.blog-chat-decision {
+  padding: 16px;
+  border: 1px solid rgb(225 161 0 / 0.4);
+  border-radius: 12px;
+  background: rgb(255 175 0 / 0.08);
+}
+.editorial-page .blog-chat-decision-title {
+  margin: 0 0 12px;
+  color: var(--color-accent);
+  font-size: 15px;
+  font-weight: 600;
+}
+.blog-chat-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.blog-chat-decision-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #c8ccd3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-accent);
+  font: 600 14px/1.2 var(--font-sans);
+  cursor: pointer;
+}
+.blog-chat-decision-actions button[data-primary] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #fff;
+}
+.blog-chat-decision-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.blog-chat-decision-actions button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.editorial-page .blog-chat-decision-note {
+  margin: 12px 0 0;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
