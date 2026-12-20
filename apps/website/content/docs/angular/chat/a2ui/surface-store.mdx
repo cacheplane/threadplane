@@ -4,7 +4,9 @@ description: The A2uiSurfaceStore that accumulates streamed A2UI messages into p
 
 # createA2uiSurfaceStore()
 
-Factory function that creates an `A2uiSurfaceStore` — a reactive store that accumulates A2UI messages into a live `Map` of surfaces.
+Factory function that creates an `A2uiSurfaceStore` — a reactive store that accumulates v0.9 messages into a live `Map` of surfaces.
+
+For [A2UI 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), the runtime owns the surfaces and their data. Apply frames with `runtime.apply(frame)` and read a copy of the model with `runtime.model(surfaceId)`.
 
 **Import:**
 
@@ -88,34 +90,12 @@ The `updateDataModel` envelope carries an optional JSON-pointer `path` and an op
 - `value` present — the data at `path` is replaced (or created). When `path` is omitted or `'/'`, the whole model is replaced by `value`.
 - `value` omitted — the key at `path` is deleted. With no `path`, the model resets to `{}`. Deleting an array index sets it to `undefined` and preserves the array's length (the v0.9 rule).
 
-```json
-// Replace the whole model
-{
-  "version": "v0.9",
-  "updateDataModel": {
-    "surfaceId": "s1",
-    "value": { "name": "Alice", "score": 42 }
-  }
-}
+These three lines replace the model, approve the profile, then delete its draft flag.
 
-// Set a nested value
-{
-  "version": "v0.9",
-  "updateDataModel": {
-    "surfaceId": "s1",
-    "path": "/profile/approved",
-    "value": true
-  }
-}
-
-// Delete a key (no value field)
-{
-  "version": "v0.9",
-  "updateDataModel": {
-    "surfaceId": "s1",
-    "path": "/profile/draft"
-  }
-}
+```jsonl
+{"version":"v0.9","updateDataModel":{"surfaceId":"s1","value":{"name":"Alice","profile":{"draft":true}}}}
+{"version":"v0.9","updateDataModel":{"surfaceId":"s1","path":"/profile/approved","value":true}}
+{"version":"v0.9","updateDataModel":{"surfaceId":"s1","path":"/profile/draft"}}
 ```
 
 ## Usage with createA2uiMessageParser

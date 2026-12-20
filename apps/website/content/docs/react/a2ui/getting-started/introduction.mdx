@@ -22,6 +22,10 @@ An input's own `value` can be empty so you can fill it in.
 
 ## Which package do I use?
 
+The flight example uses the v0.9 wire format. If your agent sends [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/), start with the [Basic guest form](/docs/react/a2ui/getting-started/quickstart#basic-guest-form). Create a session with `@threadplane/a2ui/v1` and render it with `@threadplane/react/a2ui/v1`.
+
+For the v0.9 flight example, use these packages.
+
 | What you'd like to do | Package |
 | --- | --- |
 | Parse the [message protocol](/docs/react/a2ui/guides/message-protocol) or resolve a value | `@threadplane/a2ui` |

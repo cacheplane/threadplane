@@ -24,8 +24,7 @@ npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threa
 ~~~
 
 Replace `src/App.tsx` with the following code. The [Angular form](/docs/angular/a2ui/getting-started/quickstart) uses the same messages.
-Both examples target A2UI v0.9.1 and use `v0.9` on the wire.
-Use a v0.9 producer for this example. [A2UI v1.0](https://a2ui.org/specification/v1.0-a2ui/) uses different bindings such as `@path` and `@call`.
+The first form uses the v0.9 wire format from A2UI v0.9.1. If your producer sends [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/), use the same installation and styles, then skip to the [Basic guest form](#basic-guest-form).
 
 ~~~tsx
 'use client';
@@ -126,24 +125,58 @@ A literal string gives the input nowhere to write.
 
 ## What if my agent sends A2UI 1.0?
 
-Let's use the [Basic 1.0 guest form](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10) instead.
-It creates a runtime with `createA2uiRuntime()` from `@threadplane/a2ui/v1` and gives the surface the ID `booking`.
-Pass both to [`A2uiV1Surface`](/docs/api/react/a2ui/v1/A2uiV1Surface).
+### Basic guest form
+
+Replace `src/App.tsx` with this standalone example. The runtime owns the model and passes a resolved surface to [`A2uiV1Surface`](/docs/api/react/a2ui/v1/A2uiV1Surface). One `createSurface` frame supplies both the components and their initial values.
 
 ~~~tsx
-import type { A2uiRuntime } from '@threadplane/a2ui/v1';
+import { useEffect, useState } from 'react';
+import { basicCatalogId, createA2uiRuntime, type A2uiRuntime } from '@threadplane/a2ui/v1';
 import { A2uiV1Surface } from '@threadplane/react/a2ui/v1';
 import '@threadplane/react/a2ui/styles.css';
+import '@threadplane/react/a2ui/themes/default-light.css';
 
-export function GuestForm({ runtime }: { runtime: A2uiRuntime }) {
-  return <A2uiV1Surface runtime={runtime} surfaceId="booking" />;
+function createGuestRuntime() {
+  const runtime = createA2uiRuntime({
+    send(frame) { console.log(frame); },
+  });
+  const guest = { '@path': '/guest' };
+  const checks = [{
+    condition: { '@call': 'required', args: { value: guest } },
+    message: 'Enter a guest name.',
+  }];
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'booking',
+      catalogId: basicCatalogId,
+      dataModel: { guest: '' },
+      components: [
+        { id: 'root', component: 'Column', children: ['name', 'save'] },
+        { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
+        { id: 'save', component: 'Button', child: 'title', '@checks': checks,
+          action: { event: { name: 'saveGuest', context: { guest } } } },
+        { id: 'title', component: 'Text', text: 'Save guest' },
+      ],
+    },
+  });
+  return runtime;
+}
+
+export default function App() {
+  const [runtime, setRuntime] = useState<A2uiRuntime>();
+  useEffect(() => {
+    const session = createGuestRuntime();
+    setRuntime(session);
+    return () => session.dispose();
+  }, []);
+  return runtime ? <A2uiV1Surface runtime={runtime} surfaceId="booking" /> : null;
 }
 ~~~
 
-Create a separate runtime for each agent in a session and keep it across renders.
-Notice that **Save guest** is disabled while the field is empty. Why? The 1.0 example puts the required check on both the field and the button.
-Enter **Ada** and click **Save guest**. In the runtime's `send` callback, look for `"guest": "Ada"` in `action.context`.
-When the session ends, call `runtime.dispose()`.
+**Save guest** stays disabled while the name is empty. The field shows the validation error and the button checks its own condition. Enter **Ada**, click **Save guest**, and look for `"guest": "Ada"` in `action.context` in the browser console.
+
+For a live session, replace the sample `runtime.apply` call with frames from the agent. For JSONL, import `createA2uiStream` from `@threadplane/a2ui/v1`, call `createA2uiStream(runtime)` once, push each new chunk with `stream.push(chunk)` and call `stream.end()` at EOF. Forward outgoing frames in `send` using your transport. Keep one runtime per session and creating agent, and dispose it when either changes.
 
 ## Conclusion
 

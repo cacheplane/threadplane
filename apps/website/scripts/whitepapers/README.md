@@ -12,9 +12,7 @@ All eight packages in the release group use `0.4.0`. React requires that exact v
 The React examples use locally built packages. The ledger checks versions in the checkout. It doesn't verify availability on npm.
 This package review leaves the external research dates unchanged.
 
-On **19 December 2026** the workspace lock moved to `@json-render/core@0.24.0`.
-The Angular and render papers describe the earlier 0.4.0 snapshot with core 0.16.0.
-Their publication dates and reviewed examples remain unchanged.
+On **19 December 2026** we checked A2UI and json-render in the Angular and render papers against `c1149d58b`, the A2UI v0.9.1 and 1.0 specifications, and the json-render changelog. The workspace uses `@json-render/core@0.24.0`. Built-in chat uses v0.9 and both standalone renderers support Basic 1.0. This targeted check leaves the original research dates and review deadlines unchanged.
 
 Run from the repository root:
 

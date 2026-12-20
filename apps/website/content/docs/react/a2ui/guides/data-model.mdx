@@ -8,6 +8,8 @@ description: "Read and replace A2UI values, remove a field and resolve a relativ
 Let's change the second stop on a trip without disturbing the first one.
 The path `/stops/1/city` tells us exactly which city to replace.
 
+The examples below use v0.9. In [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), a binding uses `{ "@path": "/guest" }`. The update itself still uses `path`. To delete a named property, send `value: null`. Omitting `value` is invalid in 1.0.
+
 ## How do I read and write a path?
 
 ~~~ts

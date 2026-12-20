@@ -13,7 +13,7 @@ The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](http
 
 ## What it does
 
-- **Protocol type system** — full TypeScript type vocabulary for every A2UI v0.9 message, component, dynamic value, action, and client→agent message.
+- **Protocol types** — the root entry models v0.9 messages, components, dynamic values and actions. The [Basic 1.0 runtime](#a2ui-basic-10) has its own entry point and validates incoming frames.
 - **Streaming message parser** — `createA2uiMessageParser()` returns a stateful parser that accepts JSONL chunks from a streaming agent response and emits typed `A2uiMessage` values as lines complete.
 - **Dynamic value resolution** — `resolveDynamic()` resolves a dynamic value (bare literal or `{ path }` binding) against a client data model; `isPathRef` / `isFunctionCall` guards narrow dynamic values before use.
 - **JSON-pointer utilities** — `getByPointer`, `setByPointer`, and `deleteByPointer` navigate and mutate the A2UI client data model using JSON-pointer paths, including the v0.9 array-delete rule (index set to `undefined`, length preserved).
@@ -50,7 +50,7 @@ const runtime = createA2uiRuntime({
   send(message, metadata) {
     // Send the strict message as application/a2ui+json.
     // Pass metadata separately through the host transport.
-    console.log(message.version, Object.keys(metadata));
+    console.log(message, Object.keys(metadata));
   },
 });
 const guest = { '@path': '/guest' };
@@ -103,6 +103,8 @@ Register catalogs before starting a session. Late catalog additions and SDK sche
 
 ## Quick start
 
+The examples below use the root v0.9 parser. For 1.0, see the [Angular](https://threadplane.ai/docs/angular/a2ui/getting-started/quickstart#basic-guest-form) and [React](https://threadplane.ai/docs/react/a2ui/getting-started/quickstart#basic-guest-form) guest forms.
+
 ### Parse a streaming A2UI response
 
 ```typescript
@@ -128,7 +130,7 @@ function onChunk(chunk: string): void {
 }
 ```
 
-Every envelope carries `"version": "v0.9"`. The component whose `id` is `"root"` is the tree root — rendering can begin as soon as it arrives, and the tree fills in progressively.
+Each v0.9 example envelope carries `"version": "v0.9"`. The component whose `id` is `"root"` is the tree root — rendering can begin as soon as it arrives, and the tree fills in progressively.
 
 ### Resolve dynamic values against a data model
 

@@ -6,7 +6,7 @@ description: Consume an A2UI stream with the parser, narrow dynamic values with 
 
 Take a streaming agent response, turn it into typed A2UI messages, narrow the dynamic values, and feed a renderer — with the right amount of validation for your trust level.
 
-`@threadplane/a2ui` is the protocol layer beneath any A2UI integration. This guide shows how to consume a stream, guard the values, build test payloads, and back a custom renderer.
+This guide uses the v0.9 parser from `@threadplane/a2ui`. For [A2UI 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), use `createA2uiStream` from `@threadplane/a2ui/v1`. A malformed frame stops that stream. Handle the error before accepting more input.
 
 ## Consume a streaming response
 
@@ -31,7 +31,7 @@ The posture (straight from `parser.ts`) is conservative fallback:
 
 - Malformed lines are skipped silently — partial JSONL is normal mid-stream.
 - Lines with no recognized envelope key are ignored. For a recognized key, check `version` and validate the payload before rendering.
-- A missing `version` field defaults to `'v0.9'`.
+- A missing or non-string `version` defaults to `'v0.9'`.
 - Incomplete JSON buffers until a newline arrives.
 
 That last point in practice:

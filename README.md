@@ -227,7 +227,7 @@ These are the packages used in the examples above. [Migrate from 0.3.7](https://
 | `@threadplane/content` | Message projection, incremental Markdown and JSON documents, and A2UI surfaces shared by Angular and React | MIT |
 | `@threadplane/langgraph` | LangGraph session: `createSession()` streams a LangGraph run into the session contract | MIT |
 | `@threadplane/ag-ui` | AG-UI session: `createSession()` bridges any `@ag-ui/client`-compatible backend into the same contract | MIT |
-| `@threadplane/a2ui` | A2UI protocol types, streaming parser, and dynamic-value resolver; pure TypeScript, no Angular dependency | MIT |
+| `@threadplane/a2ui` | A2UI v0.9 parser and resolver, plus the [Basic 1.0 session runtime](libs/a2ui/README.md#a2ui-basic-10) at `@threadplane/a2ui/v1` | MIT |
 | `@threadplane/middleware` | Backend middleware for client-declared tools; the `/langgraph` entrypoint targets LangGraph.js | MIT |
 | `@threadplane/telemetry` | Explicit Node and browser capture helpers for applications that choose to send events | MIT |
 

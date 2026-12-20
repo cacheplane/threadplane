@@ -4,7 +4,9 @@ description: The A2uiSurfaceComponent that renders one A2UI surface - its inputs
 
 # A2uiSurfaceComponent
 
-Angular component that renders a single A2UI surface. It converts the surface's component map and data model into a json-render `Spec`, then delegates rendering to `RenderSpecComponent`.
+Angular component that renders a single v0.9 surface. It converts the surface's component map and data model into a json-render `Spec`, then delegates rendering to `RenderSpecComponent`.
+
+For [A2UI 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), pass a runtime and `surfaceId` to `A2uiV1SurfaceComponent` from `@threadplane/angular/a2ui/v1`. Handle outbound messages in the runtime's `send` callback.
 
 **Import:**
 

@@ -6,7 +6,7 @@ description: Surfaces, flat components, dynamic values, the four v0.9 envelopes,
 
 A2UI is a declarative, streamed wire format: the agent describes a UI, sends it as newline-delimited JSON, and the client renders it and ships actions back.
 
-This page walks the shapes. Everything here is what `@threadplane/a2ui` types and parses; rendering belongs to `@threadplane/angular/a2ui`'s [`<a2ui-surface>`](/docs/angular/chat/a2ui/surface-component). Threadplane targets **A2UI v0.9.1**: every envelope carries `"version": "v0.9"`, and the standardized MIME type is `application/a2ui+json` (exported as `A2UI_MIME_TYPE`).
+This guide covers the [v0.9.1 protocol](https://a2ui.org/specification/v0.9.1-a2ui/) used by [`<a2ui-surface>`](/docs/angular/chat/a2ui/surface-component). Its wire version is `"v0.9"` and its MIME type is `application/a2ui+json`. For [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/), use the [Basic guest form](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form).
 
 ## What is a surface?
 
@@ -44,9 +44,9 @@ Containers reference their children with `A2uiChildren`, which has two forms:
 
 A prop that is either a literal baked into the message, a reference into the data model, or a client-side function call.
 
-In v0.9 literals are **bare values** — no wrapper objects:
+In v0.9, use bare values for literal props. These three examples show a string, a number and a boolean.
 
-```json
+```jsonl
 {"text":"Book a flight"}
 {"value":5}
 {"filterable":true}
@@ -126,9 +126,9 @@ Details worth pinning down:
 
 The client's current data model is only attached as `metadata.a2uiClientDataModel` when the surface's `createSurface` set `sendDataModel: true`. It is omitted otherwise. When present, it is an `A2uiClientDataModel` — `{ surfaces: Record<surfaceId, Record<string, unknown>> }`, the per-surface **live** model keyed by `surfaceId` — user edits included, renderer-internal keys stripped. See [the schema reference](/docs/angular/a2ui/reference/schema#outbound-action-messages) for the full outbound shape.
 
-## Relationship to Google's A2UI
+## Choosing a protocol
 
-Threadplane targets the [A2UI v0.9.1 specification](https://a2ui.org/specification/v0.9.1-a2ui/). [A2UI v1.0](https://a2ui.org/specification/v1.0-a2ui/) changes bindings, catalogs and action handling. Keep a v0.9 producer for this renderer. Changing the version string alone cannot convert a v1.0 message.
+Agree on the version and catalog with the agent before opening the stream. If the agent advertises version-keyed capabilities, `negotiateA2ui` from `@threadplane/a2ui/v1` selects the newest shared Basic version or returns `undefined`. Keep that version for the whole session. Changing a frame's version alone leaves its bindings and actions in the wrong format.
 
 ## Next
 

@@ -6,7 +6,7 @@ description: How the flight-booking demo streams A2UI surfaces into the chat com
 
 A2UI is the structured UI path for agent-built surfaces in chat.
 
-The boundary is simple: the agent streams declarative messages, the client owns rendering, and Angular handlers stay inside your application. The model does not ship code. It emits a constrained surface description that `@threadplane/angular/chat`, `@threadplane/angular/a2ui`, `@threadplane/a2ui`, and `@threadplane/angular/render` turn into Angular UI. Threadplane implements the **A2UI v0.9.1 stable release** — every envelope carries `"version": "v0.9"`.
+The agent describes the surface. Your Angular application supplies the components and handlers. The built-in chat integration uses A2UI v0.9.1 with `"version": "v0.9"` on the wire. For a producer that sends `"1.0"`, use the [standalone Angular surface](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form).
 
 The running example is a flight booking flow served by LangGraph. The agent authors each screen as an A2UI surface, and this page walks the files that produce it.
 
@@ -128,7 +128,7 @@ The parser recognizes four envelope keys:
 | `updateDataModel` | Sets (or deletes) data at a JSON-pointer `path` in the surface data model. |
 | `deleteSurface` | Removes a surface. |
 
-Unknown envelope keys are ignored (future v1.0 messages included). Malformed JSONL lines are skipped. Incomplete JSON waits in the parser buffer until a newline arrives. A line with no `version` field is treated as `v0.9`.
+The v0.9 parser skips malformed lines and unknown operations. It buffers incomplete JSON until a newline arrives. A missing or non-string version defaults to `v0.9`. A 1.0 frame with a familiar operation such as `createSurface` can still pass through. Select the protocol before passing a stream to chat.
 
 That behavior is deliberate. Agent streams are partial. The parser should not crash the UI because one line is unfinished mid-token.
 

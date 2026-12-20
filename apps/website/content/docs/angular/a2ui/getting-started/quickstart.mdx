@@ -5,8 +5,7 @@ description: Build an editable A2UI form in Angular, validate its input, inspect
 # Render an A2UI surface in Angular
 
 Build an editable guest form without a model key, then try the [same messages in React](/docs/react/a2ui/getting-started/quickstart).
-Both examples target A2UI v0.9.1 and use `v0.9` on the wire.
-Use a v0.9 producer for this example. [A2UI v1.0](https://a2ui.org/specification/v1.0-a2ui/) uses different bindings such as `@path` and `@call`.
+The first form uses the v0.9 wire format from A2UI v0.9.1. If your producer sends [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/), use the same installation and styles, then skip to the [Basic guest form](#basic-guest-form).
 
 ## Render the guest form
 
@@ -206,19 +205,60 @@ A bare literal (string, number, boolean) passes through unchanged. A `{ path }` 
 
 ## What if my agent sends A2UI 1.0?
 
-Start with the [Basic 1.0 guest form](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10).
-It creates a runtime with `createA2uiRuntime()` from `@threadplane/a2ui/v1` and gives the surface the ID `booking`.
-Add [`A2uiV1SurfaceComponent`](/docs/api/angular/a2ui/v1/A2uiV1SurfaceComponent) from `@threadplane/angular/a2ui/v1` to your component's `imports`.
-Expose the runtime as a component property and bind it in your template.
+### Basic guest form
 
-```html
-<a2ui-v1-surface [runtime]="runtime" surfaceId="booking" />
+Replace `src/app/app.ts` with this standalone example. Keep the class name that `main.ts` imports. The runtime owns the model and passes a resolved surface to [`A2uiV1SurfaceComponent`](/docs/api/angular/a2ui/v1/A2uiV1SurfaceComponent). One `createSurface` frame supplies both the components and their initial values.
+
+```ts
+import { Component, DestroyRef, inject } from '@angular/core';
+import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui/v1';
+import { A2uiV1SurfaceComponent } from '@threadplane/angular/a2ui/v1';
+
+function createGuestRuntime() {
+  const runtime = createA2uiRuntime({
+    send(frame) { console.log(frame); },
+  });
+  const guest = { '@path': '/guest' };
+  const checks = [{
+    condition: { '@call': 'required', args: { value: guest } },
+    message: 'Enter a guest name.',
+  }];
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'booking',
+      catalogId: basicCatalogId,
+      dataModel: { guest: '' },
+      components: [
+        { id: 'root', component: 'Column', children: ['name', 'save'] },
+        { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
+        { id: 'save', component: 'Button', child: 'title', '@checks': checks,
+          action: { event: { name: 'saveGuest', context: { guest } } } },
+        { id: 'title', component: 'Text', text: 'Save guest' },
+      ],
+    },
+  });
+  return runtime;
+}
+
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [A2uiV1SurfaceComponent],
+  template: '<a2ui-v1-surface [runtime]="runtime" surfaceId="booking" />',
+})
+export class App {
+  readonly runtime = createGuestRuntime();
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.runtime.dispose());
+  }
+}
 ```
 
-Create a separate runtime for each agent in a session.
-The 1.0 example puts the required check on both the field and the button. **Save guest** stays disabled while the field is empty.
-Enter **Ada** and click **Save guest**. In the runtime's `send` callback, look for `"guest": "Ada"` in `action.context`.
-When the session ends, call `runtime.dispose()`.
+**Save guest** stays disabled while the name is empty. The field shows the validation error and the button checks its own condition. Enter **Ada**, click **Save guest**, and look for `"guest": "Ada"` in `action.context` in the browser console.
+
+For a live session, replace the sample `runtime.apply` call with frames from the agent. For JSONL, import `createA2uiStream` from `@threadplane/a2ui/v1`, call `createA2uiStream(runtime)` once, push each new chunk with `stream.push(chunk)` and call `stream.end()` at EOF. Forward outgoing frames in `send` using your transport. Keep one runtime per session and creating agent, and dispose it when either changes.
 
 ## Conclusion
 

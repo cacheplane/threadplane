@@ -4,7 +4,7 @@ description: The TypeScript model of the A2UI v0.9 protocol: constants, dynamic 
 
 # A2UI Schema
 
-The `@threadplane/a2ui` schema is a TypeScript model of the A2UI v0.9 protocol shapes the framework uses. It is a contract for agent output and custom integrations, but it is not a runtime validator.
+The root import `@threadplane/a2ui` describes the v0.9 wire format. For the [1.0 runtime](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), import `basicCatalogId` from `@threadplane/a2ui/v1` and send exactly `"version": "1.0"`. Use `@path` and `@call` for dynamic values and `@checks` for validation.
 
 ## Protocol constants
 
@@ -138,7 +138,7 @@ The schema exposes `validationRegexp` on `TextField` and `checks` on input compo
 
 ## Message envelopes
 
-Every envelope carries a `version` (`'v0.9'` on the current wire) plus exactly one envelope key:
+Each v0.9 message carries a `version` and one of four envelope keys.
 
 ```ts
 type A2uiMessage = { version: string } &

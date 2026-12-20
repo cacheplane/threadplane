@@ -32,7 +32,7 @@ Repeat across the site, comparison pages, and content.
 
 - "No telemetry" → "**App telemetry off by default**" with link to `libs/telemetry/README.md` for the minimal opt-out package install ping.
 - "All Angular versions" (pricing) → **real compatibility matrix** with supported/experimental/planned/unsupported.
-- A2UI: present Threadplane's support as **"A2UI v0.9 (stable)"** — the implementation targets Google's A2UI v0.9.1 stable release, and every envelope carries `"version": "v0.9"` on the wire.
+- Describe A2UI support as **Basic 1.0 for standalone Angular and React surfaces** and **v0.9 for built-in chat integrations**. The [current protocol](https://a2ui.org/specification/v1.0-a2ui/) uses `"1.0"`. The [v0.9.1 protocol](https://a2ui.org/specification/v0.9.1-a2ui/) used by the flight examples keeps `"v0.9"` on the wire.
 - "Threadplane" → **"Threadplane"** (category sweep, with care for substring overlap per existing memory note).
 
 ## Contact page (Direction A.v2, locked)

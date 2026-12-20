@@ -6,7 +6,7 @@ description: The protocol layer for A2UI messages, taught through the flight-boo
 
 `@threadplane/a2ui` is the protocol layer for A2UI messages. It gives the rest of the framework a shared TypeScript vocabulary for agent-built surfaces, streamed JSONL messages, dynamic values, and outbound action payloads.
 
-It does not render Angular components. It does not register handler functions. It does not decide how an agent should respond to a button click. Those jobs sit in `@threadplane/angular/chat`, `@threadplane/angular/a2ui`, and `@threadplane/angular/render`.
+The flight example uses the v0.9 wire format. If your agent sends [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/), start with the [Basic guest form](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form). Create a session with `@threadplane/a2ui/v1` and render it with `@threadplane/angular/a2ui/v1`.
 
 The running example is a flight booking flow. The agent authors each screen as an A2UI surface, and this page walks the files that produce it.
 
@@ -136,7 +136,7 @@ updateDataModel
 deleteSurface
 ```
 
-When a line parses and has one of those envelope keys, the parser returns an `A2uiMessage`. A missing `version` defaults to `v0.9`. Unknown keys and malformed lines are skipped. Incomplete JSON waits for a newline. Check the version before applying a message because v1.0 reuses some envelope names with different semantics.
+When a line parses and has one of those envelope keys, the parser returns an `A2uiMessage`. A missing or non-string `version` defaults to `v0.9`. Unknown keys and malformed lines are skipped. Incomplete JSON waits for a newline. Check the version before applying a message because v1.0 reuses some envelope names with different semantics.
 
 ```ts
 import { createA2uiMessageParser } from '@threadplane/a2ui';
@@ -154,7 +154,7 @@ That posture is intentional. Agent streams are partial by nature. The low-level 
 
 `@threadplane/angular/chat` detects A2UI content in assistant output and hands it to the renderer bound to `<chat [a2ui]>`. That renderer, built with `a2uiRenderer()` from `@threadplane/angular/a2ui`, feeds the JSONL stream into `createA2uiMessageParser()`, applies messages to its surface store, and renders those surfaces through the A2UI render components.
 
-`@threadplane/angular/render` owns Angular component resolution, event dispatch, state updates, and handler execution. The A2UI package only describes protocol shapes and helper behavior.
+`@threadplane/angular/render` owns Angular component resolution, event dispatch, state updates, and handler execution. The root `@threadplane/a2ui` entry point supplies the v0.9 protocol types, parser and resolver.
 
 That separation matters when debugging:
 
@@ -166,11 +166,11 @@ That separation matters when debugging:
 
 The parser and resolver are deliberately conservative:
 
-- malformed JSONL lines are skipped;
-- unknown envelope keys are ignored (forward compatibility with future protocol versions);
-- missing data-model paths resolve to `undefined`;
-- unrecognized dynamic-value shapes pass through unchanged;
-- `{ call: ... }` function-call values execute through the standard function registry when one is passed to `resolveDynamic`; without a registry (or for unknown names) they resolve to `undefined`.
+- The parser skips malformed JSONL lines and unknown operations.
+- A recognized operation can still carry an unfamiliar version.
+- Missing data-model paths resolve to `undefined`.
+- Unrecognized dynamic-value shapes pass through unchanged.
+- A `{ call: ... }` value needs a function registry. Without one, or for an unknown name, `resolveDynamic` returns `undefined`.
 
 This makes the protocol layer suitable for streaming, but it is not a full schema validator. If you accept untrusted agent output, validate the payload at your boundary before wiring it to privileged handlers.
 

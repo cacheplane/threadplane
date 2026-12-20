@@ -9,7 +9,7 @@ Here's what it exercises:
 - Streaming markdown, reasoning, regenerate and stop
 - Server tools with citations, and client tools that run in the browser
 - Interrupts with an approval panel
-- Generative UI in two modes: A2UI and json-render
+- Generative UI with A2UI v0.9 chat surfaces and json-render specs
 - A research subagent
 - Thread history and projects
 - A model picker, a reasoning effort picker, themes and the debug panel

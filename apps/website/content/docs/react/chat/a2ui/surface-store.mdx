@@ -6,7 +6,9 @@ description: "Apply A2UI messages to an app-owned store, subscribe to live surfa
 # How do I keep a surface between messages?
 
 Suppose your agent sends a form in one message and changes the itinerary in the next.
-Let's keep the form in a store that belongs to the conversation.
+Let's keep the v0.9 form in a store that belongs to the conversation.
+
+For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), the runtime owns the surfaces and their data. Apply frames with `runtime.apply(frame)` and read a copy of the model with `runtime.model(surfaceId)`.
 
 ## Goals
 

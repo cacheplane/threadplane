@@ -6,7 +6,7 @@ description: json-render renders a fixed spec. A2UI is an agent-to-UI protocol f
 
 For a side-by-side decision example, see [how to choose between json-render and A2UI](/blog/json-render-vs-a2ui-choosing). This guide covers the payloads, state and validation in Angular.
 
-`@threadplane/angular/render` and `@threadplane/a2ui` both render structured UI, but they solve different problems.
+`@threadplane/angular/render` renders a json-render spec. `@threadplane/a2ui` defines protocol messages that a surface renderer consumes.
 
 `@threadplane/angular/render` renders a fixed json-render spec into Angular components.
 
@@ -62,7 +62,7 @@ The practical cost is that streaming and progressive surface updates are not the
 
 A2UI is a wire protocol for agent-built interfaces.
 
-The current exported message union is (every envelope also carries `version: 'v0.9'`):
+The v0.9 chat example uses this union from `@threadplane/a2ui`. For [A2UI 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), use `@threadplane/a2ui/v1` and `@threadplane/angular/a2ui/v1`.
 
 ```ts
 type A2uiMessage = { version: string } &

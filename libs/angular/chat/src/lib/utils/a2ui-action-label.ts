@@ -12,7 +12,7 @@
  * Label source priority:
  *   1. `action.label` if present — populated by `buildA2uiActionMessage`
  *      from the source component's authored visible text (e.g. a
- *      Button's child Text literalString). This is the LLM-authored
+ *      Button's child Text component with a literal `text` value). This is the LLM-authored
  *      label and the preferred source.
  *   2. CamelCase humanization of `action.name` (`bookingSubmit` →
  *      "Booking submit"). Used when no label was stamped — typically
