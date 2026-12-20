@@ -1,6 +1,9 @@
 import type { ComponentProps, ComponentType } from 'react';
 import { Pre } from '../docs/mdx/CodeBlock';
+import { BeforeAfter } from './figures/BeforeAfter';
+import { CodeResult } from './figures/CodeResult';
 import { Figure } from './figures/Figure';
+import { TrialGrid } from './figures/TrialGrid';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -11,4 +14,7 @@ import { Figure } from './figures/Figure';
 export const blogMdxComponents: Record<string, ComponentType<any>> = {
   pre: (props: ComponentProps<typeof Pre>) => <Pre {...props} chrome />,
   Figure,
+  BeforeAfter,
+  TrialGrid,
+  CodeResult,
 };

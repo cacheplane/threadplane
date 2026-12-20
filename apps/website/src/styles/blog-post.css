@@ -412,10 +412,15 @@
  * Lines get one fixed height so the gutter, packed blocks (docs.css rounds
  * theirs) and highlighted blocks all agree.
  */
-.blog-post-page .mdx-pre-wrap[data-chrome] {
+/* CodeResult (figures/CodeResult.tsx) draws its bands from the same numbers. */
+.blog-post-page :is(.mdx-pre-wrap[data-chrome], .blog-code-result-code) {
   --code-size: 14px;
   --code-line: 24px;
   --code-pad-top: 16px;
+  /* Wrap border + bar + the bar's rule: where the first line's box starts. */
+  --code-bar: 46px;
+}
+.blog-post-page .mdx-pre-wrap[data-chrome] {
   border: 1px solid var(--docs-code-border);
   border-radius: 16px;
   background: var(--docs-code-bg);
@@ -482,7 +487,7 @@
   line-height: var(--code-line);
 }
 @media (max-width: 767px) {
-  .blog-post-page .mdx-pre-wrap[data-chrome] {
+  .blog-post-page :is(.mdx-pre-wrap[data-chrome], .blog-code-result-code) {
     --code-size: 13px;
     --code-line: 22px;
   }
