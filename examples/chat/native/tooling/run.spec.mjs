@@ -294,6 +294,9 @@ test('Nx target owns preparation without outer dependency builds or unsupported 
     skipInstall: true,
   });
   assert.equal(project.targets.test.executor, 'nx:run-commands');
+  assert.deepEqual(project.targets['copy-test'].dependsOn, [
+    { target: 'engine', projects: ['a2ui'] },
+  ]);
   assert.deepEqual(project.targets['provider-test'], {
     executor: 'nx:run-commands',
     cache: false,
