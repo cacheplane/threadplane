@@ -17,6 +17,11 @@ up to three times on failure. Railway manages variables and generated domains.
 An application deployment uploads the Docker build context. Apply configuration
 changes separately from the project directory.
 
+Only `ag-ui-mastra` uses [Railway Serverless](https://docs.railway.com/deployments/serverless).
+The first request after an idle period wakes the service and may take longer.
+Mastra stores conversation history and pending approvals in `/data/mastra.db`
+on the mounted volume.
+
 ## Check a change
 
 From the repo root with Node 22.13+ and npm, run the same checks as the PR job.
@@ -119,6 +124,22 @@ PRODUCTION_SMOKE=true BASE_URL=https://threadplane.ai \
   --config apps/website/playwright.config.ts --workers=1 --reporter=list \
   --grep 'mastra: (Approve|Cancel)|AG-UI demo \(ag-ui.threadplane.ai'
 ```
+
+### Verify Mastra after sleep
+
+The smoke tests exercise both approval choices. To check persistence across
+sleep, open the [Mastra demo](https://examples.threadplane.ai/runtimes/mastra/)
+in separate tabs with fresh threads.
+
+1. Give the trip a unique name in one conversation. In another, choose
+   **Reserve the campsite** and leave the approval open.
+2. Wait for Railway to report `SLEEPING`. Use the deployment status to check
+   this. Calling `/ok` wakes the service.
+3. Approve the reservation as the first request after sleep. Check that the
+   reply streams and confirms the reservation once. Ask for the trip name in
+   the original conversation.
+4. Repeat with a fresh reservation and choose **Cancel** after the next sleep.
+   Verify that nothing was booked.
 
 ### Roll back
 

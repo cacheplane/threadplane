@@ -64,6 +64,7 @@ for (const { name, id, program, uploads } of targets) {
         healthcheckTimeout: 60,
         restartPolicyType: 'ON_FAILURE',
         restartPolicyMaxRetries: 3,
+        ...(service === 'ag-ui-mastra' ? { sleepApplication: true } : {}),
         multiRegionConfig: { 'us-west2': { numReplicas: 1 } },
       });
 
