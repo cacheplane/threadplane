@@ -57,7 +57,7 @@ Your registered view chooses where to place each group.
 ~~~tsx
 import type { RenderViewProps } from '@threadplane/react/render';
 
-function List({ children, slots }: RenderViewProps) {
+export function List({ children, slots }: RenderViewProps) {
   return <section>{slots?.['header']}<ol>{children}</ol></section>;
 }
 ~~~
