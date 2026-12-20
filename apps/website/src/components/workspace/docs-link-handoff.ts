@@ -6,6 +6,25 @@ export function hasBusyDocsLink(host: HTMLElement): boolean {
   );
 }
 
+/** React can queue events inside an unhydrated Activity. Catch activation
+ * before delegation so the pending render cannot remove its target. */
+export function watchDocsActivation(host: HTMLElement, hold: () => void) {
+  const document = host.ownerDocument;
+  const onInput = (event: Event) => {
+    const target = event.target;
+    if (!(target instanceof Element) || !host.contains(target)) return;
+    if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ')
+      return;
+    const selector = event.type === 'focusin' ? 'a[href]' : 'a[href], summary, button';
+    if (target.closest(selector)) hold();
+  };
+  const events = ['focusin', 'pointerdown', 'keydown'] as const;
+  for (const event of events) document.addEventListener(event, onInput, true);
+  return () => {
+    for (const event of events) document.removeEventListener(event, onInput, true);
+  };
+}
+
 export function deferDocsLinkHandoff(
   host: HTMLElement,
   commit: () => void
@@ -16,6 +35,7 @@ export function deferDocsLinkHandoff(
   let cancelled = false;
   let timer: number | undefined;
   const releaseEvents = [
+    'click',
     'pointerup',
     'pointercancel',
     'keyup',

@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import React, { StrictMode, useState } from 'react';
+import { renderToString } from 'react-dom/server';
 import {
   act,
   cleanup,
@@ -41,7 +42,7 @@ const props: WebsiteWorkspaceProps = {
   routePath: '/docs/testing',
 };
 
-function layout() {
+function layout(beforeSurface?: () => void) {
   const register = vi.fn();
   const unregister = vi.fn();
   function Harness({ children }: { children: React.ReactNode }) {
@@ -62,6 +63,7 @@ function layout() {
       }),
       []
     );
+    if (active) beforeSurface?.();
     return (
       <WebsiteWorkspaceLayoutContext.Provider
         value={{ activeToken: active?.token ?? null, ...callbacks }}
@@ -80,7 +82,95 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// Hold the new surface mid-render so input can arrive after registration
+// but before the old article would be removed.
+function renderPendingWorkspace(docsSlot: React.ReactNode) {
+  let ready = false;
+  let release: () => void = () => undefined;
+  const pending = new Promise<void>((resolve) => {
+    release = () => {
+      ready = true;
+      resolve();
+    };
+  });
+  const { Harness, register } = layout(() => {
+    if (!ready) throw pending;
+  });
+  render(
+    <React.Suspense fallback={<p>Loading</p>}>
+      {/* Model a dehydrated boundary where React has not yet delivered
+          focus to the article's own handlers. */}
+      <div onFocusCapture={(event) => event.stopPropagation()}>
+        <Harness>
+          <WebsiteWorkspace {...props} docsSlot={docsSlot} />
+        </Harness>
+      </div>
+    </React.Suspense>
+  );
+  expect(register).toHaveBeenCalledTimes(1);
+  return release;
+}
+
 describe('initial docs article handoff', () => {
+  it('shows the server article but mounts its widgets only in the workspace on an idle load', async () => {
+    const { Harness } = layout();
+    const mounted = vi.fn();
+    function Widget() {
+      React.useEffect(() => {
+        mounted();
+      }, []);
+      return <button>Copy code</button>;
+    }
+    const page = (
+      <Harness>
+        <WebsiteWorkspace {...props} docsSlot={<Widget />} />
+      </Harness>
+    );
+    const container = document.body.appendChild(document.createElement('div'));
+    container.innerHTML = renderToString(page);
+    expect(
+      container.querySelector('.website-workspace-fallback')?.textContent
+    ).toBe('Copy code');
+    render(page, { container, hydrate: true });
+    await waitFor(() =>
+      expect(container.querySelector('.website-workspace-fallback')).toBeNull()
+    );
+    expect(screen.getByRole('button').textContent).toBe('Copy code');
+    expect(mounted).toHaveBeenCalledTimes(1);
+  });
+
+  it('retains a link focused while the workspace is rendering', async () => {
+    const release = renderPendingWorkspace(<a href="#next">Next</a>);
+    const link = screen.getByRole('link');
+    act(() => link.focus());
+    await act(async () => release());
+    expect(document.activeElement).toBe(link);
+    act(() => link.blur());
+    await waitFor(() => expect(screen.getByRole('link')).not.toBe(link));
+  });
+
+  it.each(['pointer', 'keyboard'])(
+    'recaptures a disclosure opened by %s while the workspace is rendering',
+    async (input) => {
+      const release = renderPendingWorkspace(
+        <details>
+          <summary>Install</summary>
+          npm install
+        </details>
+      );
+      const summary = screen.getByText('Install');
+      if (input === 'pointer') fireEvent.pointerDown(summary);
+      else fireEvent.keyDown(summary, { key: ' ' });
+      await act(async () => release());
+      expect(screen.getByText('Install')).toBe(summary);
+      if (input === 'pointer') fireEvent.pointerUp(summary);
+      else fireEvent.keyUp(summary, { key: ' ' });
+      fireEvent.click(summary);
+      await waitFor(() => expect(screen.getByText('Install')).not.toBe(summary));
+      expect(screen.getByText('Install').closest('details')?.open).toBe(true);
+    }
+  );
+
   it('mounts a client navigation destination only in the existing shell', () => {
     const { Harness } = layout();
     const mounted = vi.fn();
@@ -378,7 +468,7 @@ describe('initial docs article handoff', () => {
     expect(register).toHaveBeenCalledTimes(1);
   });
 
-  it('registers idle articles and later focused updates synchronously', () => {
+  it('registers an idle article immediately and keeps later updates synchronous', () => {
     const { Harness, register } = layout();
     const view = render(
       <Harness>
