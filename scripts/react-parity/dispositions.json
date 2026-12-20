@@ -19375,6 +19375,14 @@
       "reason": "Controlled placeholder presentation for pending generated UI, with no subscriptions, timers or commands. Full T25 remains open."
     },
     {
+      "id": "source:libs/react/src/chat/lazy-render-spec.ts",
+      "taskIds": ["T19", "T25"],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/chat/lazy-render-spec.ts",
+      "reason": "Browser chat loads the spec renderer on demand. Server rendering keeps the synchronous entry."
+    },
+    {
       "id": "source:libs/react/src/chat/generative-ui.tsx",
       "taskIds": ["T19", "T25"],
       "treatment": "react",
