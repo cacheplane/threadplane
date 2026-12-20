@@ -16,9 +16,12 @@ All packages are internal (`"private": true`) and are not published to npm.
 
 ## Operator workflow
 
-Once a week Brian runs the [`/week` skill](cowork/week/SKILL.md) in Claude Code. It recaps last week, drafts the coming week (7 X posts, 2-3 LinkedIn posts, 1 blog post plus its dev.to cross-post), and after his review and "go ahead" writes everything to the [queue](queue/README.md) (`marketing_*` tables in Neon) as `scheduled`, and opens the blog post's PR with auto-merge. The queue CLI is `npm run marketing:queue -- <command> --target=preview|production`.
+The [`/week` skill](cowork/week/SKILL.md) reviews the previous week and prepares weekly or one-off posts for Brian’s approval. Check both native schedules and the [queue](queue/README.md) before assigning slots.
 
-The lifecycle tick (website cron, every 30 minutes) dispatches due posts through the [channel adapters](channels/README.md) from Brian's personal X and LinkedIn, rebuilds the website when a blog post's `publishAt` arrives, and cross-posts to dev.to once the canonical URL is live. Posting is off unless `MARKETING_POSTING_ENABLED` is exactly `true`; see [lifecycle operations](../apps/lifecycle/README.md). Ad hoc posts go through the queue too.
+- **Video** — Follow the [native video workflow](cowork/week/SKILL.md#native-video-posts). Use X Media Studio and LinkedIn’s native uploader. Both require a custom poster and reviewed SRT captions. Verify each scheduled entry on its platform. Native posts bypass the queue, its reports and its posting switch.
+- **Text, PNG cards, blog and dev.to** — Use `npm run marketing:queue -- <command> --target=preview|production`. The blog also needs its publication PR.
+
+The lifecycle tick (website cron, every 30 minutes) dispatches due queue rows through the [channel adapters](channels/README.md) from Brian's personal X and LinkedIn, rebuilds the website when a blog post's `publishAt` arrives, and cross-posts to dev.to once the canonical URL is live. Queue publishing is off unless `MARKETING_POSTING_ENABLED` is exactly `true`; see [lifecycle operations](../apps/lifecycle/README.md).
 
 Use [assets](assets/README.md) to render cards. Set `DRY_RUN=1` to write simulated adapter posts to `tmp/marketing/dry-runs/` relative to the working directory. Set `MARKETING_DRY_RUN_DIR` to choose a different relative or absolute directory. There is no autonomous drafting agent in this directory yet; Claude drafts in the `/week` session, and Reddit is out of scope.
 

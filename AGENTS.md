@@ -42,6 +42,8 @@ This file is for agents working in this repository. It is contributor-facing, no
 
 ## Working in This Repo
 
+- For weekly or one-off social video posts, follow [Native video posts](marketing/cowork/week/SKILL.md#native-video-posts). Use X Media Studio and LinkedIn’s native uploader with a custom poster and reviewed SRT captions on both. Check native schedules alongside the marketing queue to prevent duplicates.
+
 - The workspace is Nx-based. Prefer project-scoped commands over broad workspace runs unless the task actually needs broader verification.
 - Inspect `project.json`, `nx.json`, and existing scripts before inventing commands.
 - If you need Nx-specific syntax or behavior and it is not obvious from local config, verify it from current Nx docs rather than relying on memory.

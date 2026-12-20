@@ -43,12 +43,26 @@ function printFlags(deps: CommandDeps, flags: LintFlag[]): void {
   }
 }
 
-async function readJson(deps: CommandDeps, path: string): Promise<Record<string, unknown>> {
+const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
+const NATIVE_VIDEO_GUIDANCE =
+  'Queue media must be PNG cards. For video, use X Media Studio or the native LinkedIn uploader with a custom poster and SRT captions. See marketing/cowork/week/SKILL.md.';
+
+async function readQueueDraft(deps: CommandDeps, args: Args): Promise<Record<string, unknown>> {
+  const path = requireFlag(args, 'file');
   const parsed: unknown = JSON.parse((await deps.readFile(path)).toString('utf8'));
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error(`${path} must contain a JSON object`);
   }
-  return parsed as Record<string, unknown>;
+  // Reject video instructions before field selection can silently turn them into a text post.
+  const videoFields = ['video', 'videoPath', 'poster', 'thumbnail', 'captions', 'subtitles', 'srt'];
+  if (
+    videoFields.some((key) => key in args.flags || key in parsed) ||
+    'media' in parsed ||
+    /\.(mp4|mov|m4v|webm|srt|vtt)$/iu.test(args.flags['media'] ?? '')
+  ) {
+    throw new Error(NATIVE_VIDEO_GUIDANCE);
+  }
+  return pickDraftFields(parsed as Record<string, unknown>);
 }
 
 const BLOG_LINK_RE = /threadplane\.ai\/blog\/([^/?#\s)"'<>]+)/gu;
@@ -138,14 +152,16 @@ export async function add(args: Args, deps: CommandDeps): Promise<void> {
     if (existing.length > 0) slotName = `${slotName}-r${existing.length}`;
   }
 
-  const raw = await readJson(deps, requireFlag(args, 'file'));
-  const payload = pickDraftFields(raw);
+  const payload = await readQueueDraft(deps, args);
   const mediaPath = args.flags['media'];
   let png: Buffer | undefined;
   let alt = '';
   if (mediaPath) {
     alt = requireFlag(args, 'alt');
     png = await deps.readFile(mediaPath);
+    if (!png.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+      throw new Error(NATIVE_VIDEO_GUIDANCE);
+    }
   }
 
   // Refuse before any upload or write.
@@ -252,7 +268,7 @@ export async function edit(args: Args, deps: CommandDeps): Promise<void> {
   const post = await getPost(deps.ex, id);
   if (!post) throw new Error(`Marketing post ${id} not found`);
   if (post.channel === 'blog') throw new Error('Blog rows are edited in the MDX file, not here');
-  const payload = pickDraftFields(await readJson(deps, requireFlag(args, 'file')));
+  const payload = await readQueueDraft(deps, args);
   // Existing media is already uploaded; validation only needs its alt text.
   const media = post.media.map((m) => ({ png: Buffer.alloc(0), alt: m.alt }));
   validate(post.channel, payload, media.length > 0 ? media : undefined);

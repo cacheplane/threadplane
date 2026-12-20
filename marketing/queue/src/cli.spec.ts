@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { uploadMedia } from './blob.ts';
 import { openContext } from './cli/context.ts';
-import { add, addBlog, lintFile, relintBlog } from './cli/commands/draft.ts';
+import { add, addBlog, edit, lintFile, relintBlog } from './cli/commands/draft.ts';
 import { approve, confirm, resolve, revisions } from './cli/commands/manage.ts';
 import { report } from './cli/commands/report.ts';
 import { setDevtoKey } from './cli/commands/devto-key.ts';
@@ -197,6 +197,42 @@ describe('marketing:queue CLI', () => {
     ).rejects.toThrow(/280/u);
     expect(db.posts).toHaveLength(1);
     expect(uploads).toHaveLength(1);
+  });
+
+  it.each([
+    ['x', '--media=demo.mp4', {}],
+    ['linkedin', '--media=renamed.png', {}],
+    ['x', '--video=demo.mp4', {}],
+    ['linkedin', '--poster=cover.png', { video: 'demo.mp4' }],
+    ['x', '--captions=demo.srt', {}],
+    ['linkedin', '--campaign=demo', { video: 'demo.mp4' }],
+  ])('keeps native video out of %s queue drafts (%s)', async (channel, flag, fields) => {
+    const { db, deps, uploads } = harness({
+      'draft.json': JSON.stringify({ text: 'Try the demo', ...fields }),
+      'renamed.png': Buffer.from('0000001866747970', 'hex'),
+    });
+    await expect(
+      add(parseArgs(['add', `--channel=${channel}`, '--at=2026-11-03T16:00:00Z', '--kind=guide', '--file=draft.json', flag, '--alt=Demo']), deps)
+    ).rejects.toThrow(/X Media Studio.*LinkedIn/u);
+    expect(uploads).toHaveLength(0);
+    expect(db.posts).toHaveLength(0);
+  });
+
+  it('allows video copy review but keeps a video edit from overwriting queued text', async () => {
+    const { db, deps, lines } = harness({
+      'original.json': '{"text":"Original"}',
+      'video.json': '{"text":"Updated","video":"demo.mp4","poster":"cover.png","captions":"en.srt"}',
+    });
+    await lintFile(parseArgs(['lint', '--channel=x', '--file=video.json']), deps);
+    expect(lines).toContain('lint: clean');
+    await add(
+      parseArgs(['add', `--week=${WEEK}`, '--channel=x', '--slot=x-mon', '--kind=guide', '--file=original.json']),
+      deps
+    );
+    await expect(
+      edit(parseArgs(['edit', String(db.posts[0]['id']), '--file=video.json']), deps)
+    ).rejects.toThrow(/X Media Studio/u);
+    expect(db.posts[0]['payload']).toMatchObject({ text: 'Original' });
   });
 
   it('add requires alt text with media', async () => {
