@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Hanken_Grotesk, Inter, JetBrains_Mono } from 'next/font/google';
 import '@threadplane/design-tokens/tokens.css';
 import './global.css';
@@ -126,6 +127,12 @@ export default async function RootLayout({
           initialized; instrumentation-client.ts disarms it once PostHog runs.
         */}
         <PreAnalyticsBeacon />
+        {/* Next resumes in a new task after an inline beforeInteractive script.
+            Keep this local so separating React DOM setup (instrumentation-client)
+            from router startup never adds a network round trip. */}
+        <Script id="renderer-ready" strategy="beforeInteractive">
+          {`performance.mark('threadplane:renderer-ready')`}
+        </Script>
         {/*
           Site-wide structured data, mounted once here so it is present on every
           route. Per-route nodes (BlogPosting, TechArticle) reference the

@@ -1,3 +1,7 @@
+// Evaluate the renderer in Next's instrumentation phase. The beforeInteractive
+// script in the root layout gives the browser a task boundary before Next
+// initializes the router and hydrates with this same module.
+import 'react-dom/client';
 import type { PostHogConfig } from 'posthog-js';
 import { shouldCaptureAnalytics } from '@threadplane/telemetry/browser';
 import { startPostHog } from './src/lib/analytics/posthog';
