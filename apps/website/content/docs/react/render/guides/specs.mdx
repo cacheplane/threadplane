@@ -41,12 +41,28 @@ You'll still visit the garden first.
 | `type` | Look up a component in the [registry](/docs/react/render/guides/registry). |
 | `props` | Supply literal data or expressions such as `{ $state: '/city' }`. Use `{}` for a container without props. |
 | `children` | List the element IDs to render inside the parent. |
+| `slots` | Group child IDs by name. The view receives each group as React nodes. |
 | `visible` | Test a [condition](/docs/react/render/guides/element-rendering) before rendering. |
 | `repeat` | Render the children for each [item in a collection](/docs/react/render/guides/repeat-loops). |
 | `on` | Map a view event to one or more [actions](/docs/react/render/guides/events). |
 
 The optional top-level `state` supplies [initial values](/docs/react/render/guides/state-store).
 Keep executable code in your React application.
+
+## Where do named slots render?
+
+Add `slots: { header: ['title'] }` alongside `children: ['morning', 'lunch']` and define `title` in the same element map.
+Your registered view chooses where to place each group.
+
+~~~tsx
+import type { RenderViewProps } from '@threadplane/react/render';
+
+export function List({ children, slots }: RenderViewProps) {
+  return <section>{slots?.['header']}<ol>{children}</ol></section>;
+}
+~~~
+
+On a repeating container, named groups repeat in the same item scopes as the default children.
 
 ## What happens if only part of the spec has arrived?
 

@@ -238,7 +238,7 @@
         "node_modules/@json-render/core",
         "version"
       ],
-      "value": "0.16.0"
+      "value": "0.24.0"
     },
     {
       "file": "libs/react/package.json",

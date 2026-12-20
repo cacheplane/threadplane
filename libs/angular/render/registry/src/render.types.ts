@@ -1,5 +1,5 @@
 import { Type } from '@angular/core';
-import type { Spec, StateStore, ComputedFunction } from '@json-render/core';
+import type { Spec, StateStore, ComputedFunction, DirectiveRegistry } from '@json-render/core';
 import type { StandardSchemaV1 } from './standard-schema';
 
 /** Inputs passed to a dynamically rendered Angular view, combining resolved props with child keys, spec, bindings, and event emission. */
@@ -12,6 +12,8 @@ export interface AngularComponentInputs {
   loading?: boolean;
   /** Child element keys for recursive rendering */
   childKeys: string[];
+  /** Named groups of child keys for views that render slots. */
+  slotKeys?: Record<string, string[]>;
   /** The full spec (for child resolution) */
   spec: Spec;
   /** Dynamic resolved props are spread as additional inputs */
@@ -74,6 +76,8 @@ export interface RenderConfig {
   store?: StateStore;
   /** Named computed functions a spec can reference (e.g. via `$compute`) to derive values from state. */
   functions?: Record<string, ComputedFunction>;
+  /** Custom expressions available to props, visibility conditions and action parameters. */
+  directives?: DirectiveRegistry;
   /** Named action handlers invoked when interactive elements fire (e.g. a Button's `onClick`). */
   handlers?: Record<string, (params: Record<string, unknown>) => unknown | Promise<unknown>>;
 }

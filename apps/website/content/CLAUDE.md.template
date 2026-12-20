@@ -76,6 +76,12 @@ announcements need no click to acknowledge progress. Linked non-CI install and r
 evidence can qualify the install email for the founder sequence described above.
 Standalone render also accepts `provideRender({ telemetry: false })`.
 
+Both renderers support `@json-render/core` 0.24. Angular repeats the element and
+passes named child IDs through `slotKeys`. React repeats the children and passes
+named groups as `slots`. Use `{ statePath: { $item: "tasks" } }` inside `repeat`
+for a nested array. Register custom directives in application code and use
+`onSuccess` or `onError` arrays for steps that must run in order.
+
 ## Angular injection context
 `injectAgent()` MUST be called within an Angular injection context (component constructor or field initializer). Calling it in ngOnInit or any async context throws "NG0203: inject() must be called from an injection context".
 

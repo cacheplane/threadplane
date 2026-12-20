@@ -12,6 +12,9 @@ import {
   getByPath,
   resolveBindings,
   resolveElementProps,
+  resolveRepeatItemStatePath,
+  resolveRepeatStatePath,
+  splitRepeatVisibility,
 } from '@json-render/core';
 import type {
   PropResolutionContext,
@@ -19,6 +22,7 @@ import type {
 } from '@json-render/core';
 import { createRenderState } from '@threadplane/content/render-state';
 import type {
+  RenderElementData,
   RenderSpecData,
   RenderSpecProps,
   RenderValue,
@@ -73,6 +77,44 @@ function repeatKey(
     ? `key:${typeof value}:${value}`
     : `index:${index}`;
 }
+/** Compute visible row scopes once for both default children and named slots. */
+function repeatRows(
+  elementKey: string,
+  repeat: NonNullable<RenderElementData['repeat']>,
+  context: PropResolutionContext,
+  itemFilter: VisibilityCondition | undefined
+) {
+  // The nested path can arrive in a later spec patch.
+  const { statePath } = repeat;
+  if (typeof statePath !== 'string' && typeof statePath?.$item !== 'string')
+    return null;
+  const path = resolveRepeatStatePath(statePath, context.repeatBasePath);
+  if (path === undefined) return null;
+  const items = getByPath(context.stateModel, path);
+  if (!Array.isArray(items)) return null;
+  const identities = new Set<string>();
+  const rows: { key: string; context: PropResolutionContext }[] = [];
+  items.forEach((item: unknown, index: number) => {
+    const row = {
+      ...context,
+      repeatItem: item,
+      repeatIndex: index,
+      repeatBasePath: resolveRepeatItemStatePath(path, index),
+    };
+    if (!evaluateVisibility(itemFilter, row)) return;
+    const key = repeatKey(item, repeat.key, index);
+    if (identities.has(key))
+      throw new TypeError(
+        `Duplicate repeat identity in render element ${JSON.stringify(
+          elementKey
+        )}.`
+      );
+    identities.add(key);
+    rows.push({ key, context: row });
+  });
+  return rows;
+}
+
 function Element({
   spec,
   elementKey,
@@ -88,13 +130,13 @@ function Element({
   if (ancestors.has(elementKey) || !Object.hasOwn(spec.elements, elementKey))
     return null;
   const element = spec.elements[elementKey];
-  if (
-    !evaluateVisibility(
-      element.visible as VisibilityCondition | undefined,
-      context
-    )
-  )
-    return null;
+  const visible = (
+    context.directives ? ownRenderValue(element.visible) : element.visible
+  ) as VisibilityCondition | undefined;
+  const { container, itemFilter } = element.repeat
+    ? splitRepeatVisibility(visible, context.directives)
+    : { container: visible, itemFilter: undefined };
+  if (!evaluateVisibility(container, context)) return null;
   const registered = Object.hasOwn(registry, element.type)
     ? registry[element.type]
     : undefined;
@@ -108,13 +150,14 @@ function Element({
     resolveElementProps(rawProps, context)
   ) as Readonly<Record<string, RenderValue>>;
   const bindings = resolveBindings(rawProps, context);
-  const childKeys = element.children ?? [];
-  if (new Set(childKeys).size !== childKeys.length)
-    throw new TypeError(
-      `Duplicate child IDs in render element ${JSON.stringify(elementKey)}.`
-    );
   const nextAncestors = new Set([...ancestors, elementKey]);
-  const childrenFor = (childContext: PropResolutionContext) =>
+  const rows = element.repeat
+    ? repeatRows(elementKey, element.repeat, context, itemFilter)
+    : undefined;
+  const childrenFor = (
+    childKeys: readonly string[],
+    childContext: PropResolutionContext
+  ) =>
     childKeys.map((key) => (
       <Element
         key={key}
@@ -130,35 +173,30 @@ function Element({
         writable={writable}
       />
     ));
-  let children;
-  if (element.repeat) {
-    const path = element.repeat.statePath;
-    const items = getByPath(context.stateModel, path);
-    const identities = new Set<string>();
-    children = Array.isArray(items)
-      ? items.map((item: unknown, index: number) => {
-          const key = repeatKey(item, element.repeat?.key, index);
-          if (identities.has(key))
-            throw new TypeError(
-              `Duplicate repeat identity in render element ${JSON.stringify(
-                elementKey
-              )}.`
-            );
-          identities.add(key);
-          return (
-            <Fragment key={key}>
-              {childrenFor({
-                ...context,
-                repeatItem: item,
-                repeatIndex: index,
-                repeatBasePath: `${path}/${index}`,
-              })}
-            </Fragment>
-          );
-        })
-      : null;
-  } else {
-    children = childrenFor(context);
+  const renderGroup = (keys: readonly string[]) => {
+    if (new Set(keys).size !== keys.length)
+      throw new TypeError(
+        `Duplicate child IDs in render element ${JSON.stringify(elementKey)}.`
+      );
+    if (rows === undefined) return childrenFor(keys, context);
+    return (
+      rows &&
+      rows.map((row) => (
+        <Fragment key={row.key}>{childrenFor(keys, row.context)}</Fragment>
+      ))
+    );
+  };
+  const children = renderGroup(element.children ?? []);
+  let slots: Record<string, ReactNode> | undefined;
+  if (element.slots) {
+    slots = Object.create(null) as Record<string, ReactNode>;
+    for (const [name, keys] of Object.entries(element.slots)) {
+      if (Array.isArray(keys))
+        slots[name] = renderGroup(
+          keys.filter((key) => typeof key === 'string')
+        );
+    }
+    Object.freeze(slots);
   }
   const on = element.on;
   const view: RenderViewProps = {
@@ -167,6 +205,7 @@ function Element({
     elementKey,
     loading,
     children,
+    slots,
     emit: (event, payload, source) =>
       dispatchElementEvent(interaction, on, event, context, payload, source),
     set: writable
@@ -267,6 +306,7 @@ export function RenderSpec({
   state,
   store: suppliedStore,
   functions,
+  directives,
   loading,
   fallback,
   pendingFallback,
@@ -278,8 +318,8 @@ export function RenderSpec({
   checkRenderHandlers(handlers);
   const store = useSeededStore(spec, state, suppliedStore);
   // Actions read the handlers, store and listener of the latest render.
-  const latest = useRef({ handlers, store, onEvent });
-  latest.current = { handlers, store, onEvent };
+  const latest = useRef({ handlers, store, state, onEvent });
+  latest.current = { handlers, store, state, onEvent };
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -294,6 +334,12 @@ export function RenderSpec({
         return map && Object.hasOwn(map, action) ? map[action] : undefined;
       },
       store: () => latest.current.store,
+      stateModel: () =>
+        ownRenderValue(
+          latest.current.store?.getSnapshot() ??
+            latest.current.state ??
+            EMPTY_STATE
+        ) as Record<string, unknown>,
       report: (event) => latest.current.onEvent?.(event),
       alive: () => mounted.current,
     }),
@@ -332,7 +378,11 @@ export function RenderSpec({
       loading={loading}
       fallback={fallback}
       pendingFallback={pendingFallback}
-      context={{ stateModel, functions: ownRenderFunctions(functions) }}
+      context={{
+        stateModel,
+        functions: ownRenderFunctions(functions),
+        directives,
+      }}
       ancestors={new Set()}
       interaction={interaction}
       writable={store !== undefined}

@@ -17,6 +17,20 @@ test.describe('Render Repeat Loops Example', () => {
     await expect(page.locator('pre')).toBeVisible();
   });
 
+  test('Sections repeats tasks relative to each section', async ({ page }) => {
+    await page.getByRole('combobox', { name: 'Sample' }).selectOption({ label: 'Sections' });
+    await page.getByRole('button', { name: 'Finish', exact: true }).click();
+    await expect(page.locator('pre')).toContainText('"$item": "tasks"');
+    const sections = page.locator('[primary] demo-card');
+    await expect(sections).toHaveCount(2);
+    await expect(sections.first().locator('demo-text p')).toHaveText([
+      'Build component library', 'Add accessibility tests',
+    ]);
+    await expect(sections.last().locator('demo-text p')).toHaveText([
+      'Optimize database queries', 'Add rate limiting',
+    ]);
+  });
+
   test('repeats one row per /items entry and re-renders when an item is added', async ({ page }) => {
     await page.getByRole('button', { name: 'Finish', exact: true }).click();
 

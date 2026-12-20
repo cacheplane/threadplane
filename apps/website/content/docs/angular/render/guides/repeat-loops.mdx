@@ -10,10 +10,10 @@ A repeat loop lets one spec element stand for a whole list. Instead of naming ev
 
 The Run tab shows a split surface. The rendered output is on the left, the JSON that produced it streams in on the right, and a transport along the bottom scrubs through the stream or replays it at 1x, 2x, or 4x. The tabs at the top switch between three list-shaped specs — Simple List, Task List, and Sections — and picking one restarts the stream against that spec.
 
-Below the JSON is a List Controls panel over the store. **Add Item** appends a new entry to the `/items` array and the small cross beside each row removes it, and because Simple List binds a repeating element to `/items`, the rendered surface on the left gains or loses a row as you do. The other two specs, Task List and Sections, name their rows as explicit children with literal text, which is the enumerated form a repeat replaces.
+Below the JSON is a List Controls panel over the store. **Add Item** appends a new entry to the `/items` array and the small cross beside each row removes it, and because Simple List binds a repeating element to `/items`, the rendered surface on the left gains or loses a row as you do. Task List names each child explicitly. Sections uses a second array, `/sections`, so changes to `/items` leave it alone.
 
-<Callout type="info" title="Two shapes, side by side">
-Simple List is the repeat form: one `Text` element with `repeat: { statePath: '/items' }` under a `Heading`, so adding an item adds a rendered row. Task List and Sections are the enumerated form the repeat collapses, so their rows do not move when the array does. The store holds objects, so the repeated element binds `content` to `{ "$item": "label" }` — a field on the current item. Binding to `{ "$item": "" }` would hand the component the whole item instead.
+<Callout type="info" title="Nested repeats">
+Choose **Sections** and press **Finish**. A `Card` repeats over `/sections`. Inside each card, `Text` repeats over `{ statePath: { $item: "tasks" } }`. The second card reads `/sections/1/tasks`. Each task is a string, so `{ $item: "" }` gives the text to display.
 </Callout>
 
 ## How it is built

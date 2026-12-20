@@ -133,8 +133,9 @@ interface UIElement {
   type: string;
   props: Record<string, unknown>;
   children?: string[];
+  slots?: Record<string, string[]>;
   visible?: VisibilityCondition;
-  repeat?: { statePath: string; key?: string };
+  repeat?: { statePath: string | { $item: string }; key?: string };
   on?: Record<string, ActionBinding | ActionBinding[]>;
   // Part of the spec schema; the Angular renderer does not act on it today
   // (use `on` bindings or an effect over the store).
@@ -147,10 +148,23 @@ interface UIElement {
 | `type` | `string` | The name looked up in the registry |
 | `props` | `Record<string, unknown>` | Inputs for the component. Static values or expressions |
 | `children` | `string[]` | Keys of child elements in the same `elements` map |
+| `slots` | `Record<string, string[]>` | Named child groups passed to the view as `slotKeys` |
 | `visible` | `VisibilityCondition` | Visibility condition, evaluated against the store |
-| `repeat` | `{ statePath: string; key?: string }` | Render this element once per item in a state array. `key` is schema-level and is not used by the Angular renderer |
+| `repeat` | `{ statePath: RepeatStatePath; key?: string }` | Render this element once per item in a state array. `key` is schema-level and is not used by the Angular renderer |
 | `on` | `Record<string, ActionBinding \| ActionBinding[]>` | Event name to the action or actions it fires |
 | `watch` | `Record<string, ActionBinding \| ActionBinding[]>` | State path to the actions that fire when the value there changes. Part of the spec schema; the Angular renderer does not act on it today (use `on` bindings or an effect over the store) |
+
+### Named slots
+
+A card can declare `slots: { header: ['title'] }` alongside `children: ['body']`. In the card component, declare `readonly slotKeys = input<Record<string, string[]>>({})`. Render the header keys separately from `childKeys()` using the same spec and repeat scope.
+
+```html
+<header>
+  @for (key of slotKeys()['header'] ?? []; track key) {
+    <render-element [elementKey]="key" [spec]="spec()" />
+  }
+</header>
+```
 
 ## Prop expressions
 
@@ -230,7 +244,7 @@ const whenOverFive: UIElement = {
 };
 ```
 
-A single condition reads `$state`, `$item` or `$index` and applies at most one comparison operator: `eq`, `neq`, `gt`, `gte`, `lt` or `lte`. With no operator it checks truthiness, and `not: true` inverts the result. An array of conditions is an implicit AND; `{ $and: [...] }` and `{ $or: [...] }` are the explicit forms and may nest.
+A single condition reads `$state`, `$item`, `$index` or a `$value` expression and applies at most one comparison operator: `eq`, `neq`, `gt`, `gte`, `lt` or `lte`. With no operator it checks truthiness, and `not: true` inverts the result. An array of conditions is an implicit AND; `{ $and: [...] }` and `{ $or: [...] }` are the explicit forms and may nest.
 
 ## Repeat loops
 
@@ -251,8 +265,8 @@ const item: UIElement = {
 
 For each item the renderer builds a repeat scope holding the item, its index and its base path (`/todos/0`, `/todos/1`, and so on), provides that scope through a child injector, and resolves the element's props inside it, so `$item`, `$bindItem` and `$index` mean something different in every copy.
 
-<Callout type="info" title="Repeat elements skip the visibility check">
-An element with `repeat` renders every item. To hide individual items, branch inside the component that renders them.
+<Callout type="info" title="Filter rows without changing their paths">
+Angular evaluates `visible` for each item. With `visible: { $item: 'done', eq: false }`, a hidden first row leaves the second row at index `1`. A nested repeat can use `statePath: { $item: 'tasks' }` to read that row’s tasks.
 </Callout>
 
 The [repeat loops guide](/docs/angular/render/guides/repeat-loops) covers the scope and the write-back paths in full.

@@ -13056,6 +13056,15 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/angular/render/src/lib/internals/handler-result.ts",
+      "taskIds": [
+        "T07",
+        "T20"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
       "id": "source:libs/angular/render/src/lib/internals/prop-signal.ts",
       "taskIds": [
         "T07",
