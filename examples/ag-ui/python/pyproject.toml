@@ -10,7 +10,7 @@ dependencies = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
     "python-dotenv>=1.0",
-    "threadplane-middleware>=0.0.1",
+    "threadplane-middleware>=0.2.0",
 ]
 
 [tool.uv]

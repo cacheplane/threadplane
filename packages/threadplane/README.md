@@ -7,8 +7,8 @@ It contains no importable code. The functional packages live under the
 
 - `threadplane-middleware` — importable as `threadplane.middleware.langgraph`
 
-Install a functional package directly:
+Install the middleware directly with Python 3.11 or later.
 
 ```bash
-pip install threadplane-middleware
+python -m pip install "threadplane-middleware>=0.2.0"
 ```
