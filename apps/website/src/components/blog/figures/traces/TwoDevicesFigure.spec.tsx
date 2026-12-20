@@ -43,4 +43,13 @@ describe('TwoDevicesFigure', () => {
     expect(server()).toBe('');
     expect(change().disabled).toBe(false);
   });
+
+  it('moves focus to the laptop note and announces it when the button goes', () => {
+    render(<TwoDevicesFigure />);
+    fireEvent.click(change());
+    fireEvent.click(approve());
+    const note = screen.getByText('Your trip changed. Approve flight F75 to Portland, Maine (PWM) at 7:30 pm?');
+    expect(document.activeElement).toBe(note);
+    expect(note.closest('[aria-live="polite"]')).not.toBeNull();
+  });
 });

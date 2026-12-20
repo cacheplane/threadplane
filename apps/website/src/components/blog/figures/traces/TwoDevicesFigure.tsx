@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Figure } from '../Figure';
 import { airportName, clockTime } from './labels';
 import { tracesScenario as s } from './scenario';
@@ -17,6 +17,12 @@ type Outcome = 'accepted' | 'refused' | null;
 export function TwoDevicesFigure() {
   const [version, setVersion] = useState<number>(trip.before);
   const [outcome, setOutcome] = useState<Outcome>(null);
+  const note = useRef<HTMLParagraphElement>(null);
+
+  // Approve removes the button that had focus; put focus on what replaced it.
+  useEffect(() => {
+    if (outcome) note.current?.focus();
+  }, [outcome]);
   const changed = version === trip.after;
   const destination = changed ? maine.to : oregon.to;
 
@@ -55,16 +61,18 @@ export function TwoDevicesFigure() {
                   {`Approve flight to ${airportName(oregon.to)}`}
                 </button>
               ) : null}
-              {outcome === 'accepted' ? (
-                <p className="blog-device-note" data-tone="ok">
-                  {`Booked ${oregon.id} to ${airportName(oregon.to)}.`}
-                </p>
-              ) : null}
-              {outcome === 'refused' ? (
-                <p className="blog-device-note" data-tone="warn">
-                  {`Your trip changed. Approve flight ${afterChange.reoffer} to ${airportName(maine.to)} at ${clockTime(maine.departs)}?`}
-                </p>
-              ) : null}
+              <div className="blog-device-result" aria-live="polite">
+                {outcome === 'accepted' ? (
+                  <p ref={note} tabIndex={-1} className="blog-device-note" data-tone="ok">
+                    {`Booked ${oregon.id} to ${airportName(oregon.to)}.`}
+                  </p>
+                ) : null}
+                {outcome === 'refused' ? (
+                  <p ref={note} tabIndex={-1} className="blog-device-note" data-tone="warn">
+                    {`Your trip changed. Approve flight ${afterChange.reoffer} to ${airportName(maine.to)} at ${clockTime(maine.departs)}?`}
+                  </p>
+                ) : null}
+              </div>
             </div>
           </section>
           <section className="blog-device" data-device="phone" aria-label="Phone">

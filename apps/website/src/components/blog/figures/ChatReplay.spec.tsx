@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -68,5 +69,40 @@ describe('ChatReplay', () => {
     render(<ChatReplay label="Friday" turns={turns} shown={1} status="Spinner · 8 s" after={<p>Itinerary</p>} />);
     expect(screen.getByText('Spinner · 8 s')).toBeTruthy();
     expect(screen.getByText('Itinerary')).toBeTruthy();
+  });
+
+  it('keeps focus in the chat when a choice replaces the buttons', () => {
+    function Picker() {
+      const [step, setStep] = useState(0);
+      return (
+        <ChatReplay
+          label="Friday"
+          turns={turns}
+          shown={2}
+          decision={
+            step === 0
+              ? { title: 'Which?', actions: [{ id: 'a', label: 'First' }], onSelect: () => setStep(1) }
+              : step === 1
+                ? {
+                    title: 'Then',
+                    actions: [
+                      { id: 'gone', label: 'Done', disabled: true },
+                      { id: 'next', label: 'Next' },
+                    ],
+                    onSelect: () => setStep(2),
+                  }
+                : null
+          }
+          after={step === 2 ? <p>All set</p> : null}
+        />
+      );
+    }
+    render(<Picker />);
+    fireEvent.click(screen.getByRole('button', { name: 'First' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    const after = screen.getByText('All set').closest('.blog-chat-after');
+    expect(document.activeElement).toBe(after);
+    expect(after?.getAttribute('aria-live')).toBe('polite');
   });
 });

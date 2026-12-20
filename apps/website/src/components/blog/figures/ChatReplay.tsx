@@ -1,5 +1,5 @@
 'use client';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 export interface ReplayTurn {
   id: string;
@@ -41,9 +41,26 @@ export function ChatReplay({
   decision?: ReplayDecision | null;
   after?: ReactNode;
 }) {
+  const root = useRef<HTMLDivElement>(null);
+  const keepFocus = useRef(false);
+
+  // A choice usually replaces or disables the button that was pressed. Move
+  // focus to what replaced it so keyboard and screen-reader users stay here.
+  useEffect(() => {
+    if (!keepFocus.current) return;
+    keepFocus.current = false;
+    const chat = root.current;
+    const target =
+      chat?.querySelector<HTMLElement>('.blog-chat-decision button:not(:disabled)') ??
+      (chat?.querySelector('.blog-chat-after')?.childElementCount
+        ? chat.querySelector<HTMLElement>('.blog-chat-after')
+        : chat?.querySelector<HTMLElement>('.blog-chat-log'));
+    target?.focus();
+  });
+
   return (
-    <div className="blog-chat" role="group" aria-label={label}>
-      <ol className="blog-chat-log" aria-live="polite">
+    <div ref={root} className="blog-chat" role="group" aria-label={label}>
+      <ol className="blog-chat-log" aria-live="polite" tabIndex={-1}>
         {turns.slice(0, shown).map((turn) => (
           <li key={turn.id} className="blog-chat-turn" data-role={turn.role} data-busy={turn.busy ? '' : undefined}>
             {SPEAKER[turn.role] ? <span className="blog-chat-speaker">{SPEAKER[turn.role]}</span> : null}
@@ -63,7 +80,10 @@ export function ChatReplay({
                 data-mdx-chrome
                 data-primary={index === 0 ? '' : undefined}
                 disabled={action.disabled}
-                onClick={() => decision.onSelect(action.id)}
+                onClick={() => {
+                  keepFocus.current = true;
+                  decision.onSelect(action.id);
+                }}
               >
                 {action.label}
               </button>
@@ -72,7 +92,9 @@ export function ChatReplay({
           {decision.note ? <p className="blog-chat-decision-note">{decision.note}</p> : null}
         </section>
       ) : null}
-      {after}
+      <div className="blog-chat-after" aria-live="polite" tabIndex={-1}>
+        {after}
+      </div>
     </div>
   );
 }

@@ -14,4 +14,11 @@ describe('RetryTraceFigure', () => {
     expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
     expect(screen.getByText('Figure 2.')).toBeTruthy();
   });
+
+  it('says the time went to the first attempt, which its longest bar shows', () => {
+    render(<RetryTraceFigure />);
+    expect(document.querySelector('figcaption')?.textContent).toContain(
+      'five of the 6.5 seconds went to the first one timing out',
+    );
+  });
 });

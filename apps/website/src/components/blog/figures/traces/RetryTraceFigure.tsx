@@ -9,7 +9,7 @@ export function RetryTraceFigure() {
     <Figure
       number={2}
       width="wide"
-      caption="The model asked for one search. Our airline client sent two, and the retry is where most of the time went."
+      caption="The model asked for one search. Our airline client sent two, and five of the 6.5 seconds went to the first one timing out."
     >
       <TraceTimeline label={`Inside ${s.toolCall.name} · ${s.toolCall.id}`} spans={s.attempts} pins={s.accessLog} playable />
     </Figure>

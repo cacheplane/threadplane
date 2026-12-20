@@ -1038,3 +1038,22 @@
     text-align: right;
   }
 }
+
+/*
+ * Live regions that stay in the DOM so screen readers announce what lands in
+ * them. Empty, they cancel their container's gap instead of adding one.
+ */
+.blog-chat-after:empty {
+  margin-top: -16px;
+}
+.blog-device-result:empty {
+  margin-top: -14px;
+}
+:is(.blog-chat-log, .blog-chat-after, .blog-device-note):focus {
+  outline: none;
+}
+:is(.blog-chat-log, .blog-chat-after, .blog-device-note):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}

@@ -56,6 +56,9 @@ describe('RecordsFigure', () => {
     expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
     expect(document.querySelector('.blog-records-itinerary')?.textContent).toContain('PDX, Portland, Oregon');
     expect(document.querySelector('.blog-records-itinerary')?.textContent).toContain('I wanted PWM.');
+    const after = document.querySelector('.blog-records-itinerary')?.closest('.blog-chat-after');
+    expect(after).not.toBeNull();
+    expect(document.activeElement).toBe(after);
   });
 
   it('leaves one view and no timers when views switch during a replay', () => {
