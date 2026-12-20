@@ -25,6 +25,18 @@ describe('ChatReplay', () => {
     expect(chat.querySelector('[data-role="assistant"] .blog-chat-speaker')?.textContent).toBe('Assistant');
   });
 
+  it('draws an event between turns without a speaker', () => {
+    render(
+      <ChatReplay
+        label="Friday"
+        turns={[turns[0], { id: 'w', role: 'event', text: 'Spinner for 8 seconds' }, turns[1]]}
+      />,
+    );
+    const event = screen.getByText('Spinner for 8 seconds').closest('li');
+    expect(event?.getAttribute('data-role')).toBe('event');
+    expect(event?.querySelector('.blog-chat-speaker')).toBeNull();
+  });
+
   it('calls onSelect with the id of the decision button pressed', () => {
     const onSelect = vi.fn();
     render(

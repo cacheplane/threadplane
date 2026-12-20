@@ -129,11 +129,7 @@ export function TraceTimeline({
           </button>
         </div>
       ) : null}
-      <div className="blog-trace-chart">
-        <div className="blog-trace-axis" aria-hidden="true">
-          <span>0 s</span>
-          <span>{formatDuration(total)}</span>
-        </div>
+      <div className="blog-trace-chart" data-lane={String(ordered.length > 0 || playable)}>
         <ol className="blog-trace-rows">
           {rows.map(({ key, span, depth, offset }) => (
             <li key={key} className="blog-trace-row" data-depth={depth} data-tone={span.tone ?? 'code'}>
@@ -151,6 +147,10 @@ export function TraceTimeline({
             </li>
           ))}
         </ol>
+        <div className="blog-trace-axis" aria-hidden="true">
+          <span>0 s</span>
+          <span>{formatDuration(total)}</span>
+        </div>
         {ordered.length > 0 || playable ? (
           <div className="blog-trace-overlay" aria-hidden="true">
             {playable ? <span className="blog-trace-marker" /> : null}

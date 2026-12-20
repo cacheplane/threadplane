@@ -5,6 +5,8 @@ date: 2026-12-18
 tags: [architecture, langgraph, observability, testing]
 author: brian
 cover: records
+leadFigure: traces-records
+image: /blog/diagrams/traces-records.png
 ---
 
 Let's say it's Friday afternoon and I'm booking a flight to Portland, Maine. I've already filled out the departure airport and the date. I skip the destination dropdown because, well, there's a chat box right there.
@@ -82,7 +84,7 @@ Here's where I'd switch from the message history to a _trace_. I want to see wha
 
 A trace groups the operations we recorded during the run. Each timed operation is called a [span in OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/traces/). We attached the tool call ID to the span for `search_flights`, so I can open Friday's trace, find `c7` and expand it.
 
-![The model requests one PDX search in m2. Inside that call, the app times out after five seconds, waits half a second and retries the same PDX search. The second attempt returns F42 in one second. The app sends one result back in m3.](/blog/diagrams/flight-search-trace.svg)
+<RetryTraceFigure />
 
 Five seconds into the first request, our client gave up waiting for the airline. Half a second later, we sent the exact same query again. That one came back in a second with flight F42.
 

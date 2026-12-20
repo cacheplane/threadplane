@@ -123,7 +123,7 @@ describe('traces figures scenario', () => {
     expect(scenario.run.map((span) => span.ms)).toEqual([600, 6500, 900]);
     expect(sum(scenario.attempts)).toBe(scenario.run[1].ms);
     expect(scenario.attempts.map((span) => span.ms)).toEqual([5000, 500, 1000]);
-    for (const phrase of ['600 milliseconds', '6.5 seconds', '900 milliseconds', 'eight seconds', 'five seconds', 'Half a second', 'in a second']) {
+    for (const phrase of ['600 milliseconds', '6.5 seconds', '900 milliseconds', 'eight seconds', 'Five seconds into the first request', 'Half a second', 'in a second']) {
       expect(article).toContain(phrase);
     }
   });

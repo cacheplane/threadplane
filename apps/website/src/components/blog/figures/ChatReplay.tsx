@@ -3,7 +3,8 @@ import type { ReactNode } from 'react';
 
 export interface ReplayTurn {
   id: string;
-  role: 'user' | 'assistant';
+  /** `event` is a line between turns with no speaker, such as a wait. */
+  role: 'user' | 'assistant' | 'event';
   text: ReactNode;
 }
 
@@ -14,7 +15,7 @@ export interface ReplayDecision {
   note?: ReactNode;
 }
 
-const SPEAKER = { user: 'Me', assistant: 'Assistant' } as const;
+const SPEAKER = { user: 'Me', assistant: 'Assistant', event: null } as const;
 
 /**
  * A conversation drawn the way the Threadplane chat draws one, for figures.
@@ -43,7 +44,7 @@ export function ChatReplay({
       <ol className="blog-chat-log" aria-live="polite">
         {turns.slice(0, shown).map((turn) => (
           <li key={turn.id} className="blog-chat-turn" data-role={turn.role}>
-            <span className="blog-chat-speaker">{SPEAKER[turn.role]}</span>
+            {SPEAKER[turn.role] ? <span className="blog-chat-speaker">{SPEAKER[turn.role]}</span> : null}
             <p className="blog-chat-text">{turn.text}</p>
           </li>
         ))}

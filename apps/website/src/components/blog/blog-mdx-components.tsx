@@ -4,6 +4,7 @@ import { BeforeAfter } from './figures/BeforeAfter';
 import { CodeResult } from './figures/CodeResult';
 import { Figure } from './figures/Figure';
 import { TrialGrid } from './figures/TrialGrid';
+import { RetryTraceFigure } from './figures/traces/RetryTraceFigure';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -17,4 +18,5 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   BeforeAfter,
   TrialGrid,
   CodeResult,
+  RetryTraceFigure,
 };
