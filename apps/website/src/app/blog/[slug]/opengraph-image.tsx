@@ -4,6 +4,7 @@ import { getAuthor } from '../../../lib/blog-authors';
 import { loadCardFonts } from '../../og-font';
 import { CARD } from '../../card/tokens';
 import { Rail, Wordmark } from '../../card/chrome';
+import { coverDataUri, coverFor } from '../../../lib/blog-covers';
 
 export const runtime = 'nodejs';
 export const alt = 'Threadplane blog post';
@@ -59,6 +60,7 @@ export default async function og({ params }: Params) {
 
   const fonts = await loadCardFonts({ mono: true });
   const author = getAuthor(post.frontmatter.author);
+  const cover = coverDataUri(coverFor(post, getAllPosts({ includeDrafts: true }).reverse()));
 
   return new ImageResponse(
     (
@@ -76,17 +78,21 @@ export default async function og({ params }: Params) {
         }}
       >
         <Rail text="THREADPLANE BLOG" />
-        <div
-          style={{
-            fontFamily: 'Archivo Black, sans-serif',
-            fontSize: 64,
-            lineHeight: 1.1,
-            letterSpacing: '-0.02em',
-            color: CARD.ink,
-            maxWidth: '92%',
-          }}
-        >
-          {post.frontmatter.title}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 48 }}>
+          <div
+            style={{
+              flex: 1,
+              fontFamily: 'Archivo Black, sans-serif',
+              fontSize: 52,
+              lineHeight: 1.1,
+              letterSpacing: '-0.02em',
+              color: CARD.ink,
+            }}
+          >
+            {post.frontmatter.title}
+          </div>
+          {/* The post's generated cover (lib/blog-covers.ts), the same art as its cards. */}
+          <img src={cover} width={400} height={210} alt="" style={{ borderRadius: 20 }} />
         </div>
         {/*
           Satori requires an explicit `display` on any div with more than one

@@ -1,13 +1,17 @@
 import Link from 'next/link';
 import type { Post } from '../../lib/blog';
 import { formatCardDate, readingTimeMin } from '../../lib/blog';
+import { PostCover } from './PostCover';
 
 export function PostCard({
   post,
   headingLevel = 3,
+  cover = false,
 }: {
   post: Post;
   headingLevel?: 2 | 3;
+  /** Draw the post's cover above the meta line (the blog index; not the homepage). */
+  cover?: boolean;
 }) {
   const { slug, frontmatter, content } = post;
   const minutes = readingTimeMin(content);
@@ -19,7 +23,9 @@ export function PostCard({
       data-ui="card"
       data-hoverable
       className="post-card"
+      data-cover={cover ? '' : undefined}
     >
+      {cover ? <PostCover post={post} className="post-card-cover" /> : null}
       <span className="post-card-meta">
         {formatCardDate(frontmatter.date)} · {minutes} min read
       </span>

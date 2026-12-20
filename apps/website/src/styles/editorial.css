@@ -231,47 +231,26 @@
   background: #fff;
 }
 .featured-post-art {
+  display: block;
   min-width: 0;
   padding: 24px;
 }
-.featured-post-paper {
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-  padding: 32px;
-  border-radius: 20px;
-  background: #fff;
-  border: 1px solid #e7e4da;
-}
-.featured-post-paper i {
-  display: block;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
-  background: #f0f1f3;
-}
-.featured-post-paper div {
-  display: grid;
-  gap: 12px;
-}
-.featured-post-paper span {
+/* Covers: generated SVG (lib/blog-covers.ts), drawn at 600x315 and scaled to fit. */
+:is(.featured-post-art, .post-card-cover) svg {
   display: block;
   width: 100%;
-  height: 8px;
-  background: #e5e7eb;
-  border-radius: 4px;
+  height: auto;
+  aspect-ratio: 600 / 315;
+  border-radius: 16px;
+  outline: 1px solid rgb(21 37 62 / 0.08);
+  outline-offset: -1px;
 }
-.featured-post-paper div:first-of-type span {
-  height: 12px;
-}
-.featured-post-paper div span:last-child {
-  width: 72%;
-}
-.featured-post-paper b {
+.post-card-cover {
   display: block;
-  height: 48px;
-  border-radius: 8px;
-  background: #fff4d6;
+  margin-bottom: 8px;
+}
+.post-card-cover svg {
+  border-radius: 12px;
 }
 .editorial-page .blog-tag-filter {
   gap: 8px;
