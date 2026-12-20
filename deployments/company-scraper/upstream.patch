@@ -6,10 +6,10 @@
  import UserAgent from 'user-agents';
 -import { getError } from './helpers/get_error';
 +const { createHandler } = require('./company-handler.cjs');
- import { lookup } from 'dns/promises';
- import IPAddr from 'ipaddr.js';
- import { Server, RequestError } from 'proxy-chain';
-@@ -19,20 +19,15 @@
+ import { Server } from 'proxy-chain';
+ import { isInternalHost, ssrfPrepareRequest } from './helpers/ssrf';
+ 
+@@ -18,20 +18,12 @@
  const app = express();
  const port = process.env.PORT || 3003;
  
@@ -30,18 +30,13 @@
 -const PROXY_USERNAME = process.env.PROXY_USERNAME || null;
 -const PROXY_PASSWORD = process.env.PROXY_PASSWORD || null;
 +const ALLOW_LOCAL_WEBHOOKS = false;
-+const PROXY_SERVER = null;
-+const PROXY_USERNAME = null;
-+const PROXY_PASSWORD = null;
  
  class InsecureConnectionError extends Error {
    constructor(
-@@ -83,17 +78,6 @@
-       'resolves to a private/internal address',
-     );
+@@ -64,24 +56,12 @@
    }
--};
--
+ };
+ 
 -const buildUpstreamProxyUrl = (): string | undefined => {
 -  if (!PROXY_SERVER) return undefined;
 -  const server = PROXY_SERVER.includes('://')
@@ -51,19 +46,19 @@
 -  if (PROXY_USERNAME) url.username = PROXY_USERNAME;
 -  if (PROXY_PASSWORD) url.password = PROXY_PASSWORD;
 -  return url.toString();
- };
- 
+-};
+-
  const startSSRFProxy = async (): Promise<number> => {
-@@ -107,7 +91,7 @@
-           403,
-         );
-       }
--      return { upstreamProxyUrl: buildUpstreamProxyUrl() };
-+      return { upstreamProxyUrl: undefined };
-     },
+   const server = new Server({
+     port: 0,
+     host: '127.0.0.1',
+     prepareRequestFunction: ssrfPrepareRequest({
+       allowLocal: ALLOW_LOCAL_WEBHOOKS,
+-      upstreamProxyUrl: buildUpstreamProxyUrl(),
+     }),
    });
    await server.listen();
-@@ -119,46 +103,6 @@
+@@ -93,46 +73,6 @@
  type ContextSecurityState = {
    blockedNavigationRequestUrl: string | null;
  };
@@ -110,7 +105,7 @@
  const AD_SERVING_DOMAINS = [
    'doubleclick.net',
    'adservice.google.com',
-@@ -175,15 +119,6 @@
+@@ -149,15 +89,6 @@
    'amazon-adsystem.com',
  ];
  
@@ -126,7 +121,7 @@
  let browser: Browser;
  
  const initializeBrowser = async () => {
-@@ -204,6 +139,7 @@
+@@ -178,6 +109,7 @@
  const createContext = async (
    skipTlsVerification: boolean = false,
    userAgentOverride?: string,
@@ -134,7 +129,7 @@
  ): Promise<{
    context: BrowserContext;
    securityState: ContextSecurityState;
-@@ -226,6 +162,7 @@
+@@ -200,6 +132,7 @@
    };
  
    const newContext = await browser.newContext(contextOptions);
@@ -142,7 +137,7 @@
  
    if (BLOCK_MEDIA) {
      await newContext.route(
-@@ -248,7 +185,7 @@
+@@ -222,7 +155,7 @@
            if (request.isNavigationRequest()) {
              securityState.blockedNavigationRequestUrl = requestUrlString;
            }
@@ -151,7 +146,7 @@
            return route.abort('blockedbyclient');
          }
          throw error;
-@@ -257,7 +194,7 @@
+@@ -231,7 +164,7 @@
        const hostname = new URL(requestUrlString).hostname.toLowerCase();
  
        if (AD_SERVING_DOMAINS.some((domain) => hostname.includes(domain))) {
@@ -160,23 +155,19 @@
          return route.abort();
        }
        return route.continue();
-@@ -270,15 +207,6 @@
- const shutdownBrowser = async () => {
-   if (browser) {
-     await browser.close();
--  }
--};
--
+@@ -247,27 +180,15 @@
+   }
+ };
+ 
 -const isValidUrl = (urlString: string): boolean => {
 -  try {
 -    new URL(urlString);
 -    return true;
 -  } catch (_) {
 -    return false;
-   }
- };
- 
-@@ -285,15 +213,12 @@
+-  }
+-};
+-
  const scrapePage = async (
    page: Page,
    url: string,
@@ -193,7 +184,7 @@
    let response;
    try {
      response = await page.goto(url, { waitUntil, timeout });
-@@ -344,218 +269,22 @@
+@@ -324,219 +245,22 @@
    };
  };
  
@@ -393,6 +384,7 @@
 -      content: result.content,
 -      pageStatusCode: result.status,
 -      contentType: result.contentType,
+-      url: result.url,
 -      ...(pageError && { pageError }),
 -    });
 -  } catch (error) {
@@ -426,7 +418,7 @@
  });
  
  const start = async () => {
-@@ -566,7 +295,7 @@
+@@ -547,7 +271,7 @@
    });
  };
  start().catch((error) => {
