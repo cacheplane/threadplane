@@ -290,6 +290,34 @@ class ReceiptTests(BaseTests):
                 self.assertEqual(self.runmode(["evidence"])[0], 1)
                 os.environ.pop("SHARED_PUSH_STATE", None)
 
+    def test_langgraph_digest_inspection_preserves_push_receipt(self):
+        self.prepare()
+        args = ["image", "inspect", "--format", "{{json .RepoDigests}}", REPOSITORY + ":" + SHA]
+        with patch.object(self.module.os, "execv") as execute:
+            self.assertEqual(self.runmode(["shim", *args])[0], 1)
+            execute.assert_not_called()
+        self.assertEqual(self.push()[0], 0)
+        with patch.object(self.module.os, "execv") as execute:
+            self.assertEqual(self.runmode(["shim", *args]), (0, "", ""))
+            execute.assert_called_once_with(str(self.docker), [str(self.docker), *args])
+        self.assertEqual(self.runmode(["evidence"]), (0, f"source_sha={SHA}\nimage_uri={IMAGE}\n", ""))
+        self.assertEqual(self.push()[0], 1)
+        self.assertEqual(self.runmode(["evidence"])[0], 1)
+
+    def test_other_post_push_image_commands_invalidate_receipt(self):
+        tag = REPOSITORY + ":" + SHA
+        inspect = ["image", "inspect", "--format", "{{json .RepoDigests}}", tag]
+        for args in [inspect[:-1] + ["foreign"], inspect + ["extra"],
+                     ["image", "inspect", "--format", "{{json .Config}}", tag],
+                     ["image", "push", tag]]:
+            self.prepare()
+            self.assertEqual(self.push()[0], 0)
+            with patch.object(self.module.os, "execv") as execute:
+                self.assertEqual(self.runmode(["shim", *args])[0], 1)
+                execute.assert_not_called()
+            self.assertEqual(self.runmode(["evidence"])[0], 1)
+            os.environ.pop("SHARED_PUSH_STATE", None)
+
     def test_unsupported_push_shapes_never_launch(self):
         self.prepare()
         for args in [["push", REPOSITORY + ":" + SHA], ["image", "push", REPOSITORY + ":" + SHA], ["--config", SECRET, "push", "foreign"], ["--config", SECRET, "push", REPOSITORY + ":" + SHA, "--quiet"], ["--config", SECRET, "--debug", "push", REPOSITORY + ":" + SHA]]:

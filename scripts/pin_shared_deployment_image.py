@@ -434,6 +434,13 @@ def shim(sha, args):
             return
         with state_lock(directory):
             state = read_status(directory)
+            # LangGraph CLI 0.4.32 reads RepoDigests after the push. Allow only
+            # that lookup and keep the push receipt as the evidence for pinning.
+            if state["status"] == "success" and args == [
+                "image", "inspect", "--format", "{{json .RepoDigests}}", manifest["expected_tag"]
+            ]:
+                os.execv(manifest["docker"], [manifest["docker"], *args])
+                return
             if state["status"] in ("success", "terminal-duplicate"):
                 erase_receipt(directory)
                 atomic_json(directory, "state.json", {**state, "status": "terminal-duplicate"})
