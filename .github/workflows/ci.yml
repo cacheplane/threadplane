@@ -828,6 +828,9 @@ jobs:
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: chromium
+      - name: Smoke test React against the local LangGraph agent
+        if: matrix.shard == 1
+        run: npx nx run examples-chat:e2e-react
       - run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --shard=${{ matrix.shard }}/4
       - name: Configure bounded Ubuntu package downloads
         if: matrix.shard == 1
@@ -937,6 +940,10 @@ jobs:
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: chromium
+      - name: Build and smoke test React against the local AG-UI agent
+        run: |
+          npx nx run examples-ag-ui:build-react
+          npx nx run examples-ag-ui:e2e-react
       - run: npx nx e2e examples-ag-ui-angular --skip-nx-cache --skipInstall
       - name: Upload Playwright trace on failure
         if: failure()

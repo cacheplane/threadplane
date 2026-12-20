@@ -1,0 +1,5 @@
+{
+  "extends": "../../libs/e2e-harness/tsconfig.json",
+  "compilerOptions": { "lib": ["es2022", "dom"] },
+  "include": ["*.ts"]
+}
