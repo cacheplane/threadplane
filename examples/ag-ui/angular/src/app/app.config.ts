@@ -1,4 +1,3 @@
-import { a2uiRendererCapabilities } from '@threadplane/angular/a2ui';
 import {
   ApplicationConfig,
   inject,
@@ -55,7 +54,7 @@ export const appConfig: ApplicationConfig = {
         createSession: async (context) =>
           withRunState(
             createSession({
-              a2uiRendererCapabilities: a2uiRendererCapabilities(),
+              a2uiRendererCapabilities: (await import('./modes/a2ui')).capabilities,
               url: environment.agentUrl,
               // The session names a new conversation's thread and reports
               // it, so agent.threadId() is set with no code here.
