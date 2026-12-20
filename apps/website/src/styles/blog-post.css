@@ -1,0 +1,219 @@
+/*
+ * Blog post page: app/blog/[slug]/page.tsx and components/blog/BlogPostLayout.tsx.
+ *
+ * Loaded after editorial.css and scoped to .blog-post-page, which only post
+ * pages carry; /blog and /about share editorial.css and are not touched.
+ *
+ * Widths inside the article:
+ *   - running text (paragraphs, lists, headings, quotes): --post-text, ~600px
+ *   - everything else (code, tables, images, video, embeds, diagrams): 720px,
+ *     the width the whole article had before, so nothing gets narrower
+ *   - figures: .blog-figure[data-width] (blog-figures.css)
+ */
+.blog-post-page {
+  --post-text: 600px;
+  --post-media: 720px;
+  --post-wide: 860px;
+  --post-rail: 200px;
+  --post-rail-gap: 48px;
+}
+
+/* Header */
+.editorial-page.blog-post-page .blog-post-header {
+  max-width: 880px;
+  margin-bottom: 72px;
+}
+.blog-post-page .blog-back-link {
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+.blog-post-eyebrow {
+  margin: 0 0 20px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.blog-post-eyebrow a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.blog-post-eyebrow a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.editorial-page.blog-post-page .blog-post-subtitle {
+  max-width: 40em;
+  margin: 28px auto 32px;
+  font-size: 21px;
+  line-height: 1.55;
+}
+.editorial-page.blog-post-page .blog-post-byline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-bottom: 24px;
+}
+
+/* Lead figure: between the header and the article, spanning the rail too. */
+.blog-post-lead {
+  max-width: 1200px;
+  margin: 0 auto 80px;
+}
+
+/* Layout: rail and article */
+.blog-post-layout {
+  display: grid;
+  grid-template-columns: var(--post-rail) minmax(0, 1fr);
+  gap: var(--post-rail-gap);
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.blog-post-layout[data-rail='none'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.blog-post-rail {
+  position: sticky;
+  top: 112px;
+  min-width: 0;
+}
+.blog-post-page .blog-post-article {
+  min-width: 0;
+}
+
+/* The rail: a quiet list, the current section marked in yellow. */
+.blog-post-page .docs-toc {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 144px);
+  overflow-y: auto;
+  padding: 0;
+  background: none;
+}
+.blog-post-page .docs-toc-label {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.blog-post-page .docs-toc-nav {
+  border-left: 1px solid #e3e5e9;
+}
+.blog-post-page .docs-toc-link {
+  margin-left: -1px;
+  padding: 6px 0 6px 14px;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  text-wrap: pretty;
+}
+.blog-post-page .docs-toc-link:hover {
+  color: var(--color-accent);
+}
+.blog-post-page .docs-toc-link[data-active] {
+  border-left-color: #e1a100;
+  background: none;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.blog-post-page .docs-toc-link[data-level='3'] {
+  padding-left: 26px;
+  font-size: 13px;
+}
+
+/* Below the rail's breakpoint the article opens with a collapsible list. */
+.blog-mobile-toc {
+  display: none;
+}
+
+/* Article columns. docs.css caps prose at 70ch (~706px here, the old media
+   width); posts lift it so wide figures fit, and cap each child instead. */
+.blog-post-page .docs-prose {
+  max-width: none;
+  font-size: 18px;
+  line-height: 1.65;
+}
+.blog-post-page .docs-prose p,
+.blog-post-page .docs-prose li {
+  line-height: 1.65;
+}
+/* editorial.css sets side margins on headings and quotes (0,2,1); this must win. */
+.editorial-page.blog-post-page .docs-prose > * {
+  max-width: var(--post-media);
+  margin-inline: auto;
+}
+.editorial-page.blog-post-page .docs-prose > :is(p, ul, ol, h2, h3, h4, blockquote, hr, dl) {
+  max-width: var(--post-text);
+}
+/* A paragraph that only holds a picture keeps the media width. */
+.editorial-page.blog-post-page .docs-prose > p:has(> :is(img, video, picture):only-child) {
+  max-width: var(--post-media);
+}
+
+@media (max-width: 1023px) {
+  .blog-post-layout,
+  .blog-post-layout[data-rail='none'] {
+    display: block;
+  }
+  .blog-post-rail {
+    display: none;
+  }
+  .blog-mobile-toc {
+    display: block;
+    max-width: var(--post-text);
+    margin: 0 auto 40px;
+    padding: 20px 24px;
+    border-radius: 16px;
+    background: #f6f7f9;
+  }
+  .blog-mobile-toc summary {
+    cursor: pointer;
+    color: var(--color-accent);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .blog-mobile-toc nav {
+    display: grid;
+    gap: 4px;
+    margin-top: 16px;
+  }
+  .blog-mobile-toc a {
+    padding: 8px 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+  }
+  .blog-mobile-toc a[data-level='3'] {
+    padding-left: 16px;
+  }
+  .blog-mobile-toc a:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+}
+@media (max-width: 767px) {
+  .blog-post-page .docs-prose {
+    font-size: 17px;
+  }
+  .editorial-page.blog-post-page .blog-post-subtitle {
+    font-size: 18px;
+  }
+  .editorial-page.blog-post-page .blog-post-header {
+    margin-bottom: 48px;
+  }
+  .blog-post-lead {
+    margin-bottom: 56px;
+  }
+}

@@ -1,7 +1,17 @@
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import { MdxRenderer } from './MdxRenderer';
+
+function BlogProbe() {
+  return null;
+}
+function BlogPre() {
+  return null;
+}
+vi.mock('../blog/blog-mdx-components', () => ({
+  blogMdxComponents: { BlogProbe, pre: BlogPre },
+}));
 
 function findMdx(
   node: ReactNode
@@ -61,5 +71,20 @@ describe('MdxRenderer', () => {
         }) => unknown
       )({ file: 'b.ts' })
     ).toThrow(/\/docs\/only/);
+  });
+
+  it('renders docs pages with the docs components by default', () => {
+    const byDefault = findMdx(MdxRenderer({ source: '# x' }))!.props.components;
+    const docs = findMdx(MdxRenderer({ source: '# x', variant: 'docs' }))!.props.components;
+    expect(Object.keys(byDefault).sort()).toEqual(Object.keys(docs).sort());
+    expect(byDefault['BlogProbe']).toBeUndefined();
+    expect(byDefault['pre']).not.toBe(BlogPre);
+  });
+
+  it('adds and overrides blog components on the blog variant', () => {
+    const blog = findMdx(MdxRenderer({ source: '# x', variant: 'blog' }))!.props.components;
+    expect(blog['BlogProbe']).toBe(BlogProbe);
+    expect(blog['pre']).toBe(BlogPre);
+    expect(typeof blog['Callout']).toBe('function');
   });
 });

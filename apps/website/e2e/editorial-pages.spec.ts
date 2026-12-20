@@ -62,3 +62,23 @@ for (const width of [375, 1440]) {
     await expect(page).toHaveURL(/\/blog$/);
   });
 }
+
+test('post pages put the contents rail left of a narrow text column at 1440px', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/blog/ag-ui-vs-webmcp');
+  const rail = await page.locator('.docs-toc').boundingBox();
+  const paragraph = await page.locator('.docs-prose > p').first().boundingBox();
+  const code = await page.locator('.docs-prose > figure').first().boundingBox();
+  expect(rail && paragraph && code).toBeTruthy();
+  expect(rail!.x + rail!.width).toBeLessThan(paragraph!.x);
+  expect(paragraph!.width).toBeLessThanOrEqual(620);
+  // Code, tables and pictures keep the width the article had before.
+  expect(code!.width).toBeGreaterThanOrEqual(700);
+});
+
+test('post pages swap the rail for the collapsible contents at 375px', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto('/blog/ag-ui-vs-webmcp');
+  await expect(page.locator('.blog-mobile-toc')).toBeVisible();
+  await expect(page.locator('.docs-toc')).toBeHidden();
+});
