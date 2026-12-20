@@ -111,7 +111,7 @@ describe('shared free deployment routing', () => {
     const command = deploySteps.find(
       (step) => step.name === 'Update existing cockpit-dev-free'
     )!.run!;
-    expect(command).toContain('--with langgraph-cli==0.4.21');
+    expect(command).toContain('--with langgraph-cli==0.4.32');
     expect(command).toContain(
       '--deployment-id 6d350054-14ea-4031-8463-010ec27f9059'
     );
@@ -174,7 +174,7 @@ describe('shared free deployment routing', () => {
     );
     expect(deploySteps[indices[1]]).toMatchObject({
       'working-directory': 'deployments/shared-dev',
-      run: 'uv run --with langgraph-cli==0.4.21 langgraph deploy --config langgraph.json --deployment-id 6d350054-14ea-4031-8463-010ec27f9059 --no-wait --tag "$GITHUB_SHA"',
+      run: 'uv run --with langgraph-cli==0.4.32 langgraph deploy --config langgraph.json --deployment-id 6d350054-14ea-4031-8463-010ec27f9059 --no-wait --tag "$GITHUB_SHA"',
     });
     expect(deploySteps[indices[2]]).toMatchObject({
       id: 'image_evidence',

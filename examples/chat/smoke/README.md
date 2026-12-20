@@ -7,12 +7,11 @@ external consumer.
 
 ## Run
 
-Installation requires Node >=22.22.3 and exactly npm 11.6.0. This tested npm
-release fixes the detached-peer resolver failure affecting Angular 21/22.
-Use the scoped command below to select it without changing global npm:
+Installation requires Node >=22.22.3 and exactly npm 11.21.3. Use the
+scoped command below to run the pinned CLI without changing global npm.
 
 ```bash
-npm exec --yes --package=npm@11.6.0 -- node examples/chat/smoke/cli.mjs
+bash tools/cli/setup.sh npm node examples/chat/smoke/cli.mjs
 ```
 
 `--no-install` can generate a consumer with another npm version. The CLI checks
@@ -21,7 +20,7 @@ The generated consumer pins `@langchain/langgraph-sdk` to `1.10.0` so the smoke
 test uses the same SDK version as the workspace lockfile. Your application can
 use any version in the peer range declared by `@threadplane/langgraph`.
 
-The following direct commands also work when npm 11.6.0 is already on PATH.
+The following direct commands also work when npm 11.21.3 is already on PATH.
 
 ```bash
 npx nx run examples-chat-smoke:run
@@ -34,7 +33,7 @@ smoke, include `--runtime`. It requires installation and automatically runs the
 production build before launching Chromium:
 
 ```bash
-npm exec --yes --package=npm@11.6.0 -- node examples/chat/smoke/cli.mjs --non-interactive --install --runtime
+bash tools/cli/setup.sh npm node examples/chat/smoke/cli.mjs --non-interactive --install --runtime
 ```
 
 `--runtime` launches Chromium through the root `@playwright/test` dependency.

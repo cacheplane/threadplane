@@ -7,7 +7,7 @@ libs/ag-ui, libs/a2ui.
 
 ## Pre-flight
 
-- [ ] Node >=22.22.3 and exactly npm 11.6.0 for installation; run the generator with `npm exec --yes --package=npm@11.6.0 -- node examples/chat/smoke/cli.mjs` to select npm for this command.
+- [ ] Node >=22.22.3 and exactly npm 11.21.3 for installation; run the generator with `bash tools/cli/setup.sh npm node examples/chat/smoke/cli.mjs` to select npm for this command.
 
 - [ ] `OPENAI_API_KEY` present in `examples/chat/python/.env` (copy `.env.example`)
 - [ ] `nx run examples-chat-python:serve` running on :2024 — `curl localhost:2024/ok` returns `{"ok":true}`

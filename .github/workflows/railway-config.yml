@@ -53,7 +53,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --prefix deployments/railway --ignore-scripts --no-audit --no-fund
-      - run: npm install --global @railway/cli@5.91.1 --no-audit --no-fund
+      - run: bash tools/cli/setup.sh railway >> "$GITHUB_PATH"
       - name: Preview changes without applying them
         working-directory: deployments/railway/${{ matrix.project }}
         env:

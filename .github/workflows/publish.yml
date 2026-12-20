@@ -31,11 +31,6 @@ jobs:
       NPM_PUBLISHABLE_PROJECTS: core,content,angular,langgraph,ag-ui,a2ui,telemetry,react
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      # Node 24 ships npm 11+ which fully implements npm trusted publishing
-      # over OIDC. Node 22 is LTS but locked at npm 10.x, which has only
-      # partial trusted-publishing support and fails OIDC on this registry.
-      # The rest of CI (lint/test/build) runs on Node 22; this workflow
-      # uses Node 24 specifically for the publish step.
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: 24
@@ -44,12 +39,8 @@ jobs:
 
       - run: npm ci
 
-      # Trusted publishing requires npm CLI 11.5.1+. Node 22's bundled npm
-      # is 10.x which has partial OIDC support but doesn't fully implement
-      # the trusted-publishing flow against npm registry's OIDC endpoint.
-      - name: Upgrade npm to support trusted publishing
-        # Pinned (Scorecard Pinned-Dependencies); must stay >= 11.5.1. Bump as needed.
-        run: npm install -g npm@11.17.0
+      - name: Install the locked npm CLI for trusted publishing
+        run: bash tools/cli/setup.sh npm >> "$GITHUB_PATH"
 
       - name: Lint, test, build publishable projects
         run: npx nx run-many -t lint,test,build --projects=$NPM_PUBLISHABLE_PROJECTS --skip-nx-cache
