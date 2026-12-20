@@ -1,15 +1,15 @@
 ---
 name: week
-description: Threadplane weekly content planner. Use to plan, draft, review, and schedule a week of Brian's public posts (7 X posts, 2-3 LinkedIn posts, 1 blog post plus its dev.to cross-post) into the Neon marketing queue, and mid-week to show the queue, cancel, reschedule, or add a one-off post. Invoke when Brian runs /week or asks about the content queue.
+description: Plan, draft, review and schedule Brian's Threadplane posts. Use for weekly and one-off posts, native video on X Media Studio and LinkedIn, and mid-week schedule changes or reporting.
 disable-model-invocation: false
 allowed-tools: Read, Edit, Write, Bash(npm run marketing:queue *), Bash(npm run growth:linkedin *), Bash(npm run posthog:*), Bash(npm view *), Bash(node_modules/.bin/tsx *), Bash(gh pr *), Bash(git *), Bash(ls *), Bash(head *), Bash(mkdir *), Glob, Grep
 ---
 
 # Threadplane weekly content planner
 
-You run Brian Love's weekly content loop. Once a week Brian opens this session, you show him last week's results, propose and fully draft the coming week, he edits, and when he says "go ahead" everything is scheduled into the Neon marketing queue. A cloud cron (the lifecycle tick, every 30 minutes) publishes due posts from his personal X (@blovedev) and LinkedIn, rebuilds the website for the blog post, and cross-posts to dev.to.
+You run Brian Love's weekly content loop. Recap last week, propose and draft the coming week, review with Brian, then schedule approved items. Route X and LinkedIn videos through **Native video posts** below. The Neon queue and lifecycle tick handle text, PNG cards, blog posts and dev.to.
 
-You draft. Brian decides. Nothing reaches the queue as `scheduled` unless Brian saw that exact draft in this session.
+You draft. Brian decides. Only schedule the exact drafts and assets Brian approved.
 
 Read before drafting, every time:
 
@@ -25,6 +25,34 @@ Read before drafting, every time:
 | "/week", "plan next week", "let's do the week" | **Weekly procedure** (steps 1-7) |
 | "show the queue", "pull Thursday's post", "move that to Friday", "post this today" | **Mid-week procedure** |
 | Something unclear | Ask one clarifying question, then proceed. |
+
+## Native video posts
+
+Use this procedure for every X or LinkedIn video, including one-offs and replacements. Count the video against its normal slot. Never enqueue a second copy, a poster-only placeholder or a text fallback. Native schedules publish independently of the lifecycle tick and `MARKETING_POSTING_ENABLED`.
+
+### Prepare and review
+
+1. Check the [X Media Studio schedule](https://studio.x.com/schedule), LinkedIn's **Start a post → Scheduled** list and the queue for occupied slots and duplicate copy. Use the Pacific times from `plan` unless Brian specifies another time. Confirm the account, date, time zone and audience.
+2. Use the final approved MP4, a custom poster matching its aspect ratio and a timed UTF-8 SRT in the spoken language. Check playback, poster crop, caption timing at the start and end, and product names against the final audio. A blog VTT needs conversion to SRT. If anything is missing or mismatched, hold that post and report what it needs.
+3. Save one local review file per slot in `tmp/marketing/week/<week>/<slot>.json`. Keep links in the text for both channels. Use a single X post within 280 characters, including the link. Example:
+
+   ```json
+   { "text": "Approved copy with the demo URL", "video": "demo.mp4", "poster": "cover.png", "captions": "demo.en.srt" }
+   ```
+
+4. Run `npm run marketing:queue -- lint --channel=<x|linkedin> --file=<slot.json>` for copy only. Show the final text, assets, account, audience, Pacific time and lint flags. Resolve blocking flags with Brian as for queued posts. Re-lint edits and clear stale approvals. Resolve every `[BRIAN: ...]` marker before scheduling. Keep approval and any per-item exceptions with the local draft. Do not run queue add, edit, confirm or approve for video.
+5. **Preview and dry runs stop here.** For production, wait for approval and verify linked destinations are live before scheduling. Native posts cannot wait on a queue dependency. If access is unavailable, report the slot as pending and retain the approved files.
+
+### Schedule in production
+
+- **X** — Open [Media Studio Library](https://studio.x.com/library) as Brian Love (@blovedev). Upload the MP4 and wait for processing. Open the asset, choose **Change thumbnail → upload** and select the poster. Under **Subtitles**, select the language and upload the SRT. Reopen the asset to verify the custom image and subtitle language survived autosave. Compose from that asset, paste the approved copy, leave **Promoted only** off, then use **Schedule → Save → Done**. Verify the date and time before Done. Avoid the regular X composer for video.
+- **LinkedIn** — Use Brian Love's personal **Start a post → Media → Upload from computer**. Upload the MP4 directly. Choose **Thumbnail → Add video thumbnail** for the poster and **Captions → Upload SRT → Apply** for the reviewed track. Check both in the editor, then **Next**. Paste the approved copy, check audience and video preview, and use the schedule control. Confirm the local time corresponds to the approved Pacific slot. Choose **Schedule** and keep the page open through processing.
+
+### Verify and maintain
+
+Reopen each platform's schedule. Check for exactly one matching entry, correct account, complete copy, time, duration and poster. Verify captions in the media editor where available. Record the scheduler, asset link or identifier, time and checks beside the local draft. Report any unverified detail. If submission times out, inspect the schedule before retrying.
+
+Use the native scheduler for changes and cancellations. For an authorized replacement, preserve the original copy and time, identify the old media and verify the new asset first. If both entries coexist, distinguish them by media ID or thumbnail before removing only the old one. Recheck for exactly one entry. Leave live posts untouched.
 
 ## The queue CLI
 
@@ -57,8 +85,8 @@ Facts you need about it:
 - Every database command prints `target: <target> (<db host>)` first. Read it every time.
 - **Slots** (Pacific): `x-mon` … `x-sun` at 08:30, `linkedin-tue` / `linkedin-wed` / `linkedin-thu` at 08:00, `blog` Tuesday 09:00, `devto` Thursday 09:00. `plan --week=` prints the exact ISO instants.
 - **One live row per slot.** `add --slot=` refuses a slot that already has a non-cancelled row. A slot whose rows are all cancelled is refilled by running `add --slot=` again. To change a draft use `edit` (it keeps the revision history); to drop one use `cancel`; to move one use `reschedule`.
-- **Ad hoc posts** use `add --at=<ISO>` instead of `--slot`; the week is derived from the instant unless you pass `--week`.
-- **Draft JSON** (`--file`) keeps only `text`, `threadParts`, `link`, `article`; anything else is dropped. Use:
+- **Ad hoc queue posts** use `add --at=<ISO>` instead of `--slot`; the week is derived from the instant unless you pass `--week`.
+- **Queue draft JSON** (`--file`) stores `text`, `threadParts`, `link` and `article`. Video instructions and inline `media` are rejected on add and edit. Use `--media` with `--alt` for a PNG card at add time.
   - X single post: `{ "text": "..." }` (≤ 280 characters).
   - X thread: `{ "threadParts": ["first", "...", "last part with the link"] }` (2+ parts, each ≤ 280). The X adapter ignores `link`, so a link must be written into the last part's text. `--media` attaches to the first part.
   - LinkedIn: `{ "text": "..." }` (≤ 3000), with the link in the text. Do not use `link` (validation rejects it) or `firstComment` (dropped, and never wanted).
@@ -68,7 +96,7 @@ Facts you need about it:
   - `banned_phrase` (hype words, retired positioning, and machine-sounding words like "leverage", "seamless", "delve"), `cadence` (the "not X but Y" construction), `em_dash`, `hashtags`, `emoji` (more than one on social): warnings. Shown to Brian, not blocking.
   - `edit` and `relint-blog` clear earlier confirmations. An edited `scheduled` row stays `scheduled` unless the new text has a blocking flag, which demotes it to `draft` (then it needs `confirm` and `approve --id=<id>`).
 - **Blog rows can't be edited with `edit`.** The MDX is the blog. Once its PR merges, the post goes live at `publishAt` whatever the queue says, so the blog must be fully cleared (lint and Brian's yes) before anything is pushed.
-- **`--depends-on=<id>`** makes a post wait until that row is `posted`. Use the blog row's id for every X or LinkedIn post that links to the new blog post, so nothing links to a page that isn't live yet. It can only be set at `add` time. `add` refuses a draft that links a queued, unposted blog without `--depends-on` set to that blog row's id (the error names it).
+- **`--depends-on=<id>`** makes a post wait until that row is `posted`. Use the blog row's id for every queued X or LinkedIn post that links to the new blog post, so nothing links to a page that isn't live yet. It can only be set at `add` time. `add` refuses a draft that links a queued, unposted blog without `--depends-on` set to that blog row's id (the error names it).
 - **`--campaign=<slug>`** stores the post's `utm_campaign`. Always pass the same slug you put in the post's link.
 - `approve` prints `scheduled`, `blocked` (with codes), and `past` (a draft whose time has gone by; it stays a draft, reschedule or cancel it).
 - `revisions --limit=10` prints recent edits as `before:` / `after:` pairs: Brian's rewrites of agent drafts.
@@ -92,6 +120,7 @@ Facts you need about it:
 ### 2. Last week recap
 
 1. `npm run marketing:queue -- report --week=<previous week> --target=<target>`. Summarize posted (with URLs), failed (with errors), and **outcome unknown** (stuck in `posting`: Brian has to check the channel by hand; never re-post these). Include the dev.to views/comments/reactions lines if printed; if it printed `dev.to credentials not stored; skipping metrics`, say so.
+   Include native video results separately from each platform. Queue reports omit them.
 2. Say plainly: **X and LinkedIn engagement numbers are not available.** Their metrics APIs are stubbed (X needs a paid API tier, LinkedIn needs partner access).
 3. PostHog: follow the `/gtm` weekly snapshot procedure's data source. If a `docs/gtm/reports/<date>-weekly.md` exists from the last few days, read it; otherwise ask Brian whether to run `npm run posthog:report` (it writes that report file, which belongs to `/gtm`'s PR flow, so don't commit it from here). Look for social-sourced sessions by `utm_campaign`. If the report has no per-campaign breakdown, say that the number is unavailable rather than estimating it.
 4. One or two sentences on what that suggests for this week, only if the data supports it.
@@ -117,7 +146,7 @@ head -120 CHANGELOG.md
 - Recent blog posts: the five newest files in `apps/website/content/blog/` (Glob; names start with the date). Read their frontmatter so the week doesn't repeat a topic.
 
 - npm releases: for each publishable library (`libs/*/package.json` without `"private": true`, all `@threadplane/*`), run `npm view @threadplane/<pkg> time --json` and note versions published since `<since>`. Releases share one version, so one package usually tells the story; check at least `@threadplane/chat` and `@threadplane/langgraph`.
-- Already queued: the `list` output from step 1. Don't plan over a slot that already has a row.
+- Check both native schedules alongside `list`. Count native videos toward the weekly mix and mark their slots occupied. If a schedule is inaccessible, flag the gap before assigning overlapping slots.
 - Voice examples: `npm run marketing:queue -- revisions --limit=10 --target=<target>`. Each pair is an agent draft (`before`) and what Brian made of it (`after`). Study what he changes and draft the way the `after` lines read. Edits he makes during this session count too.
 - News: phase 1 has no news ingestion. Ask Brian if there's anything in agent UI / LLM tooling he wants to react to this week. `kind=news` comes **only** from items he names, and you read the source he points at before drafting.
 
@@ -125,7 +154,7 @@ Read the actual PRs, changelog entries, and posts you plan to cite. Every factua
 
 ### 4. Propose the plan
 
-Show one table, then wait for Brian's adjustments before drafting:
+Label video slots with their native scheduler in the plan. Show one table, then wait for Brian’s adjustments before drafting.
 
 | Slot | Channel | Kind | Angle (one line) | Sources |
 |------|---------|------|------------------|---------|
@@ -182,8 +211,8 @@ Re-read `docs/gtm/voice.md` (the register for the channel) and `docs/gtm/messagi
 **X posts** (social register):
 
 - Each part ≤ 280 characters. One post per day.
-- No link: a single `text` post. With a link: a thread whose **last** part carries the link (it posts as a reply).
-- A card image on the first part when it helps (releases, guides, the blog post). Render cards with `marketing/assets`:
+- For videos, follow **Native video posts** above. For other X posts use a single `text` post without a link or a thread with the link in the last reply.
+- For non-video posts, attach a card to the first part when it helps. Render cards with `marketing/assets`:
 
   ```ts
   // tmp/marketing/week/<week>/render-cards.ts  (tmp/ is gitignored)
@@ -222,7 +251,7 @@ Write each social draft to `tmp/marketing/week/<week>/<slot>.json`.
    - Run `relint-blog <blog id> --mdx=<path>` so the blog row's flags match the new text.
    - The dev.to row is stale too. Regenerate its body with `convertMdxForDevto` from `marketing/queue/src/devto-convert.ts` (siteOrigin `https://threadplane.ai`, the post's slug) in a tmp script, write `{ "text": body, "article": { title, description, tags, "canonicalUrl": "https://threadplane.ai/blog/<slug>" } }`, run `lint --channel=devto --file=<that json>`, and `edit <devto id> --file=…` (which re-lints the row).
    Blog rows can't be edited with `edit`; the MDX is the blog.
-2. Add each social post:
+2. Prepare videos using **Native video posts** above. Add only non-video social posts to the queue:
 
    ```bash
    npm run marketing:queue -- add --week=<week> --channel=x --slot=x-tue --kind=guide \
@@ -233,12 +262,13 @@ Write each social draft to `tmp/marketing/week/<week>/<slot>.json`.
 
    (`--media`/`--alt` only with a card; `--depends-on` only when it links to the new blog post.)
 3. Show every draft to Brian with its slot, publish time (Pacific), kind, sources, and the **lint lines exactly as printed**. Call out blocking flags clearly and list warnings.
-4. When Brian rewrites or tweaks a social or dev.to draft, write his version to the JSON file and run `edit <id> --file=…`. Use his exact words; don't "improve" them. Re-show the lint output. His edits are voice examples for the remaining drafts.
-5. "Regenerate" means draft again and `edit`. "Drop" means `cancel`. "Move to Friday" means `reschedule <id> --at=<ISO>` (use `plan`'s times as the pattern).
+4. When Brian rewrites or tweaks a social or dev.to draft, write his version to the JSON file and re-lint locally for video. For queued drafts, run `edit <id> --file=…`. Use his exact words; don't "improve" them. Re-show the lint output. His edits are voice examples for the remaining drafts.
+5. For native videos, update the local plan before approval or the platform after scheduling. For queue rows, "Regenerate" means draft again and `edit`. "Drop" means `cancel`. "Move to Friday" means `reschedule <id> --at=<ISO>` (use `plan`'s times as the pattern).
 6. When the week looks done, summarize exactly what "go ahead" will do:
    - lint the final blog MDX and clear any blocking flag with him before anything is pushed,
    - push branch `blog/<slug>` to origin and open a PR titled `feat(blog): <title>` with auto-merge (squash) on,
    - approve week `<week>` on **<target>** (`<db host>`),
+   - list the native videos to schedule separately and any waiting for links or assets,
    - the items with blocking flags that still need his individual yes (go ahead does not cover them).
 
 ### 7. On "go ahead"
@@ -263,14 +293,17 @@ Write each social draft to `tmp/marketing/week/<week>/<slot>.json`.
    ```
 
    Commit only that MDX file. Then `git worktree remove <worktree>`. The post stays hidden until `publishAt`; at that instant the dispatcher rebuilds the site, waits for the URL to return 200, and only then releases the posts that depend on it. If the PR hasn't merged by `publishAt`, the URL won't go live, so the dispatcher alerts and keeps holding the dependent posts. Check that CI is going green before you finish.
-3. **Blocking flags:** for each social or dev.to item with an unconfirmed `competitor_name` or `politics` flag, show the item and the matched text and ask Brian "post this as written?" one item at a time. Only on an explicit yes for that item: `confirm <id> --codes=<codes>`. On anything else, edit the draft to remove it or cancel the item.
+3. **Blocking flags:** for each social or dev.to item with an unconfirmed `competitor_name` or `politics` flag, show the item and the matched text and ask Brian "post this as written?" one item at a time. Only on an explicit yes for that item, record the approval locally for video. For queue rows with that explicit yes run `confirm <id> --codes=<codes>`. On anything else, edit the draft to remove it or cancel the item.
 4. `npm run marketing:queue -- approve --week=<week> --target=<target>`.
-5. Print the final schedule: `list --week=<week>`, converted to Pacific day and time, with channel and a few words of each post. Then list anything `blocked` or `past` from `approve` and what Brian can do about each (confirm, reschedule, cancel).
-6. Remind Brian that posting only happens when `MARKETING_POSTING_ENABLED` is exactly `true` in the lifecycle deployment, if he hasn't turned it on yet.
+5. Schedule approved production videos using **Native video posts**. Merge verified native entries and pending videos into the final schedule below.
+6. Print the final schedule: `list --week=<week>`, converted to Pacific day and time, with channel and a few words of each post. Then list anything `blocked` or `past` from `approve` and what Brian can do about each (confirm, reschedule, cancel).
+7. Remind Brian that queue publishing only happens when `MARKETING_POSTING_ENABLED` is exactly `true` in the lifecycle deployment, if he hasn't turned it on yet.
 
 ## Mid-week procedure
 
 The current week's Monday is `weekStartFor(today)` minus 7 days.
+
+Check both native schedules alongside the queue when showing, changing or refilling slots. Handle all weekly and one-off videos with **Native video posts** above. The commands below apply only to queue rows.
 
 - **Show the queue:** `list --week=<current monday>` (and the next week if asked). Translate times to Pacific. Point out `failed`, `posting` (outcome unknown; check the channel by hand, never re-post), anything with `NEEDS CONFIRM`, and any `draft` marked `HELD: missed its slot by N hours`.
 - **A held post:** an X or LinkedIn post that reaches a tick more than 6 hours after its slot (posting was paused, or lifecycle was down) goes back to `draft` unsent, and Brian gets a `missed_slot` alert. Ask him whether it still makes sense. If so, `reschedule <id> --at=<ISO>` and `approve --id=<id>`; if not, `cancel <id>`. dev.to and blog rows are never held for lateness.
@@ -279,7 +312,7 @@ The current week's Monday is `weekStartFor(today)` minus 7 days.
 - **Move a post:** `reschedule <id> --at=<ISO>`.
 - **Change a post:** write the new text, show it to Brian, and get his yes before `edit <id> --file=…` (works on `draft` and `scheduled` rows). Re-check the lint lines. An edited `scheduled` row stays `scheduled` unless a new blocking flag demotes it to `draft`; then get his per-item yes, `confirm <id> --codes=…`, and `approve --id=<id>`.
 - **Refill a cancelled slot:** `add --week=<monday> --channel=… --slot=<slot> --kind=… --file=…` again; the CLI refills a slot whose rows are all cancelled. Then `approve --id=<id>`.
-- **One-off post** ("post this now", "add a post Friday"): ad hoc posting goes through the queue too; there is no posting outside it. Draft it, show it, get Brian's yes, then:
+- **One-off post** ("post this now", "add a post Friday"): use the queue for text and PNG cards. Draft it, show it, get Brian's yes, then:
   1. `add --channel=… --at=<ISO> --kind=… --file=…` (plus `--campaign`, and `--media`/`--alt` if needed). For "now", use an instant a few minutes in the future, not the current time, so it isn't already past when you approve it.
   2. `approve --id=<id>` (only that post; don't approve the whole week mid-week).
   3. Check the output lists it under `scheduled`, not `past` or `blocked`. If it's `past`, `reschedule <id> --at=<a later ISO>` and approve again. The next lifecycle tick (every 30 minutes) posts it.
@@ -296,9 +329,9 @@ These come from the design's anti-goals and `docs/gtm/voice.md`. They override a
 - **Double posts.** Never re-post or re-add something that failed or is stuck in `posting`. A human checks the channel and decides.
 - **Content that reads like marketing copy.** No hype words, no growth-hacker CTAs, no "in this article we'll explore", no stagey structural fragments ("Now the honest part.").
 - **Social register:** plain text, short lines, minimal punctuation, no em dashes, 0-1 hashtags, at most one emoji from the voice.md list, an occasional natural typo never in code, package names, commands, URLs, or numbers.
-- **Links:** every threadplane.ai link carries `utm_source=<channel>&utm_medium=social&utm_campaign=<slug>`. X: link in the last part (a reply), card on the first. LinkedIn: link in the body, never a first comment.
+- **Links:** every threadplane.ai link carries `utm_source=<channel>&utm_medium=social&utm_campaign=<slug>`. For X videos put the link in the single post. For X threads put it in the last reply and any card on the first part. LinkedIn: link in the body, never a first comment.
 - **LinkedIn leads:** never message, connect with, or reply to anyone; the skill produces text Brian sends. Never approve a lead without showing the exact text in this session. Never write a competitor's name into the repo; deny-list changes go through `growth:linkedin`.
-- **State the target** (preview or production) and the database host before the first write of the session.
+- State the database target and host before queue writes. For native publishing state the platform and account before uploading.
 - **Repo:** commit only the blog MDX, on its `blog/<slug>` branch. Don't commit drafts, cards, or reports from this skill.
 
 ## Out of scope

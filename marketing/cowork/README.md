@@ -3,7 +3,7 @@
 Two project-local Claude Code / Cowork skills:
 
 - `/gtm` operates Threadplane's GTM motion: weekly PostHog snapshots, lead triage, workstream scaffolding, and "where are we?" status questions.
-- `/week` plans, drafts, and schedules Brian's week of public posts (7 X, 2-3 LinkedIn, 1 blog post plus its dev.to cross-post) into the [marketing queue](../queue/README.md), and manages the queue mid-week.
+- `/week` plans, drafts and schedules Brian’s weekly and one-off posts. It covers the [marketing queue](../queue/README.md) and [native video posts](week/SKILL.md#native-video-posts).
 
 The skills are **project-local**. They aren't published to a marketplace. Install steps are manual and one-time per machine.
 
@@ -21,7 +21,7 @@ marketing/cowork/
 └── archive/            # Retained rejected or expired drafts.
 ```
 
-Social and blog drafts no longer go through `inbox/`/`outbox/`: `/week` writes them to the Neon queue (`marketing_*` tables), and the lifecycle cron publishes them.
+Use the Neon queue for text, cards, blog and dev.to. Schedule video directly in X Media Studio and LinkedIn’s native composer with a custom poster and SRT captions on each platform. The operator needs signed-in browser access to both personal accounts. Preview runs stay local for video.
 
 ## Install (one-time per machine)
 
