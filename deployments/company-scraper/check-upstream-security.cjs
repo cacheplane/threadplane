@@ -4,7 +4,16 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { createRequire } = require('node:module');
-const upstreamRequire = createRequire('/usr/src/app/api.ts');
+const { mock } = require('node:test');
+const { promisify } = require('node:util');
+const upstreamRequire = createRequire('/usr/src/app/dist/api.js');
+// The compiled SSRF helper resolves DNS outside the API's VM context.
+mock.method(require('node:dns/promises'), 'lookup', async (host) => [
+  {
+    address: host === 'public.example' ? '93.184.216.34' : '127.0.0.1',
+    family: 4,
+  },
+]);
 const ts = upstreamRequire('typescript');
 let routeHandler, proxyCheck;
 const fakeContext = {
@@ -38,14 +47,6 @@ const context = {
     if (name === 'playwright')
       return { chromium: { launch: async () => fakeBrowser } };
     if (name === 'dotenv') return { config: () => {} };
-    if (name === 'dns/promises')
-      return {
-        lookup: async (host) => [
-          {
-            address: host === 'public.example' ? '93.184.216.34' : '127.0.0.1',
-          },
-        ],
-      };
     if (name === 'proxy-chain')
       return {
         Server: class {
@@ -55,10 +56,7 @@ const context = {
           }
           async listen() {}
         },
-        RequestError: class extends Error {},
       };
-    if (name === './company-handler.cjs')
-      return upstreamRequire('/usr/src/app/company-handler.cjs');
     return upstreamRequire(name);
   },
 };
@@ -107,7 +105,12 @@ vm.runInNewContext(compiled, context);
   assert.equal(continued, true);
   await api.startSSRFProxy();
   await assert.rejects(() => proxyCheck({ hostname: 'private.example' }));
-  await proxyCheck({ hostname: 'public.example' });
+  const proxy = await proxyCheck({ hostname: 'public.example' });
+  assert.equal(proxy.upstreamProxyUrl, undefined);
+  assert.equal(
+    await promisify(proxy.dnsLookup)('public.example', { family: 4 }),
+    '93.184.216.34'
+  );
   await assert.rejects(() => api.assertSafeTargetUrl('http://127.0.0.1/'));
   const document = await api.scrapePage(
     {
@@ -116,6 +119,7 @@ vm.runInNewContext(compiled, context);
         return null;
       },
       content: async () => '<html>document ready before full asset load</html>',
+      url: () => 'https://public.example/',
     },
     'https://public.example/',
     'domcontentloaded',

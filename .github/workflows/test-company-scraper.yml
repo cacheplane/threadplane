@@ -1,0 +1,49 @@
+name: Test company scraper
+
+on:
+  pull_request:
+    paths:
+      - 'deployments/company-scraper/**'
+      - '.github/workflows/test-company-scraper.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Company scraper image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: deployments/company-scraper
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: docker build -t company-scraper:test .
+      # Corepack caches the build's pnpm under root. Run runtime checks as node.
+      - name: Audit the imported lock and run upstream tests
+        run: |
+          docker run --rm --user root company-scraper:test pnpm audit
+          docker run --rm --user root --network none company-scraper:test pnpm test
+      - name: Check the patched request guards
+        run: |
+          docker run --rm --network none -v "$PWD/check-upstream-security.cjs:/tmp/check.cjs:ro" company-scraper:test node /tmp/check.cjs
+      - name: Check Chromium readiness and authentication
+        run: |
+          docker run -d --name scraper --init --network none --cap-drop ALL \
+            -e COMPANY_SCRAPER_SECRET=test-only company-scraper:test
+          trap 'docker logs scraper; docker rm -f scraper' EXIT
+          docker exec -i scraper node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { setTimeout as delay } from 'node:timers/promises';
+          const base = 'http://127.0.0.1:3003';
+          for (let i = 0; i < 30; i++) {
+            const response = await fetch(base + '/health').catch(() => null);
+            if (response?.ok) break;
+            await delay(500);
+          }
+          assert.equal((await fetch(base + '/health')).status, 200);
+          assert.equal((await fetch(base + '/scrape', { method: 'POST' })).status, 401);
+          JS
