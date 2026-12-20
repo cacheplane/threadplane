@@ -22,7 +22,7 @@ const run: TraceSpan[] = s.run.map((span) =>
 
 const chatTurns: ReplayTurn[] = [
   { id: 'm1', role: 'user', text: s.request },
-  { id: 'wait', role: 'event', text: `Spinner for ${Number((runMs / 1000).toFixed(1))} seconds` },
+  { id: 'wait', role: 'event', busy: true, text: `Spinner for ${Number((runMs / 1000).toFixed(1))} seconds` },
   { id: 'm4', role: 'assistant', text: s.reply },
 ];
 

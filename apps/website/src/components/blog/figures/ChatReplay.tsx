@@ -6,6 +6,8 @@ export interface ReplayTurn {
   /** `event` is a line between turns with no speaker, such as a wait. */
   role: 'user' | 'assistant' | 'event';
   text: ReactNode;
+  /** An event still in progress, such as a wait; drawn with a spinner. */
+  busy?: boolean;
 }
 
 export interface ReplayDecision {
@@ -43,7 +45,7 @@ export function ChatReplay({
     <div className="blog-chat" role="group" aria-label={label}>
       <ol className="blog-chat-log" aria-live="polite">
         {turns.slice(0, shown).map((turn) => (
-          <li key={turn.id} className="blog-chat-turn" data-role={turn.role}>
+          <li key={turn.id} className="blog-chat-turn" data-role={turn.role} data-busy={turn.busy ? '' : undefined}>
             {SPEAKER[turn.role] ? <span className="blog-chat-speaker">{SPEAKER[turn.role]}</span> : null}
             <p className="blog-chat-text">{turn.text}</p>
           </li>

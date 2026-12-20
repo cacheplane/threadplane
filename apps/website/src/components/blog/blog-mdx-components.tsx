@@ -4,7 +4,11 @@ import { BeforeAfter } from './figures/BeforeAfter';
 import { CodeResult } from './figures/CodeResult';
 import { Figure } from './figures/Figure';
 import { TrialGrid } from './figures/TrialGrid';
+import { PickerFigure } from './figures/traces/PickerFigure';
+import { PromptTrialsFigure } from './figures/traces/PromptTrialsFigure';
 import { RetryTraceFigure } from './figures/traces/RetryTraceFigure';
+import { ServerCallFigure } from './figures/traces/ServerCallFigure';
+import { TwoDevicesFigure } from './figures/traces/TwoDevicesFigure';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -19,4 +23,8 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   TrialGrid,
   CodeResult,
   RetryTraceFigure,
+  PickerFigure,
+  PromptTrialsFigure,
+  ServerCallFigure,
+  TwoDevicesFigure,
 };

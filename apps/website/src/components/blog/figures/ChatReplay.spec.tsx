@@ -35,6 +35,12 @@ describe('ChatReplay', () => {
     const event = screen.getByText('Spinner for 8 seconds').closest('li');
     expect(event?.getAttribute('data-role')).toBe('event');
     expect(event?.querySelector('.blog-chat-speaker')).toBeNull();
+    expect(event?.hasAttribute('data-busy')).toBe(false);
+  });
+
+  it('marks an event that is still waiting as busy', () => {
+    render(<ChatReplay label="Friday" turns={[{ id: 'w', role: 'event', text: 'Waiting', busy: true }]} />);
+    expect(screen.getByText('Waiting').closest('li')?.hasAttribute('data-busy')).toBe(true);
   });
 
   it('calls onSelect with the id of the decision button pressed', () => {

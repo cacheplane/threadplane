@@ -11,8 +11,9 @@ export interface CodeCase {
 }
 
 /**
- * A code block beside what it does. Pick a case and the lines that run for
- * it light up while the result appears next to the code.
+ * A code block with what it does. Pick a case and the lines that run for it
+ * light up while the result appears above the code, which keeps the full
+ * figure width so it does not scroll sideways.
  *
  * The bands are drawn over the block, not inside it, from each line's index
  * times the block's line height, so the code itself is left exactly as MDX
@@ -32,6 +33,9 @@ export function CodeResult({ label, cases, children }: { label: string; cases: r
         ))}
       </div>
       <div className="blog-code-result-panes">
+        <div className="blog-code-result-output" aria-live="polite">
+          {current.result}
+        </div>
         <div className="blog-code-result-code">
           {children}
           <div className="blog-code-hl-layer" aria-hidden="true">
@@ -39,9 +43,6 @@ export function CodeResult({ label, cases, children }: { label: string; cases: r
               <span key={line} className="blog-code-hl" style={{ '--hl-line': String(line) } as CSSProperties} />
             ))}
           </div>
-        </div>
-        <div className="blog-code-result-output" aria-live="polite">
-          {current.result}
         </div>
       </div>
     </div>
