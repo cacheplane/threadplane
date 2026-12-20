@@ -33,8 +33,10 @@
 
 ---
 
-**[Try the Angular AI chat demo](https://threadplane.ai/chat)** or
-[send a simulated message without a backend](https://threadplane.ai/docs/angular/getting-started/quickstart).
+**Try [React](https://threadplane.ai/docs/react/getting-started/quickstart)
+or [Angular](https://threadplane.ai/docs/angular/getting-started/quickstart)**
+without a backend. [Compare the examples](examples) or open the
+[Angular trip planner](https://threadplane.ai/chat).
 Threadplane streams replies, displays tool calls and collects human approvals
 in your Angular or React app. Connect LangGraph or AG-UI to resume threads stored by
 your backend. Register your own components for generative UI.
