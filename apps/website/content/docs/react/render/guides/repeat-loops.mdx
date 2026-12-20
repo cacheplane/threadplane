@@ -81,6 +81,34 @@ A missing or unusable key falls back to the index, which can leave the checkmark
 Duplicate identities throw a `TypeError`.
 A missing collection or a value that isn't an array produces no rows.
 
+## How do I repeat stops inside each day?
+
+Give each day a `stops` array. The outer container repeats its children for each day. The inner container reads that day's array and filters its rows.
+
+~~~tsx
+import type { RenderSpecData } from '@threadplane/react/render';
+
+export const itinerary: RenderSpecData = {
+  root: 'days',
+  state: { days: [{ stops: [
+    { name: 'Hotel', show: false },
+    { name: 'Garden', show: true },
+  ] }] },
+  elements: {
+    days: { type: 'Days', props: {}, repeat: { statePath: '/days' }, children: ['stops'] },
+    stops: {
+      type: 'List', props: {}, children: ['stop'],
+      repeat: { statePath: { $item: 'stops' } },
+      visible: { $item: 'show' },
+    },
+    stop: { type: 'Stop', props: { name: { $bindItem: 'name' } } },
+  },
+};
+~~~
+
+Register `Days` and `List` as views that render their children. The first visible stop is Garden. Editing it through its binding writes to `/days/0/stops/1/name`, preserving the original array index.
+A relative repeat without an enclosing row has no items.
+
 ## Can I add or remove items during playback?
 
 Choose **Run**, select **Simple List** and press **Finish**.

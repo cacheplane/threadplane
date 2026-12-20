@@ -104,6 +104,31 @@ Playing a completed sample starts it over.
 
 <ExampleCode file="cockpit/render/computed-functions/react/src/playback.ts" />
 
+## How do I add a custom directive?
+
+A directive lets a spec use a short expression such as `{ $count: { $state: '/stops' } }`. Register the resolver in application code. Call `resolvePropValue` on the inner expression so state and item references still work.
+
+~~~ts
+import { createDirectiveRegistry, resolvePropValue } from '@json-render/core';
+import { z } from 'zod';
+
+const count = z.object({ $count: z.unknown() });
+export const directives = createDirectiveRegistry([{
+  name: '$count',
+  schema: count,
+  resolve(raw, context) {
+    const parsed = count.safeParse(raw);
+    if (!parsed.success) return undefined;
+    const items = resolvePropValue(parsed.data.$count, context);
+    return Array.isArray(items) ? items.length : undefined;
+  },
+}]);
+~~~
+
+Use `visible: { $value: { $count: { $state: '/stops' } }, gt: 0 }` to show a view only when the list has entries. The same registry applies to props and action parameters.
+
+Pass the registry to `<RenderSpec spec={spec} registry={registry} directives={directives} />`. Declare `@json-render/core@0.24.0` and `zod@^4` in the application when importing these helpers.
+
 ## What's next?
 
 <CardGroup cols={2}>

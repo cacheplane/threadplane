@@ -3,7 +3,7 @@ import type { RenderConfig } from '@threadplane/angular/render/registry';
 import { RENDER_LIFECYCLE } from './lifecycle';
 import { RenderLifecycleService } from './render-lifecycle.service';
 
-/** Injection token for the registry, state, functions, handlers, and telemetry options registered by provideRender. */
+/** Injection token for the registry, state, functions, directives, handlers, and telemetry options registered by provideRender. */
 export const RENDER_CONFIG = new InjectionToken<RenderConfig>('RENDER_CONFIG');
 
 /**
@@ -20,6 +20,7 @@ export const RENDER_CONFIG = new InjectionToken<RenderConfig>('RENDER_CONFIG');
  *     maps tool-call names to Angular components.
  *   - `store` — optional `StateStore` for `\@json-render/core` state binding.
  *   - `functions` — optional map of computed functions available inside specs.
+ *   - `directives` — optional custom expressions registered with `createDirectiveRegistry`.
  *   - `handlers` — optional map of event handlers triggered by spec actions.
  * @returns An `EnvironmentProviders` value suitable for the `providers` array
  *   of `bootstrapApplication` or `ApplicationConfig`.

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { Component, inject, input } from '@angular/core';
+import { Component, ErrorHandler, inject, input } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import type { Spec } from '@json-render/core';
+import { DEFAULT_MAX_ACTION_STEPS, type Spec } from '@json-render/core';
 
 import { RenderElementComponent } from './render-element.component';
 import { RENDER_CONTEXT } from './contexts/render-context';
@@ -327,6 +327,108 @@ describe('RenderElementComponent — ActionBinding.onError', () => {
   });
 });
 
+describe('RenderElementComponent — ordered action steps', () => {
+  it('skips incomplete steps and malformed named params', () => {
+    const h = mount(clickSpec({ click: {
+      action: 'noop',
+      onSuccess: [null, {}, { set: null }, { action: 'noop', params: [] }, { set: { '/done': true } }],
+    } }));
+    h.click();
+    expect(h.calls).toHaveLength(1);
+    expect(h.store.get('/done')).toBe(true);
+  });
+
+  it('stops silently on a rejected handler without onError', async () => {
+    const h = mount(clickSpec({ click: {
+      action: 'save',
+      onSuccess: [{ set: { '/saved': true } }],
+    } }), { handlers: { save: () => Promise.reject(new Error('offline')) } });
+    const errors = vi.spyOn(TestBed.inject(ErrorHandler), 'handleError').mockImplementation(() => undefined);
+    h.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(errors).not.toHaveBeenCalled();
+    expect(h.store.get('/saved')).toBeUndefined();
+  });
+
+  it('awaits a named step and resolves later params against the latest state and clicked row', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const spec = clickSpec({ click: {
+      action: 'save',
+      onSuccess: [
+        { set: { '/status': 'saved' } },
+        { action: 'wait', params: { status: { $state: '/status' } } },
+        { action: 'report', params: { id: { $item: 'id' }, index: { $index: true } } },
+      ],
+    } });
+    spec.elements['btn'].repeat = { statePath: '/items' };
+    spec.elements['btn'].visible = { $index: true, eq: 1 };
+    const h = mount(spec, {
+      initialState: { items: [{ id: 'a' }, { id: 'b' }] },
+      handlers: {
+        save: () => undefined,
+        wait: () => gate,
+        report: () => inject(DOCUMENT),
+      },
+    });
+    h.click();
+    expect(h.calls).toEqual([
+      { action: 'save', params: {} },
+      { action: 'wait', params: { status: 'saved' } },
+    ]);
+    h.store.set('/items/1/id', 'updated');
+    release();
+    await gate;
+    expect(h.calls[2]).toEqual({ action: 'report', params: { id: 'updated', index: 1 } });
+  });
+
+  it('routes a rejected success step to ordered error steps and skips remaining success steps', async () => {
+    const h = mount(clickSpec({ click: {
+      action: 'noop',
+      onSuccess: [{ action: 'fail' }, { set: { '/saved': true } }],
+      onError: [
+        { set: { '/error': '$error.message' } },
+        { action: 'report', params: { reason: { $state: '/error' } } },
+        { set: { '/reported': true } },
+      ],
+    } }), {
+      handlers: {
+        fail: () => Promise.reject(new Error('offline')),
+        report: async () => { await Promise.resolve(); },
+      },
+    });
+    h.click();
+    await vi.waitFor(() => expect(h.store.get('/reported')).toBe(true));
+    expect(h.calls[2]).toEqual({ action: 'report', params: { reason: 'offline' } });
+    expect(h.store.get('/saved')).toBeUndefined();
+  });
+
+  it('shares the core step limit across success and error handlers', () => {
+    const h = mount(clickSpec({ click: {
+      action: 'noop',
+      onSuccess: [{ action: 'fail' }],
+      onError: Array.from({ length: DEFAULT_MAX_ACTION_STEPS }, () => ({ action: 'noop' })),
+    } }), { handlers: { fail: () => { throw new Error('failed'); } } });
+    h.click();
+    expect(h.calls).toHaveLength(1 + DEFAULT_MAX_ACTION_STEPS);
+  });
+
+  it('stops the sequence when the element is destroyed during an async step', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const h = mount(clickSpec({ click: {
+      action: 'noop',
+      onSuccess: [{ action: 'wait' }, { set: { '/saved': true } }],
+    } }), { handlers: { wait: () => gate } });
+    h.click();
+    expect(h.calls.map(call => call.action)).toEqual(['noop', 'wait']);
+    h.fixture.destroy();
+    release();
+    await gate;
+    expect(h.store.get('/saved')).toBeUndefined();
+  });
+});
+
 // --- (f) visible on the repeat branch ---
 
 /** Reads its item straight from the repeat scope, so no prop-readiness gate
@@ -383,7 +485,7 @@ describe('RenderElementComponent — visible on the repeat branch', () => {
       { name: 'b', active: false },
       { name: 'c', active: true },
     ]);
-    expect([...rows].map((r) => r.textContent?.trim())).toEqual(['a', 'c']);
+    expect(Array.from(rows, (r) => r.textContent?.trim())).toEqual(['a', 'c']);
   });
 
   it('renders every item when no visible condition is declared', () => {
@@ -393,7 +495,7 @@ describe('RenderElementComponent — visible on the repeat branch', () => {
 
   it('honors an $index condition per repeated item', () => {
     const rows = repeatFixture({ $index: true, eq: 0 }, [{ name: 'a' }, { name: 'b' }]);
-    expect([...rows].map((r) => r.textContent?.trim())).toEqual(['a']);
+    expect(Array.from(rows, (r) => r.textContent?.trim())).toEqual(['a']);
   });
 
   it('hides every item when the condition is a literal false', () => {

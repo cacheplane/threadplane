@@ -1349,7 +1349,7 @@ for (const profile of ['markdown', 'react-langgraph']) {
     assert.equal(
       derived.graph.find(({ name }) => name === '@threadplane/react')
         .dependencies['@json-render/core'],
-      '0.16.0'
+      root.packages['node_modules/@json-render/core'].version
     );
   });
 }

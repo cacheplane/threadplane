@@ -74,12 +74,12 @@ The prompt is the browser's own confirmation dialog, asked through the injected 
 
 ### Follow-ups
 
-`onSuccess` runs after the handler returns, or after the promise it returned resolves. It takes one of three shapes:
+`onSuccess` runs after the handler returns, or after the promise it returned resolves. Supply one step or an array of steps. The renderer waits for each step to finish before starting the next.
 
 | Shape | Effect |
 |-------|--------|
 | `{ set: { '/path': value } }` | Writes each entry into the state store |
-| `{ action: 'name' }` | Dispatches another registered handler, with no params |
+| `{ action: 'name', params: { id: { $state: '/id' } } }` | Calls a registered handler with optional parameters resolved when the step runs |
 | `{ navigate: '/path' }` | Navigates the browser to that path |
 
 `onError` runs when the handler throws or its promise rejects, and takes the `set` and `action` shapes. Inside an `onError` `set` map the literal string `'$error.message'` is replaced by the thrown error's message:
@@ -88,13 +88,16 @@ The prompt is the browser's own confirmation dialog, asked through the injected 
 on: {
   click: {
     action: 'saveForm',
-    onSuccess: { set: { '/saved': true } },
+    onSuccess: [
+      { set: { '/saved': true } },
+      { action: 'refresh', params: { saved: { $state: '/saved' } } },
+    ],
     onError: { set: { '/error': '$error.message' } },
   },
 }
 ```
 
-Without an `onError`, an error from the handler propagates as it always did.
+`refresh` receives `saved: true`. If a success step fails, the remaining success steps stop and `onError` runs. The two lists share a limit of 64 steps per binding.
 
 ### preventDefault
 

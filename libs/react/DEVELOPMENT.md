@@ -1674,7 +1674,10 @@ IDs or repeat identities throw a contract error.
 
 The adapter reuses the pinned `@json-render/core` expression, visibility and binding
 resolvers. Repeat containers render their children per array item, with `$item`,
-`$index` and absolute nested state paths. An own string or finite-number repeat
+`$index`, absolute paths and item-relative paths such as `{ $item: "stops" }`.
+Named `slots` carry additional groups of React nodes in the same scopes as `children`.
+Pass a `directives` registry to resolve custom expressions in props, conditions and
+handler parameters. `onSuccess` and `onError` accept one step or a sequence of steps. An own string or finite-number repeat
 key preserves mounted identity across reorder; absent or unsupported keys use the
 item index. String, number and index identities have separate namespaces.
 
@@ -1765,12 +1768,13 @@ and own `__proto__` keys because the upstream raw-prop resolver cannot preserve
 that key; state-bound objects preserve empty and special own keys. These guards
 are not application-schema validation. Validate untrusted trees before rendering.
 
-The view does not parse JSON, observe owners, create a store, execute actions,
-evaluate watch effects or manage disposal. It omits forms, action providers,
-automatic schema validation, A2UI, telemetry, SSR and hydration. Native React
-dogfoods this bounded feature by preparing the existing typed terminal trip
-recap outside rendering. This is not arbitrary streamed JSON rendering or full
-render parity. The root entry stays headless.
+`RenderSpec` consumes a prepared tree. It observes a supplied store, treats
+explicit `state` as read-only, or seeds an internal store from `spec.state`.
+Only actions registered in `handlers` can run. Within a binding, each follow-up
+waits for the previous step and reads current state at the original row path.
+The application owns parsing, validation, watch effects and disposal of its
+external store. The native trip recap example prepares its tree before rendering.
+The root entry stays headless.
 
 ## Chat debugging
 
