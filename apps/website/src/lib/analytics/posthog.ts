@@ -1,4 +1,4 @@
-import type { PostHog, PostHogConfig } from 'posthog-js';
+import type { PostHog, PostHogConfig } from 'posthog-js/dist/module.slim';
 import type { AnalyticsEventName, AnalyticsProperties } from './events';
 import type {} from './pre-analytics-beacon';
 
@@ -69,11 +69,16 @@ export async function startPostHog(
   pending = [];
   if (options.capture_pageview === 'history_change') rememberPendingPage();
   try {
-    // Start downloading immediately. Keep both SDK evaluation and its
-    // synchronous initialization out of Next's initial hydration task.
-    const { default: posthog } = await import('posthog-js');
+    // Separate imports let the browser evaluate the core and extensions in
+    // different tasks without a download waterfall. AllExtensions matches
+    // the standard SDK, including history tracking and Web Vitals.
+    const [{ default: posthog }, { AllExtensions }] = await Promise.all([
+      import('posthog-js/dist/module.slim'),
+      import('posthog-js/dist/extension-bundles'),
+    ]);
+    // Keep synchronous initialization out of the last module's task.
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
-    posthog.init(token, options);
+    posthog.init(token, { ...options, extensionClasses: AllExtensions });
     if (!posthog.__loaded) return;
     client = posthog;
     window.__tplanePreAnalytics?.disarm();
