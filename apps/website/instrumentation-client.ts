@@ -2,7 +2,7 @@
 // script in the root layout gives the browser a task boundary before Next
 // initializes the router and hydrates with this same module.
 import 'react-dom/client';
-import type { PostHogConfig } from 'posthog-js';
+import type { PostHogConfig } from 'posthog-js/dist/module.slim';
 import { shouldCaptureAnalytics } from '@threadplane/telemetry/browser';
 import { startPostHog } from './src/lib/analytics/posthog';
 
@@ -39,6 +39,9 @@ export const POSTHOG_INIT_OPTIONS = {
   autocapture: true,
   capture_performance: { web_vitals: true },
   person_profiles: 'always',
+  // Keep persistence and event capture synchronous. Let the SDK start its
+  // extensions in the next task so they don't block input during init.
+  __preview_deferred_init_extensions: true,
   /*
    * The site runs no surveys, and the project's remote config already says
    * `surveys: false` — but that does NOT stop the 33.5KB `surveys.js` download.

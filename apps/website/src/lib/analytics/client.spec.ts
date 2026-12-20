@@ -6,7 +6,7 @@ const posthog = vi.hoisted(() => ({
   capture: vi.fn(),
   init: vi.fn(),
 }));
-vi.mock('posthog-js', () => ({ default: posthog }));
+vi.mock('posthog-js/dist/module.slim', () => ({ default: posthog }));
 const captureSpy = posthog.capture;
 
 import { trackCtaClick, trackStageProgress } from './client';
