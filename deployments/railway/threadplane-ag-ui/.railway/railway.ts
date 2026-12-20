@@ -31,7 +31,11 @@ export default defineRailway((ctx) => {
     resources: [
       service('ag-ui-dev', runtime),
       service('ag-ui-maf', runtime),
-      service('ag-ui-mastra', { ...runtime, volumeMounts: { '/data': data } }),
+      service('ag-ui-mastra', {
+        ...runtime,
+        deploy: { ...runtime.deploy, sleepApplication: true },
+        volumeMounts: { '/data': data },
+      }),
       data,
     ],
   });
