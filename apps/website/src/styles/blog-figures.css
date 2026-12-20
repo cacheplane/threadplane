@@ -1,0 +1,49 @@
+/*
+ * Blog figures: components/blog/figures/*.
+ *
+ * Widths: text (the reading column), wide (860px, centred on the text
+ * column, clamped to the main column), full (the lead slot, 1200px).
+ * Inside .docs-prose these must beat blog-post.css's per-child caps.
+ */
+.blog-figure {
+  margin: 48px auto;
+}
+.editorial-page.blog-post-page .docs-prose > .blog-figure[data-width='text'] {
+  max-width: var(--post-text);
+}
+.editorial-page.blog-post-page .docs-prose > .blog-figure[data-width='wide'] {
+  max-width: var(--post-wide);
+}
+.blog-post-lead .blog-figure {
+  margin: 0;
+}
+.blog-figure-body {
+  min-height: var(--figure-min-height, auto);
+  border: 1px solid #e3e5e9;
+  border-radius: 16px;
+  background: #f6f7f9;
+  overflow: hidden;
+}
+.blog-figure-caption {
+  max-width: var(--post-text, 600px);
+  margin-top: 14px;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.blog-figure-caption b {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.blog-figure-caption code {
+  font-size: 0.9em;
+}
+@media (max-width: 767px) {
+  .blog-figure {
+    margin-block: 40px;
+  }
+  .blog-figure-caption {
+    font-size: 14px;
+  }
+}

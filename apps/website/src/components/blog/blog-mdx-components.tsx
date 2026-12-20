@@ -1,5 +1,6 @@
 import type { ComponentProps, ComponentType } from 'react';
 import { Pre } from '../docs/mdx/CodeBlock';
+import { Figure } from './figures/Figure';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -9,4 +10,5 @@ import { Pre } from '../docs/mdx/CodeBlock';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const blogMdxComponents: Record<string, ComponentType<any>> = {
   pre: (props: ComponentProps<typeof Pre>) => <Pre {...props} chrome />,
+  Figure,
 };

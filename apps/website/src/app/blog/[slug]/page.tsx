@@ -12,6 +12,7 @@ import '../../../styles/docs-diagrams.css';
 import '../../../styles/docs-network-diagrams.css';
 import '../../../styles/editorial.css';
 import '../../../styles/blog-post.css';
+import '../../../styles/blog-figures.css';
 import {
   getAllPosts,
   getPostBySlug,
