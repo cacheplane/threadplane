@@ -279,6 +279,12 @@ function fixturePost(date: string, title: string, extra = '') {
   return `---\ntitle: "${title}"\ndescription: "${title} description"\ndate: ${date}\nauthor: brian\n${extra}---\nBody.`;
 }
 
+/** The fixture post, or a failure naming the missing slug. */
+function present<T>(value: T | null | undefined, slug: string): T {
+  if (value == null) throw new Error(`No fixture post ${slug}`);
+  return value;
+}
+
 describe('getRelatedPosts', () => {
   const files = {
     '2026-05-01-a.mdx': fixturePost('2026-05-01', 'A', 'tags: [a, b]\n'),
@@ -290,7 +296,7 @@ describe('getRelatedPosts', () => {
   it('ranks by shared tags, then newest', async () => {
     setupFs(files);
     const { getPostBySlug, getRelatedPosts } = await import('./blog');
-    const related = getRelatedPosts(getPostBySlug('a')!);
+    const related = getRelatedPosts(present(getPostBySlug('a'), 'a'));
     expect(related.map((p) => p.slug)).toEqual(['b', 'c', 'd']);
   });
 
@@ -300,7 +306,7 @@ describe('getRelatedPosts', () => {
       '2026-07-01-lonely.mdx': fixturePost('2026-07-01', 'Lonely', 'tags: [nobody]\n'),
     });
     const { getPostBySlug, getRelatedPosts } = await import('./blog');
-    const related = getRelatedPosts(getPostBySlug('lonely')!);
+    const related = getRelatedPosts(present(getPostBySlug('lonely'), 'lonely'));
     expect(related.map((p) => p.slug)).toEqual(['c', 'a', 'b']);
   });
 
@@ -311,7 +317,7 @@ describe('getRelatedPosts', () => {
       '2999-01-01-future.mdx': fixturePost('2999-01-01', 'Future', 'tags: [a, b]\n'),
     });
     const { getPostBySlug, getRelatedPosts } = await import('./blog');
-    const slugs = getRelatedPosts(getPostBySlug('a')!).map((p) => p.slug);
+    const slugs = getRelatedPosts(present(getPostBySlug('a'), 'a')).map((p) => p.slug);
     expect(slugs).not.toContain('a');
     expect(slugs).not.toContain('draft');
     expect(slugs).not.toContain('future');
@@ -320,7 +326,7 @@ describe('getRelatedPosts', () => {
   it('respects the limit', async () => {
     setupFs(files);
     const { getPostBySlug, getRelatedPosts } = await import('./blog');
-    expect(getRelatedPosts(getPostBySlug('a')!, 1).map((p) => p.slug)).toEqual(['b']);
+    expect(getRelatedPosts(present(getPostBySlug('a'), 'a'), 1).map((p) => p.slug)).toEqual(['b']);
   });
 });
 
@@ -334,7 +340,7 @@ describe('figure frontmatter', () => {
       ),
     });
     const { getPostBySlug } = await import('./blog');
-    const fm = getPostBySlug('flagship')!.frontmatter;
+    const fm = present(getPostBySlug('flagship'), 'flagship').frontmatter;
     expect(fm.cover).toBe('records');
     expect(fm.leadFigure).toBe('traces-records');
     expect(fm.next).toEqual({ label: 'Try the example', href: '/docs' });

@@ -1023,3 +1023,18 @@
     align-items: flex-start;
   }
 }
+/* Narrow phones: the record switch becomes three rows, label left, hint right. */
+@media (max-width: 479px) {
+  .blog-records-switch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .blog-records-switch button {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .blog-records-hint {
+    text-align: right;
+  }
+}

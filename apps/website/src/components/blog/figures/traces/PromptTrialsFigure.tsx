@@ -6,7 +6,12 @@ function cells(total: number, misses: number, miss: TrialOutcome): TrialOutcome[
   return Array.from({ length: total }, (_, index) => (index < misses ? miss : 'pass'));
 }
 
-function row(label: string, trials: (typeof s.trials)['original']) {
+interface PromptTrials {
+  ambiguous: { total: number; searchedTooEarly: number };
+  clear: { total: number; askedUnnecessarily: number };
+}
+
+function row(label: string, trials: PromptTrials) {
   return {
     label,
     cells: [

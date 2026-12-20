@@ -73,16 +73,22 @@ describe('MdxRenderer', () => {
     ).toThrow(/\/docs\/only/);
   });
 
+  const componentsOf = (variant?: 'docs' | 'blog') => {
+    const mdx = findMdx(MdxRenderer({ source: '# x', variant }));
+    if (!mdx) throw new Error('MdxRenderer rendered no MDX element');
+    return mdx.props.components;
+  };
+
   it('renders docs pages with the docs components by default', () => {
-    const byDefault = findMdx(MdxRenderer({ source: '# x' }))!.props.components;
-    const docs = findMdx(MdxRenderer({ source: '# x', variant: 'docs' }))!.props.components;
+    const byDefault = componentsOf();
+    const docs = componentsOf('docs');
     expect(Object.keys(byDefault).sort()).toEqual(Object.keys(docs).sort());
     expect(byDefault['BlogProbe']).toBeUndefined();
     expect(byDefault['pre']).not.toBe(BlogPre);
   });
 
   it('adds and overrides blog components on the blog variant', () => {
-    const blog = findMdx(MdxRenderer({ source: '# x', variant: 'blog' }))!.props.components;
+    const blog = componentsOf('blog');
     expect(blog['BlogProbe']).toBe(BlogProbe);
     expect(blog['pre']).toBe(BlogPre);
     expect(typeof blog['Callout']).toBe('function');
