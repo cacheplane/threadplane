@@ -1,0 +1,92 @@
+---
+title: 'Threadplane 0.4.0 brings agent chat to React'
+description: 'Connect React and Angular to LangChain agents on LangGraph or any AG-UI endpoint. Try streaming, saved conversations, generative UI and approvals.'
+date: 2026-12-18
+tags: [threadplane, release, react, angular, langgraph, ag-ui]
+author: brian
+featured: true
+---
+
+**Threadplane now supports React.** If your team has a LangChain agent running on LangGraph, you can connect it directly to a React or Angular chat UI. If your agent speaks AG-UI, point the UI at its endpoint.
+
+<figure className="docs-demo">
+  <video
+    controls
+    playsInline
+    preload="none"
+    width="1920"
+    height="1080"
+    poster="/blog/2026-12-18-threadplane-0-4-0/threadplane-0.4.0-poster.png"
+    aria-label="Threadplane 0.4.0 brings agent chat to React"
+  >
+    <source src="/blog/2026-12-18-threadplane-0-4-0/threadplane-0.4.0.mp4" type="video/mp4" />
+    <track kind="captions" src="/blog/2026-12-18-threadplane-0-4-0/threadplane-0.4.0.en.vtt" srcLang="en" label="English" default />
+    <a href="/blog/2026-12-18-threadplane-0-4-0/threadplane-0.4.0.mp4">Watch the launch video</a>
+  </video>
+  <figcaption>
+    <p>In 46 seconds, see how Threadplane keeps tool calls in sync with a streaming reply, renders a chart with your React components, and lets the user approve a booking.</p>
+  </figcaption>
+</figure>
+
+Threadplane is an MIT-licensed library that runs in your app. Your backend still runs the agent and owns its data. There's no Threadplane runtime to deploy, account to create or cloud service to put between them.
+
+## See the same agent from both sides
+
+Start with the [React streaming example](/docs/react/langgraph/guides/streaming?mode=run). Send a message, then open [the Angular version](/docs/angular/langgraph/guides/streaming?mode=run). The same LangGraph events drive both screens. Your React components read session snapshots through hooks. Your Angular components read signals.
+
+Here's where native LangGraph support pays off. Start another conversation, then switch back to the first one. Threadplane loads the saved thread from your graph. Your team can build its own conversation list without maintaining a second copy of every message.
+
+| Try it | React | Angular |
+| --- | --- | --- |
+| Switch between saved LangGraph threads | [React threads](/docs/react/langgraph/guides/persistence?mode=run) | [Angular threads](/docs/angular/langgraph/guides/persistence?mode=run) |
+| Let an agent call a tool in the browser | [React tools](/docs/react/ag-ui/guides/client-tools?mode=run) | [Angular tools](/docs/angular/ag-ui/guides/client-tools?mode=run) |
+| Render a streamed layout with registered components | [React UI](/docs/react/ag-ui/guides/json-render?mode=run) | [Angular UI](/docs/angular/ag-ui/guides/json-render?mode=run) |
+| Pause for a human decision | [React approvals](/docs/react/ag-ui/guides/interrupts?mode=run) | [Angular approvals](/docs/angular/ag-ui/guides/interrupts?mode=run) |
+
+## Turn an answer into a chart or a form
+
+How often do flights arrive on time? A percentage answers that for June. To see how it’s changed since January, ask the agent for a chart. With [Vercel’s json-render](https://github.com/vercel-labs/json-render), the agent describes the layout and your app renders the chart component you registered. Threadplane 0.4.0 uses `@json-render/core` 0.16.0. Try the dashboard with [native LangGraph](/docs/react/chat/guides/generative-ui?mode=run) or [AG-UI](/docs/react/ag-ui/guides/json-render?mode=run).
+
+For a form that changes as the traveler fills it out, React and Angular also support [Google’s A2UI Basic 1.0](https://a2ui.org/specification/v1.0-a2ui/). Use the [opt-in 1.0 renderer](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10) and agree on the version with the agent before starting the session. Whether you connect directly to LangGraph or use AG-UI, your app routes incoming 1.0 messages to the renderer and sends user actions back to the agent. Existing 0.9 and 0.9.1 integrations keep their imports.
+
+## What happens after you click Approve?
+
+In the [Strands example](https://github.com/cacheplane/threadplane/tree/main/examples/strands), the agent proposes a design review for Tuesday at ten. Approve it in React. Then start a new request for the same slot in Angular and approve that one, too.
+
+Only the first booking succeeds. The second person sees **Slot unavailable**. Both people gave permission, but the agent's receipt tells the UI what actually happened. The example uses a local calendar and a scripted model, so you can try it without credentials or sending invitations.
+
+## Bring any AG-UI agent
+
+We also build [B4.run](https://b4.run/docs/ag-ui), an agent framework that exposes AG-UI. For a B4.run agent at `/chat#agent` served on the same origin as your app, use this session factory in the [React AG-UI quickstart](/docs/react/ag-ui/getting-started/quickstart).
+
+~~~tsx
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession({ ...context, url: '/agui/%2Fchat%23agent' });
+}
+~~~
+
+For another AG-UI agent, supply its POST endpoint. Start with streaming and add features like approvals as your backend supports them. [Connect Angular to AG-UI](/docs/angular/ag-ui/getting-started/quickstart).
+
+## Start in your React app
+
+With React and React DOM `^19.2.4`, install the three packages at the same version.
+
+~~~sh
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
+~~~
+
+The [React quickstart](/docs/react/getting-started/quickstart) starts with a simulated session. You can build the screen before the agent is ready. When you connect your backend, change the factory you pass to `AgentProvider` and keep your `Chat` component.
+
+Already have an Angular app? Both frameworks now share the `AgentSession` contract. The React team can read a snapshot with `useAgent()` while the Angular team reads signals from `injectAgent()`. [Compare both implementations against the same graph](/blog/one-agent-backend-two-frontends).
+
+## What else shipped in 0.4.0?
+
+- **Message editing and recovery.** Both chats let people edit sent messages. LangGraph can save interrupted answers and expose earlier versions with `historyState: true`. AG-UI resends a shorter transcript, so stateful servers need to reconcile stored history. See [edit and versions](/docs/react/chat/guides/edit-and-versions).
+- **Long conversations.** LangGraph batches snapshot updates. Angular chat skips unchanged history while a reply streams.
+
+**Upgrading Angular from 0.3.7?** Upgrade `@threadplane/angular` and your adapter together. The standalone chat and render packages have moved to `@threadplane/angular/chat` and `@threadplane/angular/render`. Follow the [Angular migration guide](/docs/angular/chat/migrations/upgrading) for provider changes and optional imports.
+
+Want to compare the code side by side? [Run the React and Angular examples locally](https://github.com/cacheplane/threadplane/tree/main/examples).
