@@ -281,7 +281,7 @@ it('deploys the Website independently while verification waits for both same-run
   assert.match(producer, /node-version: 22/);
   assert.match(producer, /- run: npm ci/);
   const deploy = readNamedStep(producer, 'Build, deploy, and alias the Website preview');
-  assert.equal(createHash('sha256').update(deploy.trimEnd()).digest('hex'), '1b3ee088594724e2f38fdb25f0689663bf91d42a55472e5eb4ff728c94575587', 'preserve the original deployment command and environment');
+  assert.equal(createHash('sha256').update(deploy.trimEnd()).digest('hex'), '8d3102a733632600926220acb630adf34b46ee24188f9389aa7e68d9c0ca9f74', 'preserve the locked deployment command and environment');
   assert.ok(producer.indexOf('Require preview bypass secrets') < producer.indexOf(deploy));
   assert.doesNotMatch(verify, /vercel build|Build, deploy, and alias the Website preview/);
   assert.doesNotMatch(producer, /assemble-examples|download-artifact|playwright|website:deployed-e2e|continue-on-error/);
@@ -575,15 +575,21 @@ it('requires Library validation and its independent package producer for compati
   assert.match(step, /RESULT_LIBRARY_PACKAGE: \$\{\{ needs.library-package.result \}\}/);
 });
 
-it('pins every Vercel CLI invocation and its estree dependency to available releases', async () => {
+it('runs every Vercel invocation from the audited tool lock', async () => {
   const workflow = withoutYamlCommentLines(await readFile('.github/workflows/ci.yml', 'utf8'));
-  const invocations = [...workflow.matchAll(/\bnpm exec[^\n]*?-- vercel(?=\s)/g)];
-  assert.equal(invocations.length, 19, 'cover every preview, promotion, and demo CLI invocation');
-  for (const invocation of invocations) {
-    assert.equal(invocation[0], 'npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel',
-      'keep the verified CLI and avoid the published estree version with a missing tarball');
+  const manifest = JSON.parse(await readFile('tools/cli/vercel/package.json', 'utf8'));
+  assert.equal(manifest.dependencies.vercel, '64.2.0');
+  assert.equal(manifest.dependencies['@types/estree'], '1.0.8');
+  assert.doesNotMatch(workflow, /(?:npx|npm exec).*\bvercel\b/);
+  let count = 0;
+  for (const name of ['website-preview-deploy', 'website-preview-e2e', 'deploy', 'demo-deploy', 'ag-ui-demo-deploy']) {
+    const job = readJobBlock(workflow, name);
+    const commands = [...job.matchAll(/(?:^\s+|run: |\$\(|8m )vercel (?:pull|build|deploy|inspect|alias|promote)\b/gm)];
+    const setup = job.indexOf('bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"');
+    assert.ok(setup >= 0 && setup < commands[0]?.index, name);
+    count += commands.length;
   }
-  assert.doesNotMatch(workflow, /\bnpx\s+vercel(?:@|\s)/, 'no floating CLI dependency installation');
+  assert.equal(count, 19);
 });
 
 it('partitions preview builds without weakening provenance or production assembly', async () => {
@@ -1194,7 +1200,7 @@ describe('CI workflow', () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const promotes = workflow
       .split('\n')
-      .filter((line) => line.includes('-- vercel promote'));
+      .filter((line) => line.includes('vercel promote'));
 
     assert.ok(promotes.length >= 1, 'expected the Website promotion');
     for (const line of promotes) {
@@ -1561,7 +1567,7 @@ describe('CI workflow', () => {
     assert.match(previewStep, /id:\s*deploy_website/);
     assert.match(
       previewStep,
-      /-- vercel deploy[^\n]*--prebuilt[^\n]*--prod[^\n]*--skip-domain/
+      /vercel deploy[^\n]*--prebuilt[^\n]*--prod[^\n]*--skip-domain/
     );
     assert.match(previewStep, /new URL\(process\.argv\[1\]\)/);
     assert.match(previewStep, /process\.stdout\.write\(parsed\.origin\)/);
@@ -1585,7 +1591,7 @@ describe('CI workflow', () => {
     assert.match(freshnessStep, /fresh=true.*GITHUB_OUTPUT/);
     assert.match(
       promoteStep,
-      /-- vercel promote "\$\{\{ steps\.deploy_website\.outputs\.deployment_url \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\} --yes/
+      /vercel promote "\$\{\{ steps\.deploy_website\.outputs\.deployment_url \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\} --yes/
     );
     assert.match(
       promoteStep,
@@ -1680,25 +1686,25 @@ describe('CI workflow', () => {
     );
     assert.match(examples, /working-directory:\s*deploy\/examples/);
     assert.match(examples, /"projectName":"threadplane-examples"/);
-    assert.match(examples, /-- vercel pull --yes --environment=preview/);
-    assert.match(examples, /-- vercel deploy --prebuilt --yes/);
+    assert.match(examples, /vercel pull --yes --environment=preview/);
+    assert.match(examples, /vercel deploy --prebuilt --yes/);
     assert.doesNotMatch(examples, /--prod/);
     assert.match(examples, /set -euo pipefail/);
     assert.match(examples, /new URL\(process\.argv\[1\]\)/);
     assert.match(
       examples,
-      /-- vercel alias set "\$url" "\$\{\{ steps\.aliases\.outputs\.examples \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/
+      /vercel alias set "\$url" "\$\{\{ steps\.aliases\.outputs\.examples \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/
     );
 
     assert.match(website, /"projectName":"threadplane"/);
-    assert.match(website, /-- vercel pull --yes --environment=preview/);
+    assert.match(website, /vercel pull --yes --environment=preview/);
     assert.match(
       website,
       /NEXT_PUBLIC_COCKPIT_RUNTIME_BASE_URL:\s*https:\/\/\$\{\{ steps\.aliases\.outputs\.examples \}\}/
     );
     assert.match(website, /GROWTH_FORM_POLICY:\s*growth_v1/);
-    assert.match(website, /-- vercel build --token/);
-    assert.match(website, /-- vercel deploy --prebuilt --archive=tgz --yes/);
+    assert.match(website, /vercel build --token/);
+    assert.match(website, /vercel deploy --prebuilt --archive=tgz --yes/);
     assert.doesNotMatch(website, /--skip-domain/);
     assert.doesNotMatch(website, /--prod/);
     assert.match(website, /set -euo pipefail/);
@@ -1709,14 +1715,14 @@ describe('CI workflow', () => {
     // and an overrun that already printed its URL is confirmed explicitly
     // instead of failing a deployment that succeeded.
     for (const step of [examples, website]) {
-      assert.match(step, /timeout --kill-after=10s 8m npm exec[^\n]*-- vercel deploy --prebuilt[^\n]*> "\$deploy_log" \|\| deploy_status=\$\?/);
-      assert.doesNotMatch(step, /-- vercel deploy[^\n]*\| tail/);
+      assert.match(step, /timeout --kill-after=10s 8m vercel deploy --prebuilt[^\n]*> "\$deploy_log" \|\| deploy_status=\$\?/);
+      assert.doesNotMatch(step, /vercel deploy[^\n]*\| tail/);
       assert.match(step, /\[ "\$deploy_status" -ne 124 \] \|\| \[ -z "\$url" \]/);
-      assert.match(step, /-- vercel inspect "\$url" --wait --timeout 4m --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/);
+      assert.match(step, /vercel inspect "\$url" --wait --timeout 4m --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/);
     }
     assert.match(
       website,
-      /-- vercel alias set "\$url" "\$\{\{ steps\.aliases\.outputs\.website \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/
+      /vercel alias set "\$url" "\$\{\{ steps\.aliases\.outputs\.website \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/
     );
 
     assert.match(suite, /BASE_URL:\s*https:\/\/\$\{\{ steps\.aliases\.outputs\.website \}\}/);
@@ -1813,7 +1819,7 @@ describe('CI workflow', () => {
     // Each `vercel deploy --prod` must sit behind the freshness gate.
     const promotions = workflow
       .split(/^ {6}- /m)
-      .filter((step) => /-- vercel deploy[^\n]*--prod/.test(step));
+      .filter((step) => /vercel deploy[^\n]*--prod/.test(step));
 
     assert.ok(
       promotions.length >= 4,
@@ -2678,7 +2684,7 @@ it('executes the final Website freshness fence before unchanged-artifact promoti
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'deploy');
   const promotion = readNamedStep(job, 'Promote verified Website artifact unchanged');
   assert.match(promotion, /steps.website_promotion_freshness.outputs.fresh == 'true'/);
-  assert.match(promotion, /npm exec[^\n]*?-- vercel promote "\$\{\{ steps.deploy_website.outputs.deployment_url \}\}"/);
+  assert.match(promotion, /vercel promote "\$\{\{ steps.deploy_website.outputs.deployment_url \}\}"/);
 });
 
 it('representative smoke includes the canonical tagged Theming graph', async () => {

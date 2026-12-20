@@ -57,7 +57,8 @@ after defining the function. Linking sets the local CLI target for this
 directory. Keep the plan private.
 
 ```sh
-railway_cli() { npx --yes @railway/cli@5.91.1 "$@"; }
+railway_bin=$(bash ../../../tools/cli/setup.sh railway)
+railway_cli() { "$railway_bin/railway" "$@"; }
 railway_cli link --project "$project_id" --environment production
 railway_cli status
 railway_cli config partials list

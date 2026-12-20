@@ -64,8 +64,6 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-      # Node 24 ships npm 11+, which fully implements npm trusted publishing
-      # over OIDC. (The rest of CI runs on Node 22; this job needs Node 24.)
       - name: Setup Node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
@@ -76,10 +74,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Trusted publishing requires npm CLI 11.5.1+.
-      - name: Upgrade npm to support trusted publishing
-        # Pinned (Scorecard Pinned-Dependencies); must stay >= 11.5.1. Bump as needed.
-        run: npm install -g npm@11.17.0
+      - name: Install the locked npm CLI for trusted publishing
+        run: bash tools/cli/setup.sh npm >> "$GITHUB_PATH"
 
       - name: Lint, test, build middleware
         run: npx nx run-many -t lint,test,build --projects=middleware --skip-nx-cache

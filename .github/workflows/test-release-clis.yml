@@ -1,0 +1,68 @@
+name: Test release CLIs
+
+on:
+  pull_request:
+    paths:
+      - 'tools/cli/**'
+      - '.github/workflows/test-release-clis.yml'
+      - '.github/workflows/publish*.yml'
+      - '.github/workflows/deploy-*.yml'
+      - '.github/workflows/railway-config.yml'
+      - '.github/workflows/ci.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Release CLI smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VERCEL_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: 22
+      - name: Install isolated CLIs
+        run: |
+          bash tools/cli/setup.sh railway >> "$GITHUB_PATH"
+          bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"
+      - name: Check Railway commands without credentials
+        run: |
+          railway up --help | grep -F -- --detach
+          railway config plan --help | grep -F -- --detailed-exit-code
+      - name: Audit the full Vercel lock and build a local site
+        run: |
+          npm audit --prefix tools/cli/vercel --package-lock-only --ignore-scripts
+          site="$RUNNER_TEMP/site"
+          mkdir -p "$site/.vercel" "$site/public"
+          echo ready > "$site/public/index.html"
+          cat > "$site/.vercel/project.json" <<'JSON'
+          {"projectId":"prj_example","orgId":"team_example","projectName":"cli-test","settings":{"framework":null,"buildCommand":"echo ready","outputDirectory":"public","installCommand":"echo skip","nodeVersion":"22.x"}}
+          JSON
+          vercel build --cwd "$site" --yes
+          cmp "$site/public/index.html" "$site/.vercel/output/static/index.html"
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: 24
+      - run: bash tools/cli/setup.sh npm >> "$GITHUB_PATH"
+      - name: Report npm bundle advisories and block critical regressions
+        run: |
+          # npm/cli#10404 tracks remaining tar 7 advisories in the official bundle.
+          mkdir "$RUNNER_TEMP/npm-audit"
+          cd "$RUNNER_TEMP/npm-audit"
+          echo '{"private":true}' > package.json
+          npm install --package-lock-only --ignore-scripts --no-audit "npm@$(npm --version)"
+          npm audit --audit-level=critical
+      - name: Verify npm packing and publication without an upload
+        run: |
+          test "$(npm --version)" = 11.21.3
+          fixture="$RUNNER_TEMP/publish-test"
+          mkdir "$fixture"
+          echo '{"name":"@threadplane/cli-smoke-fixture","version":"0.0.0"}' > "$fixture/package.json"
+          npm pack "$fixture" --pack-destination "$RUNNER_TEMP"
+          npm publish "$fixture" --access public --provenance --dry-run

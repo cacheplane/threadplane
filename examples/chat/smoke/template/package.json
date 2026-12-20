@@ -8,7 +8,7 @@
     "build": "ng build --configuration production",
     "watch": "ng build --watch --configuration development"
   },
-  "packageManager": "npm@11.6.0",
+  "packageManager": "npm@11.21.3",
   "dependencies": {
     "@angular/common": "^21.2.28",
     "@angular/cdk": "21.2.14",
