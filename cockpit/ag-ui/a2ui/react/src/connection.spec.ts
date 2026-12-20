@@ -1,3 +1,4 @@
+import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { a2uiConnection, createConnectedApplication } from './connection';
 const mocks = vi.hoisted(() => ({ create: vi.fn() }));
@@ -64,7 +65,7 @@ it('rejects error and LangSmith bridge targets', () => {
     })
   ).toThrow('Runtime configuration failed.');
 });
-it('lazily constructs real native Session with exactly one {threadId,url} argument', async () => {
+it('lazily constructs real native Session with 1.0 Basic capabilities', async () => {
   const state = { status: 'idle', transcript: [], state: {}, subagents: [] };
   const submit = vi.fn(async () => 'interrupted');
   mocks.create.mockReturnValue({
@@ -85,6 +86,7 @@ it('lazily constructs real native Session with exactly one {threadId,url} argume
   expect(mocks.create.mock.calls[0]).toEqual([
     {
       threadId: app.getSnapshot().threadId,
+      a2uiRendererCapabilities: { '1.0': { supportedCatalogIds: [A2UI_BASIC_CATALOG_ID] } },
       url: 'https://developer.test/agent',
     },
   ]);

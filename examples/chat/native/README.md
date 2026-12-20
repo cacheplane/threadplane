@@ -14,7 +14,7 @@ retiring the selection disposes it.
 React trip recaps use the application-authored custom catalog
 `urn:threadplane:native:trip-summary:v1`. For associated completed typed tool
 calls, the application owns one private `createA2uiSurfaces` instance per
-assistant message ID and delivery generation. It applies literal A2UI v0.9
+assistant message ID and delivery generation. It applies literal A2UI 1.0
 descriptions with root `root` and seven component types: `Trip`, `Counts`,
 `Days`, `Day`, `Places`, `Place` and `Note`. Strict application validation and
 raw snapshot projection produce a frozen `@threadplane/react/render`
@@ -506,8 +506,8 @@ and LangGraph (`angular-langgraph`). The explicit ordinary React shared-test
 profile still uses four packages without protocol declarations. Separately,
 each isolated foundation build runs four ordered library builds: core, A2UI
 protocol, content, then the selected binding. Installed package counts do not
-count these build steps. React consumes protocol declarations; neither native
-production bundle includes protocol JavaScript. Source edits use that same
+count these build steps. The React trip catalog loads the A2UI 1.0 runtime. The Angular
+example uses the shared message content without loading A2UI. Source edits use that same
 installed consumer and derived lockfile; they do not reinstall packages.
 A configured browser document owns its application and selected session;
 framework views borrow that owner.

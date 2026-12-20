@@ -1,5 +1,4 @@
 # GENERATED — do not edit. Source: scripts/generate-ag-ui-deployment-config.ts
-ag-ui-a2ui-toolkit==0.0.6
 ag-ui-langgraph==0.1.0
 ag-ui-protocol==1.0.0
 ag-ui-strands==1.2.0

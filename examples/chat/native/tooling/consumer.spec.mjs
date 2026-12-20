@@ -56,6 +56,7 @@ test('production composition requires installed typing indicator runtime and dec
     '@threadplane/content/src/markdown/create-markdown',
     '@threadplane/content/src/messages/create-message-content',
     '@threadplane/content/src/a2ui/create-surfaces',
+    '@threadplane/a2ui/src/v1/index',
   ];
   const sources = [
     'application',

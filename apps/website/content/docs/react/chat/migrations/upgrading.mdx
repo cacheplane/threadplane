@@ -31,6 +31,11 @@ Remove aliases that point to library source, then check the versions in your loc
 Import `@threadplane/react/chat/styles.css` once.
 Add `@threadplane/react/debug/styles.css` where you load the debug panel.
 
+## Do you render A2UI?
+
+If your agent still emits 0.9 or 0.9.1, upgrade the producer and React renderer together.
+The [A2UI migration guide](/docs/react/a2ui/guides/message-protocol) covers the session option rename, live surfaces, saved messages and a test for the action round trip.
+
 ## Who cleans up?
 
 If your app creates a session outside React, keep passing `session` to `Chat` and dispose it once the last view's done with it.

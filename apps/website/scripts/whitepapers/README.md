@@ -20,6 +20,8 @@ Run from the repository root:
 npx nx run website:whitepaper-evidence
 ```
 
+On **20 December 2026** we checked the Angular and render papers against the local A2UI changes based on `2b5a288fa`. The packed renderer tests covered wire version `1.0`, Basic by default and experimental Foundation by opt-in on Angular 20–22 and React 19. We retained the full papers’ external review dates.
+
 The offline report exits with status 1 when a review is due, authored content changed, recorded package facts changed, or the ledger is malformed. It never updates the ledger and cannot certify that an external claim is still true. Ordinary website tests check coverage and consistency without making the passage of time fail unrelated CI.
 
 Review at least every three months, and before publishing a change to package availability, supported APIs, model tables, or protocol claims. Prioritize volatile model IDs, modalities, context limits, licenses, protocol editions and framework compatibility. Read primary provider/specification sources; distinguish upstream capability from versions actually tested here. Never infer support merely because a provider added it.

@@ -4,7 +4,7 @@
 // The session factory and its options, commands and host hooks.
 export { createSession } from './runtime/create-session.js';
 export type {
-  A2uiClientCapabilities,
+  A2uiRendererCapabilities,
   LangGraphDevelopmentInstall,
   LangGraphDevelopmentRuntime,
   LangGraphDevelopmentRuntimeFactory,

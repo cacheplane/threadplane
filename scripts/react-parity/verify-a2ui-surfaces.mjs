@@ -61,6 +61,7 @@ const shell = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="
 export function assertFeatureInputs(inputs) {
   for (const required of [
     'node_modules/@threadplane/content/src/a2ui/create-surfaces.js',
+    'node_modules/@threadplane/a2ui/src/v1/index.js',
     'node_modules/@threadplane/react/src/use-agent.js',
     'node_modules/@threadplane/angular/fesm2022/threadplane-angular.mjs',
   ])
@@ -72,8 +73,8 @@ export function assertFeatureInputs(inputs) {
     assert.doesNotMatch(path, /(?:^|\/)libs\//, 'No workspace source aliases');
     assert.doesNotMatch(
       path,
-      /node_modules\/@threadplane\/a2ui\//,
-      'Protocol imports are type-only'
+      /node_modules\/@threadplane\/a2ui\/src\/foundation\//,
+      'No unregistered Foundation catalog'
     );
     assert.doesNotMatch(
       path,
@@ -360,7 +361,7 @@ export async function verifyA2uiBrowser(browser, url, { screenshot } = {}) {
         assert.equal(owner.dispose, action === 'Dispose' ? 1 : 0);
       }
       if (action === 'Try disposed') {
-        assert.match(evidence.error, /disposed/i);
+        assert.match(evidence.error, /disposed|inactive/i);
         assert.deepEqual(evidence.snapshot, before.snapshot);
       }
       for (const framework of ['react', 'angular']) {

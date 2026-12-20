@@ -1,3 +1,4 @@
+import galleries from '../../lib/docs-galleries.json';
 import { Suspense } from 'react';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import { Callout } from './mdx/Callout';
@@ -63,6 +64,14 @@ const mdxComponents = {
   CodeGroup,
   ArchFlowDiagram,
   DocsDemoVideo,
+  ComponentGallery: ({ library }: { library: keyof typeof galleries }) => (
+    <iframe
+      title={galleries[library].frameTitle}
+      src={galleries[library].entry + '?embed'}
+      loading="lazy"
+      className="docs-component-gallery"
+    />
+  ),
   LearningWorkbench: LearningWorkbenchEmbed,
   StackDiagram,
   HumanApprovalFlow,

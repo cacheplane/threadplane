@@ -1,10 +1,10 @@
 import { Component, computed, input } from '@angular/core';
 import type { Spec } from '@json-render/core';
 
-/** v0.9 fit values; 'scaleDown' maps to CSS object-fit: scale-down. */
+/** 1.0 fit values; 'scaleDown' maps to CSS object-fit: scale-down. */
 type ImageFit = 'contain' | 'cover' | 'fill' | 'none' | 'scaleDown';
 
-/** v0.9 variant maps to a sizing preset class. */
+/** 1.0 variant maps to a sizing preset class. */
 type ImageVariant = 'icon' | 'avatar' | 'smallFeature' | 'mediumFeature' | 'largeFeature' | 'header';
 
 const FIT_MAP: Record<ImageFit, string> = {
@@ -59,11 +59,11 @@ const FIT_MAP: Record<ImageFit, string> = {
 })
 export class A2uiImageComponent {
   readonly url = input<string>('');
-  /** v0.9 prop: alt text / accessible description. */
+  /** 1.0 prop: alt text / accessible description. */
   readonly description = input<string>('');
-  /** v0.9 prop: CSS object-fit equivalent ('scaleDown' → 'scale-down'). */
+  /** 1.0 prop: CSS object-fit equivalent ('scaleDown' → 'scale-down'). */
   readonly fit = input<ImageFit>('fill');
-  /** v0.9 prop: sizing preset. */
+  /** 1.0 prop: sizing preset. */
   readonly variant = input<ImageVariant>('mediumFeature');
   // Framework inputs required by the render harness.
   readonly bindings = input<Record<string, string>>({});

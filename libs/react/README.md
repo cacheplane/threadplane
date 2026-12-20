@@ -108,7 +108,6 @@ Keep model credentials on the server.
 | `@threadplane/react/a2ui/v1` | `A2uiV1Surface` for A2UI Basic 1.0. Pass it a runtime from `@threadplane/a2ui/v1` and a `surfaceId`. |
 | `@threadplane/react/debug` | `ChatDebug`, a development panel for session state. |
 
-If your agent sends A2UI v0.9 or v0.9.1, keep using `@threadplane/react/a2ui`.
 For [A2UI Basic 1.0](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10), create a separate runtime for each agent in a session.
 Keep the runtime across renders and call `runtime.dispose()` when the session ends.
 
@@ -117,7 +116,8 @@ Import the stylesheets you use once in your app.
 - `@threadplane/react/chat/styles.css`
 - `@threadplane/react/debug/styles.css`
 - `@threadplane/react/a2ui/styles.css`
-- For A2UI, choose a theme under `@threadplane/react/a2ui/themes/`. The options are `default-light.css`, `default-dark.css`, `material-light.css` and `material-dark.css`.
+- For the experimental Foundation catalog only, import `@threadplane/react/a2ui/foundation/styles.css` and register `experimentalFoundation()` from `@threadplane/react/a2ui/foundation`.
+- Threadplane follows the system color scheme by default. To override it, choose a theme under `@threadplane/react/a2ui/themes/`. The options are `default-light.css`, `default-dark.css`, `material-light.css` and `material-dark.css`.
 
 Each entry point is an ES module marked `'use client'`. If you're rendering on the server, put `AgentProvider` and the components that use its hooks inside a client boundary.
 

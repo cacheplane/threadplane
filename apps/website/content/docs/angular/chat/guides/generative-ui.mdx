@@ -181,7 +181,7 @@ An element wires it as `"on": { "click": { "action": "submitForm", "params": {} 
 
 ## A2UI protocol
 
-For agents that emit v0.9 A2UI payloads, the same classifier detects content prefixed with `---a2ui_JSON---` and hands it to the A2UI renderer instead. Pass `a2uiRenderer()` from `@threadplane/angular/a2ui` to `<chat [a2ui]>` to draw those surfaces with the built-in components, or `a2uiRenderer({ catalog })` for a custom catalog. Without `[a2ui]`, the content shows as its A2UI source text. For [A2UI 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), select the standalone runtime before parsing. The marker alone cannot distinguish protocol versions.
+For agents that emit A2UI 1.0 payloads, the same classifier detects content prefixed with `---a2ui_JSON---` and hands it to the A2UI renderer instead. Pass `a2uiRenderer()` from `@threadplane/angular/a2ui` to `<chat [a2ui]>` to draw those surfaces with the built-in components, or `a2uiRenderer({ catalog })` for a custom catalog. Without `[a2ui]`, the content shows as its A2UI source text.
 
 
 ## Classifying streamed content
@@ -217,8 +217,8 @@ const a2uiClassifier = createContentClassifier();
 
 a2uiClassifier.update(
   '---a2ui_JSON---\n' +
-  '{"version":"v0.9","createSurface":{"surfaceId":"s1","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}\n' +
-  '{"version":"v0.9","updateComponents":{"surfaceId":"s1","components":[{"id":"root","component":"Text","text":"Hi"}]}}\n',
+  '{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}\n' +
+  '{"version":"1.0","updateComponents":{"surfaceId":"s1","components":[{"id":"root","component":"Text","text":"Hi"}]}}\n',
 );
 
 a2uiClassifier.type();        // 'a2ui'

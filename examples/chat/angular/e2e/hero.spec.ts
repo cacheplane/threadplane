@@ -37,7 +37,7 @@ test.describe('hero walkthrough', () => {
     // registered tool view — the inventory the visitor is being asked about.
     await expect(page.locator('app-backup-table [data-state="rows"]')).toBeAttached();
     // Accept is pressed by the script; the A2UI surface from run 3 renders.
-    await expect(page.locator('a2ui-surface').first()).toBeAttached({ timeout: 90_000 });
+    await expect(page.locator('.a2ui-surface[data-surface-id]').first()).toBeAttached({ timeout: 90_000 });
     await expect(pill).toContainText(/recorded LangGraph run/i);
     expect(hygiene.consoleErrors).toEqual([]);
   });

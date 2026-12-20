@@ -719,15 +719,15 @@ const release = session.onRawEvent((event) => myView.apply(event));
 ```ts
 const session = createSession({
   url,
-  a2uiClientCapabilities: { supportedCatalogIds: ['basic'] },
+  a2uiRendererCapabilities: { '1.0': { supportedCatalogIds: ['https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'] } },
   telemetry: (payload) => collector.capture(payload),
   reportOperationFailure: (code) => cockpit.failed(code),
   devtools: { report, takeScriptedRun },
 });
 ```
 
-- `a2uiClientCapabilities` advertises A2UI catalog support to the agent. Every
-  request's state carries it under `a2ui_client_capabilities`, including after
+- `a2uiRendererCapabilities` advertises A2UI catalog support to the agent. Every
+  request's state carries it under `a2ui_renderer_capabilities`, including after
   a server state snapshot replaced the state. It is not part of the session's
   own state: `snapshot.state` and a state schema never see it. A state that is
   not a record is sent as it is, without the key.

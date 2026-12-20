@@ -919,22 +919,20 @@ test('private SDK compile graph derives the SDK and its Zod version from the roo
   assert.deepEqual(packageVerifier.lockedRenderStateSdk(lock), { '@json-render/core': '0.16.0', zod: '4.3.6' });
   assert.throws(() => packageVerifier.lockedRenderStateSdk({ packages: {} }), /Missing root lock/);
 });
-test('selected public protocol package enumerates its actual legacy ESM root without inventing subpaths', () => {
-  const protocol = { name: '@threadplane/a2ui', type: 'module', types: './src/index.d.ts', module: './src/index.js', main: './src/index.js' };
-  assert.deepEqual(packageVerifier.consumerSpecifiers(protocol), ['@threadplane/a2ui']);
-  for (const key of ['types', 'main']) assert.throws(() => packageVerifier.consumerSpecifiers({ ...protocol, [key]: undefined }));
-  assert.throws(() => packageVerifier.consumerSpecifiers({ ...protocol, name: '@threadplane/content' }));
-  assert.throws(() => packageVerifier.consumerSpecifiers({ ...protocol, type: 'commonjs' }));
-  for (const fields of [{ main: './src/../outside.js' }, { types: './src/../index.d.ts' }, { main: './src\\index.js' }, { main: 'index.js' }, { types: './src/index.ts' }]) assert.throws(() => packageVerifier.consumerSpecifiers({ ...protocol, ...fields }));
+test('the 1.0 protocol package exposes the root, versioned alias and opt-in Foundation', () => {
+  const protocol = JSON.parse(readFileSync(new URL('../../libs/a2ui/package.json', import.meta.url), 'utf8'));
+  assert.deepEqual(packageVerifier.consumerSpecifiers(protocol).sort(), ['@threadplane/a2ui', '@threadplane/a2ui/foundation', '@threadplane/a2ui/v1']);
 });
-test('A2UI feature exposes exactly its owned factory', () => {
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', {}), /createA2uiActionMessage/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiActionMessage: stubExport }), /createA2uiSurfaces/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport }), /createA2uiActionMessage/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport, createA2uiActionMessage: stubExport }), /evaluateA2uiChecks/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport, createA2uiActionMessage: stubExport, evaluateA2uiChecks: stubExport }), /resolveA2uiValue/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport, createA2uiActionMessage: stubExport, evaluateA2uiChecks: stubExport, resolveA2uiValue: stubExport }));
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces: stubExport, createA2uiActionMessage: stubExport, evaluateA2uiChecks: stubExport, resolveA2uiValue: stubExport, createOwner: stubExport }), /unexpected/);
+test('A2UI content exports its session, reader and read-only replay helpers', () => {
+  {
+    const exports = {};
+    for (const name of ['createA2uiSurfaces', 'createA2uiMessageReader', 'replayA2uiSurface']) {
+      assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', exports), new RegExp(name));
+      exports[name] = stubExport;
+    }
+    assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/a2ui', exports));
+    assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { ...exports, unrelated: stubExport }), /unexpected/);
+  }
 });
 test('optional local peers require explicit selection and validate selected artifacts independent of traversal order', () => {
   const manifests = {
@@ -1149,13 +1147,15 @@ test('React chat requires its real supported export', () => {
 test('React render requires exactly the RenderSpec, lifecycle recorder, RenderDevtools and RenderPendingFallback runtime exports', () => {
   const RenderSpec = () => null;
   const createRenderLifecycle = () => ({});
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', {}), /A2uiSurface/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport }), /a2uiBasicCatalog/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport }), /useA2uiSurfaceWriter/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport, useA2uiSurfaceWriter: stubExport }), /A2uiMessageSurfaces/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport, useA2uiSurfaceWriter: stubExport, A2uiMessageSurfaces: stubExport }), /a2uiClientCapabilities/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport, useA2uiSurfaceWriter: stubExport, A2uiMessageSurfaces: stubExport, a2uiClientCapabilities: stubExport }));
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface: stubExport, a2uiBasicCatalog: stubExport, useA2uiSurfaceWriter: stubExport, A2uiMessageSurfaces: stubExport, a2uiClientCapabilities: stubExport, surfaceToSpec: stubExport }), /unexpected/);
+  {
+    const exports = {};
+    for (const name of ['A2uiSurface', 'a2uiBasicCatalog', 'useA2uiSurfaceWriter', 'A2uiMessageSurfaces', 'a2uiRendererCapabilities', 'A2uiV1Surface']) {
+      assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', exports), new RegExp(name));
+      exports[name] = stubExport;
+    }
+    assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/a2ui', exports));
+    assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { ...exports, unrelated: stubExport }), /unexpected/);
+  }
   const RenderDevtools = () => null;
   assert.throws(() => packageVerifier.assertSupportedExports('react/render', {}), /RenderSpec/);
   assert.throws(() => packageVerifier.assertSupportedExports('react/render', { RenderSpec }), /createRenderLifecycle/);

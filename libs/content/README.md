@@ -59,90 +59,25 @@ the parser. The generic React/Angular observer bindings can borrow a JSON owner;
 views unsubscribe without disposing it. This is a content foundation;
 automatic classification, RenderSpec views and SSR are separate.
 
-For Basic 1.0, the runtime from `@threadplane/a2ui/v1` maintains the model
-and surfaces for one agent session. Use `runtime.apply(frame)` for incoming
-frames and `runtime.model(surfaceId)` for a copy of the data.
-
-`/a2ui` exports `createA2uiSurfaces`, an application-owned accumulator for
-parsed and validated A2UI v0.9 envelopes. Create one owner per
-caller-selected message and delivery generation. The caller applies envelopes,
-replaces the owner on that lifetime boundary, and disposes the old owner.
-
-`setValue(surfaceId, path, value)` writes one local edit, such as a typed
-character, into a live surface's data model. It replaces the value at `path`
-exactly as an agent `updateDataModel` would, publishes a new snapshot, and sends
-nothing anywhere. It returns `false` and publishes nothing for a surface that is
-not live or a primitive that is already there, and throws for a path that is not
-below the root.
-
-`createA2uiActionMessage(surface, componentId)` builds the v0.9 action message
-for one component's `action.event` from a surface snapshot. Context values are
-resolved against the snapshot's data model, the Button's literal text becomes `label`,
-and the data model is attached as `metadata.a2uiClientDataModel` only when the
-surface was created with `sendDataModel: true`. It returns `null` when there is
-no event action, and sends nothing.
-
-`evaluateA2uiChecks(surface)` returns the first failing validation check of each
-component as `{ componentId, message, path? }`, evaluated against the snapshot's
-data model. A check passes only when its condition resolves to `true`. It
-stores nothing and sends nothing.
-
-`resolveA2uiValue(surface, value)` resolves one authored value against the
-snapshot's data model: a literal is returned as it is, `{ path }` is read from
-the data model, a list is resolved item by item, and `{ call, args }` runs one
-of the basic catalog's functions (`formatString`, `formatNumber`,
-`formatCurrency`, `formatDate`, `pluralize`, `and`, `or`, `not`, `required`,
-`regex`, `length`, `numeric`, `email`). Numbers and plural forms use the
-viewer's locale. An unknown function gives `undefined`.
-
-Child templates (`children: { path, componentId }`) are understood by all
-three functions. `evaluateA2uiChecks` evaluates a templated component once per
-list item and reports that item's path as `basePath`.
-`createA2uiActionMessage` and `resolveA2uiValue` take the item's path as a last
-`basePath` argument, and then read paths without a leading slash from that
-item.
+`/a2ui` owns a 1.0 session and publishes immutable snapshots when a root is live. Use one store per conversation and creating agent. The store's `runtime` is the source of truth for actions, checks, templates and local edits.
 
 ```ts
 import { createA2uiSurfaces } from '@threadplane/content/a2ui';
+import { basicCatalogId } from '@threadplane/a2ui';
 
-// This owner belongs to one chosen message and delivery generation.
-const surfaces = createA2uiSurfaces();
-surfaces.apply({
-  version: 'v0.9',
-  createSurface: { surfaceId: 'booking', catalogId: 'application-catalog' },
-});
-surfaces.apply({
-  version: 'v0.9',
-  updateComponents: {
-    surfaceId: 'booking',
-    components: [{ id: 'root', component: 'Text', text: 'Choose a trip' }],
-  },
-});
-const snapshot = surfaces.getSnapshot();
-// snapshot.surfaces is immutable raw state; the host chooses how to render it.
-surfaces.dispose();
+const store = createA2uiSurfaces({ send: (frame, metadata) => console.log(frame, metadata) });
+const stop = store.subscribe(() => console.log(store.getSnapshot().surfaces.length));
+store.apply({ version: '1.0', createSurface: {
+  surfaceId: 'trip', catalogId: basicCatalogId,
+  components: [{ id: 'root', component: 'Text', text: { '@path': '/title' } }],
+  dataModel: { title: 'Lyon' }
+}});
+store.setValue('trip', '/title', 'Paris');
+stop();
+store.dispose();
 ```
 
-Creation and updates stay staged until both creation and a `root` component are
-available. Published snapshots preserve surface/component order, own and freeze
-nested data, and retain identity until a published command. Accepted input
-mutations cannot change retained snapshots. Supported values are finite scalars,
-null, undefined, plain records and arrays (including holes). Classes, cycles,
-accessors, symbol keys, nonfinite numbers and unsupported array properties throw
-before changing staged or published state. Hostile Proxy behavior is outside this
-plain-data boundary. Pointer paths use simple slash segments, without RFC6901
-unescaping; supported legacy array/deletion behavior is preserved.
-
-Borrow this owner with `useAgent` from `@threadplane/react` or `observeAgent` from
-`@threadplane/angular`. Subscriptions only observe: mounting and unmounting do not
-apply envelopes or dispose the owner. Each subscription has an independent,
-idempotent release. Disposal is terminal, releases staging and listeners, and
-retains the last readable snapshot; later `apply` calls throw.
-
-This is an accumulator foundation. It does not parse or classify text,
-infer message identity, deduplicate deliveries, expose renderer readiness, or
-provide catalog views, forms, validation, actions or publishing. Full legacy
-renderer parity and SSR remain separate work.
+Use `createA2uiMessageReader()` to consume cumulative chat text. Call `reader.read(source, streaming)` as the source grows. The result includes the store and a rejection flag. A replacement source releases the old store. Call `reader.dispose()` at the end of the session. Use `replayA2uiSurface(snapshot)` for detached read-only views.
 
 `/render-state` exports the runtime factory `createRenderState` and four readonly
 types: `RenderState`, `RenderStateValue`, `RenderStateSnapshot` and

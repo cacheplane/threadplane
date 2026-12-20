@@ -1,3 +1,4 @@
+import { a2uiRendererCapabilities } from '@threadplane/angular/a2ui';
 import { injectCockpitRuntimeConnection } from '@threadplane/cockpit-telemetry';
 import { ApplicationConfig } from '@angular/core';
 import { provideAgent } from '@threadplane/angular';
@@ -13,6 +14,7 @@ export const appConfig: ApplicationConfig = {
       return {
         createSession: async (context) =>
           createSession({
+            a2uiRendererCapabilities: a2uiRendererCapabilities(),
             url: connection.url,
             threadId: context.threadId,
             onThreadId: context.onThreadId,

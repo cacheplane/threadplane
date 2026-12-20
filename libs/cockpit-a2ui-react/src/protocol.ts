@@ -41,7 +41,6 @@ export interface PreparedSurface {
   readonly model: Readonly<Record<string, Data>>;
   readonly components: Readonly<Record<string, Component>>;
   readonly spec: RenderSpecData;
-  readonly sendDataModel: boolean;
   token(id: string): object | undefined;
   current(id: string, token: object | undefined): boolean;
   retireComponent(id: string): void;
@@ -68,9 +67,9 @@ function variant(value: Data, allowed: readonly string[]) {
   );
 }
 function path(value: Data): string {
-  fields(value, ['path']);
-  requireThat(typeof value.path === 'string');
-  return value.path;
+  fields(value, ['@path']);
+  requireThat(typeof value['@path'] === 'string');
+  return value['@path'];
 }
 function read(model: Readonly<Record<string, Data>>, p: string): Data {
   requireThat(
@@ -168,18 +167,18 @@ function validateComponent(
     Card: ['child'],
     Text: ['text', 'variant'],
     Divider: ['axis'],
-    Button: ['child', 'variant', 'action', 'checks'],
-    ChoicePicker: ['label', 'options', 'value', 'variant', 'checks'],
-    DateTimeInput: ['label', 'value', 'enableDate', 'enableTime', 'checks'],
-    TextField: ['label', 'value', 'variant', 'checks'],
+    Button: ['child', 'variant', 'action', '@checks'],
+    ChoicePicker: ['label', 'options', 'value', 'variant', '@checks'],
+    DateTimeInput: ['label', 'value', 'enableDate', 'enableTime', '@checks'],
+    TextField: ['label', 'value', 'variant', '@checks'],
   };
   requireThat(Object.hasOwn(props, c.component));
-  fields(c, ['id', 'component', 'catalogId', ...props[c.component]]);
+  fields(c, ['id', 'component', '@catalogId', ...props[c.component]]);
   requireThat(
-    c.catalogId === undefined || c.catalogId === A2UI_BASIC_CATALOG_ID
+    c['@catalogId'] === undefined || c['@catalogId'] === A2UI_BASIC_CATALOG_ID
   );
-  if (c.checks !== undefined)
-    requireThat(Array.isArray(c.checks) && !c.checks.length);
+  if (c['@checks'] !== undefined)
+    requireThat(Array.isArray(c['@checks']) && !c['@checks'].length);
   switch (c.component) {
     case 'Column':
     case 'Row':
@@ -192,7 +191,7 @@ function validateComponent(
       break;
     case 'Text':
       text(c.text, model);
-      variant(c.variant, ['h1', 'h2', 'h3', 'h4', 'h5', 'body', 'caption']);
+      variant(c.variant, ['body', 'caption']);
       break;
     case 'Divider':
       variant(c.axis, ['horizontal', 'vertical']);
@@ -288,17 +287,17 @@ function project(map: Readonly<Record<string, Component>>): RenderSpecData {
         [
           'id',
           'component',
-          'catalogId',
+          '@catalogId',
           'children',
           'child',
           'action',
-          'checks',
+          '@checks',
         ].includes(key)
       )
         continue;
       props[key] =
-        plainRecord(value) && typeof value.path === 'string'
-          ? { $bindState: value.path }
+        plainRecord(value) && typeof value['@path'] === 'string'
+          ? { $bindState: value['@path'] }
           : value;
     }
     if (['Row', 'Column', 'List'].includes(c.component))
@@ -340,12 +339,12 @@ export function prepareSurface(
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
     fields(m, ['version', commands[i]]);
-    requireThat(m.version === 'v0.9' && Object.keys(m).length === 2);
+    requireThat(m.version === '1.0' && Object.keys(m).length === 2);
     const command = m[commands[i]];
     fields(
       command,
       i === 0
-        ? ['surfaceId', 'catalogId', 'sendDataModel']
+        ? ['surfaceId', 'catalogId']
         : i === 1
         ? ['surfaceId', 'components']
         : ['surfaceId', 'path', 'value']
@@ -353,11 +352,7 @@ export function prepareSurface(
     requireThat(command.surfaceId === expected);
     id(command.surfaceId);
     if (i === 0)
-      requireThat(
-        command.catalogId === A2UI_BASIC_CATALOG_ID &&
-          (command.sendDataModel === undefined ||
-            typeof command.sendDataModel === 'boolean')
-      );
+      requireThat(command.catalogId === A2UI_BASIC_CATALOG_ID);
     if (i === 1) requireThat(Array.isArray(command.components));
     if (i === 2)
       requireThat(
@@ -401,7 +396,6 @@ export function prepareSurface(
       model: raw.dataModel,
       components,
       spec,
-      sendDataModel: raw.sendDataModel === true,
       token: (id: string) => tokens.get(id),
       current: (id: string, token: object | undefined) =>
         live && token !== undefined && tokens.get(id) === token,
