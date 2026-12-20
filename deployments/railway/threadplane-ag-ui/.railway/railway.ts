@@ -24,16 +24,19 @@ export default defineRailway((ctx) => {
     },
     replicas: { 'us-west2': 1 },
   } as const;
+  const serverless = {
+    ...runtime,
+    deploy: { ...runtime.deploy, sleepApplication: true },
+  } as const;
 
   return project('threadplane-ag-ui', {
     id: projectId,
     variables: { managed: false },
     resources: [
       service('ag-ui-dev', runtime),
-      service('ag-ui-maf', runtime),
+      service('ag-ui-maf', serverless),
       service('ag-ui-mastra', {
-        ...runtime,
-        deploy: { ...runtime.deploy, sleepApplication: true },
+        ...serverless,
         volumeMounts: { '/data': data },
       }),
       data,
