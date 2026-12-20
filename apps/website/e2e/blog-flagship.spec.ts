@@ -9,6 +9,21 @@ async function noSidewaysScroll(page: Page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 }
 
+/**
+ * Figure numbers whose content is wider than the figure. Figure bodies hide
+ * overflow, so the page never scrolls sideways and the extra content is cut off.
+ */
+async function clippedFigures(page: Page) {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll<HTMLElement>('figure.blog-figure'))
+      .filter((fig) => {
+        const body = fig.querySelector<HTMLElement>('.blog-figure-body');
+        return body !== null && body.scrollWidth > body.clientWidth;
+      })
+      .map((fig) => fig.querySelector('figcaption b')?.textContent ?? '?'),
+  );
+}
+
 /** True when the second box sits below the first rather than beside it. */
 function stacked(a: { y: number; height: number } | null, b: { y: number } | null) {
   return a !== null && b !== null && b.y >= a.y + a.height - 1;
@@ -26,6 +41,7 @@ test.describe('Traces flagship post', () => {
         await expect(figure(page, n).locator('figcaption')).toContainText(`Figure ${n}.`);
       }
       expect(await noSidewaysScroll(page)).toBe(true);
+      expect(await clippedFigures(page)).toEqual([]);
       if (width === 320) {
         const picker = figure(page, 3);
         expect(

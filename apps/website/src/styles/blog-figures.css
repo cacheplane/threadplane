@@ -526,9 +526,12 @@
   font-style: italic;
 }
 @media (max-width: 767px) {
+  /* Twenty cells, nineteen gaps (one of them the 12px gap between groups):
+     shrink the cells to fit narrow phones instead of cutting off the last trials. */
   .blog-trials {
-    --trial-cell: 11px;
+    container-type: inline-size;
     --trial-gap: 3px;
+    --trial-cell: min(11px, calc((100cqi - 18 * var(--trial-gap) - 12px) / 20));
     padding: 16px;
   }
   .blog-trial-row {
