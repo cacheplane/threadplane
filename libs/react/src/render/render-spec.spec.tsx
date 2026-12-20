@@ -33,6 +33,62 @@ const tree: RenderSpecData = {
   },
 };
 describe('RenderSpec', () => {
+  it('keeps streaming nested repeats empty until their item path arrives', () => {
+    const spec = (statePath: unknown) =>
+      ({
+        root: 'groups',
+        elements: {
+          groups: {
+            type: 'Box',
+            props: {},
+            children: ['rows'],
+            repeat: { statePath: '/groups' },
+          },
+          rows: {
+            type: 'Box',
+            props: {},
+            children: ['text'],
+            repeat: { statePath },
+          },
+          text: { type: 'Text', props: { text: { $item: '' } } },
+        },
+      } as RenderSpecData);
+    const state = { groups: [{ rows: ['A'] }] };
+    const view = render(
+      <RenderSpec spec={spec({})} registry={registry} state={state} />
+    );
+    expect(view.container.textContent).toBe('');
+    view.rerender(
+      <RenderSpec
+        spec={spec({ $item: 'rows' })}
+        registry={registry}
+        state={state}
+      />
+    );
+    expect(view.container.textContent).toBe('A');
+  });
+  it('keeps complete slots visible while another slot is still arriving', () => {
+    const Panel = ({ slots }: RenderViewProps) => (
+      <section>
+        {slots?.['heading']}
+        {slots?.['body']}
+      </section>
+    );
+    const spec = {
+      root: 'panel',
+      elements: {
+        panel: {
+          type: 'Panel',
+          props: {},
+          slots: { heading: ['title'], body: null },
+        },
+        title: { type: 'Text', props: { text: 'Ready' } },
+      },
+    } as unknown as RenderSpecData;
+    const view = render(<RenderSpec spec={spec} registry={{ Panel, Text }} />);
+    expect(view.container.textContent).toBe('Ready');
+  });
+
   it('uses an explicitly empty repeat-key field to retain reordered view identity', () => {
     const Counter = ({ props }: RenderViewProps) => {
       const [count, setCount] = useState(0);

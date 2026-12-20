@@ -281,6 +281,10 @@ export class RepeatLoopsComponent implements OnDestroy {
 
   protected readonly store = signalStateStore({
     items: [{ label: 'Alpha' }, { label: 'Beta' }, { label: 'Gamma' }],
+    sections: [
+      { title: 'Frontend Tasks', tasks: ['Build component library', 'Add accessibility tests'] },
+      { title: 'Backend Tasks', tasks: ['Optimize database queries', 'Add rate limiting'] },
+    ],
   });
   // #endregion
 

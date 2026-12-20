@@ -1,5 +1,11 @@
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  createDirectiveRegistry,
+  DEFAULT_MAX_ACTION_STEPS,
+  resolvePropValue,
+} from '@json-render/core';
+import { z } from 'zod';
 import { createRenderState } from '@threadplane/content/render-state';
 import {
   RenderSpec,
@@ -54,6 +60,285 @@ const settle = () =>
   });
 
 describe('RenderSpec interaction', () => {
+  it('filters nested repeats and preserves the original row for slots and edits', () => {
+    const status = { $upper: { $item: 'status' } };
+    const inputs: unknown[] = [];
+    const directives = createDirectiveRegistry([
+      {
+        name: '$upper',
+        schema: z.object({ $upper: z.unknown() }),
+        resolve: (value, context) => {
+          inputs.push(value);
+          return String(
+            resolvePropValue((value as { $upper: unknown }).$upper, context)
+          ).toUpperCase();
+        },
+      },
+    ]);
+    const Rows = ({ children, slots }: RenderViewProps) => (
+      <article>
+        <header>{slots?.['titles']}</header>
+        {children}
+      </article>
+    );
+    const spec: RenderSpecData = {
+      root: 'groups',
+      elements: {
+        groups: {
+          type: 'Box',
+          props: {},
+          repeat: { statePath: '/groups' },
+          children: ['rows'],
+        },
+        rows: {
+          type: 'Rows',
+          props: {},
+          repeat: { statePath: { $item: '/rows' }, key: 'name' },
+          visible: [{ $state: '/show' }, { $value: status, eq: 'ACTIVE' }],
+          slots: { titles: ['title', 'groups', 'missing'] },
+          children: ['field'],
+        },
+        title: { type: 'Text', props: { text: { $upper: { $item: 'name' } } } },
+        field: {
+          type: 'Field',
+          props: { label: { $index: true }, value: { $bindItem: 'name' } },
+        },
+      },
+    };
+    const store = createRenderState({
+      show: true,
+      groups: [
+        { rows: [] },
+        {
+          rows: [
+            { name: 'Ada', status: 'away' },
+            { name: 'Bea', status: 'active' },
+          ],
+        },
+      ],
+    });
+    const view = render(
+      <RenderSpec
+        spec={spec}
+        registry={{ ...registry, Rows }}
+        store={store}
+        directives={directives}
+      />
+    );
+    expect(view.getAllByRole('article')).toHaveLength(2);
+    expect(view.getByText('BEA').closest('header')).toBeTruthy();
+    expect(view.queryByText('ADA')).toBeNull();
+    expect(inputs.every(Object.isFrozen)).toBe(true);
+    expect(Object.isFrozen(status)).toBe(false);
+    fireEvent.change(view.getByRole('textbox', { name: '1' }), {
+      target: { value: 'Grace' },
+    });
+    expect(store.get('/groups/1/rows/1/name')).toBe('Grace');
+    expect(store.get('/groups/1/rows/0/name')).toBe('Ada');
+    expect(view.getByText('GRACE')).toBeTruthy();
+    act(() => store.set('/show', false));
+    expect(view.queryByRole('article')).toBeNull();
+  });
+
+  it('runs follow-ups in order with frozen params from the latest row and state', async () => {
+    const store = createRenderState({ rows: [{ id: 'a' }], status: 'idle' });
+    const finish = vi.fn();
+    let release!: () => void;
+    const spec: RenderSpecData = {
+      root: 'rows',
+      elements: {
+        rows: {
+          type: 'Box',
+          props: {},
+          repeat: { statePath: '/rows' },
+          children: ['go'],
+        },
+        go: {
+          type: 'Button',
+          props: { label: 'Go' },
+          on: {
+            press: {
+              action: 'start',
+              onSuccess: [
+                { set: { '/status': 'started' } },
+                { action: 'wait' },
+                {
+                  action: 'finish',
+                  params: {
+                    status: { $state: '/status' },
+                    id: { $item: 'id' },
+                  },
+                },
+              ],
+            },
+          },
+        },
+      },
+    };
+    const view = render(
+      <RenderSpec
+        spec={spec}
+        registry={registry}
+        store={store}
+        handlers={{
+          start: () => undefined,
+          wait: () => new Promise<void>((done) => (release = done)),
+          finish,
+        }}
+      />
+    );
+    fireEvent.click(view.getByRole('button'));
+    expect(store.get('/status')).toBe('started');
+    expect(finish).not.toHaveBeenCalled();
+    act(() => store.set('/rows/0/id', 'b'));
+    release();
+    await settle();
+    expect(finish).toHaveBeenCalledWith({ status: 'started', id: 'b' });
+    expect(Object.isFrozen(finish.mock.calls[0][0])).toBe(true);
+    fireEvent.click(view.getByRole('button'));
+    view.unmount();
+    release();
+    await settle();
+    expect(finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('routes a rejected success step to the ordered error sequence', async () => {
+    const store = createRenderState({ error: '' });
+    const recover = vi.fn();
+    const skipped = vi.fn();
+    const spec: RenderSpecData = {
+      root: 'go',
+      elements: {
+        go: {
+          type: 'Button',
+          props: { label: 'Go' },
+          on: {
+            press: {
+              action: 'start',
+              onSuccess: [{ action: 'fail' }, { action: 'skipped' }],
+              onError: [
+                { set: { '/error': '$error.message' } },
+                {
+                  action: 'recover',
+                  params: { message: { $state: '/error' } },
+                },
+              ],
+            },
+          },
+        },
+      },
+    };
+    const view = render(
+      <RenderSpec
+        spec={spec}
+        registry={registry}
+        store={store}
+        handlers={{
+          start: () => undefined,
+          fail: async () => {
+            throw new Error('Unavailable');
+          },
+          skipped,
+          recover,
+        }}
+      />
+    );
+    fireEvent.click(view.getByRole('button'));
+    await settle();
+    expect(skipped).not.toHaveBeenCalled();
+    expect(recover).toHaveBeenCalledWith({ message: 'Unavailable' });
+  });
+
+  it('skips incomplete steps and only navigates on success', () => {
+    const assign = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({
+      ...window.location,
+      href: 'https://app.test/start',
+      assign,
+    } as Location);
+    const finish = vi.fn();
+    const fail = vi.fn(() => {
+      throw new Error('failed');
+    });
+    const spec = {
+      root: 'go',
+      elements: {
+        go: {
+          type: 'Button',
+          props: { label: 'Go' },
+          on: {
+            press: {
+              action: 'start',
+              onSuccess: [
+                null,
+                {},
+                { set: null },
+                { navigate: null },
+                { action: 'finish', params: [] },
+                { action: 'fail' },
+              ],
+              onError: [{ navigate: '/unexpected' }, { action: 'finish' }],
+            },
+          },
+        },
+      },
+    } as unknown as RenderSpecData;
+    const view = render(
+      <RenderSpec
+        spec={spec}
+        registry={registry}
+        store={createRenderState()}
+        handlers={{ start: () => undefined, fail, finish }}
+      />
+    );
+    fireEvent.click(view.getByRole('button'));
+    expect(assign).not.toHaveBeenCalled();
+    expect(fail).toHaveBeenCalledOnce();
+    expect(finish).toHaveBeenCalledExactlyOnceWith({});
+  });
+
+  it('shares the core follow-up budget across success and error steps', () => {
+    const step = vi.fn();
+    const warning = vi
+      .spyOn(console, 'warn')
+      .mockImplementation(() => undefined);
+    const spec: RenderSpecData = {
+      root: 'go',
+      elements: {
+        go: {
+          type: 'Button',
+          props: { label: 'Go' },
+          on: {
+            press: {
+              action: 'start',
+              onSuccess: [{ action: 'fail' }],
+              onError: Array.from(
+                { length: DEFAULT_MAX_ACTION_STEPS + 1 },
+                () => ({ action: 'step' })
+              ),
+            },
+          },
+        },
+      },
+    };
+    const view = render(
+      <RenderSpec
+        spec={spec}
+        registry={registry}
+        handlers={{
+          start: () => undefined,
+          fail: () => {
+            throw new Error('failed');
+          },
+          step,
+        }}
+      />
+    );
+    fireEvent.click(view.getByRole('button'));
+    expect(step).toHaveBeenCalledTimes(DEFAULT_MAX_ACTION_STEPS - 1);
+    expect(warning).toHaveBeenCalledTimes(1);
+  });
+
   it('dispatches an element action to the named handler with resolved params', () => {
     const save = vi.fn((_params: object) => 'saved');
     const events: RenderEvent[] = [];

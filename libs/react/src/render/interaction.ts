@@ -1,7 +1,10 @@
-import { resolveElementProps } from '@json-render/core';
+import {
+  DEFAULT_MAX_ACTION_STEPS,
+  getByPath,
+  resolveElementProps,
+} from '@json-render/core';
 import type {
   ActionBinding,
-  ActionOnError,
   ActionOnSuccess,
   PropResolutionContext,
 } from '@json-render/core';
@@ -21,6 +24,7 @@ const NO_PARAMS: Params = Object.freeze(Object.create(null));
 export interface Interaction {
   readonly handler: (action: string) => RenderActionHandler | undefined;
   readonly store: () => RenderStore | undefined;
+  readonly stateModel: () => PropResolutionContext['stateModel'];
   readonly report: (event: RenderEvent) => void;
   /** False once the tree unmounts: late async follow-ups and events are dropped. */
   readonly alive: () => boolean;
@@ -98,6 +102,7 @@ function write(
   const store = interaction.store();
   if (!store) return;
   for (const [path, value] of Object.entries(entries)) {
+    if (!interaction.alive()) return;
     store.set(
       path,
       failure && value === '$error.message'
@@ -109,74 +114,107 @@ function write(
   }
 }
 
-function succeed(
-  interaction: Interaction,
-  onSuccess: ActionOnSuccess | undefined
-) {
-  if (!onSuccess || !interaction.alive()) return;
-  if ('navigate' in onSuccess) return navigate(onSuccess.navigate);
-  if ('set' in onSuccess) return write(interaction, onSuccess.set);
-  runNamed(interaction, onSuccess.action);
-}
-
-function fail(
-  interaction: Interaction,
-  onError: ActionOnError,
-  error: unknown
-) {
-  if (!interaction.alive()) return;
-  if ('set' in onError) return write(interaction, onError.set, { error });
-  runNamed(interaction, onError.action);
-}
-
-/** The follow-up form: an action by name, with no params and no follow-ups of its own. */
-function runNamed(interaction: Interaction, action: string) {
-  const handler = interaction.handler(action);
-  if (handler) run(interaction, action, handler, NO_PARAMS);
-}
-
-function run(
+function invoke(
   interaction: Interaction,
   action: string,
   handler: RenderActionHandler,
-  params: Params,
-  onSuccess?: ActionOnSuccess,
-  onError?: ActionOnError
-) {
-  let result: unknown;
-  try {
-    result = handler(params);
-  } catch (error) {
-    if (!onError) throw error;
-    fail(interaction, onError, error);
-    return;
-  }
+  params: Params
+): void | Promise<void> {
+  const report = (result: unknown) => {
+    if (interaction.alive())
+      interaction.report({ type: 'handler', action, params, result });
+  };
+  const result = handler(params);
   if (
     result !== null &&
     (typeof result === 'object' || typeof result === 'function') &&
     typeof (result as PromiseLike<unknown>).then === 'function'
   ) {
-    Promise.resolve(result as PromiseLike<unknown>).then(
-      (value) => {
-        if (!interaction.alive()) return;
-        interaction.report({ type: 'handler', action, params, result: value });
-        succeed(interaction, onSuccess);
-      },
+    return Promise.resolve(result as PromiseLike<unknown>).then(
+      report,
       (error: unknown) => {
-        if (!interaction.alive()) return;
-        interaction.report({
-          type: 'handler',
-          action,
-          params,
-          result: undefined,
-        });
-        if (onError) fail(interaction, onError, error);
+        report(undefined);
+        throw error;
       }
     );
-    return;
   }
-  interaction.report({ type: 'handler', action, params, result });
-  succeed(interaction, onSuccess);
+  report(result);
+}
+
+function followUpParams(
+  interaction: Interaction,
+  context: PropResolutionContext,
+  params: ActionBinding['params']
+): Params {
+  if (!params) return NO_PARAMS;
+  const stateModel = interaction.stateModel();
+  const repeatItem =
+    context.repeatBasePath === undefined
+      ? undefined
+      : getByPath(stateModel, context.repeatBasePath);
+  return ownRenderValue(
+    resolveElementProps(params, { ...context, stateModel, repeatItem })
+  ) as Params;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** Stay synchronous until a handler returns a promise. Both branches share one step limit. */
+function run(
+  interaction: Interaction,
+  binding: ActionBinding,
+  handler: RenderActionHandler,
+  params: Params,
+  context: PropResolutionContext
+) {
+  let remaining: number = DEFAULT_MAX_ACTION_STEPS;
+  function sequence(steps?: ActionOnSuccess, failure?: { error: unknown }) {
+    if (!steps) return;
+    const list = Array.isArray(steps) ? steps : [steps];
+    let index = 0;
+    function next(): void | Promise<void> {
+      while (index < list.length && interaction.alive()) {
+        if (remaining === 0) {
+          console.warn(
+            `Stopped action "${binding.action}" after ${DEFAULT_MAX_ACTION_STEPS} steps.`
+          );
+          return;
+        }
+        remaining -= 1;
+        const step = list[index++];
+        if (!step || typeof step !== 'object') continue;
+        if ('navigate' in step) {
+          if (!failure && typeof step.navigate === 'string')
+            navigate(step.navigate);
+        } else if ('set' in step) {
+          if (isRecord(step.set)) write(interaction, step.set, failure);
+        } else if (typeof step.action === 'string') {
+          if (step.params !== undefined && !isRecord(step.params)) continue;
+          const named = interaction.handler(step.action);
+          if (!named) continue;
+          const values = followUpParams(interaction, context, step.params);
+          const pending = invoke(interaction, step.action, named, values);
+          if (pending) return pending.then(next);
+        }
+      }
+    }
+    return next();
+  }
+  const succeed = () => sequence(binding.onSuccess);
+  const fail = (error: unknown) => sequence(binding.onError, { error });
+  let pending: void | Promise<void>;
+  try {
+    const result = invoke(interaction, binding.action, handler, params);
+    const success = result ? result.then(succeed) : succeed();
+    pending = success && success.catch(fail);
+  } catch (error) {
+    if (!binding.onError) throw error;
+    pending = fail(error);
+  }
+  // emit is synchronous. A rejected error handler already reported an undefined result.
+  if (pending) pending.catch(() => undefined);
 }
 
 /**
@@ -203,6 +241,7 @@ export function dispatchElementEvent(
   )
     throw new TypeError('A render event payload must be a plain record.');
   for (const binding of bindingsFor(on, event)) {
+    if (!interaction.alive()) return;
     // As in Angular: the default is prevented even when the user then
     // declines the confirm or the application supplied no handler.
     if (binding.preventDefault) preventDefault(source);
@@ -214,13 +253,6 @@ export function dispatchElementEvent(
       context
     );
     const params = ownRenderValue({ ...resolved, ...supplied }) as Params;
-    run(
-      interaction,
-      binding.action,
-      handler,
-      params,
-      binding.onSuccess,
-      binding.onError
-    );
+    run(interaction, binding, handler, params, context);
   }
 }

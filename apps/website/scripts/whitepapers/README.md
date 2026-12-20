@@ -12,6 +12,10 @@ All eight packages in the release group use `0.4.0`. React requires that exact v
 The React examples use locally built packages. The ledger checks versions in the checkout. It doesn't verify availability on npm.
 This package review leaves the external research dates unchanged.
 
+On **19 December 2026** the workspace lock moved to `@json-render/core@0.24.0`.
+The Angular and render papers describe the earlier 0.4.0 snapshot with core 0.16.0.
+Their publication dates and reviewed examples remain unchanged.
+
 Run from the repository root:
 
 ```sh

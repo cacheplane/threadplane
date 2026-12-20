@@ -33,11 +33,11 @@ The library requires the following peer dependencies:
 |---------|---------|
 | `@angular/core` | `^20.0.0`, `^21.0.0`, or `^22.0.0` |
 | `@angular/common` | `^20.0.0`, `^21.0.0`, or `^22.0.0` |
-| `@json-render/core` | `^0.16.0` |
+| `@json-render/core` | `^0.24.0` |
 | `@threadplane/telemetry` | `^0.4.0` |
 
 <Callout type="info" title="Angular packages">
-`@threadplane/angular` includes the `@threadplane/angular/render` entry point. npm installs the required peers. If you import the spec types directly, add `@json-render/core@0.16` to your application's dependencies.
+`@threadplane/angular` includes the `@threadplane/angular/render` entry point. npm installs the required peers. If your application pins an earlier version of `@json-render/core`, upgrade it with `npm install @json-render/core@^0.24.0`. Existing string repeat paths and single action follow-ups still work.
 </Callout>
 
 ## Configure the Provider

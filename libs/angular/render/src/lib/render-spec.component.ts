@@ -11,7 +11,7 @@ import {
   type Provider,
   type Type,
 } from '@angular/core';
-import type { ComputedFunction, Spec, StateStore } from '@json-render/core';
+import type { ComputedFunction, DirectiveRegistry, Spec, StateStore } from '@json-render/core';
 import { createDevelopmentRuntime, DEVELOPMENT_COLLECTION_POLICY } from '@threadplane/telemetry/browser/development';
 import { ɵRENDER_COLLECTION_POLICY as RENDER_COLLECTION_POLICY, ɵRENDER_TELEMETRY as RENDER_TELEMETRY } from '@threadplane/angular/render/registry';
 
@@ -26,6 +26,7 @@ import { signalStateStore, type SignalStateStore } from '@threadplane/angular/re
 import type { RenderEvent } from './render-event';
 import { RenderLifecycleService } from './render-lifecycle.service';
 import { makeGuardedEmit } from './internals/guarded-emit';
+import { handlerPromise } from './internals/handler-result';
 import { ɵconnectRenderDevtools as connectRenderDevtools, ɵcreateRenderDevtoolsTracker as createRenderDevtoolsTracker, ɵRENDER_DEVTOOLS_TRACKER as RENDER_DEVTOOLS_TRACKER, ɵRENDER_DEVTOOLS, type ɵRenderDevtoolsTracker as RenderDevtoolsTracker } from '@threadplane/angular/render/registry';
 declare const ngDevMode: boolean;
 
@@ -85,6 +86,7 @@ export class RenderSpecCore implements OnInit {
   readonly registry = input<AngularRegistry | undefined>(undefined);
   readonly store = input<StateStore | undefined>(undefined);
   readonly functions = input<Record<string, ComputedFunction> | undefined>(undefined);
+  readonly directives = input<DirectiveRegistry>();
   readonly handlers = input<Record<string, (params: Record<string, unknown>) => unknown | Promise<unknown>> | undefined>(undefined);
   readonly loading = input<boolean>(false);
   readonly events = output<RenderEvent>();
@@ -168,8 +170,9 @@ export class RenderSpecCore implements OnInit {
     for (const [name, handler] of Object.entries(inputHandlers)) {
       wrapped[name] = (params: Record<string, unknown>) => {
         const result = handler(params);
-        if (result instanceof Promise) {
-          result.then(
+        const pending = handlerPromise(result);
+        if (pending) {
+          pending.then(
             (r) => {
               this.emitTapped({ type: 'handler', action: name, params, result: r });
             },
@@ -177,9 +180,9 @@ export class RenderSpecCore implements OnInit {
               this.emitTapped({ type: 'handler', action: name, params, result: undefined });
             },
           );
-        } else {
-          this.emitTapped({ type: 'handler', action: name, params, result });
+          return pending;
         }
+        this.emitTapped({ type: 'handler', action: name, params, result });
         return result;
       };
     }
@@ -214,14 +217,19 @@ export class RenderSpecCore implements OnInit {
   };
 
   /** The RenderContext provided to children via viewProviders. */
-  readonly _context = computed<RenderContext>(() => ({
-    registry: this.resolvedRegistry(),
-    store: this.resolvedStore(),
-    functions: this.functions() ?? this.config?.functions,
-    handlers: this.wrappedHandlers(),
-    emitEvent: this.emitEvent,
-    loading: this.loading(),
-  }));
+  readonly _context = computed<RenderContext>(() => {
+    const { directives, config } = this;
+    return {
+      registry: this.resolvedRegistry(),
+      store: this.resolvedStore(),
+      functions: this.functions() ?? this.config?.functions,
+      // Angular caches the injected context. Read the signal when an element resolves expressions.
+      get directives() { return directives() ?? config?.directives; },
+      handlers: this.wrappedHandlers(),
+      emitEvent: this.emitEvent,
+      loading: this.loading(),
+    };
+  });
 
   constructor() {
     if ((typeof ngDevMode === 'undefined' || ngDevMode) && this.devtoolsHook && this._devtoolsTracker) {
@@ -268,7 +276,7 @@ export class RenderSpecCore implements OnInit {
 /**
  * Top-level entry point for rendering a json-render spec.
  *
- * Accepts the spec, registry, store, functions, handlers, and loading
+ * Accepts the spec, registry, store, functions, directives, handlers, and loading
  * as inputs. Provides `RENDER_CONTEXT` to child `RenderElementComponent`
  * instances via `viewProviders`.
  *

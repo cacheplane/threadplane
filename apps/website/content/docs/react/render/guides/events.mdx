@@ -115,6 +115,8 @@ The renderer starts a list of bindings in order, without waiting for each promis
 Use `onSuccess` when the next step depends on the previous one finishing.
 It can write values, call another named action or navigate to an HTTP, HTTPS or relative URL.
 `onError` can write values or call another action.
+Both fields accept one step or an ordered array. For example, `onSuccess: [{ set: { '/status': 'Saved' } }, { action: 'notify', params: { message: { $state: '/status' } } }]` calls `notify` with the updated status.
+Each step waits for the previous one. A failed success step skips the remaining success steps and starts `onError`. The two lists share a limit of 64 steps per binding.
 A synchronous throw without `onError` propagates to the caller.
 
 Unmounting the renderer drops late follow-ups and notifications.

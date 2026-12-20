@@ -44,7 +44,7 @@ npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 @threadplane/content       same version as @threadplane/angular
 @threadplane/a2ui          same version as @threadplane/angular
 @threadplane/telemetry     ^0.4.0
-@json-render/core          ^0.16.0
+@json-render/core          ^0.24.0
 rxjs                       ~7.8.0
 marked                     ^15.0.0 || ^16.0.0
 zod                        ^4.2.0   (optional; needed for client tools written with zod)

@@ -17,7 +17,7 @@
     "**/*.css"
   ],
   "dependencies": {
-    "@json-render/core": "0.16.0"
+    "@json-render/core": "0.24.0"
   },
   "peerDependencies": {
     "@threadplane/a2ui": "0.4.0",
