@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { tracesScenario as scenario } from '../components/blog/figures/traces/scenario';
 
 const article = readFileSync(
   resolve(__dirname, '../../content/blog/2026-12-18-traces-vs-raw-message-history.mdx'),
@@ -106,3 +107,87 @@ describe('flight search article grader', () => {
     expect(grade(events, 'PWM', true)).not.toBe('pass');
   });
 });
+
+describe('traces figures scenario', () => {
+  const sum = (spans: readonly { ms: number }[]) => spans.reduce((total, span) => total + span.ms, 0);
+  const firstTypescript = article.split('```typescript\n')[1].split('\n```')[0].split('\n');
+
+  it("uses the post's tool call", () => {
+    const original = JSON.parse(article.split('```json\n')[1].split('```')[0]);
+    const call = original.tool_calls[0];
+    expect(scenario.toolCall).toEqual({ id: call.id, name: call.name, args: call.args });
+  });
+
+  it('adds up to the timings the post gives', () => {
+    expect(sum(scenario.run)).toBe(8000);
+    expect(scenario.run.map((span) => span.ms)).toEqual([600, 6500, 900]);
+    expect(sum(scenario.attempts)).toBe(scenario.run[1].ms);
+    expect(scenario.attempts.map((span) => span.ms)).toEqual([5000, 500, 1000]);
+    for (const phrase of ['600 milliseconds', '6.5 seconds', '900 milliseconds', 'eight seconds', 'five seconds', 'Half a second', 'in a second']) {
+      expect(article).toContain(phrase);
+    }
+  });
+
+  it("pins the access log lines where the post's retry puts them", () => {
+    for (const entry of scenario.accessLog) expect(article).toContain(entry.text);
+    expect(scenario.accessLog.map((entry) => entry.atMs)).toEqual([0, scenario.attempts[0].ms + scenario.attempts[1].ms]);
+  });
+
+  it("matches the post's saved-thread table", () => {
+    const [m1, m2, m3, m4] = scenario.messages;
+    expect(article).toContain(`| m1 | Me | ${m1.text} |`);
+    expect(article).toContain(`| m4 | Model | ${m4.text} |`);
+    expect(scenario.messages.map((m) => m.hiddenInChat)).toEqual([false, true, true, false]);
+    expect(m2.text).toContain('c7');
+    expect(m3.text).toContain('c7');
+    expect(m3.text).toContain('F42');
+    expect(article).toContain(`> **Me** — ${scenario.request}`);
+    expect(article).toContain(`> **Assistant** — ${scenario.reply}`);
+  });
+
+  it.each(scenario.serverCases.map((c) => [c.label, c] as const))(
+    'gets the result runSearch gives for %s',
+    async (_, serverCase) => {
+      const search = vi.fn().mockResolvedValue([oregon, maine]);
+      const result = await runSearch(serverCase.raw, { ...trip, destination: serverCase.destination }, search);
+      expect(result.kind).toBe(serverCase.expect.kind);
+      expect(search).toHaveBeenCalledTimes(serverCase.expect.searches);
+      if ('query' in serverCase.expect) expect(search).toHaveBeenCalledWith(serverCase.expect.query);
+    },
+  );
+
+  it('highlights lines that exist in the server code', () => {
+    for (const serverCase of scenario.serverCases) {
+      for (const line of serverCase.lines) expect(firstTypescript[line - 1]?.trim(), `${serverCase.id} line ${line}`).toBeTruthy();
+    }
+    expect(firstTypescript[12]).toContain("'invalid-input'");
+    expect(firstTypescript[15]).toContain("'choose-airport'");
+    expect(firstTypescript[18]).toContain('search({ to, after })');
+  });
+
+  it('accepts the laptop offer before the phone changes the trip and refuses it after', async () => {
+    const { trip: t, beforeChange, afterChange } = scenario.twoDevices;
+    const laptop = { id: t.id, version: t.before, destination: 'PDX' };
+    const offers = await runSearch({ after: '18:00' }, laptop, vi.fn().mockResolvedValue([oregon]));
+    expect(flightForApproval(beforeChange.accepted, laptop, offers)?.id).toBe(beforeChange.accepted);
+    const changed = { id: t.id, version: t.after, destination: 'PWM' };
+    expect(flightForApproval(beforeChange.accepted, changed, offers)).toBe(afterChange.accepted);
+    expect(afterChange.reoffer).toBe(scenario.flights.maine.id);
+  });
+
+  it('uses the flights the post and its tests name', () => {
+    expect(scenario.flights.oregon).toEqual(oregon);
+    expect(scenario.flights.maine).toEqual(maine);
+    expect(article).toContain('Flight F42 departs at 19:10');
+  });
+
+  it("totals the trials the way the post's prose does", () => {
+    const { original, revised } = scenario.trials;
+    for (const prompt of [original, revised]) {
+      const failed = prompt.ambiguous.searchedTooEarly + prompt.clear.askedUnnecessarily;
+      expect(prompt.ambiguous.total + prompt.clear.total - failed).toBe(18);
+    }
+    expect(article).toContain('Suppose both versions pass 18 of 20 trials.');
+  });
+});
+
