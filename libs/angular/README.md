@@ -597,6 +597,10 @@ because a list is not proof that a thread does not exist.
 machine of the app's own. Both take a function or anything with `refresh()`,
 swallow a rejected refresh, and must be called in an injection context.
 
+## A2UI surfaces
+
+For v0.9 chat messages, pass `a2uiRenderer()` from `@threadplane/angular/a2ui` to the `[a2ui]` input on `<chat>`. For a 1.0 session, create a runtime with `@threadplane/a2ui/v1` and pass it to `A2uiV1SurfaceComponent` from `@threadplane/angular/a2ui/v1`. See the [Angular guest forms](https://threadplane.ai/docs/angular/a2ui/getting-started/quickstart) for both versions.
+
 ## Installation collection
 
 This package includes automatic first-party installation collection, including CI.

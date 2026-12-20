@@ -17,18 +17,14 @@ const messages = parser.push(chunk);
 
 `push(chunk)` appends the chunk to an internal buffer and returns every complete message found before the last newline.
 
-Important behavior from source:
+- End each message with a newline. The parser accepts CRLF and ignores blank lines.
+- The parser skips malformed JSON and unknown operations.
+- Any string version passes through. A missing or non-string version defaults to `'v0.9'`.
+- One chunk can produce multiple messages.
 
-- the parser is JSONL-based;
-- a complete message requires a trailing newline;
-- CRLF works because each line is trimmed;
-- empty lines are ignored;
-- malformed lines are skipped silently;
-- unknown envelope keys are ignored. A recognized key with a different version can still parse, so check the version before applying it.
-- a missing `version` field defaults to `'v0.9'`; a present `version` is preserved;
-- multiple messages can be returned from one chunk.
+The parser checks `createSurface`, `updateComponents`, `updateDataModel`, and `deleteSurface` in that order. It returns the first key with a non-null object value and leaves nested field validation to the caller.
 
-The recognized envelope keys are `createSurface`, `updateComponents`, `updateDataModel`, and `deleteSurface`, checked in that order — the first one present on a line wins. The parser checks only for a known envelope key and a non-null object value. It does not validate each nested field.
+Choose the parser before reading a stream. For [A2UI 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), use `createA2uiStream(runtime)` from `@threadplane/a2ui/v1`. It applies frames as they arrive. Call `end()` to process the last line even if there is no trailing newline.
 
 ## resolveDynamic()
 

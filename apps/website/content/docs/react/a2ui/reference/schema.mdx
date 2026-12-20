@@ -5,7 +5,7 @@ description: "Look up the A2UI v0.9 constants, message envelopes, dynamic values
 
 # A2UI schema reference
 
-`@threadplane/a2ui` exports the protocol types and constants.
+The root import `@threadplane/a2ui` describes the v0.9 wire format. For the [1.0 runtime](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), import `basicCatalogId` from `@threadplane/a2ui/v1` and send exactly `"version": "1.0"`. Use `@path` and `@call` for dynamic values and `@checks` for validation.
 Use these types when building messages in TypeScript.
 When reading JSON, [check the incoming values](/docs/react/a2ui/guides/adapters-and-validation) before relying on their types.
 

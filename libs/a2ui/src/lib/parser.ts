@@ -13,9 +13,10 @@ export interface A2uiMessageParser {
  *
  * The parser buffers incomplete lines, skips malformed JSON, and returns only
  * recognized A2UI envelopes: `createSurface`, `updateComponents`,
- * `updateDataModel`, and `deleteSurface`. Unknown envelope keys (e.g. future
- * v1.0 messages) are skipped rather than treated as errors. A missing
- * `version` field defaults to `v0.9`.
+ * `updateDataModel`, and `deleteSurface`. A missing or non-string version
+ * defaults to `v0.9`. The parser skips unknown operations but preserves any
+ * string version on a recognized operation. Choose the protocol before
+ * parsing. Use `createA2uiStream` from `@threadplane/a2ui/v1` for 1.0.
  *
  * @example
  * ```ts

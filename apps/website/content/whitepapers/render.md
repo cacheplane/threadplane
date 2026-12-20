@@ -70,7 +70,7 @@ MCP Apps associates interactive HTML resources with tools and renders them withi
 
 A backend should know which catalog and protocol version its client accepts. A mobile client with a smaller component set may need a simpler specification. A saved desktop surface may need migration before it can be shown on another client. Refusing an unsupported contract with a useful fallback is preferable to silently dropping the essential action or evidence.
 
-The upstream version and the installed dependency are separate facts. The checked A2UI specification is v1.0, while Threadplane's local wire constant is v0.9. The checked json-render changelog reaches 0.22.0, while the local dependency is 0.16.0. Current upstream documentation may describe features outside the local integration. Verify support at the renderer and adapter boundary before promising them. [Primary reference: json-render changelog](https://json-render.dev/docs/changelog).
+Threadplane's chat integrations use the [A2UI v0.9.1 protocol](https://a2ui.org/specification/v0.9.1-a2ui/) with `v0.9` on the wire. For Basic 1.0, use a separate session runtime and the Angular or React `/a2ui/v1` surface. Select the protocol before parsing. Both versions use `createSurface`, so the operation name alone cannot identify the version. For json-render, compare the installed package with the [upstream changelog](https://json-render.dev/docs/changelog).
 
 ## Build an ingestion pipeline before rendering
 
@@ -216,7 +216,7 @@ Evaluation guidance can help structure representative tasks and grader calibrati
 
 ## Dated capability and reference notes
 
-Research checked on 7 November 2026. The chapter links are primary protocol and framework references or local implementation guides. The invoice workflow, catalog names, and acceptance policy are illustrative design proposals, not shipped business features or measured results.
+Research checked on 7 November 2026. We rechecked the A2UI and json-render entries on 19 December 2026. The chapter links are primary protocol and framework references or local implementation guides. The invoice workflow, catalog names, and acceptance policy are illustrative design proposals, not shipped business features or measured results.
 
 ### Keep the compatibility record explicit
 
@@ -226,8 +226,8 @@ Research checked on 7 November 2026. The chapter links are primary protocol and 
 | React rendering | `@threadplane/react/render` with `RenderSpec`. See the [local setup](https://threadplane.ai/docs/react/render/getting-started/installation). |
 | Framework test baselines | Angular 21.2.28 and React 19.2.4 |
 | Upstream frameworks in November | Angular 22 and React 19.3 |
-| json-render | Upstream changelog 0.22.0; local dependency 0.16.0 |
-| A2UI | Upstream published v1.0; local wire constant v0.9 |
+| json-render | Both the checked changelog and local dependency are at 0.24.0. |
+| A2UI | Chat uses v0.9. Standalone Angular and React surfaces also support Basic 1.0. |
 | MCP Apps | A distinct embedded-app approach, not proof of native catalog support |
 
 Read the local [Angular rendering introduction](https://threadplane.ai/docs/angular/render/getting-started/introduction) and [React registry guide](https://threadplane.ai/docs/react/render/guides/registry) before adopting an example. Verify version-sensitive behavior against the installed package. Additional release references: [Angular releases](https://angular.dev/reference/releases) and [React versions](https://react.dev/versions).

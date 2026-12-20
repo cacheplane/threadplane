@@ -6,6 +6,8 @@ description: Read and write an A2UI surface data model with the pointer helpers,
 
 A surface's data lives in a plain object, and you read and write it through three pointer helpers plus a resolver. This guide covers all four.
 
+The examples below use v0.9. In [A2UI 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), a binding uses `{ "@path": "/guest" }`. The update itself still uses `path`. To delete a named property, send `value: null`. Omitting `value` is invalid in 1.0.
+
 The data model is just a `Record<string, unknown>`. A2UI components reference into it by JSON-Pointer-style path; `@threadplane/a2ui` gives you the helpers to read, write, and resolve against it.
 
 ## The pointer helpers

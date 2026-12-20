@@ -1,6 +1,6 @@
 # examples/ag-ui — Python backend
 
-The (duplicated) chat a2ui graph served over AG-UI via `ag-ui-langgraph`.
+The AG-UI server uses `ag-ui-langgraph`. In A2UI mode, the agent sends v0.9 envelopes to the Angular chat renderer. The schema prompt lives in [a2ui_v09.py](src/schemas/a2ui_v09.py).
 
 ```bash
 cd examples/ag-ui/python

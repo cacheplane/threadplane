@@ -246,9 +246,9 @@ provideAgent({
 
 ## Move A2UI to its entry point
 
-A2UI now has its own entry point, `@threadplane/angular/a2ui`, so an application that renders no A2UI bundles none of it.
+For existing v0.9 chat sessions, load the renderer from `@threadplane/angular/a2ui` only where you need it.
 
-1. Import every A2UI symbol from `@threadplane/angular/a2ui`: `a2uiBasicCatalog`, `A2uiSurfaceComponent`, `createA2uiSurfaceStore`, the catalog components and the A2UI types. Chat symbols stay on `@threadplane/angular/chat`.
+1. Import `a2uiBasicCatalog`, `A2uiSurfaceComponent`, `createA2uiSurfaceStore` and catalog components from `@threadplane/angular/a2ui`. Import protocol types from `@threadplane/a2ui`. Chat components stay on `@threadplane/angular/chat`.
 2. Give each `<chat>`, `<chat-popup>` or `<chat-sidebar>` that shows A2UI a renderer. `[views]` no longer turns A2UI on; it stays the json-render view registry.
 
 ```ts
@@ -348,9 +348,11 @@ The AG-UI package's move from the 0.0.x protocol packages to the 1.x line requir
 
 ## Regenerate older A2UI surfaces
 
-The A2UI v0.9.1 migration changed the earlier draft wire format. Update the backend that authors surfaces and the frontend that parses them together. The current wire constant is still `A2UI_WIRE_VERSION = 'v0.9'`; do not invent a `v0.9.1` envelope version from the migration label.
+The v0.9.1 migration changed the earlier draft format. The root package still exports `A2UI_WIRE_VERSION = 'v0.9'` for these sessions.
 
-The current format uses `createSurface`, `updateComponents`, `updateDataModel`, and `deleteSurface` envelopes. Components are flat entries with an ID, a component name, and properties. Compare generated fixtures and prompts with the [message protocol](/docs/angular/a2ui/guides/message-protocol) and [schema reference](/docs/angular/a2ui/reference/schema). Recreate old draft surfaces using that contract rather than relabeling their version field.
+The v0.9 format uses `createSurface`, `updateComponents`, `updateDataModel`, and `deleteSurface` envelopes. Components are flat entries with an ID, a component name, and properties. Compare generated fixtures and prompts with the [message protocol](/docs/angular/a2ui/guides/message-protocol) and [schema reference](/docs/angular/a2ui/reference/schema). Recreate old draft surfaces using that contract rather than relabeling their version field.
+
+To adopt [Basic 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), start a new session with the matching catalog and runtime. Use `inspectA2ui(frame)` from `@threadplane/a2ui/v1` to find migration issues. Convert dynamic bindings to `@path` and `@call`, review `@checks` and null deletion, and keep the v0.9 reader for old conversations.
 
 Validate the round trip your application uses: render a surface, edit a bound field, submit an action, and process the resulting data-model update. A parser accepting a line is not equivalent to the whole application supporting every catalog component or action.
 

@@ -68,13 +68,22 @@ describe('createA2uiMessageParser (v0.9)', () => {
     expect(msgs).toHaveLength(1);
   });
 
-  test('skips unknown envelope keys (v1.0 forward-compat)', () => {
+  test('recognizes shared operations without validating the wire version', () => {
     const parser = createA2uiMessageParser();
-    const msgs = parser.push(
-      JSON.stringify({ version: 'v1.0', callRendererFunction: { call: 'x', functionCallId: '1' } }) + '\n'
-      + JSON.stringify({ unknownKey: { foo: 1 } }) + '\n',
-    );
-    expect(msgs).toHaveLength(0);
+    const frame = { version: '1.0', deleteSurface: { surfaceId: 's1' } };
+    expect(parser.push(JSON.stringify(frame) + '\n')).toEqual([frame]);
+  });
+
+  test('skips operations outside the v0.9 envelope set', () => {
+    const parser = createA2uiMessageParser();
+    const rpc = {
+      version: '1.0',
+      callRendererFunction: {
+        functionCallId: 'request1',
+        callFunction: { catalogId: 'https://example.com/catalog', '@call': 'double', args: { n: 2 } },
+      },
+    };
+    expect(parser.push(JSON.stringify(rpc) + '\n{"unknownKey":{"foo":1}}\n')).toEqual([]);
   });
 
   test('parses multiple messages in one chunk', () => {

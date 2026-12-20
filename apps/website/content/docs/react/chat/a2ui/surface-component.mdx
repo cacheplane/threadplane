@@ -8,6 +8,8 @@ description: "Bind a field in each row of an itinerary, show validation errors a
 Let's give each stop on a trip a field for the train platform.
 We'd like to edit the platform, check the value and decide which actions to send to the agent.
 
+This example uses the v0.9 renderer. For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), pass a runtime and `surfaceId` to `A2uiV1Surface` from `@threadplane/react/a2ui/v1`. Handle outbound messages in the runtime's `send` callback.
+
 ## Goals
 
 - Keep edits in an application-owned store.

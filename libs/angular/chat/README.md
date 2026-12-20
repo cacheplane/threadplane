@@ -211,9 +211,11 @@ Citation display helpers derive the visible source type badge from `sourceType` 
 
 ### GenUI / A2UI surfaces
 
-`<chat-generative-ui>` renders A2UI v0.9 surfaces emitted by agents. `<a2ui-surface>` is the underlying host that maps a surface to Angular catalog components (`A2uiButtonComponent`, `A2uiTextFieldComponent`, `A2uiChoicePickerComponent`, etc.).
+Enable v0.9 messages with `<chat [agent]="agent" [a2ui]="renderer" />`, where `renderer` is the result of calling `a2uiRenderer()` from `@threadplane/angular/a2ui`. `<a2ui-surface>` is the underlying host that maps a surface to Angular catalog components (`A2uiButtonComponent`, `A2uiTextFieldComponent`, `A2uiChoicePickerComponent`, etc.).
 
-Actions from catalog components flow back to the agent as structured `A2uiActionMessage`s (built via `buildA2uiActionMessage(...)`).
+For [A2UI Basic 1.0](https://threadplane.ai/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), use `A2uiV1SurfaceComponent` from `@threadplane/angular/a2ui/v1`. Its session runtime handles edits and sends actions through the host's `send` callback.
+
+In v0.9, actions from catalog components flow back to the agent as structured `A2uiActionMessage`s (built via `buildA2uiActionMessage(...)`).
 
 The built-in catalog ships via `a2uiBasicCatalog`. Compose a custom catalog with `withViews()` and pass it to the surface.
 

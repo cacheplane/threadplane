@@ -59,8 +59,12 @@ the parser. The generic React/Angular observer bindings can borrow a JSON owner;
 views unsubscribe without disposing it. This is a content foundation;
 automatic classification, RenderSpec views and SSR are separate.
 
+For Basic 1.0, the runtime from `@threadplane/a2ui/v1` maintains the model
+and surfaces for one agent session. Use `runtime.apply(frame)` for incoming
+frames and `runtime.model(surfaceId)` for a copy of the data.
+
 `/a2ui` exports `createA2uiSurfaces`, an application-owned accumulator for
-already parsed, correctly shaped supported A2UI envelopes. Create one owner per
+parsed and validated A2UI v0.9 envelopes. Create one owner per
 caller-selected message and delivery generation. The caller applies envelopes,
 replaces the owner on that lifetime boundary, and disposes the old owner.
 

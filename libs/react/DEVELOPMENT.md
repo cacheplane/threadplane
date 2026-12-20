@@ -2112,14 +2112,20 @@ extension's scripted runs are not available in React.
 
 ## A2UI surfaces
 
-`@threadplane/react/a2ui` renders one A2UI surface. Accumulate wire
-messages with `createA2uiSurfaces()` from `@threadplane/content/a2ui`, then pass
-a published surface to `A2uiSurface`. Import the stylesheet explicitly.
+Install `@threadplane/a2ui` at the same version as `@threadplane/react` when
+using either renderer. It is an optional peer of `@threadplane/react`
+and `@threadplane/content`.
 
-This entry needs `@threadplane/a2ui` installed. It is an optional peer of
-`@threadplane/content`, so applications that never import
-`@threadplane/react/a2ui` do not need it; one that does and leaves it out fails
-to type-check.
+For [Basic 1.0](https://threadplane.ai/docs/react/a2ui/getting-started/quickstart#basic-guest-form),
+create a runtime per session and agent with `@threadplane/a2ui/v1`. Pass it
+and the surface ID to `A2uiV1Surface` from `@threadplane/react/a2ui/v1`.
+Use the runtime's `send` callback for outbound frames and dispose the
+runtime at the end of the session.
+
+The examples below use the v0.9 chat path. Accumulate messages with
+`createA2uiSurfaces()` from `@threadplane/content/a2ui`, then pass a published
+surface to `A2uiSurface` from `@threadplane/react/a2ui`. Import the stylesheet
+explicitly.
 
 ```tsx
 import { A2uiSurface } from '@threadplane/react/a2ui';

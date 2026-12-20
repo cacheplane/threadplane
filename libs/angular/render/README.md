@@ -87,10 +87,10 @@ With `@json-render/core` 0.24, a view can receive named child groups through `sl
 
 ## DevTools render report (development only)
 
-In Angular development mode, `<a2ui-surface>` and `<chat-generative-ui>` from
-`@threadplane/angular/chat` report how each spec they render resolved, so the AG-UI
-DevTools Chrome extension's UI tab can show which components mounted and which
-did not. When a surface's resolution changes, it dispatches
+In Angular development mode, `<a2ui-surface>` from `@threadplane/angular/a2ui`
+and `<chat-generative-ui>` from `@threadplane/angular/chat` report how each spec
+resolved. The UI tab in the AG-UI DevTools Chrome extension shows which
+components mounted. When a surface's resolution changes, it dispatches
 
 ```ts
 window.dispatchEvent(new CustomEvent('threadplane:devtools', {

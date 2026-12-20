@@ -464,10 +464,12 @@ describe('website docs bindings', () => {
   it('uses package imports that match published package entry points', () => {
     const validPackages = new Set([
       '@threadplane/a2ui',
+      '@threadplane/a2ui/v1',
       '@threadplane/ag-ui',
       '@threadplane/angular',
       '@threadplane/angular/testing',
       '@threadplane/angular/a2ui',
+      '@threadplane/angular/a2ui/v1',
       '@threadplane/angular/chat',
       '@threadplane/angular/chat/debug',
       '@threadplane/angular/chat/math',

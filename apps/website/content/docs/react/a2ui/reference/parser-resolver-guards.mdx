@@ -27,7 +27,7 @@ Use a separate parser for each independent stream.
 
 Blank lines, malformed JSON and unknown operations are skipped.
 A missing or non-string version defaults to `v0.9`.
-An explicit version string is preserved.
+An explicit version string is preserved, even on a 1.0 frame with a familiar key. For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), start with `createA2uiStream(runtime)` from `@threadplane/a2ui/v1` and finish with `end()`.
 The parser recognizes the operation and leaves [validation of its fields](/docs/react/a2ui/guides/adapters-and-validation) to your application.
 
 ## How do I recognize a dynamic value?

@@ -11,7 +11,7 @@ And has the traveler filled in the form?
 
 ## What if a message arrives in pieces?
 
-Let's accept just one kind of update, a guest name for the Portland trip.
+The v0.9 example below accepts just one update, a guest name for the Portland trip. For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), use `createA2uiStream` from `@threadplane/a2ui/v1`. A malformed frame stops that stream. Handle the error before accepting more input.
 
 ~~~ts
 import { A2UI_WIRE_VERSION, createA2uiMessageParser } from '@threadplane/a2ui';

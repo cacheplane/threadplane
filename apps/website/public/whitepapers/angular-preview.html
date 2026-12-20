@@ -366,7 +366,7 @@ Keep the decision visible while the request is in flight.</p>
 <p>Use deterministic fixtures for Angular and React presentation states, then test the real adapter&#39;s command translation and the backend&#39;s durable decision flow. A mock that displays “approved” proves only that the view can display that state. An integration test should demonstrate that no protected operation occurs before a valid decision and that a lost response can be reconciled afterward.</p>
 <p>The local <a href="https://threadplane.ai/docs/angular/langgraph/guides/interrupts">Angular interrupt guide</a> and <a href="https://threadplane.ai/docs/react/langgraph/guides/interrupts">React interrupt guide</a> are the relevant implementation references. <a href="https://docs.langchain.com/oss/javascript/langgraph/interrupts">Primary runtime reference: LangGraph interrupts</a>.</p>
 </section>
-<section class="chapter" id="dated-compatibility-and-reference-notes"><h2>Dated compatibility and reference notes</h2><p>The upstream review dates to 7 November 2026.
+<section class="chapter" id="dated-compatibility-and-reference-notes"><h2>Dated compatibility and reference notes</h2><p>The upstream review dates to 7 November 2026. We rechecked the A2UI and json-render entries on 19 December 2026.
 The 0.4.0 examples use the session and component APIs in the repository.
 A useful check for both observers is to close the status panel while the transcript is still open.
 The transcript should continue to receive updates.</p>
@@ -396,13 +396,13 @@ The transcript should continue to receive updates.</p>
 </tr>
 <tr>
 <td>A2UI</td>
-<td>Published specification v1.0</td>
-<td>Local wire constant v0.9</td>
+<td><a href="https://a2ui.org/specification/v0.9.1-a2ui/">v0.9.1</a> and 1.0</td>
+<td>Chat uses v0.9. Standalone surfaces also support Basic 1.0.</td>
 </tr>
 <tr>
 <td>json-render</td>
-<td>Changelog 0.22.0</td>
-<td>Local dependency 0.16.0</td>
+<td>Changelog 0.24.0</td>
+<td>Local dependency 0.24.0</td>
 </tr>
 <tr>
 <td>MCP / A2A</td>
