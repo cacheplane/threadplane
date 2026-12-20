@@ -5,6 +5,7 @@ import tokyoNight from 'shiki/themes/tokyo-night.mjs';
 import { codeColorReplacements } from '@threadplane/cockpit-shell';
 import { rehypeReadableTables } from './rehype-readable-tables';
 import { PACKED_CODE_TAG, rehypePackedCode } from './rehype-packed-code';
+import { rehypeLineCount } from './rehype-line-count';
 import { PackedCodeLines } from './mdx/PackedCodeLines';
 
 const rehypeOptions = {
@@ -26,7 +27,7 @@ export const mdxCompileOptions = {
   mdxOptions: {
     remarkPlugins: [remarkGfm],
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    rehypePlugins: [rehypeSlug, rehypeReadableTables, [rehypePrettyCode, rehypeOptions] as any, rehypePackedCode],
+    rehypePlugins: [rehypeSlug, rehypeReadableTables, [rehypePrettyCode, rehypeOptions] as any, rehypeLineCount, rehypePackedCode],
   },
 };
 

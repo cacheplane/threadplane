@@ -406,3 +406,84 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/*
+ * Code blocks with chrome (components/docs/mdx/CodeBlock.tsx, chrome on).
+ * Lines get one fixed height so the gutter, packed blocks (docs.css rounds
+ * theirs) and highlighted blocks all agree.
+ */
+.blog-post-page .mdx-pre-wrap[data-chrome] {
+  --code-size: 14px;
+  --code-line: 24px;
+  --code-pad-top: 16px;
+  border: 1px solid var(--docs-code-border);
+  border-radius: 16px;
+  background: var(--docs-code-bg);
+}
+.mdx-pre-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 4px 6px 4px 20px;
+  border-bottom: 1px solid var(--docs-code-title-rule);
+}
+.mdx-pre-language {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--docs-code-title-fg);
+}
+.blog-post-page .mdx-pre-wrap[data-chrome] .mdx-pre-copy {
+  position: static;
+  width: 36px;
+  height: 36px;
+  border-color: transparent;
+  background: none;
+}
+.blog-post-page .mdx-pre-wrap[data-chrome] .mdx-pre-copy:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+}
+.mdx-pre-body {
+  display: flex;
+  min-width: 0;
+}
+.mdx-pre-gutter {
+  flex: none;
+  padding: var(--code-pad-top) 12px 20px 16px;
+  border-right: 1px solid var(--docs-code-title-rule);
+  color: rgba(183, 194, 211, 0.45);
+  font-family: var(--font-mono);
+  font-size: var(--code-size);
+  line-height: var(--code-line);
+  text-align: right;
+  white-space: pre;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.blog-post-page .docs-prose .mdx-pre-wrap[data-chrome] pre.mdx-pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--code-pad-top) 24px 20px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: var(--code-size);
+  line-height: var(--code-line);
+}
+.mdx-pre-body[data-gutter] pre.mdx-pre {
+  padding-left: 16px;
+}
+.blog-post-page .docs-prose .mdx-pre-wrap[data-chrome] code,
+.blog-post-page .docs-prose .mdx-pre-wrap[data-chrome] code[data-deferred-code] {
+  line-height: var(--code-line);
+}
+@media (max-width: 767px) {
+  .blog-post-page .mdx-pre-wrap[data-chrome] {
+    --code-size: 13px;
+    --code-line: 22px;
+  }
+}

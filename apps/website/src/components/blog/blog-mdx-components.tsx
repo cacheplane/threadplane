@@ -1,4 +1,5 @@
-import type { ComponentType } from 'react';
+import type { ComponentProps, ComponentType } from 'react';
+import { Pre } from '../docs/mdx/CodeBlock';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -6,4 +7,6 @@ import type { ComponentType } from 'react';
  * them and an override here (such as `pre`) never changes a docs page.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const blogMdxComponents: Record<string, ComponentType<any>> = {};
+export const blogMdxComponents: Record<string, ComponentType<any>> = {
+  pre: (props: ComponentProps<typeof Pre>) => <Pre {...props} chrome />,
+};
