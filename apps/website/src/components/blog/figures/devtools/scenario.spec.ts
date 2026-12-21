@@ -5,7 +5,7 @@ import { AbstractAgent, verifyEvents, type BaseEvent, type RunAgentInput } from 
 import { Observable, from, lastValueFrom, toArray } from 'rxjs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { devtoolsScenario as s, type Endpoint } from './scenario';
+import { EXTENSION_V0_2_0, devtoolsScenario as s, type Endpoint } from './scenario';
 
 // A website spec may not import a lazy-loaded library statically.
 const { createSession } = await import('@threadplane/ag-ui');
@@ -68,12 +68,21 @@ describe('DevTools post: the figure', () => {
     expect(handlers).toHaveLength(2);
   });
 
+  it('records which extension commit the issue wording came from', () => {
+    expect(EXTENSION_V0_2_0).toMatch(/^[0-9a-f]{40}$/);
+  });
+
   it.each(['before', 'after'] as const)('shows what the %s endpoint writes', async (endpoint) => {
     const events = await wire(endpoint);
     expect(events.map((event) => event.type)).toEqual(s.wire[endpoint]);
-    if (endpoint === 'after') expect(events.at(-1)).toEqual({ type: 'RUN_ERROR', message: s.failure });
+    if (endpoint === 'after') expect(events.at(-1)).toEqual({ type: 'RUN_ERROR', message: s.chat.after.message });
+    // The thrown error's own message never reaches the client.
+    expect(JSON.stringify(events)).not.toContain(s.failure);
   });
 
+  // The issue codes and messages were copied by hand from the extension's
+  // validator at its v0.2.0 tag, commit EXTENSION_V0_2_0 in scenario.ts. This
+  // test checks the condition each one names, not the extension's source.
   it.each(['before', 'after'] as const)('names the conditions behind each panel issue (%s)', async (endpoint) => {
     const events = await wire(endpoint);
     const terminated = events.some((event) => event.type === 'RUN_FINISHED' || event.type === 'RUN_ERROR');
@@ -112,6 +121,16 @@ describe('DevTools post: the figure', () => {
     // chat-error offers Retry for a retryable error whose recovery is not 'check'.
     const retry = Boolean(error?.retryable) && error?.recovery !== 'check';
     expect(shown.action).toBe(retry ? 'Retry response' : 'No retry offered');
+  });
+
+  it.each(['before', 'after'] as const)('announces a summary that agrees with the figure (%s)', async (endpoint) => {
+    const summary = s.summary[endpoint];
+    const issues = s.panel[endpoint].issues.length;
+    expect(summary).toContain(issues === 0 ? 'no issues' : issues === 2 ? 'two issues' : `${issues} issues`);
+    expect(summary).toContain(s.chat[endpoint].action === 'Retry response' ? 'offers Retry response' : 'offers no retry');
+    const last = s.wire[endpoint].at(-1);
+    expect(summary).toContain(last === 'RUN_ERROR' ? 'ends with RUN_ERROR' : 'stops mid tool call');
+    if (endpoint === 'before') expect(last).toBe('TOOL_CALL_ARGS');
   });
 
   it('uses the chat-error button label as it is', () => {

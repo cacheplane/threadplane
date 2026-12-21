@@ -7,15 +7,20 @@
  * what `verifyEvents()` from `@ag-ui/client` and Threadplane's real AG-UI
  * session make of each stream.
  *
- * The issue lines are the AG-UI DevTools validator's own wording (v0.2.0,
- * `packages/devtools/src/core/validator/index.ts`); the spec checks the
- * condition each one names.
+ * The issue lines are the AG-UI DevTools validator's own wording, copied by
+ * hand from `packages/devtools/src/core/validator/index.ts` at the
+ * extension's v0.2.0 tag (`EXTENSION_V0_2_0`). The extension isn't a
+ * dependency of this repo, so no test reads that file; the spec checks the
+ * condition each line names.
  */
+export const EXTENSION_V0_2_0 = '3d0a283d543fb323630934cfe3a70975ac7d2f6e';
+
 export type Endpoint = 'before' | 'after';
 
 export const devtoolsScenario = {
   threadId: 'thread-1',
   runId: 'run-1',
+  /** What the sketched runtime throws. The fixed endpoint logs it and never sends it. */
   failure: 'Provider timed out',
   /** What the sketched runtime yields before it throws. */
   chunks: [
@@ -74,7 +79,7 @@ export const devtoolsScenario = {
     },
     after: {
       kind: 'server',
-      message: 'Provider timed out',
+      message: 'The agent stopped before it could finish.',
       detail: '',
       action: 'Retry response',
     },
@@ -86,6 +91,11 @@ export const devtoolsScenario = {
     chat: 'Threadplane’s chat',
   },
   outcomeLabel: { before: 'Run outcome: aborted', after: 'Run outcome: error' },
+  /** The one line the figure announces when the endpoint changes. */
+  summary: {
+    before: 'The stream stops mid tool call. DevTools reports two issues, and the chat offers no retry.',
+    after: 'The stream ends with RUN_ERROR. DevTools reports no issues, and the chat offers Retry response.',
+  },
 } as const;
 
 export type DevtoolsScenario = typeof devtoolsScenario;

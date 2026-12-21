@@ -35,25 +35,16 @@ The source is [on GitHub](https://github.com/blove/ag-ui-chrome-extension) if yo
 
 The **Timeline** tab is where you'll spend most of your time.
 At the top is a waterfall of each run, with bars for messages, tool calls and steps.
-Below that is every event in order, and selecting one shows its payload on the right.
+Below that is every event in the order it arrived, and selecting one shows its payload on the right.
 
 Here's a two-run capture with a `TOOL_CALL_START` event selected:
 
 ![AG-UI DevTools Timeline](/blog/2026-11-05-debugging-angular-agent-ui-ag-ui-devtools/1.png)
 
-Let's break this down:
-
-- Clicking a bar in the waterfall jumps to its event in the list.
-- The **Filter** box narrows the list by text.
-- **Expand chunks** rebuilds `*_CHUNK` events into their full start, content and end events.
-- The **Run** selector scopes every tab to a single run.
-- For LangGraph Platform streams, the detail pane also lists the AG-UI events the panel derived from each frame.
-
-The other tabs are views over the same capture.
-**Runs** is one row per run, with its outcome, duration, time to first token and issue count.
-**Messages** rebuilds the conversation and gives each tool call's arguments a verdict: streaming, parsed or failed.
-**State** replays shared state with one frame per `STATE_SNAPSHOT` or `STATE_DELTA`, so you can scrub back to the exact patch that set a wrong value.
-**Session** shows what the panel detected and handles export.
+I read a run as pairs.
+Every `TEXT_MESSAGE_START` should meet a `TEXT_MESSAGE_END`, every `TOOL_CALL_START` a `TOOL_CALL_END`, and every run should end with `RUN_FINISHED` or `RUN_ERROR`.
+When half of a pair never shows up, that's the bug this post is about.
+Clicking a bar in the waterfall jumps to the event that opened it, and the **Runs** tab gives each run one row, with its outcome and issue count, so a run that never ended is easy to spot.
 
 ## What does the validator catch?
 
@@ -136,14 +127,18 @@ app.post('/agent', async (req, res) => {
     }
     send({ type: 'RUN_FINISHED', threadId, runId });
   } catch (err) {
+    console.error(err);
     for (const toolCallId of [...openToolCalls]) send({ type: 'TOOL_CALL_END', toolCallId });
     for (const messageId of [...openMessages]) send({ type: 'TEXT_MESSAGE_END', messageId });
-    send({ type: 'RUN_ERROR', message: err instanceof Error ? err.message : 'Run failed' });
+    send({ type: 'RUN_ERROR', message: 'The agent stopped before it could finish.' });
   } finally {
     res.end();
   }
 });
 ```
+
+The real error still goes to your server log.
+The client gets a message written for a person, because a raw `err.message` can carry a stack detail or a provider's internals straight into your UI.
 
 Switch between the two and compare what each reader of the stream makes of the same failure:
 
@@ -157,14 +152,15 @@ Let's review:
 - As written, the panel marks the run `aborted` and names both missing events: the run never ended and the tool call never closed.
 - `verifyEvents()` from `@ag-ui/client` accepts that stream without an error. It checks each event as it arrives, so nothing complains about the events that never came.
 - Threadplane's chat doesn't spin forever, but it can't tell a dropped connection from a server that gave up. So it says it couldn't confirm the request and offers no retry, because trying again could repeat a side effect.
-- With the fix, the run ends as `error` with no issues, and the chat shows the server's own message with a **Retry response** button.
+- With the fix, the run ends as `error` with no issues, and the chat shows the endpoint's message with a **Retry response** button.
 
 For me, that third point is the real cost of the bug.
 Your user sees a scarier message than they should, and loses the retry that the server could have offered.
 
 b4.run goes one step further in [b4run#893](https://github.com/cacheplane/b4run/pull/893) and also writes a result for each tool call that was cut off, because model providers reject a history with unanswered tool calls.
 And the panel isn't a replacement for a conformance suite.
-b4.run runs its stream through the official client's event verification in its tests, and I'd recommend you do the same.
+b4.run runs its stream through `verifyEvents()` in its tests, and I'd recommend you do the same.
+Just know what it covers: it checks each event as it arrives, so it catches mistakes like content for a message that never started, but not, as the figure showed, an event that never came.
 But for me, the panel is the fastest way to see _where_ a stream went wrong while you're building.
 
 ## Why didn't my generated component show up?

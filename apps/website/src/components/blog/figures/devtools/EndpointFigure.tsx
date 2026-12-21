@@ -32,7 +32,10 @@ export function EndpointFigure() {
             </button>
           ))}
         </div>
-        <div className="blog-endpoint-board" aria-live="polite">
+        <p className="blog-visually-hidden" aria-live="polite">
+          {s.summary[endpoint]}
+        </p>
+        <div className="blog-endpoint-board">
           <div className="blog-endpoint-card">
             <p className="blog-endpoint-heading">{s.headings.wire}</p>
             <ol className="blog-endpoint-wire">
