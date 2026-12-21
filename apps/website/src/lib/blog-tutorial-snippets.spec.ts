@@ -82,6 +82,8 @@ const projects: Record<string, Record<string, string>> = {
   },
 };
 
+// The root tmp/ is ignored by git, so a fresh checkout doesn't have it.
+mkdirSync(join(repo, 'tmp'), { recursive: true });
 const work = mkdtempSync(join(repo, 'tmp', 'blog-tutorial-snippets-'));
 afterAll(() => rmSync(work, { recursive: true, force: true }));
 
