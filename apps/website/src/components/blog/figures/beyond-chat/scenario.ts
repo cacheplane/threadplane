@@ -59,6 +59,9 @@ export const dashboardScenario = {
   /** The six views, by the names the layout uses, registered by both apps. */
   registry: ['dashboard_grid', 'container', 'stat_card', 'line_chart', 'bar_chart', 'data_grid'] as const,
 
+  /** Under the single card: where the first layout went. */
+  replaceNote: 'The ten-element dashboard stays under the answer that asked for it.',
+
   /** The layout the agent sends for a single card. Checked by the example's validator. */
   singleCard: {
     root: 'flights_card',
@@ -81,6 +84,7 @@ export const dashboardScenario = {
       message:
         'Show an airline operations dashboard with KPI cards, an on-time trend, flights by airline and recent disruptions.',
       calls: 'render_spec, query_airline_kpis, query_on_time_trend, query_flights_by_airline, query_recent_disruptions',
+      then: null,
       rows: recent(),
       parts: {
         layout: { changed: true, detail: 'New: ten elements, from dashboard_grid down to the data_grid.' },
@@ -93,6 +97,7 @@ export const dashboardScenario = {
       label: 'Filter to cancelled flights',
       message: 'Filter the recent disruptions to cancelled flights without changing the layout.',
       calls: 'query_recent_disruptions(type="cancelled")',
+      then: null,
       rows: recent('cancelled'),
       parts: {
         layout: { changed: false, detail: 'The same ten elements. No render_spec call.' },
@@ -104,7 +109,8 @@ export const dashboardScenario = {
       id: 'replace',
       label: 'One card for today’s flights',
       message: 'Replace the layout with a single Flights today card.',
-      calls: 'render_spec, then data tools only for components that are new',
+      calls: 'render_spec',
+      then: 'then data tools only for the new components',
       rows: [],
       parts: {
         layout: { changed: true, detail: 'New: one stat_card. The first layout stays under the answer that asked for it.' },
@@ -117,6 +123,7 @@ export const dashboardScenario = {
     label: string;
     message: string;
     calls: string;
+    then: string | null;
     rows: readonly (typeof disruptions)[number][];
     parts: Record<Part, { changed: boolean; detail: string }>;
   }[],

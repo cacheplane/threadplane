@@ -99,6 +99,19 @@ describe('Agent UI beyond chat figures scenario', () => {
       'bk-2026-02-01-staging',
       'bk-2025-12-31-prod',
     ]);
+    // The demo's table marks one thing per row: a retain hold. The figure
+    // marks the same and nothing else; the decision names the rows to delete.
+    const tbody = backupTable.split('<tbody>')[1].split('</tbody>')[0];
+    expect([...tbody.matchAll(/@if \(([^)]*)\)/g)].map(([, test]) => test)).toEqual(['b.retain']);
+    expect([...tbody.matchAll(/<span class="([^"]+)"/g)].map(([, name]) => name)).toEqual(['bt__retain']);
+    const figure = readFileSync(join(__dirname, 'ActionSurfaceFigure.tsx'), 'utf8');
+    const rows = figure.split('blog-surface-rows')[1].split('</ul>')[0];
+    expect([...rows.matchAll(/<span className="([^"]+)"/g)].map(([, name]) => name)).toEqual([
+      'blog-surface-retain',
+      'blog-surface-date',
+      'blog-surface-size',
+    ]);
+    expect(rows).toContain('{row.retain ? <span className="blog-surface-retain">retain</span> : null}');
     expect(backupTable).toContain('@if (b.retain) { <span class="bt__retain">retain</span> }');
     expect(s.surfaces.reason).toContain(s.surfaces.pending.join(', '));
   });
@@ -120,6 +133,18 @@ describe('Agent UI beyond chat figures scenario', () => {
     expect(post).toContain('86.5 GB');
     for (const figure of ['DashboardUpdateFigure', 'ActionSurfaceFigure']) expect(post).toContain(`<${figure}`);
     expect(post).not.toMatch(/rebook/i);
+    // The demo's table marks retain holds only, so the post doesn't claim it marks the pending rows.
+    expect(post).not.toContain('The table marks the same rows.');
+    expect(post).toContain('is a small workflow: ask, list, decide, delete.');
+  });
+
+  it('places each tool call under the message that made it, by call ID', () => {
+    expect(post).toContain('Each tool call shows under the assistant message that made it, matched by its call ID');
+    const resolve = read('libs/angular/chat/src/lib/primitives/chat-tool-calls/resolve-message-tool-calls.ts');
+    expect(resolve).toContain(' * - Assistant message with `toolCallIds` → those ids, in order.');
+    expect(read('examples/chat/angular/src/app/backup-table.component.ts')).toContain(
+      "Tool view for the graph's `list_backups` call",
+    );
   });
 
   it('the figures render scenario literals rather than building words around values', () => {

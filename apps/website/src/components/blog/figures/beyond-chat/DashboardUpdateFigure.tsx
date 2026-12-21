@@ -106,6 +106,7 @@ export function DashboardUpdateFigure() {
           <p className="blog-dash-message">{request.message}</p>
           <p className="blog-dash-calls">
             <span>The prompt says to call</span> <code>{request.calls}</code>
+            {request.then ? <span>{request.then}</span> : null}
           </p>
         </div>
         <div className="blog-dash-split">
@@ -113,6 +114,7 @@ export function DashboardUpdateFigure() {
             {request.id === 'replace' ? (
               <div className="blog-dash">
                 <Stat stat={s.stats[1]} />
+                <p className="blog-dash-note">{s.replaceNote}</p>
               </div>
             ) : (
               <Dashboard rows={request.rows} filtered={request.id === 'filter'} />

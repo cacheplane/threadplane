@@ -176,6 +176,21 @@ describe('ask-a-human figures scenario', () => {
     expect(copiedFrom(tool, backups)).toBe(true);
   });
 
+  it("copies the Threadplane approvals from the Strands example's React and Angular apps", () => {
+    const section = post.split('## How does Threadplane connect to each one?')[1].split('\n## ')[0];
+    const [react, angular, ...rest] = fencesIn(section);
+    expect(rest).toEqual([]);
+    expect(copiedFrom(react, read('cockpit/runtimes/aws-strands/react/src/approval.tsx'))).toBe(true);
+    expect(react[0]).toBe('export function Approval() {');
+    const component = read('cockpit/runtimes/aws-strands/angular/src/app/aws-strands.component.ts');
+    expect(copiedFrom(angular, component)).toBe(true);
+    expect(angular).toContain('  { pause: p.pause }');
+    // The option the Angular sample passes is the session's stale-pause guard.
+    const session = read('libs/ag-ui/src/runtime/create-session.ts');
+    expect(session).toContain('readonly pause?: string;');
+    expect(session).toContain("'Stale pause: read the pending decision again before answering.'");
+  });
+
   it('matches the post', () => {
     expect(post).toContain('The inventory has eight backups.');
     expect(post).toContain('Five are older than 90 days, and two of those carry a `retain: true` hold.');

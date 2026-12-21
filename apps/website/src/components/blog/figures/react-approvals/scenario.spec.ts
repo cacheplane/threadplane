@@ -244,6 +244,45 @@ describe('React approvals figures scenario', () => {
     expect(copiedFrom(fences[2], angular)).toBe(true);
   });
 
+  it('records the answer when it is admitted, and opens the composer only after confirmation', () => {
+    // respond() records right after application.respond() admits the answer...
+    const respond = app.split('function respond(')[1].split('\n  }\n')[0];
+    expect(respond.indexOf('application.respond(approval, action)')).toBeLessThan(respond.indexOf('onAnswered('));
+    expect(respond).toContain('// Record only a decision the application admitted.');
+    // ...while the composer follows canSubmit, which waits for the resumed run.
+    expect(app).toContain('const composerDisabled = !snapshot.canSubmit;');
+    expect(application).toContain('confirmResume(');
+    const record = post.indexOf('As soon as the application admits the answer, the card shrinks to a one-line record');
+    expect(record).toBeGreaterThan(0);
+    expect(post.indexOf('Only then does the composer open again.')).toBeGreaterThan(record);
+  });
+
+  it('names the pause option where the post tells readers to guard a stale card', () => {
+    expect(post).toContain('`agent.resume(responses, { pause })`');
+    expect(read('apps/website/content/docs/angular/ag-ui/guides/interrupts.mdx')).toContain(
+      'pass `agent.resume(responses, { pause })`',
+    );
+    expect(read('libs/ag-ui/src/runtime/create-session.ts')).toContain('readonly pause?: string;');
+    expect(post).toContain('with the `pause` option');
+    expect(post).toContain("Keep the pending decision's `id` from `agent.decision()`");
+    const strands = read('cockpit/runtimes/aws-strands/angular/src/app/aws-strands.component.ts');
+    expect(strands).toContain('const decision = this.agent.decision();');
+    expect(strands).toContain('return { pause: decision.id,');
+    expect(strands).toContain('{ pause: p.pause }');
+    // stale-pause.spec.ts proves the refusal against a real session.
+  });
+
+  it('frames the two-card figure as a card that outlived its pause', () => {
+    expect(app).toContain('key={snapshot.approval.pause}');
+    expect(post).toContain('The example only ever shows one card, keyed by its pause.');
+  });
+
+  it('starts the edit field at the drafted amount, as the card does', () => {
+    expect(app).toContain('const [edited, setEdited] = useState(String(approval.amount));');
+    expect(s.card.amount).toBe('$' + s.card.drafted + '.00');
+    expect(Number(s.card.edited)).toBeLessThan(Number(s.card.drafted));
+  });
+
   it('matches the post', () => {
     expect(post).toContain('C-42');
     expect(post).toContain('40 to 25');

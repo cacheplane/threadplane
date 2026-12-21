@@ -16,6 +16,8 @@ export const refundScenario = {
     amount: '$40.00',
     reason: 'Duplicate charge',
     editLabel: 'Edited amount (USD)',
+    /** The edit field starts at the drafted amount, as the example's card does. */
+    drafted: '40',
     edited: '25',
   },
 
@@ -24,7 +26,7 @@ export const refundScenario = {
     old: { label: 'Card from the first conversation', identity: 'Conversation 1 · run 1 · pause 1' },
     current: { label: 'Current card', identity: 'Conversation 2 · run 2 · pause 2' },
     refused: 'Not sent. This card’s pause isn’t the current one, so resume() never runs.',
-    sent: 'Sent: resume pause 2 with { "approved": true }.',
+    sent: 'Sent: resume() with the current interrupt’s ID and { "approved": true }.',
   },
 
   /** Figure 2: the card's three answers and the resumed run's receipt. */

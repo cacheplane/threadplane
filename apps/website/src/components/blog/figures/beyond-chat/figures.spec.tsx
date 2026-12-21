@@ -38,11 +38,14 @@ describe('DashboardUpdateFigure', () => {
 });
 
 describe('ActionSurfaceFigure', () => {
-  it('marks the rows in the decision', () => {
+  it('marks only the retain holds, as the demo table does, and names the rest in the decision', () => {
     const { container } = render(<ActionSurfaceFigure />);
-    const marked = [...container.querySelectorAll('li[data-pending] code')].map((code) => code.textContent);
-    expect(marked).toEqual([...s.surfaces.pending]);
-    expect(container.querySelectorAll('li[data-retain]')).toHaveLength(2);
+    const marked = [...container.querySelectorAll('li[data-retain] code')].map((code) => code.textContent);
+    expect(marked).toEqual(s.surfaces.rows.filter((row) => row.retain).map((row) => row.id));
+    expect([...container.querySelectorAll('.blog-surface-rows li span')].map((el) => el.className)).not.toContain(
+      'blog-surface-mark',
+    );
+    expect(container.querySelector('.blog-surface-reason')?.textContent).toContain(s.surfaces.pending.join(', '));
   });
 
   it('Accept and Ignore report what the tool did, then start over', () => {

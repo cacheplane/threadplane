@@ -2065,29 +2065,18 @@
 .blog-surface-rows li[data-retain] {
   color: var(--color-text-muted);
 }
-.editorial-page.blog-post-page .docs-prose .blog-surface-rows li[data-pending] {
-  box-shadow: inset 3px 0 0 #e1a100;
-  padding-left: 12px;
-}
 .editorial-page .blog-surface-rows code {
   padding: 0;
   background: none;
   color: inherit;
   font-size: 13px;
 }
-.blog-surface-retain,
-.blog-surface-mark {
+.blog-surface-retain {
   padding: 0 8px;
   border-radius: 999px;
   font: 600 12px/20px var(--font-sans);
-}
-.blog-surface-retain {
   background: rgb(200 85 61 / 0.12);
   color: #9a3a26;
-}
-.blog-surface-mark {
-  background: rgb(225 161 0 / 0.18);
-  color: #7a5600;
 }
 .blog-surface-date {
   margin-left: auto;

@@ -5,13 +5,13 @@ import { dashboardScenario } from './scenario';
 
 const s = dashboardScenario.surfaces;
 type Answer = 'accept' | 'ignore';
-const PENDING: readonly string[] = s.pending;
 
 /**
  * Figure 2 of the beyond-chat post: one task in the chat demo, on three
  * surfaces. The question stays in the conversation, the answer is a table
- * view of the list_backups result, and the action is a decision bound to the
- * ids in the paused delete_backups call, which the table marks.
+ * view of the list_backups result, marked the way the demo's table marks it
+ * (retain holds only), and the action is a decision bound to the ids in the
+ * paused delete_backups call.
  */
 export function ActionSurfaceFigure() {
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -44,18 +44,14 @@ export function ActionSurfaceFigure() {
           <p className="blog-surface-name">View</p>
           <p className="blog-surface-title">{s.tableTitle}</p>
           <ul className="blog-surface-rows">
-            {s.rows.map((row) => {
-              const pending = PENDING.includes(row.id);
-              return (
-                <li key={row.id} data-pending={pending ? '' : undefined} data-retain={row.retain ? '' : undefined}>
-                  <code>{row.id}</code>
-                  {row.retain ? <span className="blog-surface-retain">retain</span> : null}
-                  {pending ? <span className="blog-surface-mark">In the decision</span> : null}
-                  <span className="blog-surface-date">{row.created}</span>
-                  <span className="blog-surface-size">{row.sizeGb.toFixed(1) + ' GB'}</span>
-                </li>
-              );
-            })}
+            {s.rows.map((row) => (
+              <li key={row.id} data-retain={row.retain ? '' : undefined}>
+                <code>{row.id}</code>
+                {row.retain ? <span className="blog-surface-retain">retain</span> : null}
+                <span className="blog-surface-date">{row.created}</span>
+                <span className="blog-surface-size">{row.sizeGb.toFixed(1) + ' GB'}</span>
+              </li>
+            ))}
           </ul>
         </section>
         <section className="blog-surface" aria-label="Control">

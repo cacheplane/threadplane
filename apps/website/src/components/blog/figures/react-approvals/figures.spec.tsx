@@ -33,8 +33,11 @@ describe('StaleCardFigure', () => {
 describe('RefundPathsFigure', () => {
   it('shows each answer’s payload and receipt, then starts over', () => {
     const { container } = render(<RefundPathsFigure />);
+    const field = () => container.querySelector('.blog-refund-edit-value')?.textContent;
     for (const path of s.paths) {
+      expect(field()).toBe(s.card.drafted);
       fireEvent.click(screen.getByRole('button', { name: path.label }));
+      expect(field()).toBe(path.id === 'edit' ? s.card.edited : s.card.drafted);
       const result = container.querySelector<HTMLElement>('.blog-refund-result')!;
       expect(document.activeElement).toBe(result);
       expect(result.querySelector('code')?.textContent).toBe(path.payload);

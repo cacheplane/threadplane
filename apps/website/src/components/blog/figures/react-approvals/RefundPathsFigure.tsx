@@ -8,7 +8,9 @@ import { refundScenario as s, type PathId } from './scenario';
 /**
  * Figure 2 of the React approvals post: the example card's three answers.
  * Each one resumes the same pause with its own payload, and the resumed run
- * reports what the graph actually did.
+ * reports what the graph actually did. The edit field starts at the drafted
+ * amount, as the example's card does, and reads 25 once Edit and approve
+ * sends it.
  */
 export function RefundPathsFigure() {
   const [chosen, setChosen] = useState<PathId | null>(null);
@@ -35,7 +37,7 @@ export function RefundPathsFigure() {
         <RefundCard>
           <p className="blog-refund-edit">
             <span>{s.card.editLabel}</span>
-            <span className="blog-refund-edit-value">{s.card.edited}</span>
+            <span className="blog-refund-edit-value">{chosen === 'edit' ? s.card.edited : s.card.drafted}</span>
           </p>
           {path ? (
             <p className="blog-refund-record">{path.record}</p>
