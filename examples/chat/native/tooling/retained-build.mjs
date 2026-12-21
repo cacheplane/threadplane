@@ -148,6 +148,7 @@ function selectedInputs(p, selected) {
         ...(framework === 'angular' ? ['libs/telemetry/'] : []),
       ].some((prefix) => path.startsWith(prefix)) ||
       path === 'libs/telemetry/project.json' ||
+      path === 'scripts/entry-point.mjs' ||
       path === 'fixtures/react-parity/traces/langgraph-text-state.sse';
     const authored =
       [

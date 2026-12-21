@@ -59,6 +59,7 @@ function fixture(t) {
     'libs/react/src/index.ts',
     'libs/langgraph/src/runtime.ts',
     'scripts/react-parity/build.mjs',
+    'scripts/entry-point.mjs',
     'package.json',
     'package-lock.json',
     'nx.json',

@@ -1,9 +1,9 @@
 import https from 'node:https';
-import { readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { isAbsolute, join } from 'node:path';
-import { isEntryPoint } from '../entry-point.mjs';
+import { fileURLToPath } from 'node:url';
 
 export const PROJECT = '5d9f70b9-895c-4319-b1e2-9a433d68b57c';
 export const SERVICE = 'ef1e4dff-35a7-40f0-ba7f-6e1a260171f0';
@@ -337,6 +337,12 @@ export async function runCli(env = process.env, args = process.argv.slice(2)) {
   }
 }
 
-if (isEntryPoint(import.meta.url)) {
+// Inline rather than scripts/entry-point.mjs: this observer holds a Railway
+// token, and its workflow and spec keep it to its own files.
+if (
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   process.exitCode = await runCli();
 }
