@@ -18,7 +18,7 @@ export function FixtureOrderFigure() {
     <Figure
       number={1}
       width="wide"
-      caption="Same two entries, same requests. Swap their order and the agent asks for the tool forever, because the first match wins."
+      caption="Swapping the order of the same two entries makes the agent ask for the tool forever, because the first match wins."
     >
       <div className="blog-fixture">
         <p id={label} className="blog-visually-hidden">

@@ -163,19 +163,9 @@ The live pass is unglamorous.
 Anything whose failure mode is mid-stream gets driven against a real model in a real browser before it ships.
 Replay is for final-state facts, and mid-stream behaviour isn't one.
 
-Drift is the other half, and the tempting design is the wrong one.
-Re-record the fixtures and diff the bytes, and you learn that a response changed size while learning nothing about whether it changed meaning.
-
-So the drift check reuses the assertions we already trust.
-Every Monday a scheduled workflow runs the `examples/chat` suite with `AIMOCK_MODE=record`, which turns the mock into a proxy to the live provider, and filters it with `--grep @drift`.
-Three specs carry that tag: a reply renders, a research request surfaces a subagent card, and an approval request shows the interrupt panel.
-If today's model stops calling the research tool, a spec we already believe in goes red and the workflow opens an issue.
-It's advisory, never a merge gate.
-
-One rule makes the subset work.
-A tagged assertion may depend on structure or on the prompt's own terms (the reply to "hi" matches `/hi/i`), never on the words of a canned response.
-A spec that expects the fixture's exact text fails against a live model whether or not anything drifted, so it stays in replay where it belongs.
-A structural differ runs alongside as a diagnostic, and it reports recordings the recorder flagged as incomplete in their own category instead of counting them as drift.
+For drift, a scheduled workflow reruns the `examples/chat` specs tagged `@drift` every Monday with `AIMOCK_MODE=record`, which turns the mock into a proxy to the live provider, and opens an issue when one goes red (it's advisory, never a merge gate).
+Re-recording and diffing the bytes would only tell us a response changed size, so the drift run reuses assertions we already trust.
+The one rule is that a tagged assertion depends on structure or on the prompt's own terms (the reply to "hi" matches `/hi/i`), never on a canned response's words.
 
 ## Conclusion
 
