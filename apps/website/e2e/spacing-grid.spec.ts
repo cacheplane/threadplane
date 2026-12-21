@@ -213,6 +213,8 @@ const ROUTES = [
   '/docs/angular/langgraph/guides/streaming?mode=api',
   '/docs/angular/langgraph/guides/streaming?mode=code',
   '/docs/react/langgraph/guides/streaming',
+  // Batch 1 (Approvals)
+  '/blog/when-should-an-agent-ask-a-human', '/blog/react-ag-ui-approvals', '/blog/agent-ui-beyond-chat',
   // Batch 2 (Runtimes)
   '/blog/we-measured-the-runtime-swap', '/blog/what-changes-when-the-runtime-changes',
   '/blog/why-do-agent-ui-libraries-require-a-runtime',

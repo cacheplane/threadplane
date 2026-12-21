@@ -15,6 +15,17 @@ import {
   ServerCallFigure,
   TwoDevicesFigure,
 } from './figures/lazy-figures';
+// Batch 1 (Approvals)
+import {
+  ActionSurfaceFigure,
+  CleanupReplayFigure,
+  DashboardUpdateFigure,
+  PauseCodeFigure,
+  RefundPathsFigure,
+  StaleCardFigure,
+  ThreeQuestionsFigure,
+  UncertainOutcomeFigure,
+} from './figures/lazy-figures';
 
 // Batch 2 (Runtimes): server figures render here; client figures load on demand.
 import { RequestPathFigure } from './figures/runtime-required/RequestPathFigure';
@@ -45,6 +56,15 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   TwoDevicesFigure,
   NumberToChartFigure,
   ApprovalRaceFigure,
+  // Batch 1 (Approvals)
+  ThreeQuestionsFigure,
+  CleanupReplayFigure,
+  PauseCodeFigure,
+  StaleCardFigure,
+  RefundPathsFigure,
+  UncertainOutcomeFigure,
+  DashboardUpdateFigure,
+  ActionSurfaceFigure,
   // Batch 2 (Runtimes)
   PauseReplayFigure,
   SnapshotStateFigure,
