@@ -30,3 +30,20 @@ export const TwoDevicesFigure = dynamic(() => traces().then((m) => m.TwoDevicesF
 const release = () => import('./release-0-4-0');
 export const NumberToChartFigure = dynamic(() => release().then((m) => m.NumberToChartFigure));
 export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.ApprovalRaceFigure));
+
+// Batch 1 (Approvals): when-should-an-agent-ask-a-human
+const askAHuman = () => import('./ask-a-human');
+export const ThreeQuestionsFigure = dynamic(() => askAHuman().then((m) => m.ThreeQuestionsFigure));
+export const CleanupReplayFigure = dynamic(() => askAHuman().then((m) => m.CleanupReplayFigure));
+export const PauseCodeFigure = dynamic(() => askAHuman().then((m) => m.PauseCodeFigure));
+
+// Batch 1 (Approvals): react-ag-ui-approvals
+const reactApprovals = () => import('./react-approvals');
+export const StaleCardFigure = dynamic(() => reactApprovals().then((m) => m.StaleCardFigure));
+export const RefundPathsFigure = dynamic(() => reactApprovals().then((m) => m.RefundPathsFigure));
+export const UncertainOutcomeFigure = dynamic(() => reactApprovals().then((m) => m.UncertainOutcomeFigure));
+
+// Batch 1 (Approvals): agent-ui-beyond-chat
+const beyondChat = () => import('./beyond-chat');
+export const DashboardUpdateFigure = dynamic(() => beyondChat().then((m) => m.DashboardUpdateFigure));
+export const ActionSurfaceFigure = dynamic(() => beyondChat().then((m) => m.ActionSurfaceFigure));

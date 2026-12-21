@@ -168,7 +168,8 @@ test('callouts keep the reading width and full figures span the article column',
 
 test('a short post without figures keeps the rail and the covered Keep reading cards', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/blog/agent-ui-beyond-chat');
+  // A post from before the back-catalogue rewrite (which covers 2026-06-20 onwards), so it stays free of figures.
+  await page.goto('/blog/build-a-streaming-chat-ui-in-angular-with-langgraph');
   await expect(page.locator('.blog-post-rail')).toBeVisible();
   await expect(page.locator('figure.blog-figure')).toHaveCount(0);
   const cards = page.locator('.post-end-card');

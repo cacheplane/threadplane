@@ -15,6 +15,17 @@ import {
   ServerCallFigure,
   TwoDevicesFigure,
 } from './figures/lazy-figures';
+// Batch 1 (Approvals)
+import {
+  ActionSurfaceFigure,
+  CleanupReplayFigure,
+  DashboardUpdateFigure,
+  PauseCodeFigure,
+  RefundPathsFigure,
+  StaleCardFigure,
+  ThreeQuestionsFigure,
+  UncertainOutcomeFigure,
+} from './figures/lazy-figures';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -35,4 +46,13 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   TwoDevicesFigure,
   NumberToChartFigure,
   ApprovalRaceFigure,
+  // Batch 1 (Approvals)
+  ThreeQuestionsFigure,
+  CleanupReplayFigure,
+  PauseCodeFigure,
+  StaleCardFigure,
+  RefundPathsFigure,
+  UncertainOutcomeFigure,
+  DashboardUpdateFigure,
+  ActionSurfaceFigure,
 };
