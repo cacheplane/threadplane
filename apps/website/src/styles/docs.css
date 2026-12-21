@@ -2350,11 +2350,11 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 
 /* Docs, Code and API share the same initial HTML. Let the browser skip
- * distant blocks while the workspace loads. Keep headings and the demo
- * eager, and use real distances for fragment navigation. The mounted
- * reader measures its own scroll range and outline without estimates. */
+ * distant blocks while the workspace loads. Keep the title and demo
+ * eager. Use real distances when jumping to a fragment or a keyboard
+ * focus target, and throughout the mounted reader. */
 @media screen and (scripting: enabled) {
-  .website-workspace-fallback[data-docs-reading]:not(:has(:target)) {
+  .website-workspace-fallback[data-docs-reading]:not(:has(:target, :focus-visible)) {
     & .docs-prose > :is(
       p,
       [data-mdx="callout"],
@@ -2365,6 +2365,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
       .docs-table-scroll,
       .tp-diagram-figure
     ),
+    & .mdx-tabs [data-rehype-pretty-code-figure],
+    & .docs-prevnext,
     & .docs-workspace-article > section[aria-labelledby="search-prompt-heading"] {
       content-visibility: auto;
       contain-intrinsic-block-size: auto 18rem;
@@ -2374,6 +2376,16 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 
     & .docs-prose > p {
       contain-intrinsic-block-size: auto 5lh;
+    }
+
+    /* Desktop permalinks sit 28px outside the heading. Leave space for
+     * the link and focus ring before enabling paint containment. */
+    @supports (overflow-clip-margin: 36px) {
+      & .docs-prose > :is(h2, h3) {
+        content-visibility: auto;
+        contain-intrinsic-block-size: auto 1lh;
+        overflow-clip-margin: 36px;
+      }
     }
   }
 }

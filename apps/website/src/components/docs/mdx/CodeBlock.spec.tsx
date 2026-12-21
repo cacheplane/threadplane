@@ -48,3 +48,57 @@ describe('Pre copy button', () => {
     );
   });
 });
+
+describe('Pre chrome', () => {
+  const twelve = Array.from({ length: 12 }, (_, i) => `line ${i + 1}`).join('\n');
+
+  it('adds a language bar and a gutter of 12 numbers to a 12-line block', async () => {
+    const { Pre } = await import('./CodeBlock');
+    const { container } = render(
+      <Pre chrome data-language="ts" data-line-count="12">
+        {twelve}
+      </Pre>
+    );
+    expect(container.querySelector('.mdx-pre-bar')?.textContent).toContain('TypeScript');
+    const gutter = container.querySelector('.mdx-pre-gutter');
+    expect(gutter?.getAttribute('aria-hidden')).toBe('true');
+    expect(gutter?.textContent?.split('\n')).toEqual(Array.from({ length: 12 }, (_, i) => String(i + 1)));
+    expect(screen.getByRole('button', { name: 'Copy code' })).toBeTruthy();
+  });
+
+  it('leaves out the gutter on a block of three lines or fewer', async () => {
+    const { Pre } = await import('./CodeBlock');
+    const { container } = render(
+      <Pre chrome data-language="bash" data-line-count="1">
+        npm install
+      </Pre>
+    );
+    expect(container.querySelector('.mdx-pre-bar')?.textContent).toContain('Shell');
+    expect(container.querySelector('.mdx-pre-gutter')).toBeNull();
+  });
+
+  it('shows no language for plain text', async () => {
+    const { Pre } = await import('./CodeBlock');
+    const { container } = render(
+      <Pre chrome data-language="text" data-line-count="5">
+        {'a\nb\nc\nd\ne'}
+      </Pre>
+    );
+    expect(container.querySelector('.mdx-pre-language')).toBeNull();
+    expect(container.querySelector('.mdx-pre-gutter')).not.toBeNull();
+  });
+
+  it('keeps the docs markup without chrome', async () => {
+    const { Pre } = await import('./CodeBlock');
+    const { container } = render(
+      <Pre data-language="ts" data-line-count="12">
+        {twelve}
+      </Pre>
+    );
+    const wrap = container.firstElementChild as HTMLElement;
+    expect(wrap.className).toBe('mdx-pre-wrap');
+    expect([...wrap.children].map((c) => c.tagName)).toEqual(['PRE', 'BUTTON']);
+    expect(container.querySelector('.mdx-pre-bar, .mdx-pre-gutter')).toBeNull();
+  });
+});
+

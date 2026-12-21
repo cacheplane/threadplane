@@ -81,6 +81,32 @@ A routine version bump does not require regenerating or committing
 Review `git diff` and `git diff --cached`, including the new README pins and
 runtime constants. Commit as `chore(release): X.Y.Z` and merge through the queue.
 
+### Prepare the launch film
+
+During release review, identify what an AI engineering team can now build and
+choose a runnable example that demonstrates it. For releases with a video,
+prepare the film in a separate launch branch or worktree so the package release
+stays independent. A routine patch or candidate can skip the film.
+
+In that checkout, use the same bare `v` as the release PR. Start from a fresh
+shell so an earlier preview or mix cannot override this version.
+
+```bash
+npm ci
+export LAUNCH_RELEASE="${v:?Set v to the release PR version}"
+npx nx run launch-studio:init
+npm ci --prefix marketing/launch/film
+```
+
+Run init once. For an existing project, set `LAUNCH_RELEASE` in each shell and
+resume [the studio workflow](../marketing/launch/README.md#make-another-release).
+Replace the reference script and scenes. Lead with what's new and why it helps
+in the first five seconds. Aim for a conversational read under a minute.
+Capture current UI, review the opening, check the selected mic and record.
+Retime the picture and captions to the approved read, then mix and export.
+Keep takes and local renders out of the package PR. Publishing npm packages
+does not depend on recording or rendering.
+
 ### Phase 2: publish
 
 1. Record the release PR's **merge SHA**. Wait for green CI on the merge group
@@ -134,6 +160,25 @@ Review the generated root README and public agent guides. Generated API files
 stay out of Git. After deployment, check the mobile install dialog, installation
 guides, every React entry point in the [API registry](../apps/website/scripts/api-reference/registry.ts),
 `/llms.txt` and `/llms-full.txt`.
+
+### Publish the release film
+
+After the registry and clean-app checks in phase 2, include the launch post
+in the public guides PR or a dedicated blog PR. Skip these steps for releases
+without a film.
+
+1. Watch the exported movie with captions. Check the poster, first and last
+   spoken words, product names and demonstrated behavior against the shipped
+   packages. Follow the [studio handoff](../marketing/launch/README.md#publish-the-approved-cut)
+   to commit the editable project and the approved blog assets together.
+2. Preview the post in the website build above. After deployment, open the
+   live article and verify playback, poster, selectable captions and example
+   links on desktop and mobile.
+3. Hand the approved movie, poster, reviewed SRT and live URL to
+   [Native video posts](../marketing/cowork/week/SKILL.md#native-video-posts).
+   Confirm copy and timing before scheduling on X Media Studio and LinkedIn.
+   Check both native schedules for duplicates. The npm workflow never posts
+   to social channels.
 
 ### What earlier releases forgot
 

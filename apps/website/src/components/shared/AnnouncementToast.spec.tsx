@@ -49,6 +49,17 @@ describe('AnnouncementToast', () => {
     vi.unstubAllGlobals();
   });
 
+  it('skips measuring the document at the top of the page', () => {
+    window.scrollY = 0;
+    const measure = vi.spyOn(Element.prototype, 'scrollHeight', 'get');
+    try {
+      render(<AnnouncementToast formPolicy={formPolicy} />);
+      expect(measure).not.toHaveBeenCalled();
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
   it('stays hidden after the timer if the reader has not scrolled 40%', () => {
     render(<AnnouncementToast formPolicy={formPolicy} />);
     act(() => vi.advanceTimersByTime(31_000));

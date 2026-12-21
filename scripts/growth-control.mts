@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 
 import {
   CONTACT_HARD_STOP_REASONS,
@@ -337,10 +336,7 @@ export async function mainGrowthControl(
   }
 }
 
-const invokedPath = process.argv[1]
-  ? pathToFileURL(resolve(process.argv[1])).href
-  : null;
-if (invokedPath === import.meta.url) {
+if (isEntryPoint(import.meta.url)) {
   void mainGrowthControl().then(
     (exitCode) => {
       process.exitCode = exitCode;

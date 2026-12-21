@@ -1,4 +1,4 @@
-import { resolve } from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createPlatformClient, PlatformError, researchGraphId } from './platform-client.mts';
 
@@ -104,7 +104,11 @@ async function main(): Promise<void> {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   main().catch(error => {
     console.error(JSON.stringify({ error: error instanceof PlatformError ? error.code : 'smoke_failed', threadId: process.argv[3], smokeId: process.argv[4] }));
     process.exitCode = 1;

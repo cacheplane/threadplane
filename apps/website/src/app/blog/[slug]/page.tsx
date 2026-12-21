@@ -1,14 +1,18 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { MdxRenderer } from '../../../components/docs/MdxRenderer';
-import { DocsTOC } from '../../../components/docs/DocsTOC';
+import { BlogPostLayout } from '../../../components/blog/BlogPostLayout';
+import { leadFigureFor } from '../../../components/blog/figures/lead-figures';
 import { AuthorByline } from '../../../components/blog/AuthorByline';
-import { TagChips } from '../../../components/blog/TagChips';
+import { CopyLinkButton } from '../../../components/blog/CopyLinkButton';
+import { PostEnd } from '../../../components/blog/PostEnd';
 import Link from 'next/link';
 import '../../../styles/docs.css';
 import '../../../styles/docs-diagrams.css';
 import '../../../styles/docs-network-diagrams.css';
 import '../../../styles/editorial.css';
+import '../../../styles/blog-post.css';
+import '../../../styles/blog-figures.css';
 import {
   getAllPosts,
   getPostBySlug,
@@ -76,6 +80,8 @@ export default async function BlogPostPage({ params }: Params) {
   const author = getAuthor(post.frontmatter.author);
   const minutes = readingTimeMin(post.content);
   const headings = extractHeadings(post.content);
+  const LeadFigure = leadFigureFor(post.frontmatter.leadFigure, post.slug);
+  const eyebrowTag = post.frontmatter.tags?.[0];
   // Same derivation `generateMetadata` uses for `article:modified_time`, and the
   // same one the sitemap uses for `<lastmod>`, so all three agree.
   const lastModified = getPostLastModified(post);
@@ -112,44 +118,32 @@ export default async function BlogPostPage({ params }: Params) {
         <Link className="blog-back-link" href="/blog">
           <span aria-hidden="true">←</span> All articles
         </Link>
+        <p className="blog-post-eyebrow">
+          {eyebrowTag ? (
+            <>
+              <Link href={`/blog?tag=${encodeURIComponent(eyebrowTag)}`}>{eyebrowTag}</Link>
+              <span aria-hidden="true"> · </span>
+            </>
+          ) : null}
+          <time dateTime={post.frontmatter.date}>{formatPostDate(post.frontmatter.date)}</time>
+        </p>
         <h1 className="blog-post-h1">{post.frontmatter.title}</h1>
         <p className="blog-post-subtitle">{post.frontmatter.description}</p>
         <div className="blog-post-byline-row">
           <AuthorByline author={author} />
-          <span className="blog-post-meta">
-            <time dateTime={post.frontmatter.date}>
-              {formatPostDate(post.frontmatter.date)}
-            </time>
-            <span aria-hidden="true"> · </span>
-            {minutes} min read
-          </span>
+          <span className="blog-post-meta">{minutes} min read</span>
+          <CopyLinkButton />
         </div>
-        {post.frontmatter.tags && post.frontmatter.tags.length > 0 ? (
-          <TagChips tags={post.frontmatter.tags} />
-        ) : null}
       </header>
-      <div className="blog-post-layout">
-        <div className="blog-post-article">
-          {headings.length > 0 ? (
-            <details className="blog-mobile-toc">
-              <summary>In this article</summary>
-              <nav aria-label="Article contents">
-                {headings.map((heading) => (
-                  <a
-                    key={heading.id}
-                    href={`#${heading.id}`}
-                    data-level={heading.level}
-                  >
-                    {heading.text}
-                  </a>
-                ))}
-              </nav>
-            </details>
-          ) : null}
-          <MdxRenderer source={post.content} docsPath={`/blog/${slug}`} />
+      {LeadFigure ? (
+        <div className="blog-post-lead">
+          <LeadFigure />
         </div>
-        <DocsTOC headings={headings} />
-      </div>
+      ) : null}
+      <BlogPostLayout headings={headings}>
+        <MdxRenderer source={post.content} docsPath={`/blog/${slug}`} variant="blog" />
+        <PostEnd post={post} />
+      </BlogPostLayout>
     </article>
   );
 }

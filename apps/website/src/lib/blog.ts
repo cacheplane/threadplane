@@ -17,6 +17,12 @@ export interface PostFrontmatter {
   image?: string;
   /** A hand-made 1200x630 share card; replaces the generated opengraph-image. */
   ogImage?: string;
+  /** Cover art motif; defaults to one derived from the post's place in the archive. */
+  cover?: string;
+  /** Key of a lead figure registered in components/blog/figures/lead-figures.tsx. */
+  leadFigure?: string;
+  /** An optional next step shown at the end of the post. */
+  next?: { label: string; href: string };
 }
 
 export interface Post {
@@ -131,6 +137,18 @@ export function getPostBySlug(slug: string, opts: { now?: Date } = {}): Post | n
   const post = getAllPosts({ includeDrafts: true, now }).find((p) => p.slug === slug) ?? null;
   // includeDrafts above lifts the future filter too, so re-check it here: drafts stay reachable, future posts do not.
   return post && !isFuture(post, now) ? post : null;
+}
+
+/** Posts sharing the most tags with `post`, newest first on ties, filled with the newest posts. */
+export function getRelatedPosts(post: Post, limit = 3): Post[] {
+  const tags = new Set(post.frontmatter.tags ?? []);
+  const others = getAllPosts().filter((p) => p.slug !== post.slug);
+  const shared = (p: Post) => (p.frontmatter.tags ?? []).filter((t) => tags.has(t)).length;
+  return others
+    .map((p, newestRank) => ({ p, score: shared(p), newestRank }))
+    .sort((a, b) => b.score - a.score || a.newestRank - b.newestRank)
+    .slice(0, limit)
+    .map(({ p }) => p);
 }
 
 export function getFeaturedPost(): Post | null {

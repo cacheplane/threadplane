@@ -48,6 +48,7 @@ The standard PostHog `$pageview` event is used as-is across all three surfaces.
 | `docs:copy_code_click`                | Code-copy button                                                                              |
 | `blog:cta_click`                      | Tracked CTA inside a blog post body. Props: `surface: 'blog'`, `cta_id?`, `destination_url?`. |
 | `blog:copy_code_click`                | Copy-button click on a code block inside a blog post. Props: `surface: 'blog'`, `code_lang?`. |
+| `blog:copy_link_click`                | Copy link click in a blog post's header. Props: `surface: 'blog'`. |
 | `docs:tab_select`                     | MDX tab change                                                                                |
 | `docs:sidebar_section_toggle`         | Sidebar nav toggle                                                                            |
 | `docs:workspace_navigation` | Workspace capability navigation; `capability`, `category`, `from_capability`, `surface`. |
