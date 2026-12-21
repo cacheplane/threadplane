@@ -1,43 +1,188 @@
 ---
 title: 'Durable Agent Interfaces: What Happens After a Refresh?'
-description: 'Design a reload path for saved work, drafts and pending decisions. Test the case where an agent completes a task just as the browser disconnects.'
+description: 'When the connection drops mid-answer, sending again can start a second run. See what Retry and Check status do, and what the browser should keep.'
 date: 2026-12-14
 tags: [architecture, langgraph, agentic-ui]
 author: threadplane
+next:
+  label: 'Open a saved LangGraph conversation'
+  href: '/docs/react/langgraph/guides/persistence'
 ---
 
-A project planner finishes its analysis, saves a plan and starts writing the final report. The browser loses its connection. The last word on the screen is halfway through a sentence.
+A durable agent interface tells the truth after a refresh or a dropped connection.
+It doesn't send a question again unless it can show the first try never landed, and it doesn't show an answer the server never saved.
+By the end of this post you'll know what the browser should keep, what to ask the backend when the page comes back, and what each recovery button is allowed to do.
 
-When the user returns, the agent might still be working. It might have finished. It might be waiting for a decision. Replaying the original prompt immediately can start a second job in all three cases.
+## Why not just send it again?
 
-## Decide what the browser can safely remember
+Let's go back to the [trip planner](/blog/what-is-a-threadplane), whose answer depends on how many questions its thread holds.
+You've asked **Plan a weekend in Portland.** and got **Suggestion 1: Powell's Books.**
 
-Keep a stable reference to the task and its backend thread. If you retain an unsent draft, key it to the same user and task. On reload, ask the backend to authorize and load that thread before presenting its contents.
+Now you ask **Can we spend Sunday at the coast?** and the connection drops before the answer shows up.
 
-A thread ID identifies a history. It cannot tell you whether the latest operation succeeded. Keep a separate request identity when the backend supports it, so you can distinguish two submissions with identical text.
+From the browser, every drop looks the same.
+A request went out and the stream stopped.
+The server might never have seen it.
+It might still be working.
+It might have saved **Suggestion 2: Cannon Beach.** a moment ago.
 
-## Design the return screen
+Sending the question again is only safe in the first case.
+In the third, you'd start a second run on a thread that already has the answer, and the trip planner would count three questions and answer **Suggestion 3**.
+In the second, what happens depends on how the server handles a new run while one is going: depending on its multitask strategy, it can reject the new run, queue it, or interrupt the first.
+None of those is what the person meant.
+With a planner, a wrong count is harmless.
+With an agent that books, sends or deletes something, it's the same mistake with a bigger bill.
 
-| Evidence from the backend | Useful next action |
-| --- | --- |
-| A confirmed answer for this request | Display the answer and the saved steps |
-| A pending decision | Show the current proposal and allowed responses |
-| Work still running | Follow the existing run if supported |
-| An older checkpoint, with no confirmation for this request | Explain what is known and offer a status check |
-| Access denied | Clear the previous view and return to the task list |
+That's why the LangGraph session in `@threadplane/langgraph` never sends a run again on its own.
+Its SDK client is created with `maxRetries` set to 0 unless you ask for retries, because a run-creation request that failed halfway can't be told apart from one that never left.
 
-An older checkpoint can be useful evidence of progress. It cannot prove that a later action failed.
+## Where did the connection drop?
 
-## Observe checkpoints in a real example
+Let's drop the second question at four different points and see what the session does with each.
 
-In the [React durable execution example](/docs/react/langgraph/guides/durable-execution?mode=run), request a plan for a fictional project. Watch the saved checkpoints for Analyze, Plan and Generate. A completed step means the application observed a saved version of that step. The graph may already have moved on.
+<DropFigure />
 
-The [source](/docs/react/langgraph/guides/durable-execution?mode=code) shows how the application checks that the final answer belongs to the submitted question. The example illustrates checkpoint observation and conditional status checks. It does not simulate a server crash or persist a browser task list across reloads.
+**Before it arrived.**
+The browser's `fetch` was rejected with no response at all, which is what you get offline or when the server can't be reached.
+It's one of three cases where the session offers **Retry**, along with a thread that couldn't be created and a run the server reports as failed.
+Even here it checks first, because a response can be lost on its way back, so the session reads the thread as soon as the request fails, and again when you press **Retry**.
+If the question isn't there, it sends it once, under the same message ID.
 
-## Test the uncertain interval
+**Mid-run.**
+The server accepted the run and the stream dropped while the graph was working.
+The session can't know how that ends yet, so it says so and offers **Check status**.
+`checkStatus()` is read-only: it asks for the run's status, then reads the thread and looks for this turn's own question.
+If the run is still going, nothing changes and you can check again later.
 
-Use a staging backend and a harmless test operation. Delay the final response until after the backend has recorded completion. Disconnect the browser, then reload the task. Count the original submissions on the server.
+**After it saved.**
+The stream closed before its final event, but the run had already finished.
+When a stream closes like that, the session reads the thread once by itself.
+It finds the answer, settles the turn, and you never see an error.
 
-A successful recovery displays the recorded result and leaves the submission count at one. Repeat with a pending approval. The screen should recover the decision without answering it.
+**Run failed.**
+Here the server itself says the run went wrong, with a status of `error` or `timeout`.
+Now **Retry** is honest, and it runs the graph again from the same input, under the same message ID.
+Notice the run count, though.
+A failed run can still have done work before it failed, and a retry can do that work again.
 
-For implementation details, compare [Angular thread persistence](/docs/angular/langgraph/guides/persistence) with [loading saved conversations in React](/docs/react/langgraph/guides/persistence).
+The buttons follow the error, so your screen doesn't have to guess.
+An error in the snapshot can carry a `recovery` of `retry`, `check` or `none`.
+Show **Retry** when it's `retry`, **Check status** when it's `check`, and neither when it's `none`.
+`retry()` won't send anything for any other kind of failure, even if you call it.
+
+## What should the browser keep?
+
+The thread is already on the server, with every checkpoint the graph saved.
+The browser only needs its address.
+
+<Figure number="2" width="full" caption="Both frameworks keep one thread ID in the browser. Everything else comes back from the thread.">
+<SideBySide label="Keeping the thread ID across a refresh">
+<SideBySidePane label="React">
+
+```tsx
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const { createSession } = await import('@threadplane/langgraph');
+  return createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+    autoLoad: true,
+  });
+}
+
+export default function App() {
+  return (
+    <AgentProvider
+      createSession={createSession}
+      threadId={sessionStorage.getItem('trip')}
+      onThreadId={id => sessionStorage.setItem('trip', id)}
+    >
+      <Chat placeholder="Where would you like to go?" />
+    </AgentProvider>
+  );
+}
+```
+
+</SideBySidePane>
+<SideBySidePane label="Angular">
+
+```ts
+import { signal } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { createSession } from '@threadplane/langgraph';
+
+const threadId = signal<string | null>(localStorage.getItem('threadId'));
+
+provideAgent({
+  // Restore the last thread on app start
+  threadId,
+  // Persist the ID whenever a session creates a thread
+  onThreadId: (id) => {
+    threadId.set(id);
+    localStorage.setItem('threadId', id);
+  },
+  createSession: async (context) =>
+    createSession({
+      ...context,
+      apiUrl: 'http://localhost:2024',
+      assistantId: 'trip',
+    }),
+});
+```
+
+</SideBySidePane>
+</SideBySide>
+</Figure>
+
+The two snippets make one different choice on purpose.
+The React one uses `sessionStorage`, so each tab keeps its own trip.
+The Angular one uses `localStorage`, so a new tab opens the last trip.
+Pick whichever matches how people use your app.
+
+React needs `autoLoad: true` so the session reads the thread's history as soon as it's created.
+Angular's agent reads history itself whenever it opens a thread, and `isThreadLoading()` is true while it does.
+
+Notice what neither snippet stores: the messages.
+They come back from the thread's checkpoints, so a copy in the browser would only be a second record that can disagree with the first.
+And the stored ID is an address, not a permission.
+Both deployment guides put a gateway on your own origin in front of LangGraph, and that's where the check belongs: can the signed-in person open this thread?
+
+## What does a reloaded thread show?
+
+A reloaded thread is rebuilt from checkpoint history, not from the stream events the old page saw.
+Messages, state, tool calls and pending interrupts come from the latest checkpoint.
+Reasoning text comes back too, but not the "Thought for" duration, because nobody watched it arrive this time.
+
+A pending decision comes back as a decision.
+If a run had stopped to ask for approval, the approval card would be waiting on the new page, unanswered.
+Show it and let the person answer it again.
+Even an answer that was lost in a drop can be sent again when the thread shows no sign it arrived, because reloading restores the pause that's still pending.
+
+If the history read fails, the session says so with **The conversation could not be loaded.** and leaves the screen as it was.
+
+## How do I test the uncertain interval?
+
+The figure's four cases come from a spec that drives the real session from `@threadplane/langgraph` through each one, with `fetch` stubbed or a scripted transport, and counts the runs.
+That's the cheap, fast layer.
+
+We'd add one test against a real backend, too.
+Use a staging deployment and a harmless operation.
+Hold the final response until the backend has recorded completion, then disconnect the browser and reload.
+A good recovery shows the saved answer, and the server still counts one run.
+Repeat it with a pending approval: the screen should bring back the decision without answering it.
+
+To watch saved checkpoints go by, try the [React durable execution example](/docs/react/langgraph/guides/durable-execution?mode=run).
+Its checkpoint panel reports the most recent of its three steps (analyze, plan and generate) to complete.
+It doesn't simulate a crash, so the dropped connection is still yours to test.
+
+## Conclusion
+
+A refresh is a question you ask the backend, not a request you send again.
+Keep the thread ID, reopen the thread, and let the session's `recovery` decide which button to show.
+Retry when nothing landed or the server says the run failed, check when you can't know yet, and show the answer when it's already saved.
+
+Compare [Angular thread persistence](/docs/angular/langgraph/guides/persistence) with [saved conversations in React](/docs/react/langgraph/guides/persistence), and let us know which drop gave you the most trouble.

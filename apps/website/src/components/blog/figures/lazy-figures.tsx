@@ -66,3 +66,14 @@ export const ReadingListRunsFigure = dynamic(() => agUiTutorial().then((m) => m.
 export const ReadingListToolsFigure = dynamic(() => agUiTutorial().then((m) => m.ReadingListToolsFigure));
 const langGraphTutorial = () => import('./langgraph-tutorial');
 export const ThreadUrlFigure = dynamic(() => langGraphTutorial().then((m) => m.ThreadUrlFigure));
+
+// Batch 4 (Concepts): the four concept posts, one chunk per post.
+const threadplane = () => import('./threadplane');
+export const OwnershipFigure = dynamic(() => threadplane().then((m) => m.OwnershipFigure));
+export const ContractFigure = dynamic(() => threadplane().then((m) => m.ContractFigure));
+const durable = () => import('./durable');
+export const DropFigure = dynamic(() => durable().then((m) => m.DropFigure));
+const twoFrontends = () => import('./two-frontends');
+export const TwoScreensFigure = dynamic(() => twoFrontends().then((m) => m.TwoScreensFigure));
+const reactLangGraph = () => import('./react-langgraph');
+export const ObserverFigure = dynamic(() => reactLangGraph().then((m) => m.ObserverFigure));

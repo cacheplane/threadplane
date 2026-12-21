@@ -222,6 +222,9 @@ const ROUTES = [
   '/blog/build-an-aws-strands-agent-ui-in-angular-with-ag-ui',
   '/blog/angular-chat-app-tutorial-with-ag-ui',
   '/blog/angular-chat-app-tutorial-with-langchain-langgraph',
+  // Batch 4 (Concepts)
+  '/blog/what-is-a-threadplane', '/blog/durable-agent-interfaces',
+  '/blog/one-agent-backend-two-frontends', '/blog/react-langgraph-agent-ui',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
