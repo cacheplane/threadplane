@@ -13,6 +13,12 @@
     "url": "https://github.com/cacheplane/threadplane/issues"
   },
   "type": "module",
+  "imports": {
+    "#chat-renderer": {
+      "browser": "./src/chat/lazy-render-spec.js",
+      "default": "./src/render/index.js"
+    }
+  },
   "sideEffects": [
     "**/*.css"
   ],

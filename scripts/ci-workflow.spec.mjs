@@ -802,10 +802,27 @@ function readNamedStep(job, name) {
   return job.slice(start, end);
 }
 
+it('pins each deployment base image by digest', async () => {
+  const files = spawnSync('git', ['ls-files', '-z', '*Dockerfile*'], { encoding: 'utf8' });
+  assert.equal(files.status, 0, files.stderr);
+  assert.ok(files.stdout.includes('deployments/company-scraper/Dockerfile'));
+  for (const file of files.stdout.split('\0').filter(Boolean)) {
+    const stages = new Set();
+    const dockerfile = await readFile(file, 'utf8');
+    const from = /^[ \t]*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?/gim;
+    const bases = [...dockerfile.matchAll(from)];
+    assert.ok(bases.length, file);
+    for (const [, image, stage] of bases) {
+      if (!stages.has(image)) assert.match(image, /@sha256:[0-9a-f]{64}$/, file);
+      if (stage) stages.add(stage);
+    }
+  }
+});
+
 const pinnedPostgresImage =
-  'public.ecr.aws/docker/library/postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d';
+  'public.ecr.aws/docker/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93';
 const pinnedPostgresMirror =
-  'docker.io/library/postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d';
+  'docker.io/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93';
 
 function readStepRunBlock(step) {
   const match = /^ {8}run: \|\n((?:(?: {10}[^\n]*|)\n?)+)/m.exec(step);
@@ -813,9 +830,13 @@ function readStepRunBlock(step) {
   return match[1].replace(/^ {10}/gm, '').trimEnd();
 }
 
+function expectedPostgresBuild(image) {
+  return ['build', '-t', 'postgres:16', '-',
+    `FROM ${image}\nRUN apk upgrade --no-cache && rm /usr/local/bin/gosu\nUSER postgres\n`];
+}
+
 async function runPostgresPreparation(failingCommand, failedPullImages = []) {
-  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-  const script = readStepRunBlock(readNamedStep(job, 'Prepare pinned PostgreSQL integration image'));
+  const script = 'scripts/prepare-postgres-image.sh';
   const directory = await mkdtemp(join(tmpdir(), 'ci-postgres-preparation-'));
   const log = join(directory, 'docker-arguments.jsonl');
   try {
@@ -824,10 +845,11 @@ async function runPostgresPreparation(failingCommand, failedPullImages = []) {
     await writeFile(docker, `#!${process.execPath}\n` +
       `const { appendFileSync } = require('node:fs');\n` +
       `const args = process.argv.slice(2);\n` +
+      `if (args[0] === 'build') args.push(require('node:fs').readFileSync(0, 'utf8'));\n` +
       `appendFileSync(process.env.DOCKER_ARGUMENT_LOG, JSON.stringify(args) + '\\n');\n` +
       `if (args[0] === process.env.FAIL_DOCKER_COMMAND || (args[0] === 'pull' && JSON.parse(process.env.FAIL_DOCKER_PULL_IMAGES).includes(args[1]))) process.exit(args[0] === 'pull' ? 41 : 42);\n`);
     await chmod(docker, 0o755);
-    const result = spawnSync('/bin/bash', ['-e', '-c', script], {
+    const result = spawnSync('/bin/bash', [script], {
       encoding: 'utf8',
       env: {
         ...process.env,
@@ -870,13 +892,9 @@ describe('CI workflow', () => {
     const verify = readNamedStep(job, 'Verify durable tool ownership and PostgreSQL migration');
     assert.equal((job.match(/- name: Prepare pinned PostgreSQL integration image/g) ?? []).length, 1);
     assert.equal(pinnedPostgresMirror.split('@')[1], pinnedPostgresImage.split('@')[1]);
-    assert.equal(readStepRunBlock(prepare),
-      `postgres_image='${pinnedPostgresImage}'\n` +
-      `if ! docker pull "$postgres_image"; then\n` +
-      `  postgres_image='${pinnedPostgresMirror}'\n` +
-      `  docker pull "$postgres_image"\n` +
-      `fi\n` +
-      `docker tag "$postgres_image" postgres:16`);
+    assert.equal(withoutLibraryLaneGuard(prepare).trimEnd(),
+      '      - name: Prepare pinned PostgreSQL integration image\n' +
+      '        run: bash scripts/prepare-postgres-image.sh');
     assert.equal(job.slice(job.indexOf(prepare) + prepare.length).trimStart().startsWith(verify.trimStart()), true,
       'the real verifier must be the next GitHub step after successful preparation');
     for (const step of [prepare, verify]) {
@@ -890,10 +908,10 @@ describe('CI workflow', () => {
     assert.match(source, /await migrationScenario\(\)/);
   });
 
-  it('executes the production PostgreSQL preparation block with exactly the pinned pull and local tag', async () => {
+  it('executes the production PostgreSQL preparation block with exactly the pinned pull and local build', async () => {
     const { result, calls } = await runPostgresPreparation();
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(calls, [['pull', pinnedPostgresImage], ['tag', pinnedPostgresImage, 'postgres:16']]);
+    assert.deepEqual(calls, [['pull', pinnedPostgresImage], expectedPostgresBuild(pinnedPostgresImage)]);
   });
 
   it('uses the identical pinned mirror only after the primary pull fails', async () => {
@@ -902,29 +920,29 @@ describe('CI workflow', () => {
     assert.deepEqual(calls, [
       ['pull', pinnedPostgresImage],
       ['pull', pinnedPostgresMirror],
-      ['tag', pinnedPostgresMirror, 'postgres:16'],
+      expectedPostgresBuild(pinnedPostgresMirror),
     ]);
   });
 
-  it('stops before tagging when both pinned registry pulls fail', async () => {
+  it('stops before building when both pinned registry pulls fail', async () => {
     const { result, calls } = await runPostgresPreparation('pull');
     assert.equal(result.status, 41, result.stderr);
     assert.deepEqual(calls, [['pull', pinnedPostgresImage], ['pull', pinnedPostgresMirror]]);
   });
 
-  it('fails without a mirror pull when tagging the primary image fails', async () => {
-    const { result, calls } = await runPostgresPreparation('tag');
+  it('fails without a mirror pull when building from the primary image fails', async () => {
+    const { result, calls } = await runPostgresPreparation('build');
     assert.equal(result.status, 42, result.stderr);
-    assert.deepEqual(calls, [['pull', pinnedPostgresImage], ['tag', pinnedPostgresImage, 'postgres:16']]);
+    assert.deepEqual(calls, [['pull', pinnedPostgresImage], expectedPostgresBuild(pinnedPostgresImage)]);
   });
 
-  it('fails without another pull when tagging the fallback image fails', async () => {
-    const { result, calls } = await runPostgresPreparation('tag', [pinnedPostgresImage]);
+  it('fails without another pull when building from the fallback image fails', async () => {
+    const { result, calls } = await runPostgresPreparation('build', [pinnedPostgresImage]);
     assert.equal(result.status, 42, result.stderr);
     assert.deepEqual(calls, [
       ['pull', pinnedPostgresImage],
       ['pull', pinnedPostgresMirror],
-      ['tag', pinnedPostgresMirror, 'postgres:16'],
+      expectedPostgresBuild(pinnedPostgresMirror),
     ]);
   });
 

@@ -316,13 +316,7 @@ jobs:
         if: matrix.lane == 'native'
       - name: Prepare pinned PostgreSQL integration image
         if: matrix.lane == 'native'
-        run: |
-          postgres_image='public.ecr.aws/docker/library/postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d'
-          if ! docker pull "$postgres_image"; then
-            postgres_image='docker.io/library/postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d'
-            docker pull "$postgres_image"
-          fi
-          docker tag "$postgres_image" postgres:16
+        run: bash scripts/prepare-postgres-image.sh
       - name: Verify durable tool ownership and PostgreSQL migration
         if: matrix.lane == 'native'
         run: node node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.base.json scripts/react-parity/verify-tool-claims.ts
@@ -834,6 +828,9 @@ jobs:
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: chromium
+      - name: Smoke test React against the local LangGraph agent
+        if: matrix.shard == 1
+        run: npx nx run examples-chat:e2e-react
       - run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --shard=${{ matrix.shard }}/4
       - name: Configure bounded Ubuntu package downloads
         if: matrix.shard == 1
@@ -943,6 +940,10 @@ jobs:
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: chromium
+      - name: Build and smoke test React against the local AG-UI agent
+        run: |
+          npx nx run examples-ag-ui:build-react
+          npx nx run examples-ag-ui:e2e-react
       - run: npx nx e2e examples-ag-ui-angular --skip-nx-cache --skipInstall
       - name: Upload Playwright trace on failure
         if: failure()

@@ -456,6 +456,32 @@ test('keyboard users can select the snippet when clipboard access is blocked', a
   await expect(toggle).toBeFocused();
 });
 
+test('the gallery mounts only once, after the workspace takes over the server article', async ({ page }) => {
+  let resume!: () => void;
+  const ready = new Promise<void>((resolve) => { resume = resolve; });
+  await page.route('**/_next/static/**', async (route) => {
+    if (route.request().resourceType() === 'script') await ready;
+    await route.continue();
+  });
+  const loads: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === galleries.a2ui.entry)
+      loads.push(request.url());
+  });
+  try {
+    await page.goto('/docs/angular/a2ui/guides/component-gallery', { waitUntil: 'commit' });
+    const preview = page.locator('.website-workspace-fallback .docs-component-gallery');
+    await expect(preview).toBeVisible();
+    await expect(page.locator('iframe.docs-component-gallery')).toHaveCount(0);
+    expect(loads).toHaveLength(0);
+  } finally {
+    resume();
+  }
+  const frame = page.frameLocator('[data-workspace-shell] iframe.docs-component-gallery');
+  await expect(frame.locator('[data-a2ui-id="root"]')).toHaveCount(36);
+  expect(loads).toHaveLength(1);
+});
+
 for (const framework of ['angular', 'react']) {
   test(`A2UI gallery on ${framework} starts with native Basic views and loads Foundation on selection`, async ({
     page,

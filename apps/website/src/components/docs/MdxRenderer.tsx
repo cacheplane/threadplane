@@ -1,4 +1,3 @@
-import galleries from '../../lib/docs-galleries.json';
 import { Suspense } from 'react';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import { Callout } from './mdx/Callout';
@@ -11,6 +10,7 @@ import { Pre } from './mdx/CodeBlock';
 import { FeatureChips } from './mdx/FeatureChips';
 import { mdxHeadingComponents } from './mdx/headings';
 import { ArchFlowDiagram } from './ArchFlowDiagram';
+import { ComponentGallery } from './ComponentGallery';
 import { DocsDemoVideo } from './DocsDemoVideo';
 import { LearningWorkbenchEmbed } from '../workbench/LearningWorkbenchEmbed';
 import {
@@ -64,14 +64,7 @@ const mdxComponents = {
   CodeGroup,
   ArchFlowDiagram,
   DocsDemoVideo,
-  ComponentGallery: ({ library }: { library: keyof typeof galleries }) => (
-    <iframe
-      title={galleries[library].frameTitle}
-      src={galleries[library].entry + '?embed'}
-      loading="lazy"
-      className="docs-component-gallery"
-    />
-  ),
+  ComponentGallery,
   LearningWorkbench: LearningWorkbenchEmbed,
   StackDiagram,
   HumanApprovalFlow,
