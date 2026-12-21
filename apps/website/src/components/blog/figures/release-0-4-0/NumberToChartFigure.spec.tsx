@@ -31,6 +31,24 @@ describe('NumberToChartFigure', () => {
     expect(screen.queryByRole('img')).toBeNull();
   });
 
+  it('announces what the component now draws when the choice changes', () => {
+    render(<NumberToChartFigure />);
+    const status = screen.getByRole('status');
+    expect(status.textContent).toBe('Your component draws a line chart of the past year.');
+    fireEvent.click(radio('Ask for the rate'));
+    expect(status.textContent).toBe('Your component draws a stat card for April.');
+  });
+
+  it('draws the chart labels as page text, not inside the scaled drawing', () => {
+    render(<NumberToChartFigure />);
+    expect(document.querySelectorAll('.blog-chart-svg text')).toHaveLength(0);
+    const labels = [...document.querySelectorAll('.blog-chart-label')].map((el) => el.textContent);
+    expect(labels).toEqual(['86%', '82%', '78%', '84.2%', 'May 2025', 'April 2026']);
+    for (const el of document.querySelectorAll('.blog-chart-labels')) {
+      expect(el.getAttribute('aria-hidden')).toBe('true');
+    }
+  });
+
   it('arrow keys move the choice with one tab stop', () => {
     render(<NumberToChartFigure />);
     const trend = radio('Ask for the trend');

@@ -30,6 +30,13 @@ test.describe('0.4.0 release post', () => {
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
       ).toBe(true);
+      // The chart's labels are page text, so they stay readable however
+      // narrow the drawing gets.
+      const sizes = await page
+        .locator('.blog-chart-label')
+        .evaluateAll((els) => els.map((el) => parseFloat(getComputedStyle(el).fontSize)));
+      expect(sizes.length).toBe(6);
+      expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
     });
   }
 
