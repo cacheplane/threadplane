@@ -4,10 +4,11 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const load = () => import('./verify-a2ui-surfaces.mjs');
-test('feature proof requires actual installed owner, native bindings and erased protocol runtime', async () => {
+test('feature proof requires actual installed owner, native bindings and installed 1.0 runtime', async () => {
   const { assertFeatureInputs } = await load();
   const inputs = [
     'node_modules/@threadplane/content/src/a2ui/create-surfaces.js',
+    'node_modules/@threadplane/a2ui/src/v1/index.js',
     'node_modules/@threadplane/react/src/use-agent.js',
     'node_modules/@threadplane/angular/fesm2022/threadplane-angular.mjs',
   ];
@@ -17,7 +18,7 @@ test('feature proof requires actual installed owner, native bindings and erased 
       assertFeatureInputs(inputs.filter((p) => p !== missing))
     );
   for (const bad of [
-    'node_modules/@threadplane/a2ui/index.js',
+    'node_modules/@threadplane/a2ui/src/foundation/index.js',
     'node_modules/@threadplane/content/src/markdown/index.js',
     'libs/content/src/a2ui/index.ts',
   ])
@@ -187,7 +188,7 @@ test('reused exact artifact verification detects modified installed declarations
   mkdirSync(join(directory, 'src'));
   const originals = {
     'src/index.d.ts': 'export declare const protocol: string;',
-    'src/index.js': 'export const protocol = "v0.9";',
+    'src/index.js': 'export const protocol = "1.0";',
   };
   for (const [path, bytes] of Object.entries(originals))
     writeFileSync(join(directory, path), bytes);

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import {
+  galleryDirectory,
   getFrameworkDocsConfig,
   specialDocsPages,
   type DocsSection,
@@ -179,6 +180,7 @@ export function DocsMobileGuides({
       href: `/docs/${framework}/getting-started/workbench`,
       title: 'Learning workbench',
     },
+    galleryDirectory,
     ...specialDocsPages.map((page) => ({ href: page.path, title: page.title })),
   ];
   return (

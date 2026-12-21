@@ -31,7 +31,7 @@ test('capture hero poster', async ({ page }) => {
   // Confirm the live control and replay beat before preparing the still image.
   await expect(page.locator('.hero__take')).toBeVisible();
   expect(await page.locator('[data-hero-surface] textarea').inputValue()).toBe('');
-  expect(await page.locator('a2ui-surface').count()).toBe(0);
+  expect(await page.locator('.a2ui-surface[data-surface-id]').count()).toBe(0);
   expect(await page.locator('[data-hero-surface] chat-message[data-role="user"]').count()).toBe(1);
   // The website supplies the real Play/Takeover control. Exclude its inert
   // recorded counterpart while preserving exactly the live frame's geometry.
@@ -44,7 +44,7 @@ test('capture hero poster', async ({ page }) => {
   const png = await page.screenshot({ type: 'png', fullPage: false });
   // A capture that crosses into the next prompt must not replace the asset.
   expect(await page.locator('[data-hero-surface] textarea').inputValue()).toBe('');
-  expect(await page.locator('a2ui-surface').count()).toBe(0);
+  expect(await page.locator('.a2ui-surface[data-surface-id]').count()).toBe(0);
   expect(await page.locator('[data-hero-surface] chat-message[data-role="user"]').count()).toBe(1);
   await sharp(png).webp({ quality: 82 }).toFile(OUT);
   console.log(`wrote ${OUT}`);

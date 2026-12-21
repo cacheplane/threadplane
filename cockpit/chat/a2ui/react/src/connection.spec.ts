@@ -1,3 +1,4 @@
+import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { createA2uiClient, a2uiConnection } from './connection';
 const mocks = vi.hoisted(() => ({
@@ -117,6 +118,7 @@ it('installs only known threads on c-a2ui with zero runtime retries', async () =
   const session = client.sessionFactory(id);
   expect(session).toBe(mocks.session.mock.results[0].value);
   expect(mocks.session).toHaveBeenCalledWith({
+    a2uiRendererCapabilities: { '1.0': { supportedCatalogIds: [A2UI_BASIC_CATALOG_ID] } },
     assistantId: 'c-a2ui',
     threadId: id,
     apiUrl: configuration.apiUrl,

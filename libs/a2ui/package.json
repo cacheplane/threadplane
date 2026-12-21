@@ -22,6 +22,10 @@
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
     },
+    "./foundation": {
+      "types": "./src/foundation/index.d.ts",
+      "default": "./src/foundation/index.js"
+    },
     "./v1": {
       "types": "./src/v1/index.d.ts",
       "default": "./src/v1/index.js"

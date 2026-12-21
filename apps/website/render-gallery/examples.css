@@ -1,0 +1,195 @@
+.native render-element,
+.native render-element > * {
+  display: contents;
+}
+.native .stack,
+.native .field {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.native .trip-card {
+  padding: 20px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  border-radius: 12px;
+  box-shadow: var(--ds-shadow-sm);
+  gap: 16px;
+}
+.native .line,
+.native .check,
+.native .stepper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.native .line {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-weight: 600;
+}
+.native p,
+.chart .line span {
+  color: var(--ds-text-secondary);
+}
+.native h3 {
+  margin: 0;
+  line-height: 1.3;
+}
+.native h3 + p {
+  margin-top: 4px;
+}
+.native hr {
+  border: 0;
+  background: var(--ds-border);
+  height: 1px;
+  margin: 0;
+}
+.native .stat {
+  font-size: 24px;
+  letter-spacing: -0.7px;
+  color: var(--ds-accent);
+}
+.native :is(select, input, button) {
+  font: inherit;
+  color: inherit;
+  accent-color: var(--ds-accent);
+  margin: 0;
+}
+.native :is(select, button, .check, input[type='range']) {
+  cursor: pointer;
+}
+.native button {
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+.native :focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 3px;
+}
+.native button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.native .stepper {
+  gap: 0;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: 9px;
+}
+.stepper button,
+.stepper output {
+  width: 36px;
+  text-align: center;
+}
+.stepper button {
+  font-size: 20px;
+  height: 36px;
+  border-radius: 8px;
+}
+.stepper button:hover:not(:disabled) {
+  background: var(--ds-surface-dim);
+}
+.native .field {
+  gap: 8px;
+  font-weight: 600;
+}
+.native :is(select, input[type='text']) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--ds-border-strong);
+  background: var(--ds-bg);
+  padding: 10px 12px;
+  border-radius: 9px;
+  font-weight: 400;
+}
+.native .check {
+  width: fit-content;
+  min-height: 28px;
+}
+.native input[type='checkbox'] {
+  width: 17px;
+  height: 17px;
+}
+.task input:checked + span {
+  text-decoration: line-through;
+  color: var(--ds-text-muted);
+}
+.native :is(progress, input[type='range']) {
+  width: 100%;
+  accent-color: var(--ds-accent);
+}
+.native .save {
+  background: var(--ds-accent);
+  color: var(--ds-bg);
+  border-radius: 9px;
+  padding: 11px 18px;
+  font-weight: 600;
+}
+.native .save:hover:not(:disabled) {
+  background: var(--ds-accent-hover);
+}
+.native .badge {
+  justify-self: start;
+  display: inline-flex;
+  background: var(--ds-accent-surface);
+  padding: 4px 10px;
+  border-radius: 20px;
+  border: 1px solid var(--ds-accent-border);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 16px);
+  margin-top: 20px;
+}
+.bars button {
+  display: grid;
+  grid-template-rows: 90px auto;
+  gap: 8px;
+  align-items: end;
+  color: var(--ds-text-secondary);
+  font-size: 12px;
+}
+.bars span {
+  border-radius: 6px 6px 2px 2px;
+  background: var(--ds-scope);
+}
+[data-theme='dark'] .bars span {
+  background: var(--ds-text-secondary);
+}
+.bars button:hover span {
+  opacity: 0.75;
+}
+.bars button[aria-pressed='true'] span {
+  background: var(--ds-signal);
+}
+.bars button[aria-pressed='true'] {
+  color: var(--ds-text-primary);
+  font-weight: 600;
+}
+@media (max-width: 740px) {
+  .native .trip-card {
+    padding: 14px;
+  }
+  .native .stepper button,
+  .native .stepper output {
+    width: 32px;
+  }
+  .bars button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 370px) {
+  .context {
+    gap: 2px;
+  }
+  .gallery-count {
+    font-size: 12px;
+  }
+  .tools .tool {
+    padding: 7px;
+  }
+}

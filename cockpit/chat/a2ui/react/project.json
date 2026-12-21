@@ -27,6 +27,7 @@
     },
     "test": {
       "executor": "@nx/vitest:test",
+      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
       "options": {
         "configFile": "cockpit/chat/a2ui/react/vite.config.mts"
       }

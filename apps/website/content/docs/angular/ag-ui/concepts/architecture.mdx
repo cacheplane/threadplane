@@ -140,7 +140,7 @@ provideAgent({
 | `interruptTransport` | `'protocol' \| 'auto' \| 'legacy-command' \| 'mastra-command'` | Optional. How a pause is answered. Defaults to `'protocol'`. |
 | `replay` | `ReplaySource` | Optional. Loads the thread's events from your server when the session is created. |
 | `persistence` | `SessionPersistence` | Optional. Application-owned storage for the thread. Needs a `threadId` the application chose. |
-| `a2uiClientCapabilities` | `{ supportedCatalogIds, inlineCatalogs? }` | Optional. Advertises A2UI catalog support to the agent in every request's state. |
+| `a2uiRendererCapabilities` | `{ '1.0': { supportedCatalogIds } }` | Optional. Advertises A2UI catalog support to the agent in every request's state. |
 | `telemetry` | `SessionTelemetrySink \| false` | Optional. App-owned sink for session lifecycle events. |
 
 ### Factory config for route params and DI

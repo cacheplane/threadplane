@@ -724,6 +724,10 @@ export async function runRenameFormScenarios(page, url) {
 }
 
 export async function runA2uiSurfaceScenarios(page, url) {
+  await page.route('**/lyon.svg', (route) => route.fulfill({
+    contentType: 'image/svg+xml',
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40"><rect width="80" height="40" fill="teal"/></svg>',
+  }));
   await page.goto(`${url}/?menu&a2ui`);
   await expect(page.getByRole('heading', { name: 'Installed A2UI surface' })).toBeVisible();
   const surface = page.locator('.a2ui-surface[data-surface-id="trip"]');
@@ -732,7 +736,7 @@ export async function runA2uiSurfaceScenarios(page, url) {
   const title = surface.getByRole('heading', { name: 'Lyon trip', exact: true });
   await expect(title).toHaveAttribute('aria-level', '2');
   await expect(surface.getByRole('heading')).toHaveCount(1);
-  const card = surface.locator('.a2ui-card');
+  const card = surface.locator('.a2ui-card').first();
   const rule = surface.locator('hr.a2ui-divider--horizontal');
   const row = surface.locator('.a2ui-row');
   const depart = row.getByText('Depart', { exact: true });
@@ -741,7 +745,7 @@ export async function runA2uiSurfaceScenarios(page, url) {
   // The data model supplies the card text; the stylesheet supplies the card surface.
   await expect(card).toHaveText('Two nights in Lyon');
   const cardStyle = await card.evaluate((node) => { const style = getComputedStyle(node); return { border: style.borderTopWidth, padding: style.paddingTop, radius: style.borderTopLeftRadius, background: style.backgroundColor }; });
-  assert.deepEqual({ border: cardStyle.border, padding: cardStyle.padding, radius: cardStyle.radius }, { border: '1px', padding: '16px', radius: '12px' });
+  assert.deepEqual({ border: cardStyle.border, padding: cardStyle.padding, radius: cardStyle.radius }, { border: '1px', padding: '16px', radius: '8px' });
   assert.equal(await title.evaluate((node) => getComputedStyle(node).fontSize), '24px');
   // Column stacks in document order; the row lays its items out inline and spreads them.
   const layout = async () => ({ surface: await rect(surface), title: await rect(title), card: await rect(card), rule: await rect(rule), row: await rect(row), depart: await rect(depart), bar: await rect(bar), time: await rect(time) });
@@ -751,13 +755,10 @@ export async function runA2uiSurfaceScenarios(page, url) {
   assert.ok(Math.abs(ltr.depart.left - ltr.row.left) < 1 && Math.abs(ltr.time.right - ltr.row.right) < 1, `row spreads ${JSON.stringify(ltr)}`);
   assert.ok(Math.abs(ltr.bar.width - 1) < 0.01 && ltr.bar.height >= ltr.depart.height, `vertical rule ${JSON.stringify(ltr)}`);
   assert.ok(Math.abs(ltr.rule.height - 1) < 0.01 && Math.abs(ltr.rule.width - ltr.surface.width) < 1, `horizontal rule ${JSON.stringify(ltr)}`);
-  // A component this slice lacks keeps its child as literal text and adds no control.
-  const unsupported = surface.locator('[data-a2ui-unsupported="extra"]');
-  await expect(unsupported).toHaveText('Book <b>now</b>');
-  // The only button is the modal's Button trigger; the unsupported component adds none.
+  const literal = surface.getByText('Book <b>now</b>', { exact: true });
+  await expect(literal).toBeVisible();
   await expect(surface.getByRole('button')).toHaveCount(1);
-  assert.equal(await surface.getByRole('button').evaluate((node) => node.tagName), 'BUTTON');
-  assert.equal(await unsupported.locator('b').count(), 0);
+  assert.equal(await literal.locator('b').count(), 0);
   // Media: the image carries its description and avatar preset, the path icon is decorative, and the list runs inline.
   const photo = surface.getByRole('img', { name: 'Lyon skyline' });
   await expect(photo).toHaveJSProperty('complete', true);
@@ -783,15 +784,7 @@ export async function runA2uiSurfaceScenarios(page, url) {
   assert.equal(await panel.getAttribute('aria-labelledby'), await tab('Outbound').getAttribute('id'));
   const underline = (locator) => locator.evaluate((node) => getComputedStyle(node).borderBottomColor);
   assert.notEqual(await underline(tab('Outbound')), await underline(tab('Return')));
-  // Theme: the agent's hex colour is this surface's accent only, and its name and icon sit above the content.
-  assert.equal(await underline(tab('Outbound')), 'rgb(11, 107, 58)');
-  const chrome = surface.locator('.a2ui-surface-chrome');
-  await expect(chrome).toHaveText(/^Rail-desk-with-an-unbroken-agent-name/);
-  await expect(chrome.locator('img')).toHaveAttribute('alt', '');
-  assert.ok((await rect(chrome)).bottom <= (await rect(title)).top, 'agent line is above the content');
-  assert.ok((await rect(chrome)).right <= (await rect(surface)).right + 0.5, 'agent name wraps inside the surface');
-  assert.equal((await rect(chrome.locator('img'))).width, 16);
-  assert.equal(await page.locator('.a2ui-surface[data-surface-id="form"]').evaluate((node) => node.style.getPropertyValue('--a2ui-primary')), '');
+  await expect(surface.locator('.a2ui-surface-chrome')).toHaveCount(0);
   await tab('Return').click();
   await expect(panel).toHaveText('Train 6624');
   await expect(tab('Outbound')).toHaveAttribute('tabindex', '-1');
@@ -891,7 +884,6 @@ export async function runA2uiSurfaceScenarios(page, url) {
   const formActions = async () => JSON.parse(await page.getByTestId('form-actions').textContent());
   const bookTrip = form.getByRole('button', { name: 'Book trip' });
   await expect(bookTrip).toBeEnabled();
-  await expect(form.getByRole('button', { name: 'No action' })).toBeDisabled();
   assert.deepEqual(await formActions(), []);
   await guest.fill('Grace Hopper');
   await bookTrip.focus();
@@ -902,32 +894,32 @@ export async function runA2uiSurfaceScenarios(page, url) {
   assert.ok(!Number.isNaN(Date.parse(sent[0].action.timestamp)), 'action carries a timestamp');
   delete sent[0].action.timestamp;
   assert.deepEqual(sent[0], {
-    version: 'v0.9',
-    action: { name: 'book', surfaceId: 'form', sourceComponentId: 'book', context: { guest: 'Grace Hopper', party: 8, source: 'form' }, label: 'Book trip' },
-    metadata: { a2uiClientDataModel: { surfaces: { form: await formModel() } } },
+    version: '1.0',
+    action: { name: 'book', surfaceId: 'form', sourceComponentId: 'book', context: { guest: 'Grace Hopper', party: 8, source: 'form' }, userMessage: 'Book trip' },
+  });
+  assert.deepEqual(JSON.parse(await page.getByTestId('form-metadata').textContent()), {
+    a2uiRendererDataModel: { version: '1.0', surfaces: { form: await formModel() } },
   });
   // The press sent nothing by itself and changed nothing in the store.
   assert.equal((await formModel()).booking.guest, 'Grace Hopper');
   await bookTrip.click();
   assert.equal((await formActions()).length, 2);
   const primary = await bookTrip.evaluate((node) => { const style = getComputedStyle(node); return { background: style.backgroundColor, radius: style.borderTopLeftRadius }; });
-  assert.equal(primary.radius, '8px');
+  assert.equal(primary.radius, '28px');
   assert.notEqual(primary.background, 'rgba(0, 0, 0, 0)');
-  // Validation: a failing check blocks the press, shows its message on the input and reports one error.
+  // The field reports the failed check immediately. The Button's own check disables it.
   const formErrors = async () => JSON.parse(await page.getByTestId('form-errors').textContent());
   assert.deepEqual(await formErrors(), []);
   await expect(form.getByRole('alert')).toHaveCount(0);
   await guest.fill('');
-  await expect(form.getByRole('alert')).toHaveCount(0);
-  await bookTrip.focus();
-  await page.keyboard.press('Enter');
+  await expect(bookTrip).toBeDisabled();
   const guestError = form.getByRole('alert');
   await expect(guestError).toHaveText(/^Guest-name-is-required/);
   assert.equal((await formActions()).length, 2);
-  assert.deepEqual(await formErrors(), [{ version: 'v0.9', error: { code: 'VALIDATION_FAILED', surfaceId: 'form', path: '/booking/guest', message: 'Guest-name-is-required-and-this-unbroken-message-must-wrap-inside-the-form' } }]);
+  assert.deepEqual(await formErrors(), []);
   await expect(guest).toHaveAttribute('aria-invalid', 'true');
   await expect(guest).toHaveAccessibleDescription(/^Guest-name-is-required/);
-  await expect(bookTrip).toBeFocused();
+  await expect(guest).toBeFocused();
   const invalid = await guest.evaluate((node, message) => ({ border: getComputedStyle(node).borderTopColor, text: getComputedStyle(message).color }), await guestError.elementHandle());
   assert.equal(invalid.border, invalid.text);
   assert.notEqual(invalid.text, await form.evaluate((node) => getComputedStyle(node).color));
@@ -942,10 +934,11 @@ export async function runA2uiSurfaceScenarios(page, url) {
   await guest.fill('Grace Hopper');
   await bookTrip.click();
   assert.equal((await formActions()).length, 3);
-  assert.equal((await formErrors()).length, 1);
-  // After a sent action a new failure stays quiet until the next blocked press.
+  assert.deepEqual(await formErrors(), []);
+  // A subsequent invalid edit immediately disables the action again.
   await guest.fill('');
-  await expect(form.getByRole('alert')).toHaveCount(0);
+  await expect(form.getByRole('alert')).toHaveCount(1);
+  await expect(bookTrip).toBeDisabled();
   await guest.fill('Grace Hopper');
   // Function calls: computed text follows the data model.
   await expect(form.getByText('Grace Hopper: 8 seats', { exact: true })).toBeVisible();
@@ -957,17 +950,18 @@ export async function runA2uiSurfaceScenarios(page, url) {
   await share.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('form-calls')).toContainText('Party of 8');
-  assert.deepEqual(await formCalls(), [{ guest: '', line: 'Party of 8' }]);
+  assert.deepEqual(await formCalls(), { guest: '', line: 'Party of 8' });
   await expect(share).toBeFocused();
-  await expect(form.getByRole('alert')).toHaveCount(0);
+  await expect(form.getByRole('alert')).toHaveCount(1);
   assert.equal((await formActions()).length, 3);
-  assert.equal((await formErrors()).length, 1);
+  assert.deepEqual(await formErrors(), []);
   await guest.fill('Grace Hopper');
   // openUrl is built in: a web address opens in a new tab without an opener; a script address never runs.
   await page.evaluate(() => { window.__opened = []; window.open = (...args) => { window.__opened.push(args); return null; }; });
   await form.getByRole('button', { name: 'Open site' }).click();
   assert.deepEqual(await page.evaluate(() => window.__opened), [['https://example.test/trips/8', '_blank', 'noopener,noreferrer']]);
-  await expect(form.getByRole('button', { name: 'Unsafe link' })).toBeDisabled();
+  await form.getByRole('button', { name: 'Unsafe link' }).click();
+  assert.equal(await page.evaluate(() => window.__opened.length), 1);
   assert.notEqual(await page.title(), 'opened');
   // Child template: one row per list item, reading and writing its own item.
   const dijon = form.getByRole('textbox', { name: 'Dijon' });
@@ -990,14 +984,15 @@ export async function runA2uiSurfaceScenarios(page, url) {
   const lyon = form.getByRole('textbox', { name: 'Lyon' });
   await expect(lyon).toHaveValue('');
   await expect(dijon).toHaveAttribute('data-kept', 'yes');
-  await expect(form.getByRole('alert')).toHaveCount(0);
-  await bookTrip.click();
+  const boardLyon = form.getByRole('button', { name: 'Board at Lyon' });
+  await expect(boardLyon).toBeDisabled();
+  await expect(form.getByRole('button', { name: 'Board at Dijon' })).toBeEnabled();
   await expect(form.getByRole('alert')).toHaveText('Platform needed');
   await expect(lyon).toHaveAttribute('aria-invalid', 'true');
   await expect(dijon).not.toHaveAttribute('aria-invalid', 'true');
   assert.equal((await formActions()).length, 4);
-  assert.equal((await formErrors()).at(-1).error.path, '/stops/2/platform');
   await lyon.fill('9');
+  await expect(boardLyon).toBeEnabled();
   await expect(form.getByRole('alert')).toHaveCount(0);
   await bookTrip.click();
   assert.equal((await formActions()).length, 5);
@@ -1064,7 +1059,7 @@ export async function runA2uiSurfaceScenarios(page, url) {
   await expect(chip('Meal')).toBeEnabled();
   // The field takes the surface tokens and fits a narrow viewport.
   const fieldStyle = await guest.evaluate((node) => { const style = getComputedStyle(node); return { border: style.borderTopWidth, radius: style.borderTopLeftRadius, padding: style.paddingLeft }; });
-  assert.deepEqual(fieldStyle, { border: '1px', radius: '8px', padding: '12px' });
+  assert.deepEqual(fieldStyle, { border: '1px', radius: '6px', padding: '12px' });
   const formBox = await rect(form), guestBox = await rect(guest);
   assert.ok(Math.abs(guestBox.width - formBox.width) < 1, `field fills the surface ${JSON.stringify({ formBox, guestBox })}`);
   // A new snapshot replaces the bound text without remounting the card.
@@ -1095,7 +1090,7 @@ export async function runA2uiSurfaceScenarios(page, url) {
   }
   // A long validation message wraps inside the form too.
   await guest.fill('');
-  await bookTrip.click();
+  await expect(bookTrip).toBeDisabled();
   const narrowError = await rect(form.getByRole('alert'));
   assert.ok(narrowError.left >= narrowForm.left - 0.5 && narrowError.right <= narrowForm.right + 0.5, `narrow message ${JSON.stringify({ narrowForm, narrowError })}`);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);

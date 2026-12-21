@@ -67,6 +67,7 @@
     },
     "copy-test": {
       "executor": "nx:run-commands",
+      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
       "options": {
         "command": "node node_modules/vitest/vitest.mjs run --config examples/chat/native/react/vitest.config.mts"
       }

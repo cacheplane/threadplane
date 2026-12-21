@@ -10,15 +10,15 @@ Upgrading from 0.3.7? Start with the [migration guide](/docs/angular/chat/migrat
 Install `@threadplane/angular` and your adapter together. Import `ChatComponent` from `@threadplane/angular/chat` and `provideAgent()` and `injectAgent()` from `@threadplane/angular`.
 
 Your adapter creates a session. You can [try chat without a backend](/docs/angular/chat/getting-started/try-without-a-backend), then connect LangGraph or AG-UI without rewriting your template.
-If your agent sends A2UI Basic 1.0, [bind the runtime to a form](/docs/angular/a2ui/getting-started/quickstart#what-if-my-agent-sends-a2ui-10) and inspect the edited values when you submit it.
+If your agent sends A2UI Basic 1.0, [bind the runtime to a form](/docs/angular/a2ui/getting-started/quickstart) and inspect the edited values when you submit it.
 
 ## 0.4.0-rc.7
 
 ### Render an A2UI Basic 1.0 form
 
-Use [`A2uiV1SurfaceComponent`](/docs/angular/a2ui/getting-started/quickstart#what-if-my-agent-sends-a2ui-10) to display a surface from a 1.0 runtime.
+Use [`A2uiV1SurfaceComponent`](/docs/angular/a2ui/getting-started/quickstart) to display a surface from a 1.0 runtime.
 The runtime checks the fields before sending the action with the edited values.
-Your v0.9 and v0.9.1 forms keep their existing imports.
+That release still accepted 0.9 and 0.9.1. For the current version, [migrate producers to 1.0](/docs/angular/a2ui/guides/message-protocol).
 
 ## 0.4.0-rc.6
 

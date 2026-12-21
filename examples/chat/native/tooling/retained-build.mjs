@@ -203,11 +203,9 @@ function selectedInputs(p, selected) {
         ),
         'Unknown selected local package input: ' + path
       );
-    if (/^node_modules\/@threadplane\/(?:a2ui|telemetry)\//.test(path))
+    if (framework === 'angular' && /^node_modules\/@threadplane\/(?:a2ui|telemetry)\//.test(path))
       assert.ok(
-        (framework === 'angular' ||
-          path.startsWith('node_modules/@threadplane/a2ui/')) &&
-          !runtime &&
+        !runtime &&
           /\.d\.[cm]?ts$/.test(path),
         'Protocol declarations only; protocol runtime forbidden'
       );
@@ -284,6 +282,7 @@ function selectedInputs(p, selected) {
           'Production React module hash required: ' + path
         );
     }
+    assert.ok(p.bundler.inputs['node_modules/@threadplane/a2ui/src/v1/index.js'], 'Installed A2UI 1.0 runtime required');
     const raw = 'node_modules/@threadplane/content/src/a2ui/create-surfaces';
     assert.ok(
       p.compiler.inputs[raw + '.d.ts'],

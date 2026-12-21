@@ -1523,7 +1523,7 @@ export class ChatComponent {
     // A2UI/json-render markers in the content string.
     const projectedContent = (m as { content?: unknown }).content;
     if (typeof projectedContent === 'string' && projectedContent.length > 0) {
-      // A2UI v0.9 envelope keys (canonical Google shape).
+      // A2UI 1.0 envelope keys (canonical Google shape).
       if (projectedContent.includes('"createSurface"')
           || projectedContent.includes('"updateComponents"')
           || projectedContent.includes('"updateDataModel"')) {

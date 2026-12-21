@@ -818,8 +818,8 @@ contract; all are optional and inert when omitted.
   delivered at once. Each listener is paced separately. Off when omitted,
   `false` or `0`. The removed Angular adapter throttled at 16 by default; a
   session does not throttle unless asked.
-- `a2uiClientCapabilities`: `{ supportedCatalogIds, inlineCatalogs? }`, sent
-  with every run that has input under the `a2ui_client_capabilities` state
+- `a2uiRendererCapabilities`: `{ '1.0': { supportedCatalogIds } }`, sent
+  with every run that has input under the `a2ui_renderer_capabilities` state
   key, where the middleware reads it. A run with no input carries nothing.
 - `telemetry`: a sink called with `{ event, properties }`:
   `tplane:runtime_instance_created` once, then for each command

@@ -599,7 +599,7 @@ swallow a rejected refresh, and must be called in an injection context.
 
 ## A2UI surfaces
 
-For v0.9 chat messages, pass `a2uiRenderer()` from `@threadplane/angular/a2ui` to the `[a2ui]` input on `<chat>`. For a 1.0 session, create a runtime with `@threadplane/a2ui/v1` and pass it to `A2uiV1SurfaceComponent` from `@threadplane/angular/a2ui/v1`. See the [Angular guest forms](https://threadplane.ai/docs/angular/a2ui/getting-started/quickstart) for both versions.
+Pass `a2uiRenderer()` from `@threadplane/angular/a2ui` to the `[a2ui]` input on `<chat>` to render A2UI 1.0 messages. For standalone forms, use `createA2uiRuntime()` from `@threadplane/a2ui` with `<a2ui-surface>`. See the [Angular guest form](https://threadplane.ai/docs/angular/a2ui/getting-started/quickstart).
 
 ## Installation collection
 

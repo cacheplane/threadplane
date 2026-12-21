@@ -51,10 +51,9 @@
     "angular": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "42f12bcc6e4c9761c11ee522fa0f1b7abfd9b5a58649b8a4bc1f3243a59132b0",
+      "sourceSha256": "d72e2fae4a41097387d07b4e35fa824c66f3dbbceb291a9146272ad9334ee8eb",
       "sources": [
         "https://a2a-protocol.org/latest/specification/",
-        "https://a2ui.org/specification/v0.9.1-a2ui/",
         "https://a2ui.org/specification/v1.0-a2ui/",
         "https://angular.dev/guide/http/http-resource",
         "https://angular.dev/guide/signals",
@@ -83,9 +82,8 @@
     "render": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "10560735817785a286bdb37d2edfce5ca584533ff7de68ce0632c1c999bf40dc",
+      "sourceSha256": "9ddd1a97fe8a7e433a03a9c8caddcf20e082cbb225a7eef9686a290ba9a06104",
       "sources": [
-        "https://a2ui.org/specification/v0.9.1-a2ui/",
         "https://a2ui.org/specification/v1.0-a2ui/",
         "https://angular.dev/reference/releases",
         "https://json-render.dev/docs/catalog",

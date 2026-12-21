@@ -1,78 +1,81 @@
 ---
 title: "Message Protocol"
-description: "Follow a single A2UI surface from catalog negotiation through creation, component and data updates, an action and deletion."
+description: "Migrate a React agent to 1.0 and send surface, component and data updates."
 ---
 
-# How does an agent update a surface?
+# A2UI 1.0 messages
 
-The React chat integration below uses [A2UI v0.9.1](https://a2ui.org/specification/v0.9.1-a2ui/) with `"v0.9"` on the wire. For [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/), use the [Basic guest form](/docs/react/a2ui/getting-started/quickstart#basic-guest-form) and choose the version before you parse a stream.
-Let's follow a Portland itinerary from the first message to the last.
+Each JSON object contains `version: "1.0"` and exactly one operation. In chat, the marker `---a2ui_JSON---` starts the interactive section. A direct JSONL stream starts with the first frame. Keep each frame on one line.
 
-## Which catalog can the agent use?
+## Create and update a trip
 
-Advertise the catalogs your application can render.
-For the React basic catalog, include the following state in your AG-UI submission.
+```jsonl
+{"version":"1.0","createSurface":{"surfaceId":"trip","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"city":"Lyon"}}}
+{"version":"1.0","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Text","text":{"@path":"/city"}}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"trip","path":"/city","value":"Paris"}}
+```
 
-~~~ts
-import { a2uiClientCapabilities } from '@threadplane/react/a2ui';
+The Text component updates from Lyon to Paris. The ID `root` selects the entry point. A child ID can reference a component that arrives in a later frame. To send the entire surface at once, put `components` and `dataModel` inside `createSurface`. Replace descriptors by ID with `updateComponents`. Delete with `{"version":"1.0","deleteSurface":{"surfaceId":"trip"}}`. Deleting a surface invalidates its bindings and pending calls.
 
-export const request = {
-  message: 'Plan a weekend in Portland.',
-  state: { a2ui_client_capabilities: a2uiClientCapabilities() },
-};
-~~~
+## Send an action
 
-Pass `request` to `session.submit`.
-The helper returns a fresh object with `supportedCatalogIds` containing the basic catalog URL.
-If your app accepts a smaller set of components, tell the agent about that restriction and validate its response.
+Append this frame to the trip stream. It replaces the root with a Column containing the city and a **Save trip** button.
 
-## What does the agent send?
+```jsonl
+{"version":"1.0","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Column","children":["city","save"]},{"id":"city","component":"Text","text":{"@path":"/city"}},{"id":"save","component":"Button","child":"saveLabel","action":{"event":{"name":"saveTrip","userMessage":"Save trip","context":{"city":{"@path":"/city"}}}}},{"id":"saveLabel","component":"Text","text":"Save trip"}]}}
+```
 
-In a chat message, the marker tells the client which renderer to use.
-The lines after it are newline-delimited JSON, often called JSONL.
+The runtime reads the current city when the user presses the button. The outbound action includes the surface ID, source component ID, timestamp, name and resolved context. Route it to the creating agent and validate the selection again on the server.
 
-~~~text
----a2ui_JSON---
-{"version":"v0.9","createSurface":{"surfaceId":"trip","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}
-{"version":"v0.9","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Column","children":["city","save"]},{"id":"city","component":"TextField","label":"City","value":{"path":"/city"}},{"id":"save","component":"Button","child":"label","action":{"event":{"name":"saveTrip","context":{"city":{"path":"/city"}}}}},{"id":"label","component":"Text","text":"Save trip"}]}}
-{"version":"v0.9","updateDataModel":{"surfaceId":"trip","path":"/city","value":"Portland"}}
-~~~
+## Upgrade React from A2UI 0.9 or 0.9.1
 
-The surface ID stays the same on every line.
-A component ID, such as `city`, only has to be unique within that surface.
-The [store](/docs/react/chat/a2ui/surface-store) keeps early updates until it has both creation details and a component named `root`.
+This is a breaking change. Upgrade `@threadplane/react`, `@threadplane/a2ui`, any direct `@threadplane/content` dependency and the session adapter together. The runtime rejects legacy and unversioned frames. Changing the version string alone leaves old bindings unresolved.
 
-Send another `updateComponents` with the same component ID to replace that component's definition.
-Send `updateDataModel` to change a value without resending any components.
+### Update session capabilities
 
-## What goes back when I press Save trip?
+Replace `a2uiClientCapabilities` in both the import and the session options. In the options you pass to LangGraph or AG-UI, use the following change for Basic.
 
-If you change Portland to Bend, `onAction` receives a message like this one.
+```diff
+- import { a2uiClientCapabilities } from '@threadplane/react/a2ui';
++ import { a2uiRendererCapabilities } from '@threadplane/react/a2ui';
 
-~~~json
-{
-  "version": "v0.9",
-  "action": {
-    "name": "saveTrip",
-    "surfaceId": "trip",
-    "sourceComponentId": "save",
-    "timestamp": "2026-12-14T18:00:00.000Z",
-    "context": { "city": "Bend" },
-    "label": "Save trip"
-  }
+- a2uiClientCapabilities: a2uiClientCapabilities(),
++ a2uiRendererCapabilities: a2uiRendererCapabilities(),
+```
+
+If you already own the runtime, pass `runtime.capabilities` instead. On the server, replace the `a2ui_client_capabilities` state key with `a2ui_renderer_capabilities`. The Python helper in `threadplane.middleware.langgraph` has the same rename. When it returns a capabilities object, read `["1.0"]["supportedCatalogIds"]` from it.
+
+Send plain text when the client does not advertise the required catalog. [Foundation](/docs/react/chat/a2ui/catalog) remains experimental and requires explicit opt-in on both sides.
+
+### Connect the renderer
+
+In chat, render `A2uiMessageSurfaces` from `generativeUi.renderA2ui`. Import `@threadplane/react/a2ui/styles.css` once. For a standalone form, import `A2uiSurface` from `@threadplane/react/a2ui` and pass the live runtime.
+
+```tsx
+import type { A2uiRuntime } from '@threadplane/a2ui';
+import { A2uiSurface } from '@threadplane/react/a2ui';
+import '@threadplane/react/a2ui/styles.css';
+
+export function Trip({ runtime }: { runtime: A2uiRuntime }) {
+  return <A2uiSurface runtime={runtime} surfaceId="trip" />;
 }
-~~~
+```
 
-Your application decides how to deliver it.
-If `createSurface` included `sendDataModel: true`, the message also contains the entire model under `metadata.a2uiClientDataModel.surfaces.trip`.
-Check that you're comfortable sending every field before forwarding it.
+A detached snapshot is read-only. For edits, create one [runtime](/docs/react/a2ui/getting-started/quickstart) per session with `createA2uiRuntime({ send })` from `@threadplane/a2ui`. Apply frames in order with `runtime.apply(frame)`, route actions through `send` and call `runtime.dispose()` when the session ends.
 
-## How do I remove it?
+### Migrate the producer
 
-~~~json
-{ "version": "v0.9", "deleteSurface": { "surfaceId": "trip" } }
-~~~
+| Previous producer behavior | Required change |
+| --- | --- |
+| Missing version or a 0.9 frame | Regenerate from the original data with the exact version `"1.0"` and the canonical catalog ID. |
+| Dynamic `path` or `call` | Use `@path` or `@call`. Preserve ordinary model fields and the `path` in updates and child templates. |
+| Component checks and accessibility | Use `@checks` and `@accessibility`. Repeat blocking checks on the submit button. |
+| Agent-supplied theme | Move visual choices to the host’s CSS variables. |
+| Action display label | Author `event.userMessage`. Send only the context needed for the action. |
+| Omitted update value | Supply `updateDataModel.value` explicitly. Use `null` to delete a named property. |
 
-This removes the surface and any staged updates for that ID.
-Other surfaces keep their data.
-See the [schema reference](/docs/react/a2ui/reference/schema) for the fields on each operation.
+### Check the rollout
+
+1. Run `inspectA2ui(frame)` from `@threadplane/a2ui` on saved examples. It reports issues without modifying the input. Regenerate interactive messages from the original data or keep a text summary.
+2. Replay the trip example in a fresh runtime. Confirm the city changes to Paris and the button sends `action.context.city` equal to `Paris`.
+3. Open an old chat message in the built-in renderer. Expect an unavailable notice and no action. Confirm a new Basic form still works with Foundation disabled.

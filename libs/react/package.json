@@ -85,6 +85,12 @@
       "default": "./src/a2ui/index.js"
     },
     "./a2ui/styles.css": "./src/a2ui/styles.css",
+    "./a2ui/foundation": {
+      "types": "./src/a2ui/foundation/index.d.ts",
+      "import": "./src/a2ui/foundation/index.js",
+      "default": "./src/a2ui/foundation/index.js"
+    },
+    "./a2ui/foundation/styles.css": "./src/a2ui/foundation/styles.css",
     "./a2ui/v1": {
       "types": "./src/a2ui/v1/index.d.ts",
       "import": "./src/a2ui/v1/index.js",

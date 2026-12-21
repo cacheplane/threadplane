@@ -81,6 +81,7 @@
     "README.md",
     "a2ui/package.json",
     "a2ui/v1/package.json",
+    "a2ui/foundation/package.json",
     "chat/debug/package.json",
     "render/registry/package.json",
     "render/deferred/package.json",

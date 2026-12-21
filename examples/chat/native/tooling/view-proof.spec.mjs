@@ -47,6 +47,7 @@ function fixture(t, framework) {
           'react/src/a2ui-message-content.ts',
           'react/src/a2ui-trip-catalog.ts',
           'node_modules/@threadplane/content/src/a2ui/create-surfaces.js',
+      'node_modules/@threadplane/a2ui/src/v1/index.js',
         ]
       : []),
     entry,

@@ -383,9 +383,9 @@ export async function runInstalledApplicationProof(options) {
     const graph = join(root, 'cockpit/ag-ui/a2ui/python/src/graph.py'),
       lock = join(root, 'package-lock.json');
     const graphHash =
-        'bd4aeef6efecc482b05e1fdd421879a4b494a5016da828498dc3cdcb2c9e3fba',
+        'a136212d8881b00ee91878d13a9b50c097c6b13f82cedadfe74bcdfa1575d1cf',
       lockHash =
-        '7a28cfdc44687b2ff8b53b77dc782e8a3b4e0c2e869a85a15dc548dcb5434e4d';
+        '9501f143a666f7ff2d4450e18f92dc2ba43c0dfb6e2eb5e982f3c614346024bd';
     assert.equal(hash(readFileSync(graph)), graphHash);
     assert.equal(hash(readFileSync(lock)), lockHash);
     const inputs = {},
