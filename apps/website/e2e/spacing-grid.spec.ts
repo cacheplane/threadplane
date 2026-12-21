@@ -218,6 +218,10 @@ const ROUTES = [
   // Batch 2 (Runtimes)
   '/blog/we-measured-the-runtime-swap', '/blog/what-changes-when-the-runtime-changes',
   '/blog/why-do-agent-ui-libraries-require-a-runtime',
+  // Batch 3 (Tutorials)
+  '/blog/build-an-aws-strands-agent-ui-in-angular-with-ag-ui',
+  '/blog/angular-chat-app-tutorial-with-ag-ui',
+  '/blog/angular-chat-app-tutorial-with-langchain-langgraph',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {

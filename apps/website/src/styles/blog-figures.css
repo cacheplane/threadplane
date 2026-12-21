@@ -2464,3 +2464,413 @@
     transform: none;
   }
 }
+
+/* ── Batch 3 (Tutorials) ─────────────────────────────────────────────────── */
+
+/* Strands tutorial, Figure 1: the AG-UI events beside what Angular holds */
+.blog-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  font-size: 14px;
+}
+.blog-stream > .blog-code-result-cases {
+  padding: 0;
+  border: 0;
+}
+.blog-stream-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.blog-stream-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.editorial-page .blog-stream-heading {
+  color: var(--color-text-muted);
+  font: 600 12px/1.3 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.blog-stream-events {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.06);
+}
+.blog-stream-events li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.editorial-page .blog-stream-events code {
+  padding: 0;
+  background: none;
+  color: #1c1c1c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.blog-stream-detail {
+  color: var(--color-text-secondary);
+  font: 12px/1.4 var(--font-mono);
+}
+.blog-stream-events li[data-state='current'] {
+  background: rgb(0 64 144 / 0.08);
+  box-shadow: inset 2px 0 0 var(--color-accent);
+}
+.blog-stream-events li[data-state='next'] {
+  opacity: 0.4;
+}
+.blog-stream-chat {
+  flex: 1;
+  padding: 16px;
+}
+.editorial-page .blog-stream-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  font-size: 13px;
+}
+.editorial-page .blog-stream-status code[data-status='running'] {
+  background: rgb(255 175 0 / 0.16);
+  color: #7a5200;
+}
+.editorial-page .blog-stream-status code[data-status='idle'] {
+  background: rgb(33 140 90 / 0.12);
+  color: #17613f;
+}
+.editorial-page .blog-stream-tool {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.blog-stream-args {
+  font: 12px/1.4 var(--font-mono);
+}
+.editorial-page .blog-stream-result {
+  background: rgb(33 140 90 / 0.12);
+  color: #17613f;
+}
+/* Stepper (figures/Stepper.tsx), a kit piece added by batch 3: Start over, Back, Next, Play */
+.blog-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.blog-stepper button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #c8ccd3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-accent);
+  font: 600 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+.blog-stepper button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #fff;
+}
+.blog-stepper button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+.blog-stepper button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.editorial-page .blog-stepper-status {
+  margin-left: auto;
+  font-size: 12px;
+}
+@media (max-width: 767px) {
+  .blog-stream {
+    padding: 16px;
+  }
+  .blog-stream-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .editorial-page .blog-stepper-status {
+    margin-left: 0;
+  }
+}
+
+/* Strands tutorial, Figure 2: the same server here and on AgentCore */
+.blog-path {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.06);
+  font-size: 14px;
+}
+.editorial-page .blog-path-url code {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.editorial-page .blog-path-hops {
+  counter-reset: hop;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.editorial-page .blog-path-hops li {
+  counter-increment: hop;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 8px;
+  color: #1c1c1c;
+}
+.blog-path-hops li::before {
+  content: counter(hop);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eceef1;
+  color: var(--color-text-secondary);
+  font: 600 12px/1 var(--font-sans);
+}
+
+/* AG-UI tutorial, Figure 1: the reading-list chat beside the runs it takes */
+.blog-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  font-size: 14px;
+}
+.blog-runs-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+}
+.blog-runs-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.editorial-page .blog-runs-store {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font: 600 12px/1.3 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.editorial-page .blog-runs-store code {
+  letter-spacing: 0;
+}
+.blog-link-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid #e3e5e9;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+.blog-link-card-url {
+  color: var(--color-accent);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.blog-runs-after {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.editorial-page .blog-runs-record {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.editorial-page .blog-runs-reply {
+  color: #1c1c1c;
+}
+.blog-runs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.blog-runs-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.06);
+  overflow-wrap: anywhere;
+}
+.editorial-page .blog-runs-post {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.editorial-page .blog-runs-post code {
+  font-size: 12px;
+  font-weight: 600;
+}
+.blog-runs-number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eceef1;
+  color: var(--color-text-secondary);
+  font: 600 12px/1 var(--font-sans);
+}
+.editorial-page .blog-runs-sent {
+  color: #1c1c1c;
+  font-size: 13px;
+}
+.editorial-page .blog-runs-tools {
+  color: var(--color-text-muted);
+  font: 12px/1.4 var(--font-mono);
+}
+.editorial-page .blog-runs-ended {
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+.blog-runs-replay {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #c8ccd3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-accent);
+  font: 600 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+.blog-runs-replay:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .blog-runs {
+    padding: 16px;
+  }
+  .blog-runs-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* LangGraph tutorial, Figure 1: each move, then the URL, signal, sidebar and chat */
+.blog-threads {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr);
+  gap: 16px;
+  padding: 24px;
+  font-size: 14px;
+}
+.blog-threads > .blog-stepper {
+  grid-column: 1 / -1;
+}
+.blog-threads-app {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.editorial-page .blog-threads-url {
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(21 37 62 / 0.12);
+  color: #1c1c1c;
+  font: 13px/1.4 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.blog-threads-origin {
+  color: var(--color-text-muted);
+}
+.blog-threads-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+}
+.blog-threads-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f4f5f7;
+}
+.blog-threads-sidebar ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.blog-threads-sidebar li {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.blog-threads-sidebar li[aria-current='true'] {
+  background: #fff;
+  box-shadow: inset 2px 0 0 var(--color-accent);
+  font-weight: 600;
+}
+.editorial-page .blog-threads-empty {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.blog-threads-chat {
+  padding: 16px;
+}
+.editorial-page .blog-threads-detail {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+@media (max-width: 767px) {
+  .blog-threads {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  .blog-threads-panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* LangGraph tutorial, Figure 2: the sidebar's read beside the chat's */
+.editorial-page .blog-reads-field {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.blog-reads-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.blog-reads-rows li {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #f4f5f7;
+  font-size: 13px;
+}
+.blog-reads-chat {
+  gap: 12px;
+}

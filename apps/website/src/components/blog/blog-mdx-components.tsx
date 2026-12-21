@@ -37,6 +37,16 @@ import {
   SessionSwapFigure,
 } from './figures/lazy-figures';
 
+// Batch 3 (Tutorials)
+import { TwoReadsFigure } from './figures/langgraph-tutorial/TwoReadsFigure';
+import { AgentCorePathFigure } from './figures/strands-tutorial/AgentCorePathFigure';
+import {
+  ReadingListRunsFigure,
+  ReadingListToolsFigure,
+  StrandsStreamFigure,
+  ThreadUrlFigure,
+} from './figures/lazy-figures';
+
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
  * docs set when it renders with `variant="blog"`, so docs pages never see
@@ -72,4 +82,11 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   PauseTransportFigure,
   RequestPathFigure,
   CredentialHopFigure,
+  // Batch 3 (Tutorials)
+  StrandsStreamFigure,
+  AgentCorePathFigure,
+  ReadingListRunsFigure,
+  ReadingListToolsFigure,
+  ThreadUrlFigure,
+  TwoReadsFigure,
 };
