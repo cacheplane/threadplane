@@ -1,216 +1,186 @@
 ---
 title: 'Agentic UI in Angular: Production Patterns After the Demo'
-description: 'Production patterns for agentic UI in Angular: signals, tool progress, approvals, durable threads, constrained generative UI, and recovery.'
+description: 'A production agent UI reads the run as state, not text. Step through a real paused run and six real failures, and see what the Angular signals hold for each.'
 date: 2026-08-09
 tags: [opinion, patterns, agentic-ui, AG-UI, angular, production]
 author: brian
 draft: false
 featured: false
+next:
+  label: 'Read the error handling guide'
+  href: /docs/angular/chat/guides/error-handling
 ---
 
 Agentic UI in Angular starts where the streaming chat demo ends.
 
 A demo proves that tokens can reach a template.
-A production agent UI has to make a long-running, partially autonomous system understandable, controllable, and recoverable.
+A production agent UI has to tell the user what the agent is doing, what it's waiting for, and what happened when something broke.
+By the end of this post, I hope you'll agree that all three come from reading the run as _state_, not as text.
 
-That difference matters.
-An agent can call tools, pause for a decision, change application state, and continue work after the user closes the tab.
-A transcript alone doesn't explain what the system is doing or give the user enough control over what happens next.
-
-If you came here looking for an AG-UI Angular setup, the [fullstack AG-UI tutorial](/blog/build-fullstack-agentic-angular-apps-using-ag-ui) covers the wire-up.
+If you came here for the AG-UI wire-up, the [fullstack AG-UI tutorial](/blog/build-fullstack-agentic-angular-apps-using-ag-ui) covers it.
 This post begins after that connection works.
-
-For me, the production question isn't, “Can the agent stream?”
-It's, “Can the user understand, interrupt, resume, and trust the work?”
-
-Let's look at the patterns that answer that question.
 
 ## When is plain chat enough?
 
-Plain chat is enough more often than agent framework diagrams suggest.
+More often than agent framework diagrams suggest.
 
-If the experience is low-risk question answering, retrieval, or short-lived drafting, a message list and composer may be the right product.
-The user asks, the model responds, and a retry is an acceptable recovery path.
+If the experience is question answering, retrieval or short-lived drafting, a message list and a composer may be the right product.
+The user asks, the model answers, and a retry is an acceptable recovery path.
 
 Keep it that way if you can.
-Every visible tool, checkpoint, approval, and generated component adds product behavior your team has to design, test, and support.
+Every visible tool, approval and generated component is product behaviour your team has to design, test and support.
 
-The boundary moves when the system starts doing work _outside_ the conversation.
-If it can modify data, contact another person, spend money, run for minutes, delegate work, or resume later, the UI needs more than bubbles and a spinner.
+The boundary moves when the agent starts doing work _outside_ the conversation.
+If it can change data, spend money, run for minutes or pause for a decision, the UI needs more than bubbles and a spinner.
 
-The spinner isn't a product model (poor spinner).
+## Why read the run as state instead of text?
 
-## Pattern 1: Put the runtime behind an Angular contract
+Because the text is only one projection of the run, and often not the interesting one.
 
-The first pattern is a boring boundary, and I mean that as a compliment.
+In Threadplane, `injectAgent()` gives your component the session's fields as signals: `messages()`, `status()`, `toolCalls()`, `interrupts()`, `error()` and a few more, plus commands like `submit()` and `stop()`.
+The adapter (`@threadplane/ag-ui` or `@threadplane/langgraph`) reduces the wire events into those fields.
+Your component never sees an event name.
 
-Your components should read messages, status, tool calls, errors, state, and interrupts from one stable interface.
-They should submit user intent through that same interface.
-They shouldn't know whether the backend emitted LangGraph stream chunks, AG-UI events, or something custom.
+Let's watch that happen.
+The backup cleanup in our [AG-UI example](https://github.com/cacheplane/threadplane/tree/main/examples/ag-ui) asks the agent to plan a deletion and call `request_approval` before doing anything destructive.
+Here's one run of it, event by event.
+Pick any event to see what the agent holds right after it.
 
-Threadplane calls this runtime-neutral boundary the [`Agent` contract](/docs/angular/langgraph/concepts/agent-contract).
-Runtime adapters translate their wire format into Signals and a small action surface that chat components can consume.
+<RunStateFigure />
 
-This keeps protocol details out of your design system and route-level components.
-It also gives tests a clean seam: replace the contract with writable Signals instead of recreating a server stream.
+Look at the last two rows.
+When the run finishes, `status()` goes back to `'idle'`, and `submit()` resolves with `'paused'`.
+If your template shows "done" whenever the spinner stops, it just told the user the backups are handled.
+They aren't.
+The agent is waiting on them, and `interrupts()` is the signal that says so.
+
+That's why I'd derive product state with `computed()` instead of reading events:
+
+```typescript
+import { Component, computed } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+
+@Component({ /* ... */ })
+export class CleanupComponent {
+  readonly agent = injectAgent();
+  readonly working = computed(() => this.agent.status() === 'running');
+  readonly waitingOnYou = computed(() => (this.agent.interrupts()?.length ?? 0) > 0);
+  readonly canRetry = computed(() => this.agent.error()?.recovery === 'retry');
+}
+```
+
+RxJS is still a good fit for transport streams.
+The point is that raw event order stops being your component API.
+The [Signals guide](/docs/angular/langgraph/concepts/angular-signals) shows the boundary in more detail, and the [agent contract](/docs/angular/langgraph/concepts/agent-contract) lists every field.
 
 There's a cost, though.
 A neutral contract can't pretend every runtime has the same capabilities.
-Checkpoint history, branching, subagents, and interrupts may be optional or adapter-specific, so feature-detect them and keep runtime-specific behavior at a deliberate edge.
+Checkpoints, branches and subagents are optional fields that read `undefined` when a session doesn't report them, so feature-detect them and keep runtime-specific behaviour at a deliberate edge.
 
-I think that's healthier than finding AG-UI event names scattered through a dozen Angular components six months later.
+## What should the user see while a tool runs?
 
-## Pattern 2: Treat the stream as state, not text
-
-Streaming text is only one projection of a run.
-
-A useful read model includes the current messages, lifecycle status, active tool calls, shared state, error, and any pending interrupt.
-Those values change at different rates, but the template needs a coherent answer every time Angular renders.
-
-Signals fit this work well.
-The adapter reduces runtime events into stable state, Angular tracks the parts each view reads, and `computed()` can turn those Signals into product decisions such as “can submit,” “show cancel,” or “this task is waiting for approval.”
-
-The important part isn't avoiding RxJS.
-RxJS is still a good fit for transport streams.
-The important part is stopping raw event order from becoming the component API.
-
-Let the adapter own accumulation, deduplication, and lifecycle transitions.
-Let the component read the result.
-The [Signals guide](/docs/angular/langgraph/concepts/angular-signals) shows the boundary in practice.
-
-![LangGraph stream chunks and AG-UI SSE events both enter a runtime adapter that owns accumulation, deduplication and lifecycle transitions, and the adapter publishes one Agent contract of Angular signals - messages, status, toolCalls, state, error and interrupt - that chat components and an approved component registry read, with user intent travelling back through the same contract.](/blog/diagrams/agent-contract-boundary.svg)
-
-The tradeoff is that normalization can hide useful runtime detail.
-Keep an explicit event escape hatch for information that isn't durable UI state, but don't publish messages or tool calls through two competing sources.
-Two sources of truth create timing bugs that are difficult to reproduce and even harder to explain to a user.
-
-## Pattern 3: Make tool progress part of the product
+Something better than "Working…".
 
 Tool calls aren't developer logs.
-They're the part of the product that explains where the time went and what authority the agent used.
-
-“Working…” tells the user almost nothing.
-“Searching 12 policies,” “Drafting the refund,” and “Waiting for the billing service” set an expectation and make a slow run legible.
-
-Treat each important tool as a small state machine:
-
-- what the agent intends to do;
-- what is running now;
-- what completed, with a useful result;
-- what failed, and whether the user can recover.
+They explain where the time went and what authority the agent used.
+In Figure 1, the `request_approval` call shows up as streaming first, then as a running call once its arguments parse, then as pending while it waits.
+Each of those states can drive a different card.
 
 Raw JSON arguments usually aren't the right UI.
-Map high-value tools to product-specific Angular components, group repetitive background calls, and keep low-value orchestration noise out of the main reading path.
-Threadplane's [tool-call templates](/docs/angular/chat/components/chat-tool-call-template) let a team replace the default card one tool at a time.
+Map the tools that matter to your own components and let the rest use the default card.
+In Angular that's one template per tool:
 
-Custom tool UI costs more than a generic trace.
-Spend that effort where the result changes a user's decision, where latency is meaningful, or where a failure needs a next step.
-The rest can use a compact default.
+```html
+<chat [agent]="agent">
+  <ng-template chatToolCallTemplate="request_approval" let-call let-status="status">
+    <cleanup-plan [reason]="call.args.reason" [status]="status" />
+  </ng-template>
+</chat>
+```
 
-## Pattern 4: Pause before consequential writes
+The [tool-call template docs](/docs/angular/chat/components/chat-tool-call-template) cover the wildcard template and the default card.
+Spend custom UI where the result changes a user's decision or a failure needs a next step.
+A compact default is fine for the rest.
 
-An approval shown after a write isn't human-in-the-loop.
+## Where should the pause live?
+
+On the server, before the write.
+
+An approval shown _after_ a write isn't human-in-the-loop.
 It's a receipt.
 
-For a consequential action, the backend should pause _before_ execution and persist enough state to resume from the same point.
-The UI should show what will change, which resource is affected, and the values the agent intends to use.
-Then the user can approve, reject, or edit the proposal.
+For a consequential action, the backend pauses before it executes and keeps enough state to resume from the same point.
+That's what the example's `request_approval` tool does: it calls LangGraph's `interrupt()` and waits.
+The UI shows what will change and answers with `agent.resume()`.
 
 Keep authorization on the server.
-An Angular approval card expresses a decision; it doesn't replace permission checks, idempotency, or an audit record.
+An Angular approval card expresses a decision.
+It doesn't replace permission checks, idempotency or an audit record.
 
-Not every tool needs an interrupt.
-Approving every search or read turns safety into click fatigue.
-In my opinion, risk tiers work better: allow reversible reads, confirm sensitive or externally visible writes, and require stronger review for destructive or financial actions.
+Not every tool needs a pause, either.
+Approving every search turns safety into click fatigue.
+For me, three tiers work well: let reversible reads run, confirm writes other people will see, and ask for a stronger review before anything destructive or financial.
+The [AG-UI approval tutorial](/blog/human-in-the-loop-ag-ui-agents-in-angular) and its [LangGraph counterpart](/blog/human-in-the-loop-langgraph-agents-in-angular) walk through the code.
 
-The interrupt and resume shape belongs on the same neutral agent boundary, while each runtime decides how to checkpoint the work.
-The [AG-UI approval tutorial](/blog/human-in-the-loop-ag-ui-agents-in-angular) and its [LangGraph counterpart](/blog/human-in-the-loop-langgraph-agents-in-angular) cover the implementation details.
-
-## Pattern 5: Give threads durable semantics
+## What does a thread promise?
 
 A thread ID isn't just a sidebar key.
-It's the identity of work that may cross runs, routes, browser sessions, and deployments.
+It's the identity of work that may cross runs, routes, devices and deployments.
 
-Decide what a thread belongs to: a user, case, project, or task.
-Scope access on the server, use stable identifiers, and make a reload restore the same conversation from durable backend state.
+Decide what a thread belongs to: a user, a case, a project.
+Scope access on the server, and separate a _thread_ from a _run_.
+One thread holds many attempts, pauses and resumptions.
 
-Separate a _thread_ from a _run_ as well.
-One thread can contain many attempts, tool calls, pauses, and resumptions.
-If those concepts collapse into one loading boolean, retry and recovery behavior becomes ambiguous.
-
-Angular routing can make the active thread explicit and shareable.
 The URL can restore the active ID, but only the backend can restore the work behind it.
-The [thread-routing guide](/docs/angular/chat/guides/thread-routing) calls out that dependency, and the [LangGraph persistence guide](/docs/angular/langgraph/guides/persistence) covers checkpoints and thread restoration.
+The [thread-routing guide](/docs/angular/chat/guides/thread-routing) calls out that dependency, and the [LangGraph persistence guide](/docs/angular/langgraph/guides/persistence) covers checkpoints.
+On AG-UI, restoring a thread is opt-in through the session's `replay` or `persistence` options, and there's no checkpoint history to travel through.
+Choose the adapter whose durability matches the product, or own a thread service yourself.
 
-This is also where backend differences matter.
-The runtime-neutral `Agent` contract isn't a message database, and the AG-UI adapter doesn't currently provide LangGraph's history and time-travel APIs.
-Choose the adapter whose durability surface matches the product, or add an application-owned thread service instead of assuming the protocol solved persistence.
+## Can the agent choose the components?
 
-## Pattern 6: Let agents choose components, not invent UI
+Yes, from a catalog your team owns.
 
-Generative UI gets useful when the agent can choose the right surface for the job.
-It gets risky when “generate a surface” means “ship arbitrary code into the application.”
+Generative UI gets useful when the agent picks the right surface for the job.
+It gets risky when "generate a surface" means "ship arbitrary code into the app."
+So the agent returns a structured spec, and Angular resolves each type against registered components.
+An unregistered type can't instantiate anything.
 
-For me, the production pattern is a registry of approved Angular components.
-The agent returns a structured spec, and the frontend resolves each type against components your team owns.
+Pass a json-render catalog to `<chat [views]>`, built with `withViews()` to add components or `overrideViews()` to replace one.
+A2UI surfaces go through `[a2ui]` with their own catalog.
+The [generative UI guide](/docs/angular/chat/guides/generative-ui) and [custom catalogs](/docs/angular/chat/guides/custom-catalogs) show both.
 
-That boundary keeps accessibility, localization, analytics, validation, and theming inside the design system.
-It also limits what the agent can render.
-An unregistered type can't instantiate an Angular component.
+A small catalog won't express every layout the model imagines.
+That's the point: it produces a UI you can test, theme and make accessible.
 
-Threadplane supports this with a `ViewRegistry` for json-render and A2UI surfaces.
-You can add, override, or remove components as the product evolves; the [generative UI guide](/docs/angular/chat/guides/generative-ui) and [custom catalog patterns](/docs/angular/chat/guides/custom-catalogs) show how.
+## What happens when it breaks?
 
-The tradeoff is intentional constraint.
-A small catalog won't express every layout the model imagines, but it'll produce a UI your team can test and support.
-For unknown or invalid specs, define a plain-text fallback and capture enough diagnostic context to fix the contract without exposing private content.
+The session tells you which kind of broken.
 
-## Pattern 7: Design the unhappy path first
+`agent.error()` holds an `AgentError` with a `kind` (`'connection'`, `'auth'`, `'server'`, `'interrupted'` and `'aborted'`), a display `message`, and two fields I'd branch on: `retryable` and `recovery`.
+Here are six ways the same cleanup request can go wrong, each run through the real AG-UI session.
 
-Agent UI failures are rarely one clean exception.
-A stream can stop halfway through a sentence, a tool can time out after other tools completed, an approval can outlive its session, or a saved link can point to a thread the user can't access.
+<FailureFigure />
 
-The recovery behavior comes before polishing the happy path.
+The one I'd study is the stream that closes mid-reply.
+The partial text stays, but there's no Retry button.
+The request may already have done its work, and sending it again could run the cleanup twice.
+A stream that closes before any event _is_ safe to retry, and the session says so.
 
-- Classify errors so the UI retries only when retrying can help.
-- Preserve enough completed work to explain what happened.
-- Give the user a safe way to stop a run.
-- Handle stale threads and unsupported generated components.
-- Decide when to fall back to plain text or a non-agent workflow.
+Pressing Stop isn't an error at all.
+`submit()` resolves `'aborted'`, `status()` returns to `'idle'` and `error()` stays empty.
 
-The [`AgentError` model](/docs/angular/chat/guides/error-handling) distinguishes connection, authentication, server, and interrupted failures so the UI can respond differently.
-User aborts settle gracefully back to idle instead of becoming errors.
-That's more useful than rendering `Something went wrong` for everything.
+`<chat>` already renders `<chat-error>`, which follows exactly these rules.
+You only need your own UI for custom copy, and the [error handling guide](/docs/angular/chat/guides/error-handling) has the details.
 
-Testing should follow the same state model.
-Use a contract mock for component behavior, a fake adapter for streaming integration, and fixture replay for the small number of end-to-end paths that need the whole stack.
+For testing, I'd follow the same state model: `mockAgent()` for components, a scripted session for streaming behaviour, and fixture replay for the few paths that need the whole stack.
 The [AG-UI testing guide](/docs/angular/ag-ui/guides/testing) lays out those layers.
-
-Observe the transitions users feel: run duration, tool failures, interrupt wait time, retries, and thread restore failures.
-Keep event properties operational and out of prompt, completion, tool-input, and tool-output content unless your own policy explicitly requires otherwise.
-Threadplane's browser instrumentation runs through an app-owned sink, which keeps that boundary under your control.
-
-## What about backend portability?
-
-Backend portability is the result of these patterns, not a one-line provider swap you can assume forever.
-
-If components depend on the neutral contract, tool UI depends on normalized tool state, and approvals use a common interrupt shape, then LangGraph and AG-UI backends can share most of the Angular surface.
-The [adapter guide](/docs/choosing-an-adapter) documents that common boundary.
-
-But portability has limits.
-If the product depends on LangGraph checkpoint history, a runtime-specific branch model, or a custom AG-UI event, that feature needs an explicit adapter boundary and its own tests.
-
-That's fine!
-The goal isn't to erase useful backend capabilities.
-It's to make the coupling visible, small, and intentional.
 
 ## Conclusion
 
-Agentic UI in Angular isn't a more animated chat transcript.
-It's the product layer that turns asynchronous agent work into state a user can understand and actions a user can control.
+Agentic UI in Angular isn't a more animated transcript.
+It's the layer that turns asynchronous agent work into state a user can read and actions a user can control.
 
 Start with plain chat when plain chat is enough.
-When the agent gains more time, authority, or persistence, add the patterns that make those capabilities legible: a neutral contract, Signals, meaningful tool progress, approvals, durable threads, constrained components, and rehearsed recovery.
+When the agent gains time, authority or persistence, read the run as state: what it's doing, what it's waiting on, and what broke.
 
-These are the production patterns I think are worth carrying into an Angular architecture review.
-If your team has found another one, let me know what made the difference. 💚
+If your team has found a pattern I missed, let me know what made the difference. 💚

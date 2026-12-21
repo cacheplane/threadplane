@@ -36,3 +36,7 @@ export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.Approval
 const rlStorage = () => import('./rl-storage');
 export const RewardClockFigure = dynamic(() => rlStorage().then((m) => m.RewardClockFigure));
 export const DenominatorFigure = dynamic(() => rlStorage().then((m) => m.DenominatorFigure));
+// Agentic UI in Angular: production patterns after the demo
+const production = () => import('./production');
+export const RunStateFigure = dynamic(() => production().then((m) => m.RunStateFigure));
+export const FailureFigure = dynamic(() => production().then((m) => m.FailureFigure));
