@@ -1,7 +1,8 @@
 import { getNarrativeDocuments } from './docs-catalog';
 import type { Metadata } from 'next';
 import { getAllSolutionSlugs } from './solutions-data';
-import { specialDocsPages } from './docs-config';
+import galleries from './docs-galleries.json';
+import { galleryDirectory, specialDocsPages } from './docs-config';
 import { getAllPosts } from './blog';
 import { SITE_ORIGIN } from './site-origin';
 import { HERO_H1 } from './positioning';
@@ -180,5 +181,6 @@ export function getSitemapRoutes(): string[] {
   const specialDocsRoutes = specialDocsPages.map((page) => page.path);
   const blogRoutes = getAllPosts().map((p) => `/blog/${p.slug}`);
 
-  return [...new Set([...staticRoutes, ...solutionRoutes, ...docsRoutes, ...specialDocsRoutes, ...blogRoutes, ...apiPagePaths(readApiIndex())])];
+  const galleryRoutes = [galleryDirectory.href, ...Object.values(galleries).map(g => g.path)];
+  return [...new Set([...staticRoutes, ...solutionRoutes, ...docsRoutes, ...specialDocsRoutes, ...galleryRoutes, ...blogRoutes, ...apiPagePaths(readApiIndex())])];
 }

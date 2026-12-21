@@ -1,12 +1,14 @@
-import { StrictMode, useSyncExternalStore } from 'react';
+import { Host, store } from '../../../test/a2ui.js';
+import { StrictMode } from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createA2uiSurfaces, type A2uiActionMessage, type A2uiSurfaces, type A2uiValue } from '@threadplane/content/a2ui';
-import { A2uiSurface, type A2uiSurfaceProps } from '../index';
+import { type A2uiActionMessage } from '@threadplane/content/a2ui';
 
 beforeEach(() => {
-  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+  HTMLDialogElement.prototype.showModal = vi.fn(function (
+    this: HTMLDialogElement
+  ) {
     this.setAttribute('open', '');
   });
   HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
@@ -19,25 +21,21 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-type Message = Parameters<A2uiSurfaces['apply']>[0];
-function store(components: readonly Record<string, unknown>[], data: unknown = {}) {
-  const surfaces = createA2uiSurfaces();
-  for (const message of [
-    { version: 'v0.9', createSurface: { surfaceId: 's', catalogId: 'basic' } },
-    { version: 'v0.9', updateComponents: { surfaceId: 's', components } },
-    { version: 'v0.9', updateDataModel: { surfaceId: 's', value: data } },
-  ])
-    surfaces.apply(message as unknown as Message);
-  return surfaces;
-}
-function Host({ surfaces, ...props }: { surfaces: A2uiSurfaces } & Omit<A2uiSurfaceProps, 'surface' | 'surfaces'>) {
-  const snapshot = useSyncExternalStore(surfaces.subscribe, surfaces.getSnapshot, surfaces.getSnapshot);
-  return <A2uiSurface surface={snapshot.surfaces[0]} surfaces={surfaces} {...props} />;
-}
-const text = (value: string) => ({ call: 'formatString', args: { value } });
-const button = (id: string, label: string, functionCall: unknown, extra: Record<string, unknown> = {}) => [
-  { id, component: 'Button', child: `${id}-label`, action: { functionCall }, ...extra },
-  { id: `${id}-label`, component: 'Text', text: label },
+const text = (value: string) => ({ '@call': 'formatString', args: { value } });
+const button = (
+  id: string,
+  label: string,
+  functionCall: unknown,
+  extra: Record<string, unknown> = {}
+) => [
+  {
+    id,
+    component: 'Button',
+    child: `${id}Label`,
+    action: { functionCall },
+    ...extra,
+  },
+  { id: `${id}Label`, component: 'Text', text: label },
 ];
 const pressable = (node: HTMLElement) => !(node as HTMLButtonElement).disabled;
 
@@ -46,34 +44,72 @@ describe('A2UI function-call props', () => {
     const surfaces = store(
       [
         { id: 'root', component: 'Column', children: ['line', 'name'] },
-        { id: 'line', component: 'Text', text: text("${/n} ${pluralize(value:${/n}, one:'night', other:'nights')} for ${/guest}") },
-        { id: 'name', component: 'TextField', label: 'Guest', value: { path: '/guest' } },
+        {
+          id: 'line',
+          component: 'Text',
+          text: text(
+            "${/n} ${pluralize(value:${/n}, one:'night', other:'nights')} for ${/guest}"
+          ),
+        },
+        {
+          id: 'name',
+          component: 'TextField',
+          label: 'Guest',
+          value: { '@path': '/guest' },
+        },
       ],
       { n: 1, guest: 'Ada' }
     );
-    const view = render(<StrictMode><Host surfaces={surfaces} /></StrictMode>);
+    const view = render(
+      <StrictMode>
+        <Host surfaces={surfaces} />
+      </StrictMode>
+    );
     expect(view.getByText('1 night for Ada')).toBeTruthy();
-    fireEvent.change(view.getByRole('textbox', { name: 'Guest' }), { target: { value: 'Grace' } });
+    fireEvent.change(view.getByRole('textbox', { name: 'Guest' }), {
+      target: { value: 'Grace' },
+    });
     expect(view.getByText('1 night for Grace')).toBeTruthy();
-    act(() => surfaces.apply({ version: 'v0.9', updateDataModel: { surfaceId: 's', path: '/n', value: 3 } } as unknown as Message));
+    act(() =>
+      surfaces.apply({
+        version: '1.0',
+        updateDataModel: { surfaceId: 's', path: '/n', value: 3 },
+      })
+    );
     expect(view.getByText('3 nights for Grace')).toBeTruthy();
   });
 
-  it('leaves out a prop whose call has no value, and fixes an input given a computed value', () => {
+  it('leaves out a label whose binding has no value, and fixes an input given a computed value', () => {
     const surfaces = store(
       [
         { id: 'root', component: 'Column', children: ['ref', 'tabs'] },
-        { id: 'ref', component: 'TextField', label: { call: 'launch', args: {} }, placeholder: 'Reference', value: text('LYS-${/n}') },
-        { id: 'tabs', component: 'Tabs', tabs: [{ title: text('Leg ${/n}'), child: 'body' }] },
-        { id: 'body', component: 'ChoicePicker', label: 'Seat', value: { path: '/seat' }, options: [{ label: text('Row ${/n}'), value: 'a' }] },
+        {
+          id: 'ref',
+          component: 'TextField',
+          label: { '@path': '/missing' },
+          placeholder: 'Reference',
+          value: text('LYS-${/n}'),
+        },
+        {
+          id: 'tabs',
+          component: 'Tabs',
+          tabs: [{ title: text('Leg ${/n}'), child: 'body' }],
+        },
+        {
+          id: 'body',
+          component: 'ChoicePicker',
+          label: 'Seat',
+          value: { '@path': '/seat' },
+          options: [{ label: text('Row ${/n}'), value: 'a' }],
+        },
       ],
-      { n: 7 }
+      { n: 7, seat: [] }
     );
     const view = render(<Host surfaces={surfaces} />);
     const input = view.getByPlaceholderText('Reference') as HTMLInputElement;
     expect(input.value).toBe('LYS-7');
     expect(input.readOnly).toBe(true);
-    expect(view.container.querySelector('label')?.textContent ?? '').not.toContain('launch');
+    expect(input.getAttribute('aria-label')).toBe('Text');
     expect(view.getByRole('tab', { name: 'Leg 7' })).toBeTruthy();
     expect(view.getByRole('radio', { name: 'Row 7' })).toBeTruthy();
   });
@@ -82,152 +118,231 @@ describe('A2UI function-call props', () => {
     const onAction = vi.fn<(message: A2uiActionMessage) => void>();
     const surfaces = store(
       [
-        { id: 'root', component: 'Button', child: 'l', action: { event: { name: 'book', context: { line: text('Hi ${/guest}') } } } },
+        {
+          id: 'root',
+          component: 'Button',
+          child: 'l',
+          action: {
+            event: { name: 'book', context: { line: text('Hi ${/guest}') } },
+          },
+        },
         { id: 'l', component: 'Text', text: 'Book' },
       ],
       { guest: 'Ada' }
     );
     const view = render(<Host surfaces={surfaces} onAction={onAction} />);
     fireEvent.click(view.getByRole('button', { name: 'Book' }));
-    expect(onAction.mock.calls[0][0].action.context).toEqual({ line: 'Hi Ada' });
+    expect(onAction.mock.calls[0][0].action.context).toEqual({
+      line: 'Hi Ada',
+    });
   });
 });
 
 describe('A2UI function-call actions', () => {
   const page = (...buttons: ReturnType<typeof button>[]) => [
-    { id: 'root', component: 'Column', children: ['name', ...buttons.map(([item]) => item.id)] },
-    { id: 'name', component: 'TextField', label: 'Guest', value: { path: '/guest' }, checks: [{ condition: { call: 'required', args: { value: { path: '/guest' } } }, message: 'Required' }] },
+    {
+      id: 'root',
+      component: 'Column',
+      children: ['name', ...buttons.map(([item]) => item.id)],
+    },
+    {
+      id: 'name',
+      component: 'TextField',
+      label: 'Guest',
+      value: { '@path': '/guest' },
+      '@checks': [
+        {
+          condition: {
+            '@call': 'required',
+            args: { value: { '@path': '/guest' } },
+          },
+          message: 'Required',
+        },
+      ],
+    },
     ...buttons.flat(),
   ];
 
-  it('runs a named function with arguments resolved at the press, and sends nothing', () => {
-    const share = vi.fn<(args: { readonly [name: string]: A2uiValue }) => void>();
+  const local = {
+    '@call': 'share',
+    args: { guest: { '@path': '/guest' }, line: text('Hi ${/guest}') },
+  };
+  const openUrl = (url: unknown) => ({ '@call': 'openUrl', args: { url } });
+  const localActions = { share: { path: '/shared', update: () => true } };
+
+  it('requires a trusted gesture before calling a registered local function', async () => {
+    const update = vi.fn(() => true);
+    const surfaces = store(
+      page(button('share', 'Share', local)),
+      { guest: 'Ada' },
+      { localActions: { share: { path: '/shared', update } } }
+    );
     const onAction = vi.fn();
-    const surfaces = store(page(button('share', 'Share', { call: 'share', args: { guest: { path: '/guest' }, line: text('Hi ${/guest}'), n: 2 } })), { guest: 'Ada' });
-    const view = render(<Host surfaces={surfaces} onAction={onAction} functions={{ share }} />);
-    fireEvent.change(view.getByRole('textbox', { name: 'Guest' }), { target: { value: 'Grace' } });
-    const before = surfaces.getSnapshot();
-    fireEvent.click(view.getByRole('button', { name: 'Share' }));
-    expect(share.mock.calls).toEqual([[{ guest: 'Grace', line: 'Hi Grace', n: 2 }]]);
-    expect(Object.isFrozen(share.mock.calls[0][0])).toBe(true);
+    const view = render(<Host surfaces={surfaces} onAction={onAction} />);
+    fireEvent.change(view.getByRole('textbox'), { target: { value: 'Grace' } });
+    const share = view.getByRole('button', { name: 'Share' });
+    expect(pressable(share)).toBe(true);
+    await act(async () => {
+      fireEvent.click(share);
+    });
+    expect(update).not.toHaveBeenCalled();
     expect(onAction).not.toHaveBeenCalled();
-    expect(surfaces.getSnapshot()).toBe(before);
+    expect(surfaces.runtime.model('s')).toEqual({ guest: 'Grace' });
   });
 
-  it('needs no onAction, and calls the function of the latest render', () => {
-    const first = vi.fn();
-    const second = vi.fn();
-    const surfaces = store(page(button('share', 'Share', { call: 'share' })), { guest: 'Ada' });
-    const view = render(<Host surfaces={surfaces} functions={{ share: first }} />);
-    view.rerender(<Host surfaces={surfaces} functions={{ share: second }} />);
-    fireEvent.click(view.getByRole('button', { name: 'Share' }));
-    expect(first).not.toHaveBeenCalled();
-    expect(second.mock.calls).toEqual([[{}]]);
-  });
-
-  it('is not held back by failing input checks and shows no messages', () => {
-    const share = vi.fn();
-    const onValidationError = vi.fn();
-    const surfaces = store(page(button('share', 'Share', { call: 'share' })), { guest: '' });
-    const view = render(<Host surfaces={surfaces} functions={{ share }} onValidationError={onValidationError} />);
-    fireEvent.click(view.getByRole('button', { name: 'Share' }));
-    expect(share).toHaveBeenCalledTimes(1);
-    expect(onValidationError).not.toHaveBeenCalled();
-    expect(view.queryAllByRole('alert')).toHaveLength(0);
-  });
-
-  it('disables a Button whose function nothing can run or whose own checks fail', () => {
-    const share = vi.fn();
-    const failing = { checks: [{ condition: { call: 'required', args: { value: { path: '/guest' } } }, message: 'Required' }] };
-    const surfaces = store(
-      page(
-        button('known', 'Known', { call: 'share' }),
-        button('unknown', 'Unknown', { call: 'launch' }),
-        button('inherited', 'Inherited', { call: 'toString' }),
-        button('gated', 'Gated', { call: 'share' }, failing),
-        button('malformed', 'Malformed', { args: {} })
-      ),
-      { guest: '' }
+  it('scopes registered function handlers to one runtime', () => {
+    const components = page(button('share', 'Share', local));
+    const surfaces = store(components, { guest: 'Ada' }, { localActions });
+    expect(() => store(components, { guest: 'Ada' })).toThrow(
+      /Unrecognized function/
     );
-    const view = render(<Host surfaces={surfaces} functions={{ share }} />);
-    const named = (name: string) => view.getByRole('button', { name });
-    expect(['Known', 'Unknown', 'Inherited', 'Gated', 'Malformed'].map((name) => pressable(named(name)))).toEqual([true, false, false, false, false]);
-    fireEvent.change(view.getByRole('textbox', { name: 'Guest' }), { target: { value: 'Ada' } });
-    expect(pressable(named('Gated'))).toBe(true);
+    expect(
+      pressable(render(<Host surfaces={surfaces} />).getByRole('button'))
+    ).toBe(true);
   });
 
-  it('opens web, mail and phone addresses with the built-in openUrl, in a new tab without an opener', () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+  it('allows an unrelated action while rendering an invalid input', () => {
     const surfaces = store(
-      page(
-        button('web', 'Web', { call: 'openUrl', args: { url: text('https://example.test/t/${/guest}') } }),
-        button('mail', 'Mail', { call: 'openUrl', args: { url: 'mailto:ada@example.test' } }),
-        button('tel', 'Tel', { call: 'openUrl', args: { url: 'tel:+15550100' } }),
-        button('relative', 'Relative', { call: 'openUrl', args: { url: '/trips' } })
-      ),
-      { guest: 'ada' }
+      page(button('share', 'Share', local)),
+      { guest: '' },
+      { localActions }
     );
     const view = render(<Host surfaces={surfaces} />);
-    for (const name of ['Web', 'Mail', 'Tel', 'Relative']) fireEvent.click(view.getByRole('button', { name }));
-    expect(open.mock.calls).toEqual([
-      ['https://example.test/t/ada', '_blank', 'noopener,noreferrer'],
-      ['mailto:ada@example.test', '_blank', 'noopener,noreferrer'],
-      ['tel:+15550100', '_blank', 'noopener,noreferrer'],
-      [new URL('/trips', window.location.href).href, '_blank', 'noopener,noreferrer'],
-    ]);
+    expect(view.getByRole('alert').textContent).toBe('Required');
+    expect(pressable(view.getByRole('button'))).toBe(true);
   });
 
-  it('never opens a script, data or missing address', () => {
-    const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const urls = ['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,<p>x</p>', 'vbscript:x', 'file:///etc/hosts', 'http://[bad', '', '  ', 7, { path: '/nope' }];
-    const surfaces = store(page(...urls.map((url, index) => button(`u${index}`, `Link ${index}`, { call: 'openUrl', args: { url } }))), { guest: 'Ada' });
-    const view = render(<Host surfaces={surfaces} />);
-    for (const [index] of urls.entries()) {
-      const node = view.getByRole('button', { name: `Link ${index}` });
-      expect(pressable(node), String(urls[index])).toBe(false);
-      fireEvent.click(node);
+  it('rejects unknown and malformed functions, including inherited object names', () => {
+    for (const call of [
+      { '@call': 'launch', args: {} },
+      { '@call': 'toString', args: {} },
+      { args: {} },
+    ]) {
+      expect(() =>
+        store(page(button('bad', 'Bad', call)), { guest: '' })
+      ).toThrow();
     }
-    expect(open).not.toHaveBeenCalled();
   });
 
-  it('server renders an openUrl Button enabled, as the browser will', () => {
-    const surfaces = store(page(button('web', 'Web', { call: 'openUrl', args: { url: '/trips' } }), button('bad', 'Bad', { call: 'openUrl', args: { url: 'javascript:x' } })), { guest: 'Ada' });
-    const html = renderToString(<A2uiSurface surface={surfaces.getSnapshot().surfaces[0]} />);
-    expect(html).toMatch(/<button type="button" class="a2ui-btn a2ui-btn--default">(?:<[^>]+>)*Web/);
-    expect(html).toMatch(/<button type="button" class="a2ui-btn a2ui-btn--default" disabled="">(?:<[^>]+>)*Bad/);
+  it('disables just the function button whose check fails', () => {
+    const checks = {
+      '@checks': [
+        {
+          condition: {
+            '@call': 'required',
+            args: { value: { '@path': '/guest' } },
+          },
+          message: 'Required',
+        },
+      ],
+    };
+    const surfaces = store(
+      page(
+        button('share', 'Share', local),
+        button('gated', 'Gated', local, checks)
+      ),
+      { guest: '' },
+      { localActions }
+    );
+    const view = render(<Host surfaces={surfaces} />);
+    expect(pressable(view.getByRole('button', { name: 'Share' }))).toBe(true);
+    const gated = view.getByRole('button', { name: 'Gated' });
+    expect(pressable(gated)).toBe(false);
+    fireEvent.change(view.getByRole('textbox'), { target: { value: 'Ada' } });
+    expect(pressable(gated)).toBe(true);
   });
 
-  it('treats an argument named __proto__ as a plain key', () => {
-    const share = vi.fn();
-    const surfaces = store(page(button('share', 'Share', JSON.parse('{"call":"share","args":{"__proto__":{"polluted":true},"a":1}}'))), { guest: 'Ada' });
-    const view = render(<Host surfaces={surfaces} functions={{ share }} />);
-    fireEvent.click(view.getByRole('button', { name: 'Share' }));
-    const args = share.mock.calls[0][0];
-    expect(Object.keys(args).sort()).toEqual(['__proto__', 'a']);
-    expect(args.polluted).toBeUndefined();
-    expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
-  });
-
-  it('lets the application replace openUrl', () => {
+  it('blocks synthetic openUrl actions and reports each denial without its target', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    const openUrl = vi.fn();
-    const surfaces = store(page(button('web', 'Web', { call: 'openUrl', args: { url: 'javascript:alert(1)' } })), { guest: 'Ada' });
-    const view = render(<Host surfaces={surfaces} functions={{ openUrl }} />);
-    fireEvent.click(view.getByRole('button', { name: 'Web' }));
-    expect(openUrl.mock.calls).toEqual([[{ url: 'javascript:alert(1)' }]]);
+    const onValidationError = vi.fn();
+    const urls = [
+      'https://example.test/t/Ada',
+      'mailto:ada@example.test',
+      'tel:+15550100',
+      '/trips',
+    ];
+    const surfaces = store(
+      page(...urls.map((url, i) => button('u' + i, 'Link ' + i, openUrl(url)))),
+      { guest: 'Ada' }
+    );
+    const view = render(
+      <Host surfaces={surfaces} onValidationError={onValidationError} />
+    );
+    for (const target of view.getAllByRole('button'))
+      await act(async () => {
+        fireEvent.click(target);
+      });
+    expect(open).not.toHaveBeenCalled();
+    expect(onValidationError).toHaveBeenCalledTimes(urls.length);
+    for (const [frame] of onValidationError.mock.calls) {
+      expect(frame.error.code).toBe('EXPRESSION_ERROR');
+      expect(JSON.stringify(frame)).not.toContain('example.test');
+    }
+  });
+
+  it('never opens a script, data or missing address', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const urls = [
+      'javascript:alert(1)',
+      ' JavaScript:alert(1)',
+      'data:text/html,<p>x</p>',
+      'vbscript:x',
+      'file:///etc/hosts',
+      'http://[bad',
+      '',
+      '  ',
+      { '@path': '/nope' },
+    ];
+    const surfaces = store(
+      page(
+        ...urls.map((_, i) =>
+          button('u' + i, 'Link ' + i, openUrl({ '@path': '/urls/' + i }))
+        )
+      ),
+      { guest: 'Ada', urls }
+    );
+    const view = render(<Host surfaces={surfaces} />);
+    for (const target of view.getAllByRole('button'))
+      await act(async () => {
+        fireEvent.click(target);
+      });
     expect(open).not.toHaveBeenCalled();
   });
 
-  it('still opens a Modal when its trigger has a function-call action', () => {
-    const share = vi.fn();
-    const surfaces = store([
-      { id: 'root', component: 'Modal', trigger: 'open', content: 'body' },
-      ...button('open', 'Details', { call: 'share' }),
-      { id: 'body', component: 'Text', text: 'Inside' },
-    ]);
-    const view = render(<Host surfaces={surfaces} functions={{ share }} />);
-    fireEvent.click(view.getByRole('button', { name: 'Details' }));
-    expect(share).toHaveBeenCalledTimes(1);
-    expect(view.getByRole('button', { name: 'Details' }).getAttribute('aria-expanded')).toBe('true');
+  it('server renders a registered openUrl action enabled in a live surface and disabled during replay', () => {
+    const surfaces = store(page(button('web', 'Web', openUrl('/trips'))), {
+      guest: 'Ada',
+    });
+    expect(renderToString(<Host surfaces={surfaces} />)).not.toContain(
+      'disabled'
+    );
+    expect(
+      renderToString(<Host surfaces={surfaces} editable={false} />)
+    ).toContain('disabled');
+  });
+
+  it('does not let applications replace the built-in openUrl', () => {
+    expect(() =>
+      store([], {}, { localActions: { openUrl: localActions.share } })
+    ).toThrow(/Invalid local action/);
+  });
+
+  it('still opens a Modal when its trigger has a function-call action', async () => {
+    const surfaces = store(
+      [
+        { id: 'root', component: 'Modal', trigger: 'open', content: 'body' },
+        ...button('open', 'Details', local),
+        { id: 'body', component: 'Text', text: 'Inside' },
+      ],
+      { guest: 'Ada' },
+      { localActions }
+    );
+    const view = render(<Host surfaces={surfaces} />);
+    const trigger = view.getByRole('button', { name: 'Details' });
+    await act(async () => {
+      fireEvent.click(trigger);
+    });
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(view.getByRole('dialog').textContent).toContain('Inside');
   });
 });

@@ -18,18 +18,18 @@
  */
 :root {
   /* Colour */
-  --a2ui-primary: #2f6fed;
+  --a2ui-primary: #15253e;
   --a2ui-on-primary: #ffffff;
-  --a2ui-primary-hover: #245bd0;
+  --a2ui-primary-hover: #0e1b2e;
   --a2ui-secondary: #5f6470;
   --a2ui-on-secondary: #ffffff;
   --a2ui-surface: #ffffff;
-  --a2ui-on-surface: #1a1d23;
-  --a2ui-surface-variant: rgba(0, 0, 0, 0.04);
-  --a2ui-on-surface-variant: rgba(0, 0, 0, 0.6);
-  --a2ui-outline: rgba(0, 0, 0, 0.12);
+  --a2ui-on-surface: #0a0a0a;
+  --a2ui-surface-variant: #f5f5f5;
+  --a2ui-on-surface-variant: #464646;
+  --a2ui-outline: #e5e5e5;
   --a2ui-outline-variant: rgba(0, 0, 0, 0.06);
-  --a2ui-error: #dc2626;
+  --a2ui-error: #b91c1c;
   --a2ui-on-error: #ffffff;
   --a2ui-scrim: rgba(0, 0, 0, 0.4);
 

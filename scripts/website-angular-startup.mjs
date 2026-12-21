@@ -2,6 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import http from 'node:http';
 import https from 'node:https';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 import { resolve } from 'node:path';
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -224,10 +225,7 @@ async function build(entries) {
   );
 }
 
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     const entries = parseServers(process.env.WEBSITE_ANGULAR_SERVERS);
     await build(entries);

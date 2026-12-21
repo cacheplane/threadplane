@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { capabilityModules, frontendCapabilityModules } from '@threadplane/cockpit-registry';
 import entrypoints from '../../content/api/entrypoints.json';
-import { specialDocsPages } from './docs-config';
+import { findDocsPage, specialDocsPages } from './docs-config';
 import {
   documentCatalog,
   getDocumentVariant,
@@ -48,7 +48,7 @@ describe('explicit narrative document catalog', () => {
     }
     expect(new Set(documentCatalog.map(doc => doc.id)).size).toBe(documentCatalog.length);
     const variants = getNarrativeDocuments();
-    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(117);
+    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(120);
     expect(getDocumentVariant('runtimes/aws-strands/agentcore', 'react')?.href)
       .toBe('/docs/react/runtimes/aws-strands/agentcore');
     expect(getDocumentVariant('chat/components/chat', 'react')?.title).toBe('Chat');
@@ -159,6 +159,40 @@ describe('explicit narrative document catalog', () => {
         expect(source).not.toMatch(/npm (?:install|i) @threadplane\/react/);
       }
     }
+  });
+
+  it.each(['angular', 'react'] as const)('embeds the native gallery on the %s A2UI guide', (framework) => {
+    const doc = getDocumentVariant('a2ui/guides/component-gallery', framework)!;
+    expect(doc.href).toBe(`/docs/${framework}/a2ui/guides/component-gallery`);
+    expect(findDocsPage('a2ui', 'guides', 'component-gallery')?.title).toBe(doc.title);
+    expect(doc.lessonId).toBeUndefined();
+    expect(doc.apiEntrypointIds).toContain(`${framework}/a2ui`);
+    const source = fs.readFileSync(path.join(contentRoot, doc.source), 'utf8');
+    expect(source).toContain('<ComponentGallery library="a2ui" />');
+    expect(source).toContain('/docs/galleries/a2ui');
+    expect(source).toContain(`/docs/${framework}/chat/a2ui/catalog`);
+  });
+
+  it.each(['angular', 'react'] as const)('connects the %s Chat gallery to its guide and API', framework => {
+    const doc = getDocumentVariant('chat/guides/component-gallery', framework);
+    if (!doc) throw new Error(`Missing ${framework} Chat guide`);
+    expect(doc.href).toBe(`/docs/${framework}/chat/guides/component-gallery`);
+    expect(findDocsPage('chat', 'guides', 'component-gallery')?.title).toBe(doc.title);
+    expect(doc.apiEntrypointIds).toContain(`${framework}/chat`);
+    const source = fs.readFileSync(path.join(contentRoot, doc.source), 'utf8');
+    expect(source).toContain('<ComponentGallery library="chat" />');
+    expect(source).toContain('/docs/galleries/chat');
+  });
+
+  it.each(['angular', 'react'] as const)('connects the %s json-render gallery to its guide and API', framework => {
+    const doc = getDocumentVariant('render/guides/component-gallery', framework);
+    if (!doc) throw new Error(`Missing ${framework} json-render guide`);
+    expect(doc.href).toBe(`/docs/${framework}/render/guides/component-gallery`);
+    expect(findDocsPage('render', 'guides', 'component-gallery')?.title).toBe(doc.title);
+    expect(doc.apiEntrypointIds).toContain(`${framework}/render`);
+    const source = fs.readFileSync(path.join(contentRoot, doc.source), 'utf8');
+    expect(source).toContain('<ComponentGallery library="render" />');
+    expect(source).toContain('/docs/galleries/json-render');
   });
 
   it('offers the same workbench journey in each framework with honest runnable links', () => {

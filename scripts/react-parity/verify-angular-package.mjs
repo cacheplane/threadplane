@@ -1,7 +1,7 @@
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { assertHeadlessInputs, assertParserFreeInputs, consumerSpecifiers, packLocalArtifacts, runConsumer } from './verify-packages.mjs';
@@ -195,4 +195,4 @@ export async function verifyAngularPackage(root = process.cwd()) {
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await verifyAngularPackage();
+if (isEntryPoint(import.meta.url)) await verifyAngularPackage();

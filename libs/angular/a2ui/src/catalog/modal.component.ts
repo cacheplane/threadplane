@@ -88,7 +88,7 @@ import { RenderElementComponent } from '@threadplane/angular/render';
 })
 export class A2uiModalComponent {
   /**
-   * v0.9: childKeys[0] = trigger (inline entry point),
+   * 1.0: childKeys[0] = trigger (inline entry point),
    *       childKeys[1] = content (modal body).
    */
   readonly childKeys = input<string[]>([]);

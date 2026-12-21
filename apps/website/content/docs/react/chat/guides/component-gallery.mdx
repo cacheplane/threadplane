@@ -1,0 +1,24 @@
+---
+title: Component Gallery
+description: Try native React Chat components alongside Angular with local streaming replies, editable messages, tool results and approvals.
+---
+
+# Chat component gallery
+
+Try the native Angular and React components side by side in the default Threadplane theme. [Open the full Chat gallery](/docs/galleries/chat) to search by component or share a link.
+
+<ComponentGallery library="chat" />
+
+## Try a conversation
+
+Send a message in the React column and watch a scripted reply stream in. Try **Stop** mid-reply. Each column has its own session. Messages stay in this browser and the demo needs no server or API key.
+
+Open **Browse components** or press `/` inside the gallery to search. Try **MessageEditor** to revise a question, **ToolActivity** to inspect a train search, and **ApprovalCard** to accept or cancel a simulated save. **Reset** restores both columns.
+
+## Use a component in React
+
+Choose **Code** on any row to copy the React JSX for your app. On mobile, select the **React** tab. Connect the bindings to your own data and handlers. The **React** link in the row header opens the API reference.
+
+ For a complete conversation, import `Chat` from `@threadplane/react/chat` and pass your session to `<Chat session={session} />`.
+
+[Try Chat without a backend](/docs/react/chat/getting-started/try-without-a-backend) or [connect a live session](/docs/react/chat/getting-started/quickstart).

@@ -18,9 +18,10 @@ function quickstart(framework: 'angular' | 'react', topic: string) {
 it('keeps the guest form portable between the Angular and React quickstarts', () => {
   const examples = (['angular', 'react'] as const).map((framework) => {
     const doc = quickstart(framework, 'a2ui/getting-started');
-    const messages = doc.match(/^const surfaceId = [\s\S]*?^\];$/m)?.[0];
-    expect(messages).toContain('const messages: A2uiMessage[]');
-    return messages;
+    const form = doc.match(/^( +)const guest = [\s\S]*?^\1\}\);$/m);
+    expect(form?.[0]).toContain('runtime.apply({');
+    expect(form?.[0]).toContain("version: '1.0'");
+    return form?.[0].split('\n').map((line) => line.slice(form[1].length));
   });
   expect(examples[0]).toEqual(examples[1]);
 });

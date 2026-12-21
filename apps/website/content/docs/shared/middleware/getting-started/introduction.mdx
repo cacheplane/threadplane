@@ -102,7 +102,7 @@ These are source-tree changes, with no package release or version bump implied. 
 | `has_server_tool_call()` | Checks whether the last message calls a server or unknown tool. |
 | `route_after_agent()` | Routing helper for conditional edges. |
 | `last_message()` | Reads the last message from state. |
-| `a2ui_client_capabilities(state)` | Reads the A2UI client capabilities the frontend advertised, or `None` when it advertised none. |
+| `a2ui_renderer_capabilities(state)` | Reads the A2UI 1.0 renderer capabilities the frontend advertised, or `None` when it advertised none. |
 | `announce_subagent(config, tool_call_id)` | Emits a custom event binding a child graph's stream namespace to the tool call that started it. |
 | `emit_custom_event(name, value, config=None)` | Pushes a payload to the frontend as an AG-UI `CUSTOM` event, on the one delivery path an `ag-ui-langgraph` bridge reads. |
 

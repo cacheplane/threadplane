@@ -14,7 +14,7 @@ import { A2uiSurface } from '../../../../../libs/cockpit-a2ui-react/src/index';
 function humanText(content: string) {
   try {
     const value = JSON.parse(content);
-    if (value.version === 'v0.9') {
+    if (value.version === '1.0') {
       const labels: Record<string, string> = {
         bookingSubmit: 'Search flights',
         flightSelect: 'Select demonstration flight',

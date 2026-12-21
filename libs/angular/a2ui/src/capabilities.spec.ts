@@ -1,11 +1,20 @@
-import { describe, expect, it } from 'vitest';
-import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
-import { a2uiClientCapabilities } from './capabilities';
-
-describe('a2uiClientCapabilities', () => {
-  it('advertises the basic catalog', () => {
-    expect(a2uiClientCapabilities()).toEqual({
-      supportedCatalogIds: [A2UI_BASIC_CATALOG_ID],
-    });
+import { it, expect } from 'vitest';
+import { basicCatalogId } from '@threadplane/a2ui';
+import {
+  experimentalFoundationRuntime,
+  foundationCatalogId,
+} from '@threadplane/a2ui/foundation';
+import { a2uiRendererCapabilities } from './capabilities';
+it('advertises Basic only until Foundation is explicitly enabled', () => {
+  expect(a2uiRendererCapabilities()).toEqual({
+    '1.0': { supportedCatalogIds: [basicCatalogId] },
   });
+  expect(
+    a2uiRendererCapabilities({ runtime: experimentalFoundationRuntime() })[
+      '1.0'
+    ].supportedCatalogIds
+  ).toEqual([basicCatalogId, foundationCatalogId]);
+  expect(a2uiRendererCapabilities()['1.0'].supportedCatalogIds).toEqual([
+    basicCatalogId,
+  ]);
 });

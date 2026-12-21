@@ -42,7 +42,7 @@ export class A2uiCheckBoxComponent {
   private readonly host = injectRenderHost();
 
   readonly label = input<string>('');
-  /** v0.9 prop: boolean checked state. */
+  /** 1.0 prop: boolean checked state. */
   readonly value = input<boolean>(false);
   /** Live validation message written by the surface's check gate
    * (bound to /_a2uiChecks/<id>); empty when valid. */

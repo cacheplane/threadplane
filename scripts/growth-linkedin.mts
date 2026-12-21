@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFile as readFileFs, realpath } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 import { promisify } from 'node:util';
 
 import {
@@ -664,10 +664,7 @@ export async function mainGrowthLinkedIn(
   }
 }
 
-const invokedPath = process.argv[1]
-  ? pathToFileURL(resolve(process.argv[1])).href
-  : null;
-if (invokedPath === import.meta.url) {
+if (isEntryPoint(import.meta.url)) {
   void mainGrowthLinkedIn().then(
     (exitCode) => {
       process.exitCode = exitCode;

@@ -1,4 +1,4 @@
-import { a2uiBasicCatalog, a2uiRenderer } from '@threadplane/angular/a2ui';
+import { catalog, renderer } from './a2ui';
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { ChatPopupComponent } from '@threadplane/angular/chat';
 import { AgUiShell } from '../shell/ag-ui-shell.component';
@@ -47,9 +47,8 @@ import { AppModePromoComponent } from './app-mode-promo.component';
 export class PopupMode {
   protected readonly agent = inject(AgUiShell).agent;
   protected readonly shell = inject(AgUiShell);
-  // Phase 4: A2UI component catalog forwarded to <chat-popup>.
-  protected readonly catalog = a2uiBasicCatalog();
-  protected readonly a2ui = a2uiRenderer({ catalog: this.catalog });
+  protected readonly catalog = catalog;
+  protected readonly a2ui = renderer;
 
   protected send(text: string): void {
     void this.agent.submit({ message: text });

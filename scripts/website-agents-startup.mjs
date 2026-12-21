@@ -1,5 +1,5 @@
-import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 import { runPool } from './website-angular-startup.mjs';
 
 const topics = ['planning', 'filesystem', 'subagents', 'skills', 'memory'];
@@ -67,10 +67,7 @@ export function parseAgentServers(value) {
   });
 }
 
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     await runPool(parseAgentServers(process.env.WEBSITE_AGENTS_SERVERS), {
       shutdownGraceMs: 1000,

@@ -142,12 +142,7 @@ function composition(selected, types, runtime) {
       ),
       'A2UI protocol declarations required'
     );
-    for (const path of runtime)
-      assert.doesNotMatch(
-        path,
-        /^node_modules\/@threadplane\/a2ui\//,
-        'A2UI protocol runtime forbidden'
-      );
+    assert.ok(runtime.includes('node_modules/@threadplane/a2ui/src/v1/index.js'), 'Installed A2UI 1.0 runtime required');
   }
   if (selected.angular)
     for (const p of [
@@ -232,7 +227,7 @@ function checkPath(path, selected) {
       ].includes(local[1]),
       'Unknown view local package'
     );
-  if (local?.[1] === 'a2ui' || local?.[1] === 'telemetry')
+  if ((selected.angular && local?.[1] === 'a2ui') || local?.[1] === 'telemetry')
     assert.ok(
       /\.d\.[cm]?ts$/.test(path) ||
         path === 'node_modules/@threadplane/' + local[1] + '/package.json',

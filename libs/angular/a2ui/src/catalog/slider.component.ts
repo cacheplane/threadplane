@@ -52,11 +52,11 @@ export class A2uiSliderComponent {
   private readonly host = injectRenderHost();
 
   readonly label = input<string>('');
-  /** v0.9 prop: value (resolved DynamicNumber). */
+  /** 1.0 prop: value (resolved DynamicNumber). */
   readonly value = input<number>(0);
-  /** v0.9 prop: lower bound (default 0). */
+  /** 1.0 prop: lower bound (default 0). */
   readonly min = input<number>(0);
-  /** v0.9 prop: upper bound. */
+  /** 1.0 prop: upper bound. */
   readonly max = input<number>(100);
   /** Live validation message written by the surface's check gate
    * (bound to /_a2uiChecks/<id>); empty when valid. */

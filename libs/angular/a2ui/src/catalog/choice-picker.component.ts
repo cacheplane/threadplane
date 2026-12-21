@@ -138,17 +138,17 @@ export class A2uiChoicePickerComponent {
   private readonly host = injectRenderHost();
 
   readonly label = input<string>('');
-  /** v0.9 prop: current selection (string[]). Normalized in `valueArray`
+  /** 1.0 prop: current selection (string[]). Normalized in `valueArray`
    * because LLMs sometimes seed the data model with a scalar (e.g. `"5"`)
    * instead of an array (`["5"]`); we coerce so .includes() works either way. */
   readonly value = input<string | string[] | undefined>(undefined);
   /** Resolved options with plain string labels (surface-to-spec resolves DynamicString). */
   readonly options = input<ResolvedOption[]>([]);
-  /** v0.9 prop: 'mutuallyExclusive' (single-select, default) or 'multipleSelection'. */
+  /** 1.0 prop: 'mutuallyExclusive' (single-select, default) or 'multipleSelection'. */
   readonly variant = input<'mutuallyExclusive' | 'multipleSelection'>('mutuallyExclusive');
-  /** v0.9 prop: render as 'checkbox' rows (default) or 'chips'. */
+  /** 1.0 prop: render as 'checkbox' rows (default) or 'chips'. */
   readonly displayStyle = input<'checkbox' | 'chips'>('checkbox');
-  /** v0.9 prop: when true, show a client-side option filter input. */
+  /** 1.0 prop: when true, show a client-side option filter input. */
   readonly filterable = input<boolean>(false);
   /** Keep local filtering available even when selections are read-only. */
   readonly disabled = input<boolean>(false);

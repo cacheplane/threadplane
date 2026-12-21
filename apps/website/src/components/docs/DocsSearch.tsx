@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   docsConfig,
+  galleryDirectory,
   getLibraryConfig,
   specialDocsPages,
   type LibraryId,
@@ -54,6 +55,7 @@ const allSearchablePages: SearchablePage[] = [
     href: page.path,
     libraryTitle: 'Start here',
   })),
+  { ...galleryDirectory, slug: 'component-gallery', libraryTitle: 'Start here' },
   ...getNarrativeDocuments().map((doc) => ({
     title: doc.title,
     description: doc.description,

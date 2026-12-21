@@ -4,6 +4,33 @@
   "projectType": "application",
   "sourceRoot": "examples/ag-ui",
   "targets": {
+    "e2e-react": {
+      "executor": "nx:run-commands",
+      "dependsOn": [{ "projects": ["examples-react-e2e"], "target": "typecheck" }],
+      "cache": false,
+      "options": {
+        "command": "npx playwright test --config examples/react-e2e/playwright.config.ts",
+        "env": { "REACT_EXAMPLE": "ag-ui" }
+      }
+    },
+    "serve-react": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "commands": [
+          "npx nx run examples-ag-ui-python:serve",
+          "npx vite --config examples/ag-ui/react/vite.config.mts"
+        ],
+        "parallel": true
+      }
+    },
+    "build-react": {
+      "executor": "nx:run-commands",
+      "outputs": ["{workspaceRoot}/dist/examples/ag-ui/react"],
+      "options": {
+        "command": "npx tsc -p examples/ag-ui/react && npx vite build --config examples/ag-ui/react/vite.config.mts"
+      }
+    },
     "serve": {
       "executor": "nx:run-commands",
       "options": {

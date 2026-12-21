@@ -1,6 +1,6 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
+import { isEntryPoint } from './entry-point.mjs';
 import { spawnSync } from 'node:child_process';
 
 const downloadConfig = 'Acquire::Retries "2";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n';
@@ -42,7 +42,7 @@ async function main() {
   console.log('APT download limits verified: retries=2, HTTP/HTTPS timeout=30 seconds');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isEntryPoint(import.meta.url)) {
   main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;

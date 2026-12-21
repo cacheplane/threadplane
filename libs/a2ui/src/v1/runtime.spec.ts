@@ -260,6 +260,12 @@ describe('isolated v1 runtime', () => {
   it('negotiates explicitly and never silently shares a model', () => {
     const r = createA2uiRuntime();
     expect(negotiateA2ui(r.capabilities)).toBe('1.0');
+    const legacy = {
+      supportedCatalogIds: [
+        'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json',
+      ],
+    };
+    expect(negotiateA2ui({ 'v0.9': legacy, 'v0.9.1': legacy })).toBeUndefined();
     expect(
       negotiateA2ui({ '1.0': { supportedCatalogIds: ['other'] } })
     ).toBeUndefined();

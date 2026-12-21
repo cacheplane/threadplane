@@ -1,0 +1,1 @@
+Narration by Brian Love. Soundtrack and both sticker impacts copied directly from the approved Take 3 mix. Threadplane assets and captures from the launch studio and React cockpit examples. LangChain, LangGraph, AG-UI and B4.run marks from the Threadplane website. React mark from Simple Icons. Hanken Grotesk from the website project. Motion built with Cinetic 3.0 and Remotion.

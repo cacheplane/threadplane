@@ -237,21 +237,20 @@ describe('throttle', () => {
 
 describe('generated UI capabilities', () => {
   it('rides every run that has input, and no run without', async () => {
-    const a2uiClientCapabilities = {
-      supportedCatalogIds: ['standard'],
-      inlineCatalogs: [{ id: 'inline' }],
+    const a2uiRendererCapabilities = {
+      '1.0': {supportedCatalogIds: ['standard']},
     };
-    const { session, stream } = fixture({ a2uiClientCapabilities });
+    const { session, stream } = fixture({ a2uiRendererCapabilities });
     await session.submit('Go');
     await session.submit(null);
     expect(stream.mock.calls[0][2]).toMatchObject({
-      a2ui_client_capabilities: a2uiClientCapabilities,
+      a2ui_renderer_capabilities: a2uiRendererCapabilities,
     });
     expect(stream.mock.calls[1][2]).toBeNull();
     const plain = fixture();
     await plain.session.submit('Go');
     expect(plain.stream.mock.calls[0][2]).not.toHaveProperty(
-      'a2ui_client_capabilities'
+      'a2ui_renderer_capabilities'
     );
   });
 });

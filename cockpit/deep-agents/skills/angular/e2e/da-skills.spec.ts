@@ -41,7 +41,9 @@ test('da-skills: the index loads up front and only the matching skill is opened'
 
   // The answer used the margin table rather than a guess: 4,800 x (1 + 0.14 x
   // 7.82) rounds to 10,055 ft, which is longer than KASE's 8,006 ft runway.
-  const finalText = await bubble.innerText();
-  expect(finalText).toMatch(/10,?055/);
-  expect(finalText.toLowerCase()).toContain('runway-analysis');
+  // Retrying assertions, not a one-shot innerText(): `bubble` is the last
+  // settled assistant message, which can still be the tool-call message while
+  // the answer streams in on a slow runner.
+  await expect(bubble).toContainText(/10,?055/);
+  await expect(bubble).toContainText(/runway-analysis/i);
 });
