@@ -12,33 +12,52 @@ function LinkIcon() {
   );
 }
 
+type CopyState = 'idle' | 'copied' | 'failed';
+
+const BUTTON_TEXT: Record<CopyState, string> = {
+  idle: 'Copy link',
+  copied: 'Link copied',
+  failed: 'Couldn’t copy',
+};
+const STATUS_TEXT: Record<CopyState, string> = {
+  idle: '',
+  copied: 'Link copied',
+  failed: 'Couldn’t copy the link',
+};
+
 /** Copies the post's address, without the section the reader scrolled to. */
 export function CopyLinkButton() {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<CopyState>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  const show = (next: CopyState) => {
+    setState(next);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState('idle'), 2000);
+  };
 
   const copy = async () => {
     const url = `${window.location.origin}${window.location.pathname}`;
     try {
+      // No clipboard (an insecure page) throws here too.
       await navigator.clipboard.writeText(url);
     } catch {
+      show('failed');
       return;
     }
     track(analyticsEvents.blogCopyLinkClick, { surface: 'blog' });
-    setCopied(true);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setCopied(false), 2000);
+    show('copied');
   };
 
   return (
     <>
       <button type="button" className="blog-copy-link" onClick={copy}>
         <LinkIcon />
-        {copied ? 'Link copied' : 'Copy link'}
+        {BUTTON_TEXT[state]}
       </button>
       <span role="status" className="sr-only">
-        {copied ? 'Link copied' : ''}
+        {STATUS_TEXT[state]}
       </span>
     </>
   );

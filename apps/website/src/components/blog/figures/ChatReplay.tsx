@@ -70,7 +70,7 @@ export function ChatReplay({
       </ol>
       {status ? <p className="blog-chat-status">{status}</p> : null}
       {decision ? (
-        <section className="blog-chat-decision" aria-label={decision.title}>
+        <div className="blog-chat-decision" role="group" aria-label={decision.title}>
           <p className="blog-chat-decision-title">{decision.title}</p>
           <div className="blog-chat-decision-actions">
             {decision.actions.map((action, index) => (
@@ -90,7 +90,7 @@ export function ChatReplay({
             ))}
           </div>
           {decision.note ? <p className="blog-chat-decision-note">{decision.note}</p> : null}
-        </section>
+        </div>
       ) : null}
       <div className="blog-chat-after" aria-live="polite" tabIndex={-1}>
         {after}

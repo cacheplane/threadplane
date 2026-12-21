@@ -1,5 +1,5 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { ChatReplay, type ReplayTurn } from '../ChatReplay';
 import { Figure } from '../Figure';
 import { TraceTimeline, type TraceSpan } from '../TraceTimeline';
@@ -119,6 +119,7 @@ function SavedView() {
 export function RecordsFigure() {
   const { selected, radioProps } = useRadioGroup(VIEWS.length);
   const view = VIEWS[selected];
+  const idBase = useId();
   return (
     <Figure
       number={1}
@@ -132,14 +133,14 @@ export function RecordsFigure() {
               key={item.id}
               type="button"
               data-mdx-chrome
-              aria-labelledby={`records-${item.id}-label`}
-              aria-describedby={`records-${item.id}-hint`}
+              aria-labelledby={`${idBase}-${item.id}-label`}
+              aria-describedby={`${idBase}-${item.id}-hint`}
               {...radioProps(index)}
             >
-              <span id={`records-${item.id}-label`} className="blog-records-label">
+              <span id={`${idBase}-${item.id}-label`} className="blog-records-label">
                 {item.label}
               </span>
-              <span id={`records-${item.id}-hint`} className="blog-records-hint">
+              <span id={`${idBase}-${item.id}-hint`} className="blog-records-hint">
                 {item.hint}
               </span>
             </button>
@@ -150,9 +151,6 @@ export function RecordsFigure() {
           {view.id === 'saved' ? <SavedView /> : null}
           {view.id === 'code' ? <TraceTimeline label="The run, as a trace" spans={run} /> : null}
         </div>
-        <p className="blog-records-status sr-only" role="status">
-          {selected === 0 ? '' : `${view.label}: ${view.hint}`}
-        </p>
       </div>
     </Figure>
   );

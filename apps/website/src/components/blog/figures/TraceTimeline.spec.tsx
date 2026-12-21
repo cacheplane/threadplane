@@ -105,4 +105,16 @@ describe('TraceTimeline', () => {
     unmount();
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('starts a fresh marker on every Play, even mid-playback', () => {
+    render(<TraceTimeline label="Retry" spans={attempts} pins={pins} playable />);
+    const marker = () => document.querySelector('.blog-trace-marker');
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    act(() => vi.advanceTimersByTime(1000));
+    const first = marker();
+    expect(first).not.toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
+    expect(marker()).not.toBe(first);
+    expect(visiblePins()).toBe(0);
+  });
 });

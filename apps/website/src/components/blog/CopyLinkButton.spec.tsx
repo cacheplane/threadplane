@@ -35,4 +35,19 @@ describe('CopyLinkButton', () => {
     });
     expect(screen.getByRole('button').textContent).toContain('Copy link');
   });
+
+  it('says so when the browser refuses the copy, and tracks nothing', async () => {
+    writeText.mockImplementationOnce(() => Promise.reject(new Error('NotAllowedError')));
+    render(<CopyLinkButton />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+    });
+    expect(screen.getByRole('button').textContent).toContain('Couldn’t copy');
+    expect(screen.getByRole('status').textContent).toBe('Couldn’t copy the link');
+    expect(track).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(screen.getByRole('button').textContent).toContain('Copy link');
+  });
 });

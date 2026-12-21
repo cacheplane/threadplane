@@ -153,7 +153,8 @@
   max-width: var(--post-media);
   margin-inline: auto;
 }
-.editorial-page.blog-post-page .docs-prose > :is(p, ul, ol, h2, h3, h4, blockquote, hr, dl) {
+/* Callouts read as text, so they keep the reading width too. */
+.editorial-page.blog-post-page .docs-prose > :is(p, ul, ol, h2, h3, h4, blockquote, hr, dl, [data-mdx='callout']) {
   max-width: var(--post-text);
 }
 /* A paragraph that only holds a picture keeps the media width. */

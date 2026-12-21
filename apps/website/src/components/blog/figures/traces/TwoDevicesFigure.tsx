@@ -69,7 +69,7 @@ export function TwoDevicesFigure() {
                 ) : null}
                 {outcome === 'refused' ? (
                   <p ref={note} tabIndex={-1} className="blog-device-note" data-tone="warn">
-                    {`Your trip changed. Approve flight ${afterChange.reoffer} to ${airportName(maine.to)} at ${clockTime(maine.departs)}?`}
+                    {`Your trip changed. The laptop shows the new itinerary and asks again: ${afterChange.reoffer} to ${airportName(maine.to)} at ${clockTime(maine.departs)}.`}
                   </p>
                 ) : null}
               </div>

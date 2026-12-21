@@ -4,7 +4,6 @@ import { renderToString } from 'react-dom/server';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { RecordsFigure } from './RecordsFigure';
 
-const status = () => document.querySelector('.blog-records-status')?.textContent ?? '';
 const views = () => document.querySelectorAll('[data-records-view]');
 
 describe('RecordsFigure', () => {
@@ -27,18 +26,40 @@ describe('RecordsFigure', () => {
     expect(html).not.toContain('Call ID');
   });
 
-  it('switches views with the arrow keys and announces the new hint', () => {
+  it('switches views with the arrow keys; the focused radio carries its hint, said once', () => {
     render(<RecordsFigure />);
     const saw = screen.getByRole('radio', { name: 'What I saw' });
     expect(saw.getAttribute('aria-checked')).toBe('true');
     fireEvent.keyDown(saw, { key: 'ArrowRight' });
-    const saved = screen.getByRole('radio', { name: 'What we saved' });
+    const saved = screen.getByRole('radio', {
+      name: 'What we saved',
+      description: '4 messages · 2 hidden by the chat',
+    });
     expect(saved.getAttribute('aria-checked')).toBe('true');
     expect(document.activeElement).toBe(saved);
-    expect(status()).toContain('4 messages · 2 hidden by the chat');
+    expect(screen.queryAllByRole('status')).toHaveLength(0);
     fireEvent.keyDown(saved, { key: 'ArrowRight' });
-    expect(status()).toContain('8.0 s · 3 spans');
+    expect(document.activeElement).toBe(
+      screen.getByRole('radio', { name: 'What my code did', description: '8.0 s · 3 spans' }),
+    );
     expect(screen.getByText('Retry for PDX')).toBeTruthy();
+  });
+
+  it('names each radio from its own figure when the figure appears twice', () => {
+    render(
+      <>
+        <RecordsFigure />
+        <RecordsFigure />
+      </>,
+    );
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(6);
+    for (const radio of radios) {
+      for (const attr of ['aria-labelledby', 'aria-describedby']) {
+        const target = document.getElementById(radio.getAttribute(attr) ?? '');
+        expect(target?.closest('.blog-records')).toBe(radio.closest('.blog-records'));
+      }
+    }
   });
 
   it('marks the messages the chat hid and tags c7 on both', () => {

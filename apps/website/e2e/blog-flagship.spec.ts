@@ -88,7 +88,7 @@ test.describe('Traces flagship post', () => {
     await devices.getByRole('button', { name: 'Approve flight to Portland, Oregon (PDX)' }).click();
     await expect(devices.locator('.blog-devices-server')).toContainText('offers v2 !== trip v3 → null');
     await expect(
-      devices.getByText('Your trip changed. Approve flight F75 to Portland, Maine (PWM) at 7:30 pm?'),
+      devices.getByText('Your trip changed. The laptop shows the new itinerary and asks again: F75 to Portland, Maine (PWM) at 7:30 pm.'),
     ).toBeVisible();
   });
 
@@ -125,6 +125,37 @@ test.describe('Traces flagship post', () => {
     const headerBottom = await page.locator('header').first().evaluate((el) => el.getBoundingClientRect().bottom);
     await expect.poll(async () => (await heading.boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(headerBottom);
   });
+});
+
+test('callouts keep the reading width and full figures span the article column', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/blog/what-changes-when-the-runtime-changes');
+  const widths = await page.evaluate(() => {
+    const prose = document.querySelector('.docs-prose');
+    const width = (el: Element | null | undefined) => (el ? Math.round(el.getBoundingClientRect().width) : -1);
+    return {
+      paragraph: width(prose?.querySelector(':scope > p')),
+      callout: width(prose?.querySelector(':scope > [data-mdx="callout"]')),
+    };
+  });
+  expect(widths.callout).toBeGreaterThan(0);
+  expect(widths.callout).toBe(widths.paragraph);
+
+  await page.goto(POST);
+  const full = await page.evaluate(() => {
+    const prose = document.querySelector<HTMLElement>('.docs-prose');
+    const wide = prose?.querySelector<HTMLElement>(':scope > .blog-figure[data-width="wide"]');
+    if (!prose || !wide) return null;
+    const copy = wide.cloneNode(true) as HTMLElement;
+    copy.dataset.width = 'full';
+    prose.append(copy);
+    const style = getComputedStyle(prose);
+    const column = prose.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    return { full: Math.round(copy.getBoundingClientRect().width), wide: Math.round(wide.getBoundingClientRect().width), column: Math.round(column) };
+  });
+  expect(full).not.toBeNull();
+  expect(full?.full).toBe(full?.column);
+  expect(full?.full).toBeGreaterThan(full?.wide ?? Infinity);
 });
 
 test('a short post without figures keeps the rail and the covered Keep reading cards', async ({ page }) => {

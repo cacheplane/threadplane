@@ -2,7 +2,8 @@
  * Blog figures: components/blog/figures/*.
  *
  * Widths: text (the reading column), wide (860px, centred on the text
- * column, clamped to the main column), full (the lead slot, 1200px).
+ * column, clamped to the main column), full (1200px in the lead slot, the
+ * whole main column inside the article).
  * Inside .docs-prose these must beat blog-post.css's per-child caps.
  */
 .blog-figure {
@@ -13,6 +14,10 @@
 }
 .editorial-page.blog-post-page .docs-prose > .blog-figure[data-width='wide'] {
   max-width: var(--post-wide);
+}
+/* Full inside the article: the whole main column (the lead slot sets its own). */
+.editorial-page.blog-post-page .docs-prose > .blog-figure[data-width='full'] {
+  max-width: none;
 }
 .blog-post-lead .blog-figure {
   margin: 0;
@@ -300,9 +305,18 @@
   background: #e1a100;
   opacity: 1;
 }
+/* An animation, not a transition: it runs from 0 without the browser first
+   having to paint the starting position. */
 .blog-trace[data-phase='playing'] .blog-trace-marker {
-  left: 100%;
-  transition: left 4s linear;
+  animation: blog-trace-sweep 4s linear forwards;
+}
+@keyframes blog-trace-sweep {
+  from {
+    left: 0;
+  }
+  to {
+    left: 100%;
+  }
 }
 .blog-trace[data-phase='done'] .blog-trace-marker {
   opacity: 0;
@@ -399,7 +413,9 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .blog-trace[data-phase='playing'] .blog-trace-marker,
+  .blog-trace[data-phase='playing'] .blog-trace-marker {
+    animation: none;
+  }
   .blog-trace-tick,
   .blog-trace-pin {
     transition: none;

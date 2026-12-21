@@ -24,7 +24,7 @@ describe('TwoDevicesFigure', () => {
     expect(screen.getByText('Trip v3 · Portland, Maine (PWM)')).toBeTruthy();
     fireEvent.click(approve());
     expect(server()).toContain('offers v2 !== trip v3 → null');
-    expect(screen.getByText('Your trip changed. Approve flight F75 to Portland, Maine (PWM) at 7:30 pm?')).toBeTruthy();
+    expect(screen.getByText('Your trip changed. The laptop shows the new itinerary and asks again: F75 to Portland, Maine (PWM) at 7:30 pm.')).toBeTruthy();
     expect(approveGone()).toBe(true);
   });
 
@@ -48,7 +48,7 @@ describe('TwoDevicesFigure', () => {
     render(<TwoDevicesFigure />);
     fireEvent.click(change());
     fireEvent.click(approve());
-    const note = screen.getByText('Your trip changed. Approve flight F75 to Portland, Maine (PWM) at 7:30 pm?');
+    const note = screen.getByText('Your trip changed. The laptop shows the new itinerary and asks again: F75 to Portland, Maine (PWM) at 7:30 pm.');
     expect(document.activeElement).toBe(note);
     expect(note.closest('[aria-live="polite"]')).not.toBeNull();
   });

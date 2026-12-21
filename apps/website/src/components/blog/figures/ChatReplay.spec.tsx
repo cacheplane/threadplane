@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToString } from 'react-dom/server';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ChatReplay, type ReplayTurn } from './ChatReplay';
 
 const turns: ReplayTurn[] = [
@@ -104,5 +104,18 @@ describe('ChatReplay', () => {
     const after = screen.getByText('All set').closest('.blog-chat-after');
     expect(document.activeElement).toBe(after);
     expect(after?.getAttribute('aria-live')).toBe('polite');
+  });
+
+  it('groups the decision card without adding a page landmark', () => {
+    render(
+      <ChatReplay
+        label="Friday"
+        turns={turns}
+        shown={2}
+        decision={{ title: 'Book it?', actions: [{ id: 'ok', label: 'Approve' }], onSelect: () => undefined }}
+      />,
+    );
+    expect(screen.queryAllByRole('region')).toHaveLength(0);
+    expect(within(screen.getByRole('group', { name: 'Book it?' })).getByRole('button', { name: 'Approve' })).toBeTruthy();
   });
 });

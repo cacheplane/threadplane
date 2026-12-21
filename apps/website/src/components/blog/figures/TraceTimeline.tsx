@@ -76,6 +76,8 @@ export function TraceTimeline({
 
   const [phase, setPhase] = useState<Phase>('done');
   const [revealed, setRevealed] = useState(ordered.length);
+  // Each Play mounts a new marker, so its sweep always starts from zero.
+  const [run, setRun] = useState(0);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const clear = useCallback(() => {
@@ -99,6 +101,7 @@ export function TraceTimeline({
       setPhase('done');
       return;
     }
+    setRun((n) => n + 1);
     setRevealed(0);
     setPhase('ready');
     later(ARM_MS, () => setPhase('playing'));
@@ -153,7 +156,7 @@ export function TraceTimeline({
         </div>
         {ordered.length > 0 || playable ? (
           <div className="blog-trace-overlay" aria-hidden="true">
-            {playable ? <span className="blog-trace-marker" /> : null}
+            {playable ? <span key={run} className="blog-trace-marker" /> : null}
             {ordered.map((pin, index) => (
               <span
                 key={pin.text}
