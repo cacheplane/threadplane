@@ -76,11 +76,12 @@ announcements need no click to acknowledge progress. Linked non-CI install and r
 evidence can qualify the install email for the founder sequence described above.
 Standalone render also accepts `provideRender({ telemetry: false })`.
 
-Choose the A2UI version before parsing a stream. The flight demos and built-in
-chat surfaces use `v0.9` with `@threadplane/a2ui`. For `"1.0"`, create a
-runtime per session and agent with `@threadplane/a2ui/v1`. Render it with
-`A2uiV1SurfaceComponent` from `@threadplane/angular/a2ui/v1` or
-`A2uiV1Surface` from `@threadplane/react/a2ui/v1`. Dispose it on session end.
+Chat and standalone surfaces use A2UI 1.0. In Angular Chat, pass
+`a2uiRenderer()` from `@threadplane/angular/a2ui` to `[a2ui]`. In React Chat,
+use `generativeUi.renderA2ui` with `A2uiMessageSurfaces` from
+`@threadplane/react/a2ui`. Basic is the default. Enable experimental
+Foundation only when explicitly requested. For standalone surfaces, create
+a runtime per agent session with `@threadplane/a2ui` and dispose it on exit.
 
 Both renderers support `@json-render/core` 0.24. Angular repeats the element and
 passes named child IDs through `slotKeys`. React repeats the children and passes

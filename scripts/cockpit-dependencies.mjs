@@ -6,6 +6,7 @@ import { createReadStream, existsSync, readFileSync, realpathSync } from 'node:f
 import { lstat, mkdir, mkdtemp, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, isAbsolute, join, posix, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 import { isDeepStrictEqual } from 'node:util';
 
 const archiveHelper = fileURLToPath(new URL('./cockpit-dependencies-archive.py', import.meta.url));
@@ -168,7 +169,7 @@ export function collectContext(root, environment = process.env) {
   return context;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   const [mode, artifactDirectory] = process.argv.slice(2);
   try {
     assert.ok(['pack', 'restore'].includes(mode) && artifactDirectory, 'Expected pack|restore ARTIFACT_DIRECTORY');

@@ -4,7 +4,7 @@
 :root[data-theme='dark'] { color-scheme: dark; }
 
 /* Keep the flight form compact while retaining native radio/checkbox behavior. */
-a2ui-surface .a2ui-cp .a2ui-cp__checks {
+.a2ui-surface .a2ui-cp .a2ui-cp__checks {
   flex-direction: row;
   flex-wrap: wrap;
   gap: 8px 16px;

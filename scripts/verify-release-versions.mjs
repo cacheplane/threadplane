@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 
 const SKIPPED_DIRECTORIES = new Set([
   '.git',
@@ -364,7 +364,7 @@ function parseArgs(argv) {
   return options;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntryPoint(import.meta.url)) {
   try {
     const { printDistTag, ...options } = parseArgs(process.argv.slice(2));
     const result = await verifyReleaseVersions(options);

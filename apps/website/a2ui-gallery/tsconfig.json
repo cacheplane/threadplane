@@ -1,0 +1,4 @@
+{
+  "extends": "../galleries/tsconfig.base.json",
+  "include": ["*.ts", "*.tsx"]
+}

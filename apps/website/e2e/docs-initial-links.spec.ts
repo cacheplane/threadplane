@@ -1,14 +1,80 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function holdWorkspaceScripts(page: Page) {
+  let release!: () => void;
+  const scripts = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/_next/**', async (route) => {
+    if (route.request().resourceType() === 'script') await scripts;
+    await route.continue();
+  });
+  return release;
+}
+
+for (const mode of ['Docs', 'Code', 'API']) {
+  test(`Streaming defers offscreen blocks before opening ${mode}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const release = await holdWorkspaceScripts(page);
+    const query = mode === 'Docs' ? '' : `?mode=${mode.toLowerCase()}`;
+    const article = page.locator('.website-workspace-fallback article');
+    const example = article.locator('.mdx-example-code').last();
+    try {
+      await page.goto(`/docs/angular/langgraph/guides/streaming${query}`, { waitUntil: 'commit' });
+      await expect(article.locator('h1')).toBeInViewport();
+      await expect(article.locator('video')).toBeInViewport();
+      await expect(example).toHaveCSS('content-visibility', 'auto');
+      await expect(example).not.toBeInViewport();
+      if (mode === 'Docs') {
+        // A fragment jump must use the actual heights even before hydration.
+        const heading = article.locator('h2[id]').last();
+        const navigation = page.getByRole('navigation', { name: 'Previous and next page' });
+        await expect(heading).toHaveCSS('content-visibility', 'auto');
+        await expect(navigation).toHaveCSS('content-visibility', 'auto');
+        await heading.evaluate((el) => { location.hash = el.id; });
+        await expect(example).toHaveCSS('content-visibility', 'visible');
+        await expect(heading).toHaveCSS('content-visibility', 'visible');
+        await expect(navigation).toHaveCSS('content-visibility', 'visible');
+        await expect(heading).toBeInViewport();
+      }
+    } finally {
+      release();
+    }
+    const workspace = page.locator('[data-workspace-shell]');
+    await expect(workspace).toHaveAttribute('data-hydrated', 'true');
+    await expect(workspace).toHaveAttribute('data-workspace-mode', mode);
+    await expect(article).toHaveCount(0);
+    if (mode === 'Docs') {
+      await expect(workspace.locator('article h2[id]').last()).toBeInViewport();
+      await expect(workspace.locator('.mdx-example-code').last()).toHaveCSS('content-visibility', 'visible');
+    }
+  });
+}
+
+test('A2UI keeps the last permalink and end-of-page controls reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const release = await holdWorkspaceScripts(page);
+  try {
+    await page.goto('/docs/react/chat/a2ui/overview', { waitUntil: 'commit' });
+    const article = page.locator('.website-workspace-fallback article');
+    const link = article.locator('h2 .heading-anchor').last();
+    await link.focus();
+    await expect(link).toBeFocused();
+    await expect(article.locator('.mdx-example-code').first()).toHaveCSS('content-visibility', 'visible');
+    await expect(link).toBeInViewport();
+    await link.blur();
+  } finally {
+    release();
+  }
+
+  const reader = page.locator('[data-workspace-shell][data-hydrated=true] .docs-workspace-article');
+  await reader.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }));
+  await expect(reader.locator('.docs-index-search-button')).toBeInViewport({ ratio: 1 });
+});
 
 for (const width of [390, 768, 1440]) {
   test(`docs title clears the nav and stays in place through hydration at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    let release: () => void = () => undefined;
-    const scripts = new Promise<void>((resolve) => { release = resolve; });
-    await page.route('**/_next/**', async (route) => {
-      if (route.request().resourceType() === 'script') await scripts;
-      await route.continue();
-    });
+    const release = await holdWorkspaceScripts(page);
     const title = page.locator('main h1');
     const position = () => title.evaluate(async (el) => {
       await document.fonts.ready;

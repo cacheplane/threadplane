@@ -11,6 +11,7 @@ import {
 } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import { buildSync } from 'esbuild';
 import {
   emitCandidate,
@@ -399,5 +400,5 @@ export async function verifyClientTools({ root = defaultRoot } = {}) {
     throw error;
   }
 }
-if (process.argv[1] === fileURLToPath(import.meta.url))
+if (isEntryPoint(import.meta.url))
   await verifyClientTools();

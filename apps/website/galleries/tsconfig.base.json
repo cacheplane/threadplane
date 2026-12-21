@@ -1,0 +1,37 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "resolveJsonModule": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "noEmit": true,
+    "noUnusedLocals": true,
+    "paths": {
+      "@threadplane/angular/a2ui": [
+        "../../../dist/libs/angular/types/threadplane-angular-a2ui.d.ts"
+      ],
+      "@threadplane/angular/a2ui/foundation": [
+        "../../../dist/libs/angular/types/threadplane-angular-a2ui-foundation.d.ts"
+      ],
+      "@threadplane/react/*": ["../../../dist/libs/react/src/*/index.d.ts"],
+      "@threadplane/a2ui": ["../../../dist/libs/a2ui/src/index.d.ts"],
+      "@threadplane/a2ui/*": ["../../../dist/libs/a2ui/src/*/index.d.ts"],
+      "@threadplane/content/*": ["../../../dist/libs/content/src/*/index.d.ts"],
+      "@threadplane/angular": [
+        "../../../dist/libs/angular/types/threadplane-angular.d.ts"
+      ],
+      "@threadplane/angular/*": [
+        "../../../dist/libs/angular/types/threadplane-angular-*.d.ts"
+      ],
+      "@threadplane/angular/chat/*": [
+        "../../../dist/libs/angular/types/threadplane-angular-chat-*.d.ts"
+      ],
+      "@threadplane/core": ["../../../dist/libs/core/src/index.d.ts"],
+      "@threadplane/core/*": ["../../../dist/libs/core/src/*/index.d.ts"]
+    }
+  }
+}

@@ -34,7 +34,7 @@ export class A2uiListComponent {
   readonly childKeys = input<string[]>([]);
   readonly spec = input.required<Spec>();
   readonly direction = input<'vertical' | 'horizontal'>('vertical');
-  /** v0.9 prop: cross-axis alignment (default 'stretch'). */
+  /** 1.0 prop: cross-axis alignment (default 'stretch'). */
   readonly align = input<'start' | 'center' | 'end' | 'stretch'>('stretch');
   // Framework inputs required by the render harness.
   readonly bindings = input<Record<string, string>>({});

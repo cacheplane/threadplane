@@ -18,7 +18,7 @@ export function RenderVsA2ui() {
       slug={SLUG}
       viewWidth={640}
       viewHeight={204}
-      label="json-render versus A2UI: your Angular app renders json-render specs directly through @threadplane/angular/render; @threadplane/angular/chat also detects assistant content and mounts either a json-render spec or an A2UI surface. @threadplane/a2ui defines the A2UI v0.9 message and component types."
+      label="json-render versus A2UI: your Angular app renders json-render specs directly through @threadplane/angular/render; @threadplane/angular/chat also detects assistant content and mounts either a json-render spec or an A2UI surface. @threadplane/a2ui defines the A2UI 1.0 message and component types."
     >
       <DiagramNode
         x={20}
@@ -61,7 +61,7 @@ export function RenderVsA2ui() {
         h={64}
         eyebrow="A2UI"
         title="@threadplane/a2ui"
-        meta="A2UI v0.9 messages + component types"
+        meta="A2UI 1.0 messages + component types"
         tone="accent"
       />
     </DiagramFrame>

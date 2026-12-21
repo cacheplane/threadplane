@@ -14,6 +14,7 @@ import {
 import { dirname, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import { buildSync } from 'esbuild';
 import {
   fileHashes,
@@ -796,10 +797,7 @@ export async function reviewMarkdown(directory, signal) {
     await server.close();
   }
 }
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     if (
       process.argv.length === 2 ||

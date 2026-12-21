@@ -665,6 +665,7 @@ export async function verifyA2ui(options) {
 import assert from 'node:assert/strict';
 import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 
 export function parseCli(args) {
   if (!args.length) return null;
@@ -693,7 +694,7 @@ export function parseCli(args) {
   return options;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   const options = parseCli(process.argv.slice(2));
   if (options) await verifyA2ui(options);
   else

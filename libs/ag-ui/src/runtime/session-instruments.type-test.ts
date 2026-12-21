@@ -23,9 +23,8 @@ const devtools: SessionDevtools = {
 };
 const session = createSession({
   url: 'https://agent.invalid',
-  a2uiClientCapabilities: {
-    supportedCatalogIds: ['basic'],
-    inlineCatalogs: [{}],
+  a2uiRendererCapabilities: {
+    '1.0': {supportedCatalogIds: ['basic']},
   },
   telemetry: sink,
   reportOperationFailure: (code: 'unauthorized' | 'network_blocked') =>
@@ -40,7 +39,7 @@ void release;
 createSession({
   url: 'u',
   // @ts-expect-error capabilities list catalog identifiers
-  a2uiClientCapabilities: { supportedCatalogIds: 'basic' },
+  a2uiRendererCapabilities: { supportedCatalogIds: 'basic' },
 });
 // @ts-expect-error a sink is a function, or false to turn reporting off
 createSession({ url: 'u', telemetry: true });

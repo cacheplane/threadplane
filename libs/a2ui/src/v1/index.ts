@@ -17,16 +17,24 @@ import {
   copyModelValue,
   decodeA2ui,
   outbound,
+  record,
   type Capabilities,
   type Model,
   type Outbound,
 } from './protocol.js';
-import { project } from './view.js';
-import type { A2uiNode, RpcOptions } from './contracts.js';
+import { project, type ViewOptions } from './view.js';
+import type {
+  A2uiNode,
+  RpcOptions,
+  WritableFields,
+  CatalogFunction,
+} from './contracts.js';
 import { rpcSession, contract } from './rpc.js';
 import type { Json, FunctionCall } from './protocol.js';
 export type {
   FunctionContract,
+  CatalogFunction,
+  CatalogFunctionContext,
   RendererFunction,
   RpcOptions,
 } from './contracts.js';
@@ -76,39 +84,71 @@ export interface SurfaceView {
 export interface TransportMetadata {
   a2uiRendererDataModel?: { version: '1.0'; surfaces: Record<string, Model> };
 }
+interface LocalAction {
+  readonly path: string;
+  update(current: Json, args: Model): Json;
+}
+
 /** Configures a single agent session, including its transport, trusted catalogs, model sharing and read-only behavior. */
 export interface RuntimeOptions extends RpcOptions {
+  /** Local actions declared by trusted extension catalogs. A call must name
+   * the registered target path and originate from a user gesture. */
+  readonly catalogActions?: readonly (LocalAction & {
+    readonly catalogId: string;
+    readonly name: string;
+  })[];
   /** Trusted Basic action extensions. The host chooses the writable field. */
-  readonly localActions?: Readonly<
-    Record<
-      string,
-      {
-        path: string;
-        update(current: Json, args: Model): Json;
-      }
-    >
-  >;
+  readonly localActions?: Readonly<Record<string, LocalAction>>;
   /** Set false to discard the retired createSurface.theme field only. */
   readonly strictMode?: boolean;
   /** Opt in to inert placeholders and diagnostics for unknown types and same-scope cycles. */
   readonly renderFallbacks?: boolean;
+  /** Local implementations for trusted schemas. These are never callable via agent RPC. */
+  readonly catalogFunctions?: Readonly<
+    Record<string, Readonly<Record<string, CatalogFunction>>>
+  >;
+  /** Allowed binding names by catalog ID and component type. Defaults to value. */
+  readonly writableFields?: WritableFields;
   /** Trusted host catalog documents. Never load a catalog URL from a frame. */
   readonly catalogs?: readonly Model[];
   readonly send?: (frame: Outbound, metadata: TransportMetadata) => void;
   readonly allowDataModel?: boolean;
   readonly readOnly?: boolean;
 }
-function sessionBasic(options: RuntimeOptions) {
+function localExecutor(
+  options: RuntimeOptions,
+  { path, update }: LocalAction,
+  requirePath: boolean,
+  mutate: (write: () => void) => void
+) {
+  if (!path.startsWith('/') || path === '/' || path.split('/').length > 129)
+    throw Error('Invalid local action path');
+  return (args: Record<string, unknown>, context: DataContext) => {
+    if (
+      options.readOnly ||
+      !context.isActionExecution ||
+      !context.isUserActivated ||
+      !context.surface ||
+      context.surface.disposed
+    )
+      throw Error('Local action requires a user gesture');
+    if (requirePath && args['path'] !== path)
+      throw Error('Unauthorized catalog action path');
+    const current = copyModelValue(context.dataModel.get(path) ?? null);
+    const next = copyJson(update(current, copyJson(args) as Model));
+    if (!context.surface.disposed)
+      mutate(() => context.dataModel.set(path, next));
+  };
+}
+
+function sessionBasic(
+  options: RuntimeOptions,
+  mutate: (write: () => void) => void
+) {
   if (!options.localActions) return basic;
   const extensions = Object.entries(options.localActions).map(
-    ([name, { path, update }]) => {
-      if (
-        !isValidUax31Identifier(name) ||
-        basic.functions.has(name) ||
-        !path.startsWith('/') ||
-        path === '/' ||
-        path.split('/').length > 129
-      )
+    ([name, action]) => {
+      if (!isValidUax31Identifier(name) || basic.functions.has(name))
         throw Error('Invalid local action registration');
       const api = Catalog.fromJson({
         protocolVersion: '1.0',
@@ -130,19 +170,7 @@ function sessionBasic(options: RuntimeOptions) {
       if (!api) throw Error('Missing local action schema');
       return {
         ...api,
-        execute(args: Record<string, unknown>, context: DataContext) {
-          if (
-            options.readOnly ||
-            !context.isActionExecution ||
-            !context.isUserActivated ||
-            !context.surface ||
-            context.surface.disposed
-          )
-            throw Error('Local action requires a user gesture');
-          const current = copyModelValue(context.dataModel.get(path) ?? null);
-          const next = copyJson(update(current, copyJson(args) as Model));
-          if (!context.surface.disposed) context.dataModel.set(path, next);
-        },
+        execute: localExecutor(options, action, false, mutate),
       };
     }
   );
@@ -174,6 +202,8 @@ let generation = 0;
 export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
   const catalogIds = new Set([basicCatalogId]);
   const names = new Set(basic.components.keys());
+  const ambiguous = new Set<string>();
+  const registrations = [...(options.catalogActions ?? [])];
   const catalogs = (options.catalogs ?? []).map((document) => {
     const id = document['catalogId'];
     if (
@@ -186,7 +216,107 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
     const source = copyJson(document) as Model;
     validateMetadata(source['metadata']);
     const catalog = Catalog.fromJson(source);
-    for (const fn of catalog.functions.values()) {
+    const implementations =
+      options.catalogFunctions && Object.hasOwn(options.catalogFunctions, id)
+        ? options.catalogFunctions[id]
+        : undefined;
+    const validating = new Set<string>();
+    const functions = [...catalog.functions.values()].map((fn) => {
+      if (implementations && Object.hasOwn(implementations, fn.name)) {
+        const implementation = implementations[fn.name];
+        if (fn.allowedCallers === 'agentOnly')
+          throw Error('Agent-only catalog function');
+        if (implementation === 'basic') {
+          const shared = basic.functions.get(fn.name);
+          if (
+            !shared ||
+            shared.returnType !== fn.returnType ||
+            !!shared.requiresUserActivation !== !!fn.requiresUserActivation
+          )
+            throw Error('Incompatible Basic function ' + fn.name);
+          return { ...shared, schema: fn.schema };
+        }
+        return {
+          ...fn,
+          allowedCallers: 'rendererOnly' as const,
+          execute(args: Record<string, unknown>, ctx: DataContext) {
+            const active = () =>
+              !options.readOnly &&
+              !!ctx.surface &&
+              !ctx.surface.disposed &&
+              ctx.isActionExecution &&
+              ctx.isUserActivated;
+            if (fn.requiresUserActivation && !active())
+              throw Error('User gesture required');
+            function pathOf(path: string) {
+              const resolved = ctx.resolvePath(path);
+              if (
+                !path ||
+                resolved === '/' ||
+                resolved.split('/').length > 129 ||
+                /(?:^|\/)(?:__proto__|prototype|constructor|\.\.?)(?:\/|$)/.test(
+                  path
+                )
+              )
+                throw Error('Invalid action target');
+              return resolved;
+            }
+            return implementation(args as Model, {
+              valid(key) {
+                const target = ctx.surface?.componentsModel.get(key);
+                if (!target || validating.has(key)) return false;
+                validating.add(key);
+                try {
+                  const checks = target.properties['@checks'];
+                  return (
+                    !Array.isArray(checks) ||
+                    checks.every((check) => {
+                      const result = ctx.resolveDynamicValue<unknown>(
+                        check.condition
+                      );
+                      return (
+                        result === true ||
+                        (record(result) &&
+                          (result['valid'] === true ||
+                            ['warning', 'info'].includes(
+                              String(result['severity'])
+                            )))
+                      );
+                    })
+                  );
+                } finally {
+                  validating.delete(key);
+                }
+              },
+              get(path) {
+                return copyModelValue(ctx.dataModel.get(pathOf(path)) ?? null);
+              },
+              set(path, value) {
+                if (!fn.requiresUserActivation || !active())
+                  throw Error('Write outside a user action');
+                mutate(() => ctx.dataModel.set(pathOf(path), copyJson(value)));
+              },
+            });
+          },
+        };
+      }
+      const index = registrations.findIndex(
+        (entry) => entry.catalogId === id && entry.name === fn.name
+      );
+      if (index >= 0) {
+        const action = registrations.splice(index, 1)[0];
+        if (
+          !fn.requiresUserActivation ||
+          fn.returnType !== 'void' ||
+          fn.allowedCallers === 'agentOnly'
+        )
+          throw Error('Invalid catalog action');
+        return {
+          ...fn,
+          allowedCallers: 'rendererOnly' as const,
+          execute: localExecutor(options, action, true, mutate),
+        };
+      }
       if (
         fn.requiresUserActivation ||
         fn.allowedCallers === 'agentOnly' ||
@@ -197,20 +327,37 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
         )
       )
         throw Error('Missing or unauthorized agent function contract');
-    }
+      return fn;
+    });
     for (const name of catalog.components.keys()) {
-      if (names.has(name)) throw Error('Catalog view names must be unique');
+      if (names.has(name)) ambiguous.add(name);
       names.add(name);
     }
     catalogIds.add(id);
-    return catalog;
+    return catalog.withEntries([...catalog.components.values()], functions);
   });
+  if (registrations.length) throw Error('Unknown or duplicate catalog action');
+  const viewOptions: ViewOptions = {
+    interactive: !options.readOnly,
+    canSend: !!options.send,
+    ambiguous,
+    writableFields: options.writableFields,
+  };
   const views = new Map<string, SurfaceView>();
   const cleanups = new Map<string, () => void>();
   const listeners = new Set<() => void>();
   let disposed = false,
     applying = false;
+  // Bound writes notify synchronously through the resolver. Local actions
+  // can also write paths that only occur in a later event's context.
+  let revision = 0;
+  function mutate(write: () => void) {
+    const before = revision;
+    write();
+    if (before === revision && !disposed && !applying) notify();
+  }
   function notify() {
+    revision++;
     for (const listener of listeners) listener();
   }
   function metadata(): TransportMetadata {
@@ -232,7 +379,7 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
       options.send?.(outbound(value), metadata());
   }
   const processor = new MessageProcessor<ComponentApi>(
-    [sessionBasic(options), ...catalogs],
+    [sessionBasic(options, mutate), ...catalogs],
     undefined,
     {
       version: '1.0',
@@ -314,9 +461,7 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
         generation: current,
         metadata: metadata ? (copyJson(metadata) as Model) : undefined,
         root:
-          root && !root.isPlaceholder
-            ? project(root, !options.readOnly, !!options.send)
-            : undefined,
+          root && !root.isPlaceholder ? project(root, viewOptions) : undefined,
       });
       if (!applying) notify();
     });
