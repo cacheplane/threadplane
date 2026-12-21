@@ -36,9 +36,14 @@ export function PostEnd({ post }: { post: Post }) {
           <h2 id="post-end-author-label" className="sr-only">
             About the author
           </h2>
-          <span className="post-end-monogram" aria-hidden="true">
-            {initials(author.name)}
-          </span>
+          {author.avatar ? (
+            // The name is printed beside the photo.
+            <img className="post-end-photo" src={author.avatar} alt="" width={56} height={56} />
+          ) : (
+            <span className="post-end-monogram" aria-hidden="true">
+              {initials(author.name)}
+            </span>
+          )}
           <div className="post-end-author-copy">
             <p className="post-end-name">{author.name}</p>
             {author.role ? <p className="post-end-role">{author.role}</p> : null}

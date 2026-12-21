@@ -12,7 +12,11 @@ describe('PostEnd', () => {
     const author = screen.getByRole('region', { name: 'About the author' });
     expect(within(author).getByText('Brian Love')).toBeTruthy();
     expect(within(author).getByText(/Agentic software architect/)).toBeTruthy();
-    expect(within(author).getByText('BL')).toBeTruthy();
+    const photo = author.querySelector('img');
+    expect(photo?.getAttribute('src')).toBe('/authors/brian-love.jpg');
+    expect(photo?.getAttribute('alt')).toBe('');
+    expect(photo?.getAttribute('width')).toBe('56');
+    expect(author.querySelector('.post-end-monogram')).toBeNull();
     expect(within(author).getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe('https://github.com/blove');
     expect(screen.getByRole('link', { name: 'observability' }).getAttribute('href')).toBe('/blog?tag=observability');
     const keepReading = screen.getByRole('region', { name: 'Keep reading' });
@@ -43,6 +47,9 @@ describe('PostEnd', () => {
     expect(within(author).getByText('Threadplane')).toBeTruthy();
     expect(author.querySelector('.post-end-bio')).toBeNull();
     expect(within(author).queryAllByRole('link')).toHaveLength(0);
+    // No photo on the record: the initials stand in.
+    expect(author.querySelector('img')).toBeNull();
+    expect(within(author).getByText('T')).toBeTruthy();
   });
 
   it('omits the tag row for a post without tags', () => {

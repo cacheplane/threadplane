@@ -74,10 +74,13 @@ describe('AboutPage', () => {
     ).toBe(`https://github.com/${author.github}`);
   });
 
-  it('references no image asset', () => {
-    // There is no headshot in the repo. A later `<img>` here would either point
-    // at a missing file or assert a likeness the project does not have.
+  it("shows the photo the author record names, and no other image", () => {
+    // Brian supplied this photo (his current portrait from blove.dev). The page
+    // shows only the record's photo, so it cannot drift to a likeness the record
+    // does not name.
     const { container } = render(<AboutPage />);
-    expect(container.querySelectorAll('img').length).toBe(0);
+    const images = Array.from(container.querySelectorAll('img'));
+    expect(images.map((img) => img.getAttribute('src'))).toEqual([author.avatar]);
+    expect(images[0].getAttribute('alt')).toBe(author.name);
   });
 });

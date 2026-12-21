@@ -260,6 +260,13 @@
   gap: 20px;
   align-items: flex-start;
 }
+.post-end-photo {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .post-end-monogram {
   display: grid;
   flex: none;
