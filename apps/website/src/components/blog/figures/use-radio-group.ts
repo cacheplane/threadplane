@@ -5,10 +5,12 @@ const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -
 
 /**
  * A radio group with one tab stop: arrows move the choice and the focus
- * together and wrap at the ends, Home and End jump to them.
+ * together and wrap at the ends, Home and End jump to them. `initial` is the
+ * choice the figure renders first, which is also what it shows without
+ * JavaScript.
  */
-export function useRadioGroup(count: number, onChange?: (index: number) => void) {
-  const [selected, setSelected] = useState(0);
+export function useRadioGroup(count: number, onChange?: (index: number) => void, initial = 0) {
+  const [selected, setSelected] = useState(initial);
   const radios = useRef<(HTMLElement | null)[]>([]);
 
   const select = (index: number, focus = false) => {

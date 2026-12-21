@@ -20,6 +20,8 @@ export function TwoDevicesFigure() {
   const note = useRef<HTMLParagraphElement>(null);
 
   // Approve removes the button that had focus; put focus on what replaced it.
+  // The focus move is what announces it, so nothing here is a live region:
+  // one would read the same result a second time.
   useEffect(() => {
     if (outcome) note.current?.focus();
   }, [outcome]);
@@ -61,7 +63,7 @@ export function TwoDevicesFigure() {
                   {`Approve flight to ${airportName(oregon.to)}`}
                 </button>
               ) : null}
-              <div className="blog-device-result" aria-live="polite">
+              <div className="blog-device-result">
                 {outcome === 'accepted' ? (
                   <p ref={note} tabIndex={-1} className="blog-device-note" data-tone="ok">
                     {`Booked ${oregon.id} to ${airportName(oregon.to)}.`}
@@ -92,7 +94,7 @@ export function TwoDevicesFigure() {
           </section>
         </div>
         <div className="blog-devices-footer">
-          <ol className="blog-devices-server" aria-label="Server" aria-live="polite">
+          <ol className="blog-devices-server" aria-label="Server">
             {outcome ? (
               <li data-outcome={outcome}>
                 <code>{serverLine}</code>

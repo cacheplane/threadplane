@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CARD, MIN_READABLE_PX } from './tokens';
 import { alt } from '../opengraph-image';
 import { HERO_SUBHEAD, PRIMARY_TAGLINE } from '../../lib/positioning';
@@ -91,5 +91,51 @@ describe('default card alt text', () => {
 
   it('keeps a floor for readable type', () => {
     expect(MIN_READABLE_PX).toBeGreaterThanOrEqual(18);
+  });
+});
+
+describe('author photo on share cards', () => {
+  it("reads Brian's photo as a JPEG data URI of the colocated file", async () => {
+    const { authorPhotoDataUri } = await import('./authors');
+    const uri = await authorPhotoDataUri('/authors/brian-love.jpg');
+    expect(uri?.startsWith('data:image/jpeg;base64,')).toBe(true);
+    const bytes = Buffer.from((uri ?? '').slice('data:image/jpeg;base64,'.length), 'base64');
+    expect(bytes.equals(readFileSync(join(__dirname, 'authors', 'brian-love.jpg')))).toBe(true);
+  });
+
+  afterEach(() => {
+    vi.doUnmock('node:fs/promises');
+    vi.resetModules();
+    vi.restoreAllMocks();
+  });
+
+  it('has no photo for an author without one, or with one it does not bundle, and logs nothing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { authorPhotoDataUri } = await import('./authors');
+    expect(await authorPhotoDataUri(undefined)).toBeNull();
+    expect(await authorPhotoDataUri('/authors/nobody.jpg')).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('renders without the photo, and logs which file, when the bundled photo cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const failure = new Error('EACCES: permission denied');
+    vi.resetModules();
+    vi.doMock('node:fs/promises', () => ({ readFile: () => Promise.reject(failure) }));
+    const { authorPhotoDataUri } = await import('./authors');
+    expect(await authorPhotoDataUri('/authors/brian-love.jpg')).toBeNull();
+    expect(warn).toHaveBeenCalledWith('card/authors: failed to load brian-love.jpg', failure);
+  });
+
+  it('puts the photo before the name in the byline, and nothing when there is none', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { CardByline } = await import('./byline');
+    const withPhoto = renderToStaticMarkup(
+      <CardByline name="Brian Love" date="2026-12-18" photo="data:image/jpeg;base64,AAAA" />,
+    );
+    expect(withPhoto).toMatch(/<img[^>]*src="data:image\/jpeg;base64,AAAA"[^>]*>.*Brian Love · 2026-12-18/);
+    const without = renderToStaticMarkup(<CardByline name="Threadplane" date="2026-12-18" photo={null} />);
+    expect(without).not.toContain('<img');
+    expect(without).toContain('Threadplane · 2026-12-18');
   });
 });

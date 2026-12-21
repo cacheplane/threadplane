@@ -46,6 +46,14 @@
   background: #f6f7f9;
   border-radius: var(--editorial-radius);
 }
+.about-author-photo {
+  display: block;
+  width: 160px;
+  height: 160px;
+  margin-bottom: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .about-author h2 {
   margin: 0;
   font-size: 36px;

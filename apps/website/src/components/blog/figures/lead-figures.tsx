@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
-import { RecordsFigure } from './traces/RecordsFigure';
+// Loaded on demand: only the post that opens with a figure downloads its code.
+import { RecordsFigure } from './lazy-figures';
+import { LaunchVideoFigure } from './release-0-4-0/LaunchVideoFigure';
 
 /**
  * Figures a post can open with, keyed by the `leadFigure` frontmatter value.
@@ -8,6 +10,7 @@ import { RecordsFigure } from './traces/RecordsFigure';
  */
 export const leadFigures: Record<string, ComponentType> = {
   'traces-records': RecordsFigure,
+  'release-0-4-0-video': LaunchVideoFigure,
 };
 
 /** The lead figure for a post, or null; an unknown key fails the build. */

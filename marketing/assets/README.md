@@ -35,7 +35,7 @@ trust pills (or an author byline) opposite the plane + "Threadplane" wordmark.
 - `title` (required) — headline
 - `subtitle` — supporting line
 - `eyebrow` — kicker under the rail, uppercased in mono; defaults to "OPEN SOURCE · ANGULAR"
-- `author` — `{ name, role? }`; when set, replaces the trust pills
+- `author` — `{ name, role?, photo? }`; when set, replaces the trust pills. `photo: 'brian-love'` adds Brian's round photo before the name
 
 ## Assets
 
@@ -47,7 +47,10 @@ trust pills (or an author byline) opposite the plane + "Threadplane" wordmark.
 - Logo: an inline `<svg>` (the `Plane` component in `src/templates/card-shell.tsx`,
   kept identical to `apps/website/public/brand/mark.svg`). Satori renders inline SVG,
   so there is no bundled PNG any more and no `brand/` directory.
-- `fonts/` is the only directory copied into `dist/` by the Nx build assets array.
+- Photos: `authors/brian-love.jpg`, a 512px square JPEG byte-identical to
+  `apps/website/public/authors/brian-love.jpg` (asserted in `src/render.spec.ts`).
+  Read by `src/photos.ts` and embedded as a data URI.
+- `fonts/` and `authors/` are the directories copied into `dist/` by the Nx build assets array.
 
 ### Keeping the palette honest
 

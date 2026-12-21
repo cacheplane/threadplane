@@ -4,6 +4,8 @@ import { getAuthor } from '../../../lib/blog-authors';
 import { loadCardFonts } from '../../og-font';
 import { CARD } from '../../card/tokens';
 import { Rail, Wordmark } from '../../card/chrome';
+import { authorPhotoDataUri } from '../../card/authors';
+import { CardByline } from '../../card/byline';
 import { coverDataUri, coverFor } from '../../../lib/blog-covers';
 
 export const runtime = 'nodejs';
@@ -60,6 +62,7 @@ export default async function og({ params }: Params) {
 
   const fonts = await loadCardFonts({ mono: true });
   const author = getAuthor(post.frontmatter.author);
+  const photo = await authorPhotoDataUri(author.avatar);
   const cover = coverDataUri(coverFor(post, getAllPosts({ includeDrafts: true }).reverse()));
 
   return new ImageResponse(
@@ -97,14 +100,12 @@ export default async function og({ params }: Params) {
         {/*
           Satori requires an explicit `display` on any div with more than one
           child node, and throws otherwise. This row has two (the byline and
-          the wordmark), and the byline itself has three (name, separator,
-          date), so both `display: flex` are load-bearing — their absence is
-          what 500ed every post's card.
+          the wordmark), and `CardByline` has two more (the author's photo
+          and the text), so every `display: flex` is load-bearing — their
+          absence is what once 500ed every post's card.
         */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div style={{ display: 'flex', fontSize: 24, color: CARD.inkMuted }}>
-            {author.name} · {post.frontmatter.date}
-          </div>
+          <CardByline name={author.name} date={post.frontmatter.date} photo={photo} />
           <Wordmark size={30} />
         </div>
       </div>
