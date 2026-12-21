@@ -1,0 +1,12 @@
+{
+  "name": "examples-react-e2e",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "tags": ["scope:examples-ag-ui", "scope:examples-chat"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": { "command": "npx tsc -p examples/react-e2e" }
+    }
+  }
+}

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Threadplane • Recording studio</title>
+  <style>
+    @font-face {
+      font-family: Archivo;
+      src: url('/font.ttf');
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 1680px;
+      padding: clamp(16px, 3vw, 48px);
+      background: #091325;
+      color: #fbfbfb;
+      font: 18px Archivo, system-ui;
+    }
+    select {
+      max-width: min(100%, 320px);
+      font: inherit;
+      background: #101d34;
+      color: white;
+      padding: 10px;
+      border: 1px solid #314057;
+      border-radius: 10px;
+    }
+    footer,
+    section {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    #status {
+      margin-left: 1em;
+      color: #ffb41f;
+    }
+    #clock,
+    #status {
+      font: 15px monospace;
+      color: #ffb41f;
+      letter-spacing: 0.08em;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+      gap: 3vw;
+      align-items: center;
+    }
+    video {
+      width: 100%;
+      border-radius: 18px;
+      background: #101d34;
+    }
+    #prompter {
+      --size: 1;
+      --rail: 28%;
+      height: clamp(320px, 70dvh, 860px);
+      font-size: calc(clamp(29px, 3.1vw, 52px) * var(--size));
+      position: relative;
+      overflow: hidden;
+      mask-image: linear-gradient(
+        transparent,
+        black 18%,
+        black 81%,
+        transparent
+      );
+    }
+    #prompter::before {
+      content: '';
+      position: absolute;
+      top: var(--rail);
+      left: 0;
+      border: 0.18em solid transparent;
+      border-left: 0.25em solid #ffb41f;
+      transform: translateY(-50%);
+    }
+    #script {
+      position: absolute;
+      inset: var(--rail) 0 auto 0.58em;
+      will-change: transform;
+      font-weight: normal;
+      letter-spacing: -0.025em;
+      line-height: 1.24;
+    }
+    #script p {
+      margin: 0;
+      padding-bottom: 0.32em;
+      overflow-wrap: anywhere;
+      color: #96a8c4;
+      transition: color 480ms;
+    }
+    #script p[aria-current] {
+      color: white;
+    }
+    #script p.past {
+      color: #6f829f;
+    }
+    .type-controls {
+      display: flex;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .type-controls button {
+      padding: 10px 14px;
+      font-size: 16px;
+    }
+    button,
+    a {
+      font: inherit;
+      padding: 12px 20px;
+      border-radius: 40px;
+      border: 0;
+      color: white;
+      background: #253653;
+      cursor: pointer;
+    }
+    #record {
+      background: #ffb41f;
+      color: #091325;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    footer {
+      margin: 2vh 0;
+      border-top: 1px solid #314057;
+      padding-top: 3vh;
+    }
+    progress {
+      width: 100%;
+      accent-color: #ffb41f;
+      height: 6px;
+    }
+    meter {
+      width: 110px;
+    }
+    section {
+      margin: 16px 0;
+    }
+    @media (max-width: 800px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      video {
+        max-height: 24dvh;
+      }
+      #prompter {
+        height: 43dvh;
+        font-size: calc(clamp(23px, 4.4vw, 30px) * var(--size));
+      }
+      footer {
+        gap: 8px;
+        padding-top: 12px;
+        margin-top: 8px;
+        font-size: 15px;
+      }
+      footer button,
+      .type-controls button {
+        padding: 10px 12px;
+      }
+      select {
+        max-width: 45vw;
+      }
+      meter {
+        width: 12vw;
+      }
+    }
+  </style>
+  <main>
+    <div>
+      <video id="film" muted playsinline preload="auto"></video>
+      <progress id="bar"></progress>
+      <span id="clock"></span>
+      <span id="status" role="status"></span>
+    </div>
+    <div id="prompter" role="region" aria-label="Narration">
+      <div id="script"></div>
+    </div>
+  </main>
+  <footer inert>
+    <a href="/review" target="_blank">Review</a>
+    <select id="mic" aria-label="Microphone">
+      <option value="">Default microphone</option>
+    </select>
+    <button id="check">Check mic</button>
+    <meter
+      aria-label="Input level"
+      id="level"
+      min="0"
+      max="1"
+      high=".9"
+      optimum=".5"
+    ></meter>
+    <button id="record">Record</button>
+    <button id="preview">Rehearse</button>
+    <button id="stop" disabled>Stop</button>
+    <div class="type-controls">
+      <button id="smaller" aria-label="Smaller narration">A−</button>
+      <button id="larger" aria-label="Larger narration">A+</button>
+    </div>
+  </footer>
+  <div id="takes"></div>
+  <script type="module" src="/studio.js"></script>
+</html>

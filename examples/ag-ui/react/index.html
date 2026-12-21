@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Threadplane · React + AG-UI</title>
+    <style>
+      body {
+        margin: 0;
+        color: #15253e;
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        box-sizing: border-box;
+        max-width: 52rem;
+        margin: auto;
+        padding: clamp(1rem, 3vw, 2rem);
+        height: 100dvh;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
+      }
+      h1 {
+        font-size: clamp(1.5rem, 4vw, 2rem);
+        letter-spacing: -0.035em;
+        text-wrap: balance;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

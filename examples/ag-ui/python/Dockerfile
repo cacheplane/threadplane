@@ -1,5 +1,5 @@
 # Multi-stage build for the AG-UI demo backend (examples/ag-ui).
-FROM python:3.12-slim@sha256:d764629ce0ddd8c71fd371e9901efb324a95789d2315a47db7e4d27e78f1b0e9 AS builder
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS builder
 WORKDIR /build
 COPY requirements.txt .
 # Strip uv's editable self-reference (`-e .` / local file:// paths): the build
@@ -10,15 +10,16 @@ COPY requirements.txt .
 RUN grep -vE '^-e |^\. |^\.$|file://' requirements.txt > /tmp/deps.txt \
   && pip install --user --no-cache-dir -r /tmp/deps.txt
 
-FROM python:3.12-slim@sha256:d764629ce0ddd8c71fd371e9901efb324a95789d2315a47db7e4d27e78f1b0e9
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
 WORKDIR /app
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-  && rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache && apk add --no-cache bash curl libgcc \
+  && python -m pip uninstall -y pip
 COPY --from=builder /root/.local /root/.local
 ENV PATH=/root/.local/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
-COPY . .
+COPY src ./src
+COPY entrypoint.sh .
 RUN chmod +x entrypoint.sh
 EXPOSE 8000
 CMD ["./entrypoint.sh"]

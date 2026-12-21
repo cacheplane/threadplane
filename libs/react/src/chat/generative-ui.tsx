@@ -1,6 +1,7 @@
 'use client';
 import {
   Component,
+  Suspense,
   useCallback,
   useMemo,
   useRef,
@@ -10,17 +11,19 @@ import {
 import { createJson, type JsonNode } from '@threadplane/content/json';
 import { createRenderState } from '@threadplane/content/render-state';
 import type { MessageRow } from '@threadplane/content/messages';
-import {
-  RenderSpec,
-  type ReactRenderFunctions,
-  type ReactRenderHandlers,
-  type ReactRenderRegistry,
-  type RenderElementData,
-  type RenderEvent,
-  type RenderSpecData,
-  type RenderSpecProps,
-  type RenderStore,
-  type RenderViewProps,
+// A relative import would bypass the package's browser condition and break synchronous SSR or code splitting.
+// eslint-disable-next-line @nx/enforce-module-boundaries
+import { RenderSpec } from '#chat-renderer';
+import type {
+  ReactRenderFunctions,
+  ReactRenderHandlers,
+  ReactRenderRegistry,
+  RenderElementData,
+  RenderEvent,
+  RenderSpecData,
+  RenderSpecProps,
+  RenderStore,
+  RenderViewProps,
 } from '../render/index.js';
 import { GenerativeUiSkeleton } from './genui-skeleton.js';
 
@@ -407,7 +410,7 @@ function SpecSurface({
     loading: streaming,
   };
   return (
-    <>
+    <Suspense fallback={skeleton}>
       <div
         className="tp-chat-generative-ui"
         data-kind="spec"
@@ -425,7 +428,7 @@ function SpecSurface({
         )}
       </div>
       <SourceDetails kind="spec" content={content} options={options} />
-    </>
+    </Suspense>
   );
 }
 
