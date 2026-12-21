@@ -213,6 +213,10 @@ const ROUTES = [
   '/docs/angular/langgraph/guides/streaming?mode=api',
   '/docs/angular/langgraph/guides/streaming?mode=code',
   '/docs/react/langgraph/guides/streaming',
+  // Batch 3 (Tutorials)
+  '/blog/build-an-aws-strands-agent-ui-in-angular-with-ag-ui',
+  '/blog/angular-chat-app-tutorial-with-ag-ui',
+  '/blog/angular-chat-app-tutorial-with-langchain-langgraph',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
