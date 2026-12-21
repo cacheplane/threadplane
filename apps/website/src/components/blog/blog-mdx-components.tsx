@@ -4,6 +4,9 @@ import { BeforeAfter } from './figures/BeforeAfter';
 import { Figure } from './figures/Figure';
 import { TrialGrid } from './figures/TrialGrid';
 import { PromptTrialsFigure } from './figures/traces/PromptTrialsFigure';
+// Batch 7 (Releases and trust): server figures, no JavaScript
+import { ActivitySlotFigure } from './figures/release-0-3-0/ActivitySlotFigure';
+import { SignalSourcesFigure } from './figures/hvtrust/SignalSourcesFigure';
 
 // Client figures come from `lazy-figures`, which loads each on demand.
 import {
@@ -14,6 +17,13 @@ import {
   RetryTraceFigure,
   ServerCallFigure,
   TwoDevicesFigure,
+} from './figures/lazy-figures';
+// Batch 7 (Releases and trust): client figures, loaded on demand
+import {
+  FailureKindsFigure,
+  OneContractFigure,
+  RunEndingsFigure,
+  SignalPointsFigure,
 } from './figures/lazy-figures';
 
 /**
@@ -35,4 +45,11 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   TwoDevicesFigure,
   NumberToChartFigure,
   ApprovalRaceFigure,
+  // Batch 7 (Releases and trust)
+  OneContractFigure,
+  FailureKindsFigure,
+  RunEndingsFigure,
+  ActivitySlotFigure,
+  SignalPointsFigure,
+  SignalSourcesFigure,
 };

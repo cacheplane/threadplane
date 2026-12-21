@@ -30,3 +30,12 @@ export const TwoDevicesFigure = dynamic(() => traces().then((m) => m.TwoDevicesF
 const release = () => import('./release-0-4-0');
 export const NumberToChartFigure = dynamic(() => release().then((m) => m.NumberToChartFigure));
 export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.ApprovalRaceFigure));
+
+// Batch 7 (Releases and trust): the 0.1.0 and 0.3.0 release posts, and the HVTrust post
+const release010 = () => import('./release-0-1-0');
+export const OneContractFigure = dynamic(() => release010().then((m) => m.OneContractFigure));
+export const FailureKindsFigure = dynamic(() => release010().then((m) => m.FailureKindsFigure));
+const release030 = () => import('./release-0-3-0');
+export const RunEndingsFigure = dynamic(() => release030().then((m) => m.RunEndingsFigure));
+const hvtrust = () => import('./hvtrust');
+export const SignalPointsFigure = dynamic(() => hvtrust().then((m) => m.SignalPointsFigure));
