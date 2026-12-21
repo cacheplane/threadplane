@@ -185,6 +185,7 @@ const reserveCampsiteTool = createTool({
         total_usd: inputData.nights * NIGHTLY_RATE_USD,
       });
     }
+    // ...
 ```
 
 ```python
@@ -216,40 +217,11 @@ Filing a flight plan is a per-flight decision, and one person's "Always" shouldn
 ## How does Threadplane connect to each one?
 
 The backend decides *when* to pause.
-Threadplane's job is to show the pending request and send the answer back on the same thread.
-
+Threadplane shows the pending request and sends the answer back on the same thread.
 LangGraph connects through `@threadplane/langgraph`.
-Agent Framework, Strands and Mastra serve AG-UI and end a paused run with a standard AG-UI interrupt, so they connect through `@threadplane/ag-ui` with the endpoint's URL and no extra options.
+Agent Framework, Strands and Mastra end a paused run with a standard AG-UI interrupt, so they connect through `@threadplane/ag-ui` with nothing more than the endpoint's URL.
 
-In Angular, the card reads the pending request from a signal and answers it by its id:
-
-```ts
-@Component({
-  selector: 'app-approval',
-  imports: [JsonPipe],
-  template: `
-    @if (pending(); as request) {
-      <pre>{{ request.value | json }}</pre>
-      <button (click)="answer(true)">Approve</button>
-      <button (click)="answer(false)">Decline</button>
-    }
-  `,
-})
-export class ApprovalComponent {
-  readonly agent = injectAgent<Session>();
-  readonly pending = computed(() => this.agent.interrupts()?.[0]);
-
-  answer(approved: boolean) {
-    const request = this.pending();
-    if (!request) return;
-    void this.agent.resume([
-      { interruptId: request.id, status: 'resolved', value: { approved } },
-    ]);
-  }
-}
-```
-
-In React, `useAgent()` gives you the same `interrupts`, and `useAgentSession()` gives you the session that answers:
+The Strands example's React approval is short enough to quote whole:
 
 ```tsx
 export function Approval() {
@@ -270,11 +242,18 @@ export function Approval() {
 }
 ```
 
-The `value` you send back is the backend's contract, not Threadplane's.
-Our AG-UI examples send `{ approved }`.
-The backup cleanup's `is_approval()` wants a word, so the demo sends `"approved"` or `"denied"`.
-Keep the card and the tool in agreement.
-The [interrupts guide](/docs/angular/langgraph/guides/interrupts) covers the LangGraph side in more detail.
+Its Angular twin also passes the pause it rendered, so a card left over from an earlier pause can't answer a later one:
+
+```ts
+const outcome = await this.agent.resume(
+  [{ interruptId: p.interruptId, status: 'resolved', value: { approved } }],
+  { pause: p.pause }
+);
+```
+
+The `value` is the backend's contract, not Threadplane's.
+These examples send `{ approved }`, while the backup cleanup's `is_approval()` wants a word, so the demo sends `"approved"` or `"denied"`.
+For stale cards and dropped connections, see [Human-in-the-Loop AI Agents with React and AG-UI](/blog/react-ag-ui-approvals).
 
 ## What about my own agent?
 

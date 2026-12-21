@@ -28,11 +28,12 @@ The **Refund approval** card shows those three fields.
 The model writes the reason from your words, so yours may read a little differently.
 Nothing is charged; the refund ID is fake.
 
-Four pieces share the work.
-The session from `@threadplane/ag-ui` owns the conversation and the protocol.
-React reads the application's snapshot with `useAgent(application)`.
-[`approval-policy.ts`](/docs/react/ag-ui/guides/interrupts?mode=code) decides whether a snapshot holds a pause this app can answer.
-And `application.ts` admits each command, one at a time.
+The [example's code](/docs/react/ag-ui/guides/interrupts?mode=code) splits the work four ways:
+
+- The session from `@threadplane/ag-ui` speaks the protocol, so the app never parses events itself.
+- `approval-policy.ts` decides whether a snapshot holds a pause this app can answer, and captures it.
+- `application.ts` admits one command at a time and checks the pause again before it sends.
+- `app.tsx` draws the application's snapshot, which it reads with `useAgent(application)`.
 
 ## Why can't the card just say what it's approving?
 
@@ -44,8 +45,8 @@ So `captureApproval()` keeps more than the fields.
 It records the thread, the run that paused, the opaque pause ID and the interrupt ID.
 And it only does that when the run finished with exactly one interrupt, from that run, on that thread.
 
-Here are two cards for the same refund.
-The first is left over from an earlier conversation.
+The example only ever shows one card, keyed by its pause.
+The figure puts two side by side to show what would happen if a card outlived its pause: the first is left over from an earlier conversation.
 Try both.
 
 <StaleCardFigure />
@@ -89,7 +90,7 @@ const payload =
 ```
 
 Pick an answer below.
-For the edit, change the amount from 40 to 25.
+The edit field starts at the drafted amount, and **Edit and approve** changes it from 40 to 25 before it sends.
 
 <RefundPathsFigure />
 
@@ -103,9 +104,10 @@ If `approved` isn't true, it adds **Refund cancelled by operator. No charge issu
 Otherwise it uses the `amount` you sent, falling back to the drafted one, and the next node issues the refund with it.
 So after an edit, the receipt says $25.00, not the $40.00 the card showed.
 
-The resumed run has its own ID on the same thread.
-`confirmResume()` only accepts it when it's a new run on that thread, finished successfully, with the original transcript intact and exactly one new assistant row.
-Then the card shrinks to a one-line record, **Approved: Issue refund** or **Declined: Issue refund**, and the composer opens again.
+As soon as the application admits the answer, the card shrinks to a one-line record, **Approved: Issue refund** or **Declined: Issue refund**.
+The composer waits longer.
+The resumed run has its own ID on the same thread, and `confirmResume()` only accepts it when it's a new run on that thread, finished successfully, with the original transcript intact and exactly one new assistant row.
+Only then does the composer open again.
 
 The `{ approved, amount }` shape is this backend's contract, not Threadplane's.
 The graph reads `decision.get("approved")` and an optional `amount`.
@@ -148,12 +150,15 @@ private answer(value: { approved: boolean; amount?: number }): void {
 
 It reads the pending interrupt from the `interrupts()` signal at the moment you click.
 That's simpler, and it's fine when the card can only exist while its pause is pending.
-If a card in your app can outlive its pause, capture the pause when you render the card, the way the React example does, and check it again before you send.
+If a card in your app can outlive its pause, you don't have to check by hand.
+Keep the pending decision's `id` from `agent.decision()` when you render the card and pass it as `agent.resume(responses, { pause })`, as the Strands example's Angular app does.
+The session rejects the answer without sending anything unless that pause is still the pending one.
+The [Angular interrupts guide](/docs/angular/ag-ui/guides/interrupts) has a complete component that does this.
 
 ## Conclusion
 
 In summary, an approval card answers one pause.
-Capture the thread, run, pause and interrupt when you show it, check them again when the person answers, and let the resumed run report what happened.
+Capture the pause when you show the card, pass it to `resume()` with the `pause` option (or check it again yourself, as the React example does) when the person answers, and let the resumed run report what happened.
 When you can't tell what happened, say so and don't try again.
 
 If your graph runs on LangGraph directly, compare the [React LangGraph interrupt example](/docs/react/langgraph/guides/interrupts).

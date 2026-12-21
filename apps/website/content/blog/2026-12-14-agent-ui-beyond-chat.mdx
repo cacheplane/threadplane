@@ -25,7 +25,7 @@ When the person is still describing the problem.
 The conversation keeps that request and every clarification after it, so a later answer can be checked against what was actually asked.
 
 Once the agent starts working, the conversation shows that too.
-Each tool call gets a compact row, tied to its call ID, so every result lands in the right place.
+Each tool call shows under the assistant message that made it, matched by its call ID, and the backup demo draws `list_backups` as a table instead of raw JSON.
 
 The dashboard example works the same way.
 The follow-ups, like "filter to cancelled flights" or "replace the layout", are turns in the conversation, so you can scroll back and see what was asked and when.
@@ -105,7 +105,8 @@ Compare the [Angular example](/docs/angular/ag-ui/guides/json-render?mode=run) a
 An answer can change freely.
 An action can't, or at least it shouldn't change while someone is deciding on it.
 
-The backup cleanup in our [chat demo](https://demo.threadplane.ai/embed?featured=approve-before-a-destructive) puts all three surfaces in one task.
+The backup cleanup in our [chat demo](https://demo.threadplane.ai/embed?featured=approve-before-a-destructive) is a small workflow: ask, list, decide, delete.
+Each step lands on its own surface.
 Try both answers.
 
 <ActionSurfaceFigure />
@@ -114,7 +115,7 @@ Here's how the work splits up:
 
 - First, the question stays in the conversation.
 - Then, `list_backups` returns rows, and the demo registers a table view for that tool. The answer is a table, with the two backups under a retention hold marked, instead of a paragraph of ids.
-- Finally, `delete_backups` pauses with a decision that names the three backups and the 86.5 GB they hold. The table marks the same rows.
+- Finally, `delete_backups` pauses with a decision that names the three backups and the 86.5 GB they hold.
 
 The decision is bound to the ids in the paused call, not to whatever the table shows.
 Whatever happens to the table while the person decides, the pending delete covers exactly those three backups.
