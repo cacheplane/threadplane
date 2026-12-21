@@ -6,6 +6,9 @@ import {
   RunAgentInputSchema,
 } from '@ag-ui/core/schemas';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod/v4';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- the spec runs the library's own converter
+import { deriveJsonSchema } from '../../../../../../../libs/angular/chat/src/lib/client-tools/to-json-schema';
 import { doors, doorsScenario as s } from './scenario';
 
 const repo = join(__dirname, '../../../../../../..');
@@ -30,11 +33,11 @@ describe('AG-UI vs WebMCP figure scenario', () => {
     expect(component).toContain(
       `async ({ location }) => ({ location, temperatureF: ${result.temperatureF}, conditions: '${result.conditions}', humidity: ${result.humidity}, windMph: ${result.windMph} }),`
     );
-    expect(s.tool.inputSchema).toEqual({
-      type: 'object',
-      properties: { location: { type: 'string' } },
-      required: ['location'],
-    });
+    // The parameters the Angular client tools send, derived the way the
+    // library derives them, and shown in the same key order.
+    const derived = deriveJsonSchema(name, z.object({ location: z.string() }));
+    expect(JSON.stringify(s.tool.inputSchema)).toBe(JSON.stringify(derived));
+    expect(s.agUi.run.tools[0].parameters).toBe(s.tool.inputSchema);
   });
 
   it("follows the example's recorded conversation", () => {

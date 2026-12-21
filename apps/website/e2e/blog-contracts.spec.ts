@@ -57,6 +57,9 @@ test.describe('contracts and APIs posts', () => {
     const local = fig.getByRole('group', { name: /saveTrip handler ran/ });
     await expect(local).toBeFocused();
     await expect(local).toContainText('The agent hears nothing');
+    // The button stays, so the reader can press again and land on the result again.
+    await fig.getByRole('button', { name: 'Save trip' }).click();
+    await expect(fig.getByRole('group', { name: /saveTrip handler ran/ })).toBeFocused();
     await fig.getByRole('radio', { name: 'A2UI' }).click();
     await fig.getByRole('button', { name: 'Search flights' }).click();
     const remote = fig.getByRole('group', { name: /went to the agent/ });
@@ -108,9 +111,11 @@ test.describe('contracts and APIs posts', () => {
     await expect(figure(page, 1).locator('.blog-chart-sent')).toContainText('"stat_card"');
     await expect(figure(page, 1).locator('.blog-chart-stat-value')).toHaveText('84.2%');
     await expect(figure(page, 2).getByRole('button', { name: 'Save trip' })).toBeVisible();
+    await expect(figure(page, 2).locator('.blog-press-goes')).toHaveText('A press goes to your saveTrip handler, in the browser.');
 
     await page.goto(POSTS[1].path);
     await expect(figure(page, 1).locator('.blog-signals-read')).toContainText("submit() resolved 'paused'");
+    await expect(figure(page, 1).locator('.blog-signals-read')).toContainText('"status":"pending"');
     await expect(figure(page, 2).locator('.blog-signals-read')).toContainText('isThreadLoading()true');
 
     await page.goto(POSTS[2].path);

@@ -122,11 +122,35 @@ In Angular, pass your json-render catalog to `[views]` and an `a2uiRenderer()` t
 <chat [agent]="agent" [views]="catalog" [a2ui]="a2ui" [handlers]="handlers" />
 ```
 
-In React, pass the same pieces to `Chat` through `generativeUi`: a `registry`, your `handlers` and a `renderA2ui` function.
+In React, pass the same pieces to `Chat` through `generativeUi`.
+The `registry` and `handlers` serve json-render, and `renderA2ui` draws each A2UI surface.
+Its `onAction` is where a press goes back to the agent, and the booking example sends it as the next message:
 
-These examples use A2UI v0.9.1, which is the root of `@threadplane/a2ui`.
-A2UI Basic 1.0 is opt-in at `@threadplane/a2ui/v1`.
-Agree on the version with the agent before a session starts, and don't switch it on a live surface.
+```tsx
+import { useAgentSession } from '@threadplane/react';
+import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
+import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
+import { handlers, registry } from './trip-views';
+
+export function TripChat() {
+  const session = useAgentSession();
+  const generativeUi: MessageGenerativeUi = {
+    registry,
+    handlers,
+    renderA2ui: (content) => (
+      <A2uiMessageSurfaces
+        content={content}
+        onAction={(message) => void session.submit(JSON.stringify(message))}
+      />
+    ),
+  };
+  return <Chat generativeUi={generativeUi} />;
+}
+```
+
+That one line is the whole difference from the first figure.
+A json-render press stays in `handlers`.
+An A2UI press becomes a message, and the agent decides what it means.
 
 ## Conclusion
 
@@ -135,7 +159,7 @@ Choose by who owns the surface once it lands.
 If your app owns it, and a click is something your code handles, start with json-render.
 If the agent owns it, and a click is something the agent needs to hear, use A2UI.
 
-Open the [dashboard example](/docs/angular/ag-ui/guides/json-render?mode=run) and the [A2UI booking form](/docs/angular/chat/a2ui/overview) side by side and click around.
+Open the [json-render dashboard example](/docs/react/ag-ui/guides/json-render?mode=run) and the [A2UI booking form](/docs/angular/chat/a2ui/overview) side by side and click around.
 The [Angular comparison](/docs/angular/render/concepts/json-render-vs-a2ui) goes layer by layer through payloads, state, actions and fallbacks.
 
 Which one fits the next surface you're building?

@@ -23,6 +23,7 @@ Let's follow one function through both and see what crosses the wire each way.
 The [AG-UI client tools example](/docs/angular/ag-ui/guides/client-tools?mode=run) declares a browser tool called `get_weather`.
 The model asks for it, the page runs it, and the model summarizes the result.
 Here's that tool offered to your own assistant over AG-UI, and the same function offered to the browser's agent over WebMCP.
+No example in this repo runs WebMCP yet, so that side of the figure is a sketch built on the same function.
 
 <DoorsFigure />
 
@@ -83,7 +84,7 @@ controller.abort();
 The API is still moving, and the draft and Chrome don't agree yet.
 Chrome registers tools on `document.modelContext`, with flat fields.
 The 18 December draft registers them through `window.toolManager`, puts the description and schemas under `naturalLanguageProperties`, and leaves `document.modelContext` for reading the registered tools.
-Chrome also documents a declarative flavor, with `toolname` and `tooldescription` attributes on a `<form>`, which isn't in the draft at all.
+Chrome also documents a declarative flavor, with `toolname` and `tooldescription` attributes on a `<form>`, which isn't in the spec yet.
 I'd feature-detect, keep the registration in one small module, and expect to change it.
 
 On the other end of WebMCP is an agent you probably *didn't* build.
@@ -121,8 +122,9 @@ AG-UI browser tools are offered to *your* agent, inside a conversation your app 
 WebMCP tools are offered to *whatever* agent the browser lets in, and your app may never see the conversation at all.
 
 I think of AG-UI browser tools as private and WebMCP tools as public.
-That's a simplification, since WebMCP sits behind a `tools` Permissions Policy that defaults to your own origin and is only available in secure contexts.
-But it's the right instinct for how carefully you design them.
+A WebMCP tool answers whichever agent the browser lets in, so design it like a public endpoint: check its input, keep it narrow, and use the annotations to mark the tools that only read.
+The `tools` Permissions Policy doesn't change that.
+It defaults to your own origin and decides which frames on your page may register tools, not which agent may call them.
 
 ## Can I offer the same function through both?
 

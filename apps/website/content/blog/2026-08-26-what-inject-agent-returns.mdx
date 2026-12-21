@@ -30,7 +30,9 @@ import { injectAgent } from '@threadplane/angular';
   selector: 'app-schedule',
   template: `
     @for (message of agent.messages(); track message.id) {
-      <p>{{ message.content }}</p>
+      @if (message.role !== 'tool' && message.content) {
+        <p>{{ message.content }}</p>
+      }
     }
     @if (agent.status() === 'running') {
       <p>Working…</p>
@@ -56,9 +58,6 @@ Pick a step.
 
 <AgentTurnFigure />
 
-The figure isn't hand-drawn.
-Its test builds a real agent with `provideAgent()` and `injectAgent()` over Threadplane's in-memory test session, drives it through these steps with the example's messages, and checks every value you see.
-
 A few things are worth noticing.
 
 `status()` is `'idle'` while the run is paused.
@@ -70,8 +69,13 @@ Its outcome is one of `'success'`, `'error'`, `'aborted'`, `'interrupted'` or `'
 Here it resolves `'paused'`, and the `resume()` that answers the pause resolves `'success'` once the booking is done.
 Await the outcome when your next step depends on how the run ended.
 
-`toolCalls()` lists the `reserve` call as `'running'` from the moment the model asks for it, and as `'complete'` once the booking returns.
+`toolCalls()` follows the `reserve` call through the turn.
+It's `'running'` while the model asks for it, `'pending'` while the run is paused on the decision, `'running'` again after `resume()`, and `'complete'` once the booking returns.
 A tool card can read that status directly, without digging through messages.
+
+`messages()` holds more than the chat bubbles you'd draw.
+The model's call arrives as an assistant message with no text, and the booking comes back as a `tool` message before the reply.
+Skip both when you render bubbles, and show the call from `toolCalls()` instead.
 
 Each signal is its own computed value, so it notifies only when its own field changes.
 A streaming reply updates `messages()` token by token, but a `computed()` that reads only `status()` isn't recalculated for every token.
@@ -153,8 +157,28 @@ Keep views that should work with either adapter on the core contract, and compar
 ## What does React get?
 
 The same session contract, read the React way.
-`useAgent()` returns the current snapshot, and re-renders when the session publishes a new one.
-`useAgentSession()` returns the session, which is where the commands live:
+`<AgentProvider>` plays the part of `provideAgent()`: it takes the same kind of `createSession` factory and holds the session for everything below it.
+
+```tsx
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession({ ...context, url: '/agent' });
+}
+
+export function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Schedule />
+    </AgentProvider>
+  );
+}
+```
+
+Inside it, `useAgent()` returns the current snapshot and re-renders when the session publishes a new one.
+`useAgentSession()` returns the session, which is where the commands live.
+Both throw if there's no `<AgentProvider>` above them.
 
 ```tsx
 import { useAgent, useAgentSession } from '@threadplane/react';
@@ -165,7 +189,9 @@ function Schedule() {
   const pause = session.resume ? interrupts?.[0] : undefined;
   return (
     <>
-      {messages.map((message) => <p key={message.id}>{message.content}</p>)}
+      {messages
+        .filter((message) => message.role !== 'tool' && message.content)
+        .map((message) => <p key={message.id}>{message.content}</p>)}
       {status === 'running' && <p>Working…</p>}
       {pause && (
         <button onClick={() => void session.resume?.([{ interruptId: pause.id, status: 'resolved', value: { approved: true } }])}>

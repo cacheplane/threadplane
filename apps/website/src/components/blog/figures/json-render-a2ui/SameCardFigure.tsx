@@ -9,11 +9,18 @@ const CHOICES = [
   {
     label: 'json-render',
     blocks: [
-      { label: 'The spec, from render_spec', code: JSON.stringify(jsonRender.spec, null, 2) },
-      { label: 'The values, from the agent’s state', code: JSON.stringify(jsonRender.state, null, 2) },
+      {
+        label: 'The spec, from render_spec',
+        code: JSON.stringify(jsonRender.spec, null, 2),
+      },
+      {
+        label: 'The values, from the agent’s state',
+        code: JSON.stringify(jsonRender.state, null, 2),
+      },
     ],
     facts: jsonRender.facts,
-    announcement: 'Showing the card as a json-render spec and the state it binds to.',
+    announcement:
+      'Showing the card as a json-render spec and the state it binds to.',
   },
   {
     label: 'A2UI',
@@ -41,15 +48,27 @@ export function SameCardFigure() {
       caption="The same card in both contracts. What changes is who owns the words it’s written in and where its numbers live."
     >
       <div className="blog-chart">
-        <div className="blog-chart-choices" role="radiogroup" aria-label="Contract">
+        <div
+          className="blog-chart-choices"
+          role="radiogroup"
+          aria-label="Contract"
+        >
           {CHOICES.map((item, index) => (
-            <button key={item.label} type="button" data-mdx-chrome {...radioProps(index)}>
+            <button
+              key={item.label}
+              type="button"
+              data-mdx-chrome
+              {...radioProps(index)}
+            >
               {item.label}
             </button>
           ))}
         </div>
         <div className="blog-chart-panes">
-          <section className="blog-chart-pane blog-chart-sent" aria-label="What arrives">
+          <section
+            className="blog-chart-pane blog-chart-sent"
+            aria-label="What arrives"
+          >
             <p className="blog-chart-pane-label">What arrives</p>
             {choice.blocks.map((block) => (
               <div key={block.label} className="blog-wire-block">
@@ -60,7 +79,10 @@ export function SameCardFigure() {
               </div>
             ))}
           </section>
-          <section className="blog-chart-pane blog-chart-drawn" aria-label="What renders">
+          <section
+            className="blog-chart-pane blog-chart-drawn"
+            aria-label="What renders"
+          >
             <p className="blog-chart-pane-label">What renders</p>
             <div className="blog-chart-stat">
               <p className="blog-chart-stat-label">{card.label}</p>

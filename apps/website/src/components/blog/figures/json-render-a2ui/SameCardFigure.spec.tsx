@@ -37,13 +37,15 @@ describe('SameCardFigure', () => {
     render(<SameCardFigure />);
     const status = screen.getByRole('status');
     fireEvent.click(radio('A2UI'));
-    expect(status.textContent).toBe('Showing the card as three A2UI messages for one surface.');
+    expect(status.textContent).toBe(
+      'Showing the card as three A2UI messages for one surface.'
+    );
   });
 
   it('states its point in the caption', () => {
     render(<SameCardFigure />);
     expect(document.querySelector('figcaption')?.textContent).toBe(
-      'Figure 1. The same card in both contracts. What changes is who owns the words it’s written in and where its numbers live.',
+      'Figure 1. The same card in both contracts. What changes is who owns the words it’s written in and where its numbers live.'
     );
   });
 });

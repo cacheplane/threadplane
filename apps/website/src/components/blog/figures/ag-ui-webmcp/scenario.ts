@@ -16,10 +16,13 @@ const result = {
   windMph: 8,
 };
 const description = 'Look up the current weather for a location.';
+/** What `deriveJsonSchema()` makes of the example's `z.object({ location: z.string() })`. */
 const inputSchema = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
   type: 'object',
   properties: { location: { type: 'string' } },
   required: ['location'],
+  additionalProperties: false,
 };
 
 export interface Hop {

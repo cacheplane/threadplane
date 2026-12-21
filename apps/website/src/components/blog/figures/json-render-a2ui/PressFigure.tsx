@@ -11,6 +11,7 @@ const CHOICES = [
     label: 'json-render',
     data: jsonRender,
     declared: JSON.stringify(jsonRender.element, null, 2),
+    goesTo: 'A press goes to your saveTrip handler, in the browser.',
     sentLabel: 'Your handler is called with',
     sent: jsonRender.handlerCall,
   },
@@ -18,6 +19,7 @@ const CHOICES = [
     label: 'A2UI',
     data: a2ui,
     declared: JSON.stringify(a2ui.element, null, 2),
+    goesTo: 'A press goes back to the agent, as the next message.',
     sentLabel: 'The agent receives',
     sent: JSON.stringify(a2ui.message, null, 2),
   },
@@ -30,18 +32,18 @@ const CHOICES = [
 export function PressFigure() {
   const { selected, radioProps } = useRadioGroup(CHOICES.length);
   const choice = CHOICES[selected];
-  const [pressed, setPressed] = useState(false);
+  const [presses, setPresses] = useState(0);
   const result = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
 
   // A new contract starts unpressed.
-  useEffect(() => setPressed(false), [selected]);
+  useEffect(() => setPresses(0), [selected]);
   useEffect(() => {
-    if (pressed && moveFocus.current) {
+    if (presses > 0 && moveFocus.current) {
       moveFocus.current = false;
       result.current?.focus();
     }
-  }, [pressed]);
+  }, [presses]);
 
   return (
     <Figure
@@ -82,8 +84,21 @@ export function PressFigure() {
             aria-label="What a press does"
           >
             <p className="blog-chart-pane-label">What a press does</p>
-            {pressed ? (
+            <p className="blog-press-goes">{choice.goesTo}</p>
+            <button
+              type="button"
+              className="blog-press-button"
+              data-mdx-chrome
+              onClick={() => {
+                moveFocus.current = true;
+                setPresses((count) => count + 1);
+              }}
+            >
+              {choice.data.buttonLabel}
+            </button>
+            {presses > 0 ? (
               <div
+                key={presses}
                 ref={result}
                 className="blog-press-result"
                 role="group"
@@ -101,22 +116,9 @@ export function PressFigure() {
                 </ol>
               </div>
             ) : (
-              <>
-                <p className="blog-press-hint">
-                  Press the button to see where the click goes.
-                </p>
-                <button
-                  type="button"
-                  className="blog-press-button"
-                  data-mdx-chrome
-                  onClick={() => {
-                    moveFocus.current = true;
-                    setPressed(true);
-                  }}
-                >
-                  {choice.data.buttonLabel}
-                </button>
-              </>
+              <p className="blog-press-hint">
+                Press it to see what crosses the wire.
+              </p>
             )}
           </section>
         </div>

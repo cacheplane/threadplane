@@ -29,7 +29,9 @@ const schema = (name: string) => JSON.parse(read(`libs/a2ui/schemas/${name}`));
 const dashboardTools = read('cockpit/ag-ui/json-render/python/src/dashboard_tools.py');
 const dashboardGraph = read('cockpit/ag-ui/json-render/python/src/graph.py');
 const eventsGuide = read('apps/website/content/docs/react/render/guides/events.mdx');
-const bookingGraph = read('cockpit/ag-ui/a2ui/python/src/graph.py');
+// The post links the chat A2UI guide, whose example is cockpit/chat/a2ui; the
+// AG-UI A2UI example serves the same graph. Check both.
+const bookingGraphs = ['cockpit/chat/a2ui/python/src/graph.py', 'cockpit/ag-ui/a2ui/python/src/graph.py'];
 const post = read('apps/website/content/blog/2026-08-26-json-render-vs-a2ui-choosing.mdx')
   .split('\n---\n')
   .slice(1)
@@ -116,7 +118,8 @@ describe('json-render vs A2UI figures scenario', () => {
     return vi.waitFor(() => expect(screen.getByRole('status').textContent).toBe(statusAfter));
   });
 
-  it("matches the A2UI example's Search flights button", () => {
+  it.each(bookingGraphs)("matches the A2UI example's Search flights button in %s", (path) => {
+    const bookingGraph = read(path);
     expect(bookingGraph).toContain('_comp("submit", "Button", {"child": "submit_label", "variant": "primary",');
     expect(bookingGraph).toContain('"action": {"event": {"name": "bookingSubmit", "context": {');
     for (const key of ['origin', 'dest', 'date', 'passengers', 'fare_class'])
