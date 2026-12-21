@@ -1,0 +1,70 @@
+name: Test container images
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/test-container-images.yml'
+      - 'scripts/prepare-postgres-image.sh'
+      - 'scripts/scan-container-image.sh'
+      - 'deployments/ag-ui-*/**'
+      - 'examples/ag-ui/python/**'
+      - 'cockpit/runtimes/aws-strands/python/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The scraper workflow scans its own final image before starting Chromium.
+  image:
+    name: Container — ${{ matrix.name }}
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: ag-ui-dev, context: deployments/ag-ui-dev }
+          - { name: ag-ui-maf, context: deployments/ag-ui-maf }
+          - { name: ag-ui-mastra, context: deployments/ag-ui-mastra, port: 8321 }
+          - { name: ag-ui-example, context: examples/ag-ui/python }
+          - name: agentcore
+            context: cockpit/runtimes/aws-strands/python
+            runner: ubuntu-24.04-arm
+            file: Dockerfile.agentcore
+          - { name: postgres }
+    env:
+      IMAGE: ${{ matrix.name == 'postgres' && 'postgres:16' || 'runtime:test' }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build the PostgreSQL integration image
+        if: matrix.name == 'postgres'
+        run: bash scripts/prepare-postgres-image.sh
+      - name: Build service image
+        if: matrix.name != 'postgres'
+        working-directory: ${{ matrix.context }}
+        run: docker build -t "$IMAGE" -f "${{ matrix.file || 'Dockerfile' }}" .
+      - name: Scan the final image
+        run: bash scripts/scan-container-image.sh "$IMAGE"
+      - name: Check isolated service startup
+        if: matrix.name != 'postgres'
+        env:
+          PORT: ${{ matrix.port || 8000 }}
+        run: |
+          docker run -d --name service --init --network none --cap-drop ALL \
+            -e AG_UI_INTERNAL_TOKEN=test-only -e OPENAI_API_KEY=test-only \
+            -e AWS_EC2_METADATA_DISABLED=true -e AWS_DEFAULT_REGION=us-east-1 "$IMAGE"
+          trap 'docker logs service; docker rm -fv service' EXIT
+          for _ in $(seq 1 60); do
+            if [[ '${{ matrix.name }}' == agentcore ]]; then
+              if docker exec service python -c 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/ping", timeout=3)'; then exit 0; fi
+            elif docker exec service curl -fsS --max-time 3 "http://127.0.0.1:$PORT/ok"; then
+              status=$(docker exec service curl -sS -o /dev/null -w '%{http_code}' -X POST "http://127.0.0.1:$PORT/agent/test")
+              test "$status" = 401
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1

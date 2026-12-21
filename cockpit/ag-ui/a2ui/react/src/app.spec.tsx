@@ -131,7 +131,7 @@ function setup(update: Partial<A2uiSnapshot> = {}) {
         id: 'u2',
         role: 'user',
         content: JSON.stringify({
-          version: 'v0.9',
+          version: '1.0',
           action: { name: 'modifySearch', context: {} },
         }),
       },

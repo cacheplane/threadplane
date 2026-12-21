@@ -40,11 +40,11 @@ describe('published documentation links', () => {
     ['api/chat/A2UI_MIME_TYPE', 'api/angular/a2ui/A2UI_MIME_TYPE'],
     [
       'api/chat/A2uiClientCapabilities',
-      'api/angular/a2ui/A2uiClientCapabilities',
+      'angular/a2ui/guides/message-protocol',
     ],
     [
       'api/chat/a2uiClientCapabilities',
-      'api/angular/a2ui/a2uiClientCapabilities',
+      'angular/a2ui/guides/message-protocol',
     ],
     ['api/chat/Thread', 'api/angular/chat/threads/Thread'],
     ['api/chat/threads/Thread', 'api/angular/chat/threads/Thread'],

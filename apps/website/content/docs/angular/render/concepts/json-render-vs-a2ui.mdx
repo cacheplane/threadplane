@@ -6,7 +6,7 @@ description: json-render renders a fixed spec. A2UI is an agent-to-UI protocol f
 
 For a side-by-side decision example, see [how to choose between json-render and A2UI](/blog/json-render-vs-a2ui-choosing). This guide covers the payloads, state and validation in Angular.
 
-`@threadplane/angular/render` renders a json-render spec. `@threadplane/a2ui` defines protocol messages that a surface renderer consumes.
+`@threadplane/angular/render` and `@threadplane/a2ui` both render structured UI, but they solve different problems.
 
 `@threadplane/angular/render` renders a fixed json-render spec into Angular components.
 
@@ -62,30 +62,7 @@ The practical cost is that streaming and progressive surface updates are not the
 
 A2UI is a wire protocol for agent-built interfaces.
 
-The v0.9 chat example uses this union from `@threadplane/a2ui`. For [A2UI 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), use `@threadplane/a2ui/v1` and `@threadplane/angular/a2ui/v1`.
-
-```ts
-type A2uiMessage = { version: string } &
-  (
-    | { createSurface: A2uiCreateSurface }
-    | { updateComponents: A2uiUpdateComponents }
-    | { updateDataModel: A2uiUpdateDataModel }
-    | { deleteSurface: A2uiDeleteSurface }
-  );
-```
-
-A surface has an id, catalog id, component map, data model, optional theme, and optional `sendDataModel` behavior.
-
-```ts
-interface A2uiSurface {
-  surfaceId: string;
-  catalogId: string;
-  theme?: A2uiTheme;
-  sendDataModel?: boolean;
-  components: Map<string, A2uiComponent>;
-  dataModel: Record<string, unknown>;
-}
-```
+A 1.0 frame creates a surface, updates components or data, deletes a surface, invokes a registered renderer function or returns an agent function result. A surface owns a data model and component IDs. A binding such as `{ "@path": "/guest" }` connects an input to that model.
 
 Choose A2UI when:
 
@@ -162,7 +139,7 @@ json-render can use a `StateStore`, computed functions, and handlers:
 
 That is application-owned state. You can validate the spec before rendering, restrict component names, and decide which handlers exist.
 
-A2UI carries a client data model in protocol messages. Components use dynamic values — bare literals (strings, numbers, booleans, arrays), `{ path }` references into the data model, or typed client-side function calls. The chat-side surface store applies data model updates and gates component readiness until bound values resolve.
+A2UI carries a surface data model in protocol messages. Components use literals, `@path` bindings and `@call` expressions. Apply `@checks` to each field or button that requires validation.
 
 Validation in A2UI is part of the component/action protocol. It is not the same as validating a json-render spec before mount. Treat it as user-interaction validation, not as a substitute for protocol validation at the boundary.
 
@@ -170,26 +147,7 @@ Validation in A2UI is part of the component/action protocol. It is not the same 
 
 json-render actions are local render events. A rendered component calls `emit()`, and `RenderElementComponent` invokes the matching handler from the element's `on[event]` bindings.
 
-A2UI actions produce `A2uiActionMessage` objects:
-
-```ts
-interface A2uiActionMessage {
-  version: string; // 'v0.9'
-  action: {
-    name: string;
-    surfaceId: string;
-    sourceComponentId: string;
-    timestamp: string;
-    context?: Record<string, unknown>;
-    label?: string;
-  };
-  metadata?: {
-    a2uiClientDataModel?: A2uiClientDataModel;
-  };
-}
-```
-
-If a surface's `createSurface` set `sendDataModel: true`, the action message includes `metadata.a2uiClientDataModel`.
+A2UI event actions produce a 1.0 `A2uiActionMessage`. The action identifies the surface, source component, timestamp, event name and current context. Use `event.userMessage` for the transcript label. When both the host and the surface opt into model sharing, the second argument to `send` includes `a2uiRendererDataModel`.
 
 In chat, standard A2UI action messages are routed back through the agent as structured user input. Local handlers still exist for client-side behavior, but executable behavior is explicit: only registered handlers run.
 
@@ -199,7 +157,7 @@ This matters because rendering JSON should not mean executing arbitrary model in
 
 `@threadplane/angular/render` has a default fallback for registered views that are not ready and supports per-view fallback entries.
 
-A2UI uses the same idea at the catalog level. A catalog entry can be a component type or an object with a component and fallback. While data-bound props are unresolved, the fallback renders. Once the real component mounts, readiness is monotonic for that element.
+A2UI leaves pending children out of the layout until they arrive. Set `renderFallbacks: true` to allow inert placeholders for unknown types and cycles.
 
 Fallbacks are not decoration. They are the safety behavior for streaming UI. Use them when a component needs required data that may arrive after structure.
 

@@ -1,12 +1,9 @@
 import { Routes } from '@angular/router';
-import { EmbedMode } from './modes/embed-mode.component';
-import { PopupMode } from './modes/popup-mode.component';
-import { SidebarMode } from './modes/sidebar-mode.component';
 
 export const routes: Routes = [
-  { path: 'embed', component: EmbedMode },
-  { path: 'popup', component: PopupMode },
-  { path: 'sidebar', component: SidebarMode },
+  { path: 'embed', loadComponent: () => import('./modes/embed-mode.component').then(m => m.EmbedMode) },
+  { path: 'popup', loadComponent: () => import('./modes/popup-mode.component').then(m => m.PopupMode) },
+  { path: 'sidebar', loadComponent: () => import('./modes/sidebar-mode.component').then(m => m.SidebarMode) },
   { path: '', pathMatch: 'full', redirectTo: 'embed' },
   { path: '**', redirectTo: 'embed' },
 ];

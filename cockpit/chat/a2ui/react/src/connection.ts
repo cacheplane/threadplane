@@ -1,3 +1,4 @@
+import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
 import { Client } from '@langchain/langgraph-sdk';
 import { createSession } from '@threadplane/langgraph';
 import {
@@ -71,6 +72,7 @@ export function createA2uiClient(connection: A2uiConnection): A2uiClient {
       let session: ReturnType<typeof createSession> | undefined;
       try {
         session = createSession({
+          a2uiRendererCapabilities: { '1.0': { supportedCatalogIds: [A2UI_BASIC_CATALOG_ID] } },
           assistantId: 'c-a2ui',
           threadId,
           apiUrl: connection.apiUrl,

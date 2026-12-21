@@ -1,8 +1,5 @@
 import { createMarkdown } from '@threadplane/content/markdown';
-import {
-  createA2uiSurfaces,
-  type A2uiSurfaces,
-} from '@threadplane/content/a2ui';
+import type { A2uiSurfaces } from '@threadplane/content/a2ui';
 import type { A2uiMessage } from '@threadplane/a2ui';
 import type { Message } from '@threadplane/core';
 import {
@@ -13,6 +10,7 @@ import {
 import type { ApplicationToolCall } from '../../shared/trip-summary.js';
 import {
   buildTripSurface,
+  createTripSurfaces,
   projectTripSurface,
   type A2uiTripSummaryRender,
 } from './a2ui-trip-catalog.js';
@@ -20,7 +18,9 @@ import {
 export interface A2uiMessageContent extends MessageContent {
   readonly a2uiTripSummaryRenders: readonly A2uiTripSummaryRender[];
 }
-type RawOwner = Pick<A2uiSurfaces, 'apply' | 'getSnapshot' | 'dispose'>;
+type RawOwner = Pick<A2uiSurfaces, 'getSnapshot' | 'dispose'> & {
+  apply(message: A2uiMessage): void;
+};
 interface Options {
   readonly ownerFactory?: () => RawOwner;
   readonly markdownFactory?: typeof createMarkdown;
@@ -41,7 +41,7 @@ interface MessageOwner {
 export function createA2uiMessageContent(options: Options = {}) {
   const base =
     options.contentFactory?.() ?? createMessageContent(options.markdownFactory);
-  const createOwner = options.ownerFactory ?? createA2uiSurfaces;
+  const createOwner = options.ownerFactory ?? createTripSurfaces;
   const project = options.projectSurface ?? projectTripSurface;
   let owners = new Map<string, MessageOwner>();
   const active = new Set<RawOwner>();
@@ -54,7 +54,7 @@ export function createA2uiMessageContent(options: Options = {}) {
     raw.dispose();
   }
   const remove = (surfaceId: string): A2uiMessage => ({
-    version: 'v0.9',
+    version: '1.0',
     deleteSurface: { surfaceId },
   });
 
@@ -112,14 +112,14 @@ export function createA2uiMessageContent(options: Options = {}) {
               if (entry?.card !== card) {
                 if (entry) raw.apply(remove(card.callId));
                 raw.apply({
-                  version: 'v0.9',
+                  version: '1.0',
                   createSurface: {
                     surfaceId: description.surfaceId,
                     catalogId: description.catalogId,
                   },
                 });
                 raw.apply({
-                  version: 'v0.9',
+                  version: '1.0',
                   updateComponents: {
                     surfaceId: description.surfaceId,
                     components: [...description.components],

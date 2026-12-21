@@ -108,7 +108,7 @@ describe('ChatComponent on the Agent contract', () => {
       const fixture = mount(agent);
 
       fixture.componentInstance.submitMessage('hello');
-      fixture.componentInstance.onA2uiAction({ version: 'v0.9' } as never);
+      fixture.componentInstance.onA2uiAction({ version: '1.0' } as never);
       expect(agent.submitCalls).toHaveLength(0);
 
       agent.inputBlocked.set(undefined);
@@ -178,7 +178,7 @@ describe('ChatComponent on the Agent contract', () => {
       const before = (fixture.nativeElement as HTMLElement).innerHTML;
       agent.emitCustomEvent('a2ui-partial', {
         tool_call_id: 'tc-1',
-        args_so_far: JSON.stringify({ envelopes: [{ version: 'v0.9', createSurface: { surfaceId: 'first', catalogId: 'basic' } }] }),
+        args_so_far: JSON.stringify({ envelopes: [{ version: '1.0', createSurface: { surfaceId: 'first', catalogId: 'basic' } }] }),
       });
       fixture.detectChanges();
       expect((fixture.nativeElement as HTMLElement).innerHTML).toBe(before);

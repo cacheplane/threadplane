@@ -1,79 +1,63 @@
-import { describe, it, expect } from 'vitest';
-import type { RenderHost } from '@threadplane/angular/render';
-import { emitBinding } from './emit-binding';
+import { TestBed } from '@angular/core/testing';
+import { RENDER_HOST } from '@threadplane/angular/render';
+import { expect, it, vi } from 'vitest';
+import { A2uiDateTimeInputComponent } from './date-time-input.component';
 
-function makeHost(): { host: RenderHost; writes: Array<[string, unknown]> } {
-  const writes: Array<[string, unknown]> = [];
-  const host: RenderHost = {
-    set: (p, v) => writes.push([p, v]),
-    emit: () => { /* noop */ },
-    result: () => { /* noop */ },
-  };
-  return { host, writes };
+function mount(inputs: Record<string, unknown> = {}) {
+  const set = vi.fn();
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: RENDER_HOST,
+        useValue: { set, emit: vi.fn(), result: vi.fn() },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(A2uiDateTimeInputComponent);
+  for (const [key, value] of Object.entries(inputs))
+    fixture.componentRef.setInput(key, value);
+  fixture.detectChanges();
+  const host: HTMLElement = fixture.nativeElement;
+  return { fixture, set, host };
 }
 
-describe('A2uiDateTimeInputComponent — v0.9 protocol', () => {
-  // NOTE: Angular signal-based inputs can't be tested via TestBed without the
-  // angular() vite plugin (NG0303). v0.9: enableDate + enableTime booleans drive
-  // htmlInputType; optional `min`/`max` ISO strings map to the native input's
-  // min/max attributes (null when absent so the attribute is omitted).
-
-  describe('htmlInputType logic', () => {
-    const getType = (enableDate: boolean, enableTime: boolean): string => {
-      if (enableDate && enableTime) return 'datetime-local';
-      if (enableTime) return 'time';
-      return 'date';
-    };
-
-    it('returns date when only enableDate is true', () => {
-      expect(getType(true, false)).toBe('date');
+it.each([
+  { enableDate: true, enableTime: false, type: 'date', value: '2026-04-15' },
+  { enableDate: false, enableTime: true, type: 'time', value: '14:30' },
+  {
+    enableDate: true,
+    enableTime: true,
+    type: 'datetime-local',
+    value: '2026-04-15T14:30',
+  },
+  { enableDate: false, enableTime: false, type: 'date', value: '2026-04-15' },
+])(
+  'writes a local $type value and respects omitted bindings',
+  ({ enableDate, enableTime, type, value }) => {
+    const { host, set, fixture } = mount({
+      enableDate,
+      enableTime,
+      _bindings: { value: '/when' },
     });
+    const control = host.querySelector('input')!;
+    expect(control.type).toBe(type);
+    control.value = value;
+    control.dispatchEvent(new Event('change'));
+    expect(set).toHaveBeenCalledWith('/when', value);
+    fixture.componentRef.setInput('_bindings', {});
+    fixture.detectChanges();
+    control.dispatchEvent(new Event('change'));
+    expect(set).toHaveBeenCalledTimes(1);
+  }
+);
 
-    it('returns time when only enableTime is true', () => {
-      expect(getType(false, true)).toBe('time');
-    });
-
-    it('returns datetime-local when both are true', () => {
-      expect(getType(true, true)).toBe('datetime-local');
-    });
-
-    it('defaults to date when both are false', () => {
-      expect(getType(false, false)).toBe('date');
-    });
-  });
-
-  describe('min/max attribute logic', () => {
-    const attr = (v: string | undefined) => v || null;
-
-    it('passes an ISO min through', () => expect(attr('2026-01-01')).toBe('2026-01-01'));
-    it('passes an ISO max through', () => expect(attr('2026-12-31')).toBe('2026-12-31'));
-    it('omits the attribute when unset', () => expect(attr(undefined)).toBeNull());
-    it('omits the attribute when empty', () => expect(attr('')).toBeNull());
-  });
-
-  describe('onChange emit logic', () => {
-    it('writes binding with date value', () => {
-      const { host, writes } = makeHost();
-      const bindings = { value: '/appointmentDate' };
-      const event = { target: { value: '2026-04-15' } } as unknown as Event;
-      const val = (event.target as HTMLInputElement).value;
-      emitBinding(host, bindings, 'value', val);
-      expect(writes).toEqual([['/appointmentDate', '2026-04-15']]);
-    });
-
-    it('writes binding with datetime-local value', () => {
-      const { host, writes } = makeHost();
-      const bindings = { value: '/scheduledAt' };
-      const event = { target: { value: '2026-04-15T14:30' } } as unknown as Event;
-      const val = (event.target as HTMLInputElement).value;
-      emitBinding(host, bindings, 'value', val);
-      expect(writes).toEqual([['/scheduledAt', '2026-04-15T14:30']]);
-    });
-
-    it('does not write when no binding exists for value', () => {
-      const { host, writes } = makeHost();
-      emitBinding(host, {}, 'value', '2026-04-15');
-      expect(writes).toHaveLength(0);
-    });
-  });
+it('adds and removes ISO bounds', () => {
+  const { host, fixture } = mount({ min: '2026-01-01', max: '2026-12-31' });
+  const control = host.querySelector('input')!;
+  expect([control.min, control.max]).toEqual(['2026-01-01', '2026-12-31']);
+  fixture.componentRef.setInput('min', undefined);
+  fixture.componentRef.setInput('max', '');
+  fixture.detectChanges();
+  expect(control.hasAttribute('min')).toBe(false);
+  expect(control.hasAttribute('max')).toBe(false);
 });

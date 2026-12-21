@@ -141,4 +141,8 @@ test('choosing embed from App mode turns App mode off and shows the full chat', 
   await expect(page.locator('embed-mode')).toBeVisible();
   await expect(page.locator('.ag-ui-shell__app-body')).toHaveCount(0);
   await expect(page).toHaveURL(/\/embed/);
+  await expect(page).not.toHaveURL(/appmode=on/);
+  await page.reload();
+  await expect(page.locator('embed-mode')).toBeVisible();
+  await expect(page.locator('.ag-ui-shell__app-body')).toHaveCount(0);
 });

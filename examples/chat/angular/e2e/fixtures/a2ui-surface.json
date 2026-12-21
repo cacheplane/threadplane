@@ -11,14 +11,19 @@
             "arguments": {
               "envelopes": [
                 {
-                  "version": "v0.9",
+                  "version": "1.0",
                   "createSurface": {
                     "surfaceId": "feedback-form",
-                    "catalogId": "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
+                    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                    "dataModel": {
+                      "name": "",
+                      "email": "",
+                      "feedback": ""
+                    }
                   }
                 },
                 {
-                  "version": "v0.9",
+                  "version": "1.0",
                   "updateComponents": {
                     "surfaceId": "feedback-form",
                     "components": [
@@ -26,53 +31,69 @@
                         "id": "root",
                         "component": "Column",
                         "children": [
-                          "form-title",
-                          "name-field",
-                          "email-field",
-                          "feedback-field",
-                          "submit-button"
+                          "form_title",
+                          "name_field",
+                          "email_field",
+                          "feedback_field",
+                          "submit_button"
                         ],
                         "align": "start"
                       },
                       {
-                        "id": "form-title",
+                        "id": "form_title",
                         "component": "Text",
-                        "text": "Feedback Form",
-                        "variant": "h1"
+                        "text": "# Feedback Form"
                       },
                       {
-                        "id": "name-field",
+                        "id": "name_field",
                         "component": "TextField",
                         "label": "Name",
-                        "value": "",
+                        "value": {
+                          "@path": "/name"
+                        },
                         "variant": "shortText"
                       },
                       {
-                        "id": "email-field",
+                        "id": "email_field",
                         "component": "TextField",
                         "label": "Email",
-                        "value": "",
+                        "value": {
+                          "@path": "/email"
+                        },
                         "variant": "shortText"
                       },
                       {
-                        "id": "feedback-field",
+                        "id": "feedback_field",
                         "component": "TextField",
                         "label": "Feedback",
-                        "value": "",
+                        "value": {
+                          "@path": "/feedback"
+                        },
                         "variant": "longText"
                       },
                       {
-                        "id": "submit-button",
+                        "id": "submit_button",
                         "component": "Button",
-                        "child": "submit-text",
+                        "child": "submit_text",
                         "action": {
                           "event": {
-                            "name": "submit_feedback"
+                            "name": "submit_feedback",
+                            "context": {
+                              "name": {
+                                "@path": "/name"
+                              },
+                              "email": {
+                                "@path": "/email"
+                              },
+                              "feedback": {
+                                "@path": "/feedback"
+                              }
+                            }
                           }
                         }
                       },
                       {
-                        "id": "submit-text",
+                        "id": "submit_text",
                         "component": "Text",
                         "text": "Submit"
                       }

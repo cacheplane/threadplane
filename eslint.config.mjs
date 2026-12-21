@@ -58,6 +58,9 @@ export default [
       '**/next-env.d.ts',
       // Locally assembled example bundles; source lives in examples/chat.
       'apps/website/public/demo/**',
+      'apps/website/public/a2ui-gallery/**',
+      'apps/website/public/chat-gallery/**',
+      'apps/website/public/render-gallery/**',
       '**/.install-collector/**',
       'libs/a2ui/src/v1/engine.generated.js',
     ],

@@ -38,7 +38,11 @@ const installStub =
 // The telemetry package's environment reader is a tracked source module, not an
 // env file; `@threadplane/angular` builds against it. Admitted by exact path.
 const telemetryEnvSource = 'libs/telemetry/src/shared/env.ts';
+// Generate the runtime from its tracked inputs even on a warm checkout.
 export const excludedSourcePath = (path) =>
+  path === 'libs/a2ui/src/v1/engine.generated.js' || excludedLocalFile(path);
+
+const excludedLocalFile = (path) =>
   !installCollector.test(path) &&
   !installStub.test(path) &&
   path !== telemetryEnvSource &&

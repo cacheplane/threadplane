@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createA2uiSurfaces } from '@threadplane/content/a2ui';
+import { createTripSurfaces } from './a2ui-trip-catalog.js';
 import { formatTripSummary } from '../../shared/trip-summary.js';
 import {
   buildTripSurface,
@@ -26,23 +26,23 @@ test('authored trip catalog projects actual raw snapshots with literal text and 
   const description = buildTripSurface(card(''));
   assert.equal(description.catalogId, TRIP_CATALOG_ID);
   validateTripSurface(description);
-  const owner = createA2uiSurfaces();
+  const owner = createTripSurfaces();
   owner.apply({
-    version: 'v0.9',
+    version: '1.0',
     createSurface: {
       surfaceId: description.surfaceId,
       catalogId: description.catalogId,
     },
   });
   owner.apply({
-    version: 'v0.9',
+    version: '1.0',
     updateComponents: {
       surfaceId: description.surfaceId,
       components: [...description.components],
     },
   });
   owner.apply({
-    version: 'v0.9',
+    version: '1.0',
     updateDataModel: {
       surfaceId: description.surfaceId,
       value: { arbitrary: 'not projected' },
@@ -55,36 +55,36 @@ test('authored trip catalog projects actual raw snapshots with literal text and 
   assert.deepEqual(prepared.spec.elements['counts'].props, {
     text: '2 days · 2 stops',
   });
-  assert.deepEqual(prepared.spec.elements['days'].children, ['day-0', 'day-1']);
-  assert.deepEqual(prepared.spec.elements['places-0'].children, [
-    'place-0-0',
-    'place-0-1',
+  assert.deepEqual(prepared.spec.elements['days'].children, ['day_0', 'day_1']);
+  assert.deepEqual(prepared.spec.elements['places_0'].children, [
+    'place_0_0',
+    'place_0_1',
   ]);
-  assert.deepEqual(prepared.spec.elements['day-1'].props, {
+  assert.deepEqual(prepared.spec.elements['day_1'].props, {
     label: 'Day 1',
     empty: true,
   });
   assert.deepEqual(prepared.spec.elements['note'].props, { text: '' });
-  assert.deepEqual(prepared.spec.elements['place-0-0'].props, {
+  assert.deepEqual(prepared.spec.elements['place_0_0'].props, {
     text: '<i>Place</i>',
   });
   assert.deepEqual(prepared.state, {});
   owner.apply({
-    version: 'v0.9',
+    version: '1.0',
     updateComponents: {
       surfaceId: description.surfaceId,
       components: [
-        { id: 'place-0-0', component: 'Place', text: 'Changed raw text' },
+        { id: 'place_0_0', component: 'Place', text: 'Changed raw text' },
       ],
     },
   });
   const changed = projectTripSurface(owner.getSnapshot().surfaces[0], 'call');
   assert.equal(
-    changed.spec.elements['place-0-0'].props['text'],
+    changed.spec.elements['place_0_0'].props['text'],
     'Changed raw text'
   );
   assert.equal(
-    prepared.spec.elements['place-0-0'].props['text'],
+    prepared.spec.elements['place_0_0'].props['text'],
     '<i>Place</i>'
   );
   frozen(prepared);
@@ -170,7 +170,7 @@ test('authored trip catalog rejects unknown catalogs, types, fields, dynamic pro
     },
     {
       components: base.components.map((c) =>
-        c.id === 'day-1' ? { ...c, children: ['places-0'] } : c
+        c.id === 'day_1' ? { ...c, children: ['places_0'] } : c
       ),
     },
   ])

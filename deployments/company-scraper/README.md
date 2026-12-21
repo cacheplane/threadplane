@@ -18,10 +18,11 @@ Run the handler tests from the repository root with `npx nx test company-scraper
 
 When updating Firecrawl, review its `package.json`, `pnpm-workspace.yaml` and `pnpm-lock.yaml` together. Rebase `upstream.patch` and check the pnpm release separately for advisories. The Dockerfile sets the service's `packageManager` before Corepack runs so the upstream pin cannot select an older pnpm. Keep the install frozen.
 
-Run these checks from this directory after building the image. The security check exercises the patched navigation, subresource and proxy guards with controlled DNS answers.
+Run the audit and source checks in the build stage. The runtime ships without package managers and development dependencies. The security check exercises the patched navigation, subresource and proxy guards with controlled DNS answers.
 
 ```sh
-docker run --rm --user root threadplane-company-scraper pnpm audit
-docker run --rm --user root --network none threadplane-company-scraper pnpm test
-docker run --rm --network none -v "$PWD/check-upstream-security.cjs:/tmp/check.cjs:ro" threadplane-company-scraper node /tmp/check.cjs
+docker build --target build -t threadplane-company-scraper:build .
+docker run --rm threadplane-company-scraper:build pnpm audit
+docker run --rm --network none threadplane-company-scraper:build pnpm test
+docker run --rm --network none -v "$PWD/check-upstream-security.cjs:/tmp/check.cjs:ro" threadplane-company-scraper:build node /tmp/check.cjs
 ```

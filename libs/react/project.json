@@ -38,6 +38,11 @@
             "output": "src/chat"
           },
           {
+            "input": "libs/react/src/a2ui/foundation",
+            "glob": "styles.css",
+            "output": "src/a2ui/foundation"
+          },
+          {
             "input": "libs/react/src/debug",
             "glob": "styles.css",
             "output": "src/debug"

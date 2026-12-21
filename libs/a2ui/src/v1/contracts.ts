@@ -18,6 +18,11 @@ export interface RpcOptions {
   readonly agentFunctions?: readonly FunctionContract[];
   readonly timeoutMs?: number;
 }
+/** Property names that a registered view may edit, keyed by catalog and type. */
+export type WritableFields = Readonly<
+  Record<string, Readonly<Record<string, readonly string[]>>>
+>;
+
 /** A resolved view of one component instance. Use its key for rendering, edit for bound inputs and press for actions. */
 export interface A2uiNode {
   readonly state: 'resolved' | 'pending' | 'unknown-type' | 'cyclic';
@@ -27,8 +32,12 @@ export interface A2uiNode {
   readonly key: string;
   readonly id: string;
   readonly type: string;
+  /** A name-only registration is safe when just one catalog defines the type. */
+  readonly acceptsUnqualifiedView: boolean;
   readonly props: Readonly<Record<string, unknown>>;
   readonly children: readonly A2uiNode[];
+  /** Child groups by authored property, preserving pending positions. */
+  readonly slots: Readonly<Record<string, readonly A2uiNode[]>>;
   readonly accessibility: {
     label?: string;
     description?: string;
@@ -38,6 +47,22 @@ export interface A2uiNode {
   readonly errors: readonly string[];
   readonly disabled: boolean;
   readonly editable: boolean;
+  /** Only writable, currently bound properties may update the model. */
+  canEdit(field: string): boolean;
+  write(field: string, value: Json): void;
   edit(value: Json): void;
-  press(): Promise<void>;
+  writeFields(values: Readonly<Model>): void;
+  hasAction(slot?: string, index?: number): boolean;
+  press(event?: object, slot?: string, index?: number): Promise<void>;
 }
+
+/** Validation and scoped model access available to a local catalog function. */
+export interface CatalogFunctionContext {
+  valid(id: string): boolean;
+  get(path: string): Json;
+  set(path: string, value: Json): void;
+}
+/** A trusted catalog implementation or a reference to the matching Basic function. */
+export type CatalogFunction =
+  | 'basic'
+  | ((args: Model, context: CatalogFunctionContext) => Json | void);

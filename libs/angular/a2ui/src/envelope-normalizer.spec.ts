@@ -4,12 +4,16 @@ import { normalizeEnvelopeArgs } from './envelope-normalizer';
 
 describe('normalizeEnvelopeArgs', () => {
   it('returns the list for the canonical {envelopes: [...]} shape', () => {
-    const args = { envelopes: [{ updateComponents: { surfaceId: 's', components: [] } }] };
+    const args = {
+      envelopes: [{ updateComponents: { surfaceId: 's', components: [] } }],
+    };
     expect(normalizeEnvelopeArgs(args)).toEqual(args.envelopes);
   });
 
   it('returns the list for the singular {envelope: [...]} typo shape', () => {
-    const args = { envelope: [{ createSurface: { surfaceId: 's', catalogId: 'basic' } }] };
+    const args = {
+      envelope: [{ createSurface: { surfaceId: 's', catalogId: 'basic' } }],
+    };
     expect(normalizeEnvelopeArgs(args)).toEqual(args.envelope);
   });
 
@@ -30,7 +34,11 @@ describe('normalizeEnvelopeArgs', () => {
   });
 
   it('returns null for non-object input', () => {
-    expect(normalizeEnvelopeArgs(null as unknown as Record<string, unknown>)).toBeNull();
-    expect(normalizeEnvelopeArgs('x' as unknown as Record<string, unknown>)).toBeNull();
+    expect(
+      normalizeEnvelopeArgs(null as unknown as Record<string, unknown>)
+    ).toBeNull();
+    expect(
+      normalizeEnvelopeArgs('x' as unknown as Record<string, unknown>)
+    ).toBeNull();
   });
 });

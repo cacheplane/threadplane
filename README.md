@@ -33,8 +33,10 @@
 
 ---
 
-**[Try the Angular AI chat demo](https://threadplane.ai/chat)** or
-[send a simulated message without a backend](https://threadplane.ai/docs/angular/getting-started/quickstart).
+**Try [React](https://threadplane.ai/docs/react/getting-started/quickstart)
+or [Angular](https://threadplane.ai/docs/angular/getting-started/quickstart)**
+without a backend. [Compare the examples](examples) or open the
+[Angular trip planner](https://threadplane.ai/chat).
 Threadplane streams replies, displays tool calls and collects human approvals
 in your Angular or React app. Connect LangGraph or AG-UI to resume threads stored by
 your backend. Register your own components for generative UI.
@@ -227,7 +229,7 @@ These are the packages used in the examples above. [Migrate from 0.3.7](https://
 | `@threadplane/content` | Message projection, incremental Markdown and JSON documents, and A2UI surfaces shared by Angular and React | MIT |
 | `@threadplane/langgraph` | LangGraph session: `createSession()` streams a LangGraph run into the session contract | MIT |
 | `@threadplane/ag-ui` | AG-UI session: `createSession()` bridges any `@ag-ui/client`-compatible backend into the same contract | MIT |
-| `@threadplane/a2ui` | A2UI v0.9 parser and resolver, plus the [Basic 1.0 session runtime](libs/a2ui/README.md#a2ui-basic-10) at `@threadplane/a2ui/v1` | MIT |
+| `@threadplane/a2ui` | [A2UI 1.0 runtime](libs/a2ui/README.md#a2ui-basic-10) for native Angular and React chat and standalone surfaces | MIT |
 | `@threadplane/middleware` | Backend middleware for client-declared tools; the `/langgraph` entrypoint targets LangGraph.js | MIT |
 | `@threadplane/telemetry` | Explicit Node and browser capture helpers for applications that choose to send events | MIT |
 

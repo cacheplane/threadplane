@@ -7,7 +7,7 @@ const SLUG = 'a2ui-flow';
 /**
  * Vertical pipeline from a raw assistant message to a rendered surface: the
  * `---a2ui_JSON---` sentinel, the content classifier, the streaming
- * `@threadplane/a2ui` parser and surface store, then the `<a2ui-surface>`
+ * `@threadplane/content/a2ui` reader and surface store, then the `<a2ui-surface>`
  * render component.
  */
 export function A2uiMessageFlow() {
@@ -17,7 +17,7 @@ export function A2uiMessageFlow() {
       slug={SLUG}
       viewWidth={640}
       viewHeight={428}
-      label="A2UI message flow: an assistant message starting with the ---a2ui_JSON--- sentinel triggers the content classifier, which feeds createA2uiMessageParser to parse JSONL messages, createA2uiSurfaceStore to apply them by surface id, and the a2ui-surface component to render progressive state through your catalog."
+      label="A2UI message flow: an assistant message starting with the ---a2ui_JSON--- sentinel triggers the content classifier, which feeds createA2uiMessageReader to parse JSONL messages, createA2uiSurfaces to apply them by surface id, and the a2ui-surface component to render progressive state through your catalog."
     >
       <DiagramNode
         x={170} y={16} w={300} h={44}
@@ -34,14 +34,14 @@ export function A2uiMessageFlow() {
       <DiagramEdge d="M320 148 V168" slug={SLUG} arrow />
       <DiagramNode
         x={170} y={172} w={300} h={64}
-        eyebrow="@threadplane/a2ui" title="createA2uiMessageParser()"
+        eyebrow="@threadplane/content/a2ui" title="createA2uiMessageReader()"
         meta="parses JSONL messages"
         tone="accent"
       />
       <DiagramEdge d="M320 236 V256" slug={SLUG} arrow />
       <DiagramNode
         x={170} y={260} w={300} h={64}
-        eyebrow="@threadplane/angular/a2ui" title="createA2uiSurfaceStore()"
+        eyebrow="@threadplane/content/a2ui" title="createA2uiSurfaces()"
         meta="applies those messages by surface id"
       />
       <DiagramEdge d="M320 324 V344" slug={SLUG} arrow />

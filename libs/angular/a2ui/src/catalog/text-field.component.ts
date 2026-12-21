@@ -3,10 +3,10 @@ import type { Spec } from '@json-render/core';
 import { injectRenderHost } from '@threadplane/angular/render';
 import { emitBinding } from './emit-binding';
 
-/** v0.9 TextField variant values ('date' was removed — DateTimeInput owns dates). */
+/** 1.0 TextField variant values ('date' was removed — DateTimeInput owns dates). */
 type TextFieldVariant = 'longText' | 'number' | 'shortText' | 'obscured';
 
-/** Maps v0.9 variant to HTML input[type] or textarea. */
+/** Maps 1.0 variant to HTML input[type] or textarea. */
 const TYPE_MAP: Record<TextFieldVariant, string> = {
   shortText: 'text',
   longText: 'text',    // handled by textarea below
@@ -85,10 +85,10 @@ export class A2uiTextFieldComponent {
   private readonly host = injectRenderHost();
 
   readonly label = input<string>('');
-  /** v0.9 prop: resolved string value. */
+  /** 1.0 prop: resolved string value. */
   readonly value = input<string>('');
   readonly placeholder = input<string>('');
-  /** v0.9 prop: input variant (default 'shortText'). */
+  /** 1.0 prop: input variant (default 'shortText'). */
   readonly variant = input<TextFieldVariant>('shortText');
   /** Enforced by the surface's check gate as an implicit regex rule (plus the native pattern attribute). */
   readonly validationRegexp = input<string>('');

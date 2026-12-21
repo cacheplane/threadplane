@@ -6,7 +6,7 @@
 // Usage: node scripts/commit-staged-via-api.mjs --repo owner/name --branch <branch> --message <headline>
 // Reads GITHUB_TOKEN, commits on top of the local HEAD, and prints the new oid.
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 import { parseArgs } from 'node:util';
 
 const mutation = `mutation($input: CreateCommitOnBranchInput!) {
@@ -83,7 +83,7 @@ async function main() {
   console.log(await createCommitOnBranch({ token, input }));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntryPoint(import.meta.url)) {
   main().catch((error) => {
     console.error(error.message);
     process.exit(1);

@@ -233,7 +233,6 @@ name = "cockpit-runtimes-aws-strands"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "ag-ui-a2ui-toolkit" },
     { name = "ag-ui-protocol" },
     { name = "ag-ui-strands" },
     { name = "fastapi" },
@@ -250,7 +249,6 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ag-ui-a2ui-toolkit", specifier = "==0.0.6" },
     { name = "ag-ui-protocol", specifier = ">=1.0.0" },
     { name = "ag-ui-strands", specifier = ">=1.2.0" },
     { name = "fastapi", specifier = ">=0.121" },

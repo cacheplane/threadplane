@@ -1,9 +1,15 @@
 'use client';
-import { useSyncExternalStore, useMemo } from 'react';
+import {
+  useSyncExternalStore,
+  useMemo,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
 import { createA2uiTextSnapshot } from '@threadplane/content/markdown';
 import { Markdown } from '../../markdown/index.js';
 import {
   bindA2uiAttributes,
+  basicCatalogId,
   type A2uiRuntime,
   type A2uiNode,
   type Json,
@@ -15,11 +21,24 @@ import type {
 import { a2uiEagerCatalog } from '../catalog/index.js';
 import { A2uiSurfaceContext, A2uiActionContext } from '../surface-context.js';
 
+/** A catalog-specific view reads its resolved node and renders each named slot once. */
+export interface A2uiV1ViewProps {
+  readonly node: A2uiNode;
+  readonly renderSlot: (name: string) => ReactNode;
+}
+
+/** Native views indexed first by catalog ID and then by component name. */
+export type A2uiV1Catalogs = Readonly<
+  Record<string, Readonly<Record<string, ComponentType<A2uiV1ViewProps>>>>
+>;
+
 /** Selects one surface from a host-owned runtime and optionally supplies a native React view registry. */
 export interface A2uiV1SurfaceProps {
   readonly runtime: A2uiRuntime;
   readonly surfaceId: string;
+  readonly className?: string;
   readonly catalog?: ReactRenderRegistry;
+  readonly catalogs?: A2uiV1Catalogs;
 }
 
 function FormattedText({ props }: RenderViewProps) {
@@ -38,13 +57,57 @@ function FormattedText({ props }: RenderViewProps) {
 function NodeView({
   node,
   catalog,
+  catalogs,
 }: {
   node: A2uiNode;
   catalog: ReactRenderRegistry;
+  catalogs: A2uiV1Catalogs;
 }) {
-  const entry = catalog[node.type];
-  if (!node.occupiesLayout || !Object.hasOwn(catalog, node.type) || !entry)
+  const id = node.catalogId;
+  if (!node.occupiesLayout || !id) return null;
+  const views = Object.hasOwn(catalogs, id) && catalogs[id];
+  const renderChild = (child: A2uiNode) => (
+    <NodeView
+      key={child.key}
+      node={child}
+      catalog={catalog}
+      catalogs={catalogs}
+    />
+  );
+  if (views && Object.hasOwn(views, node.type)) {
+    const Native = views[node.type];
+    const { live, hidden } = node.accessibility;
+    return (
+      <div
+        style={{ display: 'contents' }}
+        data-a2ui-id={node.id}
+        aria-live={live}
+        aria-hidden={hidden || undefined}
+        inert={hidden}
+        ref={(host) =>
+          host && node.type === 'Button'
+            ? bindA2uiAttributes(host, node)
+            : undefined
+        }
+      >
+        <Native
+          node={node}
+          renderSlot={(name) => node.slots[name]?.map(renderChild)}
+        />
+      </div>
+    );
+  }
+  if (!node.acceptsUnqualifiedView && id !== basicCatalogId) return null;
+  // A pending trigger has no focusable content. Keep its slot separate
+  // from the body until the trigger arrives in a later frame.
+  if (
+    id === basicCatalogId &&
+    node.type === 'Modal' &&
+    !node.slots['trigger']?.[0]?.occupiesLayout
+  )
     return null;
+  const entry = catalog[node.type];
+  if (!Object.hasOwn(catalog, node.type) || !entry) return null;
   const native =
     typeof entry === 'object' && 'kind' in entry ? entry.component : entry;
   const View =
@@ -85,9 +148,7 @@ function NodeView({
             bindings={node.editable ? { value: 'value' } : {}}
             emit={act}
           >
-            {node.children.map((child) => (
-              <NodeView key={child.key} node={child} catalog={catalog} />
-            ))}
+            {node.children.map(renderChild)}
           </View>
           {Array.isArray(node.props['hints']) &&
             node.props['hints'].map(
@@ -108,16 +169,22 @@ function NodeView({
 export function A2uiV1Surface({
   runtime,
   surfaceId,
+  className,
   catalog = a2uiEagerCatalog(),
+  catalogs = {},
 }: A2uiV1SurfaceProps) {
   const read = () => runtime.surface(surfaceId);
   const surface = useSyncExternalStore(runtime.subscribe, read, read);
   return surface?.root ? (
-    <div className="a2ui-surface" data-surface-id={surfaceId}>
+    <div
+      className={className ? 'a2ui-surface ' + className : 'a2ui-surface'}
+      data-surface-id={surfaceId}
+    >
       <NodeView
         key={surface.generation}
         node={surface.root}
         catalog={catalog}
+        catalogs={catalogs}
       />
     </div>
   ) : null;

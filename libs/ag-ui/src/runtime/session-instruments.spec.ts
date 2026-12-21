@@ -157,14 +157,13 @@ describe('onRawEvent', () => {
   });
 });
 
-describe('a2uiClientCapabilities', () => {
-  const a2uiClientCapabilities = {
-    supportedCatalogIds: ['basic'],
-    inlineCatalogs: [{ id: 'x' }],
+describe('a2uiRendererCapabilities', () => {
+  const a2uiRendererCapabilities = {
+    '1.0': {supportedCatalogIds: ['basic']},
   };
 
   it('travels in every request state without entering the published state', async () => {
-    const fixture = bindingFixture({ a2uiClientCapabilities });
+    const fixture = bindingFixture({ a2uiRendererCapabilities });
     try {
       expect('state' in fixture.session.getSnapshot()).toBe(false);
       const run = fixture.session.submit({
@@ -174,7 +173,7 @@ describe('a2uiClientCapabilities', () => {
       const first = await fixture.started();
       expect(first.body.state).toEqual({
         city: 'Rome',
-        a2ui_client_capabilities: a2uiClientCapabilities,
+        a2ui_renderer_capabilities: a2uiRendererCapabilities,
       });
       // A server snapshot replaces the state; the next request still advertises.
       first.emit({ type: 'STATE_SNAPSHOT', snapshot: { city: 'Oslo' } });
@@ -185,7 +184,7 @@ describe('a2uiClientCapabilities', () => {
       const second = await fixture.started(1);
       expect(second.body.state).toEqual({
         city: 'Oslo',
-        a2ui_client_capabilities: a2uiClientCapabilities,
+        a2ui_renderer_capabilities: a2uiRendererCapabilities,
       });
       finish(second);
       await again;
@@ -195,17 +194,17 @@ describe('a2uiClientCapabilities', () => {
   });
 
   it('is sent with no state at all, and left out of a state that is not a record', async () => {
-    const bare = bindingFixture({ a2uiClientCapabilities });
+    const bare = bindingFixture({ a2uiRendererCapabilities });
     const run = bare.session.submit('Go');
     const first = await bare.started();
     expect(first.body.state).toEqual({
-      a2ui_client_capabilities: a2uiClientCapabilities,
+      a2ui_renderer_capabilities: a2uiRendererCapabilities,
     });
     finish(first);
     await run;
     await bare.cleanup();
 
-    const list = bindingFixture({ a2uiClientCapabilities, state: [1, 2] });
+    const list = bindingFixture({ a2uiRendererCapabilities, state: [1, 2] });
     const listed = list.session.submit('Go');
     const second = await list.started();
     expect(second.body.state).toEqual([1, 2]);

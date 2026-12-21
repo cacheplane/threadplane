@@ -63,12 +63,14 @@ export function bindA2uiAttributes(
   function bind(el: ElementTarget, key: string, value: unknown) {
     if (value == null) return;
     const previous = el.getAttribute(key);
+    // Leave attributes already managed by the native view to that view.
+    if (previous === String(value)) return;
     el.setAttribute(key, String(value));
-    reset.push(() =>
-      previous === null
-        ? el.removeAttribute(key)
-        : el.setAttribute(key, previous)
-    );
+    reset.push(() => {
+      if (el.getAttribute(key) !== String(value)) return;
+      if (previous === null) el.removeAttribute(key);
+      else el.setAttribute(key, previous);
+    });
   }
   bind(host, 'data-a2ui-id', node.id);
   const { label, description, live, hidden } = node.accessibility;

@@ -49,11 +49,11 @@ const JUSTIFY_MAP: Record<RowJustify, string> = {
 export class A2uiRowComponent {
   readonly childKeys = input<string[]>([]);
   readonly spec = input.required<Spec>();
-  /** v0.9 prop: cross-axis alignment (default 'stretch'). */
+  /** 1.0 prop: cross-axis alignment (default 'stretch'). */
   readonly align = input<RowAlign>('stretch');
-  /** v0.9 prop: main-axis distribution (default 'start'). */
+  /** 1.0 prop: main-axis distribution (default 'start'). */
   readonly justify = input<RowJustify>('start');
-  /** Not part of the v0.9 catalog — kept for json-render generative-ui
+  /** Not part of the 1.0 catalog — kept for json-render generative-ui
    * specs, which may set a numeric spacing unit (multiples of 4px) or a
    * named size. Unset falls back to the CSS default gap. */
   readonly gap = input<number | 'small' | 'medium' | 'large' | undefined>(undefined);
