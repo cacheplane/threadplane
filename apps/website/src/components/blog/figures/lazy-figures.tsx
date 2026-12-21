@@ -44,3 +44,7 @@ export const FailureFigure = dynamic(() => production().then((m) => m.FailureFig
 const subgraphs = () => import('./subgraphs');
 export const SubgraphStreamFigure = dynamic(() => subgraphs().then((m) => m.SubgraphStreamFigure));
 export const AttributionFigure = dynamic(() => subgraphs().then((m) => m.AttributionFigure));
+// What fixture replay can't catch
+const fixtureReplay = () => import('./fixture-replay');
+export const FixtureOrderFigure = dynamic(() => fixtureReplay().then((m) => m.FixtureOrderFigure));
+export const MidStreamFigure = dynamic(() => fixtureReplay().then((m) => m.MidStreamFigure));

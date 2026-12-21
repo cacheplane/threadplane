@@ -20,6 +20,8 @@ import {
   AttributionFigure,
   DenominatorFigure,
   FailureFigure,
+  FixtureOrderFigure,
+  MidStreamFigure,
   RewardClockFigure,
   RunStateFigure,
   SubgraphStreamFigure,
@@ -51,4 +53,6 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   FailureFigure,
   SubgraphStreamFigure,
   AttributionFigure,
+  FixtureOrderFigure,
+  MidStreamFigure,
 };
