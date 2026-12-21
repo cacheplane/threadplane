@@ -38,7 +38,7 @@ export function RunStateFigure() {
             ))}
           </div>
         </div>
-        <div className="blog-runstate-state" aria-live="polite">
+        <div className="blog-runstate-state">
           <p className="blog-runstate-heading">What the agent holds</p>
           <dl className="blog-runstate-fields">
             <div data-changed={step.status === 'idle' ? '' : undefined}>
@@ -69,7 +69,9 @@ export function RunStateFigure() {
             </div>
           </dl>
           <p className="blog-runstate-heading">On screen</p>
-          <p className="blog-runstate-screen">{step.screen}</p>
+          <p className="blog-runstate-screen" aria-live="polite">
+            {step.screen}
+          </p>
         </div>
       </div>
     </Figure>

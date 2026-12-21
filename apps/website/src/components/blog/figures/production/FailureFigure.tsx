@@ -5,7 +5,7 @@ import { useRadioGroup } from '../use-radio-group';
 import { productionScenario as s } from './scenario';
 
 /**
- * Figure 2 of the production patterns post: six ways a run ends badly, and
+ * Figure 2 of the production patterns post: seven ways a run ends badly, and
  * what the AG-UI session reports for each.
  */
 export function FailureFigure() {
@@ -17,7 +17,7 @@ export function FailureFigure() {
     <Figure
       number={2}
       width="wide"
-      caption="Six failures, six different answers. The session only offers a retry when it can prove a retry won’t repeat the work."
+      caption="The session answers each of seven failures differently. It only offers a retry when the backend reported the failure itself, or closed the stream before sending anything."
     >
       <div className="blog-failure">
         <p id={label} className="blog-visually-hidden">

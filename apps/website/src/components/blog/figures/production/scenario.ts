@@ -4,7 +4,7 @@
  * Figure 1 steps through one AG-UI run of the backup cleanup in
  * `examples/ag-ui`, using that example's prompt and its recorded
  * `request_approval` call, and shows what the agent's signals hold after each
- * event. Figure 2 shows how the session reports six ways a run can end
+ * event. Figure 2 shows how the session reports seven ways a run can end
  * badly. `scenario.spec.ts` replays both through the real
  * `@threadplane/ag-ui` session and compares every field shown here.
  *
@@ -146,6 +146,18 @@ export const productionScenario = {
       outcome: 'error',
       kind: 'auth',
       message: 'Authentication failed. Check your credentials.',
+      detail: null,
+      retryable: false,
+      recovery: 'none',
+      kept: 'Your message',
+      offer: 'The message, with no button',
+    },
+    {
+      id: 'server-500',
+      label: 'The server answers 500',
+      outcome: 'error',
+      kind: 'server',
+      message: 'The agent request failed.',
       detail: null,
       retryable: false,
       recovery: 'none',

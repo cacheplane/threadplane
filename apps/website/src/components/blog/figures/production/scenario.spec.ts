@@ -132,6 +132,7 @@ describe('production patterns post: Figure 2', () => {
         agent.runs[0].subscriber.complete();
       }),
     auth: () => overHttp(async () => new Response('no', { status: 401 })),
+    'server-500': () => overHttp(async () => new Response('no', { status: 500 })),
     unreachable: () =>
       overHttp(async () => {
         throw new TypeError('Failed to fetch');

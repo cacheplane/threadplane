@@ -1,6 +1,6 @@
 ---
 title: 'Agentic UI in Angular: Production Patterns After the Demo'
-description: 'A production agent UI reads the run as state, not text. Step through a real paused run and six real failures, and see what the Angular signals hold for each.'
+description: 'A production agent UI reads the run as state, not text. Step through a real paused run and seven real failures, and see what the Angular signals hold for each.'
 date: 2026-08-09
 tags: [opinion, patterns, agentic-ui, AG-UI, angular, production]
 author: brian
@@ -112,6 +112,7 @@ It's a receipt.
 For a consequential action, the backend pauses before it executes and keeps enough state to resume from the same point.
 That's what the example's `request_approval` tool does: it calls LangGraph's `interrupt()` and waits.
 The UI shows what will change and answers with `agent.resume()`.
+That paused state lives with the thread on the server: the URL can restore a thread ID, but only the backend can restore the work behind it, as the [thread-routing guide](/docs/angular/chat/guides/thread-routing) points out.
 
 Keep authorization on the server.
 An Angular approval card expresses a decision.
@@ -121,20 +122,6 @@ Not every tool needs a pause, either.
 Approving every search turns safety into click fatigue.
 For me, three tiers work well: let reversible reads run, confirm writes other people will see, and ask for a stronger review before anything destructive or financial.
 The [AG-UI approval tutorial](/blog/human-in-the-loop-ag-ui-agents-in-angular) and its [LangGraph counterpart](/blog/human-in-the-loop-langgraph-agents-in-angular) walk through the code.
-
-## What does a thread promise?
-
-A thread ID isn't just a sidebar key.
-It's the identity of work that may cross runs, routes, devices and deployments.
-
-Decide what a thread belongs to: a user, a case, a project.
-Scope access on the server, and separate a _thread_ from a _run_.
-One thread holds many attempts, pauses and resumptions.
-
-The URL can restore the active ID, but only the backend can restore the work behind it.
-The [thread-routing guide](/docs/angular/chat/guides/thread-routing) calls out that dependency, and the [LangGraph persistence guide](/docs/angular/langgraph/guides/persistence) covers checkpoints.
-On AG-UI, restoring a thread is opt-in through the session's `replay` or `persistence` options, and there's no checkpoint history to travel through.
-Choose the adapter whose durability matches the product, or own a thread service yourself.
 
 ## Can the agent choose the components?
 
@@ -157,7 +144,7 @@ That's the point: it produces a UI you can test, theme and make accessible.
 The session tells you which kind of broken.
 
 `agent.error()` holds an `AgentError` with a `kind` (`'connection'`, `'auth'`, `'server'`, `'interrupted'` and `'aborted'`), a display `message`, and two fields I'd branch on: `retryable` and `recovery`.
-Here are six ways the same cleanup request can go wrong, each run through the real AG-UI session.
+Here are seven ways the same cleanup request can go wrong, each run through the real AG-UI session.
 
 <FailureFigure />
 
@@ -165,6 +152,8 @@ The one I'd study is the stream that closes mid-reply.
 The partial text stays, but there's no Retry button.
 The request may already have done its work, and sending it again could run the cleanup twice.
 A stream that closes before any event _is_ safe to retry, and the session says so.
+A 500 gets no button either.
+The backend got the request, so the session can't tell whether the work happened.
 
 Pressing Stop isn't an error at all.
 `submit()` resolves `'aborted'`, `status()` returns to `'idle'` and `error()` stays empty.
