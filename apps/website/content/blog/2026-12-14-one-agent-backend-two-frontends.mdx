@@ -1,40 +1,202 @@
 ---
 title: 'One Agent Backend, Two Frontends: Angular and React'
-description: 'Compare a shared LangGraph streaming example in Angular and React. Trace session ownership, rendering and cleanup while keeping the backend contract fixed.'
+description: 'Serve an Angular app and a React app from one LangGraph agent. See what the two teams share, what each framework owns, and why the thread decides the answer.'
 date: 2026-12-14
 tags: [angular, react, langgraph, architecture]
 author: threadplane
+next:
+  label: 'Compare the streaming examples'
+  href: '/docs/react/langgraph/guides/streaming?mode=run'
 ---
 
-Suppose the internal operations console uses Angular and the customer portal uses React. Both need the same itinerary planner. Which parts of the implementation can the two teams share?
+One agent backend can serve an Angular app and a React app at the same time.
+Both talk to it through the same session contract, so the requests the backend sees don't depend on which framework drew the screen.
+By the end of this post you'll know what two teams can share, what each framework owns, and the one decision they have to make together: who may open which thread.
 
-Start with one concrete behavior. A person sends a request, sees the answer arrive in stages and asks a follow-up in the same conversation.
+## What do the two apps share?
 
-## Run the comparison
+Let's use the trip planner from [What Is a Threadplane?](/blog/what-is-a-threadplane) one more time.
+It's the one-node graph from the [React LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart), served by `langgraph dev` as the assistant `trip`.
+It counts the questions in its thread, so the first one gets **Suggestion 1: Powell's Books.** and the second gets **Suggestion 2: Cannon Beach.**
 
-Open the [Angular streaming example](/docs/angular/langgraph/guides/streaming?mode=run) and the [React streaming example](/docs/react/langgraph/guides/streaming?mode=run) in separate tabs. In each, ask for a weekend itinerary in Portland. Then ask to move the first activity indoors.
+Two apps connect to it.
+One's written in Angular and one's written in React.
 
-The examples use the same streaming graph. They create separate conversations. Compare whether each follow-up retains context, how the response appears and when another request becomes available. Generated wording can differ between runs.
+They share three things:
 
-## Trace one session
+- **The backend**: one URL, one assistant ID, one graph.
+- **The contract**: each app gets an `AgentSession` from `@threadplane/langgraph`, and a session publishes the same snapshot whichever framework reads it.
+- **The rules for a thread**: what a run does, what a checkpoint holds, and what an answer looks like.
 
-| Responsibility | Angular | React |
+They don't automatically share conversations.
+Each app creates its own thread on its first question, unless you tell it which thread to open.
+
+## Does the backend care which framework asked?
+
+Here's the planner with both apps open.
+Angular has already asked its first question on thread 1.
+Now React asks **Can we spend Sunday at the coast?**, either on thread 1 or on a thread of its own.
+
+<TwoScreensFigure />
+
+Same words, same backend, two different answers.
+On thread 1 the graph counts two questions and suggests Cannon Beach.
+On a new thread it counts one and suggests Powell's Books again.
+
+The framework never comes into it.
+The answer depends on the thread, and the thread lives on the server.
+
+When React opens thread 1 with `autoLoad: true`, as the [persistence guide](/docs/react/langgraph/guides/persistence) does, it reads the thread's history before it sends anything, so its screen shows Angular's question and answer above its own.
+That's the same read a refresh does.
+Nothing about it is specific to two frameworks: a second browser tab running the same Angular app would see exactly the same thing.
+
+Notice what happens to the Angular screen, too.
+After React writes to thread 1, Angular still shows two messages until it reads the thread again.
+A session follows the runs it starts.
+It doesn't watch the thread for runs another app starts, so if two screens really do share a conversation, one of them has to reload it or join the run with LangGraph's `joinStream()`.
+
+## What does each framework own?
+
+The connection code is almost the same in both.
+Each one passes a factory that builds a LangGraph session for whichever thread the app opens.
+
+<Figure number="2" width="full" caption="The backend half is identical. Only the way each framework hosts the session and draws the chat changes.">
+<SideBySide label="Connecting each framework to the trip assistant">
+<SideBySidePane label="React">
+
+```tsx
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/langgraph');
+  return adapter.createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+  });
+}
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat placeholder="Where would you like to go?" />
+    </AgentProvider>
+  );
+}
+```
+
+</SideBySidePane>
+<SideBySidePane label="Angular">
+
+```ts
+// app.config.ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAgent({
+      createSession: (context) =>
+        import('@threadplane/langgraph').then(({ createSession }) =>
+          createSession({
+            ...context,
+            apiUrl: 'http://localhost:2024',
+            assistantId: 'trip',
+          })
+        ),
+    }),
+  ],
+};
+```
+
+```ts
+// chat-page.component.ts
+import { Component, ChangeDetectionStrategy } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-chat-page',
+  standalone: true,
+  imports: [ChatComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div style="height: 100vh"><chat [agent]="chatAgent" /></div>`,
+})
+export class ChatPageComponent {
+  protected readonly chatAgent = injectAgent();
+}
+```
+
+</SideBySidePane>
+</SideBySide>
+</Figure>
+
+Both factories load `@threadplane/langgraph` on demand and spread `context` into `createSession()`.
+That `context` is how each framework tells the session which thread to open and hears back about a thread the session created.
+
+The two frameworks even call the factory at the same moments.
+`AgentProvider` calls it after it mounts and again whenever its `threadId` prop changes.
+`provideAgent()` calls it once when the agent starts and again each time the agent moves to another thread.
+Either way, one session belongs to one thread, and moving to another thread means a new session.
+
+That's also why changing the backend is a one-file change for each team.
+If the agent moved behind an AG-UI endpoint tomorrow, both factories would import `@threadplane/ag-ui` instead and pass its URL.
+The components that read the snapshot wouldn't change in either app.
+
+The rest is each framework doing what it's good at.
+
+| Job | Angular | React |
 | --- | --- | --- |
-| Establish ownership | Provide the agent in an injection scope | Create a session in the owning application |
-| Read progress | Read the injected agent's signals | Observe the session snapshot with useAgent |
-| Send a request | Call the agent command or use the chat composition | Have the application or a bound component submit to the session |
-| Release resources | Let the provider manage its agent's lifetime | Dispose of the session when its owner is finished |
+| Own the session | `provideAgent()` in an injector | `AgentProvider` in the component tree |
+| Read progress | Signals from `injectAgent()`, like `agent.status()` | The snapshot from `useAgent()` |
+| Send a question | `agent.submit()` or the `<chat>` composer | `session.submit()` or the `Chat` composer |
+| Switch threads | `agent.switchThread(id)` | A new `threadId` prop on `AgentProvider` |
+| Let go | Disposes the session when its injector is destroyed | Disposes every session when it unmounts |
 
-Compare the [Angular implementation](/docs/angular/langgraph/guides/streaming?mode=code) with the [React implementation](/docs/react/langgraph/guides/streaming?mode=code). Find the point where each connects to LangGraph, then follow the status value into the view. To try it locally, start with the [Angular quickstart](/docs/angular/getting-started/quickstart) or the [React quickstart](/docs/react/getting-started/quickstart).
+In our opinion this split is the right place for the line.
+Each team keeps its own component library, layout and state management.
+Neither one has to learn the other's framework to change the agent.
 
-## Agree on the backend boundary
+## Who may open which thread?
 
-For a shared product, document the assistant identifier, how the application obtains an authorized thread, which events represent progress and how the backend confirms completion. Each frontend can choose its own layout and component library.
+Sharing a graph doesn't mean sharing conversations.
+A thread ID is an address, and an address isn't permission.
 
-Sharing a graph does not grant access to someone else's conversations. If the operations team needs to open a customer thread, define that handoff and check permissions before loading the saved history. An internal note may need a separate record even when both applications refer to the same booking.
+Suppose an Angular support console needs to open a conversation a customer started in a React app.
+That's a handoff, and it's worth designing on purpose.
+Decide who may read the thread, check it on the server before the history loads, and consider whether a staff note belongs in a separate record instead of the customer's transcript.
 
-## Test the same behavior twice
+For the two teams, we'd write down four things and keep them next to the graph:
 
-Give both teams a short acceptance test. Submit one request. Verify that partial updates contribute to the same answer. Send a follow-up. Switch tasks and confirm that an update from the old task cannot appear in the new view.
+- The assistant ID and how each app reaches the deployment.
+- How an app gets a thread it's allowed to open.
+- Which events mean progress and which mean the run is done.
+- What the backend saves that a returning screen depends on.
 
-Those assertions can survive a redesign of either frontend. For the details unique to each framework, start with [Angular](/angular) or [React](/react).
+Everything else, from the layout to the component library, can differ.
+
+## How do two teams test the same behavior?
+
+Give both teams the same short acceptance test and let each write it in its own tools.
+
+1. Ask one question and check that the answer arrives in one message.
+2. Ask a follow-up on the same thread and check that the backend saw both questions. With the trip planner, that's **Suggestion 2**.
+3. Start a new conversation and check that the next answer is **Suggestion 1** again.
+4. Switch threads while a run is going and check that nothing from the old thread shows up in the new one.
+
+Those assertions don't mention a single component, so they survive a redesign of either app.
+The trip planner makes steps 2 and 3 exact.
+Steps 1 and 4 work just as well against the [Angular streaming example](/docs/angular/langgraph/guides/streaming?mode=run) and the [React streaming example](/docs/react/langgraph/guides/streaming?mode=run), which share one streaming graph.
+
+## Conclusion
+
+The backend owns the agent and the threads.
+The session contract is the same in both frameworks.
+Angular and React each own how the session is hosted, read and drawn.
+
+So the decision two teams share isn't which framework wins.
+It's who may open which thread.
+
+Start from the [Angular quickstart](/docs/angular/langgraph/getting-started/quickstart) or the [React quickstart](/docs/react/langgraph/getting-started/quickstart), point both at the same assistant, and let us know what you'd add to the shared list.

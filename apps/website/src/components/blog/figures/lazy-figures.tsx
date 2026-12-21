@@ -30,3 +30,14 @@ export const TwoDevicesFigure = dynamic(() => traces().then((m) => m.TwoDevicesF
 const release = () => import('./release-0-4-0');
 export const NumberToChartFigure = dynamic(() => release().then((m) => m.NumberToChartFigure));
 export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.ApprovalRaceFigure));
+
+// Batch 4 (Concepts): the four concept posts, one chunk per post.
+const threadplane = () => import('./threadplane');
+export const OwnershipFigure = dynamic(() => threadplane().then((m) => m.OwnershipFigure));
+export const ContractFigure = dynamic(() => threadplane().then((m) => m.ContractFigure));
+const durable = () => import('./durable');
+export const DropFigure = dynamic(() => durable().then((m) => m.DropFigure));
+const twoFrontends = () => import('./two-frontends');
+export const TwoScreensFigure = dynamic(() => twoFrontends().then((m) => m.TwoScreensFigure));
+const reactLangGraph = () => import('./react-langgraph');
+export const ObserverFigure = dynamic(() => reactLangGraph().then((m) => m.ObserverFigure));

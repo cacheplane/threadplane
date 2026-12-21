@@ -1,38 +1,150 @@
 ---
 title: 'What Is a Threadplane for AI Agents?'
-description: 'Follow a travel request across two runs, a human decision and a page reload. See which parts belong to the agent backend and which belong in your app.'
+description: 'A threadplane connects your screens to work an agent does over time. Follow a trip planner through the backend, session and app to see what a reload keeps.'
 date: 2026-12-14
 tags: [agentic-ui, architecture, langgraph]
 author: threadplane
+next:
+  label: 'What happens after a refresh?'
+  href: '/blog/durable-agent-interfaces'
 ---
 
-A traveler asks an assistant to plan a trip. The assistant finds a flight, checks the travel policy and asks for permission to book. The traveler closes the laptop. On Monday, what should the application show?
+A threadplane is the layer in your app that keeps a person connected to work an agent does over time.
+It holds one session per conversation, turns what the backend reports into a snapshot your components can draw, and carries a person's input back.
+By the end of this post you'll know which parts of an agent screen belong to the backend, which belong to the session, and which belong to you.
 
-We use **threadplane** to describe the UI layer that keeps a person connected to work an agent does over time. Threadplane is our open-source implementation. It connects an application to an agent session and gives the application ways to present progress, collect decisions and return to saved work.
+Threadplane, the library, is our open-source take on it.
+The idea stands on its own, though, and it's the part we'd want you to keep.
 
-## Follow the booking
+## What are we building?
 
-The traveler sees one trip. The system may see several requests. Keeping four concepts separate makes the screen much easier to design.
+Let's use the smallest agent that still has a memory.
+It's the trip planner from the [React LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart): a one-node graph that counts the questions in its thread and answers without calling a model.
 
-| Concept | In the booking flow | Where it matters |
-| --- | --- | --- |
-| Thread | The Portland trip | Identifies the history to open |
-| Run | Search for flights | Reports progress and can pause |
-| Checkpoint | A saved plan with a pending choice | Tells the application what the backend retained |
-| View | A flight card and approval controls | Gives the traveler a way to act |
+Ask **Plan a weekend in Portland.** and it answers **Suggestion 1: Powell's Books.**
+Ask **Can we spend Sunday at the coast?** in the same thread and it answers **Suggestion 2: Cannon Beach.**
 
-The first run can finish its search while the trip still needs a decision. A spinner tied to the last HTTP request would miss that distinction. A useful trip screen can say “Search complete” and “Waiting for your approval” at the same time.
+That second answer is the whole point.
+The graph knows it's the second question only because the server saved the first one.
+Nothing in the browser told it.
+
+Four words keep the rest of this post straight.
+
+| Word | In the trip planner |
+| --- | --- |
+| Thread | The Portland conversation, saved on the server under one ID |
+| Run | One pass through the graph, started by one question |
+| Checkpoint | The state the server saved along the way |
+| Interrupt | A question a run stops to ask a person (this graph never asks one) |
+
+The screen adds a few things of its own: the box you type in, a status line, maybe an approval card.
+
+## Who keeps what?
+
+A trip screen shows a draft, a conversation, a spinner and sometimes a decision, all in one rectangle.
+They don't all live in the same place.
+
+<OwnershipFigure />
+
+The backend owns the record: the thread, its checkpoints and anything a run is waiting on.
+The session follows one thread and publishes what it knows as a snapshot.
+Your app owns everything a person is still in the middle of: the draft, the address of the thread they were on, and the screen itself.
+
+We think the draft is the one that's easiest to get wrong.
+In the [Angular quickstart](/docs/angular/langgraph/getting-started/quickstart), the text you're typing sits in an `input` signal, and the session owns the messages.
+Keeping them apart lets someone type the next question while the last answer is still arriving.
+
+The thread ID is split across two layers on purpose.
+The backend creates the thread and reports its ID once, through `onThreadId`.
+Your app decides where to remember it: a URL, a database row, or `sessionStorage` for a single tab.
+The session doesn't keep it across a reload, and it doesn't put it in the snapshot.
+
+## What does the session give my components?
+
+The session is the seam between the two sides.
+Our LangGraph and AG-UI adapters each hand your app an object that meets the same contract from `@threadplane/core`.
+Here are the members a screen actually uses, trimmed to their names and main arguments.
+
+<ContractFigure>
+
+```ts
+interface AgentSession {
+  getSnapshot(): AgentSnapshot;
+  subscribe(notify: () => void): () => void;
+  submit(input: AgentSubmitInput): Promise<CompleteOutcome>;
+  stop(): Promise<void>;
+  resume?(responses: readonly AgentInterruptResponse[]): Promise<CompleteOutcome>;
+  checkStatus?(): Promise<void>;
+  retry?(): Promise<CompleteOutcome>;
+  dispose(): Promise<void>;
+}
+```
+
+</ContractFigure>
+
+A component only ever *watches*.
+It reads the current snapshot and subscribes for changes.
+Everything else is a command: send a message, stop, answer a pause, find out what happened, let go.
+
+The snapshot is plain, frozen data.
+It holds `status`, `messages` and `toolCalls`, plus optional fields like `interrupts`, `state` and `error` when the backend has them.
+It changes only when something actually changed, which is what lets a framework skip work between updates.
+
+The question marks matter, too.
+A session leaves out a command its backend can't support, so a screen should check for `resume` before it shows an Approve button.
+The LangGraph session adds a few commands of its own on top, like `load()`, which reads a thread's saved history, and `joinStream()`, which follows a run the session didn't start.
 
 ## What survives a reload?
 
-Imagine the traveler writes “Can I leave later?” but never sends it. That text belongs to the application's draft. The last confirmed itinerary belongs to saved history. A pending booking request belongs to the backend that issued it.
+Let's refresh the trip screen halfway through and walk the figure again.
 
-When the screen opens again, load the authorized thread and check whether the decision is still pending. A colleague may already have answered it. Show the current result, and keep any recovered draft separate from submitted messages.
+The draft is gone unless you saved it.
+The thread ID is gone too, unless you saved *that*.
+The [React persistence guide](/docs/react/langgraph/guides/persistence) keeps it in `sessionStorage` and hands it back to `AgentProvider`, and the [Angular guide](/docs/angular/langgraph/guides/persistence) passes a signal to `provideAgent()`.
 
-[Explore durable threads](/durable-threads) to see how a thread identifier and a checkpoint work together.
+With the ID, a new session reads the thread's checkpoints.
+The answers come back, and so does any interrupt the run was waiting on.
+Ask a third question and the graph counts three, because the count lives on the server.
 
-## Where does the framework fit?
+The run status is the odd one out.
+A new session starts idle, even when a run is still working on the server.
+It doesn't guess.
+If your app kept the run's ID, `joinStream()` can follow it.
+[What happens after a refresh?](/blog/durable-agent-interfaces) walks through the harder case, where you don't know how the last run ended.
 
-The backend runs the agent and decides what to store. A [LangGraph or AG-UI adapter](/docs/choosing-an-adapter) exposes the session to the application. Angular can observe it through signals. React can observe snapshots of a session the application owns.
+## What if the backend isn't LangGraph?
 
-The interface might be a conversation, an itinerary beside a map, or a list of [requests waiting for approval](/human-in-the-loop). A useful starting point is the first screen someone needs when they come back. Work backward from that screen to the state your backend must retain.
+The layers stay where they are.
+Point the session at an AG-UI endpoint with `@threadplane/ag-ui` and your components read the same snapshot and call the same commands.
+
+A few details move between layers, though, and they're worth knowing before you design the screen.
+An AG-UI thread is named on the client: for a new conversation the session makes up the ID and reports it straight away, where a LangGraph thread doesn't exist until the server creates it on the first question.
+What a reload can bring back depends on what the server behind the endpoint keeps.
+If it keeps nothing, the layer that "owns the record" is empty, and no amount of browser code fills it in.
+
+We think that's the most useful question to ask of any agent backend: what does it keep?
+The rest of the design follows from the answer.
+
+## Where do Angular and React fit?
+
+They're the last layer, and the thinnest.
+Angular gives you an agent from `injectAgent()` with one signal per snapshot field, so a template reads `agent.status()` or `agent.messages()`.
+React gives you `useAgent()`, which returns the current snapshot and re-renders when it changes.
+
+Both read the same snapshot from the same kind of session.
+That's why [one backend can serve an Angular app and a React app](/blog/one-agent-backend-two-frontends) without either one knowing about the other.
+
+For us, this is the best reason to draw the line here.
+You can choose the screen, whether that's a conversation, an itinerary next to a map, or a queue of [requests waiting for approval](/human-in-the-loop), without touching the agent.
+And you can change the agent without rewriting the screen.
+
+## Conclusion
+
+A threadplane is the session in the middle.
+The backend keeps the record, your app keeps the person's place, and the session turns one into something the other can draw.
+
+When you design an agent screen, start with the first thing someone needs to see when they come back.
+Then work backward to what the backend has to keep for that screen to be possible.
+
+Try the trip planner in the [React quickstart](/docs/react/langgraph/getting-started/quickstart) or connect Angular with the [Angular quickstart](/docs/angular/langgraph/getting-started/quickstart).
+If the line we've drawn feels wrong for your app, we'd love to hear where.

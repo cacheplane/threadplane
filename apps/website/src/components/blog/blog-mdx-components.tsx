@@ -15,6 +15,15 @@ import {
   ServerCallFigure,
   TwoDevicesFigure,
 } from './figures/lazy-figures';
+// Batch 4 (Concepts)
+import { SideBySide, SideBySidePane } from './figures/SideBySide';
+import {
+  ContractFigure,
+  DropFigure,
+  ObserverFigure,
+  OwnershipFigure,
+  TwoScreensFigure,
+} from './figures/lazy-figures';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -35,4 +44,12 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   TwoDevicesFigure,
   NumberToChartFigure,
   ApprovalRaceFigure,
+  // Batch 4 (Concepts)
+  SideBySide,
+  SideBySidePane,
+  OwnershipFigure,
+  ContractFigure,
+  DropFigure,
+  TwoScreensFigure,
+  ObserverFigure,
 };
