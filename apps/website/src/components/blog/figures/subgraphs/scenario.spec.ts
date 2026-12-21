@@ -140,45 +140,93 @@ describe('subgraphs post: Figure 1', () => {
   });
 });
 
-describe('subgraphs post: Figure 2', () => {
-  it.each(s.attributions.map((a) => [a.id, a] as const))('%s relates the child as the real session does', async (_, a) => {
-    const calls = s.calls.slice(0, a.calls).map((call) => ({
-      id: call.id,
-      name: 'task',
-      args: { subagent_type: call.type, description: call.description },
-    }));
-    const events: object[] = [
-      { type: 'values', data: { messages: [{ type: 'ai', id: 'plan', content: '', tool_calls: calls }] } },
-      ...(a.binding
-        ? [{ type: 'custom', data: { type: 'threadplane.subagent_binding', namespace: 'tools:7', tool_call_id: a.binding } }]
-        : []),
-      {
-        type: 'values|tools:7',
-        data: {
-          messages: [
-            ...(a.firstMessage ? [{ type: 'human', id: 'task', content: a.firstMessage }] : []),
-            { type: 'ai', id: 'child-answer', content: 'Done' },
-          ],
-        },
+/**
+ * Runs one child under `tools:7` through the real LangGraph session, with the
+ * first `calls` of the figure's task calls in flight, and returns the child's
+ * `subagents()` entry: the session's `delegation-projection` decides it.
+ */
+async function relate(options: {
+  calls: number;
+  binding?: string | null;
+  firstMessage?: string | null;
+  toolName?: string;
+  subagentToolNames?: string[];
+}) {
+  const calls = s.calls.slice(0, options.calls).map((call) => ({
+    id: call.id,
+    name: options.toolName ?? 'task',
+    args: { subagent_type: call.type, description: call.description },
+  }));
+  const events: object[] = [
+    { type: 'values', data: { messages: [{ type: 'ai', id: 'plan', content: '', tool_calls: calls }] } },
+    ...(options.binding
+      ? [{ type: 'custom', data: { type: 'threadplane.subagent_binding', namespace: 'tools:7', tool_call_id: options.binding } }]
+      : []),
+    {
+      type: 'values|tools:7',
+      data: {
+        messages: [
+          ...(options.firstMessage ? [{ type: 'human', id: 'task', content: options.firstMessage }] : []),
+          { type: 'ai', id: 'child-answer', content: 'Done' },
+        ],
       },
-    ];
-    const session = createSession({
-      assistantId: 'agent',
-      threadId: 'thread',
-      transport: {
-        async *stream() {
-          yield* events;
-        },
-      } as never,
-    });
+    },
+  ];
+  const session = createSession({
+    assistantId: 'agent',
+    threadId: 'thread',
+    ...(options.subagentToolNames ? { subagentToolNames: options.subagentToolNames } : {}),
+    transport: {
+      async *stream() {
+        yield* events;
+      },
+    } as never,
+  });
+  try {
     await session.submit('Plan my trip');
     const [child] = session.getSnapshot().subagents ?? [];
-    expect(child.toolCallId ?? null).toBe(a.relatedTo);
-    const call = s.calls.find((c) => c.id === a.relatedTo);
-    expect(a.card).toBe(call ? `${call.type} · ${call.description}` : 'tools · no tool call');
-    expect(child.name).toBe(call ? call.type : 'tools');
-    expect(a.chip).toBe(a.binding ? `binding → ${a.binding}` : a.firstMessage ? `first message: ${a.firstMessage}` : null);
+    return child;
+  } finally {
     await session.dispose();
+  }
+}
+
+describe('subgraphs post: Figure 2', () => {
+  it.each(s.attributions.map((a) => [a.id, a] as const))('%s relates the child as the real session does', async (_, a) => {
+    const child = await relate(a);
+    expect(child.toolCallId ?? null).toBe(a.relatedTo);
+    // The card and the chip are what the session produced, not what the scenario expects.
+    expect(a.card).toBe(`${child.name} · ${child.description ?? 'no tool call'}`);
+    const first = child.messages[0];
+    const evidence = a.binding
+      ? `binding → ${child.toolCallId}`
+      : first?.role === 'user'
+        ? `first message: ${first.content}`
+        : null;
+    expect(a.chip).toBe(evidence);
+  });
+
+  it('relates a child whose first message contains one call’s description (rung 2)', async () => {
+    const child = await relate({ calls: 2, firstMessage: `Plan the ${s.calls[1].description} trip in detail` });
+    expect(child.toolCallId).toBe('call-2');
+  });
+
+  it('takes the first call when the task text fits both (rung 2 guesses)', async () => {
+    const child = await relate({ calls: 2, firstMessage: 'LAX to JFK' });
+    expect(s.calls.every((call) => call.description.includes('LAX to JFK'))).toBe(true);
+    expect(child.toolCallId).toBe(s.calls[0].id);
+  });
+
+  it('relates nothing for a tool the session does not know starts a child', async () => {
+    const child = await relate({ calls: 2, binding: 'call-2', toolName: 'research' });
+    expect(child.toolCallId).toBeUndefined();
+  });
+
+  it('relates it once the chat example’s tool name is configured, as that example does', async () => {
+    expect(read('examples/chat/angular/src/app/shell/demo-session.ts')).toContain("export const SUBAGENT_TOOL_NAMES = ['research'] as const;");
+    const child = await relate({ calls: 2, binding: 'call-2', toolName: 'research', subagentToolNames: ['research'] });
+    expect(child.toolCallId).toBe('call-2');
+    expect(post).toContain("so it sets `subagentToolNames: ['research']`");
   });
 
   it('follows the order the library documents', () => {

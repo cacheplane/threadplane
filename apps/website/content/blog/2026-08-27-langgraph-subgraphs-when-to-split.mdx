@@ -104,9 +104,7 @@ Then switch to the shared schema.
 The brief still streams onto the child's entry, but when the parent's research node finishes, the brief arrives in the parent's state and the transcript shows it.
 What reaches the transcript is decided by state, not by streaming.
 
-The example also sets `transcriptNodeNames: ['answer']`.
-That's for a separate problem: top-level side-effect nodes, like its router, whose tokens shouldn't render as chat.
-Child graphs are never affected by it.
+The example's `transcriptNodeNames: ['answer']` is for a separate problem, a router's tokens rendering as chat, and never affects child graphs.
 
 ## How does a child find its tool call?
 
@@ -118,8 +116,11 @@ But the server knows both halves, so the graph announces the pair.
 Inside the tool body, `announce_subagent(config, tool_call_id)` writes one custom event, `threadplane.subagent_binding`, before the child runs.
 The session treats that binding as authoritative, and it never rewrites a relation once it's made.
 
+All of this has one precondition: the call's tool is named in `subagentToolNames` (`['task']` unless you set it), and its arguments carry a valid `subagent_type`.
+The chat example's tool is called `research`, so it sets `subagentToolNames: ['research']`.
+
 For a graph that doesn't announce, there's a fallback ladder.
-A child is related to a call when its first message is that call's `description` argument, then when one contains the other, and finally when exactly one unrelated call is still pending or running.
+A child is related to a call when its first message is that call's `description` argument, then when one contains the other (the first such call wins), and finally when exactly one unrelated call is still pending or running.
 With several calls in flight and nothing to tell them apart, the child stays unrelated.
 Try each case here.
 
@@ -165,7 +166,6 @@ It compiles a child graph anyway.
 Its research child has its own `agent → tools → agent` loop, a conditional edge, a `lookup` tool and an iteration cap.
 That's a different control flow from the parent's, not a slice of it.
 
-This took me a second read to see.
 A custom child schema doesn't settle the question by itself: the research children above define their own `TypedDict`s too.
 But they're one node and a straight line, so the schema is really an argument list with a type on it.
 

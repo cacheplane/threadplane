@@ -18,7 +18,7 @@ export function AttributionFigure() {
     <Figure
       number={2}
       width="wide"
-      caption="A child is related to its tool call by what the graph states first, and only guessed when the guess can’t be wrong."
+      caption="A child is related to its tool call by what the graph announces, then by its task text, and last by the only call still open. With nothing to go on, it stays unrelated."
     >
       <div className="blog-attribution">
         <p id={label} className="blog-visually-hidden">

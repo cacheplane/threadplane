@@ -122,8 +122,9 @@ export const subgraphsScenario = {
   ] satisfies SubgraphStep[],
   /**
    * Figure 2: two `task` calls in flight and one child streaming under
-   * `tools:<task id>`. The descriptions follow the cockpit subagents
-   * example's fixtures; the ladder reads the call's `description` argument.
+   * `tools:<task id>`. The descriptions are modeled on the cockpit subagents
+   * example's fixtures, which name the argument `task_description`; the
+   * ladder reads a `description` argument.
    */
   calls: [
     { id: 'call-1', type: 'booking', description: 'Booking LAX to JFK' },
