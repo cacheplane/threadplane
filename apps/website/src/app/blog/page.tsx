@@ -70,7 +70,7 @@ export default async function BlogIndexPage({ searchParams }: Props) {
         ) : (
           <div className="blog-index-grid">
             {grid.map((p) => (
-              <PostCard key={p.slug} post={p} headingLevel={2} />
+              <PostCard key={p.slug} post={p} headingLevel={2} cover />
             ))}
           </div>
         )}

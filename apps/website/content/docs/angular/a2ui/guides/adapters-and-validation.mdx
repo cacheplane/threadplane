@@ -1,111 +1,49 @@
 ---
-description: Consume an A2UI stream with the parser, narrow dynamic values with the guards, build test payloads, and back a custom renderer.
+description: "Stream complete frames, validate a guest name and route actions to the creating agent."
 ---
 
-# Validating and adapting an A2UI stream
+# Validate forms and transport messages
 
-Take a streaming agent response, turn it into typed A2UI messages, narrow the dynamic values, and feed a renderer — with the right amount of validation for your trust level.
-
-This guide uses the v0.9 parser from `@threadplane/a2ui`. For [A2UI 1.0](/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), use `createA2uiStream` from `@threadplane/a2ui/v1`. A malformed frame stops that stream. Handle the error before accepting more input.
-
-## Consume a streaming response
-
-The parser is fed-by-chunk and line-oriented. Hand each chunk of the response to `push`; it returns the `A2uiMessage[]` it could complete from everything buffered so far.
+Use a separate runtime for each session and creating agent. The transport owns delivery and retries. The runtime checks frames, resolves bindings and sends typed results.
 
 ```ts
-import { A2UI_WIRE_VERSION, createA2uiMessageParser } from '@threadplane/a2ui';
+import { createA2uiRuntime, createA2uiStream } from '@threadplane/a2ui';
 
-const parser = createA2uiMessageParser();
-
-for await (const chunk of streamChunks) {
-  for (const message of parser.push(chunk)) {
-    if (message.version !== A2UI_WIRE_VERSION) {
-      throw new Error('Unsupported A2UI version: ' + message.version);
-    }
-    applyToSurfaceStore(message);
+const runtime = createA2uiRuntime({
+  send(frame, metadata) {
+    if ('action' in frame) console.log(frame.action.name);
+    if ('error' in frame) console.warn(frame.error.code);
+    // Forward frame and metadata through the owning session.
   }
-}
+});
+const stream = createA2uiStream(runtime);
+stream.push('{"version":"1.0","createSurface":');
+stream.push('{"surfaceId":"trip"}}\n');
+stream.end();
 ```
 
-The posture (straight from `parser.ts`) is conservative fallback:
+A malformed line closes the reader. Stop the failing stream and report a safe error. Start a new reader for a new response. Keep the same runtime for follow-up turns from the same agent.
 
-- Malformed lines are skipped silently — partial JSONL is normal mid-stream.
-- Lines with no recognized envelope key are ignored. For a recognized key, check `version` and validate the payload before rendering.
-- A missing or non-string `version` defaults to `'v0.9'`.
-- Incomplete JSON buffers until a newline arrives.
-
-That last point in practice:
+## Block an invalid submission
 
 ```ts
-parser.push('{"version":"v0.9","deleteSurface":');  // -> []  (buffers)
-parser.push('{"surfaceId":"s1"}}\n');               // -> 1 message
+const guest = { '@path': '/guest' };
+const checks = [{
+  condition: { '@call': 'required', args: { value: guest } },
+  message: 'Enter a guest name.'
+}];
+const controls = [
+  { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
+  { id: 'save', component: 'Button', child: 'label', '@checks': checks,
+    action: { event: { name: 'saveGuest', context: { guest } } } },
+  { id: 'label', component: 'Text', text: 'Save' }
+];
 ```
 
-A line is only attempted once its trailing newline lands, so a split-mid-value chunk never throws.
+Reference `name` and `save` from a Column. The field displays its error. The button evaluates its own checks, so it can guard just this step of a longer form. Warnings and information remain visible without blocking. Validate the action and permissions again in the agent.
 
-## Validate and narrow values
+## Advertise only registered catalogs
 
-When you walk a component's props, you need to tell a bare literal from a path reference or a function call. The package exports two guards:
+Pass `a2uiRendererCapabilities: runtime.capabilities` in the LangGraph or AG-UI session options. The Python middleware helper `a2ui_renderer_capabilities(state)` returns the versioned catalog list or `None`. Check membership before emitting a surface. Strands uses the same state key and returns versioned frames inside `a2ui_operations`.
 
-```ts
-import { isPathRef, isFunctionCall } from '@threadplane/a2ui';
-
-isPathRef({ path: '/x' });                  // true
-isFunctionCall({ call: 'formatString' });   // true
-```
-
-<Callout type="info" title="Literals need no guard">
-In v0.9, literals are bare JSON values — `"x"`, `5`, `true`, `["a", "b"]` — with no wrapper objects. A `typeof` check (or simply not matching either guard) is all it takes to identify one, so there are no literal guards to import.
-</Callout>
-
-For most rendering you do not branch on guards at all — `resolveDynamic` already handles literals, paths, arrays, function calls, and passthrough in one call. Reach for the guards when you need to *narrow a type* or make a decision before resolving.
-
-## Build payloads for tests
-
-The cleanest way to test an adapter is to drive the real parser with assembled lines, then assert the envelope kinds. This mirrors the parser's own multi-message test.
-
-```ts
-import { createA2uiMessageParser } from '@threadplane/a2ui';
-
-const parser = createA2uiMessageParser();
-
-const chunk = [
-  JSON.stringify({ version: 'v0.9', createSurface: { surfaceId: 's1', catalogId: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json' } }),
-  JSON.stringify({ version: 'v0.9', updateDataModel: { surfaceId: 's1', value: {} } }),
-  JSON.stringify({ version: 'v0.9', updateComponents: { surfaceId: 's1', components: [{ id: 'root', component: 'Column', children: [] }] } }),
-].join('\n') + '\n';
-
-const messages = parser.push(chunk);
-
-messages.map(m => Object.keys(m).find(k => k !== 'version'));
-// ['createSurface', 'updateDataModel', 'updateComponents']
-```
-
-Each `A2uiMessage` carries a `version` plus exactly one envelope key, so the non-`version` key is the envelope kind — handy for assertions.
-
-## Build a custom renderer
-
-To render a surface, resolve each component's props against the surface's data model and emit your own UI. The resolver does the literal/path collapsing:
-
-```ts
-import { resolveDynamic } from '@threadplane/a2ui';
-
-function renderText(props: { text: unknown }, model: Record<string, unknown>) {
-  const text = resolveDynamic(props.text, model); // literal or path -> string
-  return makeTextNode(text);
-}
-```
-
-The full mechanics — component resolution, event dispatch, action emission, surface store — are exactly what Threadplane's own Angular renderer, `@threadplane/angular/a2ui`'s [`<a2ui-surface>`](/docs/angular/chat/a2ui/surface-component), already implements. If you are on Angular, use it rather than re-deriving it. A custom renderer makes sense when you are on another platform or have rendering needs the component does not cover.
-
-## When should I validate the raw stream?
-
-The version check above catches a recognized envelope carrying an incompatible version.
-It cannot detect a missing version after the parser supplies the default, a second envelope key that was discarded or a line that was skipped.
-
-For strict input, buffer complete lines first. Parse each line as JSON and validate the original object against the [v0.9 message schema](https://a2ui.org/specification/v0_9/server_to_client.json) with the selected catalog before applying it. Check that the surface exists before accepting updates and validate action values on the server. Keep incomplete lines buffered until a delimiter arrives.
-
-## Next
-
-- [Quick Start](/docs/angular/a2ui/getting-started/quickstart) — the parse / build / resolve loop end to end.
-- [The A2UI message protocol](/docs/angular/a2ui/guides/message-protocol) — surfaces, components, envelopes, and actions.
+A host can obtain the A2A metadata object with `runtime.a2aMetadata()`. The host is responsible for its transport. A function call crossing the agent boundary needs a registered contract, argument and result checks and the appropriate allowed caller. Avoid installing privileged handlers from agent input.

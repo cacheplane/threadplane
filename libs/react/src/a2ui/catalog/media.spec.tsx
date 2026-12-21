@@ -1,30 +1,14 @@
 import { renderToString } from 'react-dom/server';
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { A2uiSurfaceSnapshot } from '@threadplane/content/a2ui';
+import { surface } from '../../../test/a2ui.js';
 import { A2uiSurface, a2uiBasicCatalog } from '../index';
-import { mediaUrl } from './media-url';
 
 afterEach(cleanup);
 
-type Component = A2uiSurfaceSnapshot['components'][number];
-const surface = (
-  components: readonly Component[],
-  dataModel: A2uiSurfaceSnapshot['dataModel'] = {}
-): A2uiSurfaceSnapshot => ({
-  surfaceId: 's1',
-  catalogId: 'basic',
-  components,
-  dataModel,
-});
 const one = (component: Record<string, unknown>, dataModel = {}) =>
   render(
-    <A2uiSurface
-      surface={surface(
-        [{ id: 'root', ...component } as unknown as Component],
-        dataModel
-      )}
-    />
+    <A2uiSurface surface={surface([{ id: 'root', ...component }], dataModel)} />
   ).container.firstElementChild as HTMLElement;
 
 describe('A2UI display catalog', () => {
@@ -70,9 +54,6 @@ describe('A2UI display catalog', () => {
     const img = one({
       component: 'Image',
       url: 'a.png',
-      fit: 'constructor',
-      variant: 'huge',
-      description: 4,
     }).querySelector('img') as HTMLImageElement;
     expect(img.className).toBe('a2ui-img a2ui-img--mediumFeature');
     expect(img.style.objectFit).toBe('fill');
@@ -81,33 +62,72 @@ describe('A2UI display catalog', () => {
 
   it('reads an image URL from the data model and renders nothing without one', () => {
     const bound = one(
-      { component: 'Image', url: { path: '/photo' } },
+      { component: 'Image', url: { '@path': '/photo' } },
       { photo: 'bound.png' }
     );
     expect(bound.querySelector('img')?.getAttribute('src')).toBe('bound.png');
     cleanup();
     for (const url of ['', 7, null])
-      expect(one({ component: 'Image', url }).querySelector('img')).toBeNull();
-    expect(one({ component: 'Image' }).querySelector('img')).toBeNull();
+      expect(
+        one(
+          { component: 'Image', url: { '@path': '/url' } },
+          { url }
+        ).querySelector('img')
+      ).toBeNull();
+    expect(
+      one({ component: 'Image', url: { '@path': '/missing' } }).querySelector(
+        'img'
+      )
+    ).toBeNull();
   });
 
-  it('loads only relative, http, blob and same-kind data URLs', () => {
-    for (const url of ['a.png', '/a.png', '../a.png', '?x=1', 'https://e.test/a', 'HTTP://e.test/a', 'blob:https://e.test/1', 'data:image/png;base64,AA', 'DATA:IMAGE/svg+xml,x'])
-      expect(mediaUrl(url, 'image')).toBe(url);
-    expect(mediaUrl('  a.png ', 'image')).toBe('a.png');
-    for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', ' javascript:alert(1)', 'java\tscript:alert(1)', 'vbscript:x', 'file:///etc/passwd', 'data:text/html,<b>', 'data:video/mp4,x', 'data:imagex/png,x', '', '   ', 4, null, {}])
-      expect(mediaUrl(url, 'image')).toBeUndefined();
-    expect(mediaUrl('data:video/mp4,x', 'video')).toBe('data:video/mp4,x');
-    expect(mediaUrl('data:audio/mp3,x', 'audio')).toBe('data:audio/mp3,x');
-    expect(mediaUrl('data:image/png,x', 'audio')).toBeUndefined();
+  it('loads web and relative media while rejecting opaque and executable URLs', () => {
+    const image = (url: unknown) =>
+      one({ component: 'Image', url: { '@path': '/url' } }, { url })
+        .querySelector('img')
+        ?.getAttribute('src');
+    for (const url of [
+      'a.png',
+      '/a.png',
+      '../a.png',
+      '?x=1',
+      'https://e.test/a',
+      'HTTP://e.test/a',
+    ])
+      expect(image(url)).toBe(url);
+    expect(image('  a.png ')).toBe('a.png');
+    for (const url of [
+      'javascript:alert(1)',
+      'JaVaScRiPt:alert(1)',
+      ' javascript:alert(1)',
+      'java\tscript:alert(1)',
+      'vbscript:x',
+      'file:///etc/passwd',
+      'blob:https://e.test/1',
+      'data:image/png;base64,AA',
+      'DATA:IMAGE/svg+xml,x',
+      'data:text/html,<b>',
+      '//foreign.test/image',
+      '',
+      '   ',
+      4,
+      null,
+      {},
+    ])
+      expect(image(url)).toBeUndefined();
+    for (const component of ['Video', 'AudioPlayer'])
+      expect(
+        one({ component, url: 'data:audio/mp3,x' }).querySelector('audio,video')
+      ).toBeNull();
   });
 
   it('renders no element for a media URL with a script scheme', () => {
     for (const component of ['Image', 'Video', 'AudioPlayer'])
       expect(
-        one({ component, url: 'javascript:alert(1)', description: 'x' })
-          .childElementCount
-      ).toBe(0);
+        one({ component, url: 'javascript:alert(1)' }).querySelector(
+          'img,video,audio'
+        )
+      ).toBeNull();
   });
 
   it('draws a named icon as a snake_case ligature labelled by its name', () => {
@@ -120,9 +140,9 @@ describe('A2UI display catalog', () => {
     expect(icon.getAttribute('aria-label')).toBe('shoppingCart');
     expect(icon.textContent).toBe('shopping_cart');
     cleanup();
-    expect(
-      one({ component: 'Icon', name: 'trending_up' }).textContent
-    ).toBe('trending_up');
+    expect(one({ component: 'Icon', name: 'starHalf' }).textContent).toBe(
+      'star_half'
+    );
   });
 
   it('draws an inline path icon as a decorative shape', () => {
@@ -138,20 +158,29 @@ describe('A2UI display catalog', () => {
 
   it('renders no icon for a missing or malformed name', () => {
     for (const name of ['', 3, null, [], { svgPath: 5 }, { other: 'x' }])
-      expect(one({ component: 'Icon', name }).childElementCount).toBe(0);
-    expect(one({ component: 'Icon' }).childElementCount).toBe(0);
+      expect(
+        one(
+          { component: 'Icon', name: { '@path': '/icon' } },
+          { icon: name }
+        ).querySelector('.a2ui-icon')
+      ).toBeNull();
+    expect(
+      one({ component: 'Icon', name: { '@path': '/missing' } }).querySelector(
+        '.a2ui-icon'
+      )
+    ).toBeNull();
   });
 
   it('lays list children out vertically by default and horizontally on request', () => {
-    const items: Component[] = [
+    const items = [
       { id: 'a', component: 'Text', text: 'One' },
       { id: 'b', component: 'Text', text: 'Two' },
-    ] as unknown as Component[];
+    ];
     const list = (extra: Record<string, unknown>) =>
       render(
         <A2uiSurface
           surface={surface([
-            { id: 'root', component: 'List', children: ['a', 'b'], ...extra } as unknown as Component,
+            { id: 'root', component: 'List', children: ['a', 'b'], ...extra },
             ...items,
           ])}
         />
@@ -165,7 +194,7 @@ describe('A2UI display catalog', () => {
     expect(horizontal.className).toBe('a2ui-list a2ui-list--horizontal');
     expect(horizontal.style.alignItems).toBe('flex-end');
     cleanup();
-    expect(list({ direction: 'diagonal', align: 'toString' }).style.alignItems).toBe('stretch');
+    expect(list({ align: 'stretch' }).style.alignItems).toBe('stretch');
   });
 
   it('renders a video with native controls that does not start by itself', () => {
@@ -177,7 +206,9 @@ describe('A2UI display catalog', () => {
     expect(video.autoplay).toBe(false);
     expect(video.getAttribute('preload')).toBe('metadata');
     cleanup();
-    expect(one({ component: 'Video', url: '' }).childElementCount).toBe(0);
+    expect(
+      one({ component: 'Video', url: '' }).querySelector('video')
+    ).toBeNull();
   });
 
   it('renders an audio player named by its literal description', () => {
@@ -202,7 +233,12 @@ describe('A2UI display catalog', () => {
     expect(root.querySelector('.a2ui-audio-description')).toBeNull();
     expect(root.querySelector('audio')?.hasAttribute('aria-label')).toBe(false);
     cleanup();
-    expect(one({ component: 'AudioPlayer', description: 'x' }).childElementCount).toBe(0);
+    expect(
+      one({
+        component: 'AudioPlayer',
+        url: { '@path': '/missing' },
+      }).querySelector('audio')
+    ).toBeNull();
   });
 
   it('server renders media without effects', () => {
@@ -212,7 +248,7 @@ describe('A2UI display catalog', () => {
           { id: 'root', component: 'List', children: ['i', 'v'] },
           { id: 'i', component: 'Image', url: 'a.png', description: 'A' },
           { id: 'v', component: 'Icon', name: 'home' },
-        ] as unknown as Component[])}
+        ])}
       />
     );
     expect(html).toContain('src="a.png"');

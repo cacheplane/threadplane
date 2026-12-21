@@ -1,3 +1,4 @@
+import { a2uiRendererCapabilities } from '@threadplane/angular/a2ui';
 import type { AgentSessionContext } from '@threadplane/angular';
 import { type } from '@threadplane/core';
 import {
@@ -41,6 +42,7 @@ export function createDemoSession(
   options: DemoSessionOptions = {},
 ): DemoSession {
   return createSession({
+    a2uiRendererCapabilities: a2uiRendererCapabilities(),
     ...(options.transport ? {} : { apiUrl: environment.langGraphApiUrl }),
     assistantId: environment.assistantId,
     clientOptions: context.clientOptions as LangGraphClientOptions | undefined,

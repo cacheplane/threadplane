@@ -132,6 +132,14 @@ describe('DocsMobileGuides', () => {
     });
   });
 
+  it('links to the shared galleries directory for either framework', () => {
+    route.pathname = '/docs/galleries';
+    render(<DocsMobileGuides {...props} framework="react" activeLibrary={null} />);
+    const link = screen.getByRole('link', { name: 'Component galleries' });
+    expect(link.getAttribute('href')).toBe(route.pathname);
+    expect(link.getAttribute('aria-current')).toBe('page');
+  });
+
   it('marks the quickstart link when it is the current page', () => {
     route.pathname = '/docs/angular/getting-started/quickstart';
     render(<DocsMobileGuides {...props} activeLibrary={null} activeSection="getting-started" activeSlug="quickstart" />);

@@ -7,53 +7,49 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { KeyValuePipe } from '@angular/common';
 import type { ChatA2uiRenderer } from '@threadplane/angular/chat';
 import type { RenderEvent, ViewRegistry } from '@threadplane/angular/render';
+import type { RuntimeOptions, A2uiActionMessage } from '@threadplane/a2ui';
 import {
-  createA2uiMessageParser,
-  type A2uiActionMessage,
-  type A2uiMessageParser,
-} from '@threadplane/a2ui';
-import { A2uiSurfaceComponent } from './surface.component';
-import { createA2uiSurfaceStore, type A2uiSurfaceStore } from './surface-store';
+  createA2uiMessageReader,
+  type A2uiSurfaces,
+} from '@threadplane/content/a2ui';
+import {
+  A2uiV1SurfaceComponent,
+  type A2uiV1Catalogs,
+} from './native-surface.component';
 import { a2uiBasicCatalog } from './catalog/index';
 
-/** What `a2uiRenderer()` takes. */
+/** Basic overrides, explicitly registered extension views and session options for Angular chat. */
 export interface A2uiRendererOptions {
-  /** The components surfaces render with. Defaults to `a2uiBasicCatalog()`. */
   readonly catalog?: ViewRegistry;
+  readonly catalogs?: A2uiV1Catalogs;
+  readonly runtime?: RuntimeOptions;
 }
 
-/**
- * Renders the A2UI content of one assistant message: it parses the message
- * source as it streams and shows one `<a2ui-surface>` per surface. `<chat>`
- * creates it through `a2uiRenderer()`.
- */
+/** Renders the completed 1.0 lines of one assistant message. */
 @Component({
   selector: 'a2ui-message-surfaces',
   standalone: true,
-  imports: [KeyValuePipe, A2uiSurfaceComponent],
+  imports: [A2uiV1SurfaceComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    @let current = store();
-    @for (entry of current.surfaces() | keyvalue; track entry.key) {
-      <a2ui-surface
-        [surface]="entry.value"
-        [state]="current.surfaceStates().get(entry.key)"
-        [catalog]="catalog()"
-        [handlers]="handlers()"
-        (action)="submitAction()($event)"
-        (events)="onEvent($event, entry.key)"
-      />
-    }
-  `,
+  template: `@if(rejected()){<span role="status"
+      >This interactive message is unavailable.</span
+    >} @if(store();as session){@for(id of ids();track id){
+    <a2ui-v1-surface
+      [runtime]="session.runtime"
+      [surfaceId]="id"
+      [catalog]="options()?.catalog ?? basic"
+      [catalogs]="options()?.catalogs ?? {}"
+    />
+    }}`,
 })
 export class A2uiMessageSurfacesComponent {
   readonly source = input.required<string>();
-  readonly options = input<A2uiRendererOptions | undefined>(undefined);
+  readonly streaming = input(false);
+  readonly options = input<A2uiRendererOptions>();
   readonly handlers = input<
-    Record<string, (params: Record<string, unknown>) => unknown | Promise<unknown>>
+    Record<string, (params: Record<string, unknown>) => unknown>
   >({});
   readonly messageIndex = input(0);
   readonly submitAction = input<(message: A2uiActionMessage) => void>(
@@ -62,77 +58,40 @@ export class A2uiMessageSurfacesComponent {
   readonly emitEvent = input<
     (event: RenderEvent, messageIndex: number, surfaceId: string) => void
   >(() => undefined);
-
-  protected readonly catalog = computed(
-    () => this.options()?.catalog ?? defaultCatalog()
-  );
-  protected readonly store = signal<A2uiSurfaceStore>(createA2uiSurfaceStore());
-  private parser: A2uiMessageParser = createA2uiMessageParser();
-  /** The start of the source that was read: whole lines, and a last line once it is a whole message. */
-  private consumed = '';
-
+  protected readonly basic = a2uiBasicCatalog();
+  protected readonly store = signal<A2uiSurfaces | undefined>(undefined);
+  protected readonly ids = signal<string[]>([]);
+  protected readonly rejected = signal(false);
+  private readonly reader = computed(() => {
+    const runtime = this.options()?.runtime;
+    return createA2uiMessageReader({
+      ...runtime,
+      send: (frame, metadata) => {
+        if (runtime?.send) runtime.send(frame, metadata);
+        else if ('action' in frame) this.submitAction()(frame);
+      },
+    });
+  });
   constructor() {
+    effect((cleanup) => {
+      const reader = this.reader();
+      cleanup(() => reader.dispose());
+    });
     effect(() => {
-      const source = this.source();
-      untracked(() => this.push(source));
+      const source = this.source(),
+        streaming = this.streaming(),
+        reader = this.reader();
+      untracked(() => {
+        const { store, rejected } = reader.read(source, streaming);
+        this.store.set(rejected ? undefined : store);
+        this.rejected.set(rejected);
+        this.ids.set(store.getSnapshot().surfaces.map((s) => s.surfaceId));
+      });
     });
   }
-
-  protected onEvent(event: RenderEvent, surfaceId: string): void {
-    this.emitEvent()(event, this.messageIndex(), surfaceId);
-  }
-
-  private push(source: string): void {
-    // A same-id replacement need not extend what was read: start over.
-    if (!source.startsWith(this.consumed)) {
-      this.parser = createA2uiMessageParser();
-      this.store.set(createA2uiSurfaceStore());
-      this.consumed = '';
-    }
-    const rest = source.slice(this.consumed.length);
-    const lines = rest.slice(0, rest.lastIndexOf('\n') + 1);
-    const messages = lines ? this.parser.push(lines) : [];
-    let read = lines.length;
-    // A model need not end its output with a newline, and nothing tells this
-    // component that the message is over. So the last line is read as soon as
-    // it is a whole message. A line still being written is never one: no
-    // proper prefix of a JSON object is itself a JSON object.
-    const last = rest.slice(lines.length);
-    if (last.trimEnd().endsWith('}')) {
-      const message = this.parser.push(last + '\n');
-      if (message.length > 0) {
-        messages.push(...message);
-        read = rest.length;
-      }
-    }
-    this.consumed = source.slice(0, this.consumed.length + read);
-    try {
-      const store = this.store();
-      for (const message of messages) store.apply(message);
-    } catch {
-      // Malformed A2UI leaves the surfaces parsed so far.
-    }
-  }
 }
 
-let basicCatalog: ViewRegistry | undefined;
-function defaultCatalog(): ViewRegistry {
-  return (basicCatalog ??= a2uiBasicCatalog());
-}
-
-/**
- * The A2UI renderer for `<chat [a2ui]>`: with it, a message that carries A2UI
- * content renders its surfaces. Without it, the chat UI shows that content as
- * text and bundles none of the A2UI code.
- *
- * @example
- * ```ts
- * import { a2uiRenderer } from '@threadplane/angular/a2ui';
- *
- * protected readonly a2ui = a2uiRenderer();
- * // <chat [agent]="agent" [a2ui]="a2ui" />
- * ```
- */
+/** Pass experimentalFoundation() here to enable its catalog for this chat. */
 export function a2uiRenderer(options?: A2uiRendererOptions): ChatA2uiRenderer {
   return { component: A2uiMessageSurfacesComponent, options };
 }

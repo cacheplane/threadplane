@@ -69,7 +69,7 @@ export function toMaterialSymbolName(name: string): string {
   `],
 })
 export class A2uiIconComponent {
-  /** v0.9 prop: a Material Symbols name (string) or an inline `{ svgPath }`. */
+  /** 1.0 prop: a Material Symbols name (string) or an inline `{ svgPath }`. */
   readonly name = input<string | { svgPath: string } | undefined>(undefined);
   // Framework inputs required by the render harness.
   readonly bindings = input<Record<string, string>>({});

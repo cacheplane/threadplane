@@ -215,7 +215,7 @@ The local [Angular interrupt guide](https://threadplane.ai/docs/angular/langgrap
 
 ## Dated compatibility and reference notes
 
-The upstream review dates to 7 November 2026. We rechecked the A2UI and json-render entries on 19 December 2026.
+The upstream review dates to 7 November 2026.
 The 0.4.0 examples use the session and component APIs in the repository.
 A useful check for both observers is to close the status panel while the transcript is still open.
 The transcript should continue to receive updates.
@@ -227,8 +227,8 @@ The transcript should continue to receive updates.
 | Angular | 22 active | Tested with 21.2.28, peer range includes 20–22 |
 | React | 19.3 | Tested with 19.2.4 |
 | AG-UI | Specification 1.0 | Client peer ^1.0.4, client and core locked at 1.0.5 |
-| A2UI | [v0.9.1](https://a2ui.org/specification/v0.9.1-a2ui/) and 1.0 | Chat uses v0.9. Standalone surfaces also support Basic 1.0. |
-| json-render | Changelog 0.24.0 | Local dependency 0.24.0 |
+| A2UI | Published specification v1.0 | Local wire version `1.0` |
+| json-render | Changelog 0.22.0 | Local dependency 0.16.0 |
 | MCP / A2A | MCP 2026-07-28; A2A 1.0.0 | Protocol discussion is not a blanket implementation claim |
 
 A peer range expresses accepted versions, not a completed compatibility matrix. A newer upstream feature should not be inferred from a local dependency on an earlier version. Review changes at the concrete adapter and rendering boundary before upgrading.

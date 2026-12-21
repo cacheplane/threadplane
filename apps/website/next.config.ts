@@ -1,4 +1,5 @@
 import type ApiLegacyRedirects from './api-legacy-redirects.json';
+import type DocsGalleries from './src/lib/docs-galleries.json';
 import type LegacyPaths from './docs-legacy-paths.json';
 import type WhitepaperDownloads from './src/lib/whitepaper-downloads.json';
 import { composePlugins, withNx } from '@nx/next';
@@ -19,6 +20,9 @@ const { resolveDocsBuildRevision }: typeof BuildRevision = createRequire(
 const apiLegacyRedirects: typeof ApiLegacyRedirects = createRequire(
   import.meta.url
 )('./api-legacy-redirects.json');
+const galleries: typeof DocsGalleries = createRequire(import.meta.url)(
+  './src/lib/docs-galleries.json'
+);
 const legacyPaths: typeof LegacyPaths = createRequire(import.meta.url)(
   './docs-legacy-paths.json'
 );
@@ -181,6 +185,12 @@ export const nextConfig: WithNxOptions = {
       moveDocs(`api/${from}`, `api/${to}`)
     ),
     ...adapterMoves,
+    ...['chat', 'angular/chat', 'angular/a2ui'].flatMap((entry) =>
+      moveDocs(
+        `api/${entry}/:name(${legacyPaths.retiredA2ui.join('|')})`,
+        'angular/a2ui/guides/message-protocol'
+      )
+    ),
     ...chatMoves,
     ...packageMoves,
     // Framework entry guides now start with a working conversation.
@@ -231,6 +241,11 @@ export const nextConfig: WithNxOptions = {
     },
   ],
   rewrites: async () => [
+    // Full-page galleries and embedded previews share one static entry per library.
+    ...Object.values(galleries).map(({ path, entry }) => ({
+      source: path,
+      destination: entry,
+    })),
     {
       source: '/ingest/static/:path*',
       destination: 'https://us-assets.i.posthog.com/static/:path*',

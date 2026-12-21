@@ -45,9 +45,9 @@ First, as a json-render spec:
 And as an A2UI JSONL stream:
 
 ```jsonl
-{"version":"v0.9","createSurface":{"surfaceId":"order","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}
-{"version":"v0.9","updateComponents":{"surfaceId":"order","components":[{"id":"root","component":"Text","text":{"path":"/total"}}]}}
-{"version":"v0.9","updateDataModel":{"surfaceId":"order","path":"/total","value":"$118.00"}}
+{"version":"1.0","createSurface":{"surfaceId":"order","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version":"1.0","updateComponents":{"surfaceId":"order","components":[{"id":"root","component":"Text","text":{"@path":"/total"}}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"order","path":"/total","value":"$118.00"}}
 ```
 
 (I trimmed this one to the total line. The full card is just more components in the `updateComponents` envelope. What matters is the shape: structure in one message, data in another.)

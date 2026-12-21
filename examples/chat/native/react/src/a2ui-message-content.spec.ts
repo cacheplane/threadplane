@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Message } from '@threadplane/core';
 import type { A2uiMessage } from '@threadplane/a2ui';
-import { createA2uiSurfaces } from '@threadplane/content/a2ui';
+import { createTripSurfaces } from './a2ui-trip-catalog.js';
 import { createMarkdown } from '@threadplane/content/markdown';
 import { createMessageContent } from '../../shared/message-content.js';
 import type { ApplicationToolCall } from '../../shared/trip-summary.js';
@@ -47,7 +47,7 @@ function call(
 }
 function work() {
   const owners: {
-    raw: ReturnType<typeof createA2uiSurfaces>;
+    raw: ReturnType<typeof createTripSurfaces>;
     applied: A2uiMessage[];
     disposed: number;
   }[] = [];
@@ -66,7 +66,7 @@ function work() {
     },
     factory() {
       const entry = {
-        raw: createA2uiSurfaces(),
+        raw: createTripSurfaces(),
         applied: [] as A2uiMessage[],
         disposed: 0,
       };
@@ -127,7 +127,7 @@ test('A2UI message content delegates Markdown/reasoning and reuses cards without
   assert.equal(first[0].reasoning?.document.content, m.reasoning);
   assert.equal(first[0].tripSummaries[0].text, 'Trip\nDay 1: A → B');
   const prepared = first[0].a2uiTripSummaryRenders[0];
-  assert.equal(prepared.spec.elements['place-0-1'].props['text'], 'B');
+  assert.equal(prepared.spec.elements['place_0_1'].props['text'], 'B');
   assert.equal(w.owners.length, 1);
   assert.equal(w.applications, 2);
   content.update([m], [a]);
@@ -154,7 +154,7 @@ test('A2UI message content delegates Markdown/reasoning and reuses cards without
   assert.equal(w.owners[0].disposed, 1);
   assert.equal(markdownDisposed, markdownCreated);
   assert.strictEqual(content.getSnapshot(), retained);
-  assert.equal(prepared.spec.elements['place-0-1'].props['text'], 'B');
+  assert.equal(prepared.spec.elements['place_0_1'].props['text'], 'B');
 });
 
 test('A2UI message content replaces a changed card with delete/create/full components and removes stale children', () => {
@@ -174,17 +174,17 @@ test('A2UI message content replaces a changed card with delete/create/full compo
   assert.equal(
     w.owners[0].raw
       .getSnapshot()
-      .surfaces[0].components.some((c) => c.id === 'place-0-1'),
+      .surfaces[0].components.some((c) => c.id === 'place_0_1'),
     false
   );
   assert.equal(
     content.getSnapshot()[0].a2uiTripSummaryRenders[0].spec.elements[
-      'place-0-1'
+      'place_0_1'
     ],
     undefined
   );
   assert.equal(
-    old[0].a2uiTripSummaryRenders[0].spec.elements['place-0-1'].props['text'],
+    old[0].a2uiTripSummaryRenders[0].spec.elements['place_0_1'].props['text'],
     'B'
   );
   content.dispose();

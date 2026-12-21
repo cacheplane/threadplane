@@ -79,7 +79,7 @@ route_after_agent(state, server_tool_names, tools_node="server_tools", end="done
 
 ```python
 from threadplane.middleware.langgraph import (
-    a2ui_client_capabilities,
+    a2ui_renderer_capabilities,
     announce_subagent,
     bind_client_tools,
     client_tool_names,
@@ -101,7 +101,7 @@ from threadplane.middleware.langgraph import (
 | `has_server_tool_call(state, server_tool_names)` | Check whether the last message calls a server or unknown tool. |
 | `route_after_agent(state, server_tool_names)` | Return the server tools node or the end label for a conditional edge. |
 | `last_message(state)` | Return the last message from `state["messages"]`, or `None`. |
-| `a2ui_client_capabilities(state)` | Return the A2UI capabilities the frontend advertised, or `None`. |
+| `a2ui_renderer_capabilities(state)` | Return the A2UI capabilities the frontend advertised, or `None`. |
 | `announce_subagent(config, tool_call_id)` | Emit a custom event binding a child graph's stream namespace to the tool call that started it. |
 | `emit_custom_event(name, value, config=None)` | Push a payload to the frontend as an AG-UI `CUSTOM` event. |
 

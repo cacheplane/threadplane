@@ -28,6 +28,10 @@ export const blogAuthors: Record<string, Author> = {
     github: 'blove',
     twitter: 'blovedev',
     linkedin: 'blove',
+    // Brian's current portrait from blove.dev, cropped square. The same bytes
+    // live beside the share-card route and in marketing/assets (see
+    // author-photos.spec.ts).
+    avatar: '/authors/brian-love.jpg',
   },
 };
 

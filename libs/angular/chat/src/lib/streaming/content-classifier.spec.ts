@@ -131,10 +131,10 @@ describe('ContentClassifier', () => {
       expect(c.type()).toBe('markdown');
 
       c.update('---a2ui_JSON---\n' + JSON.stringify({
-        version: 'v0.9',
-        createSurface: { surfaceId: 'cleanup', catalogId: 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json' },
+        version: '1.0',
+        createSurface: { surfaceId: 'cleanup', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' },
       }) + '\n' + JSON.stringify({
-        version: 'v0.9',
+        version: '1.0',
         updateComponents: { surfaceId: 'cleanup', components: [{ id: 'root', component: 'Text', text: 'Cleanup report' }] },
       }) + '\n');
 
@@ -206,8 +206,8 @@ describe('ContentClassifier', () => {
   // The classifier recognizes A2UI and hands its source on; the renderer in
   // @threadplane/angular/a2ui parses it (see message-surfaces.component.spec).
   describe('a2ui source', () => {
-    const create = JSON.stringify({ version: 'v0.9', createSurface: { surfaceId: 's1', catalogId: 'basic' } }) + '\n';
-    const update = JSON.stringify({ version: 'v0.9', updateComponents: { surfaceId: 's1', components: [
+    const create = JSON.stringify({ version: '1.0', createSurface: { surfaceId: 's1', catalogId: 'basic' } }) + '\n';
+    const update = JSON.stringify({ version: '1.0', updateComponents: { surfaceId: 's1', components: [
       { id: 'root', component: 'Text', text: 'Hi' },
     ] } }) + '\n';
 

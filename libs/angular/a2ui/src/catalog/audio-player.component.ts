@@ -35,7 +35,7 @@ import type { Spec } from '@json-render/core';
 })
 export class A2uiAudioPlayerComponent {
   readonly url = input<string>('');
-  /** v0.9 prop: short description / title rendered above the player. */
+  /** 1.0 prop: short description / title rendered above the player. */
   readonly description = input<string>('');
   // Framework inputs required by the render harness.
   readonly bindings = input<Record<string, string>>({});

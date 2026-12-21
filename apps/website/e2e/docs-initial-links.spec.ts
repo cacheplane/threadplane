@@ -26,8 +26,13 @@ for (const mode of ['Docs', 'Code', 'API']) {
       if (mode === 'Docs') {
         // A fragment jump must use the actual heights even before hydration.
         const heading = article.locator('h2[id]').last();
+        const navigation = page.getByRole('navigation', { name: 'Previous and next page' });
+        await expect(heading).toHaveCSS('content-visibility', 'auto');
+        await expect(navigation).toHaveCSS('content-visibility', 'auto');
         await heading.evaluate((el) => { location.hash = el.id; });
         await expect(example).toHaveCSS('content-visibility', 'visible');
+        await expect(heading).toHaveCSS('content-visibility', 'visible');
+        await expect(navigation).toHaveCSS('content-visibility', 'visible');
         await expect(heading).toBeInViewport();
       }
     } finally {
@@ -43,6 +48,28 @@ for (const mode of ['Docs', 'Code', 'API']) {
     }
   });
 }
+
+test('A2UI keeps the last permalink and end-of-page controls reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const release = await holdWorkspaceScripts(page);
+  try {
+    await page.goto('/docs/react/chat/a2ui/overview', { waitUntil: 'commit' });
+    const article = page.locator('.website-workspace-fallback article');
+    const link = article.locator('h2 .heading-anchor').last();
+    await link.focus();
+    await expect(link).toBeFocused();
+    await expect(article.locator('.mdx-example-code').first()).toHaveCSS('content-visibility', 'visible');
+    await expect(link).toBeInViewport();
+    await link.blur();
+  } finally {
+    release();
+  }
+
+  const reader = page.locator('[data-workspace-shell][data-hydrated=true] .docs-workspace-article');
+  await reader.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }));
+  await expect(reader.locator('.docs-index-search-button')).toBeInViewport({ ratio: 1 });
+});
 
 for (const width of [390, 768, 1440]) {
   test(`docs title clears the nav and stays in place through hydration at ${width}px`, async ({ page }) => {

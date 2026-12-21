@@ -51,7 +51,7 @@ Common props per component:
 - `ChoicePicker`: `{ label: string, options: [{ label: string, value: string }, ...], value: string[] | { statePath: '/path' }, variant?: 'mutuallyExclusive'|'multipleSelection', displayStyle?: 'checkbox'|'chips' }`
 - `CheckBox`: `{ label: string, value: boolean | { statePath: '/path' } }`
 - `Slider`: `{ label: string, value: number | { statePath: '/path' }, min: number, max: number }`
-- `Button`: `{ label: string, variant?: 'default'|'primary'|'borderless' }` plus `on.click.action` for the action name
+- `Button`: `{ variant?: 'default'|'primary'|'borderless' }` plus `children: ["<id of a Text element>"]` and `on.click.action` for the action name. A Button has no `label` prop: its text is the child `Text` element, so a Button without one renders blank.
 - `DateTimeInput`: `{ label: string, value: string | { statePath: '/path' }, enableDate?: boolean, enableTime?: boolean }`
 - `Image` / `Video` / `AudioPlayer`: `{ url: string }` plus `Image.fit?: 'contain'|'cover'|'fill'|'none'|'scaleDown'`, `Image.variant?: 'icon'|'avatar'|'smallFeature'|'mediumFeature'|'largeFeature'|'header'`
 - `Icon`: `{ name: string }`
@@ -73,10 +73,11 @@ A "Quick feedback" form:
     "name": { "type": "TextField", "props": { "label": "Your name", "value": { "statePath": "/name" }, "variant": "shortText" } },
     "rating": { "type": "ChoicePicker", "props": { "label": "Rating", "options": [
       { "label": "1", "value": "1" }, { "label": "2", "value": "2" }, { "label": "3", "value": "3" }, { "label": "4", "value": "4" }, { "label": "5", "value": "5" }
-    ], "selections": { "statePath": "/rating" }, "maxAllowedSelections": 1 } },
-    "submit": { "type": "Button", "props": { "label": "Submit feedback", "variant": "primary" }, "on": { "click": { "action": "feedbackSubmit", "params": { "surface": "feedback" } } } }
+    ], "value": { "statePath": "/rating" }, "variant": "mutuallyExclusive" } },
+    "submit": { "type": "Button", "props": { "variant": "primary" }, "children": ["submitLabel"], "on": { "click": { "action": "feedbackSubmit", "params": { "surface": "feedback" } } } },
+    "submitLabel": { "type": "Text", "props": { "text": "Submit feedback" } }
   },
-  "state": { "name": "", "rating": "5" }
+  "state": { "name": "", "rating": ["5"] }
 }
 ```
 

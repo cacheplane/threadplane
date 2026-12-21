@@ -3,28 +3,20 @@ import {
   RendererToAgentMessageSchema,
   ComponentCommonSchema,
 } from './engine.generated.js';
-import { A2UI_BASIC_CATALOG_ID } from '../lib/types.js';
 
 /** The canonical Basic catalog identifier advertised by the 1.0 renderer. */
 export const basicCatalogId =
   'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 /** Maps wire versions to the catalog identifiers supported by a renderer. */
 export type Capabilities = Readonly<
-  Record<string, { readonly supportedCatalogIds: readonly string[] }>
+  Record<'1.0', { readonly supportedCatalogIds: readonly string[] }>
 >;
-/** Selects the newest supported Basic version advertised by the peer. Returns undefined if no Basic version is shared. */
+/** Returns 1.0 only for peers advertising the corresponding Basic catalog. */
 export function negotiateA2ui(
   peer: Readonly<Record<string, { supportedCatalogIds?: readonly string[] }>>
 ) {
-  for (const version of ['1.0', 'v0.9.1', 'v0.9'] as const) {
-    const ids = peer[version]?.supportedCatalogIds;
-    if (
-      Array.isArray(ids) &&
-      ids.includes(version === '1.0' ? basicCatalogId : A2UI_BASIC_CATALOG_ID)
-    )
-      return version;
-  }
-  return undefined;
+  const ids = peer['1.0']?.supportedCatalogIds;
+  return Array.isArray(ids) && ids.includes(basicCatalogId) ? '1.0' : undefined;
 }
 /** A JSON value accepted by the wire protocol. Numbers must be finite and arrays must have no gaps. */
 export type Json =

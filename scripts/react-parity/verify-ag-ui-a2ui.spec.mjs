@@ -140,16 +140,16 @@ function validTurn() {
   const content =
     '---a2ui_JSON---\n' +
     JSON.stringify({
-      version: 'v0.9',
+      version: '1.0',
       createSurface: {
         surfaceId: 'booking',
         catalogId:
-          'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json',
+          'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
       },
     }) +
     '\n' +
     JSON.stringify({
-      version: 'v0.9',
+      version: '1.0',
       updateComponents: {
         surfaceId: 'booking',
         components: [{ id: 'root', component: 'Column', children: [] }],
@@ -157,7 +157,7 @@ function validTurn() {
     }) +
     '\n' +
     JSON.stringify({
-      version: 'v0.9',
+      version: '1.0',
       updateDataModel: {
         surfaceId: 'booking',
         path: '/',

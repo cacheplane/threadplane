@@ -2,6 +2,105 @@
   "schemaVersion": 1,
   "purpose": "Planning ownership for the reviewed migration scope. Existing task assignments are preserved; in-progress records identify bounded runtime/configuration subsets, not whole-task completion. Inventory validation is not React parity.",
   "rows": [
+    {"id": "asset:libs/a2ui/schemas/v1/booking.json", "taskIds": ["T19"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "asset:libs/a2ui/schemas/v1/foundation.json", "taskIds": ["T19"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "asset:libs/angular/a2ui/foundation/ng-package.json", "taskIds": ["T27"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "asset:libs/react/src/a2ui/foundation/styles.css", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/buttons.ts#Button", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/buttons.ts#Toggle", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#Chips", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#List", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#OptionSelector", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#RadioButton", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#SegmentedButton", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/dialog.ts#Dialog", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#Badge", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#Banner", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#Divider", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#Icon", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#ImageView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#ProgressIndicator", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#TextView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/fields.ts#Datepicker", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/fields.ts#TextField", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/fields.ts#Timepicker", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/layout.ts#Card", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/layout.ts#Flow", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/shared.ts#FoundationView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/shared.ts#Glyph", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/slider.ts#Slider", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#A2uiV1SurfaceComponent", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#FormattedText", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#NodeView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/angular/a2ui/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/angular/chat/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/angular/render/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/react/a2ui/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/react/chat/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/react/render/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#A2uiNode", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#A2uiRendererCapabilities", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#A2uiRendererDataModel", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#A2uiRuntime", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Capabilities", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#CatalogFunction", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#CatalogFunctionContext", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Finding", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#FunctionCall", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#FunctionContract", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Inbound", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Json", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Model", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Outbound", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#RendererFunction", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#RpcOptions", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#RuntimeOptions", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#SurfaceView", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#TransportMetadata", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#basicCatalogId", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#bindA2uiAttributes", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#createA2uiRuntime", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#createA2uiStream", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#decodeA2ui", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#inspectA2ui", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#negotiateA2ui", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiNode", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiRendererCapabilities", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiRendererDataModel", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiRuntime", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiV1Catalogs", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiV1SurfaceComponent", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiV1View", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#RuntimeOptions", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#a2uiRendererCapabilities", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#createA2uiRuntime", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/content/src/a2ui/index.ts#A2uiErrorMessage", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/content/src/a2ui/index.ts#createA2uiMessageReader", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/content/src/a2ui/index.ts#replayA2uiSurface", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/langgraph/src/public-api.ts#A2uiRendererCapabilities", "taskIds": ["T08"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/foundation/index.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/foundation/schema.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/foundation/tokens.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/v1/media.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/buttons.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/choices.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/dialog.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/display.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/fields.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/layout.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/public-api.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/shared.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/slider.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/src/native-surface.component.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/content/src/a2ui/message-reader.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/choices.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/content.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/dialog.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/fields.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/index.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/shared.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/slider.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/test/a2ui.tsx", "taskIds": ["T36"], "treatment": "infrastructure", "status": "complete"},
     {
       "id": "source:libs/react/test/required-element.ts",
       "taskIds": ["T36"],
@@ -96,21 +195,6 @@
     {
       "id": "asset:libs/angular/a2ui/v1/ng-package.json",
       "taskIds": ["T27"], "treatment": "infrastructure", "status": "in-progress"
-    },
-    {
-      "id": "component:libs/angular/a2ui/v1/public-api.ts#A2uiV1SurfaceComponent",
-      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
-      "target": "libs/react/src/a2ui/v1/index.tsx"
-    },
-    {
-      "id": "component:libs/angular/a2ui/v1/public-api.ts#FormattedText",
-      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
-      "target": "libs/react/src/a2ui/v1/index.tsx"
-    },
-    {
-      "id": "component:libs/angular/a2ui/v1/public-api.ts#NodeView",
-      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
-      "target": "libs/react/src/a2ui/v1/index.tsx"
     },
     {
       "id": "export:libs/content/src/markdown/index.ts#createA2uiTextSnapshot",
@@ -662,30 +746,6 @@
     },
     {
       "id": "asset:libs/a2ui/schemas/README.md",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "infrastructure",
-      "status": "planned"
-    },
-    {
-      "id": "asset:libs/a2ui/schemas/basic-catalog.json",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "infrastructure",
-      "status": "planned"
-    },
-    {
-      "id": "asset:libs/a2ui/schemas/common_types.json",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "infrastructure",
-      "status": "planned"
-    },
-    {
-      "id": "asset:libs/a2ui/schemas/server_to_client.json",
       "taskIds": [
         "T19"
       ],
@@ -1898,16 +1958,6 @@
       "status": "planned",
       "target": "libs/react/src/debug/timeline-inspector.tsx",
       "reason": "Internal debug view. Internal keyboard timeline; replay/fork identity and previous-state selection."
-    },
-    {
-      "id": "component:libs/angular/a2ui/src/a2ui-default-fallback.component.ts#A2uiDefaultFallbackComponent",
-      "taskIds": [
-        "T27"
-      ],
-      "treatment": "internal",
-      "status": "in-progress",
-      "target": "libs/react/src/a2ui/default-fallback.tsx",
-      "reason": "React keeps the children of a component the catalog lacks behind a display:contents marker instead of a loading skeleton, because this slice has no loading state."
     },
     {
       "id": "component:libs/angular/a2ui/src/catalog/audio-player.component.ts#A2uiAudioPlayerComponent",
@@ -4491,22 +4541,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/a2ui/src/index.ts#A2uiClientCapabilities",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#A2uiClientDataModel",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/a2ui/src/index.ts#A2uiColumn",
       "taskIds": [
         "T19"
@@ -4595,30 +4629,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/a2ui/src/index.ts#A2uiFunctionContext",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#A2uiFunctionImpl",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#A2uiFunctionRegistry",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/a2ui/src/index.ts#A2uiIcon",
       "taskIds": [
         "T19"
@@ -4683,14 +4693,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/a2ui/src/index.ts#A2uiScope",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/a2ui/src/index.ts#A2uiSlider",
       "taskIds": [
         "T19"
@@ -4724,14 +4726,6 @@
     },
     {
       "id": "export:libs/a2ui/src/index.ts#A2uiTextField",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#A2uiTheme",
       "taskIds": [
         "T19"
       ],
@@ -4803,14 +4797,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/a2ui/src/index.ts#createA2uiFunctionRegistry",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/a2ui/src/index.ts#createA2uiMessageParser",
       "taskIds": [
         "T19"
@@ -4828,30 +4814,6 @@
     },
     {
       "id": "export:libs/a2ui/src/index.ts#getByPointer",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#isFunctionCall",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#isPathRef",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#resolveDynamic",
       "taskIds": [
         "T19"
       ],
@@ -5047,22 +5009,6 @@
       "reason": "Native view. Radio rows, checkbox rows or chips with a local filter, writing the whole selection as a string list to the application-created surfaces store; option labels resolved by the projection; disabled without a store or with a literal value. Verified in DOM and an installed browser fixture. Shows its validation message after a blocked press."
     },
     {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiClientCapabilities",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiClientDataModel",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/angular/a2ui/public-api.ts#A2uiColumnComponent",
       "taskIds": [
         "T27"
@@ -5084,15 +5030,6 @@
       "id": "export:libs/angular/a2ui/public-api.ts#A2uiComponentBase",
       "taskIds": [
         "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiComponentView",
-      "taskIds": [
-        "T19",
-        "T27"
       ],
       "treatment": "shared",
       "status": "planned"
@@ -5314,14 +5251,6 @@
       "reason": "Native view. Labelled text, number, obscured and multi-line fields; each edit is written to the application-created surfaces store at the bound path; read-only without a store or with a literal value. Validation pattern and error text remain open with checks."
     },
     {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiTheme",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/angular/a2ui/public-api.ts#A2uiVideoComponent",
       "taskIds": [
         "T27"
@@ -5330,24 +5259,6 @@
       "status": "in-progress",
       "target": "libs/react/src/a2ui/catalog/video.tsx",
       "reason": "Native read-only view. Native video controls; relative, http(s), blob and video data URLs only; never autoplays. Poster, captions and sizing presets remain open."
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiViewEntry",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiViews",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#Agent",
@@ -7067,15 +6978,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/angular/a2ui/public-api.ts#a2uiClientCapabilities",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/angular/chat/src/public-api.ts#action",
       "taskIds": [
         "T15"
@@ -7087,15 +6989,6 @@
       "id": "export:libs/angular/chat/src/public-api.ts#ask",
       "taskIds": [
         "T15"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#buildA2uiActionMessage",
-      "taskIds": [
-        "T19",
-        "T27"
       ],
       "treatment": "shared",
       "status": "planned"
@@ -7332,22 +7225,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/angular/a2ui/public-api.ts#isFunctionCall",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#isPathRef",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/angular/chat/src/public-api.ts#isSystemMessage",
       "taskIds": [
         "T03",
@@ -7434,15 +7311,6 @@
     },
     {
       "id": "export:libs/angular/a2ui/public-api.ts#normalizeEnvelopeArgs",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#normalizeViewEntry",
       "taskIds": [
         "T19",
         "T27"
@@ -9302,22 +9170,6 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/a2ui/src/lib/functions.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/a2ui/src/lib/guards.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "source:libs/a2ui/src/lib/parser.ts",
       "taskIds": [
         "T19"
@@ -9327,14 +9179,6 @@
     },
     {
       "id": "source:libs/a2ui/src/lib/pointer.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/a2ui/src/lib/resolve.ts",
       "taskIds": [
         "T19"
       ],
@@ -9853,24 +9697,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/a2ui/src/a2ui-default-fallback.component.ts",
-      "taskIds": [
-        "T27"
-      ],
-      "treatment": "react",
-      "status": "planned"
-    },
-    {
       "id": "source:libs/angular/chat/src/lib/utils/a2ui-action-label.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/a2ui/src/build-action-message.ts",
       "taskIds": [
         "T19",
         "T27"
@@ -10050,25 +9877,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/a2ui/src/component-view.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "source:libs/angular/a2ui/src/envelope-normalizer.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/a2ui/src/extract-bindings.ts",
       "taskIds": [
         "T19",
         "T27"
@@ -10087,15 +9896,6 @@
     },
     {
       "id": "source:libs/angular/a2ui/src/surface-store.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/a2ui/src/surface-to-spec.ts",
       "taskIds": [
         "T19",
         "T27"
@@ -10125,15 +9925,6 @@
         "T27"
       ],
       "treatment": "react",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/a2ui/src/views.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
       "status": "planned"
     },
     {
@@ -16505,25 +16296,11 @@
       "note": "Read-only Video view with native controls."
     },
     {
-      "id": "source:libs/react/src/a2ui/default-fallback.tsx",
-      "taskIds": ["T27"],
-      "treatment": "react",
-      "status": "in-progress",
-      "note": "Internal fallback that keeps the children of an unsupported component."
-    },
-    {
       "id": "source:libs/react/src/a2ui/index.ts",
       "taskIds": ["T27"],
       "treatment": "react",
       "status": "in-progress",
       "note": "Private ./a2ui entry exporting A2uiSurface, its props, a2uiBasicCatalog, the surface writer hook and A2uiMessageSurfaces."
-    },
-    {
-      "id": "source:libs/react/src/a2ui/message-reader.ts",
-      "taskIds": ["T19", "T27"],
-      "treatment": "react",
-      "status": "in-progress",
-      "note": "Internal reader for one message's newline-delimited A2UI envelopes: finished lines only while streaming, each applied once to a surfaces store it owns, starting over when the source is not an extension of what was read. It follows the protocol parser's skipping rules without importing the optional A2UI protocol package at runtime."
     },
     {
       "id": "source:libs/react/src/a2ui/message-surfaces.tsx",
@@ -16545,20 +16322,6 @@
       "treatment": "react",
       "status": "in-progress",
       "note": "Write channel from a mounted surface to the application-created surfaces store, for input components."
-    },
-    {
-      "id": "source:libs/react/src/a2ui/surface-theme.ts",
-      "taskIds": ["T27"],
-      "treatment": "react",
-      "status": "in-progress",
-      "note": "Internal reader for createSurface.theme: a hex primaryColor becomes the surface accent with a contrast-chosen on-primary and hover, agentDisplayName and iconUrl become a decorative line above the content. Non-hex colours are ignored."
-    },
-    {
-      "id": "source:libs/react/src/a2ui/surface-spec.ts",
-      "taskIds": ["T27"],
-      "treatment": "react",
-      "status": "in-progress",
-      "note": "Internal projection of a content surface snapshot onto RenderSpecData: literal and path props, single and static children, first-position reachability from the root. It does not import the Angular-hosted surfaceToSpec; convergence on a shared converter stays with T19."
     },
     {
       "id": "source:libs/react/src/a2ui/surface.tsx",
@@ -16731,87 +16494,6 @@
       "reason": "Framework-neutral v0.9 action message built from one surface snapshot: context paths read from the current data model, Button literal label, and the data model attached only for sendDataModel surfaces. Context values resolve through resolveA2uiValue (paths and function calls). Check gating lives in evaluateA2uiChecks; functionCall actions run in the React surface; transport remains open."
     },
     {
-      "id": "export:libs/content/src/a2ui/index.ts#createA2uiActionMessage",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral v0.9 action message built from one surface snapshot: context paths read from the current data model, Button literal label, and the data model attached only for sendDataModel surfaces. Context values resolve through resolveA2uiValue (paths and function calls). Check gating lives in evaluateA2uiChecks; functionCall actions run in the React surface; transport remains open."
-    },
-    {
-      "id": "export:libs/content/src/a2ui/index.ts#resolveA2uiValue",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral resolution of one authored value against a surface snapshot: literals, paths, lists and the basic catalog's functions (formatString, formatNumber, formatCurrency, formatDate, pluralize, logic and validators) implemented locally so the protocol package stays a type-only import. Paths inside a child template resolve from the item path. Custom function registries and an explicit locale remain open."
-    },
-    {
-      "id": "export:libs/content/src/a2ui/index.ts#evaluateA2uiChecks",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral check evaluation over one surface snapshot, with conditions resolved by resolveA2uiValue: first failing rule per component, TextField validationRegexp as an implicit rule, and the v0.9 VALIDATION_FAILED error shape. Custom function registries remain open."
-    },
-    {
-      "id": "export:libs/content/src/a2ui/index.ts#A2uiCheckFailure",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral check evaluation over one surface snapshot, with conditions resolved by resolveA2uiValue: first failing rule per component, TextField validationRegexp as an implicit rule, and the v0.9 VALIDATION_FAILED error shape. Custom function registries remain open."
-    },
-    {
-      "id": "export:libs/content/src/a2ui/index.ts#A2uiValidationErrorMessage",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral check evaluation over one surface snapshot, with conditions resolved by resolveA2uiValue: first failing rule per component, TextField validationRegexp as an implicit rule, and the v0.9 VALIDATION_FAILED error shape. Custom function registries remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/templates.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral child template expansion over one surface snapshot: every component a template stamps, once per list item with its item path, nested templates followed and self-reference bounded by the data. Used by check evaluation; stable item keys beyond list position remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/functions.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral resolution of one authored value against a surface snapshot: literals, paths, lists and the basic catalog's functions (formatString, formatNumber, formatCurrency, formatDate, pluralize, logic and validators) implemented locally so the protocol package stays a type-only import. Paths inside a child template resolve from the item path. Custom function registries and an explicit locale remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/checks.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral check evaluation over one surface snapshot, with conditions resolved by resolveA2uiValue: first failing rule per component, TextField validationRegexp as an implicit rule, and the v0.9 VALIDATION_FAILED error shape. Custom function registries remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/action-message.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral v0.9 action message built from one surface snapshot: context paths read from the current data model, Button literal label, and the data model attached only for sendDataModel surfaces. Context values resolve through resolveA2uiValue (paths and function calls). Check gating lives in evaluateA2uiChecks; functionCall actions run in the React surface; transport remains open."
-    },
-    {
       "id": "source:libs/content/src/a2ui/create-surfaces.ts",
       "taskIds": [
         "T19"
@@ -16822,15 +16504,6 @@
     },
     {
       "id": "source:libs/content/src/a2ui/owned-value.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Bounded private T19 accumulator foundation with owned immutable raw surfaces and borrowed generic observation; parsing, readiness, catalog/forms/actions, public registration and full T19/T20/T27 remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/transition.ts",
       "taskIds": [
         "T19"
       ],
@@ -21945,11 +21618,6 @@
       "id": "export:libs/ag-ui/src/public-api.ts#projectToolCalls",
       "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/ag-ui root since the packaging cutover: the package root is the session runtime, with no Angular code."
-    },
-    {
-      "id": "export:libs/langgraph/src/public-api.ts#A2uiClientCapabilities",
-      "taskIds": ["T08"], "treatment": "shared", "status": "complete",
-      "note": "Public export of the framework-neutral @threadplane/langgraph root since the packaging cutover: the package root is the session runtime, with no Angular code."
     },
     {
       "id": "export:libs/langgraph/src/public-api.ts#CheckpointReference",

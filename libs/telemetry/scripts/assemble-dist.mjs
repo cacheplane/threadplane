@@ -16,7 +16,8 @@
  * Idempotent — re-running on an assembled dist is a no-op.
  */
 import { readFile, writeFile, rm, rename, mkdir, access, readdir } from 'node:fs/promises';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { existsSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -184,7 +185,11 @@ async function main() {
   await verifyExports();
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   main().catch((err) => {
     console.error('[assemble-dist] failed:', err);
     process.exit(1);

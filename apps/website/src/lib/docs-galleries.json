@@ -1,0 +1,32 @@
+{
+  "chat": {
+    "title": "Chat",
+    "description": "Stream a reply, edit a message, and approve a tool call in a simulated conversation.",
+    "count": 32,
+    "catalog": "",
+    "featured": ["ChatInput", "ApprovalCard", "ToolActivity"],
+    "frameTitle": "Angular and React Chat component gallery",
+    "path": "/docs/galleries/chat",
+    "entry": "/chat-gallery/index.html"
+  },
+  "a2ui": {
+    "title": "A2UI",
+    "description": "Try forms and layouts built from A2UI messages. Start with Basic or opt in to experimental Foundation.",
+    "count": 18,
+    "catalog": "Basic",
+    "featured": ["Card", "TextField", "Slider"],
+    "frameTitle": "Angular and React component gallery",
+    "path": "/docs/galleries/a2ui",
+    "entry": "/a2ui-gallery/index.html"
+  },
+  "render": {
+    "title": "json-render",
+    "description": "Explore a sample component registry. Change a trip budget, check off tasks, and copy the JSON behind each view.",
+    "count": 16,
+    "catalog": "",
+    "featured": ["Card", "BarChart", "Task"],
+    "frameTitle": "Angular and React json-render component gallery",
+    "path": "/docs/galleries/json-render",
+    "entry": "/render-gallery/index.html"
+  }
+}

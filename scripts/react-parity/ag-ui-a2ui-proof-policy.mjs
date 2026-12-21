@@ -278,13 +278,13 @@ export function parseA2ui(content) {
     'Canonical two/three-envelope surface'
   );
   const envelopes = lines.map((line) => JSON.parse(line));
-  for (const envelope of envelopes) assert.equal(envelope.version, 'v0.9');
+  for (const envelope of envelopes) assert.equal(envelope.version, '1.0');
   const [create, components, data] = envelopes;
   const surfaceId = create.createSurface?.surfaceId;
   assert.ok(typeof surfaceId === 'string' && surfaceId);
   assert.equal(
     create.createSurface.catalogId,
-    'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json'
+    'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'
   );
   assert.equal(components.updateComponents?.surfaceId, surfaceId);
   assert.ok(Array.isArray(components.updateComponents.components));

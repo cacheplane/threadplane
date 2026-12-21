@@ -274,3 +274,75 @@ Body today.`;
     });
   });
 });
+
+function fixturePost(date: string, title: string, extra = '') {
+  return `---\ntitle: "${title}"\ndescription: "${title} description"\ndate: ${date}\nauthor: brian\n${extra}---\nBody.`;
+}
+
+/** The fixture post, or a failure naming the missing slug. */
+function present<T>(value: T | null | undefined, slug: string): T {
+  if (value == null) throw new Error(`No fixture post ${slug}`);
+  return value;
+}
+
+describe('getRelatedPosts', () => {
+  const files = {
+    '2026-05-01-a.mdx': fixturePost('2026-05-01', 'A', 'tags: [a, b]\n'),
+    '2026-04-01-b.mdx': fixturePost('2026-04-01', 'B', 'tags: [a, b]\n'),
+    '2026-06-01-c.mdx': fixturePost('2026-06-01', 'C', 'tags: [a]\n'),
+    '2026-03-01-d.mdx': fixturePost('2026-03-01', 'D', 'tags: [z]\n'),
+  };
+
+  it('ranks by shared tags, then newest', async () => {
+    setupFs(files);
+    const { getPostBySlug, getRelatedPosts } = await import('./blog');
+    const related = getRelatedPosts(present(getPostBySlug('a'), 'a'));
+    expect(related.map((p) => p.slug)).toEqual(['b', 'c', 'd']);
+  });
+
+  it('fills with the newest posts when few share tags', async () => {
+    setupFs({
+      ...files,
+      '2026-07-01-lonely.mdx': fixturePost('2026-07-01', 'Lonely', 'tags: [nobody]\n'),
+    });
+    const { getPostBySlug, getRelatedPosts } = await import('./blog');
+    const related = getRelatedPosts(present(getPostBySlug('lonely'), 'lonely'));
+    expect(related.map((p) => p.slug)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('never returns the post itself, drafts or future posts', async () => {
+    setupFs({
+      ...files,
+      '2026-05-02-draft.mdx': fixturePost('2026-05-02', 'Draft', 'tags: [a, b]\ndraft: true\n'),
+      '2999-01-01-future.mdx': fixturePost('2999-01-01', 'Future', 'tags: [a, b]\n'),
+    });
+    const { getPostBySlug, getRelatedPosts } = await import('./blog');
+    const slugs = getRelatedPosts(present(getPostBySlug('a'), 'a')).map((p) => p.slug);
+    expect(slugs).not.toContain('a');
+    expect(slugs).not.toContain('draft');
+    expect(slugs).not.toContain('future');
+  });
+
+  it('respects the limit', async () => {
+    setupFs(files);
+    const { getPostBySlug, getRelatedPosts } = await import('./blog');
+    expect(getRelatedPosts(present(getPostBySlug('a'), 'a'), 1).map((p) => p.slug)).toEqual(['b']);
+  });
+});
+
+describe('figure frontmatter', () => {
+  it('keeps cover, leadFigure and next from frontmatter', async () => {
+    setupFs({
+      '2026-05-01-flagship.mdx': fixturePost(
+        '2026-05-01',
+        'Flagship',
+        'cover: records\nleadFigure: traces-records\nnext:\n  label: Try the example\n  href: /docs\n',
+      ),
+    });
+    const { getPostBySlug } = await import('./blog');
+    const fm = present(getPostBySlug('flagship'), 'flagship').frontmatter;
+    expect(fm.cover).toBe('records');
+    expect(fm.leadFigure).toBe('traces-records');
+    expect(fm.next).toEqual({ label: 'Try the example', href: '/docs' });
+  });
+});

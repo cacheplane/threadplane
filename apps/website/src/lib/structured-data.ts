@@ -148,6 +148,7 @@ export function aboutPageJsonLd(author: Author) {
     // opt-in field — one is never derived from another.
     ...(personProfiles(author).length ? { sameAs: personProfiles(author) } : {}),
     ...(author.knowsAbout?.length ? { knowsAbout: [...author.knowsAbout] } : {}),
+    ...(author.avatar ? { image: getCanonicalUrl(author.avatar) } : {}),
     worksFor: { '@id': ORGANIZATION_ID },
   };
 

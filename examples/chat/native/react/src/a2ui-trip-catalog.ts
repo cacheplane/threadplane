@@ -3,13 +3,16 @@ import type {
   A2uiSurfaceSnapshot,
 } from '@threadplane/content/a2ui';
 import type { TripSummaryCard } from '../../shared/message-content.js';
+import { createA2uiSurfaces } from '@threadplane/content/a2ui';
+import type { Model } from '@threadplane/a2ui';
 
 export const TRIP_CATALOG_ID = 'urn:threadplane:native:trip-summary:v1';
 export interface TripSurface {
   readonly surfaceId: string;
   readonly catalogId: string;
-  readonly components: readonly A2uiComponentSnapshot[];
+  readonly components: readonly TripComponent[];
 }
+type TripComponent = Model & { id: string; component: string };
 export interface A2uiTripSummaryRender {
   readonly callId: string;
   readonly spec: {
@@ -36,6 +39,36 @@ const fields = {
   Place: { text: 'string' },
   Note: { text: 'string' },
 } as const;
+
+// The runtime and the projection below use the same literal field inventory.
+const catalog: Model = {
+  protocolVersion: '1.0',
+  catalogId: TRIP_CATALOG_ID,
+  components: Object.fromEntries(
+    Object.entries(fields).map(([component, props]) => [
+      component,
+      {
+        type: 'object',
+        properties: {
+          component: { const: component },
+          ...Object.fromEntries(
+            Object.entries(props).map(([key, type]) => [
+              key,
+              type === 'children'
+                ? { $ref: 'common_types.json#/$defs/ChildList' }
+                : { type },
+            ])
+          ),
+        },
+        required: ['component', ...Object.keys(props)],
+      },
+    ])
+  ),
+};
+
+export function createTripSurfaces() {
+  return createA2uiSurfaces({ catalogs: [catalog] });
+}
 type TripType = keyof typeof fields;
 const childTypes: Readonly<Record<TripType, readonly TripType[]>> = {
   Trip: ['Counts', 'Days', 'Note'],
@@ -49,7 +82,7 @@ const childTypes: Readonly<Record<TripType, readonly TripType[]>> = {
 
 // Only application-authored literal descriptions enter this private catalog.
 export function buildTripSurface(card: TripSummaryCard): TripSurface {
-  const components: A2uiComponentSnapshot[] = [
+  const components: TripComponent[] = [
     {
       id: 'root',
       component: 'Trip',
@@ -71,25 +104,25 @@ export function buildTripSurface(card: TripSummaryCard): TripSurface {
       id: 'days',
       component: 'Days',
       empty: card.days.length === 0,
-      children: card.days.map((_, index) => `day-${index}`),
+      children: card.days.map((_, index) => `day_${index}`),
     },
   ];
   card.days.forEach((day, index) => {
     components.push(
       {
-        id: `day-${index}`,
+        id: `day_${index}`,
         component: 'Day',
         label: day.label,
         empty: day.places.length === 0,
-        children: [`places-${index}`],
+        children: [`places_${index}`],
       },
       {
-        id: `places-${index}`,
+        id: `places_${index}`,
         component: 'Places',
-        children: day.places.map((_, place) => `place-${index}-${place}`),
+        children: day.places.map((_, place) => `place_${index}_${place}`),
       },
       ...day.places.map((text, place) => ({
-        id: `place-${index}-${place}`,
+        id: `place_${index}_${place}`,
         component: 'Place',
         text,
       }))
@@ -110,7 +143,11 @@ export function buildTripSurface(card: TripSummaryCard): TripSurface {
   });
   return Object.freeze({ ...surface, components: Object.freeze(components) });
 }
-export function validateTripSurface(surface: TripSurface): void {
+export function validateTripSurface(
+  surface: Pick<TripSurface, 'surfaceId' | 'catalogId'> & {
+    readonly components: readonly A2uiComponentSnapshot[];
+  }
+): void {
   if (
     surface.catalogId !== TRIP_CATALOG_ID ||
     typeof surface.surfaceId !== 'string' ||

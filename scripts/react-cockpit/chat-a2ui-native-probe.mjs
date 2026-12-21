@@ -499,7 +499,7 @@ async function runWorker(evidence, scenario, mode) {
     );
     const action = (name, context) =>
       JSON.stringify({
-        version: 'v0.9',
+        version: '1.0',
         action: {
           name,
           surfaceId:

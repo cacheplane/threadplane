@@ -33,7 +33,7 @@
  *   npx tsx scripts/verify-ag-ui-runtime.ts
  *   EXAMPLES_URL=https://examples.threadplane.ai npx tsx scripts/verify-ag-ui-runtime.ts
  */
-import { pathToFileURL } from 'url';
+import { isEntryPoint } from './entry-point.mjs';
 import { capabilities } from '@threadplane/cockpit-registry';
 
 const EXAMPLES_URL = process.env['EXAMPLES_URL'] ?? 'https://examples.threadplane.ai';
@@ -184,7 +184,7 @@ async function main(): Promise<void> {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntryPoint(import.meta.url)) {
   main().catch((error) => {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`❌ ag-ui runtime verification failed — ${message}`);
