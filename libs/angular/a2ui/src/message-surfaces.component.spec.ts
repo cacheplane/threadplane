@@ -7,7 +7,7 @@ import {
 } from './message-surfaces.component';
 import { a2uiBasicCatalog } from './catalog/index';
 
-const surface = (id: string, text: string) =>
+const surface = (id: string, text: unknown) =>
   JSON.stringify({
     version: '1.0',
     createSurface: { catalogId: basicCatalogId, surfaceId: id },
@@ -50,6 +50,36 @@ describe('A2uiMessageSurfacesComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).not.toContain('First');
     expect(fixture.nativeElement.textContent).toContain('Replaced');
+  });
+
+  it('renders a finished message whose last line has no trailing newline', () => {
+    const fixture = render(surface('s1', 'Hello').trimEnd());
+    expect(
+      fixture.nativeElement.querySelectorAll('a2ui-v1-surface').length
+    ).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('Hello');
+  });
+
+  it('applies a last data model line that has no trailing newline', () => {
+    const fixture = render(
+      surface('s1', { '@path': '/title' }) +
+        JSON.stringify({
+          version: '1.0',
+          updateDataModel: { surfaceId: 's1', value: { title: 'From data' } },
+        })
+    );
+    expect(fixture.nativeElement.textContent).toContain('From data');
+  });
+
+  it('holds an unterminated last line back until the message stops streaming', () => {
+    const fixture = TestBed.createComponent(A2uiMessageSurfacesComponent);
+    fixture.componentRef.setInput('source', surface('s1', 'Hello').trimEnd());
+    fixture.componentRef.setInput('streaming', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).not.toContain('Hello');
+    fixture.componentRef.setInput('streaming', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Hello');
   });
 
   it('disables a malformed message', () => {
