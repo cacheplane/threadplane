@@ -10,6 +10,7 @@ import { Pre } from './mdx/CodeBlock';
 import { FeatureChips } from './mdx/FeatureChips';
 import { mdxHeadingComponents } from './mdx/headings';
 import { ArchFlowDiagram } from './ArchFlowDiagram';
+import { ComponentGallery } from './ComponentGallery';
 import { DocsDemoVideo } from './DocsDemoVideo';
 import { LearningWorkbenchEmbed } from '../workbench/LearningWorkbenchEmbed';
 import {
@@ -64,6 +65,7 @@ const mdxComponents = {
   CodeGroup,
   ArchFlowDiagram,
   DocsDemoVideo,
+  ComponentGallery,
   LearningWorkbench: LearningWorkbenchEmbed,
   StackDiagram,
   HumanApprovalFlow,

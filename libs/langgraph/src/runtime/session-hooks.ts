@@ -1,5 +1,5 @@
 import type { ThreadState } from '@langchain/langgraph-sdk';
-import type { AgentError, PlainValue } from '@threadplane/core';
+import type { AgentError } from '@threadplane/core';
 import type { LangGraphSnapshot } from './langgraph-snapshot.js';
 import type { StreamEvent } from './transport.types.js';
 import { record } from './wire-message.js';
@@ -246,7 +246,6 @@ export function convertSavedMessages<T extends ThreadState | undefined>(
 }
 
 /** What a session advertises to the graph for generated UI negotiation. */
-export interface A2uiClientCapabilities {
-  readonly supportedCatalogIds: readonly string[];
-  readonly inlineCatalogs?: readonly PlainValue[];
+export interface A2uiRendererCapabilities {
+  readonly '1.0': {readonly supportedCatalogIds: readonly string[]};
 }

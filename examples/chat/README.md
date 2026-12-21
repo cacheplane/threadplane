@@ -1,4 +1,30 @@
-# examples/chat — canonical demo for `@threadplane/angular/chat`
+# LangGraph chat in React and Angular
+
+For a side-by-side comparison, use [native conversations](native). Both clients
+can reopen the same saved trip and stream a follow-up from the same Python graph.
+
+## React quick start
+
+Use Node 22, npm 10 and uv on macOS or Linux. From the repository root,
+run `npm ci` and set `OPENAI_API_KEY` in `examples/chat/python/.env` using
+the supplied [template](python/.env.example). Then run:
+
+```sh
+npx nx run examples-chat:serve-react
+```
+
+Open [React](http://127.0.0.1:4301/) and choose **New**. Ask for a day in
+Paris, then send a follow-up with **Send** or Ctrl/⌘+Enter. Reload to
+restore the conversation. The first start builds the local packages.
+Use the [side navigation layout](http://127.0.0.1:4301/?presentation=sidenav)
+on a small screen to leave more room for messages.
+
+The command also starts LangGraph on port 2024. To add Angular, follow
+the [native Angular setup](native#setup-and-commands) in a second terminal
+using that same backend. For a [browser check without a key](../README.md#verify-react-locally),
+stop both servers first.
+
+## Angular trip planner
 
 Full-stack demo of `@threadplane/angular/chat` against a LangGraph backend.
 It's a trip planner with three chat compositions (embed, popup, sidebar),
@@ -9,7 +35,7 @@ Here's what it exercises:
 - Streaming markdown, reasoning, regenerate and stop
 - Server tools with citations, and client tools that run in the browser
 - Interrupts with an approval panel
-- Generative UI with A2UI v0.9 chat surfaces and json-render specs
+- Generative UI with A2UI 1.0 chat surfaces and json-render specs
 - A research subagent
 - Thread history and projects
 - A model picker, a reasoning effort picker, themes and the debug panel

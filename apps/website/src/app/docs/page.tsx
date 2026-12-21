@@ -1,3 +1,4 @@
+import galleries from '../../lib/docs-galleries.json';
 import { ANGULAR_SDK_RELEASE, INSTALL_COMMANDS } from '../../lib/installation';
 import { Container } from '../../components/ui/Container';
 import { Button } from '../../components/ui/Button';
@@ -42,6 +43,7 @@ const BACKENDS = [
 const SURFACES = [
   {
     title: 'A2UI',
+    gallery: galleries.a2ui,
     blurb: 'Render surfaces that the agent updates throughout a conversation.',
     href: '/docs/angular/a2ui/getting-started/introduction',
     reactHref: '/docs/react/a2ui/getting-started/quickstart',
@@ -49,6 +51,7 @@ const SURFACES = [
   },
   {
     title: 'json-render',
+    gallery: galleries.render,
     blurb:
       'Turn a JSON specification into your own components. You own the schema.',
     href: '/docs/angular/render/getting-started/introduction',
@@ -93,7 +96,12 @@ export default async function DocsLandingPage() {
           className="docs-entry-section"
           aria-labelledby="framework-heading"
         >
-          <h2 id="framework-heading">Choose your framework.</h2>
+          <div className="docs-entry-section-heading">
+            <h2 id="framework-heading">Choose your framework.</h2>
+            <Button href="/docs/galleries" variant="secondary" trailingIcon="↗">
+              Browse galleries
+            </Button>
+          </div>
           <div className="docs-entry-grid docs-entry-frameworks">
             <article className="docs-entry-card">
               <div className="docs-entry-card-heading">
@@ -194,7 +202,10 @@ export default async function DocsLandingPage() {
                   <Logo src={surface.logo} />
                   <h3 className="docs-index-card-title">{surface.title}</h3>
                 </div>
-                <p>{surface.blurb}</p>
+                <p>
+                  {surface.blurb}{' '}
+                  <a href={surface.gallery.path}>Browse the {surface.title} component gallery</a>
+                </p>
                 <div className="docs-entry-actions">
                   <Button href={surface.href} variant="secondary">
                     Angular guide
@@ -217,7 +228,8 @@ export default async function DocsLandingPage() {
               </h2>
               <p>
                 Messages, streaming, tool calls, approvals, and generated UI.
-                Put the pieces together in your own design system.
+                Put the pieces together in your own design system.{' '}
+                <a href={galleries.chat.path}>Browse the Chat component gallery</a>
               </p>
             </div>
             <div className="docs-entry-chat-links">

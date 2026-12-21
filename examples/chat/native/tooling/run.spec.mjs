@@ -204,7 +204,7 @@ test('foundation invocations build only the ordered selected libraries', () => {
         join('/owned/root/node_modules/nx', createRequire(import.meta.url)('nx/package.json').bin.nx),
         'build',
         project,
-        '--excludeTaskDependencies',
+        ...(project === 'a2ui' ? [] : ['--excludeTaskDependencies']),
         '--skip-nx-cache',
         '--outputStyle=stream',
       ],
@@ -294,6 +294,9 @@ test('Nx target owns preparation without outer dependency builds or unsupported 
     skipInstall: true,
   });
   assert.equal(project.targets.test.executor, 'nx:run-commands');
+  assert.deepEqual(project.targets['copy-test'].dependsOn, [
+    { target: 'engine', projects: ['a2ui'] },
+  ]);
   assert.deepEqual(project.targets['provider-test'], {
     executor: 'nx:run-commands',
     cache: false,

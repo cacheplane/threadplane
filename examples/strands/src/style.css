@@ -1,61 +1,74 @@
+* {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
-  background: #f5f5ed;
-  color: #132d29;
+  background: #f6f7fa;
+  color: #15253e;
   font: 1.05rem/1.55 system-ui, sans-serif;
 }
 main {
-  width: min(32rem, 90%);
-  margin: 10vh auto;
+  width: min(33rem, 92%);
+  margin: 7vh auto;
 }
 nav {
   display: flex;
-  gap: 1.2rem;
+  gap: 1.25rem;
   flex-wrap: wrap;
 }
 a {
-  color: #22534b;
+  color: inherit;
   text-underline-offset: 5px;
   padding: 10px 0;
 }
+a[aria-current] {
+  font-weight: 700;
+  text-decoration-color: #ffaf00;
+  text-decoration-thickness: 3px;
+}
 article {
   background: white;
-  border: 1px solid #ccd9cf;
-  border-radius: 18px;
-  padding: clamp(20px, 6vw, 42px);
-  margin: 22px 0;
+  border: 1px solid #dfe4eb;
+  border-radius: 20px;
+  padding: clamp(20px, 6vw, 40px);
+  margin: 20px 0;
+  box-shadow: 0 16px 48px -32px #15253e66;
 }
 header {
-  font: 700 13px monospace;
-  color: #246456;
+  font: 700 14px monospace;
   letter-spacing: 0.08em;
 }
 h1 {
   font-size: clamp(1.8rem, 7vw, 2.7rem);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
   line-height: 1.1;
   margin: 22px 0 0;
 }
 p[role='status'] {
-  border-top: 1px solid #ccd9cf;
-  margin-top: 28px;
+  border-top: 1px solid #dfe4eb;
+  margin: 26px 0 18px;
   padding-top: 22px;
   font-weight: 600;
 }
 button {
   font: inherit;
   font-weight: 600;
-  background: #145544;
-  border: 1px solid #145544;
+  background: #15253e;
+  border: 1px solid #15253e;
   color: white;
   padding: 10px 19px;
-  border-radius: 9px;
+  border-radius: 10px;
   cursor: pointer;
   margin: 0 8px 8px 0;
 }
 button + button {
-  color: #145544;
+  color: #15253e;
   background: white;
+  border-color: #bbc5d3;
+}
+button:hover {
+  background: #ffcb58;
+  color: #15253e;
 }
 :focus-visible {
   outline: 3px solid #3164de;

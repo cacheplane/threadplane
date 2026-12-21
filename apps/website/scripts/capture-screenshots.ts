@@ -22,8 +22,8 @@ import { chromium, type Page } from 'playwright';
 import sharp from 'sharp';
 import { mkdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { existsSync, realpathSync } from 'node:fs';
 
 export const DEFAULT_WEBSITE_URL =
   'https://threadplane.ai/docs/angular/langgraph/guides/streaming?mode=run';
@@ -87,11 +87,19 @@ export function workspaceModeSelector(mode: CaptureTarget['mode']): string {
   return `[data-workspace-shell][data-workspace-mode="${mode}"]`;
 }
 
+// Real paths on both sides: Node resolves symlinks in import.meta.url but not
+// in argv[1], so a run through a symlinked checkout would otherwise do nothing.
 export function isMainModule(
   metaUrl: string,
   argvEntry: string | undefined = process.argv[1]
 ): boolean {
-  return Boolean(argvEntry && metaUrl === pathToFileURL(argvEntry).href);
+  const modulePath = fileURLToPath(metaUrl);
+  return (
+    argvEntry !== undefined &&
+    existsSync(argvEntry) &&
+    existsSync(modulePath) &&
+    realpathSync(argvEntry) === realpathSync(modulePath)
+  );
 }
 
 async function ensureDir(path: string): Promise<void> {

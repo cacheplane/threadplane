@@ -77,9 +77,13 @@ export function AnnouncementToast({
     let raf = 0;
     const check = () => {
       raf = 0;
+      const offset = window.scrollY;
+      // A new reader cannot have crossed the threshold. Only measure the
+      // scroll range after scrolling or restoring a nonzero position.
+      if (offset <= 0) return;
       const doc = document.documentElement;
       const denom = Math.max(1, doc.scrollHeight - window.innerHeight);
-      if (window.scrollY / denom >= 0.4) {
+      if (offset / denom >= 0.4) {
         setScrolledEnough(true);
       }
     };

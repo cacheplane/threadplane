@@ -109,11 +109,11 @@ export const sequence = [
   'Teardown',
 ];
 export const create = (): A2uiMessage => ({
-  version: 'v0.9',
-  createSurface: { surfaceId: 'surface', catalogId: 'raw-catalog' },
+  version: '1.0',
+  createSurface: { surfaceId: 'surface', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' },
 });
 export const root = (): A2uiMessage => ({
-  version: 'v0.9',
+  version: '1.0',
   updateComponents: {
     surfaceId: 'surface',
     components: [
@@ -122,7 +122,7 @@ export const root = (): A2uiMessage => ({
   },
 });
 export const model = (value: string): A2uiMessage => ({
-  version: 'v0.9',
+  version: '1.0',
   updateDataModel: { surfaceId: 'surface', value: { value } },
 });
 export function commit(value: string) {

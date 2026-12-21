@@ -15,6 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import { buildSync } from 'esbuild';
 import ts from 'typescript';
 import {
@@ -650,10 +651,7 @@ export async function reviewCandidate(directory, signal) {
     await server.close();
   }
 }
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     if (
       process.argv.length === 2 ||

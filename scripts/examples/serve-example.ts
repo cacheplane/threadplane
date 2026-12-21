@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from 'child_process';
-import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import { capabilities, findCapability, type Capability } from '@threadplane/cockpit-registry';
 
 /** Local backend launch command for a capability, derived from the registry. */
@@ -17,7 +17,7 @@ export function formatAllModeSummary(): string {
 }
 
 // Guard: only execute CLI/orchestration logic when run directly (not imported by tests).
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+if (isEntryPoint(import.meta.url)) {
   const args = process.argv.slice(2);
   const capabilityArg = args.find((a) => a.startsWith('--capability='))?.split('=')[1];
   const allMode = args.includes('--all');

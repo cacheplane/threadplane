@@ -234,8 +234,8 @@ class TestEmitGeneratedSurfaceCoalescing:
         tool_msg = ToolMessage(
             tool_call_id="call_1",
             name="render_a2ui_surface",
-            content='[{"version":"v0.9","createSurface":{"surfaceId":"s1","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}},'
-                    '{"version":"v0.9","updateComponents":{"surfaceId":"s1","components":[]}}]',
+            content='[{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}},'
+                    '{"version":"1.0","updateComponents":{"surfaceId":"s1","components":[]}}]',
         )
         state = {
             "messages": [HumanMessage(content="render a card"), tool_call_ai, tool_msg],
@@ -256,90 +256,19 @@ class TestEmitGeneratedSurfaceCoalescing:
         # tool_calls is preserved so detection (frontend isGenuiTurn) still fires.
         assert any(tc.get("name") == "render_a2ui_surface" for tc in replacement_ai.tool_calls)
 
-    def test_createSurface_envelope_ordering(self):
-        """emit reorders the wrapped envelopes so createSurface lands first,
-        leaving the rest in emission order."""
+    @pytest.mark.parametrize("frame", [
+        {"createSurface": {"surfaceId": "s"}},
+        {"version": "v0.9", "createSurface": {"surfaceId": "s"}},
+        {"version": "1.0", "updateComponents": {"surfaceId": "s", "components": []}},
+    ])
+    def test_rejects_invalid_first_frame_without_synthesizing_a_surface(self, frame):
         from src.graph import emit_generated_surface
 
-        tool_call_ai = AIMessage(
-            id="ai-2",
-            content=[],
-            tool_calls=[{
-                "id": "call_2",
-                "name": "render_a2ui_surface",
-                "args": {"request": "r"},
-                "type": "tool_call",
-            }],
-        )
-        tool_msg = ToolMessage(
-            tool_call_id="call_2",
-            name="render_a2ui_surface",
-            content='['
-                    '{"version":"v0.9","updateComponents":{"surfaceId":"s","components":[]}},'
-                    '{"version":"v0.9","updateDataModel":{"surfaceId":"s","path":"/","value":{}}},'
-                    '{"version":"v0.9","updateDataModel":{"surfaceId":"s","path":"/x","value":1}},'
-                    '{"version":"v0.9","createSurface":{"surfaceId":"s","catalogId":"cat"}}'
-                    ']',
-        )
-        state = {"messages": [HumanMessage(content="x"), tool_call_ai, tool_msg],
-                 "gen_ui_mode": "a2ui"}
-
-        result = asyncio.run(emit_generated_surface(state))
-        replacement_ai = next(m for m in result["messages"] if isinstance(m, AIMessage))
-
-        # Strip prefix + grab JSONL lines
-        body = replacement_ai.content.split("---a2ui_JSON---\n", 1)[1].rstrip("\n")
-        envelope_lines = body.split("\n")
-        # First envelope = createSurface, then the rest in emission order.
-        import json
-        parsed = [json.loads(line) for line in envelope_lines]
-        assert "createSurface" in parsed[0], \
-            f"createSurface must be the first envelope; got {list(parsed[0].keys())}"
-        assert "updateComponents" in parsed[1]
-        assert "updateDataModel" in parsed[2]
-        assert "updateDataModel" in parsed[3]
-
-    def test_synthesizes_createSurface_when_model_omits_it(self):
-        """When the model never emits createSurface, emit synthesizes a
-        basic-catalog one from the first surfaceId named, stamps every
-        envelope with version v0.9, and puts the synthesized envelope first."""
-        from src.graph import emit_generated_surface, A2UI_BASIC_CATALOG_ID
-
-        tool_call_ai = AIMessage(
-            id="ai-3",
-            content=[],
-            tool_calls=[{
-                "id": "call_3",
-                "name": "render_a2ui_surface",
-                "args": {"request": "r"},
-                "type": "tool_call",
-            }],
-        )
-        tool_msg = ToolMessage(
-            tool_call_id="call_3",
-            name="render_a2ui_surface",
-            content='['
-                    '{"updateComponents":{"surfaceId":"s","components":[{"id":"root","component":"Text","text":"hi"}]}},'
-                    '{"updateDataModel":{"surfaceId":"s","path":"/","value":{}}}'
-                    ']',
-        )
-        state = {"messages": [HumanMessage(content="x"), tool_call_ai, tool_msg],
-                 "gen_ui_mode": "a2ui"}
-
-        result = asyncio.run(emit_generated_surface(state))
-        replacement_ai = next(m for m in result["messages"] if isinstance(m, AIMessage))
-
-        body = replacement_ai.content.split("---a2ui_JSON---\n", 1)[1].rstrip("\n")
-        import json
-        parsed = [json.loads(line) for line in body.split("\n")]
-        assert "createSurface" in parsed[0]
-        assert parsed[0]["createSurface"] == {
-            "surfaceId": "s",
-            "catalogId": A2UI_BASIC_CATALOG_ID,
-        }
-        assert all(env.get("version") == "v0.9" for env in parsed)
-        assert "updateComponents" in parsed[1]
-        assert "updateDataModel" in parsed[2]
+        ai = AIMessage(content="", tool_calls=[{
+            "id": "call", "name": "render_a2ui_surface", "args": {}, "type": "tool_call",
+        }])
+        result = ToolMessage(tool_call_id="call", content=json.dumps([frame]))
+        assert asyncio.run(emit_generated_surface({"messages": [ai, result]})) == {}
 
 
 class TestParentEmitsEnvelopes:
@@ -381,9 +310,9 @@ class TestEmitInPlaceCoalescing:
         original_ai_id = str(uuid4())
         tool_call_id = "call_123"
         envelopes = [
-            {"version": "v0.9", "createSurface": {"surfaceId": "s1", "catalogId": "cat"}},
-            {"version": "v0.9", "updateDataModel": {"surfaceId": "s1", "path": "/name", "value": "Ada"}},
-            {"version": "v0.9", "updateComponents": {"surfaceId": "s1", "components": [{"id": "root", "component": "TextField", "label": "Name", "value": {"path": "/name"}}]}},
+            {"version": "1.0", "createSurface": {"surfaceId": "s1", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}},
+            {"version": "1.0", "updateDataModel": {"surfaceId": "s1", "path": "/name", "value": "Ada"}},
+            {"version": "1.0", "updateComponents": {"surfaceId": "s1", "components": [{"id": "root", "component": "TextField", "label": "Name", "value": {"@path": "/name"}}]}},
         ]
         tool_call_ai = AIMessage(
             id=original_ai_id,
@@ -419,8 +348,8 @@ class TestEmitInPlaceCoalescing:
         original_ai_id = str(uuid4())
         tool_call_id = "call_xyz"
         envelopes = [
-            {"version": "v0.9", "createSurface": {"surfaceId": "s1", "catalogId": "cat"}},
-            {"version": "v0.9", "updateComponents": {"surfaceId": "s1", "components": []}},
+            {"version": "1.0", "createSurface": {"surfaceId": "s1", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}},
+            {"version": "1.0", "updateComponents": {"surfaceId": "s1", "components": []}},
         ]
         tool_call_ai = AIMessage(
             id=original_ai_id,
@@ -438,13 +367,13 @@ class TestEmitInPlaceCoalescing:
         assert ai_replacement.additional_kwargs.get("reasoning") == "the user wants a card"
         assert ai_replacement.response_metadata.get("finish_reason") == "tool_calls"
 
-    def test_envelopes_reordered_to_create_surface_first(self):
+    def test_rejects_out_of_order_envelopes(self):
         tool_call_id = "call_r"
         envelopes_unordered = [
-            {"version": "v0.9", "updateDataModel": {"surfaceId": "s1", "path": "/n", "value": "1"}},
-            {"version": "v0.9", "updateDataModel": {"surfaceId": "s1", "path": "/m", "value": "2"}},
-            {"version": "v0.9", "createSurface": {"surfaceId": "s1", "catalogId": "cat"}},
-            {"version": "v0.9", "updateComponents": {"surfaceId": "s1", "components": []}},
+            {"version": "1.0", "updateDataModel": {"surfaceId": "s1", "path": "/n", "value": "1"}},
+            {"version": "1.0", "updateDataModel": {"surfaceId": "s1", "path": "/m", "value": "2"}},
+            {"version": "1.0", "createSurface": {"surfaceId": "s1", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}},
+            {"version": "1.0", "updateComponents": {"surfaceId": "s1", "components": []}},
         ]
         tool_call_ai = AIMessage(
             id="ai-1",
@@ -454,14 +383,7 @@ class TestEmitInPlaceCoalescing:
         tool_msg = ToolMessage(id="t-1", tool_call_id=tool_call_id, content=json.dumps(envelopes_unordered))
         state = {"messages": [HumanMessage(content="x"), tool_call_ai, tool_msg]}
 
-        result = self._run(state)
-        ai = next(m for m in result["messages"] if isinstance(m, AIMessage))
-        # Strip the A2UI_PREFIX wrapper before splitting JSONL.
-        lines = [ln for ln in ai.content.split("\n") if ln.strip() and not ln.startswith("---a2ui_JSON---")]
-        keys = [next(k for k in json.loads(ln) if k != "version") for ln in lines]
-        assert keys == ["createSurface", "updateDataModel", "updateDataModel", "updateComponents"], (
-            f"expected createSurface first, rest in emission order, got {keys}"
-        )
+        assert self._run(state) == {}
 
 
 @pytest.mark.smoke

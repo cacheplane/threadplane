@@ -31,13 +31,13 @@ I can check the entire spec before rendering it, and I can reuse components I've
 
 ## What does A2UI send?
 
-A2UI gives the itinerary an ID and defines messages for changing it. This example uses the v0.9 chat format. For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), use `@threadplane/a2ui/v1` and `@threadplane/react/a2ui/v1`.
+A2UI 1.0 gives the itinerary an ID and defines messages for changing it.
 Each line below is a separate JSON object.
 
 ~~~jsonl
-{"version":"v0.9","createSurface":{"surfaceId":"trip","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}
-{"version":"v0.9","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Column","children":["city","stop"]},{"id":"city","component":"Text","text":"Portland","variant":"h2"},{"id":"stop","component":"Text","text":{"path":"/morning"}}]}}
-{"version":"v0.9","updateDataModel":{"surfaceId":"trip","path":"/morning","value":"Portland Japanese Garden"}}
+{"version":"1.0","createSurface":{"surfaceId":"trip","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
+{"version":"1.0","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Column","children":["city","stop"]},{"id":"city","component":"Text","text":"## Portland"},{"id":"stop","component":"Text","text":{"@path":"/morning"}}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"trip","path":"/morning","value":"Portland Japanese Garden"}}
 ~~~
 
 The agent can send another `updateDataModel` with **Powell's City of Books** at the same path.

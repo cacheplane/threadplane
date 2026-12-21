@@ -849,7 +849,7 @@ export function createSession(
         interruptTransport,
         persistence,
         replay,
-        a2uiClientCapabilities: options.a2uiClientCapabilities,
+        a2uiRendererCapabilities: options.a2uiRendererCapabilities,
         telemetry: options.telemetry,
         reportOperationFailure: options.reportOperationFailure,
         devtools: options.devtools,

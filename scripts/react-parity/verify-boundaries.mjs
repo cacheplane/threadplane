@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import ts from 'typescript';
 import { angularProjects, angularTransitionProjects, assertFinalRelease, backendProjects, backendRuntimeSourceKind, emittedEntries, forbiddenDependency, foundationProjects, manifestViolations, neutralRuntimeSdkEntries, packageOf, scanProjects, sourceEntry } from './package-policy.mjs';
 
@@ -200,7 +200,7 @@ export function verifyBoundaries({ root = process.cwd(), mode = 'source', projec
   return [...errors].sort();
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   const mode = process.argv.includes('--built') ? 'built' : 'source';
   const errors = verifyBoundaries({ mode, finalRelease: process.argv.includes('--final-release') });
   if (errors.length) { console.error(errors.join('\n')); process.exitCode = 1; }

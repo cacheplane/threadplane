@@ -286,7 +286,7 @@ export async function runInstalledProbe({ url, directory, importFetches }) {
     );
     const action = (name, surfaceId, context) =>
       JSON.stringify({
-        version: 'v0.9',
+        version: '1.0',
         action: {
           name,
           surfaceId,
