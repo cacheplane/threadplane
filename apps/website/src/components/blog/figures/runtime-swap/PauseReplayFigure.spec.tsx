@@ -18,9 +18,18 @@ describe('PauseReplayFigure', () => {
     expect(document.querySelector('.blog-rt-evidence')).toBeNull();
   });
 
+  it('says the before state was replayed, and the after state was recorded', () => {
+    render(<PauseReplayFigure />);
+    const source = () => screen.getByRole('region', { name: 'What the session did' }).querySelector('.blog-rt-source')?.textContent ?? '';
+    expect(source()).toContain('Replayed through the adapter as it was before #888');
+    expect(source()).toContain('strands-interrupt.sse');
+    fireEvent.click(radio('After the fixes (Aug 31)'));
+    expect(source()).not.toContain('Replayed');
+  });
+
   it('after the fixes, Strands pauses and shows the recorded resume request', () => {
     render(<PauseReplayFigure />);
-    fireEvent.click(radio('After the fixes'));
+    fireEvent.click(radio('After the fixes (Aug 31)'));
     expect(status().textContent).toContain('Paused for approval');
     expect(document.querySelector('.blog-rt-evidence code')?.textContent).toContain('"chosen_label": "Tuesday 10:00"');
   });

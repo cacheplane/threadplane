@@ -1,11 +1,9 @@
-import { runtimeChangesScenario } from '../runtime-changes/scenario';
-
 /**
  * Every value the "why do agent UI libraries require a runtime" post's
  * figures show. `scenario.spec.ts` checks the session code against the
  * LangGraph deployment guide, the key rules against
  * `libs/langgraph/src/runtime/`, the header and route names against the
- * LangGraph SDK, and the AG-UI session against the sister post's scenario.
+ * LangGraph SDK.
  */
 
 export type Owner = 'library' | 'yours';
@@ -14,7 +12,8 @@ export interface PathBox {
   readonly name: string;
   readonly owner: Owner;
   readonly ownerLabel: string;
-  readonly runsLoop?: true;
+  /** The box's agent-loop tag, when the loop can run there. */
+  readonly loop?: string;
 }
 
 export interface PathDesign {
@@ -31,8 +30,8 @@ const designs: readonly PathDesign[] = [
     title: 'A library server in the path',
     boxes: [
       browser,
-      { name: 'The library’s server', owner: 'library', ownerLabel: 'You deploy it. Its code runs there.', runsLoop: true },
-      agent,
+      { name: 'The library’s server', owner: 'library', ownerLabel: 'You deploy it. Its code runs there.', loop: 'Agent loop, or forwards it' },
+      { ...agent, loop: 'Agent loop, if forwarded' },
     ],
     loop: 'The loop runs in the library’s server, or in the agent it forwards to.',
   },
@@ -40,7 +39,7 @@ const designs: readonly PathDesign[] = [
     title: 'The library’s loop in your route',
     boxes: [
       browser,
-      { name: 'Your API route', owner: 'library', ownerLabel: 'You deploy it. The library’s loop runs inside.', runsLoop: true },
+      { name: 'Your API route', owner: 'library', ownerLabel: 'You deploy it. The library’s loop runs inside.', loop: 'Agent loop' },
       { name: 'Model and tools', owner: 'yours', ownerLabel: 'Called from the route' },
     ],
     loop: 'The loop runs in your route, in the library’s code.',
@@ -50,7 +49,7 @@ const designs: readonly PathDesign[] = [
     boxes: [
       browser,
       { name: 'Your endpoint', owner: 'yours', ownerLabel: 'Auth, keys and limits. Your code.' },
-      { ...agent, runsLoop: true },
+      { ...agent, loop: 'Agent loop' },
     ],
     loop: 'The loop runs in your agent, in the framework you already chose.',
   },
@@ -119,8 +118,6 @@ const setups: readonly Setup[] = [
 export const runtimeRequiredScenario = {
   designs,
   setups,
-  /** The AG-UI session from the sister post: the endpoint it posts runs to is yours. */
-  aguiConfig: runtimeChangesScenario.adapters[1].config,
   /** What a library server in the path does, and where each job goes without one. */
   jobs: [
     { job: 'Keep the model and deployment keys', where: 'Your endpoint, or the agent server that already holds them' },

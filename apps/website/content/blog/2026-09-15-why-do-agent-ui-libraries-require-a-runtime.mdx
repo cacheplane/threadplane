@@ -49,15 +49,28 @@ That's why we [measured each runtime](/blog/we-measured-the-runtime-swap) and pu
 
 ## Why would a library want a server in the path?
 
-I think the answer has two halves, and both are reasonable.
+Because the browser can't do these jobs on its own, and a server the library controls lets every feature work the same way everywhere it ships.
 
-**The runtime is where the features live.**
-Keeping keys, authenticating users, checking input, routing to the right agent, keeping threads, an inspector: those are features somebody built, and the runtime is where they run.
-Every one of them is a real production concern.
+We feel that pull ourselves, and our own code shows where it comes from.
 
-**The runtime is where the product lives.**
-A hosted layer for threads and observability needs a door, and the runtime is the door.
-That's how some projects fund themselves, and I'm glad when a project is funded.
+The browser can't hold a secret.
+Our LangGraph client is built with `apiKey: null`, and there's no option to pass a key, so a server has to add it.
+Figure 2 below shows how.
+
+Some frameworks don't speak HTTP at all.
+Mastra's AG-UI integration runs in process, so our [Mastra example](/blog/we-measured-the-runtime-swap) needs a small Node service just to put it on the network.
+
+Some features need code on both sides.
+A tool the browser runs still has to be declared to the model, which is why `@threadplane/middleware` binds those tool stubs inside your graph.
+Subagent cards needed a small emitter in each example backend, because none of the runtimes sent the protocol's subagent events on its own.
+
+Each of those would have been easier with a server of our own.
+A library with a runtime writes that code once, in a place it controls, and tests it against one server.
+That's the honest case for a runtime, and it's a good one.
+
+There may be a commercial reason too, though this part is my opinion, not something I can read in anyone's code.
+A hosted layer for threads and observability needs a door, and a runtime makes a natural one.
+I'm glad when a project finds a way to fund itself.
 
 ## Where do those jobs go without one?
 

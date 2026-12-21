@@ -89,6 +89,37 @@ describe('runtime-swap scenario', () => {
     expect(same(mastra.results.after.evidence ?? '')).toEqual({ forwardedProps: mastraRequest.forwardedProps });
   });
 
+  it('replays the old adapter for the before state, and says so', () => {
+    const replay = JSON.parse(readFileSync(join(__dirname, 'pre-888-replay.json'), 'utf8')) as {
+      adapter: string;
+      results: { fixture: string; interrupt: unknown; status: string; outcome: string }[];
+    };
+    expect(replay.adapter).toContain('3666eb38c');
+    const [strands, maf] = s.runtimes;
+    for (const runtime of [strands, maf]) {
+      const before = runtime.results.before;
+      const replayed = replay.results.find((result) => result.fixture === before.fixture);
+      expect(replayed, before.fixture).toMatchObject({ interrupt: null, status: 'idle', outcome: 'success' });
+      expect(before.fixture).toBe(runtime.fixture);
+      expect(before.status).toBe('Finished as a success');
+      expect(before.replayedThrough).toContain('before #888');
+      expect(before.evidence).toBeUndefined();
+    }
+    // Every other result is a recording, not a replay.
+    for (const runtime of s.runtimes) expect(runtime.results.after.replayedThrough).toBeUndefined();
+  });
+
+  it('labels the Mastra request with the pause it answered', () => {
+    const [, , mastra] = s.runtimes;
+    const shown = events(mastra.fixture)[0]['runId'];
+    const answered = (same(fixture('mastra-resume-correct.request.json')) as {
+      forwardedProps: { command: { interruptEvent: { runId: string } } };
+    }).forwardedProps.command.interruptEvent.runId;
+    expect(answered).not.toBe(shown);
+    expect(events('mastra-reinterrupt.sse')[0]['runId']).toBe(answered);
+    expect(mastra.results.after.evidenceLabel).toContain(`second pause, ${answered}`);
+  });
+
   it("records Mastra's second pause when the resume carried no identity", () => {
     const [, , mastra] = s.runtimes;
     expect(mastra.results.before.fixture).toBe('mastra-reinterrupt.sse');
@@ -124,11 +155,15 @@ describe('runtime-swap scenario', () => {
     for (const key of Object.keys(booking)) expect(strandsAgent).toContain(`"${key}"`);
     expect(strandsAgent).toContain('"status": "pending"');
     expect(strandsAgent).toContain('every hook here returns the COMPLETE state object');
-    // The topic and tool call are the recorded Strands interrupt's.
-    const recorded = fixture('strands-interrupt.sse');
-    expect(recorded).toContain(`"topic":"${booking.topic}"`);
-    expect(recorded).toContain(booking.decisionId);
+    // The booking's values are illustrative: the hook fills decisionId from the
+    // tool call, and no recorded Strands run used this example's book_meeting.
+    expect(strandsAgent).toContain('"decisionId": context.tool_use_id');
+    expect(booking.decisionId).toBe('<the tool call’s id>');
+    expect(fixture('strands-interrupt.sse')).not.toContain('book_meeting');
     expect(strandsAgent).toContain(`"${booking.slot.split(' ')[1]}"`);
+    expect(read('apps/website/src/components/blog/figures/runtime-swap/SnapshotStateFigure.tsx')).toContain(
+      'Illustrative values',
+    );
   });
 
   it('matches the measured table the docs publish', () => {
@@ -168,5 +203,11 @@ describe('runtime-swap scenario', () => {
       'The Angular example was verified with the default resume on 2026-12-15.',
     );
     expect(post).toContain('`npx nx test ag-ui`'.slice(1, -1));
+    // The before state is a replay of the old adapter, and the post says so.
+    expect(post).toContain('We replayed both recordings through the adapter as it was just before the fix');
+    // Subagent support is pointed at committed evidence, not asserted.
+    expect(post).not.toContain('stream live');
+    expect(post).toContain('cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md');
+    expect(read('cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md')).toContain('SUBAGENT_');
   });
 });

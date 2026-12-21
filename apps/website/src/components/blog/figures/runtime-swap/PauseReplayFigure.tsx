@@ -76,6 +76,7 @@ export function PauseReplayFigure() {
               </div>
             ) : null}
             <p className="blog-rt-source">
+              {result.replayedThrough ? <span>{result.replayedThrough} </span> : null}
               <code>{result.fixture}</code>
             </p>
           </section>

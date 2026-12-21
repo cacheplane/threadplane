@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { EventType, type BaseEvent } from '@ag-ui/client';
+import { AbstractAgent, EventType, type BaseEvent, type RunAgentInput } from '@ag-ui/client';
+import { Observable } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- Test-only: checks the figure against the session's own transport rule; no production dependency.
 import { answersNotice } from '../../../../../../../libs/ag-ui/src/runtime/interrupt-mode';
@@ -34,6 +35,47 @@ const differing = (code: string, other: string) => {
     .map((line, index) => (theirs.has(line) ? 0 : index + 1))
     .filter(Boolean);
 };
+
+/** A recorded runtime transcript's events, after its RUN_STARTED. */
+const recorded = (name: string) =>
+  read(`libs/ag-ui/fixtures/runtime-transcripts/${name}`)
+    .split('\n')
+    .filter((line) => line.startsWith('data:'))
+    .map((line) => JSON.parse(line.slice('data:'.length)) as Record<string, unknown>)
+    .filter((event) => event['type'] !== 'RUN_STARTED');
+
+/**
+ * A session over a backend that pauses with the given events, then answers
+ * the pause. Returns what the second run's request carried.
+ */
+async function pauseAndApprove(events: readonly object[], decision: unknown, interruptTransport?: 'auto') {
+  const { createSession } = await import('@threadplane/ag-ui');
+  const inputs: RunAgentInput[] = [];
+  class Scripted extends AbstractAgent {
+    run(input: RunAgentInput): ReturnType<AbstractAgent['run']> {
+      inputs.push(input);
+      const ids = { threadId: input.threadId, runId: input.runId };
+      const body =
+        inputs.length === 1
+          ? events.map((event) => ('runId' in event ? { ...event, ...ids } : event))
+          : [{ type: EventType.RUN_FINISHED, ...ids }];
+      return new Observable<BaseEvent>((observer) => {
+        observer.next({ type: EventType.RUN_STARTED, ...ids } as BaseEvent);
+        for (const event of body) observer.next(event as BaseEvent);
+        observer.complete();
+      }) as unknown as ReturnType<AbstractAgent['run']>;
+    }
+  }
+  const session = createSession({ ...(interruptTransport && { interruptTransport }), agent: new Scripted() });
+  await session.submit({ message: 'Book Tuesday' });
+  const interrupts = session.getSnapshot().interrupts ?? [];
+  const [interrupt] = interrupts;
+  if (interrupt) await session.resume([{ interruptId: interrupt.id, status: 'resolved', value: decision }]);
+  await session.dispose();
+  const second = inputs[1] as (RunAgentInput & { resume?: unknown }) | undefined;
+  const props = second?.forwardedProps as { command?: unknown } | undefined;
+  return { interrupts: interrupts.length, resume: second?.resume, command: props?.command };
+}
 
 /** A session over a scripted backend that pauses with a bridge-style notice. */
 async function pauseWithNotice(interruptTransport?: 'auto') {
@@ -113,6 +155,30 @@ describe('runtime-changes scenario', () => {
   it('a running session leaves a bridge notice unanswered by default and answers it under auto', async () => {
     expect(await pauseWithNotice()).toEqual([]);
     expect(await pauseWithNotice('auto')).toHaveLength(1);
+  });
+
+  it('a running session answers each recorded outcome pause natively, under either transport', async () => {
+    const decision = { approved: true };
+    const [, outcomeRow, bothRow] = s.pause.backends;
+    const recordings = [
+      { row: outcomeRow, fixture: 'strands-interrupt.sse' },
+      { row: outcomeRow, fixture: 'maf-hitl-interrupt.sse' },
+      { row: bothRow, fixture: 'mastra-interrupt.sse' },
+    ];
+    for (const { row, fixture } of recordings) {
+      const events = recorded(fixture);
+      const finished = events.at(-1) as { outcome?: { interrupts?: { id: string }[] } };
+      const ids = (finished.outcome?.interrupts ?? []).map(({ id }) => id);
+      expect(ids.length, fixture).toBeGreaterThan(0);
+      for (const transport of s.pause.transports) {
+        const label = `${fixture} under ${transport.id}`;
+        const result = await pauseAndApprove(events, decision, transport.id === 'auto' ? 'auto' : undefined);
+        expect(result.interrupts, label).toBe(ids.length);
+        expect(result.resume, label).toEqual(ids.map((interruptId) => ({ interruptId, status: 'resolved', payload: decision })));
+        expect(result.command, label).toBeUndefined();
+        expect(row.results[transport.id].resume, label).toContain("{ interruptId, status: 'resolved', payload: decision }");
+      }
+    }
   });
 
   it("names each backend's pause the way the runtime-swap transcripts recorded it", () => {

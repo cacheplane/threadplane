@@ -54,7 +54,7 @@ test.describe('we measured the runtime swap', () => {
     const fig = figure(page, 1);
     const status = fig.getByRole('status');
     await expect(status).toContainText('Finished as a success');
-    await fig.getByRole('radio', { name: 'After the fixes' }).click();
+    await fig.getByRole('radio', { name: 'After the fixes (Aug 31)' }).click();
     await expect(status).toContainText('Paused for approval');
     await expect(fig.locator('.blog-rt-evidence code')).toContainText('"resume"');
     await fig.getByRole('radio', { name: 'Mastra' }).click();

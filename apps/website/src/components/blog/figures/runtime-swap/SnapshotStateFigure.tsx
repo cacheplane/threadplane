@@ -8,7 +8,7 @@ const json = (value: unknown) => JSON.stringify(value, null, 2);
 
 /**
  * Figure 2 of the runtime-swap post: the Strands example's schedule state
- * after a booking hook, when the hook returns only the booking and when it
+ * (illustrative values, the example's own keys) after a booking hook, when the hook returns only the booking and when it
  * returns the whole schedule. A Strands snapshot replaces the state, so only
  * the second keeps the availability. Server component, no JavaScript.
  */
@@ -25,6 +25,7 @@ export function SnapshotStateFigure() {
           <pre>
             <code>{json(prior)}</code>
           </pre>
+          <p className="blog-rt-source">Illustrative values, in the shape the example’s booking hook returns.</p>
         </div>
         <BeforeAfter
           beforeLabel="The hook returns only the booking"

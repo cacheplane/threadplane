@@ -18,8 +18,10 @@ By the end of this post you'll know what "speaks AG-UI" actually guarantees, and
 ## What did we run?
 
 The three runtimes were AWS Strands and Microsoft Agent Framework in Python, and Mastra in TypeScript.
-Each one ran behind its own upstream AG-UI integration, not behind anything we wrote to make the results look good.
+Each one spoke AG-UI through its own upstream integration.
+Our code on the server side is thin, and it's all in the open.
 Mastra's integration is an in-process bridge rather than an HTTP endpoint, so its example runs behind a small Node service in [`deployments/ag-ui-mastra`](https://github.com/cacheplane/threadplane/tree/main/deployments/ag-ui-mastra).
+Each example also carries a subagent emitter, which we'll get to at the end.
 
 We drove every server with live model calls on August 31, 2026, until it produced the four things we cared about: streaming text, a tool call, shared state and a human approval.
 Then we saved the raw Server-Sent Events and replayed them through the protocol client and our session, event for event.
@@ -63,6 +65,8 @@ Pick a runtime and compare.
 Strands and Microsoft Agent Framework pause exactly the way the protocol says to, and they never send `on_interrupt`.
 So the run didn't fail.
 It finished as a success, with a tool call sitting there waiting for an approval the screen never asked for.
+The figure's "before" state isn't a guess.
+We replayed both recordings through the adapter as it was just before the fix, and that's what it did: no interrupt, and a run recorded as a success.
 
 I'd rather have had an error.
 A silent success only means it takes longer to notice.
@@ -118,7 +122,7 @@ The protocol has dedicated events for them (`SUBAGENT_STARTED`, `SUBAGENT_FINISH
 
 None of the three runtimes sends them natively, though.
 Each one reports delegation in its own way, so each example backend carries a small emitter that translates it into the standard events at the bridge boundary.
-All three subagent cards stream live.
+Each emitter sits beside a wire capture of how its runtime reports delegation, like [the one for Strands](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md).
 If you're building on delegated agents today, I think the protocol's events are the contract to target, and the emitter is the per-runtime cost.
 
 ## Can you replay it yourself?

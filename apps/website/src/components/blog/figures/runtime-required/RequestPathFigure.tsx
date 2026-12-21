@@ -21,10 +21,10 @@ export function RequestPathFigure() {
             <p className="blog-rt-path-title">{design.title}</p>
             <ol className="blog-rt-path-boxes">
               {design.boxes.map((box) => (
-                <li key={box.name} className="blog-rt-box" data-owner={box.owner} data-loop={box.runsLoop ? 'true' : undefined}>
+                <li key={box.name} className="blog-rt-box" data-owner={box.owner} data-loop={box.loop ? 'true' : undefined}>
                   <span className="blog-rt-box-name">{box.name}</span>
                   <span className="blog-rt-box-owner">{box.ownerLabel}</span>
-                  {box.runsLoop ? <span className="blog-rt-tag">Agent loop</span> : null}
+                  {box.loop ? <span className="blog-rt-tag">{box.loop}</span> : null}
                 </li>
               ))}
             </ol>

@@ -1,0 +1,26 @@
+{
+  "adapter": "libs/ag-ui at 3666eb38c, the parent of 9f22e92ff (#888)",
+  "recordedOn": "2026-12-21",
+  "method": "The fixture's data: lines replayed event by event through reduceEvent, with the store from the reducer.runtime-interrupts.spec.ts that #888 added. Run with vitest in a worktree checked out at 3666eb38c, with the two fixtures copied in.",
+  "results": [
+    {
+      "fixture": "strands-interrupt.sse",
+      "interrupt": null,
+      "status": "idle",
+      "isLoading": false,
+      "outcome": "success",
+      "toolCalls": [{ "name": "schedule_meeting", "status": "complete" }]
+    },
+    {
+      "fixture": "maf-hitl-interrupt.sse",
+      "interrupt": null,
+      "status": "idle",
+      "isLoading": false,
+      "outcome": "success",
+      "toolCalls": [
+        { "name": "generate_task_steps", "status": "complete" },
+        { "name": "confirm_changes", "status": "complete" }
+      ]
+    }
+  ]
+}

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { runtimeChangesScenario } from '../runtime-changes/scenario';
 import { runtimeRequiredScenario as s } from './scenario';
 
 const repo = join(__dirname, '../../../../../../..');
@@ -67,19 +66,39 @@ describe('runtime-required scenario', () => {
     expect(s.jobs.find((job) => job.job === 'Bind tools the browser runs')?.where).toContain('@threadplane/middleware');
   });
 
-  it('reuses the AG-UI session from the sister post', () => {
-    expect(s.aguiConfig).toBe(runtimeChangesScenario.adapters[1].config);
-    expect(s.aguiConfig).toContain('url:');
-  });
-
-  it('every design has one box running the loop, and only Threadplane keeps it in your agent', () => {
+  it('tags the loop only where the design says it runs, hedged where the design is', () => {
     for (const design of s.designs) {
-      expect(design.boxes.filter((box) => box.runsLoop), design.title).toHaveLength(1);
+      const tagged = design.boxes.filter((box) => box.loop);
       expect(design.boxes[0].name).toBe('Browser');
+      // A design that says "or" tags both places, and every tag says which.
+      if (design.loop.includes(', or ')) {
+        expect(tagged, design.title).toHaveLength(2);
+        expect(tagged.map((box) => box.loop)).toEqual(['Agent loop, or forwards it', 'Agent loop, if forwarded']);
+      } else {
+        expect(tagged.map((box) => box.loop), design.title).toEqual(['Agent loop']);
+      }
     }
     const ours = s.designs.at(-1);
     expect(ours?.boxes.every((box) => box.owner === 'yours')).toBe(true);
-    expect(ours?.boxes.at(-1)?.runsLoop).toBe(true);
+    expect(ours?.boxes.at(-1)?.loop).toBe('Agent loop');
+  });
+
+  it('does not pull the sister posts into its figures', () => {
+    expect(readFileSync(join(__dirname, 'scenario.ts'), 'utf8')).not.toContain('import');
+  });
+
+  it('grounds why a library wants a server in our own code', () => {
+    expect(post).toContain('built with `apiKey: null`');
+    expect(post).toContain('`@threadplane/middleware` binds those tool stubs inside your graph');
+    expect(read('deployments/ag-ui-mastra/server.mjs')).toBeTruthy();
+    for (const emitter of [
+      'cockpit/runtimes/aws-strands/python/src/subagent_emitter.py',
+      'cockpit/runtimes/microsoft-agent-framework/python/src/subagent_emitter.py',
+      'deployments/ag-ui-mastra/subagent-emitter.mjs',
+    ]) {
+      expect(read(emitter), emitter).toContain('SUBAGENT_STARTED');
+    }
+    expect(post).toContain('this part is my opinion');
   });
 
   it('matches the post', () => {

@@ -67,7 +67,7 @@ This is the table I'd read before planning the move.
 | Test the UI locally | Simulate a session before connecting a graph. | Script a sequence of protocol events. |
 
 Streaming is the easy row.
-The other three depend on what your server does, so let's take the ones that surprise people.
+The other three depend on what your server does, so let's take them one at a time.
 
 ## Does shared state behave the same?
 
@@ -108,7 +108,7 @@ If your product has a thread list or a time-travel slider today, budget for a st
 
 ## Why didn't my approval card show up?
 
-This one catches people moving between AG-UI backends, too.
+It can happen when you move between AG-UI backends, too.
 
 An approval starts with the agent pausing, and AG-UI backends don't all pause the same way.
 The LangGraph bridge sends a `CUSTOM` event named `on_interrupt`.

@@ -1,10 +1,12 @@
 /**
  * Every value the runtime-swap post's figures show, and the facts its sister
  * posts (what changes when the runtime changes, why agent UI libraries require
- * a runtime) read from it. `scenario.spec.ts` checks each one against the wire
- * transcripts recorded on 2026-08-31 in
- * `libs/ag-ui/fixtures/runtime-transcripts/`, the runtime examples under
- * `cockpit/runtimes/`, and the post's text.
+ * a runtime) read from it. `scenario.spec.ts` checks each one against its
+ * source: the wire transcripts recorded on 2026-08-31 in
+ * `libs/ag-ui/fixtures/runtime-transcripts/`, the replay of two of them through
+ * the adapter as it was before #888 (`pre-888-replay.json`), the runtime
+ * examples under `cockpit/runtimes/`, and the post's text. Figure 2's values are
+ * illustrative, in the shape the Strands example's booking hook returns.
  */
 
 export type RuntimeId = 'strands' | 'maf' | 'mastra';
@@ -29,6 +31,8 @@ export interface Result {
   /** Recorded evidence: a request body or a reply, verbatim from a fixture. */
   readonly evidenceLabel?: string;
   readonly evidence?: string;
+  /** Set when the result was replayed rather than recorded: how it was replayed. */
+  readonly replayedThrough?: string;
   readonly fixture: string;
 }
 
@@ -65,11 +69,13 @@ const mastraRequest = `{
   }
 }`;
 
+/** Replayed, not recorded: see `pre-888-replay.json`. */
 const missedPause: Omit<Result, 'fixture'> = {
   status: 'Finished as a success',
   tone: 'warn',
   detail:
-    'No approval card. The adapter only listened for on_interrupt, so it read RUN_FINISHED as the end of a normal run and left the tool call waiting for an answer nobody was asked for.',
+    'No approval card. The old adapter only listened for on_interrupt, so it read RUN_FINISHED as the end of a normal run. The agent was still waiting for an approval nobody was asked for.',
+  replayedThrough: 'Replayed through the adapter as it was before #888:',
 };
 
 const runtimes: readonly MeasuredRuntime[] = [
@@ -161,7 +167,7 @@ const runtimes: readonly MeasuredRuntime[] = [
         status: 'Paused for approval',
         tone: 'ok',
         detail: 'The card appears. Approve sends the value with the suspended tool call and its run.',
-        evidenceLabel: 'Approve sends',
+        evidenceLabel: 'Approve sends (recorded answering the second pause, run-hitl-2)',
         evidence: mastraRequest,
         fixture: 'mastra-resume-correct.request.json',
       },
@@ -180,10 +186,14 @@ export const runtimeSwapScenario = {
   ],
   adapterStates: [
     { id: 'before', label: 'Before the fixes' },
-    { id: 'after', label: 'After the fixes' },
+    { id: 'after', label: 'After the fixes (Aug 31)' },
   ] as const,
   runtimes,
-  /** Figure 2: the Strands example's schedule state, before and after a booking hook. */
+  /**
+   * Figure 2: the Strands example's schedule state, before and after a booking
+   * hook. The keys and the schedule are the example's own; the booking's values
+   * are illustrative, since the recorded Strands run used a different example.
+   */
   snapshot: {
     tool: 'book_meeting',
     hook: 'state_from_args',
@@ -192,9 +202,9 @@ export const runtimeSwapScenario = {
       booking: null,
     },
     booking: {
-      topic: 'Q3 roadmap',
+      topic: 'Design review',
       slot: 'Tuesday 10:00',
-      decisionId: 'call_A9ckGX1LrvO82OhqZinzDsom',
+      decisionId: '<the tool call’s id>',
       status: 'pending',
     },
   },
