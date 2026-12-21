@@ -47,11 +47,13 @@ export function TwoScreensFigure() {
   const [angularLines, setAngularLines] = useState<Line[]>(FIRST_TURN);
   const [log, setLog] = useState<string[]>([s.log.angularSent]);
   const [focus, setFocus] = useState<{ panel: 'angular' | 'react'; at: number } | null>(null);
+  const [status, setStatus] = useState('');
   const last = useRef<{ angular: HTMLLIElement | null; react: HTMLLIElement | null }>({ angular: null, react: null });
 
   // Sending removes the button that had focus, and a reload changes what the
   // transcript holds; either way focus goes to the newest message, which is
-  // what announces it. Nothing here is a live region.
+  // what announces it. Reset keeps focus on its button, so a hidden status
+  // announces what it put back; any other action clears it.
   useEffect(() => {
     if (focus) last.current[focus.panel]?.focus();
   }, [focus]);
@@ -71,6 +73,7 @@ export function TwoScreensFigure() {
     setReactSent(true);
     setLog((lines) => [...lines, ...(shared ? [s.log.reactRead, s.log.reactShared] : [s.log.reactNew])]);
     setFocus({ panel: 'react', at: Date.now() });
+    setStatus('');
   };
 
   const reloadAngular = () => {
@@ -78,6 +81,7 @@ export function TwoScreensFigure() {
     setAngularLines(sharedTurn ? [...FIRST_TURN, ...SECOND_TURN] : FIRST_TURN);
     setLog((lines) => [...lines, sharedTurn ? s.log.angularReadShared : s.log.angularReadAlone]);
     setFocus({ panel: 'angular', at: Date.now() });
+    setStatus('');
   };
 
   const reset = () => {
@@ -85,6 +89,7 @@ export function TwoScreensFigure() {
     setAngularLines(FIRST_TURN);
     setLog([s.log.angularSent]);
     setFocus(null);
+    setStatus(s.resetStatus);
   };
 
   return (
@@ -160,6 +165,9 @@ export function TwoScreensFigure() {
             Reset
           </button>
         </div>
+        <p className="blog-visually-hidden" role="status">
+          {status}
+        </p>
       </div>
     </Figure>
   );

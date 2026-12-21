@@ -64,8 +64,28 @@ describe('ObserverFigure', () => {
     expect(send.getAttribute('aria-disabled')).toBe('true');
     expect(document.activeElement).toBe(send);
     expect([...document.querySelectorAll('[aria-live], [role="status"]')].map((el) => el.className)).toEqual([
-      'blog-observe-facts',
+      'blog-observe-status',
     ]);
+    expect(screen.getByRole('status').textContent).toBe('Run started. The headers say Receiving a response.');
+  });
+
+  it('announces what each action changed in one sentence, the answer included', () => {
+    render(<ObserverFigure />);
+    const status = () => screen.getByRole('status').textContent;
+    expect(status()).toBe('One header and the message list are watching. No run has started.');
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show the header' }));
+    expect(status()).toBe("Header released its subscription. Runs started didn't change.");
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show the header' }));
+    expect(status()).toBe("Header subscribed and already says Receiving a response. Runs started didn't change.");
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show a second header' }));
+    expect(status()).toBe("Second header subscribed and already says Receiving a response. Runs started didn't change.");
+    fireEvent.click(screen.getByRole('button', { name: 'Finish the run' }));
+    expect(status()).toBe('Answer saved: Suggestion 2: Cannon Beach. Still one run.');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Show a second header' }));
+    expect(status()).toBe("Second header released its subscription. Runs started didn't change.");
+    fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(status()).toBe('Reset. One header and the message list are watching. No run has started.');
   });
 
   it('resets', () => {

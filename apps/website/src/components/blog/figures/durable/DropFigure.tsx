@@ -21,7 +21,8 @@ export function DropFigure() {
 
   // The command's button goes away when it succeeds; put focus on the answer
   // that replaced it. The focus move announces it, so the screen is not a
-  // live region (the summary above is, for the radio switch).
+  // live region. A radio switch keeps focus on the radio, so a hidden status
+  // says what the new case shows, the screen's own copy included.
   useEffect(() => {
     if (done && moveFocus.current) {
       moveFocus.current = false;
@@ -47,8 +48,9 @@ export function DropFigure() {
             </button>
           ))}
         </div>
-        <p className="blog-drop-summary" role="status">
-          {current.summary}
+        <p className="blog-drop-summary">{current.summary}</p>
+        <p className="blog-visually-hidden" role="status">
+          {current.announce}
         </p>
         <div className="blog-drop-row">
           <section className="blog-drop-panel" aria-label="Screen">

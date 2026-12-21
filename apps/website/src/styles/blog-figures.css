@@ -1662,7 +1662,7 @@
   padding: 24px;
   font-size: 14px;
 }
-.editorial-page .blog-drop-summary {
+.editorial-page :is(.blog-drop-summary, .blog-observe-status) {
   color: var(--color-text-secondary);
 }
 .blog-drop-row {

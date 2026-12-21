@@ -12,14 +12,16 @@ type Entry = { source: 'Session' | 'Server'; text: string };
  * Showing or hiding a header subscribes or releases; only Send starts a run.
  *
  * The buttons that do nothing in the current stage stay focusable with
- * aria-disabled, so focus never drops to the page; the summary under them
- * is the one live region.
+ * aria-disabled, so focus never drops to the page. One status sentence says
+ * what each action changed, the answer included; the facts and the event log
+ * are not live regions, so each result is announced once.
  */
 export function ObserverFigure() {
   const [stage, setStage] = useState<Stage>('ready');
   const [header, setHeader] = useState(true);
   const [second, setSecond] = useState(false);
   const [log, setLog] = useState<Entry[]>([]);
+  const [status, setStatus] = useState<string>(s.status.initial);
 
   const running = stage === 'running';
   const label = running ? s.labels.running : s.labels.idle;
@@ -31,18 +33,22 @@ export function ObserverFigure() {
     if (stage !== 'ready') return;
     setStage('running');
     add({ source: 'Server', text: s.log.runStarted });
+    setStatus(s.status.sent);
   };
   const finish = () => {
     if (!running) return;
     setStage('done');
     add({ source: 'Server', text: s.log.runFinished });
+    setStatus(s.status.finished);
   };
   const toggleHeader = () => {
     add({ source: 'Session', text: header ? s.log.headerOff : s.log.headerOn });
+    setStatus(header ? s.status.headerOff : running ? s.status.headerOnRunning : s.status.headerOn);
     setHeader(!header);
   };
   const toggleSecond = () => {
     add({ source: 'Session', text: second ? s.log.secondOff : s.log.secondOn });
+    setStatus(second ? s.status.secondOff : running ? s.status.secondOnRunning : s.status.secondOn);
     setSecond(!second);
   };
   const reset = () => {
@@ -50,6 +56,7 @@ export function ObserverFigure() {
     setHeader(true);
     setSecond(false);
     setLog([]);
+    setStatus(s.status.reset);
   };
 
   const transcript = [
@@ -97,6 +104,9 @@ export function ObserverFigure() {
             </label>
           </div>
         </div>
+        <p className="blog-observe-status" role="status">
+          {status}
+        </p>
         <div className="blog-observe-row">
           <section className="blog-observe-app" aria-label="App">
             {header ? (
@@ -118,7 +128,7 @@ export function ObserverFigure() {
             </ol>
           </section>
           <div className="blog-observe-side">
-            <dl className="blog-observe-facts" aria-live="polite">
+            <dl className="blog-observe-facts">
               <div>
                 <dt>{s.facts.status}</dt>
                 <dd>

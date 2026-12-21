@@ -46,6 +46,8 @@ describe('OwnershipFigure', () => {
     render(<OwnershipFigure />);
     expect(document.querySelectorAll('[aria-live]')).toHaveLength(1);
     expect(document.querySelector('.blog-own-facts')?.getAttribute('aria-live')).toBe('polite');
+    // Read whole, so a switch never announces a bare fragment like "messages".
+    expect(document.querySelector('.blog-own-facts')?.getAttribute('aria-atomic')).toBe('true');
     expect(within(screen.getByRole('radiogroup', { name: 'Pieces of the trip screen' })).getAllByRole('radio')).toHaveLength(5);
   });
 

@@ -35,6 +35,22 @@ export const reactLangGraphScenario = {
     subscribers: 'Subscriptions',
     runs: 'Runs started',
   },
+  /**
+   * The one sentence the figure announces after each action. The facts and
+   * the event log are not live regions; this says what changed.
+   */
+  status: {
+    initial: 'One header and the message list are watching. No run has started.',
+    sent: 'Run started. The headers say Receiving a response.',
+    finished: 'Answer saved: Suggestion 2: Cannon Beach. Still one run.',
+    headerOn: "Header subscribed. Runs started didn't change.",
+    headerOnRunning: "Header subscribed and already says Receiving a response. Runs started didn't change.",
+    headerOff: "Header released its subscription. Runs started didn't change.",
+    secondOn: "Second header subscribed. Runs started didn't change.",
+    secondOnRunning: "Second header subscribed and already says Receiving a response. Runs started didn't change.",
+    secondOff: "Second header released its subscription. Runs started didn't change.",
+    reset: 'Reset. One header and the message list are watching. No run has started.',
+  },
   log: {
     headerOn: 'Header subscribed',
     headerOff: 'Header released its subscription',

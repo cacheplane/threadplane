@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToString } from 'react-dom/server';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { DropFigure } from './DropFigure';
+import { durableScenario } from './scenario';
 
 const server = () => within(screen.getByRole('region', { name: 'Server' }));
 const lines = () => server().getAllByRole('listitem').map((li) => li.textContent);
@@ -62,12 +63,30 @@ describe('DropFigure', () => {
 
   it('announces each result once', () => {
     render(<DropFigure />);
-    // The summary is the only live region; the answer is announced by taking focus.
+    // One hidden status says what the picked case shows, error copy included;
+    // the answer is announced by taking focus, so it sits outside the status.
     expect([...document.querySelectorAll('[aria-live], [role="status"]')].map((el) => el.className)).toEqual([
-      'blog-drop-summary',
+      'blog-visually-hidden',
     ]);
     pick('Run failed');
-    expect(screen.getByRole('status').textContent).toBe('The server reported that the run failed.');
+    expect(screen.getByRole('status').textContent).toBe(
+      'The server reported that the run failed. The screen says: The LangGraph run did not complete successfully.',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(screen.getByRole('status').contains(document.activeElement)).toBe(false);
+    expect(document.activeElement?.textContent).toBe('Suggestion 2: Cannon Beach.');
+  });
+
+  it('announces the copy each case puts on the screen', () => {
+    for (const item of durableScenario.cases) {
+      expect(item.announce.startsWith(item.summary + ' ')).toBe(true);
+      if (item.error) {
+        expect(item.announce).toContain(item.error.message);
+        if (item.error.detail) expect(item.announce).toContain(item.error.detail);
+      } else {
+        expect(item.announce).toContain(durableScenario.answer);
+      }
+    }
   });
 
   it('states its point in the caption', () => {

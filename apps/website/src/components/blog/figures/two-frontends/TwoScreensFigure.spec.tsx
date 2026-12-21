@@ -58,13 +58,19 @@ describe('TwoScreensFigure', () => {
     expect(server().at(-1)).toBe('Angular · read thread 1 → 2 messages');
   });
 
-  it('resets to the opening state, with no live regions to repeat anything', () => {
+  it('resets to the opening state and says so, since focus stays on Reset', () => {
     render(<TwoScreensFigure />);
+    const status = () => screen.getByRole('status').textContent;
+    expect(status()).toBe('');
     fireEvent.click(app('React app').getByRole('button', { name: 'Send' }));
+    // Sending is announced by focus on the answer, not by the status.
+    expect(status()).toBe('');
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(messages('React app')).toEqual([]);
     expect(server()).toEqual(["Angular · thread 1 · question 1 → Suggestion 1: Powell's Books."]);
-    expect(document.querySelector('[aria-live], [role="status"]')).toBeNull();
+    expect(status()).toBe("Reset. Angular has asked its first question on thread 1, and React hasn't sent anything.");
+    fireEvent.click(app('Angular app').getByRole('button', { name: 'Load thread 1 again' }));
+    expect(status()).toBe('');
   });
 
   it('states its point in the caption', () => {

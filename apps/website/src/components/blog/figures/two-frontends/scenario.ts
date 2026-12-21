@@ -27,6 +27,8 @@ export const twoFrontendsScenario = {
       { id: 'new', label: 'A new thread', thread: 'thread 2', answer: trip.answers[0] },
     ],
   },
+  /** Reset keeps focus on its button, so this is announced instead. */
+  resetStatus: "Reset. Angular has asked its first question on thread 1, and React hasn't sent anything.",
   log: {
     angularSent: "Angular · thread 1 · question 1 → Suggestion 1: Powell's Books.",
     reactRead: 'React · read thread 1 → 2 messages',

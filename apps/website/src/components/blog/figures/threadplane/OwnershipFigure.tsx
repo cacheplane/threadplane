@@ -43,7 +43,7 @@ export function OwnershipFigure() {
               );
             })}
           </ol>
-          <dl className="blog-own-facts" aria-live="polite">
+          <dl className="blog-own-facts" aria-live="polite" aria-atomic="true">
             <div>
               <dt>Example</dt>
               <dd className="blog-own-example">{item.example}</dd>
