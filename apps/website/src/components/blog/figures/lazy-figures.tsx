@@ -30,3 +30,13 @@ export const TwoDevicesFigure = dynamic(() => traces().then((m) => m.TwoDevicesF
 const release = () => import('./release-0-4-0');
 export const NumberToChartFigure = dynamic(() => release().then((m) => m.NumberToChartFigure));
 export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.ApprovalRaceFigure));
+
+// Batch 2 (Runtimes): we measured the runtime swap; what changes when the
+// runtime changes; why do agent UI libraries require a runtime
+const runtimeSwap = () => import('./runtime-swap');
+export const PauseReplayFigure = dynamic(() => runtimeSwap().then((m) => m.PauseReplayFigure));
+const runtimeChanges = () => import('./runtime-changes');
+export const SessionSwapFigure = dynamic(() => runtimeChanges().then((m) => m.SessionSwapFigure));
+export const PauseTransportFigure = dynamic(() => runtimeChanges().then((m) => m.PauseTransportFigure));
+const runtimeRequired = () => import('./runtime-required');
+export const CredentialHopFigure = dynamic(() => runtimeRequired().then((m) => m.CredentialHopFigure));
