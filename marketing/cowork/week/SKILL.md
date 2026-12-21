@@ -14,6 +14,7 @@ You draft. Brian decides. Only schedule the exact drafts and assets Brian approv
 Read before drafting, every time:
 
 - `docs/gtm/voice.md`: the blog register (blog, dev.to) and the **Social register** section (X, LinkedIn).
+- `apps/website/content/blog/AGENTS.md`: how a blog post is shaped, built with figures, and checked before it ships.
 - `docs/gtm/messaging.md`: positioning, claims, phrases to avoid.
 - `docs/superpowers/specs/2026-10-29-weekly-content-automation-design.md`: intent, anti-goals.
 - `marketing/queue/README.md` if you need the queue's guarantees.
