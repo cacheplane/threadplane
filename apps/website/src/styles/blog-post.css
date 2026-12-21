@@ -109,7 +109,7 @@
 }
 .blog-post-page .docs-toc-link {
   margin-left: -1px;
-  padding: 6px 0 6px 14px;
+  padding: 8px 0 8px 16px;
   border-left: 2px solid transparent;
   border-radius: 0;
   font-size: 14px;
@@ -128,7 +128,7 @@
   font-weight: 600;
 }
 .blog-post-page .docs-toc-link[data-level='3'] {
-  padding-left: 26px;
+  padding-left: 28px;
   font-size: 13px;
 }
 
@@ -225,7 +225,7 @@
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 16px;
   border: 1px solid #e3e5e9;
   border-radius: 999px;
   background: #fff;
@@ -355,7 +355,7 @@
 .post-end-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   color: var(--color-accent);
   text-decoration: none;
 }
@@ -431,7 +431,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  padding: 4px 6px 4px 20px;
+  padding: 4px 8px 4px 20px;
   border-bottom: 1px solid var(--docs-code-title-rule);
 }
 .mdx-pre-language {

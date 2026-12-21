@@ -93,6 +93,13 @@ test.describe('Traces flagship post', () => {
   });
 
   test('the figures read correctly without JavaScript', async ({ browser }) => {
+    // Next dev streams the article into a hidden Suspense segment that only its
+    // development script reveals; readers get the prerendered production page,
+    // which this checks locally in production mode and post-deploy at BASE_URL.
+    test.skip(
+      !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
+      'The no-JavaScript rendering contract requires production output.',
+    );
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto(POST);
