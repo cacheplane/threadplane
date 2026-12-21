@@ -711,30 +711,43 @@ def _caller_cancelling() -> bool:
     return task is not None and task.cancelling() > 0
 
 
+def _discard(call: asyncio.Future) -> None:
+    """Retrieve an abandoned call's exception so asyncio does not report it."""
+    if not call.cancelled():
+        call.exception()
+
+
+def _abandon(call: asyncio.Future) -> None:
+    """Cancel a model call and stop waiting for it.
+
+    A call that catches its cancellation and keeps working runs on in the
+    background; whatever it returns or raises is discarded silently.
+    """
+    call.cancel()
+    call.add_done_callback(_discard)
+
+
 async def _ainvoke_within(model: Any, request: dict, config: Any, timeout: float | None) -> Any:
     """Await ``model.ainvoke``, at most ``timeout`` seconds.
 
-    Once the timeout has fired, whatever the model raises in response (the
-    ``TimeoutError`` ``asyncio.timeout`` makes of its cancellation, or another
-    exception the model turned that cancellation into) is a timeout, unless the
-    caller is cancelling the task too. ``asyncio.timeout`` has removed its own
-    cancel request by then, so ``cancelling()`` counts only the caller's.
+    With a timeout the call runs as its own task, in a copy of the caller's
+    ``contextvars`` context, and is raced against the deadline. At the deadline
+    the call is cancelled and abandoned, so a model that catches cancellation
+    and keeps working cannot hold the caller past the timeout. Cancelling the
+    caller cancels the call too.
     """
     if timeout is None:
         return await model.ainvoke(request, config=config)
-    scope = asyncio.timeout(timeout)
+    call = asyncio.ensure_future(model.ainvoke(request, config=config))
     try:
-        async with scope:
-            response = await model.ainvoke(request, config=config)
-    except (Exception, asyncio.CancelledError):
-        if scope.expired() and not _caller_cancelling():
-            raise _TimedOut from None
+        finished, _ = await asyncio.wait({call}, timeout=timeout)
+    except asyncio.CancelledError:
+        _abandon(call)
         raise
-    # A model that caught its cancellation and answered anyway still ran past
-    # the timeout, so the answer is discarded, as in decide and JavaScript.
-    if scope.expired() and not _caller_cancelling():
+    if not finished:
+        _abandon(call)
         raise _TimedOut
-    return response
+    return call.result()
 
 
 def _failed(
@@ -833,19 +846,20 @@ async def adecide(
     correlate: Mapping[str, str] | None = None,
     include_questions: bool = False,
 ) -> dict:
-    """The async ``decide``: calls ``model.ainvoke`` and bounds it with
-    ``asyncio.timeout``.
+    """The async ``decide``: calls ``model.ainvoke`` and returns no later than
+    the timeout.
 
     Behaves exactly like ``decide``. Cancelling the calling task always
     propagates ``asyncio.CancelledError``, in both ``on_error`` modes, and
     produces no record: a task already being cancelled raises before the model
     is called, and a cancellation during the call wins over whatever the model
     raises or returns in response. A ``CancelledError`` the model raises while
-    the caller is not cancelling counts as a model error. A model that catches
-    the timeout's cancellation and answers anyway is still recorded as a
-    timeout. A task whose earlier cancellation was caught without
-    ``uncancel()`` still counts as being cancelled, so ``adecide`` raises
-    ``CancelledError`` in it.
+    the caller is not cancelling counts as a model error. At the timeout the
+    model call is cancelled and left behind: a model that catches that
+    cancellation and keeps working, or answers anyway, does not delay the
+    result and is still recorded as a timeout. A task whose earlier
+    cancellation was caught without ``uncancel()`` still counts as being
+    cancelled, so ``adecide`` raises ``CancelledError`` in it.
     """
     if _caller_cancelling():
         raise asyncio.CancelledError()

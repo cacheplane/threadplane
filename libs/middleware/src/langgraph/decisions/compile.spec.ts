@@ -59,6 +59,21 @@ describe('compileQuestions', () => {
     const c = cases.find((x) => x.name === 'several questions keep their order') as Case;
     expect(Object.keys(compileQuestions(c.neutral))).toEqual(['b', 'a']);
   });
+
+  // Assigning `__proto__` to a plain object sets its prototype; the question
+  // must be an own property so it is sent to the model.
+  it('keeps a question whose id is __proto__ as an own property', () => {
+    const neutral = JSON.parse('{"__proto__":{"type":"yesNo","ask":"Urgent?"}}') as Record<
+      string,
+      DecisionQuestion
+    >;
+    const compiled = compileQuestions(neutral);
+    expect(Object.keys(compiled)).toEqual(['__proto__']);
+    expect(Object.getPrototypeOf(compiled)).toBe(Object.prototype);
+    expect(JSON.stringify(compiled)).toBe(
+      '{"__proto__":{"type":"noul","instructions":"Urgent?"}}'
+    );
+  });
 });
 
 describe('readAnswers', () => {
@@ -82,6 +97,20 @@ describe('readAnswers', () => {
     });
     expect(Object.keys(out)).toEqual(['kind', 'urgent']);
     expect(out['kind']).toEqual({ type: 'choice', choice: 'a', probabilities: { a: 1, b: 0 } });
+  });
+
+  it('keeps the answer to a question whose id is __proto__ as an own property', () => {
+    const neutral = JSON.parse('{"__proto__":{"type":"yesNo","ask":"Urgent?"}}') as Record<
+      string,
+      DecisionQuestion
+    >;
+    const out = readAnswers(
+      neutral,
+      JSON.parse('{"__proto__":{"type":"noul","noul":0.75}}') as Record<string, unknown>
+    );
+    expect(Object.keys(out)).toEqual(['__proto__']);
+    expect(Object.getPrototypeOf(out)).toBe(Object.prototype);
+    expect(JSON.stringify(out)).toBe('{"__proto__":{"type":"yesNo","probability":0.75}}');
   });
 
   it('throws on a missing question id', () => {

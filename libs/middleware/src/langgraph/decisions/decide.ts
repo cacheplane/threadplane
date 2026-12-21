@@ -1,4 +1,4 @@
-import { compileQuestions, readAnswers } from './compile.js';
+import { compileQuestions, readAnswers, setOwn } from './compile.js';
 import type {
   AnswersOf,
   DecisionDefinitionLike,
@@ -142,12 +142,15 @@ function copyQuestions(
 ): Record<string, DecisionQuestion> {
   const copy: Record<string, DecisionQuestion> = {};
   for (const [id, question] of Object.entries(questions)) {
-    copy[id] =
+    setOwn(
+      copy,
+      id,
       question.type === 'choice'
         ? { ...question, options: { ...question.options } }
         : question.type === 'score'
         ? { ...question, levels: [...question.levels] }
-        : { ...question };
+        : { ...question }
+    );
   }
   return copy;
 }

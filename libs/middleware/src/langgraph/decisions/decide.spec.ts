@@ -490,6 +490,32 @@ describe('decide', () => {
     expect(levels).not.toBe(scored.questions.d.levels);
   });
 
+  it('records the question and the answer of a question whose id is __proto__', async () => {
+    const special = {
+      name: 'special',
+      questions: JSON.parse('{"__proto__":{"type":"yesNo","ask":"Urgent?"}}') as Record<
+        string,
+        DecisionQuestion
+      >,
+    };
+    const model = modelReturning({
+      answers: JSON.parse('{"__proto__":{"type":"noul","noul":0.75}}') as Record<string, unknown>,
+    });
+    const { record } = await decide(special, { input: 1, model, includeQuestions: true });
+    expect(record.outcome.status).not.toBe('failed');
+    const sent = (model.invoke.mock.calls as unknown as unknown[][])[0]?.[0] as {
+      questions: Record<string, unknown>;
+    };
+    expect(Object.keys(sent.questions)).toEqual(['__proto__']);
+    const stored = JSON.parse(JSON.stringify(record)) as {
+      answers: Record<string, unknown>;
+      questions: Record<string, unknown>;
+    };
+    expect(Object.keys(stored.answers)).toEqual(['__proto__']);
+    expect(stored.answers['__proto__']).toEqual({ type: 'yesNo', probability: 0.75 });
+    expect(Object.keys(stored.questions)).toEqual(['__proto__']);
+  });
+
   it('rejects when a factory aborts the caller before a model that never settles', async () => {
     const controller = new AbortController();
     const reason = new Error('aborted in factory');

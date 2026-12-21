@@ -214,6 +214,8 @@ that outlives it is abandoned, not stopped, and its result is discarded. That
 thread keeps running until the model client's own timeout ends the call (the
 Python classifier client's default is 30 seconds, and it does not retry), so
 prefer `adecide` in async nodes, or give the client a shorter timeout.
+`adecide` cancels the model call at the timeout and returns without waiting
+for it, so a call that ignores cancellation cannot hold the node.
 
 **Pin the model version.** `jev-1.16.0` has a 24-month support guarantee.
 `jev-latest` (the classifier's default) moves, and the same conversation can

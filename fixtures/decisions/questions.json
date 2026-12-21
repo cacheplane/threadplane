@@ -64,6 +64,21 @@
         "b": { "type": "noul", "instructions": "B?" },
         "a": { "type": "score", "instructions": "A?", "criteria": ["lo", "hi"] }
       }
+    },
+    {
+      "name": "a question id that is an object-prototype name",
+      "neutral": {
+        "__proto__": { "type": "yesNo", "ask": "Is this urgent?" }
+      },
+      "compiled": {
+        "__proto__": { "type": "noul", "instructions": "Is this urgent?" }
+      },
+      "providerAnswers": {
+        "__proto__": { "type": "noul", "noul": 0.75 }
+      },
+      "answers": {
+        "__proto__": { "type": "yesNo", "probability": 0.75 }
+      }
     }
   ],
   "invalidAnswers": {

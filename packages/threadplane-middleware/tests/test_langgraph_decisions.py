@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextvars
+import gc
 import inspect
 import json
 import math
@@ -1037,6 +1038,116 @@ def test_adecide_timeout_is_a_timeout_when_the_model_swallows_it_and_answers():
     assert isinstance(result["error"], TimeoutError)
     with pytest.raises(TimeoutError, match="20 ms"):
         asyncio.run(adecide(_DEF, input=1, model=SwallowingModel(), timeout_ms=20, on_error="throw"))
+
+
+class ResistingModel:
+    """Catches its cancellation and keeps working, as retry or cleanup code may."""
+
+    def __init__(self, extra: float):
+        self.extra = extra
+        self.cancelled = False
+        self.finished = False
+
+    async def ainvoke(self, request, config=None):
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            self.cancelled = True
+            await asyncio.sleep(self.extra)
+        self.finished = True
+        return _GOOD
+
+
+@pytest.mark.parametrize("on_error", ["fallback", "throw"])
+def test_adecide_returns_at_the_deadline_when_the_model_resists_cancellation(on_error):
+    # The deadline bounds adecide itself, not only the label on its result: a
+    # model that keeps working after being cancelled is left behind, as the
+    # worker thread is in sync decide and the pending promise is in JavaScript.
+    model = ResistingModel(extra=1.0)
+
+    async def scenario():
+        started = time.perf_counter()
+        try:
+            result = await adecide(_DEF, input=1, model=model, timeout_ms=20, on_error=on_error)
+        except TimeoutError as error:
+            result = error
+        elapsed = time.perf_counter() - started
+        await asyncio.sleep(0)  # let the abandoned call see its cancellation
+        return result, elapsed, model.cancelled, model.finished
+
+    result, elapsed, cancelled, finished = asyncio.run(scenario())
+    assert elapsed < 0.5, elapsed
+    assert cancelled is True
+    assert finished is False
+    if on_error == "throw":
+        assert isinstance(result, TimeoutError)
+    else:
+        _assert_failed(result, "timeout")
+        assert isinstance(result["error"], TimeoutError)
+
+
+def test_adecide_discards_what_an_abandoned_model_call_does_later():
+    class LateFailure:
+        async def ainvoke(self, request, config=None):
+            try:
+                await asyncio.sleep(5)
+            except asyncio.CancelledError:
+                await asyncio.sleep(0.05)
+                raise RuntimeError("late failure") from None
+
+    async def scenario():
+        reported: list[dict] = []
+        asyncio.get_running_loop().set_exception_handler(
+            lambda _loop, context: reported.append(context)
+        )
+        result = await adecide(_DEF, input=1, model=LateFailure(), timeout_ms=20)
+        await asyncio.sleep(0.15)  # the abandoned call fails in the background
+        gc.collect()
+        await asyncio.sleep(0)
+        return result, reported
+
+    result, reported = asyncio.run(scenario())
+    _assert_failed(result, "timeout")
+    assert reported == []
+
+
+@pytest.mark.parametrize("timeout_ms", [None, 1000])
+def test_adecide_cancels_the_model_call_when_the_caller_is_cancelled(timeout_ms):
+    seen: list[str] = []
+
+    class Recording:
+        async def ainvoke(self, request, config=None):
+            try:
+                await asyncio.sleep(5)
+            except asyncio.CancelledError:
+                seen.append("cancelled")
+                raise
+            return _GOOD
+
+    async def scenario():
+        outcome = await _cancel_soon(adecide(_DEF, input=1, model=Recording(), timeout_ms=timeout_ms))
+        await asyncio.sleep(0)
+        return outcome
+
+    assert asyncio.run(scenario()) == ("cancelled", True)
+    assert seen == ["cancelled"]
+
+
+def test_adecide_runs_the_model_in_the_callers_context():
+    marker: contextvars.ContextVar[str] = contextvars.ContextVar("marker", default="unset")
+    seen: list[str] = []
+
+    class Reading:
+        async def ainvoke(self, request, config=None):
+            seen.append(marker.get())
+            return _GOOD
+
+    async def scenario():
+        marker.set("from the caller")
+        return await adecide(_DEF, input=1, model=Reading(), timeout_ms=1000)
+
+    assert asyncio.run(scenario())["record"]["outcome"]["status"] != "failed"
+    assert seen == ["from the caller"]
 
 
 @pytest.mark.parametrize("on_error", ["fallback", "throw"])

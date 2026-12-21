@@ -6,6 +6,20 @@ function isPlain(value: unknown): value is Plain {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
+/**
+ * Sets `key` as an own property. Plain assignment of `__proto__` sets the
+ * object's prototype instead, which would drop a question or answer with that
+ * id from what is sent to the model and from the record.
+ */
+export function setOwn<T>(target: Record<string, T>, key: string, value: T): void {
+  Object.defineProperty(target, key, {
+    value,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
 /** Compiles neutral questions to the LangChain decision-model question shape. */
 export function compileQuestions(
   questions: Record<string, DecisionQuestion>
@@ -13,26 +27,29 @@ export function compileQuestions(
   const compiled: Record<string, unknown> = {};
   for (const [id, question] of Object.entries(questions)) {
     if (question.type === 'yesNo') {
-      compiled[id] =
+      setOwn(
+        compiled,
+        id,
         question.yes !== undefined && question.no !== undefined
           ? {
               type: 'noul',
               instructions: question.ask,
               criteria: { true: question.yes, false: question.no },
             }
-          : { type: 'noul', instructions: question.ask };
+          : { type: 'noul', instructions: question.ask }
+      );
     } else if (question.type === 'choice') {
-      compiled[id] = {
+      setOwn(compiled, id, {
         type: 'choice',
         instructions: question.ask,
         criteria: question.options,
-      };
+      });
     } else {
-      compiled[id] = {
+      setOwn(compiled, id, {
         type: 'score',
         instructions: question.ask,
         criteria: question.levels,
-      };
+      });
     }
   }
   return compiled;
@@ -81,7 +98,7 @@ export function readAnswers(
     if (question.type === 'yesNo') {
       if (raw['type'] !== 'noul') fail(id, `has type "${String(raw['type'])}", expected "noul"`);
       if (!isFiniteNumber(raw['noul'])) fail(id, 'has no finite numeric noul');
-      result[id] = { type: 'yesNo', probability: raw['noul'] };
+      setOwn(result, id, { type: 'yesNo', probability: raw['noul'] });
     } else if (question.type === 'choice') {
       if (raw['type'] !== 'choice') fail(id, `has type "${String(raw['type'])}", expected "choice"`);
       const picked = raw['choice'];
@@ -91,21 +108,21 @@ export function readAnswers(
       ) {
         fail(id, `chose "${String(picked)}", which is not a declared option`);
       }
-      result[id] = {
+      setOwn(result, id, {
         type: 'choice',
         choice: picked,
         probabilities: probabilitiesOf(id, raw),
         ...optionalConfidence(raw),
-      };
+      });
     } else {
       if (raw['type'] !== 'score') fail(id, `has type "${String(raw['type'])}", expected "score"`);
       if (!isFiniteNumber(raw['score'])) fail(id, 'has no finite numeric score');
-      result[id] = {
+      setOwn(result, id, {
         type: 'score',
         score: raw['score'],
         probabilities: probabilitiesOf(id, raw),
         ...optionalConfidence(raw),
-      };
+      });
     }
   }
   return result;
