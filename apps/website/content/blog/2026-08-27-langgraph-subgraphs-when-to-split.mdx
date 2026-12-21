@@ -1,248 +1,180 @@
 ---
 title: 'LangGraph Subgraphs: When to Split a Graph and When Not To'
-description: 'On LangGraph, a subgraph buys you an observable boundary, not a state boundary. Why our own graphs got split, and what the frontend sees while a child runs.'
+description: 'A LangGraph subgraph buys you an observable boundary, not a state boundary. Step through a real child run and see what the frontend receives, then decide when a split earns itself.'
 date: 2026-08-27
 tags: [langgraph, subgraphs, agents, streaming, angular]
 author: brian
 featured: false
 draft: false
+next:
+  label: 'Wire subgraphs into Angular'
+  href: /docs/angular/langgraph/guides/subgraphs
 ---
 
-Most people reach for a LangGraph subgraph expecting a _state_ boundary, and what they actually get is an _observable_ one.
+Most people reach for a LangGraph subgraph expecting a _state_ boundary.
+What they actually get is an _observable_ one.
 
-If your question is "single agent, approval loop, or multi-agent?", that's an architecture question, and the [decision matrix](/docs/angular/langgraph/concepts/agent-architecture) already answers it.
-This post is about the layer underneath: what a subgraph actually changes at runtime, why our own graphs got split, and what the frontend sees while a child is running.
+By the end of this post you'll know what a subgraph changes at runtime, what your frontend receives while a child graph runs, and the two reasons I think justify a split.
+If your question is "single agent, approval loop or multi-agent?", that's an architecture question, and the [decision matrix](/docs/angular/langgraph/concepts/agent-architecture) answers it.
+This post is about the layer underneath.
 
 ## What does a subgraph actually give you?
 
 Nested execution and namespaced stream events.
 That's the whole list.
 
-Let's start with the canonical pattern, which is small.
-Compile a child `StateGraph`, then add the compiled graph as a node in the parent:
+Let's look at a real one.
+Our [subgraphs example](https://github.com/cacheplane/threadplane/tree/main/cockpit/langgraph/subgraphs) routes a factual question into a research child graph.
+The child is compiled on its own, then added to the parent as a plain node:
 
 ```python
-research_builder = StateGraph(MessagesState)
-research_builder.add_node("search", search_web)
-research_builder.add_edge(START, "search")
-research_subgraph = research_builder.compile()
+class ResearchState(TypedDict):
+    research_topic: str
+    research_brief: str
 
-builder = StateGraph(MessagesState)
-builder.add_node("research", research_subgraph)  # a compiled graph, used as a node
+research_graph = StateGraph(ResearchState)
+research_graph.add_node("research", research_node)
+research_graph.add_edge(START, "research")
+research_graph.add_edge("research", END)
+compiled_research = research_graph.compile()
+
+parent_graph.add_node("research", compiled_research)
 ```
 
 Two things change.
-The child runs as its own graph, with its own nodes and its own step sequence, rather than being flattened into the parent's.
-And LangGraph emits the child's stream events under a namespace, so a consumer can tell parent output from child output.
+The child runs as its own graph, with its own steps, instead of being flattened into the parent's.
+And LangGraph streams the child's events under a namespace, so a consumer can tell parent output from child output.
 
-I think state isolation gets assumed as a third thing, and it shouldn't be.
+State isolation gets assumed as a third thing, and I don't think it should be.
 
-If parent and child share `MessagesState`, the child appends to the same message list the parent is building.
-Nothing about `add_node` fenced anything off.
+Look at `ResearchState`.
+It has no `messages` key.
+The parent and child share exactly two keys, `research_topic` and `research_brief`, so the child is handed a topic and hands back a brief.
+It can't read the transcript and it can't append to one.
 
-Isolation is something you design.
-Give the child its own state schema, then map in at the boundary and map the result back out.
-That's a decision you make and maintain, not a property `compile()` hands you.
-
-We ship one graph that does exactly that, and because it's a capability demo built to show the primitive, it's a clean look at the shape.
-Its child state schema has no `messages` key at all.
-Parent and child share exactly two keys, `research_topic` and `research_brief`, so the child is handed a topic and hands back a brief.
-It can't read the transcript, and it can't append to one.
-
-That boundary is real, and none of it came from `compile()`.
+That boundary is real, but none of it came from `compile()`.
 It came from writing two `TypedDict`s and being deliberate about what they share.
+Put the child on the parent's `MessagesState` instead and it appends straight to the transcript the parent is building.
 
 ### What about context windows and error boundaries?
 
-Those are real reasons to split (our own docs lean on them).
-The [subgraphs guide](/docs/angular/langgraph/guides/subgraphs) points at per-task context windows and failure containment as reasons to reach for subagents, and the docstring on our own research child's only node calls it "a focused contractor."
+Those are real reasons people split, and our own [subgraphs guide](/docs/angular/langgraph/guides/subgraphs) mentions both.
+But let's look at where each one comes from.
 
-But let's look at where each one actually comes from.
-A narrow context window is a consequence of what you pass into the child's `ainvoke`; you get it by handing over a topic instead of a transcript.
-An error boundary is a consequence of how the parent handles a failed child call, and a node-level retry wraps any node, plain function or compiled graph alike.
-Reuse across parents is a consequence of the child being a value you can reference twice.
+A narrow context window comes from what you pass in: a topic instead of a transcript.
+An error boundary comes from how the parent handles a failed call, and a retry policy wraps any node, plain function or compiled graph alike.
+Reuse comes from the child being a value you can reference twice.
 
-You can have all three without ever compiling a child graph, and you can compile a child graph and get none of them.
+You can have all three without compiling a child graph.
+You can also compile a child graph and get none of them.
 
-There's one more, and it's worth stating because it looks like a counterexample.
-Wire the child in as a node under a parent that has a checkpointer, and the child's steps get checkpointed under its namespace, which is what lets you interrupt and resume at child granularity.
+There's one more, and it looks like a counterexample.
+Under a parent with a checkpointer, the child's steps are checkpointed under its namespace, which is what lets you pause and resume inside the child.
 That's the namespace again, doing a second job.
-
-## Why do people really split?
-
-In our own repo, the honest answer is: so the frontend can see the delegation.
-
-That's a claim about our own graphs, not a law of the framework (and one of them splits for a different reason entirely, which I'll get to).
-But it's a natural experiment rather than a portfolio.
-Nobody wrote these to prove a point about subgraphs, and the constraint that drove them, a frontend that renders per-child progress, isn't specific to us.
-
-Here's the comment we wrote at the time, sitting above the research subagent in our canonical `examples/chat` graph:
-
-```python
-# Research subagent — a small compiled child graph the parent dispatches
-# via the `research` @tool. Running it as an actual subgraph (vs. inline
-# logic) is what causes LangGraph to emit stream events under namespace
-# prefix `tools:<id>` for the child run, which is what the @threadplane/langgraph
-# SubagentTracker keys on to populate `agent.subagents()`.
-```
-
-That's not a state argument.
-It's a visibility argument.
-
-The design doc for that feature is blunter still.
-Here's the alternative it rejected:
-
-```text
-Plain `@tool` returning a synthesized "subagent" payload — Simpler graph
-code but does not exercise the SubagentTracker code path: no `tools:`
-namespace events get emitted because no subgraph runs. The card would
-render empty. Rejected.
-```
-
-Our `cockpit/chat/subagents` demo makes the same call.
-Its three specialists dispatch through a real compiled child graph because the subgraph run is what emits namespace events, and the namespace events are what the tracker turns into per-child progress.
-Run the specialists as a flat in-process helper and the feature still works; the UI just can't see it working.
-
-In both of those graphs the compiled child is invoked from inside a `@tool` body, not wired in as a plain node.
-That's deliberate: the tool call carries the identity, an id the tracker can attribute the child's stream to, and a `subagent_type` to name it.
-
-A plain `add_node` subgraph has an identity too, just a thinner one.
-Its namespace segment is unique per invocation and prefixed with the node name, so it registers in `subagents()` under its namespace key the moment it first streams, named by its node.
-The subgraph is what makes the events observable; the tool call upgrades that identity from a node name to a real delegation record, with arguments a UI can render.
 
 ## What does the frontend see while a child runs?
 
-Namespaced events, and nearly everything interesting downstream follows from that one fact.
+Namespaced events, and nearly everything interesting downstream follows from that.
 
-### What does the wire look like?
+On the wire, the namespace rides after a pipe in the event type.
+For a child added as a node, it's the node's name and a task id: `messages|research:<task id>`.
+A child invoked from inside a tool takes the tool node's namespace instead, which is why those read `tools:<task id>`.
 
-The event type carries the namespace after a pipe, so the base type is the part before it:
+LangGraph only sends child events when you ask.
+Our LangGraph transport asks by default: `streamSubgraphs` is `true` unless you turn it off.
+That's the JS SDK's own option name, passed straight through.
+In Python, the in-process equivalent is `graph.stream(..., subgraphs=True)`.
 
-```text
-messages                 # parent
-messages|tools:<uuid>    # a child run, streaming under its own namespace
-```
+Here's one run of the example, frame by frame.
+Pick a frame to see what the agent holds right after it, then switch the child's schema.
 
-Our transport requests those child streams by default: `streamSubgraphs` is `true` unless you turn it off.
-That's the LangGraph JS SDK's own option name, passed straight through, and it's worth knowing if you're coming from the Python API, where the in-process `graph.stream()` equivalent is the `subgraphs=True` kwarg.
+<SubgraphStreamFigure />
 
-### What's the terminal-event hazard?
+A few things are worth noticing.
 
-A child graph terminates before the parent does, and a child's terminal event looks an awful lot like the parent's.
+The child's brief never touches `messages()`.
+It lands on the child's own entry in `agent.subagents()`, named `research` after its node.
+There's no flag to change that, because there's nothing to decide: a namespaced event belongs to its child.
 
-Without a namespace guard, that child terminal marker gets read as "the run finished" and closes out the parent's still-streaming assistant message.
-We guard it by refusing namespaced events as top-level terminal evidence, and there's a test that feeds a namespaced terminal marker in and asserts the parent message settles with outcome `interrupted` rather than success.
+The child finishes before the parent does.
+Its `values|research:<task id>` event looks an awful lot like the parent's final state, and a consumer without a namespace guard would treat it as the end of the run.
+That's the bug you'll hit if you write a transport against this stream yourself, and it shows up as a truncated reply rather than anything that says "namespace."
 
-If you ever write a transport against this stream yourself, that's the bug you'll hit, and it'll look like truncation rather than a namespace bug.
+Then switch to the shared schema.
+The brief still streams onto the child's entry, but when the parent's research node finishes, the brief arrives in the parent's state and the transcript shows it.
+What reaches the transcript is decided by state, not by streaming.
 
-### Where does child text go?
+The example also sets `transcriptNodeNames: ['answer']`.
+That's for a separate problem: top-level side-effect nodes, like its router, whose tokens shouldn't render as chat.
+Child graphs are never affected by it.
 
-Onto the child's stream, and nowhere else.
+## How does a child find its tool call?
 
-Any consumer reading a namespaced stream has to decide what a child's tokens mean, and "append them like everything else" is the path of least resistance.
-It's also a trap, and a well-hidden one.
-Merge a child's tokens into the transcript and its internal notes render as their own chat bubble mid-stream.
-Then the parent's final `values` event rewrites the message list from authoritative graph state, and the stray bubble disappears on its own.
-The end state looks right.
-The streaming pass didn't.
+A child invoked from a tool has the same problem with one more step.
+Our canonical [chat example](https://github.com/cacheplane/threadplane/tree/main/examples/chat) dispatches research from a `research` tool, and its child streams under `tools:<task id>`.
+That task id has no link to the tool call's id on the wire.
 
-So we don't make it a decision at all.
-A namespaced event belongs to its child, structurally: it feeds that child's `messages()` on the subagent stream and never merges into the parent transcript.
-There's no opt-out flag because there's nothing to opt out of.
-What the transcript shows at settle is decided by state: a shared `messages` key delivers the child's message through the final `values` sync, and an isolated child schema means it never arrives.
-`transcriptNodeNames` still exists for the genuinely separate problem of *top-level* side-effect nodes, like routers and title generators.
+But the server knows both halves, so the graph announces the pair.
+Inside the tool body, `announce_subagent(config, tool_call_id)` writes one custom event, `threadplane.subagent_binding`, before the child runs.
+The session treats that binding as authoritative, and it never rewrites a relation once it's made.
 
-### How does a child get attributed?
+For a graph that doesn't announce, there's a fallback ladder.
+A child is related to a call when its first message is that call's task text, then when one contains the other, and finally when exactly one unrelated call is still pending or running.
+With several calls in flight and nothing to tell them apart, the child stays unrelated.
+It still shows up in `subagents()`, named by its node, just without a tool call to hang off.
+Arrival order isn't dispatch order, so guessing would cross-wire one card's output into another.
 
-By an announced binding, and for me this is the part of the design I'd steal for any protocol.
-
-The `tools:<uuid>` namespace a child streams under is a checkpoint id, assigned independently of the parent's tool-call id.
-Nothing on the wire links the two.
-But the server knows both halves.
-So the graph announces the pair: one custom event pairing the child's checkpoint namespace with its tool-call id, emitted from inside the tool body.
-The tracker treats that binding as authoritative.
-It never overrides an established mapping, it works with any number of children in flight, and it replays any chunks that streamed before the binding arrived.
-
-There's also a description-comparison ladder for graphs that don't announce: exact match on the tool call's `description` argument, then substring either direction, then a positional fallback that only fires when exactly one unmapped subagent is still pending or running.
-That last rung is deliberately conservative.
-With parallel children in flight, guessing would cross-wire one card's output into another, so an unattributed stream stays buffered instead.
-An empty card beats a confidently wrong one.
-
-The general point is worth carrying to any protocol.
+For me, that's the part of the design worth carrying to any protocol.
 A consumer mapping child runs onto delegations is doing string matching unless something hands it an id.
-Here the graph hands it one, which is why the ladder is a fallback, and why it would be load-bearing in a stack that can't announce.
-
-Nesting is worth knowing about too.
-A subagent that itself delegates gets its own entry in `subagents()`, keyed by its namespace path, the same way a plain subgraph node does.
-Each level of delegation surfaces as its own stream; the map stays flat, so there's no parent/child tree to walk.
 
 ## When should you not split?
 
-When there's no observable boundary to draw and no genuinely divergent state.
+When there's no observable boundary to draw and no different control flow.
 
 The cleanest evidence I have is a control group we didn't set out to build.
-Our `cockpit/ag-ui/subagents` capability ships the same three-subagent feature as the LangGraph one.
-It's a LangGraph `StateGraph` too: same framework, same orchestrator-plus-`task`-tool shape, same three roles, same cards in the UI, with no subgraph anywhere.
-Its module docstring says so outright:
+Our [AG-UI subagents example](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/subagents) ships the same three-specialist feature as the LangGraph one.
+It's a LangGraph `StateGraph` too, with the same orchestrator, the same `task` tool and the same cards in the UI.
+There's no subgraph anywhere.
 
-```text
-Mirrors cockpit/chat/subagents' orchestrator + `task` tool + `_run_subagent`
-structure, but each dispatch emits `subagent_activity` CUSTOM events [...]
-The backend's SubagentEmittingAgent expands those CUSTOM events into the
-protocol's standard SUBAGENT_STARTED / TEXT_MESSAGE_* (attributed via
-subagentRunId) / SUBAGENT_FINISHED / SUBAGENT_ERROR events
-```
-
-The thing that differs is the transport.
-AG-UI already carries first-class delegation events: `SUBAGENT_STARTED`, `SUBAGENT_FINISHED`, and content events attributed to a child run.
-So the specialists stayed a flat `async` helper, the tool body dispatches its progress as custom events, and a thin wrapper on the server expands those into the protocol's standard subagent events on the wire.
+The difference is the transport.
+AG-UI already has delegation events: `SUBAGENT_STARTED`, `SUBAGENT_FINISHED` and content attributed to a child run.
+So the specialists stayed a flat helper, the tool dispatches its progress with `adispatch_custom_event`, and a thin wrapper on the server turns those into the protocol's subagent events.
 
 The subgraph was never required by the feature.
 It was required by the transport.
 
-You could dispatch custom events from the LangGraph graph too.
-Nothing stops you, and `adispatch_custom_event` is a LangChain primitive, not an AG-UI one.
-What namespaces buy is that you don't have to.
-The boundary emits its own identity for free, and a transport that reads it works against any graph rather than any graph that remembered to instrument itself.
+Staying flat wasn't free, though.
+There's no separate state schema to isolate anything into, and each specialist is one model call wide.
+What it bought was one fewer graph for a feature that renders the same.
 
-Staying flat wasn't free.
-There's no separate state schema to isolate anything into, and no child step sequence; every specialist gets the parent's shape, one LLM call wide.
-What it bought was one fewer graph for a feature that renders identically.
-
-For me, that's the test.
-If your transport already has a way to say "a child is working right now," or your UI doesn't render per-child progress at all, then a subgraph is a boundary you now have to defend: an extra state schema, mapping at both edges, and one more place to look when a message goes missing.
-
+So here's my test.
+If your transport already has a way to say "a child is working right now," or your UI doesn't show per-child progress at all, a subgraph is a boundary you now have to defend: another schema, mapping at both edges, and one more place to look when a message goes missing.
 And splitting because a region of the graph _feels_ like a separate concern isn't a reason on its own.
 A node is already a unit.
 
-### So when does a split earn itself?
+## So when does a split earn itself?
 
 When the child really is a different graph.
-The repo has exactly one of those, and after arguing the other side this whole time, it's only fair to show it.
 
-Our `examples/ag-ui` demo runs on that same AG-UI transport, and its research tool reaches the frontend the same way: the protocol's standard `SUBAGENT_*` events, with the child's messages and its own `lookup` tool call attributed to the child run.
-So it isn't buying observability.
-It already had it.
+Our [AG-UI example](https://github.com/cacheplane/threadplane/tree/main/examples/ag-ui) runs on that same AG-UI transport, so it isn't buying observability.
 It compiles a child graph anyway.
+Its research child has its own `agent → tools → agent` loop, a conditional edge, a `lookup` tool and an iteration cap.
+That's a different control flow from the parent's, not a slice of it.
 
-Let's look at what the child is, though.
-It has its own `agent → tools → agent` loop with conditional edges and an iteration cap: a different control flow from the parent's, not a slice of it.
+This took me a second read to see.
+A custom child schema doesn't settle the question by itself: the research children above define their own `TypedDict`s too.
+But they're one node and a straight line, so the schema is really an argument list with a type on it.
 
-This part took me a second read to see.
-A custom child state schema doesn't discriminate at all: the two graphs I just used as observability evidence _also_ define their own child `TypedDict`s.
-But both of those children are one node and a straight line, so the schema is really just an argument list with a type on it.
-
-So it's the control flow, not the schema.
-A child that carries a `topic` string is a function call wearing a graph costume.
+A child that carries a topic string is a function call wearing a graph costume (haha).
 A child that loops until it's satisfied is a graph.
 
 ## Conclusion
 
 Split when something outside the graph needs to see the child run as its own thing: a card, a progress panel, per-child streaming.
-Split when the child has its own control flow (a loop, a branch, a stopping condition the parent doesn't have) and you're willing to own the mapping at both edges.
-Don't split for tidiness, and don't assume the split isolated state: wire a child in as a node on a shared `MessagesState` and it appends straight to the transcript the parent is building.
+Split when the child has its own control flow and you're willing to own the mapping at both edges.
+Don't split for tidiness, and don't assume the split isolated state.
 
-The [architecture matrix](/docs/angular/langgraph/concepts/agent-architecture) covers the tiering question, the [subgraphs guide](/docs/angular/langgraph/guides/subgraphs) has the composition and `subagents()` wiring, and [What injectAgent() Actually Returns](/blog/what-inject-agent-returns) walks the signal surface those child streams land in.
+The [architecture matrix](/docs/angular/langgraph/concepts/agent-architecture) covers the tiering question, the [subgraphs guide](/docs/angular/langgraph/guides/subgraphs) has the `subagents()` wiring, and [What injectAgent() Actually Returns](/blog/what-inject-agent-returns) walks the signals those child streams land in.
 
-If you've split a graph for a third reason (not observability, and not a child that's genuinely its own graph), please let me know.
-Those are the two I've been able to justify, and I doubt they're the only two that exist. 🤔
+If you've split a graph for a third reason, please let me know.
+Those are the two I've been able to justify, and I doubt they're the only two. 🤔

@@ -1868,3 +1868,53 @@
     gap: 16px;
   }
 }
+
+/* Subgraphs post, Figure 1: one run, frame by frame, two child schemas */
+.blog-subgraph {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px 24px 0;
+}
+.blog-runstate.blog-subgraph-body {
+  padding: 0 0 24px;
+}
+.editorial-page .blog-subgraph-note {
+  color: var(--color-text-secondary);
+}
+.blog-subgraph-transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.blog-subgraph-bubble {
+  max-width: 92%;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #f1f2f4;
+  color: #1c1c1c;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.blog-subgraph-bubble[data-role='user'] {
+  align-self: flex-end;
+  border-radius: 12px 12px 4px 12px;
+}
+.blog-subgraph-bubble[data-role='assistant'] {
+  border: 1px solid #e3e5e9;
+  background: #fff;
+}
+.blog-subgraph-bubble[data-brief] {
+  border-color: #f0d58a;
+  background: #fff8e6;
+}
+@media (max-width: 767px) {
+  .blog-subgraph {
+    padding: 16px 16px 0;
+  }
+  .blog-runstate.blog-subgraph-body {
+    padding: 0 0 16px;
+  }
+}

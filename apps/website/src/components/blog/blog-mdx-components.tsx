@@ -16,7 +16,13 @@ import {
   TwoDevicesFigure,
 } from './figures/lazy-figures';
 // Batch 6: production and testing posts
-import { DenominatorFigure, FailureFigure, RewardClockFigure, RunStateFigure } from './figures/lazy-figures';
+import {
+  DenominatorFigure,
+  FailureFigure,
+  RewardClockFigure,
+  RunStateFigure,
+  SubgraphStreamFigure,
+} from './figures/lazy-figures';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -42,4 +48,5 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   DenominatorFigure,
   RunStateFigure,
   FailureFigure,
+  SubgraphStreamFigure,
 };

@@ -40,3 +40,6 @@ export const DenominatorFigure = dynamic(() => rlStorage().then((m) => m.Denomin
 const production = () => import('./production');
 export const RunStateFigure = dynamic(() => production().then((m) => m.RunStateFigure));
 export const FailureFigure = dynamic(() => production().then((m) => m.FailureFigure));
+// LangGraph subgraphs: when to split a graph and when not to
+const subgraphs = () => import('./subgraphs');
+export const SubgraphStreamFigure = dynamic(() => subgraphs().then((m) => m.SubgraphStreamFigure));
