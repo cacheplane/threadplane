@@ -30,3 +30,63 @@ export const TwoDevicesFigure = dynamic(() => traces().then((m) => m.TwoDevicesF
 const release = () => import('./release-0-4-0');
 export const NumberToChartFigure = dynamic(() => release().then((m) => m.NumberToChartFigure));
 export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.ApprovalRaceFigure));
+
+// Batch 1 (Approvals): when-should-an-agent-ask-a-human
+const askAHuman = () => import('./ask-a-human');
+export const ThreeQuestionsFigure = dynamic(() => askAHuman().then((m) => m.ThreeQuestionsFigure));
+export const CleanupReplayFigure = dynamic(() => askAHuman().then((m) => m.CleanupReplayFigure));
+export const PauseCodeFigure = dynamic(() => askAHuman().then((m) => m.PauseCodeFigure));
+
+// Batch 1 (Approvals): react-ag-ui-approvals
+const reactApprovals = () => import('./react-approvals');
+export const StaleCardFigure = dynamic(() => reactApprovals().then((m) => m.StaleCardFigure));
+export const RefundPathsFigure = dynamic(() => reactApprovals().then((m) => m.RefundPathsFigure));
+export const UncertainOutcomeFigure = dynamic(() => reactApprovals().then((m) => m.UncertainOutcomeFigure));
+
+// Batch 1 (Approvals): agent-ui-beyond-chat
+const beyondChat = () => import('./beyond-chat');
+export const DashboardUpdateFigure = dynamic(() => beyondChat().then((m) => m.DashboardUpdateFigure));
+export const ActionSurfaceFigure = dynamic(() => beyondChat().then((m) => m.ActionSurfaceFigure));
+
+// Batch 2 (Runtimes): we measured the runtime swap; what changes when the
+// runtime changes; why do agent UI libraries require a runtime
+const runtimeSwap = () => import('./runtime-swap');
+export const PauseReplayFigure = dynamic(() => runtimeSwap().then((m) => m.PauseReplayFigure));
+const runtimeChanges = () => import('./runtime-changes');
+export const SessionSwapFigure = dynamic(() => runtimeChanges().then((m) => m.SessionSwapFigure));
+export const PauseTransportFigure = dynamic(() => runtimeChanges().then((m) => m.PauseTransportFigure));
+const runtimeRequired = () => import('./runtime-required');
+export const CredentialHopFigure = dynamic(() => runtimeRequired().then((m) => m.CredentialHopFigure));
+
+// Batch 3 (Tutorials)
+const strandsTutorial = () => import('./strands-tutorial');
+export const StrandsStreamFigure = dynamic(() => strandsTutorial().then((m) => m.StrandsStreamFigure));
+const agUiTutorial = () => import('./ag-ui-tutorial');
+export const ReadingListRunsFigure = dynamic(() => agUiTutorial().then((m) => m.ReadingListRunsFigure));
+export const ReadingListToolsFigure = dynamic(() => agUiTutorial().then((m) => m.ReadingListToolsFigure));
+const langGraphTutorial = () => import('./langgraph-tutorial');
+export const ThreadUrlFigure = dynamic(() => langGraphTutorial().then((m) => m.ThreadUrlFigure));
+
+// Batch 4 (Concepts): the four concept posts, one chunk per post.
+const threadplane = () => import('./threadplane');
+export const OwnershipFigure = dynamic(() => threadplane().then((m) => m.OwnershipFigure));
+export const ContractFigure = dynamic(() => threadplane().then((m) => m.ContractFigure));
+const durable = () => import('./durable');
+export const DropFigure = dynamic(() => durable().then((m) => m.DropFigure));
+const twoFrontends = () => import('./two-frontends');
+export const TwoScreensFigure = dynamic(() => twoFrontends().then((m) => m.TwoScreensFigure));
+const reactLangGraph = () => import('./react-langgraph');
+export const ObserverFigure = dynamic(() => reactLangGraph().then((m) => m.ObserverFigure));
+
+// Batch 5: Contracts and APIs
+// json-render vs A2UI
+const jsonRenderA2uiFigures = () => import('./json-render-a2ui');
+export const SameCardFigure = dynamic(() => jsonRenderA2uiFigures().then((m) => m.SameCardFigure));
+export const PressFigure = dynamic(() => jsonRenderA2uiFigures().then((m) => m.PressFigure));
+// What injectAgent() returns
+const injectAgentFigures = () => import('./inject-agent');
+export const AgentTurnFigure = dynamic(() => injectAgentFigures().then((m) => m.AgentTurnFigure));
+export const ThreadSwitchFigure = dynamic(() => injectAgentFigures().then((m) => m.ThreadSwitchFigure));
+// AG-UI vs WebMCP
+const doorsFigures = () => import('./ag-ui-webmcp');
+export const DoorsFigure = dynamic(() => doorsFigures().then((m) => m.DoorsFigure));

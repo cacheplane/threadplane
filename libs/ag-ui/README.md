@@ -20,7 +20,7 @@ Use the framework-neutral session directly or connect it to [Angular](https://th
 Install the same version of the Angular and AG-UI packages. In an existing app, keep `@angular/router`, `@angular/common` and `@angular/core` on the same Angular version.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.1-rc.0 @threadplane/ag-ui@0.4.1-rc.0
+npm install --save-exact @threadplane/angular@0.5.0-rc.0 @threadplane/ag-ui@0.5.0-rc.0
 ```
 
 For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/ag-ui/getting-started/installation) for the Angular provider.
@@ -40,7 +40,7 @@ RxJS is the stream type of the AG-UI client itself. This package uses it only fo
 [Connect an existing Python agent](https://threadplane.ai/integrations/strands-agents#connect) or run the [local TypeScript, Angular and React example](https://github.com/cacheplane/threadplane/tree/main/examples/strands) without model credentials. The example uses Strands 1.70.0, ag-ui-strands 1.2.0 and matching versions of the Threadplane packages.
 
 ```bash
-npm install --save-exact @threadplane/ag-ui@0.4.1-rc.0 @threadplane/core@0.4.1-rc.0
+npm install --save-exact @threadplane/ag-ui@0.5.0-rc.0 @threadplane/core@0.5.0-rc.0
 ```
 
 For a paused tool, capture the original pause ID from `interruptSession(session.getSnapshot())`. Answer each interrupt once on the same thread. Verify the matching tool result after a successful resumed run. If the response breaks, check the server receipt before repeating the action.

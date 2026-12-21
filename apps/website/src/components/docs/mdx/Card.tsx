@@ -1,4 +1,5 @@
 'use client';
+import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 
 export function CardGroup({ cols = 2, children }: { cols?: number; children: React.ReactNode }) {
@@ -33,7 +34,7 @@ export function Card({
         <div>
           <div className="mdx-card-title">{title}</div>
         </div>
-        <span className="mdx-card-arrow" aria-hidden="true">→</span>
+        <ArrowRight className="mdx-card-arrow" size={16} aria-hidden="true" />
       </Link>
       <div className="mdx-card-body">{children}</div>
     </div>

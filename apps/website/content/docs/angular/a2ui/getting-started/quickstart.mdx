@@ -4,7 +4,13 @@ description: "Render an editable Basic 1.0 form in Angular and inspect the actio
 
 # Build a guest form in Angular
 
-This example needs no backend. Start with the [Angular installation guide](/docs/angular/chat/getting-started/installation). Install `@threadplane/a2ui` from the same release as `@threadplane/angular`.
+Try A2UI 1.0 without a backend using the **0.5.0-rc.0 prerelease**. Start with an existing Angular app that meets the [framework requirements](/docs/angular/chat/getting-started/installation). Install the matching packages together.
+
+```sh
+npm install --save-exact @threadplane/angular@0.5.0-rc.0 @threadplane/a2ui@0.5.0-rc.0
+```
+
+If your app already uses other Threadplane packages, including LangGraph or AG-UI, pin them to `0.5.0-rc.0` too. The stable `0.4.0` packages expose standalone Basic 1.0 forms through the `/v1` imports. For the new entry points and Chat, [review the breaking changes](/docs/angular/a2ui/guides/message-protocol).
 
 Explore the other native controls in the [component gallery](/docs/angular/a2ui/guides/component-gallery).
 
@@ -56,7 +62,23 @@ export class BookingComponent implements OnDestroy {
 
 Import `BookingComponent` into the parent and add `<app-booking />` to its template. Angular includes the control styles.
 
+### Load the form on demand
+
+If your app also loads Chat at startup, importing both features eagerly can exceed the initial bundle budget. To load the form when someone opens it, keep `BookingComponent` in its own file and replace the eager `<app-booking />` in the parent template with this block.
+
+```html
+@defer (on interaction) {
+  <app-booking />
+} @placeholder {
+  <button type="button">Open booking</button>
+}
+```
+
+Keep the form and its runtime imports inside the deferred component. Run `ng build` and check that the booking code appears under lazy chunks. If Chat also uses `a2uiRenderer()` at startup, defer the route that owns the renderer to keep it out of the initial bundle.
+
 ## Test the interaction
+
+If you deferred the form, click **Open booking** first.
 
 1. Leave Guest empty. The required check prevents submission.
 2. Enter Ada and press **Save guest**.

@@ -1,6 +1,6 @@
 ---
 title: 'What Changes in Your Angular Code When the Agent Runtime Changes'
-description: 'Switch Angular chat from LangGraph to AG-UI. Compare the session factory diff, backend requirements and checks for streaming, approvals and restored threads.'
+description: 'Move an Angular chat from LangGraph to AG-UI and the component stays the same. See what does change: the session factory, saved threads and approvals.'
 date: 2026-08-31
 tags: [AG-UI, langgraph, angular, architecture, agentic-ui]
 author: brian
@@ -8,20 +8,27 @@ featured: false
 draft: false
 ---
 
-Use the direct LangGraph adapter for a graph exposed through its platform API, especially when the UI needs its checkpoints or thread directory.
-Use AG-UI when the backend exposes an AG-UI run endpoint. Check which persistence and approval features that endpoint implements.
+When you move an Angular chat from one agent runtime to another, your component doesn't change.
+The session factory in `app.config.ts` does, and so does anything that depends on what the backend keeps for you: saved threads, checkpoints, and the way an approval pauses.
 
-## Reproduce the Angular change
+Let's walk through the swap from LangGraph to AG-UI and find each of those places.
 
-**Threadplane 0.4.0**
-The TypeScript examples for both providers compile with Angular 21.2.28 and strict template checking.
-The original August comparison below counted changes to the adapter imports in the component. With the [new provider API](/docs/angular/chat/migrations/upgrading), the component in this example has **zero changed lines**.
-The change is in `app.config.ts`.
+## What do you actually change?
 
-Start with the [streaming Angular page](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph) and the [LangGraph packages](/docs/angular/langgraph/getting-started/installation).
-Use a LangGraph server at `http://localhost:2024` with the `streaming` graph registered.
-For the second run, install the [AG-UI adapter and peers](/docs/angular/ag-ui/getting-started/installation) on the same release and proxy `/agent` to the [AG-UI streaming backend](/blog/build-fullstack-agentic-angular-apps-using-ag-ui).
-Here is the complete provider diff between those two walkthroughs.
+In Threadplane 0.4.0 the Angular side has one seam.
+`provideAgent()` and `injectAgent()` come from `@threadplane/angular`, whichever backend you use.
+What you pass to `provideAgent()` is a `createSession` factory, and that factory is the only code that knows which adapter you picked.
+
+Here's the same app wired both ways, as the [adapter guide](/docs/choosing-an-adapter#connect-an-angular-app) writes it.
+
+<SessionSwapFigure />
+
+The LangGraph session addresses a deployment and names a graph on it.
+The AG-UI session addresses one endpoint, and the endpoint is the whole address.
+Everything below the factory, including `<chat>` and every component you've built around it, reads the same `Agent` either way.
+
+If you'd like to try it, the [LangGraph streaming tutorial](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph) and the [AG-UI tutorial](/blog/build-fullstack-agentic-angular-apps-using-ag-ui) build the same chat both ways.
+Here's the whole provider diff between them.
 
 ```diff
  import type { ApplicationConfig } from '@angular/core';
@@ -40,327 +47,114 @@ Here is the complete provider diff between those two walkthroughs.
  };
 ```
 
-1. Send the same question in a fresh thread under each provider. Check for one growing assistant message and a completed run. The model's words can differ.
-2. Point each session at its refund example. On the [AG-UI bridge](/blog/human-in-the-loop-ag-ui-agents-in-angular) set `interruptTransport: 'auto'`. On [direct LangGraph](/blog/human-in-the-loop-langgraph-agents-in-angular), select the `interrupts` graph. Decline a draft and check that neither server issues a receipt.
-3. Refresh a saved thread. LangGraph needs the same ID and retained state. The AG-UI endpoint needs an agreed recovery path such as replay or session persistence. Test each separately.
+React works the same way.
+You change the factory you pass to `AgentProvider` and keep your `Chat` component ([React quickstart](/docs/react/getting-started/quickstart)).
 
-The diff covers the streaming component and provider. A thread sidebar, persisted data, authentication and endpoints still need their own migration plan.
-Both streaming examples use LangGraph behind the scenes. See the [three-runtime study](/blog/we-measured-the-runtime-swap) for the experiment that also changed the server implementation.
+For me, this is the main reason to keep components bound to the agent and nothing else.
+The day you swap runtimes, the diff stays in one file.
 
-## Original experiment · August 2026
+## What does the backend still have to give you?
 
-> **Historical code.** The measurements below describe the pre-0.4 Angular API. They preserve the original demos, package dependencies and limitations. For new code use the diff above and the [current adapter guide](/docs/choosing-an-adapter).
+The factory is cheap to change.
+What the backend behind it can do isn't.
+This is the table I'd read before planning the move.
 
-What changes in your Angular code when the agent runtime changes?
+| Task | LangGraph | AG-UI |
+| --- | --- | --- |
+| Stream a reply | Observe graph output as the run advances. | Follow the events emitted by your endpoint. |
+| Restore a conversation | Load a thread from saved checkpoints. | Verify the runtime retains history and supports restoring it by thread ID. |
+| Ask for approval | Resume a paused graph with the requested decision. | Match the decision to the pending interrupt supported by your runtime. |
+| Test the UI locally | Simulate a session before connecting a graph. | Script a sequence of protocol events. |
 
-The short answer, measured against twin demos in our own repository: your components barely move, your providers don't survive at all, and a small set of capabilities fail at compile time rather than degrading politely.
+Streaming is the easy row.
+The other three depend on what your server does, so let's take them one at a time.
 
-That last part is the one architects care about, and it's the part I had to read the source to find.
+## Does shared state behave the same?
 
-I'm not going to tell you which runtime to pick.
-The whole point of putting the runtime behind an Angular contract is that the pick stops being a one-way door.
-What I can do is show you exactly where the door is still one-way.
+Your template reads `agent.state()` the same way on both adapters.
+Underneath, it's filled by two different mechanisms.
 
-Here's my recommendation up front, so you can argue with it while you read:
+On LangGraph, state is your graph's state.
+It arrives with the graph's values as the run advances, shaped by the graph's schema.
 
-- Keep every component on the neutral `Agent` surface. Treat `AgentWithHistory` and the `langGraph*` members as an explicit, tested boundary rather than an ambient convenience.
-- Choose the runtime by whether your product needs a durable conversation store, not by adapter ergonomics. That's the axis where the two actually diverge.
-- If you need thread history, checkpoints, or time travel today, use LangGraph. Not because AG-UI is behind, but because those capabilities are outside what the protocol defines.
-- If vendor neutrality and a single SSE endpoint matter more than durability, AG-UI is the cleaner shape. Go in knowing our adapter is the thinner of the two.
+On AG-UI, the server writes state with two events.
+`STATE_SNAPSHOT` replaces the whole document.
+`STATE_DELTA` carries JSON Patch operations, which the session applies in order, and if one operation fails, the whole patch is rejected without touching your state.
 
-## What actually reaches your Angular code?
+Code that only reads `state()` ports.
+Code that assumes *how* state converges doesn't, and it won't fail to compile when you move it.
+A server that sends a snapshot with only the key it changed erases the rest, which is exactly what [we found on one runtime](/blog/we-measured-the-runtime-swap#what-stayed-partial).
+I'd keep a test that replays your backend's real state events, so a change like that shows up before your users see it.
 
-Both `@threadplane/langgraph` and `@threadplane/ag-ui` produce an implementation of the same runtime-neutral `Agent` interface.
+## What happens to saved threads?
 
-Six signals — `messages`, `status`, `isLoading`, `error`, `toolCalls`, `state`.
-Four methods — `submit`, `stop`, `retry`, `regenerate`.
-An `events$` observable.
-Two optional signals, `interrupt` and `subagents`, that a runtime may leave undefined.
-One optional `clientTools` capability.
+On LangGraph, a thread is a stored object.
+The session loads it from the deployment's checkpoints, so a page refresh or a second device picks up the same conversation.
+[Thread persistence](/docs/angular/langgraph/guides/persistence) covers the sidebar, switching threads, and keeping a thread across a reload.
 
-That's the whole surface `<chat>` consumes.
+AG-UI standardizes the run, not the store.
+A session can restore a conversation in two ways: replay the protocol events from a server that kept them, or keep client state in a store your application owns.
+Neither one happens unless you set it up, and only replay brings back reasoning and subagent detail.
 
-I already wrote the type-level version of this in [What injectAgent() Actually Returns](/blog/what-inject-agent-returns), so I won't re-derive it here.
-The relevant fact for this post is narrower.
-`LangGraphAgent` extends `AgentWithHistory`, which extends `Agent`.
-`AgUiAgent` extends `Agent` directly.
+Checkpoints are the sharpest edge.
+The session contract has an optional `checkpoints` field, and the LangGraph session fills it.
+AG-UI has no checkpoint, so its session leaves the field unset.
+Bind `<chat-timeline>` to an AG-UI agent and it compiles, renders, and shows nothing, because there's no history to project.
 
-So one side is one interface deeper.
-Keep that in mind, because it matters later on.
+I think that's the right design.
+The component reads what the session has and doesn't pretend.
+But it means "swap the factory" is only the whole story for features the new backend can actually provide.
+If your product has a thread list or a time-travel slider today, budget for a store on the AG-UI side, or keep LangGraph.
 
-## What doesn't change?
+## Why didn't my approval card show up?
 
-Two files move: the component and the provider.
+It can happen when you move between AG-UI backends, too.
 
-Let's look at the accounting behind that.
-We keep three capability demos built twice — once against `@threadplane/langgraph`, once against `@threadplane/ag-ui`.
-Generative UI with A2UI, human-in-the-loop interrupts, and subagent delegation.
-Same libraries, same `<chat>` composition, different adapter.
+An approval starts with the agent pausing, and AG-UI backends don't all pause the same way.
+The LangGraph bridge sends a `CUSTOM` event named `on_interrupt`.
+AWS Strands and Microsoft Agent Framework finish the run with the protocol's own interrupt outcome.
+Mastra sends both.
 
-Each Angular app has nine files under `src/`.
-In all three pairs, six of them differ, and it's the same six every time.
-Four of those six aren't application code.
-`index.html` differs by the text inside its `<title>` tag.
-`index.ts` is a docs-manifest descriptor.
-The two environment files differ because the LangGraph app needs a platform URL and a graph id, and the AG-UI app needs neither.
+The session's `interruptTransport` option decides which of those it answers.
+Pick a backend and a transport.
 
-Let's look inside the interesting one.
-For the A2UI pair, the demo component diff, normalized for whitespace, is exactly one token:
+<PauseTransportFigure />
 
-```diff
-- import { injectAgent } from '@threadplane/langgraph';
-+ import { injectAgent } from '@threadplane/ag-ui';
-```
+The default, `'protocol'`, answers only the protocol's own outcome.
+That's right for Strands, Microsoft Agent Framework and Mastra.
+For LangGraph behind the AG-UI bridge you need `'auto'`, so the session turns the bridge's notice into an interrupt it can resume.
 
-`injectAgent()`, `a2uiBasicCatalog()`, the `<chat main [agent]="agent" [views]="catalog">` template, the welcome-suggestion projection, and `submit({ message: text })` are all untouched.
-The generative UI renders the same way on both runtimes because the renderer never learned which runtime it was talking to.
-
-I want to be precise about the other two pairs, because the honest version is less tidy.
-The interrupts and subagents components differ substantially between the twins, but they differ because they're different demos.
-One is a flight booking with a sidebar interrupt panel.
-The other is a refund authorization with a modal approval card.
-Those diffs measure our demo-writing, not the adapter boundary.
-Only the A2UI pair is a controlled experiment, and that one comes back at one line.
-
-For me, that's the number worth carrying into a design review.
-When the demo is held constant, the component-level cost of a runtime swap is an import specifier.
-
-## What does change?
-
-Everything that isn't a component.
-
-### The provider isn't substitutable
-
-`provideAgent()` exists in both packages and accepts config shapes that barely overlap.
-
-The LangGraph `AgentConfig` has twelve fields: `apiUrl`, `assistantId`, `threadId`, `onThreadId`, `initialValues`, `throttle`, `toMessage`, `transport`, `clientOptions`, `telemetry`, `subagentToolNames`, and `transcriptNodeNames`.
-
-The AG-UI `AgentConfig` has five: `url`, `agentId`, `threadId`, `headers`, and `telemetry`.
-
-Only two fields overlap.
+You can see that in our own examples.
+The [AG-UI approvals example](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/interrupts), which runs LangGraph behind the bridge, has the same `app.config.ts` as the AG-UI streaming example plus one line:
 
 ```ts
-// cockpit/chat/a2ui — LangGraph
-provideAgent({
-  apiUrl: environment.langGraphApiUrl,
-  assistantId: environment.a2uiAssistantId,
-});
-
-// cockpit/ag-ui/a2ui — AG-UI
-provideAgent({ url: new URL('agent', document.baseURI).pathname });
+interruptTransport: 'auto',
 ```
 
-The shapes aren't merely different in spelling.
-They describe different topologies.
-LangGraph addresses a platform API and names a graph on it.
-AG-UI addresses one HTTP endpoint that streams Server-Sent Events, and the endpoint is the whole address space.
+Either way, your approval card calls `agent.resume()` with the decision.
+The session shapes the request the backend expects.
+What the decision *means*, approve, decline or edit, is still defined by your backend.
 
-<StackDiagram highlight="contract" caption="Two adapters, one contract — the UI cannot tell which runtime answered." />
+## What about AG-UI runtimes that aren't LangGraph?
 
-One SSE route to allowlist, proxy, and monitor is a smaller operational surface than a platform API with a run lifecycle behind it.
-Whether that simplicity is a feature depends entirely on the next section.
+Everything above holds for them, and we measured it.
+The [AG-UI streaming example](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/streaming) and the AWS Strands, Microsoft Agent Framework and Mastra examples share one `app.config.ts`, byte for byte.
 
-### `state()` is the same signal with two different write paths
-
-Both adapters expose `state: Signal<TState>`.
-Your template binds to it identically.
-Underneath, they are filled by mechanisms with different failure modes.
-
-On AG-UI, the server writes state with `STATE_SNAPSHOT` (a full replacement) and `STATE_DELTA` (a list of RFC-6902 JSON Patch operations applied to the current document).
-Patches apply in order, and a patch that fails (bad path, failed `test` op) throws for the whole batch.
-When you pass a state patch to `submit()`, the adapter merges it into the source agent's client state optimistically and lets the server's next snapshot win.
-
-On LangGraph, state is graph state.
-It arrives on the `values` stream, it's typed to your graph's schema, and it's written back through the platform's thread-state API rather than carried on the next run's input.
-
-Take that as a coupling warning, not a bug report.
-Code that only reads `state()` is portable.
-Code that reasons about *when* and *how* state converges — optimistic local merge versus authoritative checkpoint — isn't, and it won't fail to compile when you move it.
-
-### Threads cascade into code that has nothing to do with the agent
-
-Our canonical demo runs on LangGraph and carries thread persistence.
-The AG-UI demo doesn't.
-
-The difference isn't confined to the provider.
-The LangGraph demo's routes file is 57 lines and includes a hand-written `UrlMatcher` factory, with a fourteen-line comment explaining why two separate route entries tore down the mode component mid-stream.
-The AG-UI demo's entire routes file is 13 lines: three plain path entries, a redirect, and a wildcard.
-
-The shell components tell the same story: 858 lines against 269.
-The extra weight is thread routing, a `LangGraphThreadsAdapter` wired to the sidenav, a projects service backed by local storage, refresh-on-run-end effects, and a retry-capped checkpoint push.
-
-None of that is agent code.
-All of it exists because threads are durable on one runtime and not on the other.
-
-If you're sizing a migration, this is the line item people miss.
-The adapter swap is cheap.
-The features the adapter made possible aren't.
-One more line item while you're counting: `@threadplane/chat` peer-declares `@langchain/core`, so an AG-UI-only app still installs that package today (the usage is type-only, but the install isn't optional).
-
-### Some capabilities fail at compile time
-
-`<chat-timeline>` and `<chat-timeline-slider>` both declare `input.required<AgentWithHistory>()`.
-
-`AgUiAgent` implements `Agent`, not `AgentWithHistory`.
-There is no `history` signal on it.
-
-So binding an AG-UI agent to a timeline component is a TypeScript error, not a runtime fallback and not an empty state.
-
-I think this is the correct design, and I'd rather defend it than apologize for it.
-A time-travel slider with no checkpoints to travel through isn't a degraded feature; it's a lie.
-Failing in the type system means the mismatch surfaces in your editor rather than in a demo.
-
-But it does mean "swap the provider" is only true for components bound to the neutral slice.
-Anything reaching for `AgentWithHistory` (or for the `langGraph*`-prefixed members, or `branch`, `setBranch`, `switchThread`, `queue`, `joinStream`, `lifecycle`) is runtime-coupled by construction.
-
-### The test harness forks
-
-Each workspace pair uses a different end-to-end harness entry point: `createGlobalSetup` for the LangGraph twin, `createAgUiGlobalSetup` for the AG-UI twin.
-Different backend process, different port wiring, different fixture replay.
-A runtime swap is a test-infrastructure change, not only an app change.
-
-## Is that a protocol gap or our gap?
-
-This question decides whether a missing capability is a roadmap item or a fact of life.
-
-I read the `EventType` enum in `@ag-ui/core` to answer it.
-It has thirty-three members:
-text messages, tool calls, reasoning, state snapshots and deltas, message snapshots, activities, steps, run start and finish and error, plus a `CUSTOM` and a `RAW` escape hatch.
-
-There is no event for a checkpoint.
-No event for thread history.
-No operation anywhere in `@ag-ui/client` to list, fetch, rename, or delete a thread.
-`AbstractAgent` carries a `threadId` field, but it's a correlation label on a run, not a handle to a stored object.
-Messages and state live in memory on the client.
-
-| Capability | LangGraph adapter | AG-UI adapter | Cause of the difference |
-| --- | --- | --- | --- |
-| Streaming chat, tool calls, generative UI | Yes | Yes | Parity |
-| Interrupts / approvals | Yes, first-class | Yes, via a `CUSTOM` event | Protocol — AG-UI defines no interrupt event |
-| Subagent delegation | Yes, inferred client-side (with server-announced bindings) | Yes, server-declared via the protocol's `SUBAGENT_*` events | Protocol — dedicated subagent events exist on the wire |
-| Thread list, rename, delete | Yes | No | Protocol — no thread CRUD exists |
-| Reload and restore a conversation | Yes | No | Protocol — no "fetch state of thread X" |
-| Checkpoint history, time travel, branching | Yes | No | Protocol — no checkpoint concept |
-| Queued and resumable runs, reconnect | Yes | No | Protocol — `connectAgent()` is unimplemented on the standard HTTP agent, and there is no run registry to rejoin |
-| Retry budget configuration | Yes, via `clientOptions` | No | Our gap |
-| Lifecycle observability signals | Yes, eight signals | No | Our gap |
-| `DestroyRef` teardown | Yes | No | Our gap |
-| Durable client-tool `flush()` | Yes, writes to the checkpoint | In-memory only | Both — no durable store to write to |
-
-The fourth column is worth reading twice.
-Most of the AG-UI column's "no" isn't something we neglected to build.
-It isn't expressible on the wire.
-
-The last row is the one to sit with, because it's the only one caused by both sides at once.
-Our AG-UI `flush()` is a no-op, which is defensible on its own terms, but even a perfect implementation would have nowhere durable to write, so the weaker guarantee survives fixing our half.
-
-Interrupts are the sharp example of a pure protocol gap.
-AG-UI has no interrupt event type, so our adapter recognizes a `CUSTOM` event named `on_interrupt` and parses its payload.
-That works, and it works well, but the name is a convention of the LangGraph-to-AG-UI bridge, not a protocol primitive.
-A backend that speaks AG-UI without adopting that convention wouldn't surface an interrupt to `<chat>` at all.
-
-Subagents run the other way, and this is the one place where I think AG-UI's design is simply better than LangGraph's.
-
-Our LangGraph subagent tracker is 543 lines.
-It infers subagent identity from stream namespaces, correlates namespaces back to tool-call ids, and requires you to configure `subagentToolNames: ['task']` in the provider so it knows which tool calls are delegations.
-That's client-side inference of a server-side fact, and inference is exactly as reliable as it sounds.
-
-AG-UI ships `SUBAGENT_STARTED`, `SUBAGENT_FINISHED`, and `SUBAGENT_ERROR` as first-class events, and every content event can carry a `subagentRunId`.
-The server declares "this is a subagent, here is its name, here is the tool call that dispatched it, and these messages and tool calls belong to it."
-Our reducer projects those onto the neutral `Subagent` contract, and the AG-UI provider config for the subagents demo needs no subagent option at all.
-
-For me, declared beats inferred every time.
-
-## Where is each one stronger?
-
-### AG-UI: neutrality and operations
-
-- The adapter peer-declares `@ag-ui/client` and `@ag-ui/core`: a protocol client, not a runtime SDK.
-- The wire is Server-Sent Events over plain HTTP. Every proxy and load balancer in your stack already knows what to do with it.
-- One endpoint. One thing to secure.
-- The delegation model puts the truth on the server, where it belongs.
-
-### LangGraph: everything durable
-
-- Threads with real CRUD through the SDK.
-- Checkpoint history, which is what makes `<chat-timeline>` possible at all.
-- Branch trees for time travel, and queued runs via a multitask strategy.
-- Rejoining an in-flight stream by run id, plus a configurable retry budget.
-- Eight lifecycle signals that reset on thread switch. That's the difference between "we have metrics" and "we can answer why that run was slow."
-
-<ArchFlowDiagram />
-
-This isn't a maturity gradient.
-It's a scope difference.
-AG-UI standardizes the run; LangGraph Platform also owns the store.
-A protocol that deliberately doesn't define persistence can't be criticized for lacking persistence, but you also can't build a thread sidebar on it without bringing your own store.
-
-## Where is our AG-UI adapter thin?
-
-I'd rather you hear this from me than find it in the source.
-
-The LangGraph adapter is 5,817 lines of non-test source.
-The AG-UI adapter is 1,873.
-Some of that gap is protocol scope.
-Some of it is us.
-
-Specifically:
-
-- **No `DestroyRef` teardown.** The LangGraph adapter injects `DestroyRef` and tears its stream bridge down on destroy; the AG-UI adapter never unsubscribes and calls `abortRun()` only from `stop()`.
-  The cost is concrete: destroy the injector while a run is in flight (navigate away mid-stream from a component-scoped agent) and the run isn't cancelled.
-  The SSE connection stays open and the reducer keeps writing into signals nothing renders, until the server ends the run on its own.
-  Worse, `toAgent()`'s own documentation tells callers to rely on the provider's destroy hook, and the AG-UI provider doesn't register one.
-  That comment is wrong, and I'd rather say so here than let you discover it.
-- **`clientTools.flush()` is a no-op.** The reasoning is sound as far as it goes: `settle()` already appends a tool message to the source agent's outgoing list, so nothing further is needed to make the result reach the next run.
-  But "durable" on the LangGraph side means written to a checkpoint that survives a reload. On AG-UI it means present in a JavaScript array.
-- **No lifecycle signals, no retry configuration, no thread store.**
-
-<Callout type="warning" title="One thing not to take on faith">
-We ship an `Agent` conformance suite and both adapters pass it.
-Don't take that as proof of interchangeability.
-It's 65 lines, and most of it asserts that signals are functions, that arrays are arrays, and that `submit()` returns a promise.
-It's a shape check, not a behavioral one.
-It wouldn't catch a difference in when `isLoading` settles.
-</Callout>
-
-## What can't this post tell you?
-
-Every AG-UI backend in our repository is itself a LangGraph graph.
-Each one compiles a `StateGraph` and wraps it with the `ag_ui_langgraph` bridge behind a FastAPI SSE endpoint.
-In the A2UI pair, the two Python graphs differ by exactly two lines: a `MemorySaver` import, and passing that checkpointer to `compile()`.
-
-So what our parity data demonstrates is a **transport swap over one runtime**.
-It isn't a runtime swap.
-
-That distinction matters for anyone reading this as a portability argument.
-Whether the neutral `Agent` contract holds up against a non-LangGraph AG-UI backend we have not measured — CrewAI, Pydantic AI, something you wrote — is untested by us.
-The backends we have measured since, Mastra among them, are covered in [We Measured the Runtime Swap](/blog/we-measured-the-runtime-swap).
-I believe it holds, because the contract is built on the protocol event vocabulary rather than on any runtime's shapes.
-But belief isn't measurement, and I'm not going to dress one up as the other.
-
-Two smaller caveats.
-The interrupt path accepts two conventions (the protocol-standard `RUN_FINISHED` interrupt outcome, and the `CUSTOM` `on_interrupt` event the LangGraph bridge emits) and retains both in one session. Updated September 9, 2026: native batches take precedence in `auto` mode regardless of arrival order; Mastra uses the explicit `mastra-command` profile. Updated December 15, 2026: Mastra now uses the default `protocol` transport, and `mastra-command` is optional.
-And the subagent path rests on the protocol's `SUBAGENT_*` events, which the adapter consumes directly; each measured runtime reaches them through a small in-tree emitter, as [the measurement post](/blog/we-measured-the-runtime-swap#what-stayed-partial) records.
-
-*Editor's note: the measurement exists.*
-*Three genuinely non-LangGraph backends, two languages, and wire transcripts replayed through the shipped client, covering messages, tool calls, state, interrupts, and subagents.*
-*The results are in [We Measured the Runtime Swap](/blog/we-measured-the-runtime-swap).*
+Messages, tool calls and state crossed all three runtimes without a change to the adapter.
+Approvals didn't, at first, and both failures were ours.
+[We Measured the Runtime Swap](/blog/we-measured-the-runtime-swap) replays what each runtime actually sent.
 
 ## Conclusion
 
-The measured answer to the title is short.
-Components bound to the neutral contract move by one import line.
-Providers don't port at all.
-Features built on durability (threads, history, time travel, resumable runs) don't port either, and they take routing, shells, and services with them when they go.
+When the runtime changes, the component stays the same file.
+The session factory changes, in one place.
+What doesn't carry over is anything the old backend kept for you: threads, checkpoints, and its way of pausing for a person.
 
-So here's the recommendation from the top of the post, now that it's earned: bind to the neutral surface, make every runtime-specific reach an explicit boundary, and pick the runtime on durability rather than on ergonomics.
+So here's my recommendation.
+Bind components to the agent and nothing else.
+Pick the runtime on what your product needs it to *keep*, not on how the adapter's options look.
 LangGraph if you need the store.
-AG-UI if you need the neutrality, knowing which of our gaps are the protocol's and which are ours.
+AG-UI if you want one endpoint and a choice of runtime behind it, knowing which features you'll bring yourself.
 
-The [adapter guide](/docs/choosing-an-adapter) is the lookup table for this decision.
-[Agentic UI in Angular: production patterns](/blog/agentic-ui-in-angular-production-patterns) covers why the contract boundary is worth keeping in the first place.
-The [AG-UI walkthrough](/blog/build-fullstack-agentic-angular-apps-using-ag-ui) is where to start if you haven't wired one yet.
-
-The contract is doing its job.
-I think the interesting engineering is on the other side of it. 🤔
-If you've swapped runtimes and hit a difference this post missed, please let me know.
+[Choosing an adapter](/docs/choosing-an-adapter) is the lookup table for that decision, and the [AG-UI quickstart](/docs/angular/ag-ui/getting-started/quickstart) is where to start if you haven't wired one yet.
+If you've swapped runtimes and hit a difference I missed, please let me know.
