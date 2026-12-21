@@ -8,6 +8,7 @@ import type {
 } from './tool.js';
 import type { AgentCheckpoint } from './checkpoint.js';
 import type { AgentPlanStep } from './plan.js';
+import type { AgentDecision } from './decision.js';
 import type { AgentInterrupt } from './interrupt.js';
 import type { AgentSubagent } from './subagent.js';
 
@@ -78,6 +79,8 @@ export type AgentSnapshot<
       readonly errorDiagnostic?: AgentErrorDiagnostic;
       /** Steps the agent declared for its work, in order; absent when it declared none. */
       readonly plan?: readonly AgentPlanStep[];
+      /** Model decisions recorded for this thread, oldest first. Absent on sessions that report none. */
+      readonly decisions?: readonly AgentDecision[];
       /** Token usage the runtime reported for the most recent settled run; absent while one runs or when none was reported. */
       readonly usage?: AgentUsage;
       /**

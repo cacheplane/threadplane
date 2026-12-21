@@ -34,6 +34,11 @@
       "import": "./src/index.js",
       "default": "./src/index.js"
     },
+    "./decisions": {
+      "types": "./src/decisions/index.d.ts",
+      "import": "./src/decisions/index.js",
+      "default": "./src/decisions/index.js"
+    },
     "./tools": {
       "types": "./src/tools/index.d.ts",
       "import": "./src/tools/index.js",

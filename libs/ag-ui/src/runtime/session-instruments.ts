@@ -153,6 +153,7 @@ const REPORTED = [
   'interrupts',
   'subagents',
   'plan',
+  'decisions',
   'usage',
   'decision',
   'inputBlocked',

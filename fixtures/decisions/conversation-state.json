@@ -1,0 +1,159 @@
+{
+  "cases": [
+    { "name": "empty input", "messages": [], "options": {}, "expected": [] },
+    {
+      "name": "system messages are dropped",
+      "messages": [
+        { "type": "system", "content": "Be brief." },
+        { "type": "human", "content": "hi" },
+        { "type": "ai", "content": "hello" }
+      ],
+      "options": {},
+      "expected": [
+        { "role": "user", "content": "hi" },
+        { "role": "assistant", "content": "hello" }
+      ]
+    },
+    {
+      "name": "tool calls are kept as name and args",
+      "messages": [
+        { "type": "human", "content": "find it" },
+        { "type": "ai", "content": "", "tool_calls": [{ "name": "search", "args": { "q": "x" }, "id": "call_1" }] },
+        { "type": "tool", "content": "3 results" }
+      ],
+      "options": {},
+      "expected": [
+        { "role": "user", "content": "find it" },
+        { "role": "assistant", "content": "", "toolCalls": [{ "name": "search", "args": { "q": "x" } }] },
+        { "role": "tool", "content": "3 results" }
+      ]
+    },
+    {
+      "name": "non-text blocks become placeholders",
+      "messages": [
+        {
+          "type": "human",
+          "content": [
+            { "type": "text", "text": "look" },
+            { "type": "image_url", "image_url": { "url": "https://example.test/a.png" } },
+            { "type": "text", "text": "at this" }
+          ]
+        }
+      ],
+      "options": {},
+      "expected": [{ "role": "user", "content": "look [image] at this" }]
+    },
+    {
+      "name": "only the newest 8 are kept",
+      "messages": [
+        { "type": "human", "content": "m1" },
+        { "type": "ai", "content": "m2" },
+        { "type": "human", "content": "m3" },
+        { "type": "ai", "content": "m4" },
+        { "type": "human", "content": "m5" },
+        { "type": "ai", "content": "m6" },
+        { "type": "human", "content": "m7" },
+        { "type": "ai", "content": "m8" },
+        { "type": "human", "content": "m9" },
+        { "type": "ai", "content": "m10" }
+      ],
+      "options": {},
+      "expected": [
+        { "role": "user", "content": "m3" },
+        { "role": "assistant", "content": "m4" },
+        { "role": "user", "content": "m5" },
+        { "role": "assistant", "content": "m6" },
+        { "role": "user", "content": "m7" },
+        { "role": "assistant", "content": "m8" },
+        { "role": "user", "content": "m9" },
+        { "role": "assistant", "content": "m10" }
+      ]
+    },
+    {
+      "name": "the oldest whole message is dropped over the cap",
+      "messages": [
+        { "type": "human", "content": "first" },
+        { "type": "ai", "content": "second" },
+        { "type": "human", "content": "third" }
+      ],
+      "options": { "maxChars": 80 },
+      "expected": [
+        { "role": "assistant", "content": "second" },
+        { "role": "user", "content": "third" }
+      ]
+    },
+    {
+      "name": "a single message over the cap is cut and ended with an ellipsis",
+      "messages": [{ "type": "human", "content": "abcdefghij" }],
+      "options": { "maxChars": 36 },
+      "expected": [{ "role": "user", "content": "abcde…" }]
+    },
+    {
+      "name": "a cut inside an emoji backs off one code unit",
+      "messages": [{ "type": "human", "content": "ab😀cd" }],
+      "options": { "maxChars": 34 },
+      "expected": [{ "role": "user", "content": "ab…" }]
+    },
+    {
+      "name": "tool calls are dropped when they alone cannot fit",
+      "messages": [
+        { "type": "ai", "content": "ok", "tool_calls": [{ "name": "big", "args": { "blob": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" }, "id": "c" }] }
+      ],
+      "options": { "maxChars": 50 },
+      "expected": [{ "role": "assistant", "content": "ok" }]
+    },
+    {
+      "name": "an empty list is the last resort",
+      "messages": [{ "type": "human", "content": "hello" }],
+      "options": { "maxChars": 5 },
+      "expected": []
+    },
+    {
+      "name": "role keys are accepted and unknown kinds are dropped",
+      "messages": [
+        { "role": "user", "content": "q" },
+        { "role": "assistant", "content": "a" },
+        { "type": "function", "content": "ignored" },
+        { "content": "no kind" }
+      ],
+      "options": {},
+      "expected": [
+        { "role": "user", "content": "q" },
+        { "role": "assistant", "content": "a" }
+      ]
+    },
+    {
+      "name": "serialized-form messages are dropped",
+      "messages": [
+        { "type": "human", "content": "first" },
+        {
+          "lc": 1,
+          "type": "constructor",
+          "id": ["langchain_core", "messages", "HumanMessage"],
+          "kwargs": { "content": "serialized", "type": "human" }
+        },
+        {
+          "lc": 1,
+          "type": "constructor",
+          "id": ["langchain_core", "messages", "AIMessage"],
+          "kwargs": { "content": "serialized", "type": "ai" }
+        }
+      ],
+      "options": { "last": 2 },
+      "expected": [{ "role": "user", "content": "first" }]
+    },
+    {
+      "name": "kinds named after object members are dropped",
+      "messages": [
+        { "type": "constructor", "content": "a" },
+        { "type": "toString", "content": "b" },
+        { "type": "__proto__", "content": "c" },
+        { "role": "hasOwnProperty", "content": "d" },
+        { "role": "valueOf", "content": "e" },
+        { "type": "human", "content": "kept" }
+      ],
+      "options": {},
+      "expected": [{ "role": "user", "content": "kept" }]
+    }
+  ]
+}

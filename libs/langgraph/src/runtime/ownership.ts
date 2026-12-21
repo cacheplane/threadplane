@@ -423,13 +423,18 @@ export function ownSnapshot(
     input.plan,
     previous?.plan
   );
+  const decisions = ownDeclaredWithSharing<AgentSnapshot['decisions']>(
+    input.decisions,
+    previous?.decisions
+  );
   if (
     previous &&
     input.status === previous.status &&
     messages === previous.messages &&
     toolCalls === previous.toolCalls &&
     error === previous.error &&
-    plan === previous.plan
+    plan === previous.plan &&
+    decisions === previous.decisions
   )
     return previous;
   return freeze({
@@ -438,6 +443,7 @@ export function ownSnapshot(
     toolCalls,
     error,
     ...(plan ? { plan } : {}),
+    ...(decisions ? { decisions } : {}),
   });
 }
 
@@ -522,6 +528,7 @@ export function ownLangGraphSnapshot(
     toolCalls: core.toolCalls,
     error: core.error,
     ...(core.plan ? { plan: core.plan } : {}),
+    ...(core.decisions ? { decisions: core.decisions } : {}),
     history,
     state,
     ...(stateIssues ? { stateIssues } : {}),

@@ -337,6 +337,19 @@ describe('initial-load size gate', () => {
     });
 });
 
+describe('decisions compatibility gate', () => {
+  for (const file of [
+    'fixtures/decisions/systemone/decisions/placeholder.json',
+    'packages/threadplane-middleware/uv.lock',
+  ])
+    it(`requires library for ${file}`, () => {
+      assert.deepEqual(classifyFromAffected([file], []), {
+        ...emptyScope(),
+        library: true,
+      });
+    });
+});
+
 describe('native canonical provider inputs', () => {
   const inputs = [
     'examples/chat/python/src/graph.py',

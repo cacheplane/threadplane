@@ -24,6 +24,8 @@ absent.
 npm install @threadplane/middleware
 # peer deps:
 npm install @langchain/core @langchain/langgraph
+# for model decisions' questions and policy helpers (@threadplane/core/decisions):
+npm install @threadplane/core
 ```
 
 ## Usage
@@ -89,6 +91,107 @@ import {
   routeAfterAgent,    // → routing string (takes serverToolNames)
 } from '@threadplane/middleware/langgraph';
 ```
+
+## Model decisions
+
+A model decision asks a small classifier model closed questions inside a run, applies your
+policy to the answers, and stores a plain record in graph state under `decisions`. Clients
+read the records as `agent.decisions()` (Angular) or `useAgent().decisions` (React).
+
+- **`decisionsChannel()`** declares the `decisions` state channel. Records append, a record
+  with an existing id replaces it, and only the newest 50 are kept (`{ keep }` changes that).
+- **`conversationState(messages, { last = 8, maxChars = 16000 })`** turns LangChain messages
+  into plain `{ role, content, toolCalls? }` objects. System messages are dropped, and the
+  compact JSON never exceeds `maxChars`.
+- **`decide(definition, options)`** asks the questions, runs the definition's `resolve`, and
+  returns `{ record, answers, outcome }`. It writes nothing itself.
+
+Ask in a node of its own, so the record reaches the client in that step's state update
+before any generation starts:
+
+```ts
+import {
+  Annotation,
+  MessagesAnnotation,
+  StateGraph,
+  type LangGraphRunnableConfig,
+} from '@langchain/langgraph';
+import { TypeSafeClassifier } from '@langchain/typesafe';
+import { choice, defineDecision, pickOne } from '@threadplane/core/decisions';
+import { conversationState, decide, decisionsChannel } from '@threadplane/middleware/langgraph';
+
+const State = Annotation.Root({ ...MessagesAnnotation.spec, ...decisionsChannel() });
+
+// Built on first use and then reused, so its HTTP clients are shared across
+// decisions. Built inside a function, so a constructor that throws (no API key)
+// fails open in `decide` rather than at import.
+let classifier: TypeSafeClassifier | undefined;
+function decisionModel(): TypeSafeClassifier {
+  classifier ??= new TypeSafeClassifier({ model: 'jev-1.16.0' });
+  return classifier;
+}
+
+const route = defineDecision({
+  name: 'route',
+  version: '1',
+  questions: {
+    topic: choice('What is the user asking about?', {
+      billing: 'Charges, invoices or refunds',
+      bug: 'Something in the product is not working',
+    }),
+  },
+  resolve: ({ topic }) => {
+    const picked = pickOne(topic);
+    return picked ? { status: 'acted', selected: [picked] } : { status: 'abstained' };
+  },
+});
+
+async function classify(state: typeof State.State, config: LangGraphRunnableConfig) {
+  const { record } = await decide(route, {
+    input: conversationState(state.messages),
+    model: decisionModel,
+    config,
+  });
+  return { decisions: [record] };
+}
+
+const graph = new StateGraph(State).addNode('classify', classify); // then your agent node
+```
+
+Pass the node's `config` whole: it keeps the decision model's run nested under the node in
+traces, and its `signal` cancels the decision with the run.
+
+`definition` can be a plain object of the same shape if you do not use
+`@threadplane/core/decisions`; `decide` only needs `name`, `version?`, `questions` and
+`resolve?`. Without `resolve`, the outcome is `{ status: 'acted' }`.
+
+**Failures are open by default.** A model error, a timeout (`timeoutMs`, default 2000), a
+missing answer, an option the definition does not declare, or a `resolve` that throws or
+returns something that is not an outcome does not throw. `decide` resolves with
+`outcome: { status: 'failed', reason: 'error' | 'timeout' }`, `answers: undefined`, and a
+record whose `answers` is `{}`, so the run carries on and the client still sees what
+happened. The result's `error` holds what went wrong and is the place to log from; it is
+never written to the record. While developing, `onError: 'throw'` is the alternative.
+On a failed record, `model` and `requestId` are best-effort: they can be absent
+when the model library rejects the answer before returning it. Pass `onError: 'throw'` for
+a decision that must fail closed; a timeout then throws an `Error` named `TimeoutError`.
+Aborting `config.signal` always rejects with the signal's reason and produces no record. A `timeoutMs` that is not finite, or above
+2^31-1, sets no timer; zero or a negative value rejects with a `RangeError` before the model
+is called.
+
+**Pin the model version.** `jev-1.16.0` has a 24-month support guarantee. `jev-latest` (the
+classifier's default) moves, and the same conversation can be answered differently after
+it does. The record's `model` is the version that actually answered.
+
+**Records are plain data.** A record holds the answers, the outcome, the model, the request
+id, the latency, the input tokens when reported, and the correlation ids you pass as
+`correlate: { messageId, toolCallId }`. It never holds the input. The questions are added
+only with `includeQuestions: true`. Do not store LangChain answer objects in state. Note
+that LangChain traces a decision model's full input on its own run in LangSmith.
+
+**Policy defaults are starting points.** The thresholds in `pickOne`, `pickMany` and `band`
+are uncalibrated. Check them against labelled examples from your own traffic before you rely
+on them.
 
 ## Execution stores and receipt helper removal
 
@@ -185,3 +288,8 @@ helpers have no replacement and no new receipt table is introduced.
 
 `@langchain/core` and `@langchain/langgraph`. The package has no runtime dependencies of its
 own.
+
+The `@langchain/core` peer range stays `^1.0.0`: `decide` types its model structurally and
+imports nothing from `@langchain/core/decisions`. An app that uses a LangChain decision
+model, such as `TypeSafeClassifier` from `@langchain/typesafe`, brings `@langchain/core`
+1.4.0 or later itself.

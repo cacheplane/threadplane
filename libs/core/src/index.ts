@@ -46,6 +46,13 @@ export type {
 } from './contracts/subagent.js';
 export type { AgentPlanStep } from './contracts/plan.js';
 export { agentPlanFromState } from './contracts/plan.js';
+export type {
+  AgentDecision,
+  DecisionAnswer,
+  DecisionOutcome,
+  DecisionQuestion,
+} from './contracts/decision.js';
+export { agentDecisionsFromState } from './contracts/decision.js';
 export type { Message, Role } from './contracts/message.js';
 export { ɵrecordMessageHistory, ɵsameMessageHistory } from './contracts/message-history.js';
 export type { Citation } from './contracts/citation.js';

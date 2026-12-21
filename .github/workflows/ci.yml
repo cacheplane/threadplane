@@ -290,6 +290,7 @@ jobs:
           npx nx run ag-ui:runtime-quality
           npx nx run ag-ui:runtime-type-tests
           npx nx run ag-ui:type-tests
+          npx nx run middleware:type-tests
       - name: Set up pinned Python for native approval proof
         if: matrix.lane == 'native' || matrix.lane == 'packages'
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57
@@ -459,6 +460,13 @@ jobs:
           node scripts/react-parity/verify-angular-package.mjs
           node scripts/react-parity/verify-middleware-package.mjs
           node scripts/react-parity/verify-middleware-conformance.mjs
+      - name: Verify decide with the real classifier packages in JavaScript and Python
+        if: matrix.lane == 'packages'
+        timeout-minutes: 10
+        # Replays fixtures/decisions/systemone; uses the uv and Python set up above.
+        # --require-all: every case must replay a real recording, made by the
+        # hand-run scripts/decisions/live-check.ts.
+        run: node node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.base.json scripts/react-parity/verify-middleware-decisions.ts --require-all
       - name: Verify initial-load size budgets
         if: matrix.lane == 'packages'
         # Minimal Angular and React chat apps built from the packed packages;

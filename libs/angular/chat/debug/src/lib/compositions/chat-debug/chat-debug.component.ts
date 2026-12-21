@@ -17,6 +17,7 @@ import { ensureChatDebugRootStyles } from './chat-debug-root-styles';
 import type { DebugAgent, DebugAgentWithHistory } from './debug-agent';
 import { TimelineInspectorComponent } from './inspectors/timeline-inspector.component';
 import { StateInspectorComponent } from './inspectors/state-inspector.component';
+import { DecisionsInspectorComponent } from './inspectors/decisions-inspector.component';
 import { createPersistence } from './persistence';
 
 /** The screen edge used to dock the chat debug panel. */
@@ -25,7 +26,7 @@ export type DockPosition = 'right' | 'bottom' | 'left';
 interface TabEntry {
   readonly id: string;
   readonly label: string;
-  readonly kind: 'builtin-timeline' | 'builtin-state';
+  readonly kind: 'builtin-timeline' | 'builtin-state' | 'builtin-decisions';
 }
 
 function hasHistory(
@@ -43,7 +44,11 @@ function hasHistory(
 @Component({
   selector: 'chat-debug',
   standalone: true,
-  imports: [TimelineInspectorComponent, StateInspectorComponent],
+  imports: [
+    TimelineInspectorComponent,
+    StateInspectorComponent,
+    DecisionsInspectorComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     CHAT_DEBUG_TOKENS,
@@ -497,7 +502,9 @@ function hasHistory(
         />
         } } @case ('builtin-state') {
         <chat-debug-state-tab [agent]="currentAgent" />
-        } }
+        } @case ('builtin-decisions') { @if (decisionRecords(); as records) {
+        <chat-debug-decisions-tab [decisions]="records" />
+        } } }
       </div>
     </div>
     }
@@ -528,6 +535,11 @@ export class ChatDebugComponent {
     const agent = this.agent();
     return agent && hasHistory(agent) ? agent : null;
   });
+  protected readonly decisionRecords = computed(() => {
+    // The Decisions tab is offered to an agent whose `decisions()` is a list.
+    const decisions = this.agent()?.decisions;
+    return typeof decisions === 'function' ? decisions() : undefined;
+  });
   private readonly hydrated = signal(false);
 
   /** Reads `agent.status()` reactively for the launcher dot. */
@@ -549,6 +561,15 @@ export class ChatDebugComponent {
           ]
         : []),
       { id: 'state', label: 'State', kind: 'builtin-state' },
+      ...(this.decisionRecords() !== undefined
+        ? [
+            {
+              id: 'decisions',
+              label: 'Decisions',
+              kind: 'builtin-decisions',
+            } satisfies TabEntry,
+          ]
+        : []),
     ];
   });
 

@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve } from 'node:path';
 import { startAimock, type AimockHandle } from './aimock-runner';
-import { resolveAimockLaunch } from './aimock-mode';
+import { backendModelEnv, resolveAimockLaunch } from './aimock-mode';
 
 export interface CreateGlobalSetupOpts {
   /** Repo-relative path to the python langgraph project. */
@@ -99,11 +99,7 @@ export async function startLanggraphBackend(opts: {
     ['run', 'langgraph', 'dev', '--port', String(opts.langgraphPort), '--no-browser'],
     {
       cwd: resolve(opts.root, opts.langgraphCwd),
-      env: {
-        ...process.env,
-        OPENAI_BASE_URL: aimock.baseUrl,
-        OPENAI_API_KEY: launch.openaiApiKey,
-      },
+      env: backendModelEnv(aimock, launch),
       stdio: 'pipe',
       // detached:true puts the process in its own group so teardown can
       // kill the whole tree (uv → python → langgraph dev) via process.kill(-pid).

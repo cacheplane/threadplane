@@ -33,3 +33,16 @@ export type {
   PostgresRow,
   PostgresTaggedSql,
 } from './postgres-client-tool-execution-store.js';
+export type {
+  AnswersOf,
+  DecisionAnswer,
+  DecisionDefinitionLike,
+  DecisionModel,
+  DecisionOutcome,
+  DecisionQuestion,
+  DecisionRecord,
+} from './decisions/types.js';
+export { compileQuestions, readAnswers } from './decisions/compile.js';
+export { conversationState, type ConversationMessage } from './decisions/conversation-state.js';
+export { decisionsChannel, reduceDecisions } from './decisions/channel.js';
+export { decide, type DecideOptions, type DecideResult } from './decisions/decide.js';

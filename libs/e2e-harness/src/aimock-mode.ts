@@ -1,11 +1,15 @@
 import { dirname, join } from 'node:path';
-import type { AimockStartOptions } from './aimock-runner';
+import type { AimockHandle, AimockStartOptions } from './aimock-runner';
 
 export interface AimockLaunch {
   startOptions: AimockStartOptions;
   /** Value for the spawned backend's OPENAI_API_KEY. Record mode proxies
    * upstream, so the auth header must be real; replay never leaves the mock. */
   openaiApiKey: string;
+  /** Value for the spawned backend's TYPESAFE_API_KEY (System One decisions).
+   * Replay uses a placeholder; record passes the caller's key through and
+   * stays unset without one, so chat-only recordings need no decision key. */
+  typesafeApiKey: string | undefined;
 }
 
 /**
@@ -33,10 +37,31 @@ export function resolveAimockLaunch(fixturesDir: string): AimockLaunch {
         recordDir: process.env['AIMOCK_RECORD_DIR'] ?? join(dirname(fixturesDir), '.aimock-recordings'),
       },
       openaiApiKey: process.env['OPENAI_API_KEY'],
+      typesafeApiKey: process.env['TYPESAFE_API_KEY'],
     };
   }
   return {
     startOptions: { mode: 'replay', fixturePath: fixturesDir },
     openaiApiKey: 'test-not-used',
+    typesafeApiKey: 'test-not-used',
   };
+}
+
+/**
+ * Environment for a spawned backend: both its chat model (OpenAI) and its
+ * decision model (System One) target aimock.
+ */
+export function backendModelEnv(
+  aimock: Pick<AimockHandle, 'url' | 'baseUrl'>,
+  launch: Pick<AimockLaunch, 'openaiApiKey' | 'typesafeApiKey'>,
+  base: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {
+    ...base,
+    OPENAI_BASE_URL: aimock.baseUrl,
+    OPENAI_API_KEY: launch.openaiApiKey,
+    TYPESAFE_BASE_URL: aimock.url,
+  };
+  if (launch.typesafeApiKey !== undefined) env['TYPESAFE_API_KEY'] = launch.typesafeApiKey;
+  return env;
 }

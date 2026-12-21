@@ -1,6 +1,13 @@
 export { startAimock, type AimockHandle, type AimockStartOptions } from './aimock-runner';
 export { resolveAimockLaunch, type AimockLaunch } from './aimock-mode';
 export {
+  createDecisionMount,
+  loadDecisionFixtures,
+  type DecisionFixture,
+  type DecisionMountOptions,
+  type DecisionRequestInfo,
+} from './decision-mount';
+export {
   sendPromptAndWaitForInterrupt,
   clickInterruptActionAndWaitFinal,
   submitAndWaitForResponse,

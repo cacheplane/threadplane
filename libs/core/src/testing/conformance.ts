@@ -55,6 +55,7 @@ const STATUSES = ['idle', 'running', 'error'];
 const OUTCOMES = ['success', 'error', 'aborted', 'interrupted', 'paused'];
 const LISTS = [
   'plan',
+  'decisions',
   'interrupts',
   'subagents',
   'streamingToolCalls',

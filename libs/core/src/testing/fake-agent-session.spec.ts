@@ -181,6 +181,15 @@ describe('createFakeAgentSession', () => {
     expect('plan' in fake.session.getSnapshot()).toBe(false);
   });
 
+  it('publishes decisions and removes the key when unset', () => {
+    const fake = createFakeAgentSession();
+    const record = { id: 'd1', name: 'route', site: 'run', at: '2026-12-20T00:00:00.000Z', answers: { intent: { type: 'choice', choice: 'chat', probabilities: { chat: 0.9, filter: 0.1 } } }, outcome: { status: 'acted', selected: ['chat'] } } as const;
+    fake.set({ decisions: [record] });
+    expect(fake.session.getSnapshot().decisions).toEqual([record]);
+    fake.set({ decisions: undefined });
+    expect('decisions' in fake.session.getSnapshot()).toBe(false);
+  });
+
   it('dispose releases subscribers and rejects later submissions', async () => {
     const fake = createFakeAgentSession();
     const notify = vi.fn();
