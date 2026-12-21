@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import ts from 'typescript';
 
 export const DEFAULT_SCOPE = {
@@ -262,6 +263,6 @@ dispositions separately. No research Markdown is read at runtime.`);
   console.log(`Parity inventory and planning ownership valid (not implementation parity). ${JSON.stringify(summarize(actual))}`);
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   try { main(process.argv.slice(2)); } catch (error) { console.error(error.message); process.exitCode = 1; }
 }

@@ -2,8 +2,8 @@ import https from 'node:https';
 import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { isAbsolute, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isAbsolute, join } from 'node:path';
+import { isEntryPoint } from '../entry-point.mjs';
 
 export const PROJECT = '5d9f70b9-895c-4319-b1e2-9a433d68b57c';
 export const SERVICE = 'ef1e4dff-35a7-40f0-ba7f-6e1a260171f0';
@@ -337,6 +337,6 @@ export async function runCli(env = process.env, args = process.argv.slice(2)) {
   }
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (isEntryPoint(import.meta.url)) {
   process.exitCode = await runCli();
 }

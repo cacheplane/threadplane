@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 /** Closed invocation: source root is derived from this module, never a CLI path. */
 export function parseProofArguments(arguments_) {
   const names = ['retain', 'python', 'environment', 'home', 'tmpdir'];
@@ -770,10 +771,7 @@ export async function runInstalledApplicationProof(options) {
   if (failure) throw failure;
   return report;
 }
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     await runInstalledApplicationProof(
       parseProofArguments(process.argv.slice(2))

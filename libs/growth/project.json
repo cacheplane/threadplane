@@ -14,7 +14,8 @@
       "{workspaceRoot}/scripts/growth-linkedin*",
       "{workspaceRoot}/scripts/import-resend-lifecycle*",
       "{workspaceRoot}/scripts/cancel-resend-lifecycle*",
-      "{workspaceRoot}/scripts/resend-receiving*"
+      "{workspaceRoot}/scripts/resend-receiving*",
+      "{workspaceRoot}/scripts/entry-point*"
     ]
   },
   "targets": {
