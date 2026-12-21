@@ -213,6 +213,9 @@ const ROUTES = [
   '/docs/angular/langgraph/guides/streaming?mode=api',
   '/docs/angular/langgraph/guides/streaming?mode=code',
   '/docs/react/langgraph/guides/streaming',
+  // Batch 4 (Concepts)
+  '/blog/what-is-a-threadplane', '/blog/durable-agent-interfaces',
+  '/blog/one-agent-backend-two-frontends', '/blog/react-langgraph-agent-ui',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
