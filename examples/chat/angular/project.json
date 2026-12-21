@@ -26,7 +26,7 @@
     },
     "build": {
       "executor": "@angular/build:application",
-      "dependsOn": ["inject-env"],
+      "dependsOn": ["inject-env", { "target": "engine", "projects": ["a2ui"] }],
       "outputs": ["{options.outputPath.base}"],
       "options": {
         "outputPath": {
@@ -114,7 +114,7 @@
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",
-      "dependsOn": ["inject-env"],
+      "dependsOn": ["inject-env", { "target": "engine", "projects": ["a2ui"] }],
       "options": {
         "port": 4200
       },
@@ -130,6 +130,7 @@
     },
     "test": {
       "executor": "@nx/vitest:test",
+      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
       "options": {
         "configFile": "examples/chat/angular/vite.config.mts"
       }

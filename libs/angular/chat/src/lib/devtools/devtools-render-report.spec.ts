@@ -1,3 +1,4 @@
+import {basicCatalogId} from '@threadplane/a2ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
@@ -73,10 +74,10 @@ class TextComponent {
 class FallbackComponent {}
 
 function a2uiState(components: Record<string, unknown>[], data?: Record<string, unknown>) {
-  const store = createA2uiSurfaceStore();
-  store.apply({ version: 'v0.9', createSurface: { surfaceId: 's1', catalogId: 'basic' } } as never);
-  store.apply({ version: 'v0.9', updateComponents: { surfaceId: 's1', components } } as never);
-  if (data) store.apply({ version: 'v0.9', updateDataModel: { surfaceId: 's1', path: '/', value: data } } as never);
+  const store = createA2uiSurfaceStore({renderFallbacks:true});
+  store.apply({ version: '1.0', createSurface:{catalogId:basicCatalogId,surfaceId: 's1' } } as never);
+  store.apply({ version: '1.0', updateComponents: { surfaceId: 's1', components } } as never);
+  if (data) store.apply({ version: '1.0', updateDataModel: { surfaceId: 's1', path: '/', value: data } } as never);
   return { store, state: () => store.surfaceState('s1')() };
 }
 
@@ -94,7 +95,7 @@ describe('render devtools report', () => {
   });
 
   describe('an A2UI surface', () => {
-    it('reports an unknown component unresolved and its subtree hidden, keyed by surfaceId', async () => {
+    it('reports an unknown component unresolved and omits its uninstantiated subtree, keyed by surfaceId', async () => {
       const reports = listen();
       const { state } = a2uiState([
         { id: 'root', component: 'Column', children: ['title', 'mystery'] },
@@ -118,8 +119,6 @@ describe('render devtools report', () => {
         { key: 'root', type: 'Column', state: 'mounted' },
         { key: 'title', type: 'Text', state: 'mounted' },
         { key: 'mystery', type: 'Mystery', state: 'unresolved' },
-        { key: 'inner', type: 'Column', state: 'hidden' },
-        { key: 'leaf', type: 'Text', state: 'hidden' },
       ]);
       expect(report.registry).toEqual(Object.keys(a2uiBasicCatalog()));
       expect(report.registry).toContain('Column');
@@ -128,11 +127,10 @@ describe('render devtools report', () => {
       expect(report.tMs).toBeLessThanOrEqual(performance.now());
     });
 
-    it('reports a data-bound component as fallback until its data arrives, then mounted', async () => {
+    it('reports a pending child until its descriptor arrives, then mounted', async () => {
       const reports = listen();
       const surface = a2uiState([
         { id: 'root', component: 'Column', children: ['name'] },
-        { id: 'name', component: 'Text', text: { path: '/name' } },
       ]);
       TestBed.configureTestingModule({ imports: [A2uiSurfaceComponent] });
       const fx = TestBed.createComponent(A2uiSurfaceComponent);
@@ -142,7 +140,7 @@ describe('render devtools report', () => {
       await settle(fx);
       expect(states(reports.at(-1))).toEqual({ root: 'mounted', name: 'fallback' });
 
-      surface.store.apply({ version: 'v0.9', updateDataModel: { surfaceId: 's1', path: '/name', value: 'Ada' } } as never);
+      surface.store.apply({ version: '1.0', updateComponents: {surfaceId:'s1',components:[{id:'name',component:'Text',text:'Ada'}]} } as never);
       fx.componentRef.setInput('state', surface.state());
       fx.detectChanges();
       await settle(fx);

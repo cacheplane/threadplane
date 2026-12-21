@@ -1,132 +1,36 @@
 ---
 title: "Surface Store"
-description: "Apply A2UI messages to an app-owned store, subscribe to live surfaces and see when an incoming update replaces a local edit."
+description: "Keep a session across turns, observe React surface updates and dispose the store when the conversation ends."
 ---
 
-# How do I keep a surface between messages?
+# Manage live surfaces
 
-Suppose your agent sends a form in one message and changes the itinerary in the next.
-Let's keep the v0.9 form in a store that belongs to the conversation.
+Use one store per conversation and creating agent when a follow-up message can update an earlier form. Feed each incoming frame once. Coordinate routing outside the visual component so rerenders cannot replay operations.
 
-For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), the runtime owns the surfaces and their data. Apply frames with `runtime.apply(frame)` and read a copy of the model with `runtime.model(surfaceId)`.
-
-## Goals
-
-- Apply incoming messages to one `createA2uiSurfaces()` store.
-- Subscribe to its current snapshot in React.
-- Compare an edit with a later update from the agent.
-
-## When does a surface appear?
-
-The store needs a `createSurface` and a component with the ID `root`.
-It can receive them in either order.
-It also keeps data that arrived before the surface was ready.
-
-~~~ts
-import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
+```ts
+import { basicCatalogId } from '@threadplane/a2ui';
 import { createA2uiSurfaces } from '@threadplane/content/a2ui';
 
-const surfaces = createA2uiSurfaces();
-const surfaceId = 'portland';
-const version = 'v0.9';
-surfaces.apply({
-  version,
-  createSurface: { surfaceId, catalogId: A2UI_BASIC_CATALOG_ID },
+const store = createA2uiSurfaces({
+  send: (frame, metadata) => console.log(frame, metadata)
 });
-console.log(surfaces.getSnapshot().surfaces.length); // 0
-
-surfaces.apply({
-  version,
-  updateComponents: {
-    surfaceId,
-    components: [
-      { id: 'root', component: 'TextField', label: 'Guest', value: { path: '/guest' } },
-    ],
-  },
+store.apply({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'booking', catalogId: basicCatalogId,
+    dataModel: { city: 'Lisbon' },
+    components: [{ id: 'root', component: 'Text', text: { '@path': '/city' } }]
+  }
 });
-console.log(surfaces.getSnapshot().surfaces.length); // 1
+store.setValue('booking', '/city', 'Porto');
+```
 
-surfaces.setValue(surfaceId, '/guest', 'Ada');
-const edited = surfaces.getSnapshot();
-surfaces.apply({
-  version,
-  updateDataModel: { surfaceId, path: '/guest', value: 'Grace' },
-});
-console.log(edited.surfaces[0]?.dataModel);                 // { guest: 'Ada' }
-console.log(surfaces.getSnapshot().surfaces[0]?.dataModel); // { guest: 'Grace' }
+## Observe the store
 
-surfaces.apply({ version, deleteSurface: { surfaceId } });
-console.log(surfaces.getSnapshot().surfaces.length); // 0
-surfaces.dispose();
-~~~
+Inside a component, subscribe with `useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)`. Map `snapshot.surfaces` to `<A2uiSurface key={surface.surfaceId} surface={surface} surfaces={store} />`.
 
-Notice that `edited` still contains Ada.
-Each published snapshot is immutable.
-The store replaces a value at the specified path, so the most recent write wins.
-An update to another field leaves the guest alone.
+The store publishes a snapshot after the surface has a root. Each snapshot owns its component descriptors and data. Earlier snapshots stay unchanged. Local edits update the model without submitting a turn. `store.runtime` is the same session used by the standalone renderer.
 
-## How do I connect a stream to React?
+## End a session
 
-Here's a conversation object you can create once when you open the trip.
-This example assumes the stream contains trusted A2UI lines after the chat marker.
-For other sources, [validate the messages](/docs/react/a2ui/guides/adapters-and-validation) before applying them.
-
-~~~tsx
-'use client';
-
-import { useSyncExternalStore } from 'react';
-import { createA2uiMessageParser } from '@threadplane/a2ui';
-import { createA2uiSurfaces, type A2uiSurfaces } from '@threadplane/content/a2ui';
-import { A2uiSurface } from '@threadplane/react/a2ui';
-import '@threadplane/react/a2ui/styles.css';
-
-export function openTrip() {
-  const surfaces = createA2uiSurfaces();
-  return {
-    surfaces,
-    startMessage() {
-      const parser = createA2uiMessageParser();
-      function push(chunk: string) {
-        for (const message of parser.push(chunk)) surfaces.apply(message);
-      }
-      return { push, finish: () => push('\n') };
-    },
-    close: () => surfaces.dispose(),
-  };
-}
-
-export function TripForms({ surfaces }: { surfaces: A2uiSurfaces }) {
-  const snapshot = useSyncExternalStore(
-    surfaces.subscribe, surfaces.getSnapshot, surfaces.getSnapshot,
-  );
-  return (
-    <>
-      {snapshot.surfaces.map((surface) => (
-        <A2uiSurface key={surface.surfaceId} surface={surface} surfaces={surfaces}
-          onAction={(message) => console.log(message)} />
-      ))}
-    </>
-  );
-}
-~~~
-
-Call `openTrip()` when the conversation starts and pass its `surfaces` to `TripForms`.
-For each new message call `startMessage()`, pass each new chunk to `push` and call `finish()` when the stream ends.
-This parser expects just the new text.
-[`A2uiMessageSurfaces`](/docs/react/chat/a2ui/overview) takes the entire growing string.
-
-## Who disposes of the store?
-
-`useSyncExternalStore` releases the component's subscription when it unmounts.
-Stop the stream and call `close()` when the conversation ends.
-Further writes to a disposed store throw.
-
-A local `setValue` needs an absolute path below the root.
-It returns `false` for a surface that isn't live or a primitive value that hasn't changed.
-Use [`updateDataModel`](/docs/react/a2ui/guides/data-model) to replace the whole model.
-
-## Conclusion
-
-A parser belongs to a stream.
-The store can outlive any one message.
-Let's [render a surface](/docs/react/chat/a2ui/surface-component) and use the same store for edits and actions.
+Unsubscribe any manual listeners and call `store.dispose()`. A `deleteSurface` frame removes one surface while leaving other forms intact. Avoid recycling an old surface handle after deletion. If each response is self-contained, the [chat renderer](/docs/react/chat/a2ui/overview) handles the message lifetime for you.

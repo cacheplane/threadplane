@@ -61,7 +61,7 @@ type TextVariant = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'caption' | 'body';
 })
 export class A2uiTextComponent {
   readonly text = input<string>('');
-  /** v0.9 prop: typography variant. */
+  /** 1.0 prop: typography variant. */
   readonly variant = input<TextVariant>('body');
   protected readonly headingLevel = computed(() =>
     /^h[1-5]$/.test(this.variant()) ? Number(this.variant()[1]) : null);

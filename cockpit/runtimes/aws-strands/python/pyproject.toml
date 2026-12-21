@@ -8,8 +8,6 @@ dependencies = [
     "ag-ui-strands>=1.2.0",
     "ag-ui-protocol>=1.0.0",
     "strands-agents[openai]>=1.70.0",
-    # Keep the shared deployment on the same tested v0.9 producer.
-    "ag-ui-a2ui-toolkit==0.0.6",
     # Declared directly (not only via the [openai] extra) so the generated
     # ag-ui-dev requirements union — which carries only deps attributed to
     # this cockpit-* project — keeps the OpenAI client the Strands provider

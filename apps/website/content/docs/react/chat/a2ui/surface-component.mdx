@@ -1,218 +1,35 @@
 ---
 title: "A2uiSurface"
-description: "Bind a field in each row of an itinerary, show validation errors and handle local functions and outbound actions in React."
+description: "Mount a live session by surface ID, receive actions and display read-only snapshots in React."
 ---
 
-# How do I render one A2UI surface?
+# Render one surface in React
 
-Let's give each stop on a trip a field for the train platform.
-We'd like to edit the platform, check the value and decide which actions to send to the agent.
+Use `A2uiSurface` from `@threadplane/react/a2ui`. The session owner decides which agent receives each action. Keep the runtime alive across render passes.
 
-This example uses the v0.9 renderer. For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), pass a runtime and `surfaceId` to `A2uiV1Surface` from `@threadplane/react/a2ui/v1`. Handle outbound messages in the runtime's `send` callback.
+```tsx
+import type { A2uiRuntime } from '@threadplane/a2ui';
+import { A2uiSurface } from '@threadplane/react/a2ui';
 
-## Goals
-
-- Keep edits in an application-owned store.
-- Repeat a row for each stop.
-- Show a validation message next to the field that failed.
-- Run a function locally and inspect a separate button action.
-
-## How do I make the fields editable?
-
-Pass the current `surface` snapshot and the `surfaces` store it came from.
-Here's a complete local example using the [basic catalog](/docs/react/chat/a2ui/catalog).
-
-~~~tsx
-'use client';
-
-import { useState, useSyncExternalStore } from 'react';
-import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
-import { createA2uiSurfaces } from '@threadplane/content/a2ui';
-import { A2uiSurface, type A2uiSurfaceProps } from '@threadplane/react/a2ui';
-import '@threadplane/react/a2ui/styles.css';
-
-function createTrip() {
-  const surfaces = createA2uiSurfaces();
-  const version = 'v0.9';
-  const surfaceId = 'trip';
-  const city = { path: 'city' };
-  const platform = { path: 'platform' };
-  surfaces.apply({
-    version,
-    createSurface: {
-      surfaceId, catalogId: A2UI_BASIC_CATALOG_ID,
-      theme: { primaryColor: '#126052', agentDisplayName: 'Trip planner' },
-    },
-  });
-  surfaces.apply({
-    version,
-    updateComponents: {
-      surfaceId,
-      components: [
-        { id: 'root', component: 'List', children: { path: '/stops', componentId: 'stop' } },
-        { id: 'stop', component: 'Row', children: ['field', 'save', 'show'] },
-        {
-          id: 'field', component: 'TextField', label: city, value: platform,
-          checks: [{
-            condition: { call: 'required', args: { value: platform } },
-            message: 'Enter a platform.',
-          }],
-        },
-        {
-          id: 'save', component: 'Button', child: 'saveLabel', variant: 'primary',
-          action: { event: { name: 'saveStop', context: { city, platform } } },
-        },
-        { id: 'saveLabel', component: 'Text', text: 'Save stop' },
-        {
-          id: 'show', component: 'Button', child: 'showLabel',
-          action: { functionCall: { call: 'showCity', args: { city } } },
-        },
-        { id: 'showLabel', component: 'Text', text: 'Show city' },
-      ],
-    },
-  });
-  surfaces.apply({
-    version,
-    updateDataModel: {
-      surfaceId,
-      value: { stops: [{ city: 'Portland', platform: '1' }, { city: 'Salem', platform: '' }] },
-    },
-  });
-  return surfaces;
+export function Booking({ runtime }: { runtime: A2uiRuntime }) {
+  return <A2uiSurface runtime={runtime} surfaceId="booking" />;
 }
+```
 
-const functions: A2uiSurfaceProps['functions'] = {
-  showCity: ({ city }) => console.log(city),
-};
+Import `@threadplane/react/a2ui/styles.css` once. The surface subscribes to the selected runtime. A root that has not arrived yet leaves the surface empty. Replacing or deleting the surface discards its view state.
 
-export function TrainStops() {
-  const [surfaces] = useState(createTrip);
-  const snapshot = useSyncExternalStore(
-    surfaces.subscribe, surfaces.getSnapshot, surfaces.getSnapshot,
-  );
-  return (
-    <>
-      {snapshot.surfaces.map((surface) => (
-        <A2uiSurface
-          key={surface.surfaceId}
-          surface={surface}
-          surfaces={surfaces}
-          functions={functions}
-          onAction={(message) => console.log(message)}
-          onValidationError={({ error }) => console.warn(error.path, error.message)}
-        />
-      ))}
-    </>
-  );
-}
-~~~
+## Select the right input
 
-Open the console and click **Show city** in the second row.
-You should see Salem.
-Now click **Save stop** in that row.
-The field displays **Enter a platform.** and the console identifies `/stops/1/platform`.
+| Source | React usage |
+| --- | --- |
+| Live runtime | `runtime={runtime} surfaceId="booking"` |
+| Live store | `surface={snapshot} surfaces={store}` |
+| Detached Basic snapshot | `surface={snapshot}` |
 
-Enter **3**, then save again.
-This time `onAction` receives an event with the following values in `action`, along with a timestamp.
+The runtime’s `send(frame, metadata)` callback receives outbound frames. With the live store form you can also use `onAction` and `onValidationError` to observe events. Choose a single path for submission so a user click reaches the agent once.
 
-~~~json
-{
-  "name": "saveStop",
-  "surfaceId": "trip",
-  "sourceComponentId": "save",
-  "label": "Save stop",
-  "context": { "city": "Salem", "platform": "3" }
-}
-~~~
+## History and lifecycle
 
-## Who owns the edits?
+Detached snapshots are read-only. For an archived Foundation surface, create an isolated runtime with `{ ...extension.runtime, readOnly: true }` and pass its registered `catalogs`. Never replay privileged operations into an active session. Call `runtime.dispose()` when the creating agent’s session ends.
 
-The [surface store](/docs/react/chat/a2ui/surface-store) does.
-A keystroke writes to the bound path and publishes a new snapshot.
-A later agent update to that path replaces the local value.
-
-Omit `surfaces` to make inputs read-only.
-An input bound to a literal or a function result is also fixed because there's no path to write to.
-For a historical card, consider the buttons too.
-Omit `onAction` to disable event buttons, and check which local functions are still available.
-
-## How does each row find its platform?
-
-A `Row`, `Column` or `List` can use template children.
-Here the `List` repeats `stop` for every item at `/stops`.
-Inside the second row, `city` reads `/stops/1/city`.
-Use a leading slash to read from the root, or `.` in a React template to read the item itself.
-
-Both buttons named **Save stop** report the template ID `save`.
-Include a stable stop ID in the context if two stops could have the same city.
-Rows are matched by position, so reordering a list can move local state, such as a selected tab, to a different stop.
-
-## What happens when a check fails?
-
-An event button checks all inputs on the surface.
-Try clearing Salem's platform and saving Portland.
-Each invalid field shows its first failing message, and assistive technology can identify the field and its error.
-`onValidationError` receives the first failure as `VALIDATION_FAILED`.
-`onAction` doesn't run.
-
-Messages stay hidden until a press is blocked.
-After that, each one clears when the corresponding input passes.
-A failed check on the button itself disables that button without displaying a field error.
-See [adapters and validation](/docs/react/a2ui/guides/adapters-and-validation) to evaluate the rules directly.
-
-## When does the agent get an action?
-
-Your application decides whether to forward the [action message](/docs/react/a2ui/guides/message-protocol).
-Its context reflects the latest edits.
-With `sendDataModel: true`, it also includes the entire surface model.
-
-If you submit the serialized action as a user message, `Chat` and `MessageList` display the button's label.
-Without literal text, an action named `saveStop` reads “Save stop”.
-Pass `a2uiActionLabels={false}` to show the original message.
-
-## Which functions run locally?
-
-A `functionCall` button receives resolved arguments and skips the input checks.
-That's why **Show city** worked before you filled in the platform.
-A button without a matching function is disabled.
-
-`openUrl` is built in.
-It opens HTTP, HTTPS, mail and telephone links in a new tab without an opener.
-If you override it, your function receives the unchecked address.
-
-A function used as a prop calculates a value instead.
-For example, a `Text` component can display the current number of seats.
-
-~~~json
-{
-  "id": "summary",
-  "component": "Text",
-  "text": {
-    "call": "formatString",
-    "args": { "value": "${/party} ${pluralize(value:${/party}, one:'seat', other:'seats')}" }
-  }
-}
-~~~
-
-## How do I change the theme?
-
-Our `createSurface` message sets an accent and displays **Trip planner** above the list.
-`theme.iconUrl` adds an icon.
-Only a hex `primaryColor` is accepted.
-The renderer picks white or near-black text for contrast.
-
-You can also set `--a2ui-*` custom properties through `className`.
-The agent's inline accent takes precedence.
-To pin the palette, import a theme alongside the base CSS.
-
-~~~ts
-import '@threadplane/react/a2ui/styles.css';
-import '@threadplane/react/a2ui/themes/material-dark.css';
-~~~
-
-The other choices are `default-light.css`, `default-dark.css` and `material-light.css` in the same directory.
-
-## Conclusion
-
-A bound input writes to the store, a local function runs in the browser and an event gives you a message to forward.
-If you'd like to replace the platform field with one of your own, let's [customize the catalog](/docs/react/chat/a2ui/catalog).
+See the [local form](/docs/react/a2ui/getting-started/quickstart) and [surface store](/docs/react/chat/a2ui/surface-store).

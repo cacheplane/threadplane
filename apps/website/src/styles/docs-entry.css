@@ -27,6 +27,12 @@
   line-height: 1.6;
   color: var(--color-text-secondary);
 }
+.docs-entry-chat p a,
+.docs-entry-card p a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .docs-entry-section + .docs-entry-section {
   margin-top: var(--entry-gap);
 }

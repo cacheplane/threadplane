@@ -107,7 +107,7 @@ export function createBookingForm(
       !plainRecord(c.value)
     )
       continue;
-    const field = String(c.value.path).slice(1) as BookingField;
+    const field = String(c.value['@path']).slice(1) as BookingField;
     controls.set(c.id, { field, token: surface.token(c.id)! });
   }
   const root = surface.token('root');

@@ -50,7 +50,7 @@ test('capture mobile hero poster', async ({ page }) => {
   // where the composer has cleared again and would satisfy the check above.
   await expect(page.locator('.hero__take')).toBeVisible();
   expect(await page.locator('[data-hero-surface] textarea').inputValue()).toBe('');
-  expect(await page.locator('a2ui-surface').count()).toBe(0);
+  expect(await page.locator('.a2ui-surface[data-surface-id]').count()).toBe(0);
   expect(await page.locator('[data-hero-surface] chat-message[data-role="user"]').count()).toBe(1);
   // Guards the TOP EDGE, which none of the checks above can see. The clipping
   // edge is NOT the viewport's y=0: the timeline lives in its own scroll
@@ -105,7 +105,7 @@ test('capture mobile hero poster', async ({ page }) => {
   const png = await page.screenshot({ type: 'png', fullPage: false });
   // A capture that crosses into the next prompt must not replace the asset.
   expect(await page.locator('[data-hero-surface] textarea').inputValue()).toBe('');
-  expect(await page.locator('a2ui-surface').count()).toBe(0);
+  expect(await page.locator('.a2ui-surface[data-surface-id]').count()).toBe(0);
   expect(await page.locator('[data-hero-surface] chat-message[data-role="user"]').count()).toBe(1);
   // Quality 40 keeps this capture below the 36KB mobile poster budget.
   // Inspect the text if a future capture needs a lower encoding quality.

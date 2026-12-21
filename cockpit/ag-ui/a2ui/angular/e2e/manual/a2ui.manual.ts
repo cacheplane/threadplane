@@ -20,6 +20,6 @@ test.describe('AG-UI A2UI Example', () => {
   test('renders the a2ui surface for a booking request', async ({ page }) => {
     await page.fill('textarea[name="messageText"]', 'I want to fly LAX to JFK');
     await page.click('button[type="submit"]');
-    await expect(page.locator('a2ui-surface')).toBeVisible({ timeout: 30000 });
+    await expect(page.locator('.a2ui-surface[data-surface-id]')).toBeVisible({ timeout: 30000 });
   });
 });

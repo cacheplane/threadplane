@@ -34,7 +34,7 @@ export function typedMessage(content: string): boolean {
     return !(
       value !== null &&
       typeof value === 'object' &&
-      value.version === 'v0.9' &&
+      value.version === '1.0' &&
       typeof value.action?.name === 'string'
     );
   } catch {

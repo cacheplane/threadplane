@@ -6,16 +6,16 @@ from src.streaming.envelope_normalizer import normalize_envelope_args
 
 class TestNormalizeEnvelopeArgs:
     def test_canonical_envelopes_shape(self):
-        args = {"envelopes": [{"version": "v0.9", "updateComponents": {"surfaceId": "s", "components": []}}]}
+        args = {"envelopes": [{"version": "1.0", "updateComponents": {"surfaceId": "s", "components": []}}]}
         assert normalize_envelope_args(args) == args["envelopes"]
 
     def test_singular_envelope_typo_shape(self):
-        args = {"envelope": [{"version": "v0.9", "createSurface": {"surfaceId": "s", "catalogId": "c"}}]}
+        args = {"envelope": [{"version": "1.0", "createSurface": {"surfaceId": "s", "catalogId": "c"}}]}
         assert normalize_envelope_args(args) == args["envelope"]
 
     def test_positional_keys_unflattened_in_numeric_order(self):
-        e1 = {"version": "v0.9", "createSurface": {"surfaceId": "s", "catalogId": "c"}}
-        e2 = {"version": "v0.9", "updateComponents": {"surfaceId": "s", "components": []}}
+        e1 = {"version": "1.0", "createSurface": {"surfaceId": "s", "catalogId": "c"}}
+        e2 = {"version": "1.0", "updateComponents": {"surfaceId": "s", "components": []}}
         args = {"1": e2, "0": e1}
         assert normalize_envelope_args(args) == [e1, e2]
 

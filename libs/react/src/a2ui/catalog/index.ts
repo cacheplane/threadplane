@@ -35,7 +35,7 @@ const input = (
 ): RenderReadinessEntry =>
   Object.freeze({ kind: 'readiness', component, isReady: ready });
 
-/** Every basic component, mounted at once, for a surface whose `pendingFallback` is null. */
+/** The runtime manages child readiness when rendering the default Basic views. */
 const EAGER: ReactRenderRegistry = Object.freeze({
   AudioPlayer: A2uiAudioPlayer,
   Button: A2uiButton,

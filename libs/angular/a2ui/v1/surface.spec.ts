@@ -173,70 +173,85 @@ for (const frames of [
   );
 }
 
-for (const version of ['v0.9', 'v0.9.1']) {
-  it('retains legacy guest event behavior for ' + version, async () => {
-    const guest = { path: '/guest' };
-    const messages: A2uiMessage[] = [
-      {
-        version,
-        createSurface: { surfaceId: 's', catalogId: A2UI_BASIC_CATALOG_ID },
-      },
-      {
-        version,
-        updateComponents: {
-          surfaceId: 's',
-          components: [
-            { id: 'root', component: 'Column', children: ['field', 'button'] },
-            {
-              id: 'field',
-              component: 'TextField',
-              label: 'Guest',
-              value: guest,
-              checks: [
-                {
-                  condition: { call: 'required', args: { value: guest } },
-                  message: 'Guest required',
-                },
-              ],
-            },
-            {
-              id: 'button',
-              component: 'Button',
-              child: 'title',
-              action: { event: { name: 'saveGuest', context: { guest } } },
-            },
-            { id: 'title', component: 'Text', text: 'Save guest' },
-          ],
+{
+  const version = '1.0';
+  it(
+    'validates and sends an edited guest through the public store for ' +
+      version,
+    async () => {
+      const guest = { '@path': '/guest' };
+      const messages: A2uiMessage[] = [
+        {
+          version,
+          createSurface: { surfaceId: 's', catalogId: A2UI_BASIC_CATALOG_ID },
         },
-      },
-      { version, updateDataModel: { surfaceId: 's', value: { guest: '' } } },
-    ];
-    const send = vi.fn();
-    const store = createA2uiSurfaceStore();
-    messages.forEach((frame) => store.apply(frame));
-    const fixture = TestBed.createComponent(A2uiSurfaceComponent);
-    fixture.componentRef.setInput('state', store.surfaceState('s')());
-    fixture.componentRef.setInput('catalog', a2uiBasicCatalog());
-    fixture.componentInstance.action.subscribe(send);
-    fixture.detectChanges();
-    await fixture.whenStable();
-    const el: HTMLElement = fixture.nativeElement;
-    const button = el.querySelector('button');
-    const input = el.querySelector('input');
-    if (!button || !input) throw Error('Guest controls missing');
-    button.click();
-    expect(send).not.toHaveBeenCalled();
-    input.value = 'Ada';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    fixture.detectChanges();
-    await fixture.whenStable();
-    button.click();
-    await fixture.whenStable();
-    expect(send.mock.calls[0][0]).toMatchObject({
-      version: 'v0.9',
-      action: { context: { guest: 'Ada' } },
-    });
-  });
+        {
+          version,
+          updateComponents: {
+            surfaceId: 's',
+            components: [
+              {
+                id: 'root',
+                component: 'Column',
+                children: ['field', 'button'],
+              },
+              {
+                id: 'field',
+                component: 'TextField',
+                label: 'Guest',
+                value: guest,
+                '@checks': [
+                  {
+                    condition: { '@call': 'required', args: { value: guest } },
+                    message: 'Guest required',
+                  },
+                ],
+              },
+              {
+                id: 'button',
+                component: 'Button',
+                child: 'title',
+                '@checks': [
+                  {
+                    condition: { '@call': 'required', args: { value: guest } },
+                    message: 'Guest required',
+                  },
+                ],
+                action: { event: { name: 'saveGuest', context: { guest } } },
+              },
+              { id: 'title', component: 'Text', text: 'Save guest' },
+            ],
+          },
+        },
+        { version, updateDataModel: { surfaceId: 's', value: { guest: '' } } },
+      ];
+      const send = vi.fn();
+      const store = createA2uiSurfaceStore();
+      messages.forEach((frame) => store.apply(frame));
+      const fixture = TestBed.createComponent(A2uiSurfaceComponent);
+      fixture.componentRef.setInput('state', store.surfaceState('s')());
+      fixture.componentRef.setInput('catalog', a2uiBasicCatalog());
+      fixture.componentInstance.action.subscribe(send);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      const el: HTMLElement = fixture.nativeElement;
+      const button = el.querySelector('button');
+      const input = el.querySelector('input');
+      if (!button || !input) throw Error('Guest controls missing');
+      button.click();
+      expect(send).not.toHaveBeenCalled();
+      input.value = 'Ada';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      button.click();
+      await fixture.whenStable();
+      expect(send.mock.calls[0][0]).toMatchObject({
+        version,
+        action: { context: { guest: 'Ada' } },
+      });
+    }
+  );
 }
 
 @Component({ standalone: true, template: '<strong>{{ text() }}</strong>' })

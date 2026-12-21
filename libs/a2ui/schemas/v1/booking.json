@@ -1,0 +1,248 @@
+{
+  "catalog": {
+    "protocolVersion": "1.0",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/foundation/v1alpha/catalog.json",
+    "components": {
+      "Slider": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "const": "Slider"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "centered",
+              "range",
+              "discrete"
+            ],
+            "default": "standard"
+          },
+          "value": {
+            "$ref": "common_types.json#/$defs/DynamicNumber"
+          },
+          "endValue": {
+            "$ref": "common_types.json#/$defs/DynamicNumber"
+          },
+          "min": {
+            "$ref": "common_types.json#/$defs/DynamicNumber"
+          },
+          "max": {
+            "$ref": "common_types.json#/$defs/DynamicNumber"
+          },
+          "step": {
+            "$ref": "common_types.json#/$defs/DynamicNumber"
+          },
+          "disabled": {
+            "$ref": "common_types.json#/$defs/DynamicBoolean",
+            "default": false
+          }
+        },
+        "required": [
+          "component"
+        ]
+      },
+      "Dialog": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "const": "Dialog"
+          },
+          "open": {
+            "$ref": "common_types.json#/$defs/DynamicBoolean"
+          },
+          "title": {
+            "$ref": "common_types.json#/$defs/DynamicString"
+          },
+          "trigger": {
+            "$ref": "common_types.json#/$defs/ComponentId"
+          },
+          "children": {
+            "$ref": "common_types.json#/$defs/ChildList"
+          },
+          "actions": {
+            "$ref": "common_types.json#/$defs/ChildList"
+          }
+        },
+        "required": [
+          "component",
+          "open"
+        ]
+      },
+      "Button": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "const": "Button"
+          },
+          "labelText": {
+            "$ref": "common_types.json#/$defs/DynamicString"
+          },
+          "disabled": {
+            "$ref": "common_types.json#/$defs/DynamicBoolean",
+            "default": false
+          },
+          "action": {
+            "$ref": "common_types.json#/$defs/Action"
+          }
+        },
+        "required": [
+          "component"
+        ]
+      }
+    },
+    "functions": {
+      "setValue": {
+        "type": "object",
+        "properties": {
+          "@call": {
+            "const": "setValue"
+          },
+          "args": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "value": {
+                "$ref": "common_types.json#/$defs/DynamicValue"
+              }
+            },
+            "required": [
+              "path",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "@call",
+          "args"
+        ],
+        "returnType": "void",
+        "requiresUserActivation": true
+      }
+    }
+  },
+  "writableFields": {
+    "Slider": ["value", "endValue"],
+    "Dialog": ["open"]
+  },
+  "frames": [
+    {
+      "version": "1.0",
+      "createSurface": {
+        "surfaceId": "booking",
+        "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+        "dataModel": {
+          "minBudget": 100,
+          "maxBudget": 300,
+          "reviewOpen": false
+        },
+        "components": [
+          {
+            "id": "root",
+            "component": "Column",
+            "children": [
+              "budget",
+              "dialog"
+            ]
+          },
+          {
+            "id": "budget",
+            "component": "Slider",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/foundation/v1alpha/catalog.json",
+            "variant": "range",
+            "min": 0,
+            "max": 500,
+            "step": 10,
+            "value": {
+              "@path": "/minBudget"
+            },
+            "endValue": {
+              "@path": "/maxBudget"
+            },
+            "@accessibility": {
+              "label": "Nightly budget"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "version": "1.0",
+      "updateComponents": {
+        "surfaceId": "booking",
+        "components": [
+          {
+            "id": "dialog",
+            "component": "Dialog",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/foundation/v1alpha/catalog.json",
+            "title": "Review your Lisbon stay",
+            "open": {
+              "@path": "/reviewOpen"
+            },
+            "trigger": "review",
+            "children": [
+              "details"
+            ],
+            "actions": [
+              "confirm"
+            ]
+          },
+          {
+            "id": "review",
+            "variant": "primary",
+            "component": "Button",
+            "child": "label",
+            "action": {
+              "functionCall": {
+                "@call": "setValue",
+                "catalogId": "https://a2ui.org/specification/v1_0/catalogs/foundation/v1alpha/catalog.json",
+                "args": {
+                  "path": "/reviewOpen",
+                  "value": true
+                }
+              }
+            }
+          },
+          {
+            "id": "label",
+            "component": "Text",
+            "text": "Review stay"
+          },
+          {
+            "id": "details",
+            "component": "Text",
+            "text": {
+              "@call": "formatString",
+              "args": {
+                "value": "Lisbon, Portugal · €${/minBudget} – €${/maxBudget} per night"
+              }
+            }
+          },
+          {
+            "id": "confirm",
+            "component": "Button",
+            "@catalogId": "https://a2ui.org/specification/v1_0/catalogs/foundation/v1alpha/catalog.json",
+            "labelText": "Save preferences",
+            "action": {
+              "event": {
+                "name": "confirmBudget",
+                "context": {
+                  "minBudget": {
+                    "@path": "/minBudget"
+                  },
+                  "maxBudget": {
+                    "@path": "/maxBudget"
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
