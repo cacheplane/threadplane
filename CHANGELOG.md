@@ -1,3 +1,13 @@
+## 0.5.0-rc.0 (2026-12-21)
+
+Angular and React now render A2UI 1.0 in Chat and standalone surfaces. Both frameworks include the 18 Basic components. The experimental Foundation catalog requires explicit registration ([#1853](https://github.com/cacheplane/threadplane/pull/1853)).
+
+### Breaking changes from 0.4.x
+
+- **Upgrade producers and consumers together.** Pin the Threadplane npm packages you use to `0.5.0-rc.0`. Emit `version: "1.0"` on every A2UI frame. Chat shows an inactive notice for legacy or unversioned messages. Regenerate interactive surfaces from their source data to replace 0.9 and 0.9.1 bindings.
+- **Update capability negotiation.** Replace `a2uiClientCapabilities` with `a2uiRendererCapabilities` in LangGraph and AG-UI sessions. The server state key is now `a2ui_renderer_capabilities`. Check the advertised catalog IDs before sending a surface and fall back to text when the catalog is unavailable.
+- **Check your renderer imports.** The standard A2UI entry points now use 1.0. Existing `/v1` imports remain available. See the [migration guide and sample form](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.0/libs/a2ui/README.md).
+
 ## 0.4.1-rc.0 (2026-12-21)
 
 Install the Threadplane packages you use together at exactly `0.4.1-rc.0` for smoke testing. The stable release remains `0.4.0`.
