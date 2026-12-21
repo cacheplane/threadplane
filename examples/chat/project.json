@@ -4,6 +4,30 @@
   "projectType": "application",
   "sourceRoot": "examples/chat",
   "targets": {
+    "e2e-react": {
+      "executor": "nx:run-commands",
+      "dependsOn": [{ "projects": ["examples-react-e2e"], "target": "typecheck" }],
+      "cache": false,
+      "options": {
+        "command": "npx playwright test --config examples/react-e2e/playwright.config.ts",
+        "env": { "REACT_EXAMPLE": "chat" }
+      }
+    },
+    "serve-react": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "commands": [
+          "npx nx run examples-chat-python:serve",
+          "npx nx serve native-conversation-react --configuration=development --port=4301"
+        ],
+        "env": {
+          "NATIVE_LANGGRAPH_URL": "http://127.0.0.1:2024",
+          "NATIVE_ASSISTANT_ID": "chat"
+        },
+        "parallel": true
+      }
+    },
     "serve": {
       "executor": "nx:run-commands",
       "options": {
