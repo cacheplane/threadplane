@@ -67,7 +67,7 @@ describe('SignalPointsFigure', () => {
   it('states its point in the caption', () => {
     render(<SignalPointsFigure />);
     expect(document.querySelector('figcaption')?.textContent).toBe(
-      'Figure 1. The OpenSSF Scorecard and npm provenance each count in two dimensions. Stars count in neither.'
+      'Figure 1. The OpenSSF Scorecard and npm provenance each count in two dimensions. Stars count in none of the three.'
     );
   });
 });

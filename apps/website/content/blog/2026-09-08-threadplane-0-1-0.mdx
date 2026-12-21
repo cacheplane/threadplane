@@ -10,16 +10,20 @@ next: { label: 'Install Threadplane in an Angular app today', href: '/docs/angul
 ---
 
 Threadplane 0.1.0 is free, like the pot of coffee somebody left on in the hangar.
-Six MIT-licensed Angular packages now share one version number, and both adapters, LangGraph and AG-UI, hand your components the same `Agent`.
+It's also the first release that makes promises you can hold us to.
 
-By the end of this post you'll know what that version number promises, why a component doesn't care which backend it talks to, and how 0.1.0 tells you what went wrong when a request fails.
+There are three of them.
+The version number tells you when something breaks.
+Your component doesn't change when the backend does.
+And every failure reaches your template in a shape you can branch on.
+Let's take them one at a time, and then look at where they stop.
 
 > **Release archive · 0.1.0**. This post describes the 0.1.0 packages. The API has moved on since, and [the last section](#how-does-this-map-to-today) maps each piece to what you'd write now. For a new app, start with the [current installation guide](/docs/angular/chat/getting-started/installation).
 
-## What does 0.1.0 actually mean?
+## What does the version number promise?
 
 Through `v0.0.66`, every release bumped only the patch number.
-Fifty-five commits landed after 0.0.66, and five of them changed public API:
+Fifty-five commits landed after 0.0.66, and three of them carried five breaking changes:
 
 - `provideChat()`, `ChatConfig` and `CHAT_CONFIG` are gone from `@threadplane/chat`.
 - `@threadplane/chat` no longer lists `@langchain/core` as a peer.
@@ -27,7 +31,7 @@ Fifty-five commits landed after 0.0.66, and five of them changed public API:
 - `streamErrorAt().classification` is now `.kind`.
 - `LangGraphAgent.interrupt` is required.
 
-A patch number told you none of that.
+Under the old numbering, all of that would have shipped as 0.0.67.
 So 0.1.0 is our first minor release, and from here on a breaking change moves the minor number.
 While the major is still `0`, any minor can break something, so I'd pin the exact version.
 
@@ -38,11 +42,12 @@ For me, the fixed group is the honest choice.
 The chat package pins `@threadplane/render` and `@threadplane/a2ui` to exactly 0.1.0, and each adapter pins the chat package the same way.
 Pretending they upgrade on their own would just move the breakage into your `npm install`.
 
+The peer ranges claim Angular 20, 21 and 22, so CI builds the packages and installs them into a consumer app on each of those versions.
 `1.0.0` is a separate decision, and it stays gated.
 
-## Which backend is my component talking to?
+## What stays the same when the backend changes?
 
-It doesn't know, and that's the point.
+Your component does, and that's the second promise.
 
 `@threadplane/chat` defines an `Agent` contract: six signals, four methods and an event stream, plus optional signals for interrupts and subagents.
 Both adapters produce one.
@@ -50,56 +55,22 @@ Let's look at the same component over each of them, as the adapter guide wrote i
 
 <OneContractFigure />
 
-Switch the backend and `app.config.ts` changes: the import, and the config you pass to `provideAgent()`.
-The component injects an `Agent` and binds `<chat [agent]="agent" />` either way.
+Switch the backend and two things change: the package you import from, in both files, and the config you pass to `provideAgent()`.
+In 0.1.0, `injectAgent()` came from the adapter, not the chat package, so the component's import moves too.
+The component body, the part that binds `<chat [agent]="agent" />`, stays exactly the same.
 
 So why two adapters at all?
 They bridge different wire protocols into the same contract.
 `@threadplane/langgraph` talks to the LangGraph SDK directly, so thread state, branching and multitask strategies stay typed end to end.
-`@threadplane/ag-ui` consumes AG-UI events, so any backend that emits them plugs in, whatever graph engine sits behind it.
+`@threadplane/ag-ui` consumes AG-UI events, so any backend that emits them can plug in.
 
-The AG-UI adapter reads the protocol's events rather than any one runtime's SDK.
-On August 31 we ran it against [AWS Strands, Microsoft Agent Framework and Mastra](/blog/we-measured-the-runtime-swap), three runtimes in two languages.
-Messages, tool calls and interrupts worked in all three, with no changes to the adapter.
-That one was *fun* to watch. 😆
+That second claim got tested.
+On August 31 we ran the AG-UI adapter against [AWS Strands, Microsoft Agent Framework and Mastra](/blog/we-measured-the-runtime-swap), three runtimes in two languages.
+Messages, tool calls and shared state crossed all three with no changes to the adapter, though Strands only sends state in part.
+Interrupts didn't cross cleanly.
+The adapter had keyed them on a naming convention instead of the protocol, and testing approvals exposed two bugs that needed fixes in our code.
 
-## What happens when a request fails?
-
-Every failure reaches `agent.error()` as an `AgentError` with a `kind` and a `retryable` flag.
-There are five kinds: `connection`, `auth`, `server`, `interrupted` and `aborted`.
-
-The adapters run whatever was thrown through `toAgentError()`.
-Pick a failure to see what the 0.1.0 version of that function makes of it.
-
-<FailureKindsFigure />
-
-Notice the two `server` rows.
-A 503 is worth another try, but a 404 isn't: sending the same request again gets the same answer.
-
-The order of the checks matters, too.
-`toAgentError()` reads a structured `status` first, then network markers, and only then an HTTP-shaped code in the message, such as `HTTP 502`.
-A bare three-digit number never counts, so a model called `gpt-500` won't show up as a server error.
-
-Pressing stop isn't an error at all.
-The adapter settles back to idle, so your error template never flashes because somebody changed their mind.
-
-The fifth kind, `interrupted`, comes from the LangGraph adapter when a stream closes after the reply has started.
-It's retryable too.
-
-That gives your template one branch for every failure:
-
-```html
-@if (agent.error(); as error) {
-  <p>{{ error.message }}</p>
-  @if (error.retryable) {
-    <button type="button" (click)="agent.retry()">Try again</button>
-  }
-}
-```
-
-## Can I test it without a model?
-
-Yes, and I think this is the most underrated part of the release.
+The same contract is what makes testing cheap, because a fake is just one more backend.
 Both adapters ship `provideFakeAgent()`.
 It runs the real adapter pipeline over canned events, in the browser, with no server and no API key.
 
@@ -113,13 +84,43 @@ export const appConfig: ApplicationConfig = {
 
 The AG-UI version also takes a `script` of raw protocol events, so you can stage tool calls, state and interrupts.
 For component tests there's a smaller double, `mockAgent()`, where you set the signals yourself.
+I think this is the most underrated part of the release.
 
-CI builds the packages and installs them into a consumer app on Angular 20, 21 and 22.
-Those are the versions the peer ranges claim, so those are the versions we check.
+## What can your template count on when a request fails?
 
-## What's still yours?
+Every failure reaches `agent.error()` as an `AgentError` with a `kind` and a `retryable` flag.
+There are five kinds: `connection`, `auth`, `server`, `interrupted` and `aborted`.
 
-A feature list is a sales document unless it also says where it stops.
+The adapters run whatever was thrown through `toAgentError()`.
+Choose a failure to see what the 0.1.0 version of that function makes of it.
+
+<FailureKindsFigure />
+
+Notice the two `server` rows.
+A 503 is worth another try, but a 404 isn't: sending the same request again gets the same answer.
+
+The order of the checks matters, too.
+`toAgentError()` reads a structured `status` first, then network markers, and only then an HTTP-shaped code in the message, such as `HTTP 502`.
+A bare three-digit number never counts, so a model called `gpt-500` won't show up as a server error.
+
+Pressing stop isn't an error at all.
+The adapter settles back to idle, so your error template never flashes because somebody changed their mind.
+The fifth kind, `interrupted`, comes from the LangGraph adapter when a stream closes after the reply has started, and it's retryable too.
+
+That gives your template one branch for every failure:
+
+```html
+@if (agent.error(); as error) {
+  <p>{{ error.message }}</p>
+  @if (error.retryable) {
+    <button type="button" (click)="agent.retry()">Try again</button>
+  }
+}
+```
+
+## Where do the promises stop?
+
+I think a release post should say where it stops, too.
 These stay with you:
 
 - **The endpoint.** Put the agent behind your own proxy, where your auth and CORS rules live.
@@ -127,39 +128,34 @@ These stay with you:
 - **Thread IDs.** Your server creates them. Never mint one in the browser.
 - **The approval screen.** `<chat>` renders no interrupt banner. Compose `<chat-interrupt-panel>` beside it, and decide what "approved" means in your resume payload.
 
-For me, this list matters as much as the one above it.
 Taking any of these off your hands would mean taking a decision off your hands, too.
 
-## Why is it free?
-
-Every package in 0.1.0 is MIT.
-That means commercial use, changes and redistribution without asking us.
-There's no paid tier of the code and no account to create.
-
+One thing isn't on that list: permission.
+Every package in 0.1.0 is MIT, so commercial use, changes and redistribution don't need our say-so.
 If you disagree with a decision we made, the license already lets you fork it.
 
 ## How does this map to today?
 
-The ideas held up.
+The promises held up.
 The names moved when React support arrived in 0.4.0.
 
 | In 0.1.0 | Today |
 | --- | --- |
 | `@threadplane/chat`, `@threadplane/render` | `@threadplane/angular/chat`, `@threadplane/angular/render` |
-| `provideAgent()` from each adapter | `provideAgent()` from `@threadplane/angular`, given the adapter's `createSession()` |
+| `provideAgent()` and `injectAgent()` from each adapter | Both from `@threadplane/angular`, with `provideAgent()` given the adapter's `createSession()` |
 | `Agent` defined in the chat package | `Agent`, derived from `AgentSession` in `@threadplane/core` |
 | `isLoading()` | `status() === 'running'` |
 | `events$` | `onCustomEvent()` |
 | `AgentError` class | A plain interface with the same five kinds, plus `recovery` |
 | `provideFakeAgent()` from each adapter | `provideFakeAgent()` from `@threadplane/angular/testing` |
 
-The [upgrade guide](/docs/angular/chat/migrations/upgrading) walks through each change, and [error handling](/docs/angular/chat/guides/error-handling) covers today's `recovery` field.
+Coming from 0.1.0, start with the [changelog](/docs/angular/chat/getting-started/changelog), which covers every release since.
+The [upgrade guide](/docs/angular/chat/migrations/upgrading) covers the last step, from 0.3.7 to 0.4.0, and [error handling](/docs/angular/chat/guides/error-handling) covers today's `recovery` field.
 
 ## Conclusion
 
 Threadplane 0.1.0 is the release where the version number started meaning something.
-Six packages move as one, both adapters produce one `Agent`, every failure arrives with a kind and a retry flag, and you can test all of it without a model.
+A breaking change moves the minor, your component body survives a change of backend, and every failure arrives with a kind and a retry flag.
 It cost nothing then, and it costs nothing now.
 
-If you're still on 0.1.0, start with the upgrade guide, and please let me know where it breaks.
-The pot's still on.
+If you're still on 0.1.0, work through the changelog, and please let me know where the upgrade breaks for you.

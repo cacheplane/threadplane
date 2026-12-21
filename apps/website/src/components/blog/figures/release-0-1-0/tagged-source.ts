@@ -16,8 +16,8 @@ import ts from 'typescript';
  * Test-only: read the repository as it was at a release tag, so a release
  * post's figures can be checked against what that release shipped.
  *
- * CI's website job checks out one commit without tags, so these checks skip
- * there; they run anywhere the tags are present (`git fetch --tags`).
+ * CI's website job checks out the full history with its tags, so these
+ * checks always run there; see `checksTag`.
  */
 export const repo = join(__dirname, '../../../../../../..');
 
@@ -32,6 +32,15 @@ export function hasTag(tag: string): boolean {
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether a spec should run its checks against `tag`. In CI they always run,
+ * so a checkout without tags fails instead of quietly skipping the checks
+ * that tie a post to its release. Locally they skip until `git fetch --tags`.
+ */
+export function checksTag(tag: string): boolean {
+  return Boolean(process.env.CI) || hasTag(tag);
 }
 
 export function git(...args: string[]): string {

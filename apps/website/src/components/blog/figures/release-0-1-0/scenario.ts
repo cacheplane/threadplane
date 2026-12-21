@@ -25,6 +25,8 @@ export const release010Scenario = {
   python: { name: 'threadplane-middleware', version: '0.1.0' },
   /** `git rev-list --count v0.0.66..v0.1.0^`: every commit after 0.0.66, before the release commit. */
   commitsAfter0066: 55,
+  /** The three commits after 0.0.66 that carried the breaking changes below. */
+  breakingCommits: ['f17f456e4', '3f6d73fc5', '62b5aa691'],
   /** The breaking changes the release commit lists. */
   breaking: [
     'provideChat(), ChatConfig and CHAT_CONFIG are gone from @threadplane/chat.',
@@ -39,13 +41,18 @@ export const release010Scenario = {
     methods: ['submit', 'stop', 'retry', 'regenerate'],
     stream: 'events$',
   },
-  /** Figure 1: the same component over each adapter, as the tag's adapter guide wrote it. */
+  /**
+   * Figure 1: the same component over each adapter, as the tag's adapter
+   * guide wrote it. At 0.1.0 only the adapters exported `injectAgent`, so
+   * the component imports it from the adapter too.
+   */
   adapters: [
     {
       id: 'langgraph',
       label: 'LangGraph',
-      importLine:
-        "import { provideAgent, injectAgent } from '@threadplane/langgraph';",
+      package: '@threadplane/langgraph',
+      configImport: "import { provideAgent } from '@threadplane/langgraph';",
+      componentImport: "import { injectAgent } from '@threadplane/langgraph';",
       providers: [
         'provideAgent({',
         "  apiUrl: 'https://your-langgraph-deployment',",
@@ -53,18 +60,21 @@ export const release010Scenario = {
         '}),',
       ],
       announcement:
-        'The LangGraph adapter is provided. The component is unchanged.',
+        'The LangGraph adapter is provided. The component body is unchanged.',
     },
     {
       id: 'ag-ui',
       label: 'AG-UI',
-      importLine:
-        "import { provideAgent, injectAgent } from '@threadplane/ag-ui';",
+      package: '@threadplane/ag-ui',
+      configImport: "import { provideAgent } from '@threadplane/ag-ui';",
+      componentImport: "import { injectAgent } from '@threadplane/ag-ui';",
       providers: ["provideAgent({ url: 'https://your.agent.endpoint' }),"],
       announcement:
-        'The AG-UI adapter is provided. The component is unchanged.',
+        'The AG-UI adapter is provided. The component body is unchanged.',
     },
   ],
+  /** The component's import of ChatComponent, the same for both adapters. */
+  chatImport: "import { ChatComponent } from '@threadplane/chat';",
   component: [
     '@Component({ imports: [ChatComponent], template: `<chat [agent]="agent" />` })',
     'export class App {',

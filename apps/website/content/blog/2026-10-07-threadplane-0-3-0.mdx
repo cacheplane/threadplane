@@ -38,8 +38,7 @@ If you're only on `@threadplane/langgraph`, there's nothing to change beyond the
 A run's last event is either `RUN_FINISHED` or `RUN_ERROR`.
 In 1.0, `RUN_FINISHED` can carry an `outcome`: a cancellation, or a pause that waits for a person.
 
-The adapter turns each ending into the signals your component reads.
-Pick one.
+The adapter turns each ending into the signals your component reads, so choose an ending to see what it leaves behind.
 The events are the adapter's own test fixtures, and the values are what its reducer sets.
 
 <RunEndingsFigure />
@@ -51,7 +50,8 @@ The message's `delivery.outcome` says `'aborted'`, which is how your UI can tell
 If you had UI that treated a cancellation as a failure, it'll quietly stop showing one.
 For me, that's the right call: somebody asked the agent to stop, and nothing went wrong.
 
-Only `RUN_ERROR` puts the agent in its `'error'` state.
+Of these four endings, only `RUN_ERROR` puts the agent in its `'error'` state.
+A stream that closes without either event, or a request that fails in transit, lands there too.
 The adapter runs the event's `message` through `toAgentError()`, so a provider failure arrives as a retryable `server` error.
 
 Here's why I think the distinction is worth a line of template code.

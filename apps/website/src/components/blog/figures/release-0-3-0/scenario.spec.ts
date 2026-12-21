@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   atTag,
   git,
-  hasTag,
+  checksTag,
   loadAtTag,
   missingPages,
   only,
@@ -29,7 +29,7 @@ const inSpecsAt = (tag: string, dir: string, text: string) => {
   }
 };
 
-describe.skipIf(!hasTag(TAG))(
+describe.skipIf(!checksTag(TAG))(
   '0.3.0 release figures, against the v0.3.0 tag',
   // Each check reads the repository at the tag through git, which is slow on a loaded machine.
   { timeout: 30_000 },
@@ -101,6 +101,25 @@ describe.skipIf(!hasTag(TAG))(
       expect(failed).toContain('store.error.set(toAgentError(');
       for (const code of [finished, cancelled, interrupt, failed])
         expect(code).toContain('store.usage.set(usageFromEvent(event))');
+    });
+
+    it('also errors outside these four endings, as the post says', () => {
+      const toAgent = atTag(TAG, 'libs/ag-ui/src/lib/to-agent.ts');
+      const errorsAfter = (marker: string, within: number) =>
+        toAgent
+          .split(marker)
+          .slice(1)
+          .some((after) =>
+            after.slice(0, within).includes("store.status.set('error');")
+          );
+      // A stream that closes with no terminal event.
+      expect(
+        errorsAfter("finalizeDeliveryRun(store, run, 'interrupted');", 200)
+      ).toBe(true);
+      // A request that fails in transit, reported through failRun.
+      expect(
+        errorsAfter("finalizeDeliveryRun(store, run, 'error');", 400)
+      ).toBe(true);
     });
 
     it("uses the adapter's own fixtures", () => {
@@ -254,6 +273,10 @@ describe('0.3.0 release figures, against the post', () => {
     );
     expect(post).toContain(`widens to \`${s.zod.after}\``);
     expect(post).toContain("The message's `delivery.outcome` says `'aborted'`");
+    expect(post).toContain(
+      "Of these four endings, only `RUN_ERROR` puts the agent in its `'error'` state."
+    );
+    expect(s.endings).toHaveLength(4);
     expect(post).toContain(
       '`inputTokens`, `outputTokens`, `totalTokens`, `reasoningTokens`, `cachedInputTokens` and `cacheWriteInputTokens`'
     );

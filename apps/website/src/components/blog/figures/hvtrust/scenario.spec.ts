@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { missingPages, only, today } from '../release-0-1-0/tagged-source';
+import { git, missingPages, only, today } from '../release-0-1-0/tagged-source';
 import { hvtrustScenario as s } from './scenario';
 
 /** The design we wrote from HVTracker's scoring code before the grade. */
@@ -176,6 +176,37 @@ describe('HVTrust figures, against the repository today', () => {
       ).toBe('MIT');
     }
     expect(today('LICENSE').startsWith('MIT License')).toBe(true);
+  });
+
+  it('dates the license history the post gives', () => {
+    // The last commit on June 24: the repository was MIT, the chat package was not.
+    const graded = git(
+      'rev-list',
+      '-1',
+      '--first-parent',
+      '--before=2026-06-25T00:00:00Z',
+      'HEAD'
+    ).trim();
+    const at = (path: string) => git('show', `${graded}:${path}`);
+    expect(at('LICENSE').startsWith('MIT License')).toBe(true);
+    expect(JSON.parse(at('libs/chat/package.json')).license).toBe(
+      'PolyForm-Noncommercial-1.0.0 OR LicenseRef-Threadplane-Commercial'
+    );
+    const move = git(
+      'log',
+      '--first-parent',
+      '--format=%ad %s',
+      '--date=short',
+      '--grep=move all packages to MIT',
+      'HEAD'
+    ).trim();
+    expect(move).toBe('2026-08-30 feat: move all packages to MIT (#881)');
+    expect(post).toContain(
+      'On June 24, one package, `@threadplane/chat`, still shipped under a noncommercial-or-commercial license.'
+    );
+    expect(post).toContain(
+      'Every published package has been MIT since August 30.'
+    );
   });
 });
 

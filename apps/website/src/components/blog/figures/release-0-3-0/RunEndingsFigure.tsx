@@ -25,7 +25,7 @@ export function RunEndingsFigure() {
     <Figure
       number={1}
       width="wide"
-      caption="A cancelled run finishes without an error. Only a RUN_ERROR puts the agent in its error state."
+      caption="A cancelled run finishes without an error. Of these four endings, only RUN_ERROR puts the agent in its error state."
     >
       <div className="blog-endings">
         <div

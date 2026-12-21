@@ -6,7 +6,7 @@ import { release010Scenario as s, type RawFailure } from './scenario';
 import {
   atTag,
   git,
-  hasTag,
+  checksTag,
   loadAtTag,
   missingPages,
   today,
@@ -26,7 +26,7 @@ function thrown(raw: RawFailure): unknown {
   return Object.assign(new Error(raw.message), { name: raw.name });
 }
 
-describe.skipIf(!hasTag(TAG))(
+describe.skipIf(!checksTag(TAG))(
   '0.1.0 release figures, against the v0.1.0 tag',
   // Each check reads the repository at the tag through git, which is slow on a loaded machine.
   { timeout: 30_000 },
@@ -76,6 +76,38 @@ describe.skipIf(!hasTag(TAG))(
       expect(body).toContain('LangGraphAgent.interrupt is required');
     });
 
+    it('traces the five breaking changes to the three commits that carried them', () => {
+      const range = `v0.0.66..${TAG}^`;
+      // One search per bullet, in the order the post lists them: the commit
+      // in the range whose diff adds or removes the line that changed.
+      const searches: string[][] = [
+        ['-S', 'export function provideChat', '--', 'libs/chat'],
+        ['-G', '@langchain/core', '--', 'libs/chat/package.json'],
+        ['-G', 'server_tools', '--', 'libs/middleware'],
+        ['-S', 'classification', '--', 'libs/langgraph/src'],
+        // The optional `interrupt?: Signal<…>` became required.
+        [
+          '-G',
+          'interrupt?: Signal<',
+          '--',
+          'libs/langgraph/src/lib/agent.types.ts',
+        ],
+      ];
+      expect(searches).toHaveLength(s.breaking.length);
+      const carriers = searches.map((search) => {
+        const found = git('log', '--format=%H', range, ...search)
+          .trim()
+          .split('\n')
+          .filter(Boolean);
+        expect(found, search.join(' ')).toHaveLength(1);
+        return found[0];
+      });
+      const distinct = [...new Set(carriers)];
+      expect(distinct).toHaveLength(s.breakingCommits.length);
+      for (const [index, sha] of s.breakingCommits.entries())
+        expect(distinct[index].startsWith(sha), sha).toBe(true);
+    });
+
     it('tests Angular 20, 21 and 22 as packaged consumers', () => {
       const ci = atTag(TAG, '.github/workflows/ci.yml');
       expect(ci).toContain(`angular: [${s.angular.join(', ')}]`);
@@ -92,12 +124,33 @@ describe.skipIf(!hasTag(TAG))(
         'apps/website/content/docs/choosing-an-adapter/index.mdx'
       );
       for (const adapter of s.adapters) {
-        expect(guide).toContain(adapter.importLine);
+        expect(guide).toContain(
+          `import { provideAgent, injectAgent } from '${adapter.package}';`
+        );
+        expect(adapter.configImport).toBe(
+          `import { provideAgent } from '${adapter.package}';`
+        );
+        expect(adapter.componentImport).toBe(
+          `import { injectAgent } from '${adapter.package}';`
+        );
         for (const line of adapter.providers)
           expect(guide).toContain(line.trim().replace(/,$/, ''));
       }
+      expect(guide).toContain(s.chatImport);
       for (const line of s.component) expect(guide).toContain(line);
       expect(guide).toContain('The component body is byte-identical.');
+    });
+
+    it('exported injectAgent from the adapters, not from the chat package', () => {
+      for (const adapter of s.adapters) {
+        const dir = adapter.package.replace('@threadplane/', '');
+        expect(atTag(TAG, `libs/${dir}/src/public-api.ts`)).toMatch(
+          /export \{[^}]*\binjectAgent\b[^}]*\}/
+        );
+      }
+      expect(atTag(TAG, 'libs/chat/src/public-api.ts')).not.toMatch(
+        /\binjectAgent\b/
+      );
     });
 
     it('names the Agent contract as the tag declared it', () => {
@@ -220,14 +273,51 @@ describe('0.1.0 release figures, against today', () => {
   it('links pages that exist', () => {
     expect(missingPages(post)).toEqual([]);
   });
+
+  it('says what the runtime swap found, as that post reports it', () => {
+    const swap = today(
+      'apps/website/content/blog/2026-08-31-we-measured-the-runtime-swap.mdx'
+    );
+    expect(swap).toContain(
+      'Messages, tool calls, and shared state crossed three non-LangGraph runtimes with zero changes to the adapter.'
+    );
+    expect(swap).toContain('The Strands state test was partial.');
+    expect(swap).toContain(
+      'Testing approvals exposed two bugs in our adapter.'
+    );
+    expect(swap).toContain(
+      '### We keyed interrupts on a convention, not on the protocol'
+    );
+    expect(post).toContain(
+      'Messages, tool calls and shared state crossed all three with no changes to the adapter, though Strands only sends state in part.'
+    );
+    expect(post).toContain('testing approvals exposed two bugs');
+  });
+
+  it('sends 0.1.0 readers to the changelog, which covers every release since', () => {
+    const changelog = today(
+      'apps/website/content/docs/angular/chat/getting-started/changelog.mdx'
+    );
+    expect(changelog).toMatch(/\n## 0\.1\.0\n/);
+    expect(changelog).toContain(
+      'Import `ChatComponent` from `@threadplane/angular/chat` and `provideAgent()` and `injectAgent()` from `@threadplane/angular`.'
+    );
+    expect(
+      today('apps/website/content/docs/angular/chat/migrations/upgrading.mdx')
+    ).toContain('from 0.3.7 to **0.4.0**');
+    expect(post).toContain(
+      'start with the [changelog](/docs/angular/chat/getting-started/changelog)'
+    );
+  });
 });
 
 describe('0.1.0 release figures, against the post', () => {
   it('states what the scenario holds', () => {
     expect(post).toContain(
-      'Fifty-five commits landed after 0.0.66, and five of them changed public API'
+      'Fifty-five commits landed after 0.0.66, and three of them carried five breaking changes:'
     );
     expect(s.commitsAfter0066).toBe(55);
+    expect(s.breakingCommits).toHaveLength(3);
     expect(s.breaking).toHaveLength(5);
     for (const name of s.packages) expect(post).toContain(`\`${name}\``);
     expect(post).toContain('`threadplane-middleware`, moved to 0.1.0');
@@ -242,7 +332,7 @@ describe('0.1.0 release figures, against the post', () => {
 
   it('lists each breaking change', () => {
     const bullets = post
-      .split('## What does 0.1.0 actually mean?')[1]
+      .split('## What does the version number promise?')[1]
       .split('\n\n')[2];
     const plain = (text: string) => text.replace(/`/g, '');
     expect(
@@ -253,7 +343,7 @@ describe('0.1.0 release figures, against the post', () => {
   it('spells composed copy as whole literals', () => {
     for (const adapter of s.adapters) {
       expect(adapter.announcement).toBe(
-        `The ${adapter.label} adapter is provided. The component is unchanged.`
+        `The ${adapter.label} adapter is provided. The component body is unchanged.`
       );
     }
   });

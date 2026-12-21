@@ -19,7 +19,6 @@ So let's walk through the signals behind ours: what each one is worth, where it 
 ## What does HVTrust measure?
 
 HVTracker is an independent tracker for open-source AI agent software.
-We didn't fill out a questionnaire or pay for a badge.
 It scores projects from public signals, and its scoring code is open source.
 
 The HVTrust score adds up five weighted dimensions, each built from a sub-score between 0 and 1:
@@ -35,7 +34,7 @@ A confidence factor scales it down when signal types are missing, and a project 
 A score of 80 or more is an A.
 
 Notice what that weighting does.
-Three of the five dimensions, 60 points, come from evidence about how the code is built and published.
+Three of the five dimensions, 60 points, come from evidence you can check: how the code is built, published, licensed and listed.
 Popularity is worth 20.
 
 ## Where did our points come from?
@@ -45,8 +44,12 @@ Here's what HVTracker read when it graded us:
 - An OpenSSF Scorecard of 7.7 out of 10.
 - npm provenance on every published package.
 - 82% of recent commits signed.
-- A declared MIT license.
+- An MIT license declared for the repository.
 - A listing on HVTracker.
+
+The license reading is the repository's.
+On June 24, one package, `@threadplane/chat`, still shipped under a noncommercial-or-commercial license.
+Every published package has been MIT since August 30.
 
 Let's run those readings through the formula.
 Pick a signal to see where it counts.
@@ -74,8 +77,7 @@ An agent UI library sits between a model and your users.
 Threadplane renders what an agent streams, shows its tool calls, runs client tools in the browser, and collects approvals for actions with real consequences.
 A compromised dependency in that spot sees everything the agent and the person say to each other.
 
-That's why I think "can you prove where this package came from?" is worth asking before you install it.
-Ours included.
+That's why I think "can you prove where this package came from?" is worth asking of any package in that spot, ours included.
 
 ## Where does each signal come from?
 
@@ -129,7 +131,8 @@ It means the evidence about how we build and ship is strong, and that all of it 
 ## Conclusion
 
 A trust grade is a starting point, not a finish line.
-Ours came from boring, checkable work: a Scorecard that runs every week, provenance on every package, signed commits and one permissive license.
+Ours came from boring, checkable work: a Scorecard that runs every week, provenance on every package and signed commits.
+The repository was MIT when we were graded, and every published package has been MIT since August 30.
 Every signal is in a file you can read, with a check you can run.
 
 I think the real way to evaluate a framework is to build something with it, so give it a try without a backend.

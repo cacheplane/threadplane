@@ -3,12 +3,12 @@ import { Figure } from '../Figure';
 import { useRadioGroup } from '../use-radio-group';
 import { release010Scenario } from './scenario';
 
-const { adapters, component, contract } = release010Scenario;
+const { adapters, chatImport, component, contract } = release010Scenario;
 
 /**
  * Figure 1 of the 0.1.0 release post: the tag's adapter guide, as two files.
- * Switch the backend and only app.config.ts changes; the component keeps
- * binding the same `Agent` contract.
+ * Switch the backend and the adapter imports and providers change; the
+ * component body keeps binding the same `Agent` contract.
  */
 export function OneContractFigure() {
   const { selected, radioProps } = useRadioGroup(adapters.length);
@@ -18,7 +18,7 @@ export function OneContractFigure() {
     <Figure
       number={1}
       width="wide"
-      caption="Switch the backend and only the providers change. The component binds the same Agent either way."
+      caption="Switch the backend and the adapter imports and providers change. The component body is unchanged."
     >
       <div className="blog-contract">
         <div
@@ -50,7 +50,7 @@ export function OneContractFigure() {
             <pre>
               <code>
                 <span className="blog-contract-line" data-hl="true">
-                  {adapter.importLine}
+                  {adapter.configImport}
                 </span>
                 <span className="blog-contract-line">
                   {'export const appConfig: ApplicationConfig = {'}
@@ -77,10 +77,15 @@ export function OneContractFigure() {
           >
             <p className="blog-contract-file-name">
               <code>app.component.ts</code>
-              <span className="blog-contract-tag">Unchanged</span>
+              <span className="blog-contract-tag">Body unchanged</span>
             </p>
             <pre>
               <code>
+                <span className="blog-contract-line">{chatImport}</span>
+                <span className="blog-contract-line" data-hl="true">
+                  {adapter.componentImport}
+                </span>
+                <span className="blog-contract-line">{' '}</span>
                 {component.map((line) => (
                   <span key={line} className="blog-contract-line">
                     {line}

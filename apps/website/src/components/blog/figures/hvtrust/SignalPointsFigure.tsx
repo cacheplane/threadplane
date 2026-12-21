@@ -24,7 +24,7 @@ export function SignalPointsFigure() {
     <Figure
       number={1}
       width="wide"
-      caption="The OpenSSF Scorecard and npm provenance each count in two dimensions. Stars count in neither."
+      caption="The OpenSSF Scorecard and npm provenance each count in two dimensions. Stars count in none of the three."
     >
       <div className="blog-hvtrust">
         <div

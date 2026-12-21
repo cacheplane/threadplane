@@ -166,7 +166,7 @@ export const hvtrustScenario = {
       evidence: "NPM_CONFIG_PROVENANCE: 'true'",
       what: 'Publishes from GitHub Actions through npm trusted publishing, so no npm token exists to leak.',
       check: 'Run npm audit signatures in your app after you install.',
-      href: 'https://docs.npmjs.com/generating-provenance-statements',
+      href: 'https://docs.npmjs.com/verifying-registry-signatures',
     },
     {
       signal: 'Release provenance',

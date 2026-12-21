@@ -57,7 +57,9 @@ for (const { route, figures } of POSTS) {
 
 // Figures load their code on demand after the page hydrates; a click before
 // that lands on server-rendered markup with no handler yet.
-test('0.1.0 Figure 1 changes only the providers', async ({ page }) => {
+test('0.1.0 Figure 1 changes the adapter imports and keeps the component body', async ({
+  page,
+}) => {
   await page.goto('/blog/threadplane-0-1-0', { waitUntil: 'networkidle' });
   const fig = figure(page, 1);
   const config = fig
@@ -66,11 +68,16 @@ test('0.1.0 Figure 1 changes only the providers', async ({ page }) => {
   const component = fig
     .getByRole('region', { name: 'app.component.ts' })
     .locator('pre');
+  const body = async () =>
+    ((await component.textContent()) ?? '').split('@Component')[1];
   await expect(config).toContainText("from '@threadplane/langgraph'");
-  const before = await component.textContent();
+  const before = await body();
   await fig.getByRole('radio', { name: 'AG-UI' }).click();
   await expect(config).toContainText("from '@threadplane/ag-ui'");
-  expect(await component.textContent()).toBe(before);
+  await expect(component).toContainText(
+    "import { injectAgent } from '@threadplane/ag-ui';"
+  );
+  expect(await body()).toBe(before);
 });
 
 test('0.1.0 Figure 2 classifies each failure', async ({ page }) => {

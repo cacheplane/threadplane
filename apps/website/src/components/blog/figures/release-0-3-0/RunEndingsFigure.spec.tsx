@@ -34,7 +34,7 @@ describe('RunEndingsFigure', () => {
     expect(read('usage')).toBe('undefined');
   });
 
-  it('puts only RUN_ERROR in the error state', () => {
+  it('puts only RUN_ERROR, of these four endings, in the error state', () => {
     render(<RunEndingsFigure />);
     fireEvent.click(screen.getByRole('radio', { name: 'Failed' }));
     expect(event()).toContain('"RUN_ERROR"');
@@ -56,7 +56,7 @@ describe('RunEndingsFigure', () => {
   it('states its point in the caption', () => {
     render(<RunEndingsFigure />);
     expect(document.querySelector('figcaption')?.textContent).toBe(
-      'Figure 1. A cancelled run finishes without an error. Only a RUN_ERROR puts the agent in its error state.'
+      'Figure 1. A cancelled run finishes without an error. Of these four endings, only RUN_ERROR puts the agent in its error state.'
     );
   });
 });

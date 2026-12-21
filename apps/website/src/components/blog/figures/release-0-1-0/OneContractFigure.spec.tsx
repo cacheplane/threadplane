@@ -18,23 +18,36 @@ describe('OneContractFigure', () => {
     expect(file('app.config.ts')).toContain("assistantId: 'your-graph-name'");
   });
 
-  it('changes only the providers when the backend switches', () => {
+  it('changes the adapter imports and providers, and keeps the component body', () => {
     render(<OneContractFigure />);
-    const component = file('app.component.ts');
+    const body = () => file('app.component.ts').split('@Component')[1];
+    const before = body();
+    expect(file('app.component.ts')).toContain(
+      "import { injectAgent } from '@threadplane/langgraph';"
+    );
     fireEvent.click(screen.getByRole('radio', { name: 'AG-UI' }));
-    expect(file('app.config.ts')).toContain("from '@threadplane/ag-ui'");
+    expect(file('app.config.ts')).toContain(
+      "import { provideAgent } from '@threadplane/ag-ui';"
+    );
     expect(file('app.config.ts')).toContain(
       "provideAgent({ url: 'https://your.agent.endpoint' })"
     );
     expect(file('app.config.ts')).not.toContain('assistantId');
-    expect(file('app.component.ts')).toBe(component);
+    expect(file('app.config.ts')).not.toContain('injectAgent');
+    expect(file('app.component.ts')).toContain(
+      "import { injectAgent } from '@threadplane/ag-ui';"
+    );
+    expect(file('app.component.ts')).toContain(
+      "import { ChatComponent } from '@threadplane/chat';"
+    );
+    expect(body()).toBe(before);
   });
 
   it('announces the switch once, in a status region', () => {
     render(<OneContractFigure />);
     fireEvent.click(screen.getByRole('radio', { name: 'AG-UI' }));
     expect(screen.getByRole('status').textContent).toBe(
-      'The AG-UI adapter is provided. The component is unchanged.'
+      'The AG-UI adapter is provided. The component body is unchanged.'
     );
     expect(
       document.querySelectorAll('[aria-live], [role="status"]')
@@ -76,7 +89,7 @@ describe('OneContractFigure', () => {
   it('states its point in the caption', () => {
     render(<OneContractFigure />);
     expect(document.querySelector('figcaption')?.textContent).toBe(
-      'Figure 1. Switch the backend and only the providers change. The component binds the same Agent either way.'
+      'Figure 1. Switch the backend and the adapter imports and providers change. The component body is unchanged.'
     );
   });
 });

@@ -1547,13 +1547,12 @@
 .blog-contract-line {
   display: block;
   margin-inline: -16px;
-  padding-inline: 13px 16px;
-  border-left: 3px solid transparent;
+  padding-inline: 16px;
   white-space: pre;
 }
 .blog-contract-line[data-hl='true'] {
-  border-left-color: #e1a100;
   background: rgb(225 161 0 / 0.16);
+  box-shadow: inset 3px 0 #e1a100;
 }
 .blog-contract-members {
   display: flex;
