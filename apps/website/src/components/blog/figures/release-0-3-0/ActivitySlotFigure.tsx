@@ -54,7 +54,7 @@ export function ActivitySlotFigure() {
     >
       <BeforeAfter
         beforeLabel="Without the template"
-        afterLabel="With chatActivityTemplate"
+        afterLabel="With the template"
         before={<Turn slotted={false} />}
         after={<Turn slotted />}
       />

@@ -139,7 +139,7 @@ test('the figures read correctly without JavaScript', async ({ browser }) => {
     "'aborted'"
   );
   await expect(
-    figure(page, 2).getByRole('group', { name: 'With chatActivityTemplate' })
+    figure(page, 2).getByRole('group', { name: 'With the template' })
   ).toContainText('Your chatActivityTemplate');
 
   await page.goto('/blog/threadplane-earns-grade-a-hvtrust');

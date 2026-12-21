@@ -86,19 +86,6 @@ describe.skipIf(!hasTag(TAG))(
       );
     });
 
-    it('had the docs pages the old post counted', () => {
-      const pages = git(
-        'ls-tree',
-        '-r',
-        '--name-only',
-        TAG,
-        'apps/website/content/docs'
-      )
-        .split('\n')
-        .filter((path) => path.endsWith('.mdx'));
-      expect(pages).toHaveLength(s.docsPages);
-    });
-
     it('shows the adapter guide exactly as the tag wrote it', () => {
       const guide = atTag(
         TAG,

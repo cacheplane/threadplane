@@ -24,7 +24,7 @@ describe('ActivitySlotFigure', () => {
 
   it('replaces only the first two regions with the template', () => {
     render(<ActivitySlotFigure />);
-    expect(regions('With chatActivityTemplate')).toEqual([
+    expect(regions('With the template')).toEqual([
       'Your chatActivityTemplate',
       'Tool views',
       'Markdown',

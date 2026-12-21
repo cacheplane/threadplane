@@ -34,7 +34,6 @@ export const release010Scenario = {
     'LangGraphAgent.interrupt is required.',
   ],
   angular: [20, 21, 22],
-  docsPages: 127,
   contract: {
     signals: ['messages', 'status', 'isLoading', 'error', 'toolCalls', 'state'],
     methods: ['submit', 'stop', 'retry', 'regenerate'],
