@@ -1,9 +1,11 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createSession } from '@threadplane/langgraph';
 import { describe, expect, it } from 'vitest';
 import { subgraphsScenario as s, type Schema } from './scenario';
+
+// A website spec may not import a lazy-loaded library statically.
+const { createSession } = await import('@threadplane/langgraph');
 
 const repo = join(__dirname, '../../../../../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');

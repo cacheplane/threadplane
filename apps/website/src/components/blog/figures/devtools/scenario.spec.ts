@@ -2,11 +2,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AbstractAgent, verifyEvents, type BaseEvent, type RunAgentInput } from '@ag-ui/client';
-import { createSession } from '@threadplane/ag-ui';
 import { Observable, from, lastValueFrom, toArray } from 'rxjs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { devtoolsScenario as s, type Endpoint } from './scenario';
+
+// A website spec may not import a lazy-loaded library statically.
+const { createSession } = await import('@threadplane/ag-ui');
 
 const repo = join(__dirname, '../../../../../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
