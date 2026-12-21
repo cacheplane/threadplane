@@ -2154,3 +2154,117 @@
     grid-column: 2;
   }
 }
+
+/* DevTools post, Figure 1: one failing run through two endpoints */
+.blog-endpoint {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 24px;
+  font-size: 14px;
+}
+.blog-endpoint-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.blog-endpoint-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(21 37 62 / 0.08);
+}
+.blog-endpoint-card:first-child {
+  grid-row: span 3;
+}
+.editorial-page .blog-endpoint-card p {
+  margin: 0;
+}
+.editorial-page .blog-endpoint-heading {
+  margin: 0;
+  color: var(--color-text-muted);
+  font: 600 12px/1.3 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.editorial-page .blog-endpoint-heading code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 12px;
+  text-transform: none;
+}
+.blog-endpoint-wire,
+.blog-endpoint-issues {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.blog-endpoint-wire li {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #f4f6f9;
+}
+.blog-endpoint-wire li[data-added] {
+  background: #e7f4ec;
+}
+.editorial-page .blog-endpoint-wire code {
+  padding: 0;
+  background: none;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.editorial-page .blog-endpoint-closed {
+  background: none;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+.blog-endpoint-issues li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fdf1e7;
+}
+.editorial-page .blog-endpoint-issues code {
+  padding: 0;
+  background: none;
+  font-size: 13px;
+}
+.editorial-page .blog-endpoint-severity {
+  color: #9a3a26;
+  font: 700 12px/1.2 var(--font-sans);
+  text-transform: uppercase;
+}
+.editorial-page .blog-endpoint-issues li[data-severity='Warning'] .blog-endpoint-severity {
+  color: #8a5a00;
+}
+.editorial-page .blog-endpoint-clean,
+.editorial-page .blog-endpoint-action[data-retry] {
+  color: #2c6b43;
+  font-weight: 600;
+}
+.editorial-page .blog-endpoint-outcome,
+.editorial-page .blog-endpoint-detail,
+.editorial-page .blog-endpoint-action {
+  color: var(--color-text-secondary);
+}
+@media (max-width: 767px) {
+  .blog-endpoint {
+    padding: 16px;
+  }
+  .blog-endpoint-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .blog-endpoint-card:first-child {
+    grid-row: auto;
+  }
+}

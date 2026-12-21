@@ -19,6 +19,7 @@ import {
 import {
   AttributionFigure,
   DenominatorFigure,
+  EndpointFigure,
   FailureFigure,
   FixtureOrderFigure,
   MidStreamFigure,
@@ -55,4 +56,5 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   AttributionFigure,
   FixtureOrderFigure,
   MidStreamFigure,
+  EndpointFigure,
 };

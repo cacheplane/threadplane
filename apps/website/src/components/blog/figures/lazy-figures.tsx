@@ -48,3 +48,6 @@ export const AttributionFigure = dynamic(() => subgraphs().then((m) => m.Attribu
 const fixtureReplay = () => import('./fixture-replay');
 export const FixtureOrderFigure = dynamic(() => fixtureReplay().then((m) => m.FixtureOrderFigure));
 export const MidStreamFigure = dynamic(() => fixtureReplay().then((m) => m.MidStreamFigure));
+// Debugging an Angular agent UI with AG-UI DevTools
+const devtools = () => import('./devtools');
+export const EndpointFigure = dynamic(() => devtools().then((m) => m.EndpointFigure));
