@@ -1043,6 +1043,24 @@
     align-items: flex-start;
   }
 }
+/* Read by screen readers, not shown. Clips its contents whatever their size. */
+.blog-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 0.4.0 release post, Figure 1: the launch video fills its figure */
+.blog-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #0e1730;
+}
+
 /* 0.4.0 release post, Figure 2: the element the agent sends and what it draws */
 .blog-chart {
   display: flex;

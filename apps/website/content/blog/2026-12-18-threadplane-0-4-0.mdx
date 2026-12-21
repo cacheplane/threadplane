@@ -5,28 +5,11 @@ date: 2026-12-18
 tags: [threadplane, release, react, angular, langgraph, ag-ui]
 author: brian
 featured: true
+leadFigure: release-0-4-0-video
+image: /blog/2026-12-18-threadplane-0-4-0/threadplane-0.4.0-poster.png
 ---
 
 **Threadplane now supports React.** If your team has a LangChain agent running on LangGraph, you can connect it directly to a React or Angular chat UI. If your agent speaks AG-UI, point the UI at its endpoint.
-
-<figure className="docs-demo">
-  <video
-    controls
-    playsInline
-    preload="none"
-    width="1920"
-    height="1080"
-    poster="/blog/2026-12-18-threadplane-0-4-0/threadplane-0.4.0-poster.png"
-    aria-label="Threadplane 0.4.0 brings agent chat to React"
-  >
-    <source src="/blog/2026-12-18-threadplane-0-4-0/threadplane-0.4.0.mp4" type="video/mp4" />
-    <track kind="captions" src="/blog/2026-12-18-threadplane-0-4-0/threadplane-0.4.0.en.vtt" srcLang="en" label="English" default />
-    <a href="/blog/2026-12-18-threadplane-0-4-0/threadplane-0.4.0.mp4">Watch the launch video</a>
-  </video>
-  <figcaption>
-    <p>In 46 seconds, see how Threadplane keeps tool calls in sync with a streaming reply, renders a chart with your React components, and lets the user approve a booking.</p>
-  </figcaption>
-</figure>
 
 Threadplane is an MIT-licensed library that runs in your app. Your backend still runs the agent and owns its data. There's no Threadplane runtime to deploy, account to create or cloud service to put between them.
 
@@ -47,6 +30,8 @@ Here's where native LangGraph support pays off. Start another conversation, then
 
 How often do flights arrive on time? A percentage answers that for April. To see how it’s changed over the past year, ask the agent for a chart. With [Vercel’s json-render](https://github.com/vercel-labs/json-render), the agent describes the layout and your app renders the chart component you registered. Threadplane 0.4.0 uses `@json-render/core` 0.16.0. Try the dashboard with [native LangGraph](/docs/react/chat/guides/generative-ui?mode=run) or [AG-UI](/docs/react/ag-ui/guides/json-render?mode=run).
 
+<NumberToChartFigure />
+
 For a form that changes as the traveler fills it out, React and Angular also support [Google’s A2UI Basic 1.0](https://a2ui.org/specification/v1.0-a2ui/). Use the [opt-in 1.0 renderer](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10) and agree on the version with the agent before starting the session. Whether you connect directly to LangGraph or use AG-UI, your app routes incoming 1.0 messages to the renderer and sends user actions back to the agent. Existing 0.9 and 0.9.1 integrations keep their imports.
 
 ## What happens after you click Approve?
@@ -54,6 +39,8 @@ For a form that changes as the traveler fills it out, React and Angular also sup
 In the [Strands example](https://github.com/cacheplane/threadplane/tree/main/examples/strands), the agent proposes a design review for Tuesday at ten. Approve it in React. Then start a new request for the same slot in Angular and approve that one, too.
 
 Only the first booking succeeds. The second person sees **Slot unavailable**. Both people gave permission, but the agent's receipt tells the UI what actually happened. The example uses a local calendar and a scripted model, so you can try it without credentials or sending invitations.
+
+<ApprovalRaceFigure />
 
 ## Bring any AG-UI agent
 

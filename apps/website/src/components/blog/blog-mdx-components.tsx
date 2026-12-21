@@ -7,7 +7,9 @@ import { PromptTrialsFigure } from './figures/traces/PromptTrialsFigure';
 
 // Client figures come from `lazy-figures`, which loads each on demand.
 import {
+  ApprovalRaceFigure,
   CodeResult,
+  NumberToChartFigure,
   PickerFigure,
   RetryTraceFigure,
   ServerCallFigure,
@@ -31,4 +33,6 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   PromptTrialsFigure,
   ServerCallFigure,
   TwoDevicesFigure,
+  NumberToChartFigure,
+  ApprovalRaceFigure,
 };

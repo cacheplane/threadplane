@@ -7,6 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
  * only: `next dev` serves unsplit development chunks.
  */
 const TRACES_MARKER = 'blog-devices-row';
+const RELEASE_MARKER = 'blog-race';
 
 async function scriptBodies(page: Page, path: string): Promise<string[]> {
   const bodies: Promise<string>[] = [];
@@ -34,16 +35,25 @@ test.describe('blog figure code loading', () => {
     const bodies = await scriptBodies(page, '/blog/agent-ui-beyond-chat');
     expect(bodies.length).toBeGreaterThan(0);
     expect(loads(bodies, TRACES_MARKER)).toBe(false);
+    expect(loads(bodies, RELEASE_MARKER)).toBe(false);
   });
 
-  test('the traces post loads its own figures', async ({ page }) => {
+  test('the traces post loads only its own figures', async ({ page }) => {
     const bodies = await scriptBodies(page, '/blog/traces-vs-raw-message-history');
     expect(loads(bodies, TRACES_MARKER)).toBe(true);
+    expect(loads(bodies, RELEASE_MARKER)).toBe(false);
+  });
+
+  test('the release post loads only its own figures', async ({ page }) => {
+    const bodies = await scriptBodies(page, '/blog/threadplane-0-4-0');
+    expect(loads(bodies, RELEASE_MARKER)).toBe(true);
+    expect(loads(bodies, TRACES_MARKER)).toBe(false);
   });
 
   test('docs pages load no figure code', async ({ page }) => {
     const bodies = await scriptBodies(page, '/docs');
     expect(bodies.length).toBeGreaterThan(0);
     expect(loads(bodies, TRACES_MARKER)).toBe(false);
+    expect(loads(bodies, RELEASE_MARKER)).toBe(false);
   });
 });

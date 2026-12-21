@@ -3,7 +3,8 @@ import { Figure } from '../Figure';
 import { useRadioGroup } from '../use-radio-group';
 import { releaseScenario } from './scenario';
 
-const { label, latest, trend, rateElement, trendElement } = releaseScenario.dashboard;
+const { label, latest, trend, rateElement, trendElement } =
+  releaseScenario.dashboard;
 
 const MONTHS = [
   'January',
@@ -42,54 +43,95 @@ const LOW = 78;
 const HIGH = 86;
 const GRID = [78, 82, 86];
 
-const x = (index: number) => LEFT + (index * (RIGHT - LEFT)) / (trend.length - 1);
-const y = (pct: number) => BOTTOM - ((pct - LOW) * (BOTTOM - TOP)) / (HIGH - LOW);
-const points = trend.map((point, index) => `${x(index)},${y(point.onTimePct)}`).join(' ');
+const x = (index: number) =>
+  LEFT + (index * (RIGHT - LEFT)) / (trend.length - 1);
+const y = (pct: number) =>
+  BOTTOM - ((pct - LOW) * (BOTTOM - TOP)) / (HIGH - LOW);
+const points = trend
+  .map((point, index) => `${x(index)},${y(point.onTimePct)}`)
+  .join(' ');
 const first = trend[0];
 const last = trend[trend.length - 1];
-const chartName = `${label} by month, ${monthName(first.month)} to ${monthName(last.month)}. ${monthName(last.month).split(' ')[0]}: ${latest.value}.`;
+const chartName = `${label} by month, ${monthName(first.month)} to ${monthName(
+  last.month
+)}. ${monthName(last.month).split(' ')[0]}: ${latest.value}.`;
 
 function TrendChart() {
   return (
     <>
-      <svg className="blog-chart-svg" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={chartName}>
+      <svg
+        className="blog-chart-svg"
+        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        role="img"
+        aria-label={chartName}
+      >
         {GRID.map((pct) => (
           <g key={pct}>
-            <line x1={LEFT} x2={RIGHT} y1={y(pct)} y2={y(pct)} className="blog-chart-grid" />
-            <text x={LEFT - 8} y={y(pct) + 4} textAnchor="end" className="blog-chart-axis">
+            <line
+              x1={LEFT}
+              x2={RIGHT}
+              y1={y(pct)}
+              y2={y(pct)}
+              className="blog-chart-grid"
+            />
+            <text
+              x={LEFT - 8}
+              y={y(pct) + 4}
+              textAnchor="end"
+              className="blog-chart-axis"
+            >
               {`${pct}%`}
             </text>
           </g>
         ))}
         <polyline points={points} className="blog-chart-line" />
-        <circle cx={x(trend.length - 1)} cy={y(last.onTimePct)} r={6} className="blog-chart-latest" />
-        <text x={x(trend.length - 1)} y={y(last.onTimePct) - 14} textAnchor="end" className="blog-chart-value">
+        <circle
+          cx={x(trend.length - 1)}
+          cy={y(last.onTimePct)}
+          r={6}
+          className="blog-chart-latest"
+        />
+        <text
+          x={x(trend.length - 1)}
+          y={y(last.onTimePct) - 14}
+          textAnchor="end"
+          className="blog-chart-value"
+        >
           {latest.value}
         </text>
         <text x={LEFT} y={HEIGHT - 12} className="blog-chart-axis">
           {monthName(first.month)}
         </text>
-        <text x={RIGHT} y={HEIGHT - 12} textAnchor="end" className="blog-chart-axis">
+        <text
+          x={RIGHT}
+          y={HEIGHT - 12}
+          textAnchor="end"
+          className="blog-chart-axis"
+        >
           {monthName(last.month)}
         </text>
       </svg>
-      <table className="sr-only">
-        <caption>{label}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Month</th>
-            <th scope="col">On time</th>
-          </tr>
-        </thead>
-        <tbody>
-          {trend.map((point) => (
-            <tr key={point.month}>
-              <th scope="row">{monthName(point.month)}</th>
-              <td>{`${point.onTimePct.toFixed(1)}%`}</td>
+      {/* A clipping box rather than `sr-only` on the table: the article's
+          unlayered table styles would otherwise widen it past the page. */}
+      <div className="blog-visually-hidden">
+        <table>
+          <caption>{label}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Month</th>
+              <th scope="col">On time</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {trend.map((point) => (
+              <tr key={point.month}>
+                <th scope="row">{monthName(point.month)}</th>
+                <td>{`${point.onTimePct.toFixed(1)}%`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
@@ -119,23 +161,42 @@ export function NumberToChartFigure() {
       caption="The agent picks the layout and what it binds to. Your registered component does the drawing."
     >
       <div className="blog-chart">
-        <div className="blog-chart-choices" role="radiogroup" aria-label="What to ask the agent">
+        <div
+          className="blog-chart-choices"
+          role="radiogroup"
+          aria-label="What to ask the agent"
+        >
           {CHOICES.map((item, index) => (
-            <button key={item.label} type="button" data-mdx-chrome {...radioProps(index)}>
+            <button
+              key={item.label}
+              type="button"
+              data-mdx-chrome
+              {...radioProps(index)}
+            >
               {item.label}
             </button>
           ))}
         </div>
         <div className="blog-chart-panes">
-          <section className="blog-chart-pane blog-chart-sent" aria-label="The agent sends">
+          <section
+            className="blog-chart-pane blog-chart-sent"
+            aria-label="The agent sends"
+          >
             <p className="blog-chart-pane-label">The agent sends</p>
             <pre>
               <code>{JSON.stringify(choice.element, null, 2)}</code>
             </pre>
           </section>
-          <section className="blog-chart-pane blog-chart-drawn" aria-label="Your component draws">
+          <section
+            className="blog-chart-pane blog-chart-drawn"
+            aria-label="Your component draws"
+          >
             <p className="blog-chart-pane-label">Your component draws</p>
-            {choice.element.type === 'line_chart' ? <TrendChart /> : <StatCard />}
+            {choice.element.type === 'line_chart' ? (
+              <TrendChart />
+            ) : (
+              <StatCard />
+            )}
           </section>
         </div>
       </div>

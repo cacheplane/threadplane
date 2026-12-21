@@ -29,3 +29,10 @@ export const TwoDevicesFigure = dynamic(() =>
   import('./traces/TwoDevicesFigure').then((m) => m.TwoDevicesFigure),
 );
 
+// Threadplane 0.4.0 release post
+export const NumberToChartFigure = dynamic(() =>
+  import('./release-0-4-0/NumberToChartFigure').then((m) => m.NumberToChartFigure),
+);
+export const ApprovalRaceFigure = dynamic(() =>
+  import('./release-0-4-0/ApprovalRaceFigure').then((m) => m.ApprovalRaceFigure),
+);
