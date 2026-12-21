@@ -40,18 +40,18 @@ const LIGHT_TOKENS = `
   --tplane-chat-search-accent: #ffaf00;
   --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
   --tplane-chat-scrim: rgb(0 0 0 / .32);
-  --a2ui-primary: #2f6fed;
+  --a2ui-primary: #15253e;
   --a2ui-on-primary: #ffffff;
-  --a2ui-primary-hover: #245bd0;
+  --a2ui-primary-hover: #0e1b2e;
   --a2ui-secondary: #5f6470;
   --a2ui-on-secondary: #ffffff;
   --a2ui-surface: #ffffff;
-  --a2ui-on-surface: #1a1d23;
-  --a2ui-surface-variant: rgba(0, 0, 0, 0.04);
-  --a2ui-on-surface-variant: rgba(0, 0, 0, 0.6);
-  --a2ui-outline: rgba(0, 0, 0, 0.12);
+  --a2ui-on-surface: #0a0a0a;
+  --a2ui-surface-variant: #f5f5f5;
+  --a2ui-on-surface-variant: #464646;
+  --a2ui-outline: #e5e5e5;
   --a2ui-outline-variant: rgba(0, 0, 0, 0.06);
-  --a2ui-error: #dc2626;
+  --a2ui-error: #b91c1c;
   --a2ui-on-error: #ffffff;
   --a2ui-scrim: rgba(0, 0, 0, 0.4);
   --a2ui-elevation-0: none;
@@ -111,18 +111,18 @@ const DARK_TOKENS = `
   --tplane-chat-search-accent: #ffaf00;
   --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
   --tplane-chat-scrim: rgb(0 0 0 / .6);
-  --a2ui-primary: #8ab4ff;
-  --a2ui-on-primary: #0b1220;
-  --a2ui-primary-hover: #a9c7ff;
+  --a2ui-primary: #ffaf00;
+  --a2ui-on-primary: #0a0a0a;
+  --a2ui-primary-hover: #ffc233;
   --a2ui-secondary: #8a92a3;
   --a2ui-on-secondary: #ffffff;
-  --a2ui-surface: #1a1d23;
-  --a2ui-on-surface: #ffffff;
-  --a2ui-surface-variant: rgba(255, 255, 255, 0.05);
-  --a2ui-on-surface-variant: rgba(255, 255, 255, 0.7);
-  --a2ui-outline: rgba(255, 255, 255, 0.1);
+  --a2ui-surface: #1c1c1c;
+  --a2ui-on-surface: #f5f5f5;
+  --a2ui-surface-variant: #2c2c2c;
+  --a2ui-on-surface-variant: #c8c8c8;
+  --a2ui-outline: #2d2d2d;
   --a2ui-outline-variant: rgba(255, 255, 255, 0.05);
-  --a2ui-error: #f5524f;
+  --a2ui-error: #fca5a5;
   --a2ui-on-error: #ffffff;
   --a2ui-scrim: rgba(0, 0, 0, 0.6);
   --a2ui-elevation-0: none;
@@ -310,7 +310,6 @@ export const REDUCED_MOTION_LOOP_SELECTORS: readonly string[] = [
   '.chat-trace__label',
   ".tp-tool-activity__label[data-active='true']",
   '.chat-genui-skeleton__row',
-  '.a2ui-default-fallback__row',
   '.chat-sidenav__debug-dot--streaming',
   '.chat-welcome__beacon',
   'chat-debug .launcher__dot--streaming',
@@ -368,15 +367,15 @@ const A2UI_INVARIANT_TOKENS = `
   ${typography('h1', 32, 700, 1.2)}
   ${typography('h2', 24, 600, 1.3)}
   ${typography('h3', 20, 600, 1.3)}
-  ${typography('h4', 18, 500, 1.4)}
+  ${typography('h4', 18, 600, 1.4)}
   ${typography('h5', 16, 500, 1.4)}
   ${typography('body', 14, 400, 1.5)}
   ${typography('caption', 12, 400, 1.4)}
-  --a2ui-typography-label-size: 12px;
-  --a2ui-typography-label-weight: 500;
+  --a2ui-typography-label-size: 14px;
+  --a2ui-typography-label-weight: 600;
   --a2ui-shape-extra-small: 4px;
-  --a2ui-shape-small: 8px;
-  --a2ui-shape-medium: 12px;
+  --a2ui-shape-small: 6px;
+  --a2ui-shape-medium: 8px;
   --a2ui-shape-large: 16px;
   --a2ui-shape-extra-large: 28px;
   --a2ui-focus-ring-width: 2px;
@@ -386,7 +385,7 @@ const A2UI_INVARIANT_TOKENS = `
   --a2ui-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   --a2ui-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1.4);
   --a2ui-card-bg: var(--a2ui-surface);
-  --a2ui-input-bg: var(--a2ui-surface-variant);
+  --a2ui-input-bg: var(--a2ui-surface);
   --a2ui-input-text: var(--a2ui-on-surface);
   --a2ui-label: var(--a2ui-on-surface-variant);
   --a2ui-caption: var(--a2ui-on-surface-variant);

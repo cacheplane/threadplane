@@ -218,6 +218,7 @@ interface Row {
               <ng-container
                 *ngComponentOutlet="renderer.component; inputs: {
                   source: presentation.a2uiSource,
+                  streaming: message.delivery.phase === 'streaming',
                   options: renderer.options,
                   handlers: config.handlers,
                   messageIndex: i,

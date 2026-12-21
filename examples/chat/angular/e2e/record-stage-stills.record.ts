@@ -78,9 +78,9 @@ test('capture stage stills', async ({ page }) => {
         await expect(page.locator('app-backup-table [data-state="rows"]')).toBeAttached();
       }
       if (beat === 'render') {
-        await expect(page.locator('a2ui-surface').first()).toBeAttached();
+        await expect(page.locator('.a2ui-surface[data-surface-id]').first()).toBeAttached();
         await expect(page.getByRole('textbox', { name: 'Follow-up notes' })).toBeVisible();
-        await expect(page.locator('a2ui-surface').first()).not.toContainText('Building UI');
+        await expect(page.locator('.a2ui-surface[data-surface-id]').first()).not.toContainText('Building UI');
         await expect(page.locator('chat-interrupt-panel')).toHaveCount(0);
       }
       const png = await page.screenshot({ type: 'png', fullPage: false });

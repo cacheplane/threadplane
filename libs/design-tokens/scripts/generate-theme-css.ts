@@ -9,7 +9,7 @@
  * can import it directly. A drift-guard test re-runs this generator
  * and diffs against the committed file to catch stale output.
  */
-import { writeFileSync, readFileSync } from 'node:fs';
+import { writeFileSync, readFileSync, existsSync, realpathSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { baseTokens } from '../src/lib/base';
@@ -329,7 +329,9 @@ function main() {
 
 // Only run main when invoked directly (not when imported by tests)
 const invokedDirectly =
-  process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (invokedDirectly) {
   main();
 }

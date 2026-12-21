@@ -210,8 +210,15 @@ export class AgUiShell {
     // so selecting Embed while App mode is on turns App mode off. Popup and
     // Sidebar layer over the map, so they leave App mode untouched.
     if (next === 'embed' && this.appMode() === 'on') {
-      this.appMode.set('off');
-      this.persistence.write('appMode', 'off');
+      // Changing the signal first would let the URL effect navigate back to
+      // the previous mode while Angular is loading the Embed route.
+      void this.router.navigate(['/', next], {
+        queryParams: { appmode: null },
+        queryParamsHandling: 'merge',
+      }).then((completed) => {
+        if (completed) this.onAppModeChange('off');
+      });
+      return;
     }
     void this.router.navigate(['/', next], { queryParamsHandling: 'preserve' });
   }
@@ -221,7 +228,8 @@ export class AgUiShell {
     // presentation. Navigate first, then flip the signal so the param-sync
     // effect resolves against the new route.
     if (v === 'on' && this.mode() === 'embed') {
-      void this.router.navigate(['/', 'sidebar'], { queryParamsHandling: 'preserve' }).then(() => {
+      void this.router.navigate(['/', 'sidebar'], { queryParamsHandling: 'preserve' }).then((completed) => {
+        if (!completed) return;
         this.appMode.set('on');
         this.persistence.write('appMode', 'on');
       });

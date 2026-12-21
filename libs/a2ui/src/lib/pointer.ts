@@ -14,11 +14,19 @@ function parsePointer(pointer: string): string[] {
  * getByPointer({ user: { name: 'Ada' } }, '/user/name'); // 'Ada'
  * ```
  */
-export function getByPointer(model: Record<string, unknown>, pointer: string): unknown {
+export function getByPointer(
+  model: Record<string, unknown>,
+  pointer: string
+): unknown {
   const segments = parsePointer(pointer);
   let current: unknown = model;
   for (const seg of segments) {
-    if (current == null || typeof current !== 'object') return undefined;
+    if (
+      current == null ||
+      typeof current !== 'object' ||
+      !Object.hasOwn(current, seg)
+    )
+      return undefined;
     current = (current as Record<string, unknown>)[seg];
   }
   return current;
@@ -37,7 +45,7 @@ export function getByPointer(model: Record<string, unknown>, pointer: string): u
 export function setByPointer(
   model: Record<string, unknown>,
   pointer: string,
-  value: unknown,
+  value: unknown
 ): Record<string, unknown> {
   const segments = parsePointer(pointer);
   if (segments.length === 0) return value as Record<string, unknown>;
@@ -45,13 +53,17 @@ export function setByPointer(
   function clone(obj: unknown, segs: string[], val: unknown): unknown {
     if (segs.length === 0) return val;
     const [head, ...rest] = segs;
-    const base = (obj != null && typeof obj === 'object') ? obj : {};
+    if (['__proto__', 'prototype', 'constructor'].includes(head))
+      throw Error('Unsafe pointer');
+    const base = obj != null && typeof obj === 'object' ? obj : {};
     const isArray = Array.isArray(base);
-    const copy = isArray ? [...(base as unknown[])] : { ...(base as Record<string, unknown>) };
+    const copy = isArray
+      ? [...(base as unknown[])]
+      : { ...(base as Record<string, unknown>) };
     (copy as Record<string, unknown>)[head] = clone(
       (base as Record<string, unknown>)[head],
       rest,
-      val,
+      val
     );
     return copy;
   }
@@ -72,7 +84,7 @@ export function setByPointer(
  */
 export function deleteByPointer(
   model: Record<string, unknown>,
-  pointer: string,
+  pointer: string
 ): Record<string, unknown> {
   const segments = parsePointer(pointer);
   if (segments.length === 0) return {};
@@ -89,9 +101,11 @@ export function deleteByPointer(
   const parent = getByPointer(model, '/' + parentPath.join('/'));
   if (parent == null || typeof parent !== 'object') return model;
   if (Array.isArray(parent)) {
-    // v0.9 rule: deleting an array index sets it to undefined, preserving length.
+    // Wire deletion preserves array positions.
     const parentCopy = [...(parent as unknown[])];
-    parentCopy[Number(key)] = undefined;
+    if (!Object.hasOwn(parent, key) || !/^(0|[1-9]\d*)$/.test(key))
+      return model;
+    parentCopy[Number(key)] = null;
     return setByPointer(model, '/' + parentPath.join('/'), parentCopy);
   }
   const parentCopy = { ...(parent as Record<string, unknown>) };

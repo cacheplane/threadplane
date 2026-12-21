@@ -56,7 +56,7 @@ import { RenderElementComponent } from '@threadplane/angular/render';
 export class A2uiTabsComponent {
   /** Resolved tab titles from tabs[*].title — produced by surface-to-spec. */
   readonly tabTitles = input<string[]>([]);
-  /** v0.9: each child key corresponds to a tab's child (childKeys[i] ↔ tabTitles[i]). */
+  /** 1.0: each child key corresponds to a tab's child (childKeys[i] ↔ tabTitles[i]). */
   readonly childKeys = input<string[]>([]);
   readonly spec = input.required<Spec>();
   // Framework inputs required by the render harness.

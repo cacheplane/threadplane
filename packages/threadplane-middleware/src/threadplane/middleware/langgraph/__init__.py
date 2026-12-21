@@ -2,7 +2,7 @@
 
 from threadplane.middleware.langgraph.custom_events import emit_custom_event
 from threadplane.middleware.langgraph.middleware import (
-    a2ui_client_capabilities,
+    a2ui_renderer_capabilities,
     announce_subagent,
     bind_client_tools,
     client_tool_names,
@@ -14,7 +14,7 @@ from threadplane.middleware.langgraph.middleware import (
 )
 
 __all__ = [
-    "a2ui_client_capabilities",
+    "a2ui_renderer_capabilities",
     "announce_subagent",
     "bind_client_tools",
     "client_tool_names",

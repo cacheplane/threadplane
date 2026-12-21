@@ -20,8 +20,8 @@ describe('API reference identity and discovery', () => {
       '/docs/api/core/Tools.define'
     );
     expect(() => apiSymbolHref('../escape', 'Chat')).toThrow();
-    expect(apiSymbolFileName('A2uiClientCapabilities').toLowerCase()).not.toBe(
-      apiSymbolFileName('a2uiClientCapabilities').toLowerCase()
+    expect(apiSymbolFileName('A2uiRendererCapabilities').toLowerCase()).not.toBe(
+      apiSymbolFileName('a2uiRendererCapabilities').toLowerCase()
     );
   });
 

@@ -1,269 +1,67 @@
 ---
-description: Build an editable A2UI form in Angular, validate its input, inspect the action and parse a JSONL stream.
+description: "Render an editable Basic 1.0 form in Angular and inspect the action after validation."
 ---
 
-# Render an A2UI surface in Angular
+# Build a guest form in Angular
 
-Build an editable guest form without a model key, then try the [same messages in React](/docs/react/a2ui/getting-started/quickstart).
-The first form uses the v0.9 wire format from A2UI v0.9.1. If your producer sends [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/), use the same installation and styles, then skip to the [Basic guest form](#basic-guest-form).
+This example needs no backend. Start with the [Angular installation guide](/docs/angular/chat/getting-started/installation). Install `@threadplane/a2ui` from the same release as `@threadplane/angular`.
 
-## Render the guest form
+Explore the other native controls in the [component gallery](/docs/angular/a2ui/guides/component-gallery).
 
-Start with a standalone Angular CLI app. Install the Angular renderer and the protocol library at the same version.
+## Create a local surface
 
-```bash
-npm install --save-exact @threadplane/angular@0.4.0 @threadplane/a2ui@0.4.0
-```
-
-Replace `src/app/app.ts` with the following component. Keep the class name that your `main.ts` imports.
-The field, required check and button context all read the same `/guest` path.
+The field and submit button share a required check. The field explains the error and the button prevents an invalid submission.
 
 ```ts
-import { Component, signal } from '@angular/core';
-import {
-  A2uiSurfaceComponent, a2uiBasicCatalog, createA2uiSurfaceStore,
-} from '@threadplane/angular/a2ui';
-import { A2UI_BASIC_CATALOG_ID, type A2uiMessage } from '@threadplane/a2ui';
-
-const surfaceId = 'portland';
-const guest = { path: '/guest' };
-const messages: A2uiMessage[] = [
-  {
-    version: 'v0.9',
-    createSurface: { surfaceId, catalogId: A2UI_BASIC_CATALOG_ID },
-  },
-  {
-    version: 'v0.9',
-    updateComponents: {
-      surfaceId,
-      components: [
-        { id: 'root', component: 'Column', children: ['name', 'save'] },
-        {
-          id: 'name', component: 'TextField', label: 'Guest', value: guest,
-          checks: [{
-            condition: { call: 'required', args: { value: guest } },
-            message: 'Enter a guest name.',
-          }],
-        },
-        {
-          id: 'save', component: 'Button', child: 'label', variant: 'primary',
-          action: { event: { name: 'saveGuest', context: { guest } } },
-        },
-        { id: 'label', component: 'Text', text: 'Save guest' },
-      ],
-    },
-  },
-  {
-    version: 'v0.9',
-    updateDataModel: { surfaceId, value: { guest: '' } },
-  },
-];
+import { Component, OnDestroy } from '@angular/core';
+import { A2uiSurfaceComponent } from '@threadplane/angular/a2ui';
+import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui';
 
 @Component({
-  selector: 'app-root',
-  imports: [A2uiSurfaceComponent],
-  template: `
-    <h1>Portland guest list</h1>
-    @if (state(); as form) {
-      <a2ui-surface [state]="form" [catalog]="catalog"
-        (validationError)="output.set($event.error.code)"
-        (action)="showAction($event)" />
-    }
-    <pre aria-live="polite">{{ output() }}</pre>
-  `,
-})
-export class App {
-  readonly catalog = a2uiBasicCatalog();
-  readonly store = createA2uiSurfaceStore();
-  readonly state = this.store.surfaceState(surfaceId);
-  readonly output = signal('');
-
-  constructor() {
-    for (const message of messages) this.store.apply(message);
-  }
-
-  showAction(message: unknown) {
-    this.output.set(JSON.stringify(message, null, 2));
-  }
-}
-```
-
-A standalone surface needs its own theme and spacing. Add these rules to `src/styles.css`.
-
-```css
-@import '@threadplane/angular/chat/themes/default-light.css';
-
-:root {
-  --a2ui-spacing-1: 4px;
-  --a2ui-spacing-2: 8px;
-  --a2ui-spacing-3: 12px;
-  --a2ui-spacing-4: 16px;
-  --a2ui-shape-small: 8px;
-  --a2ui-focus-ring-color: var(--a2ui-primary);
-  --a2ui-focus-ring-width: 2px;
-}
-
-body { max-width: 30rem; margin: 2rem auto; padding: 0 1rem; font: 1rem/1.5 system-ui; color: #172339; }
-h1 { font-size: 1.4rem; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.875rem; }
-pre:not(:empty) { background: #f3f6fa; padding: 1rem; border-radius: 0.6rem; }
-```
-
-Run `npm start` and open the local URL. Click **Save guest** with the field empty.
-Look for `VALIDATION_FAILED`. Enter **Ada** and click **Save guest** again.
-The `saveGuest` action now contains `"guest": "Ada"` in `action.context`.
-This example displays the action locally. In an application, validate it on the server before saving.
-
-## Read messages from an agent
-
-The form used messages that were already parsed. If your agent sends JSON Lines, use the parser below and pass each completed message to `store.apply`.
-The [surface component](/docs/angular/chat/a2ui/surface-component) renders the resulting state.
-
-## Parse a stream
-
-Start with a real stream. An agent emits A2UI as newline-delimited JSON — one envelope per line, each stamped with `"version": "v0.9"`. Here is a booking form, in emission order: the surface is created first, then its data, then the component tree (whose first component is `root`).
-
-```text
----a2ui_JSON---
-{"version":"v0.9","createSurface":{"surfaceId":"booking","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}
-{"version":"v0.9","updateDataModel":{"surfaceId":"booking","value":{"origin":["LAX"],"dest":["JFK"],"passengers":1}}}
-{"version":"v0.9","updateComponents":{"surfaceId":"booking","components":[{"id":"root","component":"Column","children":["title","origin","submit"]},{"id":"title","component":"Text","text":"Book a flight","variant":"h2"},{"id":"origin","component":"ChoicePicker","label":"Origin","options":[{"label":"LAX","value":"LAX"},{"label":"JFK","value":"JFK"}],"value":{"path":"/origin"},"variant":"mutuallyExclusive"},{"id":"submit_label","component":"Text","text":"Search flights"},{"id":"submit","component":"Button","child":"submit_label","variant":"primary","action":{"event":{"name":"bookingSubmit","context":{"origin":{"path":"/origin"},"dest":{"path":"/dest"}}}}}]}}
-```
-
-Feed each chunk to a parser. `push` returns the `A2uiMessage[]` it could complete from everything buffered so far.
-
-```ts
-import { createA2uiMessageParser } from '@threadplane/a2ui';
-
-const parser = createA2uiMessageParser();
-
-const messages = parser.push(
-  '{"version":"v0.9","createSurface":{"surfaceId":"s1","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}\n',
-);
-// messages -> 1 message: { version: 'v0.9', createSurface: { surfaceId: 's1', catalogId: '...' } }
-```
-
-The parser is line-oriented. A line is only parsed once a newline arrives, so partial JSON buffers until it is complete:
-
-```ts
-parser.push('{"version":"v0.9","deleteSurface":');  // -> []  (incomplete, buffered)
-parser.push('{"surfaceId":"s1"}}\n');               // -> 1 message
-```
-
-The parser buffers incomplete lines until it sees a newline. It skips unknown envelope keys and defaults a missing `version` to `v0.9`. It can also return a recognized envelope with a different version. Check the wire version and validate the payload before passing an external stream to the store.
-
-## Build the data model
-
-An `updateDataModel` envelope carries an optional `path` (a JSON pointer; omitted or `"/"` targets the whole model) and an optional `value` — plain JSON, no typed wrappers. If `value` is present, it replaces (or creates) the data at `path`. If `value` is omitted, the key at `path` is deleted.
-
-Applying an update is just the pointer helpers:
-
-```ts
-import { setByPointer, deleteByPointer } from '@threadplane/a2ui';
-import type { A2uiUpdateDataModel } from '@threadplane/a2ui';
-
-function applyUpdateDataModel(
-  model: Record<string, unknown>,
-  update: A2uiUpdateDataModel,
-): Record<string, unknown> {
-  const path = update.path && update.path !== '/' ? update.path : undefined;
-  if (!('value' in update) || update.value === undefined) {
-    // Omitted value = delete at path (whole-model reset when path is root).
-    return path ? deleteByPointer(model, path) : {};
-  }
-  if (!path) return update.value as Record<string, unknown>;
-  return setByPointer(model, path, update.value);
-}
-```
-
-Run it against the booking stream's `updateDataModel` and you get the model back:
-
-```ts
-let model: Record<string, unknown> = {};
-model = applyUpdateDataModel(model, {
-  surfaceId: 'booking',
-  value: { origin: ['LAX'], dest: ['JFK'], passengers: 1 },
-});
-// model -> { origin: ['LAX'], dest: ['JFK'], passengers: 1 }
-```
-
-`setByPointer` builds the object immutably — each call returns a new object, the input is untouched. The [data model guide](/docs/angular/a2ui/guides/data-model) covers `path` scoping, deletes, and the pointer helpers in depth.
-
-## Resolve a value
-
-A component's props can be bare literals or path references. `resolveDynamic` collapses both against the model.
-
-```ts
-import { resolveDynamic } from '@threadplane/a2ui';
-
-resolveDynamic({ path: '/passengers' }, model);  // 1
-resolveDynamic('Search flights', model);         // "Search flights"
-resolveDynamic({ path: '/missing' }, model);     // undefined
-```
-
-A bare literal (string, number, boolean) passes through unchanged. A `{ path }` reads from the model by JSON pointer. A missing path resolves to `undefined` rather than throwing — same conservative posture as the parser. A `{ call }` function-call value executes through a function registry (`createA2uiFunctionRegistry()`) when one is supplied; without one it resolves to `undefined`.
-
-## What if my agent sends A2UI 1.0?
-
-### Basic guest form
-
-Replace `src/app/app.ts` with this standalone example. Keep the class name that `main.ts` imports. The runtime owns the model and passes a resolved surface to [`A2uiV1SurfaceComponent`](/docs/api/angular/a2ui/v1/A2uiV1SurfaceComponent). One `createSurface` frame supplies both the components and their initial values.
-
-```ts
-import { Component, DestroyRef, inject } from '@angular/core';
-import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui/v1';
-import { A2uiV1SurfaceComponent } from '@threadplane/angular/a2ui/v1';
-
-function createGuestRuntime() {
-  const runtime = createA2uiRuntime({
-    send(frame) { console.log(frame); },
-  });
-  const guest = { '@path': '/guest' };
-  const checks = [{
-    condition: { '@call': 'required', args: { value: guest } },
-    message: 'Enter a guest name.',
-  }];
-  runtime.apply({
-    version: '1.0',
-    createSurface: {
-      surfaceId: 'booking',
-      catalogId: basicCatalogId,
-      dataModel: { guest: '' },
-      components: [
-        { id: 'root', component: 'Column', children: ['name', 'save'] },
-        { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
-        { id: 'save', component: 'Button', child: 'title', '@checks': checks,
-          action: { event: { name: 'saveGuest', context: { guest } } } },
-        { id: 'title', component: 'Text', text: 'Save guest' },
-      ],
-    },
-  });
-  return runtime;
-}
-
-@Component({
-  selector: 'app-root',
+  selector: 'app-booking',
   standalone: true,
-  imports: [A2uiV1SurfaceComponent],
-  template: '<a2ui-v1-surface [runtime]="runtime" surfaceId="booking" />',
+  imports: [A2uiSurfaceComponent],
+  template: '<a2ui-surface [runtime]="runtime" surfaceId="booking" />'
 })
-export class App {
-  readonly runtime = createGuestRuntime();
+export class BookingComponent implements OnDestroy {
+  readonly runtime = createA2uiRuntime({ send: frame => console.log(frame) });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.runtime.dispose());
+    const runtime = this.runtime;
+    const guest = { '@path': '/guest' };
+    const checks = [{
+      condition: { '@call': 'required', args: { value: guest } },
+      message: 'Enter a guest name.',
+    }];
+    runtime.apply({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'booking',
+        catalogId: basicCatalogId,
+        dataModel: { guest: '' },
+        components: [
+          { id: 'root', component: 'Column', children: ['name', 'save'] },
+          { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
+          { id: 'save', component: 'Button', child: 'title', '@checks': checks,
+            action: { event: { name: 'saveGuest', context: { guest } } } },
+          { id: 'title', component: 'Text', text: 'Save guest' },
+        ],
+      },
+    });
   }
+
+  ngOnDestroy() { this.runtime.dispose(); }
 }
 ```
 
-**Save guest** stays disabled while the name is empty. The field shows the validation error and the button checks its own condition. Enter **Ada**, click **Save guest**, and look for `"guest": "Ada"` in `action.context` in the browser console.
+Import `BookingComponent` into the parent and add `<app-booking />` to its template. Angular includes the control styles.
 
-For a live session, replace the sample `runtime.apply` call with frames from the agent. For JSONL, import `createA2uiStream` from `@threadplane/a2ui/v1`, call `createA2uiStream(runtime)` once, push each new chunk with `stream.push(chunk)` and call `stream.end()` at EOF. Forward outgoing frames in `send` using your transport. Keep one runtime per session and creating agent, and dispose it when either changes.
+## Test the interaction
 
-## Conclusion
+1. Leave Guest empty. The required check prevents submission.
+2. Enter Ada and press **Save guest**.
+3. Inspect the console. The 1.0 action includes `action.name` equal to `saveGuest` and `action.context.guest` equal to `Ada`.
 
-That is the full loop: stream in, model built, value resolved. From here, the three guides go deeper:
+This form uses only Basic. See [catalogs and overrides](/docs/angular/chat/a2ui/catalog) for the experimental Foundation extension.
 
-- [The A2UI message protocol](/docs/angular/a2ui/guides/message-protocol) — surfaces, components, dynamic values, and the four envelopes.
-- [Working with the data model](/docs/angular/a2ui/guides/data-model) — the pointer helpers, immutability, and scopes.
-- [Validating and adapting an A2UI stream](/docs/angular/a2ui/guides/adapters-and-validation) — guards, test payloads, and custom renderers.
+With a live agent, route the `send` callback back to the agent that created this surface. Feed subsequent responses to the same runtime using the [message protocol](/docs/angular/a2ui/guides/message-protocol).

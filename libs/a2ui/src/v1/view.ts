@@ -1,5 +1,6 @@
 import {
   getValue,
+  batchWrite,
   isComponentNode,
   ResolvedBinding,
   WritableBinding,
@@ -7,10 +8,45 @@ import {
   type ComponentNode,
   type NodeAction,
 } from './engine.generated.js';
-import { record, copyJson, copyModelValue, type Model } from './protocol.js';
+import {
+  basicCatalogId,
+  record,
+  copyJson,
+  copyModelValue,
+  type Model,
+} from './protocol.js';
 
-import type { A2uiNode } from './contracts.js';
+import type { A2uiNode, WritableFields } from './contracts.js';
+import { safeMediaUrl } from './media.js';
 import { consumeGesture } from './attributes.js';
+
+// Check the platform event brand, dispatch phase and trust bit. Never accept
+// an activation flag from a renderer or a synthetic event object.
+function trustedGesture(event?: object) {
+  const NativeEvent = (
+    globalThis as {
+      Event?: new (...args: never[]) => {
+        isTrusted: boolean;
+        eventPhase: number;
+        type: string;
+      };
+    }
+  ).Event;
+  if (!NativeEvent || !(event instanceof NativeEvent)) return false;
+  try {
+    const phase = Object.getOwnPropertyDescriptor(
+      NativeEvent.prototype,
+      'eventPhase'
+    )?.get?.call(event);
+    return (
+      !!phase &&
+      event.isTrusted &&
+      /^(click|input|change|submit|keydown|keyup|pointerup)$/.test(event.type)
+    );
+  } catch {
+    return false;
+  }
+}
 
 function unwrap(value: unknown): unknown {
   if (value instanceof ResolvedBinding)
@@ -19,7 +55,9 @@ function unwrap(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(unwrap);
   if (record(value))
     return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, unwrap(v)])
+      Object.entries(value)
+        .filter(([, v]) => typeof v !== 'function')
+        .map(([k, v]) => [k, unwrap(v)])
     );
   return value;
 }
@@ -49,20 +87,38 @@ function malformedCheck(node: ComponentNode) {
   );
 }
 
+export interface ViewOptions {
+  interactive: boolean;
+  canSend: boolean;
+  ambiguous: ReadonlySet<string>;
+  writableFields?: WritableFields;
+}
+
 /** Only view data crosses into a framework. Neither adapter owns a model. */
-export function project(
-  node: ComponentNode,
-  interactive: boolean,
-  canSend: boolean
-): A2uiNode {
+export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
+  const { interactive, canSend, ambiguous, writableFields } = options;
   const raw = getValue(node.props);
+  const catalogId = node.context?.componentModel.catalog?.id;
+  const isBasic = catalogId === basicCatalogId;
   const children: A2uiNode[] = [];
-  function append(item: unknown) {
-    if (isComponentNode(item))
-      children.push(project(item, interactive, canSend));
+  const slots: Record<string, A2uiNode[]> = Object.create(null);
+  function append(slot: string, item: unknown) {
+    if (!isComponentNode(item)) return;
+    const child = project(item, options);
+    (slots[slot] ??= []).push(child);
+    children.push(child);
   }
   const props: Record<string, unknown> = Object.create(null);
   for (const [key, value] of Object.entries(raw)) {
+    if (
+      !isBasic &&
+      (isComponentNode(value) ||
+        (Array.isArray(value) && value.length && value.every(isComponentNode)))
+    ) {
+      for (const item of Array.isArray(value) ? value : [value])
+        append(key, item);
+      continue;
+    }
     switch (key) {
       case 'trigger':
       case 'content':
@@ -84,17 +140,19 @@ export function project(
       }
     }
   }
-  if (Array.isArray(raw['children'])) raw['children'].forEach(append);
+  if (isBasic && Array.isArray(raw['children']))
+    raw['children'].forEach((item) => append('children', item));
   // Map single-line ATX headings to the native catalog's accessible
   // typography. All text still goes through escaped framework bindings.
   if (
+    isBasic &&
     node.type === 'Text' &&
     props['text'] != null &&
     typeof props['text'] !== 'string'
   ) {
     props['text'] = JSON.stringify(props['text']);
   }
-  if (node.type === 'Text' && typeof props['text'] === 'string') {
+  if (isBasic && node.type === 'Text' && typeof props['text'] === 'string') {
     const heading = /^(#{1,5})[ \t]+([^\n\r]+)$/.exec(props['text']);
     if (heading && !/[*_\x60[~]/.test(heading[2])) {
       props['variant'] = 'h' + heading[1].length;
@@ -105,26 +163,93 @@ export function project(
       props['markdown'] = true;
     }
   }
-  append(raw['child']);
-  append(raw['trigger']);
-  append(raw['content']);
-  if (Array.isArray(raw['tabs']))
+  if (isBasic) {
+    for (const key of ['child', 'trigger', 'content']) append(key, raw[key]);
+  }
+  if (isBasic && Array.isArray(raw['tabs']))
     props['tabTitles'] = raw['tabs'].map((tab) => {
-      append(tab.child);
+      append('tabs', tab.child);
       return unwrap(tab.title);
     });
-  const binding = raw['value'];
-  const editable = interactive && binding instanceof WritableBinding;
-  const action = raw['action'];
-  const authored = node.context?.componentModel.properties['action'];
-  const local = record(authored) && 'functionCall' in authored;
+  if (isBasic && ['Image', 'Video', 'AudioPlayer'].includes(node.type)) {
+    for (const field of ['url', 'posterUrl'])
+      if (field in props) props[field] = safeMediaUrl(props[field]);
+  }
+  const fields =
+    catalogId && writableFields && Object.hasOwn(writableFields, catalogId)
+      ? writableFields[catalogId]
+      : undefined;
+  const editableFields =
+    fields && Object.hasOwn(fields, node.type) ? fields[node.type] : ['value'];
+  function entry(
+    source: Record<string, unknown>,
+    slot?: string,
+    index?: number
+  ): Record<string, unknown> | undefined {
+    if (slot === undefined) return source;
+    const list = source[slot];
+    if (
+      !Array.isArray(list) ||
+      index === undefined ||
+      !Number.isSafeInteger(index) ||
+      !Object.hasOwn(list, index)
+    )
+      return undefined;
+    return record(list[index]) ? list[index] : undefined;
+  }
+  function writable(field: string) {
+    if (!interactive || node.disposed) return undefined;
+    const match = /^([a-zA-Z]+)\.(\d+)\.([a-zA-Z]+)$/.exec(field);
+    const slot = match?.[1],
+      index = match ? Number(match[2]) : undefined,
+      key = match?.[3] ?? field;
+    if (!editableFields.includes(match ? slot + '.*.' + key : field))
+      return undefined;
+    const binding = entry(raw, slot, index)?.[key];
+    if (!(binding instanceof WritableBinding)) return undefined;
+    const current = getValue(node.props);
+    const owner = entry(current, slot, index);
+    if (
+      unwrap(owner?.['disabled']) === true ||
+      unwrap(current['visible']) === false
+    )
+      return undefined;
+    const live = owner?.[key];
+    if (
+      live instanceof WritableBinding &&
+      live.path === binding.path &&
+      unwrap(current['disabled']) !== true &&
+      unwrap(current['readOnly']) !== true
+    )
+      return live;
+    return undefined;
+  }
+  const editable = !!writable('value');
   const invalid = malformedCheck(node);
-  const disabled =
-    !interactive ||
-    invalid ||
-    raw['isValid'] === false ||
-    (!local && !canSend) ||
-    typeof action !== 'function';
+  function available(slot?: string, index?: number) {
+    if (!interactive || node.disposed || malformedCheck(node)) return undefined;
+    const current = getValue(node.props);
+    const owner = entry(current, slot, index);
+    const action = owner?.['action'];
+    const authored = entry(
+      node.context?.componentModel.properties ?? {},
+      slot,
+      index
+    )?.['action'];
+    if (
+      !record(authored) ||
+      typeof action !== 'function' ||
+      action !== entry(raw, slot, index)?.['action'] ||
+      unwrap(current['disabled']) === true ||
+      unwrap(owner?.['disabled']) === true ||
+      unwrap(current['visible']) === false ||
+      current['isValid'] === false ||
+      (!('functionCall' in authored) && !canSend)
+    )
+      return undefined;
+    return { action, authored };
+  }
+  const disabled = !available();
   const errors = Array.isArray(raw['validationErrors'])
     ? raw['validationErrors'].map(String)
     : [];
@@ -145,19 +270,37 @@ export function project(
   const view: A2uiNode = {
     state: node.state,
     occupiesLayout: !node.isPlaceholder,
-    catalogId: node.context?.componentModel.catalog?.id,
+    catalogId,
     metadata: metadata ? (copyJson(metadata) as Model) : undefined,
     key: node.id,
     id: node.componentId,
     type: node.type,
+    acceptsUnqualifiedView: !ambiguous.has(node.type),
     children,
+    slots,
     props,
     accessibility,
     errors,
     disabled,
     editable,
+    canEdit: (field) => !!writable(field),
+    write(field, value) {
+      writable(field)?.set(copyJson(value));
+    },
+    writeFields(values) {
+      const edits = Object.entries(values).map(([field, value]) => ({
+        binding: writable(field),
+        value: copyJson(value),
+      }));
+      if (edits.every((edit) => edit.binding))
+        batchWrite(() => {
+          for (const edit of edits) edit.binding?.set(edit.value);
+        });
+    },
+    hasAction: (slot, index) => !!available(slot, index),
     edit(value) {
       if (
+        isBasic &&
         node.type === 'DateTimeInput' &&
         typeof value === 'string' &&
         /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value) &&
@@ -165,21 +308,18 @@ export function project(
         /T\d\d:\d\d:\d\d$/.test(props['value'])
       )
         value += ':00';
-      if (!node.disposed && editable) binding.set(copyJson(value));
+      if (editable) view.write('value', value);
     },
-    async press() {
-      if (disabled || node.disposed) return;
-      const current = getValue(node.props);
-      if (
-        malformedCheck(node) ||
-        current['isValid'] === false ||
-        current['action'] !== action
-      )
-        return;
+    async press(event, slot, index) {
+      const selected = available(slot, index);
+      if (!selected) return;
+      const { action, authored } = selected;
+      const local = 'functionCall' in authored;
       // The SDK's bound NodeAction assumes every invocation is activated.
       // Resolve programmatic presses with its explicit passive flag, which
       // also checks privileged calls nested inside event contexts.
-      if (consumeGesture(view)) return (action as NodeAction)();
+      if (consumeGesture(view) || trustedGesture(event))
+        return (action as NodeAction)();
       const context = node.context;
       if (!context || !record(authored)) return;
       const call = authored['functionCall'];

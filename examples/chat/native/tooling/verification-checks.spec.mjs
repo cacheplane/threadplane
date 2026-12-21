@@ -64,6 +64,7 @@ function fixture(framework = 'angular') {
     for (const path of [
       'node_modules/@threadplane/content/src/a2ui/create-surfaces.d.ts',
       'node_modules/@threadplane/content/src/a2ui/create-surfaces.js',
+      'node_modules/@threadplane/a2ui/src/v1/index.js',
       'node_modules/@threadplane/a2ui/src/index.d.ts',
     ]) {
       common[path] = path;
@@ -539,8 +540,8 @@ for (const [name, mutate] of [
     },
   ],
   [
-    'protocol runtime',
-    (f) => f.view.runtime.push('node_modules/@threadplane/a2ui/src/index.js'),
+    'missing protocol runtime',
+    (f) => { f.view.runtime = f.view.runtime.filter(path => path !== 'node_modules/@threadplane/a2ui/src/v1/index.js'); },
   ],
   ['missing lifecycle', (f) => delete f.results.browser.a2ui],
   [

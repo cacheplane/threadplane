@@ -62,6 +62,7 @@ export function requiresFullCockpitFleet(changedFiles) {
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readdirSync, statSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 import path from 'node:path';
 
 function parseArgs(argv) {
@@ -229,9 +230,6 @@ function main() {
 }
 
 // Only invoke main when run directly, not when imported.
-if (
-  process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   main();
 }

@@ -119,12 +119,7 @@ export function assertVerification(app, view, results) {
       Object.keys(app.provenance.bundler.inputs),
       view.runtime,
     ])
-      for (const path of paths)
-        assert.doesNotMatch(
-          path,
-          /^node_modules\/@threadplane\/a2ui\//,
-          'Protocol runtime forbidden'
-        );
+      assert.ok(paths.includes('node_modules/@threadplane/a2ui/src/v1/index.js'), 'Installed A2UI 1.0 runtime required');
     assert.equal(
       view.reactHelper.path,
       'examples/chat/native/tooling/view-owner.react.ts'

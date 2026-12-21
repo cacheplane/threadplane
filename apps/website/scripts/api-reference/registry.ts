@@ -14,11 +14,13 @@ export interface SdkEntrypoint extends ApiEntrypoint {
 const definitions: [string, ApiFramework, string, string?][] = [
   ['a2ui', 'shared', 'src/index.ts'],
   ['a2ui/v1', 'shared', 'src/v1/index.ts'],
+  ['a2ui/foundation', 'shared', 'src/foundation/index.ts'],
   ['ag-ui', 'shared', 'src/public-api.ts'],
   ['angular', 'angular', 'src/public-api.ts'],
   ['angular/chat', 'angular', 'chat/src/public-api.ts'],
   ['angular/a2ui', 'angular', 'a2ui/public-api.ts'],
   ['angular/a2ui/v1', 'angular', 'a2ui/v1/public-api.ts'],
+  ['angular/a2ui/foundation', 'angular', 'a2ui/foundation/public-api.ts'],
   ['angular/chat/debug', 'angular', 'chat/debug/public-api.ts'],
   ['angular/chat/math', 'angular', 'chat/math/public-api.ts'],
   ['angular/chat/citations', 'angular', 'chat/citations/public-api.ts'],
@@ -45,6 +47,7 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ['middleware/langgraph', 'backend', 'src/langgraph/index.ts'],
   ['react', 'react', 'src/index.ts'],
   ['react/a2ui/v1', 'react', 'src/a2ui/v1/index.tsx'],
+  ['react/a2ui/foundation', 'react', 'src/a2ui/foundation/index.tsx'],
   ...['chat', 'markdown', 'render', 'debug', 'a2ui'].map(
     (name) =>
       [`react/${name}`, 'react', `src/${name}/index.ts`] as [
@@ -89,6 +92,8 @@ export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
       : id === 'react/render' || id === 'angular/render'
       ? 'render'
       : [
+          'react/a2ui/foundation',
+          'angular/a2ui/foundation',
           'react/a2ui',
           'angular/a2ui',
           'react/a2ui/v1',
@@ -155,6 +160,7 @@ export const EXCLUDED_EXPORTS = new Set([
   'react/chat/styles.css',
   'react/debug/styles.css',
   'react/a2ui/styles.css',
+  'react/a2ui/foundation/styles.css',
   'react/a2ui/themes/default-light.css',
   'react/a2ui/themes/default-dark.css',
   'react/a2ui/themes/material-light.css',
