@@ -4,16 +4,16 @@ import type { RenderEvent } from '@threadplane/angular/render';
 /**
  * What `<chat [a2ui]>` takes: the component that renders the A2UI content of one
  * assistant message. Build one with `a2uiRenderer()` from
- * `@threadplane/angular/a2ui`.
+ * `@threadplane/angular/chat/a2ui`.
  *
  * The chat UI only recognizes A2UI content (a message that starts with
- * `---a2ui_JSON---`) and hands its source to this component, so an application
- * that renders no A2UI bundles none of it. Without a renderer, A2UI content
- * shows as its source text.
+ * `---a2ui_JSON---`) and hands its source to this component. The Chat renderer
+ * loads the native views on the first such message. Without a renderer,
+ * A2UI content shows as its source text.
  *
  * @example
  * ```ts
- * import { a2uiRenderer } from '@threadplane/angular/a2ui';
+ * import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
  *
  * protected readonly a2ui = a2uiRenderer();
  * // <chat [agent]="agent" [a2ui]="a2ui" />

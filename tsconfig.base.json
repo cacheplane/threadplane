@@ -19,6 +19,7 @@
     "paths": {
       "@threadplane/angular": ["libs/angular/src/public-api.ts"],
       "@threadplane/angular/a2ui": ["libs/angular/a2ui/public-api.ts"],
+      "@threadplane/angular/chat/a2ui": ["libs/angular/chat/a2ui/public-api.ts"],
       "@threadplane/angular/a2ui/v1": ["libs/angular/a2ui/v1/public-api.ts"],
       "@threadplane/angular/a2ui/foundation": ["libs/angular/a2ui/foundation/public-api.ts"],
       "@threadplane/angular/chat": ["libs/angular/chat/src/public-api.ts"],
