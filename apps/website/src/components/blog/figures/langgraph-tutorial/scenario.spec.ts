@@ -143,11 +143,7 @@ describe('LangGraph tutorial figures scenario', () => {
     expect(post).toContain('locks these versions:');
     const lock = read('cockpit/chat/threads/python/uv.lock');
     for (const [name, version] of Object.entries(s.pins)) {
-      expect(lock).toMatch(
-        new RegExp(
-          `name = "${name}"\\nversion = "${version.replace(/\./g, '\\.')}"`
-        )
-      );
+      expect(lock).toContain(`name = "${name}"\nversion = "${version}"`);
       expect(post).toContain(
         `${name}${name === 'langgraph-cli' ? '[inmem]' : ''}==${version}`
       );
