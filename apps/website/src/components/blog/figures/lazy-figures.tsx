@@ -47,3 +47,13 @@ export const UncertainOutcomeFigure = dynamic(() => reactApprovals().then((m) =>
 const beyondChat = () => import('./beyond-chat');
 export const DashboardUpdateFigure = dynamic(() => beyondChat().then((m) => m.DashboardUpdateFigure));
 export const ActionSurfaceFigure = dynamic(() => beyondChat().then((m) => m.ActionSurfaceFigure));
+
+// Batch 2 (Runtimes): we measured the runtime swap; what changes when the
+// runtime changes; why do agent UI libraries require a runtime
+const runtimeSwap = () => import('./runtime-swap');
+export const PauseReplayFigure = dynamic(() => runtimeSwap().then((m) => m.PauseReplayFigure));
+const runtimeChanges = () => import('./runtime-changes');
+export const SessionSwapFigure = dynamic(() => runtimeChanges().then((m) => m.SessionSwapFigure));
+export const PauseTransportFigure = dynamic(() => runtimeChanges().then((m) => m.PauseTransportFigure));
+const runtimeRequired = () => import('./runtime-required');
+export const CredentialHopFigure = dynamic(() => runtimeRequired().then((m) => m.CredentialHopFigure));

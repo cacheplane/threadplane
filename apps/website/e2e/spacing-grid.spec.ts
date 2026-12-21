@@ -215,6 +215,9 @@ const ROUTES = [
   '/docs/react/langgraph/guides/streaming',
   // Batch 1 (Approvals)
   '/blog/when-should-an-agent-ask-a-human', '/blog/react-ag-ui-approvals', '/blog/agent-ui-beyond-chat',
+  // Batch 2 (Runtimes)
+  '/blog/we-measured-the-runtime-swap', '/blog/what-changes-when-the-runtime-changes',
+  '/blog/why-do-agent-ui-libraries-require-a-runtime',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {

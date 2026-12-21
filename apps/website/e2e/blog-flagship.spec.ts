@@ -137,7 +137,7 @@ test.describe('Traces flagship post', () => {
 
 test('callouts keep the reading width and full figures span the article column', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/blog/what-changes-when-the-runtime-changes');
+  await page.goto('/blog/build-a-streaming-chat-ui-in-angular-with-langgraph');
   const widths = await page.evaluate(() => {
     const prose = document.querySelector('.docs-prose');
     const width = (el: Element | null | undefined) => (el ? Math.round(el.getBoundingClientRect().width) : -1);

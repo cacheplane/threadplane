@@ -27,6 +27,16 @@ import {
   UncertainOutcomeFigure,
 } from './figures/lazy-figures';
 
+// Batch 2 (Runtimes): server figures render here; client figures load on demand.
+import { RequestPathFigure } from './figures/runtime-required/RequestPathFigure';
+import { SnapshotStateFigure } from './figures/runtime-swap/SnapshotStateFigure';
+import {
+  CredentialHopFigure,
+  PauseReplayFigure,
+  PauseTransportFigure,
+  SessionSwapFigure,
+} from './figures/lazy-figures';
+
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
  * docs set when it renders with `variant="blog"`, so docs pages never see
@@ -55,4 +65,11 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   UncertainOutcomeFigure,
   DashboardUpdateFigure,
   ActionSurfaceFigure,
+  // Batch 2 (Runtimes)
+  PauseReplayFigure,
+  SnapshotStateFigure,
+  SessionSwapFigure,
+  PauseTransportFigure,
+  RequestPathFigure,
+  CredentialHopFigure,
 };
