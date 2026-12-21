@@ -1,44 +1,59 @@
 ---
 title: 'Build an Angular AI Chat App with AG-UI — Tutorial'
-description: 'Build a streaming Angular chat app that saves links, displays a result card and asks for confirmation before clearing the list with AG-UI browser tools.'
+description: 'Build a streaming Angular reading list where the browser owns the tools: it saves links, shows a card and asks before clearing, while the server just asks.'
 date: 2026-08-13
 tags: [tutorial, AG-UI, angular, client-tools, agentic-ui]
 author: brian
 featured: false
 draft: false
+next:
+  label: 'Read the client tools guide'
+  href: '/docs/angular/ag-ui/guides/client-tools'
 ---
 
-Build a streaming [Angular AI chat UI](/chat) that saves links to a reading list, displays each result as a component and asks for confirmation before clearing the list.
-All three tools run in the browser. The server receives the catalog, asks for a tool by name and uses the result in its next run.
+Let's build a streaming [Angular AI chat](/chat) that keeps a reading list, where every tool the model can call runs in the browser.
 
-This version targets **Threadplane 0.4.0** and Zod 4.2 or later in the 4.x series.
-Follow the [AG-UI installation guide](/docs/angular/ag-ui/getting-started/installation) or [migrate an existing app](/docs/angular/chat/migrations/upgrading).
-For a tour of the event model, read [AG-UI in Angular](/blog/build-fullstack-agentic-angular-apps-using-ag-ui).
+The idea to hold onto is this.
+Angular declares the tools.
+The model asks for one by name, the browser runs it, and the result starts the model's next run.
+The server never implements a single tool, and it never sees your reading list, only the calls and their results.
+
+This version targets **Threadplane 0.4.0** and Zod 4.2 or later.
+For a tour of the AG-UI event model itself, read [AG-UI in Angular](/blog/build-fullstack-agentic-angular-apps-using-ag-ui).
+
+## Goals
+
+- Serve a LangGraph agent over AG-UI that binds whatever tools the browser declares.
+- Declare three browser tools in Angular: an `action`, a `view` and an `ask`.
+- Keep the reading list in an Angular signal store the server never touches.
+- Read state the server sends back, and avoid the bug that counts zero forever.
+- Have fun!
 
 ## What are we building?
 
-```text
-Angular <chat [clientTools]>
-  -> @threadplane/ag-ui
-  -> @ag-ui/client HttpAgent
-  -> POST /agent + AG-UI events over SSE
-  -> FastAPI + ag-ui-langgraph
-  -> your graph
-```
+A reading list you manage by chatting.
+Ask the assistant to save a link and it calls `add_link`, which updates a signal store in the browser.
+It shows the link with `link_card`, a component that renders right in the transcript.
+Ask it to empty the list and it calls `confirm_clear`, which waits for you to decide.
 
-A reading list.
-The user asks the assistant to save something, and the assistant calls `add_link`, which runs in the browser and mutates an Angular signal store.
-Then it calls `link_card` to show it, and `confirm_clear` when the user wants the list emptied.
+Here's one way that conversation goes.
+Play it through and watch the runs on the right: each one is a POST to the agent, and every one of them carries the browser's tool catalog.
 
-Three tools, three different shapes, and the server implements none of them.
+<ReadingListRunsFigure />
 
-![The Angular chat component declares its action, view and ask client tools; the catalog travels to the FastAPI /agent endpoint where bind_client_tools binds it to the model for that run, the graph ends its turn and streams AG-UI events back over SSE, the @threadplane/ag-ui adapter reduces them into Angular signals, and the tool result the browser produces starts the next run.](/blog/diagrams/ag-ui-event-flow.svg)
+The model ends a run every time it asks for a browser tool.
+The browser runs the tool, adds the result to the transcript and starts the next run.
 
 ## How do we get an AG-UI endpoint running?
 
-Use the Python dependencies from the [client tools example](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/client-tools/python).
-The reading list below adapts that example's graph. Choose a tool-capable model on your account and keep its API key on the server.
-Include the `count_saved` helper from the shared state section in this module before serving the app.
+Let's start with the server.
+It's adapted from the [client tools example](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/client-tools/python).
+
+Install the Python packages that example pins:
+
+```bash
+python -m pip install ag-ui-langgraph==0.1.0 langgraph==1.3.5 langchain-openai==1.2.2 threadplane-middleware==0.2.0 fastapi==0.136.3 uvicorn==0.49.0
+```
 
 Now let's write `server.py`:
 
@@ -54,9 +69,8 @@ from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
-from typing_extensions import TypedDict
-
 from threadplane.middleware.langgraph import bind_client_tools
+from typing_extensions import TypedDict
 
 llm = ChatOpenAI(model=os.environ["OPENAI_MODEL"])
 
@@ -71,105 +85,132 @@ SYSTEM = SystemMessage(
 
 class State(TypedDict):
     messages: Annotated[list, add_messages]
-    # ag-ui-langgraph merges RunAgentInput.tools into state["tools"] — that is
-    # the browser's tool catalog, shipped on every run.
+    # ag-ui-langgraph copies the browser's tool catalog here on every run.
     tools: Optional[list]
-    # Any other state field is snapshotted to the client as `agent.state()`.
+    # Other fields reach Angular as agent.state().
     saved_count: int
 
 
+def count_saved(messages: list) -> int:
+    """Count add_link results. A browser tool result has an id but no name."""
+    add_link_ids = {
+        call["id"]
+        for message in messages
+        for call in getattr(message, "tool_calls", None) or []
+        if call.get("name") == "add_link"
+    }
+    return sum(
+        1
+        for message in messages
+        if isinstance(message, ToolMessage) and message.tool_call_id in add_link_ids
+    )
+
+
 async def generate(state: State) -> dict:
-    # Bind the client catalog per run: it arrives in state and can change.
+    # Bind the catalog inside the node: it arrives with each run.
     bound = bind_client_tools(llm, [], state)
     reply = await bound.ainvoke([SYSTEM, *state["messages"]])
     return {"messages": [reply], "saved_count": count_saved(state["messages"])}
 
 
-# Every tool in this app is a client tool, so the graph always ends its turn
-# after the model speaks. The browser executes the call and starts the next run
-# with a ToolMessage. There is no server-side ToolNode to route to.
+# Every tool in this app runs in the browser, so the graph always ends its
+# turn after the model speaks. The browser runs the call and starts the next run.
 builder = StateGraph(State)
 builder.add_node("generate", generate)
 builder.add_edge(START, "generate")
 builder.add_edge("generate", END)
 
-# ag-ui-langgraph reads graph state via aget_state, which needs a checkpointer.
+# ag-ui-langgraph reads graph state back, which needs a checkpointer.
 graph = builder.compile(checkpointer=MemorySaver())
 
-app = FastAPI(title="agui-reading-list")
+app = FastAPI(title="reading-list")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:4200"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 add_langgraph_fastapi_endpoint(app, LangGraphAgent(name="chat", graph=graph), path="/agent")
 ```
 
-The load-bearing line is `bind_client_tools(llm, [], state)`.
+The line doing the real work is `bind_client_tools(llm, [], state)`.
 
-AG-UI's `RunAgentInput` has a `tools` field, and `ag-ui-langgraph` merges it into `state["tools"]`.
-So the catalog the browser declared this run is sitting right there in graph state.
-`bind_client_tools` turns those entries into function-tool stubs and binds them alongside your server tools (an empty list here, since this app has none).
-
-Bind it _inside_ the node, not once at module scope.
-The catalog arrives per run and can differ between runs.
+Every AG-UI run carries a `tools` field, and `ag-ui-langgraph` copies it into `state["tools"]`.
+So the catalog the browser declared for this run is sitting in graph state.
+`bind_client_tools` turns those entries into tool stubs and binds them next to your server tools, an empty list here.
+Bind it _inside_ the node, not once at module scope, since the catalog arrives with each run and can change.
 
 What about routing?
-In an app with server tools you'd add a conditional edge to a `ToolNode`, and route to `END` when every call is a client tool.
-Here there are no server tools at all, so the graph always ends its turn after the model speaks, and the browser picks it up.
+With server tools you'd add a conditional edge to a `ToolNode`.
+This app has none, so the graph always ends after the model speaks, and the browser picks it up from there.
 
-Serve `server:app` with your ASGI server on port 8000. The CORS origin above assumes an Angular dev server on port 4200.
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` (any tool-capable model on your account), then serve it on port 8000:
+
+```bash
+uvicorn server:app --port 8000
+```
+
+The first run prints a `LangChainDeprecationWarning` about `internal_call_metadata()`.
+It comes from inside `ag-ui-langgraph`, not from your code, and the pinned versions still support the call, so you can leave it.
 
 ## How do we bind Angular to it?
+
+Install the packages:
+
+```bash
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0 zod@4
+```
+
+Then provide the agent in `app.config.ts`:
 
 ```ts
 import type { ApplicationConfig } from '@angular/core';
 import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/ag-ui';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideAgent({
-      createSession: async (context) =>
-        createSession({ ...context, url: 'http://localhost:8000/agent' }),
+      createSession: (context) =>
+        import('@threadplane/ag-ui').then(({ createSession }) =>
+          createSession({ ...context, url: 'http://localhost:8000/agent' }),
+        ),
     }),
   ],
 };
 ```
 
-Keep your other providers in `app.config.ts`. The app uses `@threadplane/angular` for injection and `@threadplane/ag-ui` to create a session for each thread.
-
 ## How does the browser get its own tools?
 
 For me, this is the best part. 💚
 
-A client tool is declared in Angular, shipped to the model as part of the catalog, and executed in the browser.
-There are three kinds, and they differ in what produces the result:
-
-| Helper | What it does | Result comes from |
-|---|---|---|
-| `action()` | Runs an async handler | The handler's return value |
-| `view()` | Renders a component inline | Auto-acknowledged when it mounts |
-| `ask()` | Renders an interactive component | The value the user's interaction emits |
-
-All three are built over one signal store.
+A client tool is declared in Angular, sent to the model as part of the catalog, and run in the browser.
+There are three kinds, and they differ in where the result comes from.
+Put the snippets in this section in one file, `reading-list.ts`.
 
 ### The store
 
-Put the Angular snippets below in the same file. The browser owns the list. The server sees the tool calls and their results.
+The browser owns the list.
+The server only sees the tool calls and their results.
 
 ```ts
 import { ChangeDetectionStrategy, Component, computed, inject, Injectable, input, signal } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
-import { ChatComponent, action, ask, tools, view, type ClientToolRegistry } from '@threadplane/angular/chat';
+import {
+  ChatApprovalCardComponent,
+  ChatComponent,
+  action,
+  ask,
+  tools,
+  view,
+  type ChatApprovalAction,
+  type ClientToolRegistry,
+  type ClientToolViewProps,
+} from '@threadplane/angular/chat';
 import { injectRenderHost } from '@threadplane/angular/render';
 import { z } from 'zod';
 
 type Link = { title: string; url: string };
 const linkUrl = z.url({ protocol: /^https?$/ });
-const CONFIRM_CLEAR_SCHEMA = z.object({ reason: z.string() });
 
 @Injectable({ providedIn: 'root' })
 export class ReadingList {
@@ -193,8 +234,12 @@ export class ReadingList {
 
 ### The registry
 
+Pick a tool to see the lines that declare it and where its result comes from.
+
+<ReadingListToolsFigure>
+
 ```ts
-/** Call inside an injection context — it injects the browser-owned store. */
+/** Call in an injection context: it injects the browser-owned store. */
 export function readingListTools(): ClientToolRegistry {
   const list = inject(ReadingList);
 
@@ -218,16 +263,18 @@ export function readingListTools(): ClientToolRegistry {
 }
 ```
 
-The object keys are the tool names the model sees.
-The descriptions are the _only_ steering the model gets about when to call them, so write them like instructions, not labels.
-"Afterwards, show it with `link_card`" is doing real work in that first one.
+</ReadingListToolsFigure>
 
-Arguments are typed by a [Standard Schema](https://standardschema.dev), so Zod works directly and `action` handlers infer their argument type from it.
+The object keys are the tool names the model sees.
+The descriptions are the _only_ guidance the model gets about when to call each one, so write them like instructions, not labels.
+"Afterwards, show it with link_card" is doing real work in that first one.
+
+Arguments are typed by a [Standard Schema](https://standardschema.dev), so Zod works directly and the `action` handler infers its argument type from it.
 
 ### A `view` component
 
 The model fills the component's inputs from the schema.
-Under `strict: true` the typed overload fails the build if the component's inputs and the schema disagree, which is a nice place for that mistake to surface:
+With `strict: true`, the typed `view()` fails the build when the schema and the component's inputs disagree, which is a nice place for that mistake to surface.
 
 ```ts
 export const LINK_CARD_SCHEMA = z.object({
@@ -236,73 +283,93 @@ export const LINK_CARD_SCHEMA = z.object({
   why: z.string(),
 });
 
+type LinkCardProps = ClientToolViewProps<typeof LINK_CARD_SCHEMA>;
+
 @Component({
   selector: 'app-link-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="card">
+    <article class="link-card">
       <h3>{{ title() }}</h3>
-      <p class="why">{{ why() }}</p>
+      <p>{{ why() }}</p>
       <a [href]="url()" target="_blank" rel="noopener">{{ url() }}</a>
     </article>
   `,
 })
 export class LinkCardComponent {
-  readonly title = input<string>();
-  readonly url = input<string>();
-  readonly why = input<string>();
+  readonly title = input<LinkCardProps['title']>();
+  readonly url = input<LinkCardProps['url']>();
+  readonly why = input<LinkCardProps['why']>();
 }
 ```
 
-Derive the input types with `ClientToolViewProps<typeof LINK_CARD_SCHEMA>` if you'd rather not repeat them by hand.
+The inputs are optional because the arguments stream in, so the card can render before the last one arrives.
+A `view` has no result of its own, so the chat answers the call with `{ shown: true }` as soon as it's pending.
+The next run doesn't wait for the card to render.
 
 ### An `ask` component
 
 `ask` is the interesting one, because the component decides the result.
-It announces it through `injectRenderHost().result(...)`, and _that_ becomes the tool result that resumes the run:
+It hands the result to `injectRenderHost().result(...)`, and _that_ becomes the tool result that starts the next run.
+I'm using the library's `<chat-approval-card>` here, so the question gets the same buttons, focus handling and one-line record as every other approval in the chat.
 
 ```ts
+export const CONFIRM_CLEAR_SCHEMA = z.object({ reason: z.string() });
+
+type ConfirmClearProps = ClientToolViewProps<typeof CONFIRM_CLEAR_SCHEMA>;
+
 @Component({
   selector: 'app-confirm-clear',
+  imports: [ChatApprovalCardComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (cleared() === undefined) {
-      <div class="confirm">
-        <p>Clear all {{ list.count() }} saved links? ({{ reason() }})</p>
-        <button type="button" (click)="clear()">Clear</button>
-        <button type="button" (click)="cancel()">Keep them</button>
-      </div>
-    } @else if (cleared()) {
-      <p class="confirm">Cleared {{ removed() }} links.</p>
-    } @else {
-      <p class="confirm">Kept the reading list.</p>
-    }
+    <chat-approval-card
+      [agent]="agent"
+      [request]="request()"
+      [destructive]="true"
+      title="Clear the reading list?"
+      approveLabel="Clear"
+      cancelLabel="Keep them"
+      recordLabel="Clear the reading list"
+      (action)="respond($event)"
+    >
+      <ng-template #body let-ask>
+        <p>{{ ask.reason }} ({{ list.count() }} saved)</p>
+      </ng-template>
+    </chat-approval-card>
   `,
 })
 export class ConfirmClearComponent {
-  readonly reason = input<string>();
-  /** Spread back onto props once the ask resolves. */
+  readonly reason = input<ConfirmClearProps['reason']>();
+  readonly clientTool = input<ConfirmClearProps['clientTool']>();
+  /** Written back onto the call once the ask resolves. */
   readonly cleared = input<boolean | undefined>(undefined);
-  readonly removed = input<number | undefined>(undefined);
 
+  protected readonly agent = injectAgent();
   protected readonly list = inject(ReadingList);
   private readonly host = injectRenderHost();
 
-  protected clear(): void {
-    this.host.result({ cleared: true, removed: this.list.clear() });
-  }
+  /** The open question, or undefined once it's answered or the call stopped. */
+  protected readonly request = computed(() =>
+    this.cleared() === undefined && (this.clientTool()?.phase ?? 'running') === 'running'
+      ? { reason: this.reason() ?? '' }
+      : undefined,
+  );
 
-  protected cancel(): void {
-    this.host.result({ cleared: false, removed: 0 });
+  protected respond(action: ChatApprovalAction): void {
+    if (action === 'approve') this.host.result({ cleared: true, removed: this.list.clear() });
+    if (action === 'cancel') this.host.result({ cleared: false, removed: 0 });
   }
 }
 ```
 
 Two details make this behave well.
 
-First, the mutation happens _here_, in the component, not in a handler. An `ask` emits its own result and nothing sits in between to intercept it.
-Second, once it resolves, the adapter writes the emitted value back onto the local tool call, so the component re-renders with `cleared` and `removed` as props.
-That's why the template branches: the live card only shows while `cleared()` is still `undefined`, and afterwards the transcript shows a frozen line instead of buttons the user could press again.
+First, the list is cleared _here_, in the component.
+An `ask` produces its own result, and there's no handler in between to do the work.
+
+Second, once you answer, the adapter writes the result back onto the tool call, so the component renders again with `cleared` set.
+`request()` becomes `undefined`, the buttons go away, and the transcript keeps a one-line record instead of a question someone could answer twice.
 
 ### Binding it
 
@@ -316,82 +383,84 @@ That's why the template branches: the live card only shows while `cleared()` is 
   `,
 })
 export class ReadingListComponent {
-  readonly list = inject(ReadingList);
-  readonly agent = injectAgent();
-  readonly clientTools = readingListTools();
+  protected readonly list = inject(ReadingList);
+  protected readonly agent = injectAgent();
+  protected readonly clientTools = readingListTools();
 }
 ```
 
-Mount `ReadingListComponent` on a page in your app.
-Ask the assistant to save a link, and you'll watch `add_link` execute in the browser, the saved count go up, and `link_card` mount inside the transcript as a real component.
+Route to it from `app.routes.ts` with `{ path: '', component: ReadingListComponent }`, run `ng serve` and open `http://localhost:4200`.
+Ask the assistant to save a link.
+You'll see `add_link` run in the browser, the count go up, and `link_card` render inside the transcript as a real component.
 
 ## How does the agent share state?
 
-If the bridge sends a state snapshot, `agent.state()` carries the latest application data. Add this field to `ReadingListComponent` to read the server's count.
+Any state field the graph returns reaches Angular in a state snapshot, as `agent.state()`.
+Add this to `ReadingListComponent` to read the server's count:
 
 ```ts
-readonly savedCount = computed(() => {
+protected readonly savedCount = computed(() => {
   const state = this.agent.state() as { saved_count?: number } | undefined;
   return state?.saved_count ?? 0;
 });
 ```
 
-This brings up a detail that's easy to lose an hour to.
+The two numbers can differ, and that's fine.
+The browser's count drops to zero when you clear the list or reload the page.
+The server's count is every `add_link` result in the thread so far.
 
-The graph counts returned `add_link` calls, including results from earlier in the thread. That is different from the number of links in the browser after a clear or reload.
-The obvious implementation is to look for `ToolMessage`s named `add_link`, and it silently returns zero forever.
-**Client-tool results come back carrying a `tool_call_id` but no `name`**, because the adapter adds them as `{ id, role: 'tool', toolCallId, content }`.
-Match on the id instead:
+Now look again at `count_saved` in the server.
+The obvious version looks for `ToolMessage`s named `add_link`, and it returns zero forever.
+**A browser tool result arrives with a tool call ID but no name**, because the adapter sends it as `{ id, role: 'tool', toolCallId, content }`.
+So the server finds the IDs of the `add_link` calls first, then counts the results that answer them.
 
-```python
-def count_saved(messages: list) -> int:
-    add_link_ids = {
-        call["id"]
-        for m in messages
-        for call in getattr(m, "tool_calls", None) or []
-        if call.get("name") == "add_link"
-    }
-    return sum(
-        1
-        for m in messages
-        if isinstance(m, ToolMessage) and m.tool_call_id in add_link_ids
-    )
+## What changes when we swap the backend?
+
+Keep the registry and the components.
+For a LangGraph server, this is the whole change in `app.config.ts`:
+
+```diff
+ import type { ApplicationConfig } from '@angular/core';
+ import { provideAgent } from '@threadplane/angular';
+
+ export const appConfig: ApplicationConfig = {
+   providers: [
+     provideAgent({
+       createSession: (context) =>
+-        import('@threadplane/ag-ui').then(({ createSession }) =>
+-          createSession({ ...context, url: 'http://localhost:8000/agent' }),
++        import('@threadplane/langgraph').then(({ createSession }) =>
++          createSession({ ...context, apiUrl: 'http://localhost:2024', assistantId: 'chat' }),
+         ),
+     }),
+   ],
+ };
 ```
 
-For progress _during_ a run rather than state after it, AG-UI `CUSTOM` events accumulate on `agent.customEvents()` — a LangGraph node emits them with `get_stream_writer()`. The [custom events guide](/docs/angular/ag-ui/guides/custom-events) covers that path.
+`assistantId` names a graph in that server's `langgraph.json`.
+The graph changes in one place too: the direct LangGraph adapter sends the catalog as `client_tools`, while the AG-UI bridge above reads `tools`.
+The [runtime comparison](/blog/what-changes-when-the-runtime-changes) shows the provider change side by side.
 
-## What happens when we swap the backend?
-
-Keep the browser registry and Angular component. Change the session factory and check how the backend reads the catalog.
-The direct LangGraph adapter sends `client_tools`, while the AG-UI bridge above reads `tools`.
-See the [provider diff](/blog/what-changes-when-the-runtime-changes) and the [LangGraph client tools example](/docs/angular/chat/guides/client-tools).
-
-## What doesn't AG-UI give you?
-
-A run endpoint alone cannot list your old conversations. For a sidebar, supply a directory and a way to restore saved messages.
-If your backend already exposes the LangGraph thread API, follow the [LangGraph sidebar tutorial](/blog/angular-chat-app-tutorial-with-langchain-langgraph).
-The reading list here lives in a browser signal and resets on refresh even if the server remembers the conversation.
+AG-UI also doesn't give you a list of old conversations.
+A run endpoint can't list threads, so a sidebar needs a backend that stores them.
+If yours exposes the LangGraph thread API, follow the [LangGraph sidebar tutorial](/blog/angular-chat-app-tutorial-with-langchain-langgraph).
 
 ## What still needs work before production?
 
-- **Client tools run in the browser, so they run with the user's authority.** A handler that calls your API is a client calling your API. Authorize on the server; a tool description isn't an access-control policy.
-- **Side effects need a guard.** Tools are non-idempotent by default. If a handler moves money or sends mail, pair it with a `[clientToolExecutionGuard]` so a reload can't run it twice, and mark only genuinely safe tools `idempotent: true`.
-- **Runaway loops are capped, but tune the cap.** A model that keeps calling client tools stops after 10 continuation groups per user turn. Adjust with `[clientToolContinuationPolicy]` and decide what the UI says when it trips.
-- **CORS and auth.** `http://localhost:4200` is a development origin.
-  Use your real one, or route through the same domain and skip cross-origin entirely.
-  Pass tokens with `headers`.
-- **A buffering proxy breaks streaming.** Disable response buffering and preserve the streaming content type, or the whole thing collapses into a spinner.
-- **`MemorySaver` is for development.** Restarting the process loses its checkpoints.
+- **Browser tools run with the user's authority.** A handler that calls your API is a client calling your API. Authorize on the server; a tool description isn't an access-control policy.
+- **Side effects need a guard.** If a handler moves money or sends mail, give `<chat>` a `[clientToolExecutionGuard]` so a reload can't run it twice.
+- **Runaway loops stop, but tune the limit.** A model that keeps calling browser tools stops after 10 follow-up runs per message. Change it with `[clientToolContinuationPolicy]` and decide what the UI says when it trips.
+- **CORS and auth.** `http://localhost:4200` is a development origin. Use your real one, or route through the same domain, and pass tokens with the session's `headers` option.
+- **`MemorySaver` is for development.** Restarting the server loses every checkpoint.
 
 ## Conclusion
 
-The good boundary in an AG-UI app is that the protocol carries capability in both directions.
+The useful boundary in an AG-UI app is that capability flows both ways.
 The server streams events, and the browser declares tools.
-Once both halves are true, "which framework is behind this" stops being a question your components can answer.
+Your components don't need to know which framework runs the model.
 
-Start with one `action`, get it mutating a signal store, then add a `view` for how the result should look and an `ask` for the moments that need a human.
+Start with one `action` and get it updating a signal store.
+Then add a `view` for how the result should look, and an `ask` for the moments that need a person.
 That order keeps each step small enough to debug.
-
-And when you need a conversation sidebar with real history, reach for a runtime that stores threads rather than making the protocol do something it never claimed to.
 
 Have fun, and let me know which client tool you build first!
