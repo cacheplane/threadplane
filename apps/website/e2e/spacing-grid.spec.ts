@@ -213,6 +213,12 @@ const ROUTES = [
   '/docs/angular/langgraph/guides/streaming?mode=api',
   '/docs/angular/langgraph/guides/streaming?mode=code',
   '/docs/react/langgraph/guides/streaming',
+  // Batch 6: production and testing posts
+  '/blog/storage-for-reinforcement-learning',
+  '/blog/agentic-ui-in-angular-production-patterns',
+  '/blog/langgraph-subgraphs-when-to-split',
+  '/blog/what-fixture-replay-cant-catch',
+  '/blog/debugging-angular-agent-ui-ag-ui-devtools',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
