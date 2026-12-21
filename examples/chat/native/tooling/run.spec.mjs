@@ -204,7 +204,7 @@ test('foundation invocations build only the ordered selected libraries', () => {
         join('/owned/root/node_modules/nx', createRequire(import.meta.url)('nx/package.json').bin.nx),
         'build',
         project,
-        '--excludeTaskDependencies',
+        ...(project === 'a2ui' ? [] : ['--excludeTaskDependencies']),
         '--skip-nx-cache',
         '--outputStyle=stream',
       ],
