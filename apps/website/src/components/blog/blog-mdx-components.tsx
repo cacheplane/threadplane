@@ -17,6 +17,7 @@ import {
 } from './figures/lazy-figures';
 // Batch 6: production and testing posts
 import {
+  AttributionFigure,
   DenominatorFigure,
   FailureFigure,
   RewardClockFigure,
@@ -49,4 +50,5 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   RunStateFigure,
   FailureFigure,
   SubgraphStreamFigure,
+  AttributionFigure,
 };

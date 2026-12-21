@@ -49,6 +49,7 @@ export const subgraphsScenario = {
   /** A line of the brief the example's e2e uses to prove it never reaches the transcript. */
   briefMarker: 'one state snapshot per super-step',
   namespace: 'research:<task id>',
+  toolNamespace: 'tools:<task id>',
   schemas: [
     { id: 'own', label: 'Child has its own schema (the example)' },
     { id: 'shared', label: 'Child shares messages (a sketch)' },
@@ -119,6 +120,61 @@ export const subgraphsScenario = {
       subagents: 'research · complete · 1 message',
     },
   ] satisfies SubgraphStep[],
+  /**
+   * Figure 2: two `task` calls in flight and one child streaming under
+   * `tools:<task id>`. The descriptions follow the cockpit subagents
+   * example's fixtures; the ladder reads the call's `description` argument.
+   */
+  calls: [
+    { id: 'call-1', type: 'booking', description: 'Booking LAX to JFK' },
+    { id: 'call-2', type: 'itinerary', description: 'Itinerary LAX to JFK' },
+  ],
+  attributions: [
+    {
+      id: 'binding',
+      label: 'The graph announces it',
+      calls: 2,
+      binding: 'call-2',
+      firstMessage: null,
+      chip: 'binding → call-2',
+      relatedTo: 'call-2',
+      card: 'itinerary · Itinerary LAX to JFK',
+      why: 'A threadplane.subagent_binding event paired the namespace with call-2.',
+    },
+    {
+      id: 'description',
+      label: 'Its first message is a call’s description',
+      calls: 2,
+      binding: null,
+      firstMessage: 'Itinerary LAX to JFK',
+      chip: 'first message: Itinerary LAX to JFK',
+      relatedTo: 'call-2',
+      card: 'itinerary · Itinerary LAX to JFK',
+      why: 'The child’s first message matches exactly one open call’s description.',
+    },
+    {
+      id: 'one-open',
+      label: 'Only one call is open',
+      calls: 1,
+      binding: null,
+      firstMessage: null,
+      chip: null,
+      relatedTo: 'call-1',
+      card: 'booking · Booking LAX to JFK',
+      why: 'Exactly one unrelated call is still pending or running.',
+    },
+    {
+      id: 'ambiguous',
+      label: 'Two calls, nothing to tell them apart',
+      calls: 2,
+      binding: null,
+      firstMessage: null,
+      chip: null,
+      relatedTo: null,
+      card: 'tools · no tool call',
+      why: 'Arrival order isn’t dispatch order, so the child stays unrelated and is named by its node.',
+    },
+  ],
 } as const;
 
 export type SubgraphsScenario = typeof subgraphsScenario;

@@ -43,3 +43,4 @@ export const FailureFigure = dynamic(() => production().then((m) => m.FailureFig
 // LangGraph subgraphs: when to split a graph and when not to
 const subgraphs = () => import('./subgraphs');
 export const SubgraphStreamFigure = dynamic(() => subgraphs().then((m) => m.SubgraphStreamFigure));
+export const AttributionFigure = dynamic(() => subgraphs().then((m) => m.AttributionFigure));

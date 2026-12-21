@@ -119,9 +119,13 @@ Inside the tool body, `announce_subagent(config, tool_call_id)` writes one custo
 The session treats that binding as authoritative, and it never rewrites a relation once it's made.
 
 For a graph that doesn't announce, there's a fallback ladder.
-A child is related to a call when its first message is that call's task text, then when one contains the other, and finally when exactly one unrelated call is still pending or running.
+A child is related to a call when its first message is that call's `description` argument, then when one contains the other, and finally when exactly one unrelated call is still pending or running.
 With several calls in flight and nothing to tell them apart, the child stays unrelated.
-It still shows up in `subagents()`, named by its node, just without a tool call to hang off.
+Try each case here.
+
+<AttributionFigure />
+
+An unrelated child still shows up in `subagents()`, named by its node, just without a tool call to hang off.
 Arrival order isn't dispatch order, so guessing would cross-wire one card's output into another.
 
 For me, that's the part of the design worth carrying to any protocol.

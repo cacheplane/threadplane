@@ -138,6 +138,54 @@ describe('subgraphs post: Figure 1', () => {
   });
 });
 
+describe('subgraphs post: Figure 2', () => {
+  it.each(s.attributions.map((a) => [a.id, a] as const))('%s relates the child as the real session does', async (_, a) => {
+    const calls = s.calls.slice(0, a.calls).map((call) => ({
+      id: call.id,
+      name: 'task',
+      args: { subagent_type: call.type, description: call.description },
+    }));
+    const events: object[] = [
+      { type: 'values', data: { messages: [{ type: 'ai', id: 'plan', content: '', tool_calls: calls }] } },
+      ...(a.binding
+        ? [{ type: 'custom', data: { type: 'threadplane.subagent_binding', namespace: 'tools:7', tool_call_id: a.binding } }]
+        : []),
+      {
+        type: 'values|tools:7',
+        data: {
+          messages: [
+            ...(a.firstMessage ? [{ type: 'human', id: 'task', content: a.firstMessage }] : []),
+            { type: 'ai', id: 'child-answer', content: 'Done' },
+          ],
+        },
+      },
+    ];
+    const session = createSession({
+      assistantId: 'agent',
+      threadId: 'thread',
+      transport: {
+        async *stream() {
+          yield* events;
+        },
+      } as never,
+    });
+    await session.submit('Plan my trip');
+    const [child] = session.getSnapshot().subagents ?? [];
+    expect(child.toolCallId ?? null).toBe(a.relatedTo);
+    const call = s.calls.find((c) => c.id === a.relatedTo);
+    expect(a.card).toBe(call ? `${call.type} · ${call.description}` : 'tools · no tool call');
+    expect(child.name).toBe(call ? call.type : 'tools');
+    expect(a.chip).toBe(a.binding ? `binding → ${a.binding}` : a.firstMessage ? `first message: ${a.firstMessage}` : null);
+    await session.dispose();
+  });
+
+  it('follows the order the library documents', () => {
+    const delegation = read('libs/langgraph/src/runtime/delegation-projection.ts');
+    expect(delegation).toContain("const description = args?.['description'];");
+    expect(delegation).toContain("'task',");
+  });
+});
+
 describe('subgraphs post: claims about the library', () => {
   it('asks the SDK for subgraph streams by default', () => {
     expect(read('libs/langgraph/src/runtime/fetch-stream.transport.ts')).toContain('streamSubgraphs: streamSubgraphs ?? true,');
