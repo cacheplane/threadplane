@@ -2,7 +2,7 @@
 import dynamic from 'next/dynamic';
 
 /*
- * Client figures, each loaded on demand.
+ * Client figures, loaded on demand.
  *
  * `MdxRenderer` imports the blog's component map on every docs page and post,
  * and Next puts every client component reachable from a route into that
@@ -11,28 +11,22 @@ import dynamic from 'next/dynamic';
  * own chunk, fetched only by a page that renders the figure. Server rendering
  * stays on, so the HTML and the no-JavaScript reading are unchanged.
  *
- * Add a post's client figures here, and register the export in
+ * Each post's figures are imported from that post's folder index, so the post
+ * loads them as one chunk; importing each file separately would copy their
+ * shared code (Figure, the scenario) into every chunk. Register the exports in
  * `blog-mdx-components.tsx` or `lead-figures.tsx`.
  */
 export const CodeResult = dynamic(() => import('./CodeResult').then((m) => m.CodeResult));
 
 // Traces vs raw message history
-export const RecordsFigure = dynamic(() => import('./traces/RecordsFigure').then((m) => m.RecordsFigure));
-export const PickerFigure = dynamic(() => import('./traces/PickerFigure').then((m) => m.PickerFigure));
-export const RetryTraceFigure = dynamic(() =>
-  import('./traces/RetryTraceFigure').then((m) => m.RetryTraceFigure),
-);
-export const ServerCallFigure = dynamic(() =>
-  import('./traces/ServerCallFigure').then((m) => m.ServerCallFigure),
-);
-export const TwoDevicesFigure = dynamic(() =>
-  import('./traces/TwoDevicesFigure').then((m) => m.TwoDevicesFigure),
-);
+const traces = () => import('./traces');
+export const RecordsFigure = dynamic(() => traces().then((m) => m.RecordsFigure));
+export const PickerFigure = dynamic(() => traces().then((m) => m.PickerFigure));
+export const RetryTraceFigure = dynamic(() => traces().then((m) => m.RetryTraceFigure));
+export const ServerCallFigure = dynamic(() => traces().then((m) => m.ServerCallFigure));
+export const TwoDevicesFigure = dynamic(() => traces().then((m) => m.TwoDevicesFigure));
 
 // Threadplane 0.4.0 release post
-export const NumberToChartFigure = dynamic(() =>
-  import('./release-0-4-0/NumberToChartFigure').then((m) => m.NumberToChartFigure),
-);
-export const ApprovalRaceFigure = dynamic(() =>
-  import('./release-0-4-0/ApprovalRaceFigure').then((m) => m.ApprovalRaceFigure),
-);
+const release = () => import('./release-0-4-0');
+export const NumberToChartFigure = dynamic(() => release().then((m) => m.NumberToChartFigure));
+export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.ApprovalRaceFigure));

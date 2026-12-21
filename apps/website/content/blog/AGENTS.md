@@ -57,7 +57,7 @@ Prefer a kit piece when it fits: `ChatReplay`'s decision card already shows an a
 1. Make a folder for the post, for example `figures/release-0-4-0/`.
 2. Put every value the figures show in one `scenario.ts` in that folder.
 3. Write the figure as a component that reads only from the scenario. Use `'use client'` only if it needs state.
-4. Register it so it loads on demand. Client figures are exported from `apps/website/src/components/blog/figures/lazy-figures.tsx` through `next/dynamic`, then added to the MDX map or the lead-figure map. A static import of a client figure ships its code to every post and every docs page; `apps/website/e2e/blog-figure-loading.spec.ts` checks that it doesn't.
+4. Register it so it loads on demand. Export the post's client figures from an `index.ts` in its folder, then from `apps/website/src/components/blog/figures/lazy-figures.tsx` through `next/dynamic`, importing from that index so the post loads its figures as one chunk. Then add them to the MDX map or the lead-figure map. A static import of a client figure ships its code to every post and every docs page; `apps/website/e2e/blog-figure-loading.spec.ts` checks that it doesn't.
 5. Add its styles to `blog-figures.css` under a comment naming the post and figure number.
 
 ## 5. Truth: one scenario, checked by a test

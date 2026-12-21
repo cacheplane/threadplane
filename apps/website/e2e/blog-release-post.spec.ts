@@ -33,8 +33,10 @@ test.describe('0.4.0 release post', () => {
     });
   }
 
+  // Figures load their code on demand after the page hydrates; a click before
+  // that lands on server-rendered markup with no handler yet.
   test('Figure 2 switches between the rate and the trend', async ({ page }) => {
-    await page.goto(POST);
+    await page.goto(POST, { waitUntil: 'networkidle' });
     const fig = figure(page, 2);
     await expect(fig.getByRole('img', { name: /April: 84\.2%/ })).toBeVisible();
     await fig.getByRole('radio', { name: 'Ask for the rate' }).click();
@@ -43,7 +45,7 @@ test.describe('0.4.0 release post', () => {
   });
 
   test('Figure 3 books the slot once and resets', async ({ page }) => {
-    await page.goto(POST);
+    await page.goto(POST, { waitUntil: 'networkidle' });
     const fig = figure(page, 3);
     const react = fig.getByRole('region', { name: 'React · thread 1' });
     const angular = fig.getByRole('region', { name: 'Angular · thread 2' });

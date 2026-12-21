@@ -62,7 +62,8 @@ test.describe('Traces flagship post', () => {
   }
 
   test('each figure answers its control with the scenario result', async ({ page }) => {
-    await page.goto(POST);
+    // Figure code loads on demand after hydration; wait for it before clicking.
+    await page.goto(POST, { waitUntil: 'networkidle' });
 
     const records = figure(page, 1);
     await records.getByRole('radio', { name: 'What we saved' }).click();
@@ -117,7 +118,7 @@ test.describe('Traces flagship post', () => {
 
   test('Play shows both access-log pins at once under reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(POST);
+    await page.goto(POST, { waitUntil: 'networkidle' });
     const retry = figure(page, 2);
     await retry.getByRole('button', { name: 'Reset' }).click();
     await expect(retry.locator('.blog-trace-pin[data-visible="true"]')).toHaveCount(0);
