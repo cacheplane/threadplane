@@ -1,0 +1,495 @@
+/*
+ * Blog post page: app/blog/[slug]/page.tsx and components/blog/BlogPostLayout.tsx.
+ *
+ * Loaded after editorial.css and scoped to .blog-post-page, which only post
+ * pages carry; /blog and /about share editorial.css and are not touched.
+ *
+ * Widths inside the article:
+ *   - running text (paragraphs, lists, headings, quotes): --post-text, ~600px
+ *   - everything else (code, tables, images, video, embeds, diagrams): 720px,
+ *     the width the whole article had before, so nothing gets narrower
+ *   - figures: .blog-figure[data-width] (blog-figures.css)
+ */
+.blog-post-page {
+  --post-text: 600px;
+  --post-media: 720px;
+  --post-wide: 860px;
+  --post-rail: 200px;
+  --post-rail-gap: 48px;
+}
+
+/* Header */
+.editorial-page.blog-post-page .blog-post-header {
+  max-width: 880px;
+  margin-bottom: 72px;
+}
+.blog-post-page .blog-back-link {
+  margin-bottom: 24px;
+  font-size: 14px;
+}
+.blog-post-eyebrow {
+  margin: 0 0 20px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.blog-post-eyebrow a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.blog-post-eyebrow a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.editorial-page.blog-post-page .blog-post-subtitle {
+  max-width: 40em;
+  margin: 28px auto 32px;
+  font-size: 21px;
+  line-height: 1.55;
+}
+.editorial-page.blog-post-page .blog-post-byline-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 20px;
+  margin-bottom: 24px;
+}
+
+/* Lead figure: between the header and the article, spanning the rail too. */
+.blog-post-lead {
+  max-width: 1200px;
+  margin: 0 auto 80px;
+}
+
+/* Layout: rail and article */
+.blog-post-layout {
+  display: grid;
+  grid-template-columns: var(--post-rail) minmax(0, 1fr);
+  gap: var(--post-rail-gap);
+  align-items: start;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.blog-post-layout[data-rail='none'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.blog-post-rail {
+  position: sticky;
+  top: 112px;
+  min-width: 0;
+}
+.blog-post-page .blog-post-article {
+  min-width: 0;
+}
+
+/* The rail: a quiet list, the current section marked in yellow. */
+.blog-post-page .docs-toc {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 144px);
+  overflow-y: auto;
+  padding: 0;
+  background: none;
+}
+.blog-post-page .docs-toc-label {
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.blog-post-page .docs-toc-nav {
+  border-left: 1px solid #e3e5e9;
+}
+.blog-post-page .docs-toc-link {
+  margin-left: -1px;
+  padding: 8px 0 8px 16px;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  text-wrap: pretty;
+}
+.blog-post-page .docs-toc-link:hover {
+  color: var(--color-accent);
+}
+.blog-post-page .docs-toc-link[data-active] {
+  border-left-color: #e1a100;
+  background: none;
+  color: var(--color-accent);
+  font-weight: 600;
+}
+.blog-post-page .docs-toc-link[data-level='3'] {
+  padding-left: 28px;
+  font-size: 13px;
+}
+
+/* Below the rail's breakpoint the article opens with a collapsible list. */
+.blog-mobile-toc {
+  display: none;
+}
+
+/* Article columns. docs.css caps prose at 70ch (~706px here, the old media
+   width); posts lift it so wide figures fit, and cap each child instead. */
+.blog-post-page .docs-prose {
+  max-width: none;
+  font-size: 18px;
+  line-height: 1.65;
+}
+.blog-post-page .docs-prose p,
+.blog-post-page .docs-prose li {
+  line-height: 1.65;
+}
+/* editorial.css sets side margins on headings and quotes (0,2,1); this must win. */
+.editorial-page.blog-post-page .docs-prose > * {
+  max-width: var(--post-media);
+  margin-inline: auto;
+}
+/* Callouts read as text, so they keep the reading width too. */
+.editorial-page.blog-post-page .docs-prose > :is(p, ul, ol, h2, h3, h4, blockquote, hr, dl, [data-mdx='callout']) {
+  max-width: var(--post-text);
+}
+/* A paragraph that only holds a picture keeps the media width. */
+.editorial-page.blog-post-page .docs-prose > p:has(> :is(img, video, picture):only-child) {
+  max-width: var(--post-media);
+}
+
+@media (max-width: 1023px) {
+  .blog-post-layout,
+  .blog-post-layout[data-rail='none'] {
+    display: block;
+  }
+  .blog-post-rail {
+    display: none;
+  }
+  .blog-mobile-toc {
+    display: block;
+    max-width: var(--post-text);
+    margin: 0 auto 40px;
+    padding: 20px 24px;
+    border-radius: 16px;
+    background: #f6f7f9;
+  }
+  .blog-mobile-toc summary {
+    cursor: pointer;
+    color: var(--color-accent);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .blog-mobile-toc nav {
+    display: grid;
+    gap: 4px;
+    margin-top: 16px;
+  }
+  .blog-mobile-toc a {
+    padding: 8px 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+  }
+  .blog-mobile-toc a[data-level='3'] {
+    padding-left: 16px;
+  }
+  .blog-mobile-toc a:hover {
+    color: var(--color-accent);
+    text-decoration: underline;
+  }
+}
+@media (max-width: 767px) {
+  .blog-post-page .docs-prose {
+    font-size: 17px;
+  }
+  .editorial-page.blog-post-page .blog-post-subtitle {
+    font-size: 18px;
+  }
+  .editorial-page.blog-post-page .blog-post-header {
+    margin-bottom: 48px;
+  }
+  .blog-post-lead {
+    margin-bottom: 56px;
+  }
+}
+
+/* Copy link, in the byline row */
+.blog-copy-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #e3e5e9;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-accent);
+  font: 500 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+.blog-copy-link:hover {
+  background: #f6f7f9;
+}
+.blog-copy-link:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* The end of a post (components/blog/PostEnd.tsx) */
+.post-end {
+  max-width: var(--post-wide);
+  margin: 96px auto 0;
+  padding-top: 48px;
+  border-top: 1px solid #e3e5e9;
+}
+.post-end-row {
+  display: grid;
+  gap: 24px;
+}
+.post-end-row[data-has-next] {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+}
+.post-end-author {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.post-end-monogram {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: #fff4d6;
+  font: 600 18px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+}
+.post-end-author-copy p {
+  margin: 0;
+}
+.post-end-name {
+  color: var(--color-accent);
+  font-size: 18px;
+  font-weight: 600;
+}
+.post-end-role {
+  margin-top: 2px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+.editorial-page .post-end-bio {
+  margin-top: 12px;
+  max-width: 48ch;
+  color: var(--color-text-secondary);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.post-end-links {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+.post-end-links a {
+  color: var(--color-accent);
+  text-underline-offset: 4px;
+}
+.post-end-next {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 16px;
+  background: var(--color-accent);
+  color: #fff;
+  text-decoration: none;
+}
+.post-end-next:hover {
+  background: #1d3254;
+}
+.post-end-next:focus-visible {
+  outline: 2px solid #e1a100;
+  outline-offset: 3px;
+}
+.post-end-next-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff4d6;
+}
+.post-end-next-label {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.blog-post-page .post-end .tag-chips {
+  justify-content: flex-start;
+  margin-top: 32px;
+}
+.post-end-related {
+  margin-top: 72px;
+}
+.editorial-page .post-end-related-title {
+  margin: 0 0 24px;
+  color: var(--color-accent);
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.post-end-related-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+.post-end-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--color-accent);
+  text-decoration: none;
+}
+.post-end-card-cover svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 600 / 315;
+  border-radius: 12px;
+  outline: 1px solid rgb(21 37 62 / 0.08);
+  outline-offset: -1px;
+  transition: transform 160ms ease;
+}
+.post-end-card:hover .post-end-card-cover svg {
+  transform: translateY(-2px);
+}
+.post-end-card:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.post-end-card-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.post-end-card-title {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.post-end-card:hover .post-end-card-title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-end-card-cover svg {
+    transition: none;
+  }
+}
+@media (max-width: 767px) {
+  .post-end-row[data-has-next] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .post-end-related-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * Code blocks with chrome (components/docs/mdx/CodeBlock.tsx, chrome on).
+ * Lines get one fixed height so the gutter, packed blocks (docs.css rounds
+ * theirs) and highlighted blocks all agree.
+ */
+/* CodeResult (figures/CodeResult.tsx) draws its bands from the same numbers. */
+.blog-post-page :is(.mdx-pre-wrap[data-chrome], .blog-code-result-code) {
+  --code-size: 14px;
+  --code-line: 24px;
+  --code-pad-top: 16px;
+  /* Wrap border + bar + the bar's rule: where the first line's box starts. */
+  --code-bar: 46px;
+}
+.blog-post-page .mdx-pre-wrap[data-chrome] {
+  border: 1px solid var(--docs-code-border);
+  border-radius: 16px;
+  background: var(--docs-code-bg);
+}
+.mdx-pre-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 4px 8px 4px 20px;
+  border-bottom: 1px solid var(--docs-code-title-rule);
+}
+.mdx-pre-language {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--docs-code-title-fg);
+}
+.blog-post-page .mdx-pre-wrap[data-chrome] .mdx-pre-copy {
+  position: static;
+  width: 36px;
+  height: 36px;
+  border-color: transparent;
+  background: none;
+}
+.blog-post-page .mdx-pre-wrap[data-chrome] .mdx-pre-copy:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.9);
+}
+.mdx-pre-body {
+  display: flex;
+  min-width: 0;
+}
+.mdx-pre-gutter {
+  flex: none;
+  padding: var(--code-pad-top) 12px 20px 16px;
+  border-right: 1px solid var(--docs-code-title-rule);
+  color: rgba(183, 194, 211, 0.45);
+  font-family: var(--font-mono);
+  font-size: var(--code-size);
+  line-height: var(--code-line);
+  text-align: right;
+  white-space: pre;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.blog-post-page .docs-prose .mdx-pre-wrap[data-chrome] pre.mdx-pre {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: var(--code-pad-top) 24px 20px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: var(--code-size);
+  line-height: var(--code-line);
+}
+.mdx-pre-body[data-gutter] pre.mdx-pre {
+  padding-left: 16px;
+}
+.blog-post-page .docs-prose .mdx-pre-wrap[data-chrome] code,
+.blog-post-page .docs-prose .mdx-pre-wrap[data-chrome] code[data-deferred-code] {
+  line-height: var(--code-line);
+}
+@media (max-width: 767px) {
+  .blog-post-page :is(.mdx-pre-wrap[data-chrome], .blog-code-result-code) {
+    --code-size: 13px;
+    --code-line: 22px;
+  }
+}

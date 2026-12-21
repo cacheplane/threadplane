@@ -4,6 +4,9 @@ description: 'I asked for Portland. The model picked Oregon. Follow the tool cal
 date: 2026-12-18
 tags: [architecture, langgraph, observability, testing]
 author: brian
+cover: records
+leadFigure: traces-records
+image: /blog/diagrams/traces-records.png
 ---
 
 Let's say it's Friday afternoon and I'm booking a flight to Portland, Maine. I've already filled out the departure airport and the date. I skip the destination dropdown because, well, there's a chat box right there.
@@ -81,7 +84,7 @@ Here's where I'd switch from the message history to a _trace_. I want to see wha
 
 A trace groups the operations we recorded during the run. Each timed operation is called a [span in OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/traces/). We attached the tool call ID to the span for `search_flights`, so I can open Friday's trace, find `c7` and expand it.
 
-![The model requests one PDX search in m2. Inside that call, the app times out after five seconds, waits half a second and retries the same PDX search. The second attempt returns F42 in one second. The app sends one result back in m3.](/blog/diagrams/flight-search-trace.svg)
+<RetryTraceFigure />
 
 Five seconds into the first request, our client gave up waiting for the airline. Half a second later, we sent the exact same query again. That one came back in a second with flight F42.
 
@@ -112,11 +115,7 @@ I'd keep the original request, leave the dropdown empty and give the test runner
 
 Here's the conversation I'd like to have.
 
-> **Me** — Find a flight to Portland after 6 pm.
->
-> **Assistant** — Which Portland do you mean?
->
-> **Me** — Portland, Maine (PWM).
+<PickerFigure />
 
 Now I expect one search for PWM after 6 pm. When the results come back, the approval button should say **Approve flight to Portland, Maine (PWM)**.
 
@@ -143,10 +142,7 @@ I'd give each version five fresh attempts at each example. Same model, tools and
 
 Suppose both versions pass 18 of 20 trials. Did anything improve?
 
-| Illustrative results | Searched too early | Asked unnecessarily | Passed |
-| --- | ---: | ---: | ---: |
-| Original prompt | 2 of 10 ambiguous trips | 0 of 10 clear trips | 18 of 20 |
-| Revised prompt | 0 of 10 ambiguous trips | 2 of 10 clear trips | 18 of 20 |
+<PromptTrialsFigure />
 
 I'd open those two new failures. If both travelers selected PWM and neither model request included the dropdown value, I'd fix how we assemble the request. Another prompt edit won't give the model information we never sent.
 
@@ -173,6 +169,8 @@ When I choose Maine, the server checks that PWM was one of the choices for my tr
 Here's the TypeScript I'd run on the server. The model supplies one argument, `after`. The server loads the trip for the signed-in traveler and supplies a search function that already knows the departure airport and date.
 
 I use the same Zod 4 schema to define the tool's input and check the arguments when the call comes in.
+
+<ServerCallFigure>
 
 ```typescript
 import { z } from 'zod';
@@ -204,16 +202,13 @@ async function runSearch(raw: unknown, trip: Trip, search: Search) {
 }
 ```
 
+</ServerCallFigure>
+
 One detail about `flight.departs > after`. Our adapter returns flights for one departure date, with times validated and normalized to `HH:mm` at the origin. That's why the string comparison works. “After 6” excludes a 6 pm departure. Across dates I'd compare instants.
 
 Try Friday's call again. [Zod's strict object schema](https://zod.dev/api#zstrictobject) rejects the extra `to` property at runtime. A TypeScript type alone wouldn't do that.
 
 Now send `{ after: '18:00' }`. Same input, two very different results.
-
-| What I've done | What the server does |
-| --- | --- |
-| Left the destination blank | Returns `choose-airport`. Zero searches. |
-| Picked Maine | Calls the airline client with `{ to: 'PWM', after: '18:00' }`. |
 
 I can test all of that without calling an LLM.
 
@@ -253,6 +248,8 @@ function flightForApproval(id: string, trip: Trip, offers: Offers) {
 ```
 
 Version 2 offers, version 3 trip. The function returns `null` before it even looks for F42. I'd show the updated itinerary and ask for approval again.
+
+<TwoDevicesFigure />
 
 One more detail I'd want in the code review. The database write that records my approval needs to check the trip version too. If somebody edits the trip between the read and the write, the conditional update should affect zero rows and the booking should stop there.
 
