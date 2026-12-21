@@ -234,7 +234,35 @@ describe('durable interfaces post', () => {
     expect(post).toContain('<DropFigure />');
     for (const item of s.cases) expect(post).toContain(`**${item.label}.**`);
     // A question sent again on a thread that already answered it is the third.
-    expect(post).toContain('answers **Suggestion 3**');
+    expect(post).toContain('answer **Suggestion 3**');
+  });
+
+  it('names the three cases the README lets Retry send again', () => {
+    expect(README).toContain(
+      "reported that command's run as `error` or `timeout`, at close or through `checkStatus()`, when the command's thread could not be created, or when its creation request got no response at all",
+    );
+    expect(README).toContain('A submission keeps its user message id');
+    expect(post).toContain('one of three cases where the session offers **Retry**');
+    expect(post).toContain("a thread that couldn't be created and a run the server reports as failed");
+    expect(post).toContain('with a status of `error` or `timeout`');
+  });
+
+  it('hedges what a busy server does with a second run, as the SDK documents it', () => {
+    const types = read('node_modules/@langchain/langgraph-sdk/dist/types.d.ts');
+    for (const strategy of ['"reject": Reject the new run.', '"interrupt": Interrupt the current run', '"enqueue": Queue up the new run']) {
+      expect(types).toContain(strategy);
+    }
+    expect(post).toContain('it can reject the new run, queue it, or interrupt the first');
+  });
+
+  it('puts the thread check where both deployment guides put a gateway', () => {
+    expect(read('apps/website/content/docs/react/langgraph/guides/deployment.mdx')).toContain(
+      'Configure your gateway to authenticate requests, check thread access',
+    );
+    expect(read('apps/website/content/docs/angular/langgraph/guides/deployment.mdx')).toContain(
+      'put a same-origin backend route, edge function, or API gateway in front of LangGraph',
+    );
+    expect(post).toContain('Both deployment guides put a gateway on your own origin in front of LangGraph');
   });
 
   it('shows the persistence snippets as the docs publish them', () => {

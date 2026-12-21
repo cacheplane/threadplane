@@ -55,7 +55,7 @@ test.describe('concept posts', () => {
         .locator('.blog-side-by-side-pane')
         .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(POSTS.twoFrontends);
+    await page.goto(POSTS.durable);
     const [react, angular] = await panes();
     expect(react).toBe(angular);
     await page.setViewportSize({ width: 320, height: 900 });

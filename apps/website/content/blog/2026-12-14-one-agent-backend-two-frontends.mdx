@@ -15,9 +15,7 @@ By the end of this post you'll know what two teams can share, what each framewor
 
 ## What do the two apps share?
 
-Let's use the trip planner from [What Is a Threadplane?](/blog/what-is-a-threadplane) one more time.
-It's the one-node graph from the [React LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart), served by `langgraph dev` as the assistant `trip`.
-It counts the questions in its thread, so the first one gets **Suggestion 1: Powell's Books.** and the second gets **Suggestion 2: Cannon Beach.**
+Let's use the [trip planner](/blog/what-is-a-threadplane) one more time: the first question in a thread gets **Suggestion 1: Powell's Books.** and the second gets **Suggestion 2: Cannon Beach.**
 
 Two apps connect to it.
 One's written in Angular and one's written in React.
@@ -39,7 +37,6 @@ Now React asks **Can we spend Sunday at the coast?**, either on thread 1 or on a
 
 <TwoScreensFigure />
 
-Same words, same backend, two different answers.
 On thread 1 the graph counts two questions and suggests Cannon Beach.
 On a new thread it counts one and suggests Powell's Books again.
 
@@ -59,36 +56,12 @@ It doesn't watch the thread for runs another app starts, so if two screens reall
 
 The connection code is almost the same in both.
 Each one passes a factory that builds a LangGraph session for whichever thread the app opens.
+React's side is the `App` from the [React LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart): a `createSession` factory handed to `AgentProvider`, with `<Chat />` inside.
+Here's Angular's side, from the Angular quickstarts, pointed at the same assistant.
 
-<Figure number="2" width="full" caption="The backend half is identical. Only the way each framework hosts the session and draws the chat changes.">
-<SideBySide label="Connecting each framework to the trip assistant">
-<SideBySidePane label="React">
-
-```tsx
-import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
-import { Chat } from '@threadplane/react/chat';
-import '@threadplane/react/chat/styles.css';
-
-async function createSession(context: AgentSessionFactoryContext) {
-  const adapter = await import('@threadplane/langgraph');
-  return adapter.createSession({
-    ...context,
-    apiUrl: 'http://localhost:2024',
-    assistantId: 'trip',
-  });
-}
-
-export default function App() {
-  return (
-    <AgentProvider createSession={createSession}>
-      <Chat placeholder="Where would you like to go?" />
-    </AgentProvider>
-  );
-}
-```
-
-</SideBySidePane>
-<SideBySidePane label="Angular">
+<Figure number="2" width="full" caption="Angular's side of the trip planner: the same factory body as React's, provided once and read by a chat component.">
+<SideBySide label="Connecting Angular to the trip assistant">
+<SideBySidePane label="app.config.ts">
 
 ```ts
 // app.config.ts
@@ -110,6 +83,9 @@ export const appConfig: ApplicationConfig = {
   ],
 };
 ```
+
+</SideBySidePane>
+<SideBySidePane label="chat-page.component.ts">
 
 ```ts
 // chat-page.component.ts
@@ -167,6 +143,21 @@ A thread ID is an address, and an address isn't permission.
 Suppose an Angular support console needs to open a conversation a customer started in a React app.
 That's a handoff, and it's worth designing on purpose.
 Decide who may read the thread, check it on the server before the history loads, and consider whether a staff note belongs in a separate record instead of the customer's transcript.
+
+The [React](/docs/react/langgraph/guides/deployment) and [Angular](/docs/angular/langgraph/guides/deployment) deployment guides give that check one home: a gateway on your own origin, in front of LangGraph.
+Each app points `apiUrl` at the gateway instead of at the deployment, as the React guide's factory does.
+
+```ts
+return createSession({
+  ...context,
+  apiUrl: '/api/langgraph',
+  assistantId: 'trip',
+  clientOptions: { maxRetries: 0 },
+});
+```
+
+The gateway authenticates each request and checks thread access before it forwards thread creation, history, run, status and cancellation routes.
+Both apps go through it, so the rule lives in one place, whichever framework asked.
 
 For the two teams, we'd write down four things and keep them next to the graph:
 

@@ -19,12 +19,12 @@ The idea stands on its own, though, and it's the part we'd want you to keep.
 ## What are we building?
 
 Let's use the smallest agent that still has a memory.
-It's the trip planner from the [React LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart): a one-node graph that counts the questions in its thread and answers without calling a model.
+It's the trip planner from the [React LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart): a one-node graph, served by `langgraph dev` as the assistant `trip`, that counts the questions in its thread and answers without calling a model.
+The other posts in this series use it too, so here's how it behaves.
 
 Ask **Plan a weekend in Portland.** and it answers **Suggestion 1: Powell's Books.**
 Ask **Can we spend Sunday at the coast?** in the same thread and it answers **Suggestion 2: Cannon Beach.**
 
-That second answer is the whole point.
 The graph knows it's the second question only because the server saved the first one.
 Nothing in the browser told it.
 
@@ -82,9 +82,8 @@ interface AgentSession {
 
 </ContractFigure>
 
-A component only ever *watches*.
-It reads the current snapshot and subscribes for changes.
-Everything else is a command: send a message, stop, answer a pause, find out what happened, let go.
+The first two members are how a component *watches*; everything else is a command a person asks for.
+[Building a React Agent UI](/blog/react-langgraph-agent-ui) shows why that split lets components come and go without touching a run.
 
 The snapshot is plain, frozen data.
 It holds `status`, `messages` and `toolCalls`, plus optional fields like `interrupts`, `state` and `error` when the backend has them.
@@ -96,21 +95,8 @@ The LangGraph session adds a few commands of its own on top, like `load()`, whic
 
 ## What survives a reload?
 
-Let's refresh the trip screen halfway through and walk the figure again.
-
-The draft is gone unless you saved it.
-The thread ID is gone too, unless you saved *that*.
-The [React persistence guide](/docs/react/langgraph/guides/persistence) keeps it in `sessionStorage` and hands it back to `AgentProvider`, and the [Angular guide](/docs/angular/langgraph/guides/persistence) passes a signal to `provideAgent()`.
-
-With the ID, a new session reads the thread's checkpoints.
-The answers come back, and so does any interrupt the run was waiting on.
-Ask a third question and the graph counts three, because the count lives on the server.
-
-The run status is the odd one out.
-A new session starts idle, even when a run is still working on the server.
-It doesn't guess.
-If your app kept the run's ID, `joinStream()` can follow it.
-[What happens after a refresh?](/blog/durable-agent-interfaces) walks through the harder case, where you don't know how the last run ended.
+Whatever the backend kept, as long as your app kept the thread ID: the answers and any pending decision come back from the checkpoints, while the draft and a run's live status don't.
+[What happens after a refresh?](/blog/durable-agent-interfaces) covers what the browser should keep, and what to do when you don't know how the last run ended.
 
 ## What if the backend isn't LangGraph?
 

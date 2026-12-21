@@ -45,16 +45,27 @@ describe('two frontends figure', () => {
 describe('two frontends post', () => {
   const fences = [...post.matchAll(/```(?:tsx|ts)\n([\s\S]*?)\n```/g)].map((m) => m[1]);
 
-  it('shows the React connection exactly as the React quickstart publishes it', () => {
+  it('points to the React quickstart for React and shows Angular as its quickstarts publish it', () => {
     expect(fences).toHaveLength(3);
-    expect(read('apps/website/content/docs/react/langgraph/getting-started/quickstart.mdx')).toContain(fences[0]);
-  });
-
-  it('shows the Angular connection as the Angular quickstarts publish it, pointed at the trip assistant', () => {
-    const config = fences[1]
+    const reactQuickstart = read('apps/website/content/docs/react/langgraph/getting-started/quickstart.mdx');
+    expect(reactQuickstart).toContain('<AgentProvider createSession={createSession}>');
+    expect(reactQuickstart).toContain('<Chat placeholder="Where would you like to go?" />');
+    expect(post).toContain('a `createSession` factory handed to `AgentProvider`, with `<Chat />` inside');
+    const config = fences[0]
       .replace("assistantId: 'trip',", "// 'chat' maps to the key in your langgraph.json \"graphs\" config\n            assistantId: 'chat',");
     expect(read('apps/website/content/docs/angular/langgraph/getting-started/quickstart.mdx')).toContain(config);
-    expect(read('apps/website/content/docs/angular/chat/getting-started/quickstart.mdx')).toContain(fences[2]);
+    expect(read('apps/website/content/docs/angular/chat/getting-started/quickstart.mdx')).toContain(fences[1]);
+  });
+
+  it('shows the gateway factory as the React deployment guide publishes it', () => {
+    const guide = read('apps/website/content/docs/react/langgraph/guides/deployment.mdx');
+    const indented = fences[2].split('\n').map((line) => '  ' + line).join('\n');
+    expect(guide).toContain(indented);
+    expect(guide).toContain('Configure your gateway to authenticate requests, check thread access');
+    expect(guide).toContain('Forward thread creation, history, run, status and cancellation routes.');
+    expect(read('apps/website/content/docs/angular/langgraph/guides/deployment.mdx')).toContain(
+      'put a same-origin backend route, edge function, or API gateway in front of LangGraph',
+    );
   });
 
   it('states what each framework owns as the libraries document it', () => {

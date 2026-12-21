@@ -119,7 +119,12 @@ describe('the post', () => {
     for (const answer of trip.answers) expect(post).toContain(`**${answer}**`);
     expect(post).toContain('<OwnershipFigure />');
     expect(post).toContain('<ContractFigure>');
-    expect(post).toContain('Ask a third question and the graph counts three');
+    // The one full introduction of the trip planner the other posts link to.
+    expect(post).toContain('served by `langgraph dev` as the assistant `trip`');
+    const quickstart = read('apps/website/content/docs/react/langgraph/getting-started/quickstart.mdx');
+    expect(quickstart).toContain('langgraph dev --port 2024');
+    expect(quickstart).toContain('"graphs": { "trip": "./graph.py:graph" }');
+    expect(post).toContain('[What happens after a refresh?](/blog/durable-agent-interfaces)');
   });
 
   it('spells composed copy as whole literals', () => {

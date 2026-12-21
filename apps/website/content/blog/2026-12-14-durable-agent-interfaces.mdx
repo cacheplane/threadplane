@@ -15,8 +15,7 @@ By the end of this post you'll know what the browser should keep, what to ask th
 
 ## Why not just send it again?
 
-Let's go back to the trip planner from [What Is a Threadplane?](/blog/what-is-a-threadplane).
-It's a one-node LangGraph graph that counts the questions in its thread.
+Let's go back to the [trip planner](/blog/what-is-a-threadplane), whose answer depends on how many questions its thread holds.
 You've asked **Plan a weekend in Portland.** and got **Suggestion 1: Powell's Books.**
 
 Now you ask **Can we spend Sunday at the coast?** and the connection drops before the answer shows up.
@@ -28,9 +27,10 @@ It might still be working.
 It might have saved **Suggestion 2: Cannon Beach.** a moment ago.
 
 Sending the question again is only safe in the first case.
-In the other two you'd start a second run on the same thread.
-Once both copies of the question are saved, the trip planner counts three questions and answers **Suggestion 3**.
-With a planner that's harmless (haha).
+In the third, you'd start a second run on a thread that already has the answer, and the trip planner would count three questions and answer **Suggestion 3**.
+In the second, what happens depends on how the server handles a new run while one is going: depending on its multitask strategy, it can reject the new run, queue it, or interrupt the first.
+None of those is what the person meant.
+With a planner, a wrong count is harmless.
 With an agent that books, sends or deletes something, it's the same mistake with a bigger bill.
 
 That's why the LangGraph session in `@threadplane/langgraph` never sends a run again on its own.
@@ -44,8 +44,8 @@ Let's drop the second question at four different points and see what the session
 
 **Before it arrived.**
 The browser's `fetch` was rejected with no response at all, which is what you get offline or when the server can't be reached.
-That's the one case the session treats as safe to send again, and it still checks first.
-A response can be lost on its way back, so the session reads the thread as soon as the request fails, and again when you press **Retry**.
+It's one of three cases where the session offers **Retry**, along with a thread that couldn't be created and a run the server reports as failed.
+Even here it checks first, because a response can be lost on its way back, so the session reads the thread as soon as the request fails, and again when you press **Retry**.
 If the question isn't there, it sends it once, under the same message ID.
 
 **Mid-run.**
@@ -60,8 +60,8 @@ When a stream closes like that, the session reads the thread once by itself.
 It finds the answer, settles the turn, and you never see an error.
 
 **Run failed.**
-This is the only case where the server itself says the run went wrong.
-Now **Retry** is honest, and it runs the graph again from the same input.
+Here the server itself says the run went wrong, with a status of `error` or `timeout`.
+Now **Retry** is honest, and it runs the graph again from the same input, under the same message ID.
 Notice the run count, though.
 A failed run can still have done work before it failed, and a retry can do that work again.
 
@@ -72,7 +72,6 @@ Show **Retry** when it's `retry`, **Check status** when it's `check`, and neithe
 
 ## What should the browser keep?
 
-Very little.
 The thread is already on the server, with every checkpoint the graph saved.
 The browser only needs its address.
 
@@ -147,11 +146,10 @@ Pick whichever matches how people use your app.
 React needs `autoLoad: true` so the session reads the thread's history as soon as it's created.
 Angular's agent reads history itself whenever it opens a thread, and `isThreadLoading()` is true while it does.
 
-Two more things we'd keep, and one we wouldn't.
-
-- **Keep the draft, keyed to the person and the thread.** Put it back in the composer, never in the transcript. It hasn't been sent.
-- **Treat the stored ID as a claim.** The browser stores only an address. Your backend still has to check that the signed-in person may open that thread, and the screen should clear itself when it can't.
-- **Don't keep the transcript.** A copy in the browser is a second source of truth that can disagree with the first.
+Notice what neither snippet stores: the messages.
+They come back from the thread's checkpoints, so a copy in the browser would only be a second record that can disagree with the first.
+And the stored ID is an address, not a permission.
+Both deployment guides put a gateway on your own origin in front of LangGraph, and that's where the check belongs: can the signed-in person open this thread?
 
 ## What does a reloaded thread show?
 
