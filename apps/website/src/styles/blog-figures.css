@@ -1426,3 +1426,46 @@
   outline-offset: 4px;
   border-radius: 8px;
 }
+
+/* ---------------------------------------------------------------------------
+ * Batch 4 (Concepts): the four concept posts and the SideBySide kit piece.
+ * ------------------------------------------------------------------------- */
+
+/* Side by side (figures/SideBySide.tsx): two panes from 760px of figure width, stacked below. */
+.blog-side-by-side {
+  container-type: inline-size;
+  padding: 24px;
+}
+.blog-side-by-side-row {
+  display: grid;
+  gap: 24px;
+}
+@container (min-width: 760px) {
+  .blog-side-by-side-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+}
+.blog-side-by-side-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.editorial-page .blog-side-by-side-label {
+  margin: 0;
+  color: var(--color-accent);
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* The fences' own wrappers take prose margins and caps; inside a pane the gap spaces them. */
+.editorial-page.blog-post-page .docs-prose .blog-side-by-side-pane :is(figure, .mdx-pre-wrap) {
+  max-width: none;
+  margin: 0;
+}
+@media (max-width: 767px) {
+  .blog-side-by-side {
+    padding: 16px;
+  }
+}

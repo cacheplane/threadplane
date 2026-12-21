@@ -46,6 +46,7 @@ Everything lives in `apps/website/src/components/blog/figures/`. Styles live in 
 | `BeforeAfter` | Two states side by side. Server component, no JavaScript. |
 | `TrialGrid` | Many runs of the same prompt as a grid of outcomes. Server component. |
 | `CodeResult` | Code beside its result, switched by a radio group of cases, with highlight bands on the lines that matter. |
+| `SideBySide` | Labelled panes, such as the React and Angular versions of the same code, side by side when the figure is wide and stacked below. Server component; put each fence in a `SideBySidePane`, and wrap it in a `Figure` written in the post, like `<Figure number="2" width="full" caption="…">`. Write the number as a string: the blog's MDX renderer drops `{…}` expressions, so `number={2}` renders as "Figure .". |
 | `useRadioGroup` | A radio group with one tab stop and arrow keys. Takes an `initial` choice, which is also the no-JavaScript state. |
 | `useReplay` | Step-through state for a figure that plays a sequence. |
 | `leadFigure` | Frontmatter key for a figure that opens the post above the contents rail, registered in `apps/website/src/components/blog/figures/lead-figures.tsx`. |
