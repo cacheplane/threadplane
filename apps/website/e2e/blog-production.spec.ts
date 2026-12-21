@@ -146,7 +146,7 @@ test.describe('production and testing posts: production output', () => {
     await expect(figure(page, 2)).toContainText('Hypothetical numbers: 100 requests per router');
 
     await page.goto(POSTS.production.path);
-    await expect(figure(page, 1)).toContainText('An approval card. The composer waits for your answer.');
+    await expect(figure(page, 1)).toContainText('Still the approval card. The spinner is gone');
     await expect(figure(page, 2)).toContainText('Retry response');
 
     await page.goto(POSTS.subgraphs.path);

@@ -33,8 +33,8 @@ export function EndpointFigure() {
           ))}
         </div>
         <div className="blog-endpoint-board" aria-live="polite">
-          <section className="blog-endpoint-card">
-            <h3 className="blog-endpoint-heading">{s.headings.wire}</h3>
+          <div className="blog-endpoint-card">
+            <p className="blog-endpoint-heading">{s.headings.wire}</p>
             <ol className="blog-endpoint-wire">
               {s.wire[endpoint].map((type, index) => (
                 <li key={index} data-added={index >= s.wire.before.length ? '' : undefined}>
@@ -43,9 +43,9 @@ export function EndpointFigure() {
               ))}
               <li className="blog-endpoint-closed">{s.closed}</li>
             </ol>
-          </section>
-          <section className="blog-endpoint-card">
-            <h3 className="blog-endpoint-heading">{s.headings.panel}</h3>
+          </div>
+          <div className="blog-endpoint-card">
+            <p className="blog-endpoint-heading">{s.headings.panel}</p>
             <p className="blog-endpoint-outcome">{s.outcomeLabel[endpoint]}</p>
             {panel.issues.length ? (
               <ul className="blog-endpoint-issues">
@@ -60,21 +60,21 @@ export function EndpointFigure() {
             ) : (
               <p className="blog-endpoint-clean">{s.noIssues}</p>
             )}
-          </section>
-          <section className="blog-endpoint-card">
-            <h3 className="blog-endpoint-heading">
+          </div>
+          <div className="blog-endpoint-card">
+            <p className="blog-endpoint-heading">
               <code>{s.headings.verify}</code>
-            </h3>
+            </p>
             <p>{s.verify[endpoint]}</p>
-          </section>
-          <section className="blog-endpoint-card">
-            <h3 className="blog-endpoint-heading">{s.headings.chat}</h3>
+          </div>
+          <div className="blog-endpoint-card">
+            <p className="blog-endpoint-heading">{s.headings.chat}</p>
             <p className="blog-endpoint-message">{chat.message}</p>
             {chat.detail ? <p className="blog-endpoint-detail">{chat.detail}</p> : null}
             <p className="blog-endpoint-action" data-retry={endpoint === 'after' ? '' : undefined}>
               {chat.action}
             </p>
-          </section>
+          </div>
         </div>
       </div>
     </Figure>

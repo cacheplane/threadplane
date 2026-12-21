@@ -1566,6 +1566,9 @@
   background: transparent;
   text-align: left;
   vertical-align: top;
+  /* Prose tables break inside words; at 320px this one fits whole words. */
+  overflow-wrap: normal;
+  word-break: normal;
 }
 .editorial-page.blog-post-page .docs-prose .blog-reward-events thead th {
   color: var(--color-text-muted);
@@ -2184,14 +2187,14 @@
 .editorial-page .blog-endpoint-card p {
   margin: 0;
 }
-.editorial-page .blog-endpoint-heading {
+.editorial-page .blog-endpoint-card .blog-endpoint-heading {
   margin: 0;
   color: var(--color-text-muted);
   font: 600 12px/1.3 var(--font-sans);
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.editorial-page .blog-endpoint-heading code {
+.editorial-page .blog-endpoint-card .blog-endpoint-heading code {
   padding: 0;
   background: none;
   color: inherit;
