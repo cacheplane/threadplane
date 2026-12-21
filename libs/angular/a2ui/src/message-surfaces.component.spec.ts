@@ -43,6 +43,50 @@ describe('A2uiMessageSurfacesComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Replaced');
   });
 
+  it('renders the last line of a source that does not end with a newline', () => {
+    const fixture = render(surface('s1', 'Hello').trimEnd());
+    expect(fixture.nativeElement.querySelectorAll('a2ui-surface').length).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('Hello');
+  });
+
+  it('applies a last data model line that does not end with a newline', () => {
+    const fixture = render(
+      [
+        { createSurface: { surfaceId: 's1', catalogId: 'basic' } },
+        {
+          updateComponents: {
+            surfaceId: 's1',
+            components: [{ id: 'root', component: 'Text', text: { path: '/title' } }],
+          },
+        },
+        { updateDataModel: { surfaceId: 's1', path: '/title', value: 'From data' } },
+      ]
+        .map((message) => JSON.stringify({ version: 'v0.9', ...message }))
+        .join('\n'),
+    );
+    expect(fixture.nativeElement.textContent).toContain('From data');
+    expect(fixture.nativeElement.textContent).not.toContain('Building UI');
+  });
+
+  it('leaves a half-written last line alone until it is whole', () => {
+    const whole = surface('s1', 'Hello').trimEnd();
+    const fixture = render(whole.slice(0, -12));
+    expect(fixture.nativeElement.textContent).not.toContain('Hello');
+    fixture.componentRef.setInput('source', whole);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Hello');
+  });
+
+  it('reads on after a last line it took without its newline', () => {
+    const first = surface('s1', 'Hello').trimEnd();
+    const fixture = render(first);
+    fixture.componentRef.setInput('source', first + '\n' + surface('s2', 'World').trimEnd());
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('a2ui-surface').length).toBe(2);
+    expect(fixture.nativeElement.textContent).toContain('Hello');
+    expect(fixture.nativeElement.textContent).toContain('World');
+  });
+
   it('keeps the surfaces parsed so far when the source turns malformed', () => {
     const fixture = render(surface('s1', 'Kept'));
     fixture.componentRef.setInput('source', surface('s1', 'Kept') + '{not json}\n');

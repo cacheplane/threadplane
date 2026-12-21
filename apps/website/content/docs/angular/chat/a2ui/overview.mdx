@@ -128,7 +128,7 @@ The parser recognizes four envelope keys:
 | `updateDataModel` | Sets (or deletes) data at a JSON-pointer `path` in the surface data model. |
 | `deleteSurface` | Removes a surface. |
 
-The v0.9 parser skips malformed lines and unknown operations. It buffers incomplete JSON until a newline arrives. A missing or non-string version defaults to `v0.9`. A 1.0 frame with a familiar operation such as `createSurface` can still pass through. Select the protocol before passing a stream to chat.
+The v0.9 parser skips malformed lines and unknown operations. It buffers incomplete JSON until a newline arrives. In chat, the last line of a message does not need one: the renderer reads it as soon as it is a complete envelope. A missing or non-string version defaults to `v0.9`. A 1.0 frame with a familiar operation such as `createSurface` can still pass through. Select the protocol before passing a stream to chat.
 
 That behavior is deliberate. Agent streams are partial. The parser should not crash the UI because one line is unfinished mid-token.
 

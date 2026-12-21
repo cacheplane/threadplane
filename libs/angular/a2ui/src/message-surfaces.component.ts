@@ -68,7 +68,8 @@ export class A2uiMessageSurfacesComponent {
   );
   protected readonly store = signal<A2uiSurfaceStore>(createA2uiSurfaceStore());
   private parser: A2uiMessageParser = createA2uiMessageParser();
-  private parsed = '';
+  /** The start of the source that was read: whole lines, and a last line once it is a whole message. */
+  private consumed = '';
 
   constructor() {
     effect(() => {
@@ -82,18 +83,32 @@ export class A2uiMessageSurfacesComponent {
   }
 
   private push(source: string): void {
-    // A same-id replacement need not extend what was parsed: start over.
-    if (!source.startsWith(this.parsed)) {
+    // A same-id replacement need not extend what was read: start over.
+    if (!source.startsWith(this.consumed)) {
       this.parser = createA2uiMessageParser();
       this.store.set(createA2uiSurfaceStore());
-      this.parsed = '';
+      this.consumed = '';
     }
-    const delta = source.slice(this.parsed.length);
-    this.parsed = source;
-    if (!delta) return;
+    const rest = source.slice(this.consumed.length);
+    const lines = rest.slice(0, rest.lastIndexOf('\n') + 1);
+    const messages = lines ? this.parser.push(lines) : [];
+    let read = lines.length;
+    // A model need not end its output with a newline, and nothing tells this
+    // component that the message is over. So the last line is read as soon as
+    // it is a whole message. A line still being written is never one: no
+    // proper prefix of a JSON object is itself a JSON object.
+    const last = rest.slice(lines.length);
+    if (last.trimEnd().endsWith('}')) {
+      const message = this.parser.push(last + '\n');
+      if (message.length > 0) {
+        messages.push(...message);
+        read = rest.length;
+      }
+    }
+    this.consumed = source.slice(0, this.consumed.length + read);
     try {
       const store = this.store();
-      for (const message of this.parser.push(delta)) store.apply(message);
+      for (const message of messages) store.apply(message);
     } catch {
       // Malformed A2UI leaves the surfaces parsed so far.
     }
