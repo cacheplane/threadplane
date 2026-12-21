@@ -1,139 +1,165 @@
 ---
 title: 'Threadplane 0.1.0: The Coffee in the Hangar Is Free'
-description: 'The first minor release. Six MIT packages covering the last mile of an Angular agent UI — chat, durable threads, approvals, generative UI — no paid tier.'
+description: 'Threadplane 0.1.0 put six MIT Angular packages on one version and gave LangGraph and AG-UI one Agent contract. See what shipped and what has changed since.'
 date: 2026-09-08
 tags: [threadplane, release, angular, agentic-ui, open-source]
 author: brian
 featured: true
 draft: false
+next: { label: 'Install Threadplane in an Angular app today', href: '/docs/angular/chat/getting-started/installation' }
 ---
 
-> **Release archive · 0.1.0**. The package names and examples below belong to this release. For an Angular app today, use the [versioned installation guide](/docs/angular/chat/getting-started/installation) or [migrate an existing integration](/docs/angular/chat/migrations/upgrading).
+Threadplane 0.1.0 is free, like the pot of coffee somebody left on in the hangar.
+Six MIT-licensed Angular packages now share one version number, and both adapters, LangGraph and AG-UI, hand your components the same `Agent`.
 
-There's a pot of coffee in the hangar at five in the morning.
+By the end of this post you'll know what that version number promises, why a component doesn't care which backend it talks to, and how 0.1.0 tells you what went wrong when a request fails.
 
-Nobody signed for it.
-Nobody's going to hand you a bill for the cup.
-Somebody got there before you, put the pot on, and left it for whoever walked in next.
-
-That's the closest thing I have to a description of what shipping Threadplane 0.1.0 feels like.
+> **Release archive · 0.1.0**. This post describes the 0.1.0 packages. The API has moved on since, and [the last section](#how-does-this-map-to-today) maps each piece to what you'd write now. For a new app, start with the [current installation guide](/docs/angular/chat/getting-started/installation).
 
 ## What does 0.1.0 actually mean?
 
-Through `v0.0.66` this project only ever bumped the patch number.
-Fifty-five commits of breaking changes went out under a counter that said nothing had broken.
-That was misleading, and it had started to contradict the documentation.
+Through `v0.0.66`, every release bumped only the patch number.
+Fifty-five commits landed after 0.0.66, and five of them changed public API:
 
-So 0.1.0 isn't a feature release.
-It's the release where the version number starts telling the truth.
+- `provideChat()`, `ChatConfig` and `CHAT_CONFIG` are gone from `@threadplane/chat`.
+- `@threadplane/chat` no longer lists `@langchain/core` as a peer.
+- The middleware's JavaScript router defaults `toolsNode` to `'server_tools'`.
+- `streamErrorAt().classification` is now `.kind`.
+- `LangGraphAgent.interrupt` is required.
 
-Six packages move together as one fixed group: `@threadplane/chat`, `@threadplane/langgraph`, `@threadplane/ag-ui`, `@threadplane/render`, `@threadplane/a2ui`, and `@threadplane/telemetry`.
-The Python package, `threadplane-middleware`, moves to `0.1.0` alongside them.
-They version in lockstep on purpose.
-An adapter and the surface it feeds aren't independently upgradable in practice, and pretending otherwise just moves the breakage to your `npm install`.
+A patch number told you none of that.
+So 0.1.0 is our first minor release, and from here on a breaking change moves the minor number.
+While the major is still `0`, any minor can break something, so I'd pin the exact version.
+
+Six packages release as one fixed group: `@threadplane/chat`, `@threadplane/langgraph`, `@threadplane/ag-ui`, `@threadplane/render`, `@threadplane/a2ui` and `@threadplane/telemetry`.
+The Python package, `threadplane-middleware`, moved to 0.1.0 alongside them.
+
+For me, the fixed group is the honest choice.
+The chat package pins `@threadplane/render` and `@threadplane/a2ui` to exactly 0.1.0, and each adapter pins the chat package the same way.
+Pretending they upgrade on their own would just move the breakage into your `npm install`.
 
 `1.0.0` is a separate decision, and it stays gated.
-I'm not going to reach for it because the number looks nicer on a README.
 
-## The whole last mile
+## Which backend is my component talking to?
 
-The reason this post exists isn't the version bump.
-It's that the last mile is *finished*.
+It doesn't know, and that's the point.
 
-By last mile I mean everything between "my agent streams tokens" and "my team can put this in front of a customer."
-That gap is where Angular teams have been losing weeks, and it's the only thing this project has ever tried to close.
+`@threadplane/chat` defines an `Agent` contract: six signals, four methods and an event stream, plus optional signals for interrupts and subagents.
+Both adapters produce one.
+Let's look at the same component over each of them, as the adapter guide wrote it for this release.
 
-Let's look at the complete surface, as of 0.1.0.
+<OneContractFigure />
 
-| Capability | What ships | Where it is documented |
-|---|---|---|
-| Chat surface | `<chat>` plus fifteen documented components — message list, input, tool calls, tool-call cards and templates, reasoning, trace, subagent cards, sidebar, sidenav, popup, select, debug | [`<chat>`](/docs/angular/chat/components/chat) |
-| Streaming markdown | A streaming node renderer over a twenty-six-node registry, sanitized, with per-instance node overrides | [Markdown](/docs/angular/chat/guides/markdown) |
-| Two runtimes, one contract | `@threadplane/langgraph` and `@threadplane/ag-ui` both produce the same `Agent` interface — six signals, four methods, one event stream | [Choosing an adapter](/docs/choosing-an-adapter) |
-| Durable threads | Persistence, checkpoints, durable execution, and time travel across restarts | [Persistence](/docs/angular/langgraph/guides/persistence) |
-| Human approvals | Interrupts, resume payloads, and the panel primitives to compose a review step | [Interrupts](/docs/angular/langgraph/guides/interrupts) |
-| Client tools | Tools that execute in the browser and hand control back to the graph | [Client tools](/docs/angular/chat/guides/client-tools) |
-| Generative UI | `@threadplane/render` for json-render, `@threadplane/a2ui` for A2UI v0.9, both rendering only components you registered | [json-render vs A2UI](/docs/angular/render/concepts/json-render-vs-a2ui) |
-| Subagents | Child graphs rendered as their own cards, with their own transcripts | [Subgraphs](/docs/angular/langgraph/guides/subgraphs) |
-| Long-horizon agents | The five Deep Agents capabilities — planning, filesystem, subagents, memory, and skills — rendered with no extra adapter | [Deep Agents](/docs/angular/deep-agents/getting-started/introduction) |
-| Errors and retry | `AgentError` classifies every failure as `connection`, `auth`, `server`, `interrupted`, or `aborted`, each carrying a `retryable` flag | [Error handling](/docs/angular/chat/guides/error-handling) |
-| Thread routing | The URL is the source of truth, so a shared link opens the thread it points at | [Thread routing](/docs/angular/chat/guides/thread-routing) |
-| Theming | CSS custom properties, no `!important`, your design system stays yours | [Theming](/docs/angular/chat/guides/theming) |
-| Testing | `provideFakeAgent()`, mock transports, and fixture replay, so your suite runs without a model or an API key | [Try without a backend](/docs/angular/chat/getting-started/try-without-a-backend) |
+Switch the backend and `app.config.ts` changes: the import, and the config you pass to `provideAgent()`.
+The component injects an `Agent` and binds `<chat [agent]="agent" />` either way.
 
-One hundred and twenty-seven documentation pages sit behind that table.
+So why two adapters at all?
+They bridge different wire protocols into the same contract.
+`@threadplane/langgraph` talks to the LangGraph SDK directly, so thread state, branching and multitask strategies stay typed end to end.
+`@threadplane/ag-ui` consumes AG-UI events, so any backend that emits them plugs in, whatever graph engine sits behind it.
 
-Two lines of it deserve more than a table cell.
+The AG-UI adapter reads the protocol's events rather than any one runtime's SDK.
+On August 31 we ran it against [AWS Strands, Microsoft Agent Framework and Mastra](/blog/we-measured-the-runtime-swap), three runtimes in two languages.
+Messages, tool calls and interrupts worked in all three, with no changes to the adapter.
+That one was *fun* to watch. 😆
 
-First, the runtime isn't a one-way door.
-Both adapters implement the same `Agent` contract, so components written against `<chat>` don't know which backend they're talking to.
-When the backend changes, your providers change and your components don't.
-I measured this rather than asserting it, and I wrote up [exactly where the door is still one-way](/blog/what-changes-when-the-runtime-changes), because the honest version of that claim is more useful than the clean one.
+## What happens when a request fails?
 
-Second, AG-UI support is protocol-first, and that's a claim I could test.
-The adapter consumes the AG-UI event vocabulary, not any single runtime's SDK.
-On 2026-08-31 it ran against [AWS Strands, Microsoft Agent Framework, and Mastra](/docs/angular/runtimes/getting-started/introduction): three runtimes in two languages, with no adapter changes for messages, tool calls, or state.
-Each one has a standalone example and a committed transcript of its wire traffic.
-That one was *fun* to watch work. 😆
+Every failure reaches `agent.error()` as an `AgentError` with a `kind` and a `retryable` flag.
+There are five kinds: `connection`, `auth`, `server`, `interrupted` and `aborted`.
+
+The adapters run whatever was thrown through `toAgentError()`.
+Pick a failure to see what the 0.1.0 version of that function makes of it.
+
+<FailureKindsFigure />
+
+Notice the two `server` rows.
+A 503 is worth another try, but a 404 isn't: sending the same request again gets the same answer.
+
+The order of the checks matters, too.
+`toAgentError()` reads a structured `status` first, then network markers, and only then an HTTP-shaped code in the message, such as `HTTP 502`.
+A bare three-digit number never counts, so a model called `gpt-500` won't show up as a server error.
+
+Pressing stop isn't an error at all.
+The adapter settles back to idle, so your error template never flashes because somebody changed their mind.
+
+The fifth kind, `interrupted`, comes from the LangGraph adapter when a stream closes after the reply has started.
+It's retryable too.
+
+That gives your template one branch for every failure:
+
+```html
+@if (agent.error(); as error) {
+  <p>{{ error.message }}</p>
+  @if (error.retryable) {
+    <button type="button" (click)="agent.retry()">Try again</button>
+  }
+}
+```
+
+## Can I test it without a model?
+
+Yes, and I think this is the most underrated part of the release.
+Both adapters ship `provideFakeAgent()`.
+It runs the real adapter pipeline over canned events, in the browser, with no server and no API key.
+
+```ts
+import { provideFakeAgent } from '@threadplane/ag-ui';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideFakeAgent({ tokens: ['Hello from the fake agent'] })],
+};
+```
+
+The AG-UI version also takes a `script` of raw protocol events, so you can stage tool calls, state and interrupts.
+For component tests there's a smaller double, `mockAgent()`, where you set the signals yourself.
+
+CI builds the packages and installs them into a consumer app on Angular 20, 21 and 22.
+Those are the versions the peer ranges claim, so those are the versions we check.
 
 ## What's still yours?
 
 A feature list is a sales document unless it also says where it stops.
+These stay with you:
 
-These are the things Threadplane doesn't do for you, and won't start doing quietly in a patch release:
+- **The endpoint.** Put the agent behind your own proxy, where your auth and CORS rules live.
+- **API keys.** Keep them out of the browser. In 0.1.0, `clientOptions.apiKey` still reached the LangGraph SDK, and the deployment guide warned that it ends up in the bundle. 0.2.0 removed the option.
+- **Thread IDs.** Your server creates them. Never mint one in the browser.
+- **The approval screen.** `<chat>` renders no interrupt banner. Compose `<chat-interrupt-panel>` beside it, and decide what "approved" means in your resume payload.
 
-- The agent endpoint sits behind your proxy. The browser shouldn't be talking to your graph server directly.
-- API keys never reach the bundle. There's no configuration option that makes this safe, so there's no configuration option.
-- Thread IDs are server-generated. Never mint one client-side.
-- CORS is yours to configure.
-- The interrupt panel is yours to compose. `<chat>` doesn't render it. The primitives are there; the review experience is a product decision, and it's yours.
-- The resume payload is yours to choose. Only you know what "approved" means in your domain.
-- Tracing and evaluation are yours. Runs get traced and regressions get evaluated by tools built for that, not by a UI library.
+For me, this list matters as much as the one above it.
+Taking any of these off your hands would mean taking a decision off your hands, too.
 
-For me, this list matters *more* than the one above it.
-Every row on it is a place where taking the work off your hands would mean taking a decision off your hands too.
+## Why is it free?
 
-## Why is this free?
+Every package in 0.1.0 is MIT.
+That means commercial use, changes and redistribution without asking us.
+There's no paid tier of the code and no account to create.
 
-There's no open-core split here.
-There's no capability held back for a paid tier, no seat count, no activation, no runtime license check, and no account to create.
-Every package is MIT, and MIT means commercial use, modification, and redistribution without asking me.
+If you disagree with a decision we made, the license already lets you fork it.
 
-There are paid offerings, and I want to be precise about what they sell: review time, a private channel, and a response commitment.
-They sell my attention.
-They don't sell code you can't *otherwise* have.
+## How does this map to today?
 
-For me, that distinction is the whole point.
-The moment a capability moves behind a paywall, every architectural decision in the library starts getting made by the pricing page.
-You can feel that in the code long before you see it on the invoice.
+The ideas held up.
+The names moved when React support arrived in 0.4.0.
 
-If you disagree with a decision I made, the remedy is a fork, and the license already grants it.
+| In 0.1.0 | Today |
+| --- | --- |
+| `@threadplane/chat`, `@threadplane/render` | `@threadplane/angular/chat`, `@threadplane/angular/render` |
+| `provideAgent()` from each adapter | `provideAgent()` from `@threadplane/angular`, given the adapter's `createSession()` |
+| `Agent` defined in the chat package | `Agent`, derived from `AgentSession` in `@threadplane/core` |
+| `isLoading()` | `status() === 'running'` |
+| `events$` | `onCustomEvent()` |
+| `AgentError` class | A plain interface with the same five kinds, plus `recovery` |
+| `provideFakeAgent()` from each adapter | `provideFakeAgent()` from `@threadplane/angular/testing` |
 
-## Airworthiness
-
-Free is easy to say.
-Maintained is the part that needs numbers, so here are the ones I'd want if I were putting this into a production Angular app:
-
-- Ranked [#8 of 119 agent frameworks](https://hvtracker.net/categories/agent-frameworks/) on the HVTracker supply-chain index.
-- [8.2 / 10](https://scorecard.dev/viewer/?uri=github.com/cacheplane/threadplane) on the OpenSSF Scorecard.
-- Releases are [signed](https://www.npmjs.com/package/@threadplane/chat), with OIDC provenance and SLSA attestations.
-- [Angular 20, 21, and 22](https://www.npmjs.com/package/@threadplane/langgraph) are tested in CI, not merely claimed.
-- Model drift is [checked weekly](https://github.com/cacheplane/threadplane/blob/main/.github/workflows/aimock-drift.yml) against a live provider, and the workflow diffs fresh recordings against committed fixtures.
-- There's [no cloud service](/privacy), no telemetry account, and no VC board seat waiting to change any of the above.
-
-Every one of those is a link you can follow.
-Don't take my word for any of it.
+The [upgrade guide](/docs/angular/chat/migrations/upgrading) walks through each change, and [error handling](/docs/angular/chat/guides/error-handling) covers today's `recovery` field.
 
 ## Conclusion
 
-Threadplane 0.1.0 is the first release where the version number, the documentation, and the published packages all agree with each other.
-It closes the last mile: chat, durable threads, human approvals, generative UI, subagents, long-horizon capabilities, classified errors, and a test path that doesn't need a model.
-It costs nothing, and nothing about it is going to start costing something later.
+Threadplane 0.1.0 is the release where the version number started meaning something.
+Six packages move as one, both adapters produce one `Agent`, every failure arrives with a kind and a retry flag, and you can test all of it without a model.
+It cost nothing then, and it costs nothing now.
 
-Install it, spike something this week, and let me know where it breaks.
-
-The original installation used `@threadplane/chat` and `@threadplane/langgraph` at 0.1.0 with their matching peers. See the [current Angular setup](/docs/angular/langgraph/getting-started/installation) for new projects.
-
-The FUEL sign is on.
-The pot is full.
-Pour a cup.
+If you're still on 0.1.0, start with the upgrade guide, and please let me know where it breaks.
+The pot's still on.
