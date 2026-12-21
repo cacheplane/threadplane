@@ -30,3 +30,9 @@ export const TwoDevicesFigure = dynamic(() => traces().then((m) => m.TwoDevicesF
 const release = () => import('./release-0-4-0');
 export const NumberToChartFigure = dynamic(() => release().then((m) => m.NumberToChartFigure));
 export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.ApprovalRaceFigure));
+
+// ── Batch 6: production and testing posts ──
+// What is the best storage strategy for reinforcement learning?
+const rlStorage = () => import('./rl-storage');
+export const RewardClockFigure = dynamic(() => rlStorage().then((m) => m.RewardClockFigure));
+export const DenominatorFigure = dynamic(() => rlStorage().then((m) => m.DenominatorFigure));
