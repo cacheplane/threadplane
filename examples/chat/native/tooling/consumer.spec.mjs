@@ -350,6 +350,7 @@ function fixture(t) {
     'libs/telemetry/project.json',
     'fixtures/react-parity/traces/langgraph-text-state.sse',
     'scripts/react-parity/build.mjs',
+    'scripts/entry-point.mjs',
     'package.json',
     'package-lock.json',
     'nx.json',

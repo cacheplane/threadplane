@@ -22,6 +22,7 @@
       "{workspaceRoot}/scripts/react-cockpit/configuration.mjs",
       "{workspaceRoot}/scripts/react-cockpit/build.mjs",
       "{workspaceRoot}/scripts/react-cockpit/serve.mjs",
+      "{workspaceRoot}/scripts/entry-point.mjs",
       "{workspaceRoot}/cockpit/ag-ui/a2ui/python/pyproject.toml",
       "{workspaceRoot}/cockpit/ag-ui/a2ui/python/uv.lock",
       "{workspaceRoot}/cockpit/ag-ui/a2ui/python/src/**/*"

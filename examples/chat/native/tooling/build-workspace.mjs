@@ -29,6 +29,8 @@ export function selectedBuildInputRoots(root, framework) {
       ? 'libs/telemetry'
       : 'libs/telemetry/project.json',
     'scripts/react-parity',
+    // Every scripts/react-parity entry point imports this guard.
+    'scripts/entry-point.mjs',
     'fixtures/react-parity/traces/langgraph-text-state.sse',
     'package.json',
     'package-lock.json',
