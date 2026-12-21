@@ -28,7 +28,7 @@ describe('SameCardFigure', () => {
       'Message 2 · updateComponents',
       'Message 3 · updateDataModel',
     ]);
-    expect(arrives().textContent).toContain('"path": "/on_time/value"');
+    expect(arrives().textContent).toContain('"@path": "/on_time/value"');
     expect(within(renders()).getByText('84.2%')).toBeTruthy();
     expect(renders().textContent).toContain('updateDataModel');
   });

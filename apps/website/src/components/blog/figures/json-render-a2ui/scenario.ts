@@ -5,11 +5,11 @@ import { releaseScenario } from '../release-0-4-0/scenario';
  * checks them against the examples they come from: the json-render dashboard
  * (through the 0.4.0 release post's scenario, which already checks it), the
  * React render events guide, and the A2UI booking form example. The A2UI card
- * envelopes are validated against the vendored v0.9 schemas.
+ * envelopes are validated against the vendored A2UI 1.0 schemas.
  */
 const { label, latest, rateElement } = releaseScenario.dashboard;
 
-const catalogId = 'https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json';
+const catalogId = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 
 /** The values `query_airline_kpis` returns for the on-time card. */
 const onTime = { value: latest.value, delta: latest.delta } as const;
@@ -29,27 +29,27 @@ export const contractsScenario = {
     surfaceId: 'on_time',
     catalogId,
     messages: [
-      { version: 'v0.9', createSurface: { surfaceId: 'on_time', catalogId } },
+      { version: '1.0', createSurface: { surfaceId: 'on_time', catalogId } },
       {
-        version: 'v0.9',
+        version: '1.0',
         updateComponents: {
           surfaceId: 'on_time',
           components: [
             { id: 'root', component: 'Card', child: 'body' },
             { id: 'body', component: 'Column', children: ['label', 'value', 'delta'] },
             { id: 'label', component: 'Text', text: label, variant: 'caption' },
-            { id: 'value', component: 'Text', text: { path: '/on_time/value' }, variant: 'h2' },
-            { id: 'delta', component: 'Text', text: { path: '/on_time/delta' }, variant: 'caption' },
+            { id: 'value', component: 'Text', text: { '@path': '/on_time/value' } },
+            { id: 'delta', component: 'Text', text: { '@path': '/on_time/delta' }, variant: 'caption' },
           ],
         },
       },
-      { version: 'v0.9', updateDataModel: { surfaceId: 'on_time', path: '/', value: { on_time: onTime } } },
+      { version: '1.0', updateDataModel: { surfaceId: 'on_time', path: '/', value: { on_time: onTime } } },
     ],
     messageLabels: ['Message 1 · createSurface', 'Message 2 · updateComponents', 'Message 3 · updateDataModel'],
     facts: {
-      vocabulary: 'The basic catalog: Card, Column, Text and the rest, or a catalog you register.',
+      vocabulary: 'The Basic catalog: Card, Column, Text and the rest, or a catalog you register.',
       checked: 'The renderer applies one message at a time. An unknown component falls back.',
-      values: 'The surface’s data model, written by updateDataModel. { path } reads /on_time/value.',
+      values: 'The surface’s data model, written by updateDataModel. { "@path" } reads /on_time/value.',
     },
   },
   press: {
@@ -92,11 +92,11 @@ export const contractsScenario = {
             name: 'bookingSubmit',
             context: {
               formId: 'booking',
-              origin: { path: '/origin' },
-              dest: { path: '/dest' },
-              date: { path: '/date' },
-              passengers: { path: '/passengers' },
-              fare_class: { path: '/fare_class' },
+              origin: { '@path': '/origin' },
+              dest: { '@path': '/dest' },
+              date: { '@path': '/date' },
+              passengers: { '@path': '/passengers' },
+              fare_class: { '@path': '/fare_class' },
             },
           },
         },
@@ -104,7 +104,7 @@ export const contractsScenario = {
       dataModel: { origin: ['SFO'], dest: ['JFK'], date: '2026-09-01', passengers: 2, fare_class: ['Economy'] },
       /** The message the renderer sends; the timestamp is whenever the person presses. */
       message: {
-        version: 'v0.9',
+        version: '1.0',
         action: {
           name: 'bookingSubmit',
           surfaceId: 'booking',
@@ -118,7 +118,6 @@ export const contractsScenario = {
             passengers: 2,
             fare_class: ['Economy'],
           },
-          label: 'Search flights',
         },
       },
       outcome: [
