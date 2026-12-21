@@ -137,49 +137,49 @@
       "pointer": [
         "version"
       ],
-      "value": "0.4.0"
+      "value": "0.4.1-rc.0"
     },
     {
       "file": "libs/content/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0"
+      "value": "0.4.1-rc.0"
     },
     {
       "file": "libs/angular/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0"
+      "value": "0.4.1-rc.0"
     },
     {
       "file": "libs/react/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0"
+      "value": "0.4.1-rc.0"
     },
     {
       "file": "libs/langgraph/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0"
+      "value": "0.4.1-rc.0"
     },
     {
       "file": "libs/ag-ui/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0"
+      "value": "0.4.1-rc.0"
     },
     {
       "file": "libs/a2ui/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.0"
+      "value": "0.4.1-rc.0"
     },
     {
       "file": "libs/middleware/package.json",
@@ -248,7 +248,7 @@
         "peerDependencies",
         "@threadplane/core"
       ],
-      "value": "0.4.0"
+      "value": "0.4.1-rc.0"
     },
     {
       "file": "libs/react/package.json",
@@ -256,7 +256,7 @@
         "peerDependencies",
         "@threadplane/content"
       ],
-      "value": "0.4.0"
+      "value": "0.4.1-rc.0"
     },
     {
       "file": "libs/react/package.json",

@@ -24,7 +24,7 @@ The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](http
 Install the same version as your Angular or React renderer.
 
 ```bash
-npm install --save-exact @threadplane/a2ui@0.4.0
+npm install --save-exact @threadplane/a2ui@0.4.1-rc.0
 ```
 
 The root import needs no peers. Its parser frames legacy input and can accept an unfamiliar version. Select the protocol before parsing an untrusted stream. Passing 1.0 through the legacy store can leave unresolved bindings in v0.9 actions.
