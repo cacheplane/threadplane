@@ -6,6 +6,7 @@ import {
   type A2uiComponentSnapshot,
   type A2uiValue,
 } from '@threadplane/content/a2ui';
+import type { A2uiMessage } from '@threadplane/a2ui';
 import { useAgent } from '@threadplane/react';
 import { observeAgent } from '@threadplane/angular';
 const owner: A2uiSurfaces = createA2uiSurfaces();
@@ -30,8 +31,9 @@ export function contracts(
   return { surface, component, value };
 }
 owner.apply({
-  version: 'v0.9',
-  createSurface: { surfaceId: 'a', catalogId: 'raw' },
+  version: '1.0',
+  createSurface: { surfaceId: 'a' },
 });
-// @ts-expect-error Protocol declaration requires a catalog for createSurface.
-owner.apply({ version: 'v0.9', createSurface: { surfaceId: 'a' } });
+// @ts-expect-error Model updates must include a value, including for deletion.
+const missingValue: A2uiMessage = { version: '1.0', updateDataModel: { surfaceId: 'a', path: '/guest' } };
+void missingValue;

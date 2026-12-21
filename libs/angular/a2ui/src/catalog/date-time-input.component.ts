@@ -62,15 +62,15 @@ export class A2uiDateTimeInputComponent {
   private readonly host = injectRenderHost();
 
   readonly label = input<string>('');
-  /** v0.9 prop: ISO 8601 value (resolved DynamicString). Still renders when absent. */
+  /** 1.0 prop: ISO 8601 value (resolved DynamicString). Still renders when absent. */
   readonly value = input<string>('');
-  /** v0.9 prop: enableDate — include date portion. */
+  /** 1.0 prop: enableDate — include date portion. */
   readonly enableDate = input<boolean>(true);
-  /** v0.9 prop: enableTime — include time portion. */
+  /** 1.0 prop: enableTime — include time portion. */
   readonly enableTime = input<boolean>(false);
-  /** v0.9 prop: ISO lower bound mapped to the native input's min. */
+  /** 1.0 prop: ISO lower bound mapped to the native input's min. */
   readonly min = input<string | undefined>(undefined);
-  /** v0.9 prop: ISO upper bound mapped to the native input's max. */
+  /** 1.0 prop: ISO upper bound mapped to the native input's max. */
   readonly max = input<string | undefined>(undefined);
   /** Live validation message written by the surface's check gate
    * (bound to /_a2uiChecks/<id>); empty when valid. */

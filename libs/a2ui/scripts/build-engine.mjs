@@ -3,8 +3,8 @@
 // converter must resolve to the same compatibility API, never the SDK's Zod 3.
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync, renameSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readFileSync, writeFileSync, renameSync, realpathSync } from 'node:fs';
+import { relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
@@ -157,13 +157,17 @@ const packages = [
   '@preact/signals-core',
   'zod-to-json-schema',
 ];
+// Isolated example builds link node_modules to the installed workspace.
+// esbuild reports the physical paths of those inputs in its metafile.
+const modules = realpathSync(resolve(root, 'node_modules'));
 for (const [path, entry] of Object.entries(
   Object.values(result.metafile.outputs)[0].inputs
 )) {
   if (!entry.bytesInOutput || path === '<stdin>') continue;
+  const local = relative(modules, resolve(root, path)).split(sep).join('/');
   assert(
-    packages.some((name) => path.startsWith('node_modules/' + name + '/')) &&
-      !path.includes('/node_modules/'),
+    packages.some((name) => local.startsWith(name + '/')) &&
+      !local.includes('/node_modules/'),
     'Unexpected v1 runtime dependency: ' + path
   );
 }

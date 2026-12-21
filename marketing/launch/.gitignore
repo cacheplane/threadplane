@@ -1,0 +1,11 @@
+/legacy/
+/out/
+__pycache__/
+*.mp4
+*.webm
+*.m4a
+*.aac
+*.wav
+*.mp3
+*.f32
+*.mov

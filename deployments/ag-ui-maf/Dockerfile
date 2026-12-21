@@ -1,24 +1,25 @@
 # Multi-stage build for the ag-ui-maf FastAPI runtime.
 # Stage 1 installs Python deps into a user-site so we can copy them
 # into a slim runner without build tooling.
-FROM python:3.12-slim@sha256:d764629ce0ddd8c71fd371e9901efb324a95789d2315a47db7e4d27e78f1b0e9 AS builder
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS builder
 WORKDIR /build
 COPY requirements.txt .
 RUN pip install --user --no-cache-dir -r requirements.txt
 
-FROM python:3.12-slim@sha256:d764629ce0ddd8c71fd371e9901efb324a95789d2315a47db7e4d27e78f1b0e9
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
 WORKDIR /app
 
 # curl is needed by entrypoint.sh's watchdog.
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-  && rm -rf /var/lib/apt/lists/*
+RUN apk upgrade --no-cache && apk add --no-cache bash curl libgcc \
+  && python -m pip uninstall -y pip
 
 COPY --from=builder /root/.local /root/.local
 ENV PATH=/root/.local/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
-COPY . .
+COPY deps ./deps
+COPY server.py entrypoint.sh ./
 RUN chmod +x entrypoint.sh
 
 EXPOSE 8000

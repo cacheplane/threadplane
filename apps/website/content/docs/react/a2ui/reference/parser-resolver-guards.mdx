@@ -1,89 +1,38 @@
 ---
 title: "Parser, Resolver and Guards"
-description: "Check the A2UI parser’s newline behavior, narrow path and function references and extend the dynamic value resolver."
+description: "Read JSONL, diagnose invalid frames and inspect resolved nodes in a React session."
 ---
 
-# A2UI parser, resolver and guards
+# Parsing and inspecting frames
 
-The helpers in `@threadplane/a2ui` work with strings and plain values.
-You can use them without mounting a React component.
+The package root exposes both streaming and single-frame APIs. All accept only A2UI 1.0.
 
-## When does the parser return a message?
-
-`createA2uiMessageParser()` returns a stateful parser.
-`push(chunk: string)` returns an array of `A2uiMessage` objects, one per recognized complete line.
-
-~~~ts
-import { createA2uiMessageParser } from '@threadplane/a2ui';
-
-const parser = createA2uiMessageParser();
-console.log(parser.push('{"deleteSurface":{"surfaceId":"trip"}}')); // []
-console.log(parser.push('\n')[0]?.version); // v0.9
-~~~
-
-Even a complete JSON object waits for the newline.
-If your transport omits the last newline, call `push('\n')` at the end and process the returned messages.
-Use a separate parser for each independent stream.
-
-Blank lines, malformed JSON and unknown operations are skipped.
-A missing or non-string version defaults to `v0.9`.
-An explicit version string is preserved, even on a 1.0 frame with a familiar key. For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), start with `createA2uiStream(runtime)` from `@threadplane/a2ui/v1` and finish with `end()`.
-The parser recognizes the operation and leaves [validation of its fields](/docs/react/a2ui/guides/adapters-and-validation) to your application.
-
-## How do I recognize a dynamic value?
-
-~~~ts
-import { isFunctionCall, isPathRef } from '@threadplane/a2ui';
-
-export function describe(value: unknown) {
-  if (isFunctionCall(value)) return 'Function ' + value.call;
-  if (isPathRef(value)) return 'Path ' + value.path;
-  return 'Literal or other value';
-}
-~~~
-
-These guards look for a string `call` or `path` on an object.
-They don't verify the arguments or check whether a path exists.
-`resolveDynamic` checks a call before a path if both are present.
-
-## How does resolution work?
-
-`resolveDynamic(value, model, scope?, registry?)` returns `unknown`.
-It resolves array entries individually, reads path references from the model and passes through literal values and unrecognized objects.
-A call without a registry or with an unknown function resolves to `undefined`.
-
-~~~ts
-import { createA2uiFunctionRegistry, resolveDynamic } from '@threadplane/a2ui';
-
-const registry = createA2uiFunctionRegistry({
-  greeting: (args, context) => {
-    const guest = context.resolveArg(args['guest']);
-    return typeof guest === 'string' ? 'Welcome, ' + guest : 'Welcome';
-  },
-});
-
-const value = { call: 'greeting', args: { guest: { path: '/guest' } } };
-console.log(resolveDynamic(value, { guest: 'Ada' }, undefined, registry)); // Welcome, Ada
-~~~
-
-`context.resolveArg` lets the function accept a literal, a path or another call.
-The optional `A2uiScope` supplies a `basePath` for [relative paths](/docs/react/a2ui/guides/data-model).
-
-## Which functions come with the registry?
-
-| Purpose | Names |
+| API | When to use it |
 | --- | --- |
-| Format a value | `formatString`, `formatNumber`, `formatCurrency`, `formatDate`, `pluralize` |
-| Combine conditions | `and`, `or`, `not` |
-| Check an input | `required`, `regex`, `length`, `numeric`, `email` |
+| `decodeA2ui(value)` | Check a single unknown value and return an owned frame. Throws for invalid structure. |
+| `inspectA2ui(value)` | Get local diagnostics for a producer, including paths and suggested fixes. |
+| `createA2uiMessageParser()` | Consume chunks with `push` and receive arrays of complete typed frames. Flush the final line with `end()`. |
+| `createA2uiStream(runtime)` | Apply newline-delimited frames directly to a runtime. |
+| `negotiateA2ui(peer)` | Check whether the peer advertises 1.0 Basic support. |
 
-`createA2uiFunctionRegistry(overrides?)` returns a read-only map.
-An override can replace a built-in function for this resolver.
-The [React surface's `functions` prop](/docs/react/chat/a2ui/surface-component) serves a different purpose.
-It handles local button actions.
+## Inspect before applying
 
-## Which pointer helper do I need?
+```ts
+import { createA2uiRuntime, inspectA2ui } from '@threadplane/a2ui';
 
-Use `getByPointer(model, path)` to read a value, `setByPointer(model, path, value)` to replace it and `deleteByPointer(model, path)` to remove it.
-Both writes return a model.
-See [data model examples](/docs/react/a2ui/guides/data-model) for arrays and root paths.
+const runtime = createA2uiRuntime();
+export function receive(input: unknown) {
+  const findings = inspectA2ui(input);
+  if (findings.length) return findings;
+  runtime.apply(input);
+  return [];
+}
+```
+
+The runtime checks the catalog and lifecycle against the current session. A structurally valid frame can still fail, for example when it targets a deleted surface. Handle errors at the transport boundary. JSONL readers limit each line to 1,048,576 UTF-16 code units by default.
+
+## Read a resolved component
+
+`runtime.surface(id)?.root` gives the current root. Read `node.props` for evaluated values, `node.slots` for child groups and `node.errors` for blocking validation messages. Subscribe to runtime changes and read the current view again. Dispose both the subscription and the runtime when the session ends.
+
+For plain model data, the package also exports `getByPointer`, `setByPointer` and `deleteByPointer`. They operate on supplied data. Send an update frame to change a live runtime.

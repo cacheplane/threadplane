@@ -329,7 +329,7 @@ describe('MessageList generativeUi', () => {
   });
 
   describe('renderA2ui', () => {
-    const A2UI = '---a2ui_JSON---\n{"version":"v0.9","createSurface":{"surfaceId":"trip"}}\n';
+    const A2UI = '---a2ui_JSON---\n{"version":"1.0","createSurface":{"surfaceId":"trip"}}\n';
     const calls: MessageA2uiContent[] = [];
     const a2ui: MessageGenerativeUi = {
       renderA2ui: (content) => {

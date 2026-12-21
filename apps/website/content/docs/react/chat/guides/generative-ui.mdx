@@ -41,7 +41,7 @@ export function Dashboard({ session }: { session: AgentSession }) {
 An opening `{` after whitespace starts a possible Render spec when you supply a registry.
 A `---a2ui_JSON---` marker sends the remaining lines to `renderA2ui`.
 The `MessageA2uiContent` object contains the message ID, source, streaming flag and placeholder.
-The [v0.9 A2UI reader](/docs/react/chat/a2ui/surface-component) tracks surfaces for that message. For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), select the standalone runtime before parsing. The marker alone cannot distinguish protocol versions.
+The [A2UI 1.0 reader](/docs/react/chat/a2ui/surface-component) tracks surfaces for that message.
 Other text keeps its Markdown.
 Enable only the formats your agent produces.
 

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 
 type GrowthDatabaseMode = 'integration' | 'migration';
 type Environment = Record<string, string | undefined>;
@@ -126,8 +127,7 @@ function main(): void {
   });
 }
 
-const entrypoint = process.argv[1];
-if (entrypoint && import.meta.url === pathToFileURL(entrypoint).href) {
+if (isEntryPoint(import.meta.url)) {
   try {
     main();
   } catch (error: unknown) {

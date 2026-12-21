@@ -130,7 +130,7 @@ npm run dev`}</code>
           <pre tabIndex={0} aria-label="Install the bridge">
             <code>
               uv pip install strands-agents==1.70.0 ag-ui-strands==1.2.0
-              ag-ui-protocol==1.0.0 ag-ui-a2ui-toolkit==0.0.6 fastapi==0.139.2
+              ag-ui-protocol==1.0.0 fastapi==0.139.2
               uvicorn==0.52.4
             </code>
           </pre>
@@ -200,13 +200,10 @@ await session.submit('What can you help me with?');
           </p>
           <h3>An A2UI form is missing</h3>
           <p>
-            Toolkit 0.0.6 wraps v0.9 messages under <code>a2ui_operations</code>
-            . Pass individual operations to the renderer. Set the catalog ID in
-            the bridge schema to{' '}
-            <code>
-              https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json
-            </code>{' '}
-            for the Threadplane basic catalog.
+            Check the renderer’s <code>a2ui_renderer_capabilities</code> state.
+            The Strands example emits <code>a2ui_operations</code> only when
+            the renderer advertises the 1.0 Basic catalog. Apply each versioned
+            operation to the session that requested it.
           </p>
         </div>
       </section>

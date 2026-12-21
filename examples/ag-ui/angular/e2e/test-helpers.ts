@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { expect, type Locator, type Page, type Route } from '@playwright/test';
 
 export function attachBrowserHygiene(page: Page): {
   consoleErrors: string[];
@@ -31,11 +31,22 @@ export function attachBrowserHygiene(page: Page): {
 }
 
 export async function openDemo(page: Page, path = '/'): Promise<void> {
-  await page.goto(path);
-  await page.evaluate(() => {
-    localStorage.clear();
-    sessionStorage.clear();
+  // Reset storage on a blank document at the same origin. A second navigation
+  // during app startup would abort the lazy mode's JavaScript request.
+  const storageDocument = (route: Route) => route.fulfill({
+    contentType: 'text/html',
+    body: '<!doctype html><title>Reset demo storage</title>',
   });
+  await page.route(path, storageDocument, { times: 1 });
+  try {
+    await page.goto(path);
+    await page.evaluate(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+    });
+  } finally {
+    await page.unroute(path, storageDocument);
+  }
   await page.goto(path);
 }
 

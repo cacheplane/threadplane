@@ -57,6 +57,57 @@
       "outputs": ["{projectRoot}/content/api"],
       "options": { "command": "node --import tsx apps/website/scripts/generate-api-docs.ts" }
     },
+    "build-render-gallery": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": [{ "projects": ["angular", "react"], "target": "build" }],
+      "inputs": [
+        "{projectRoot}/render-gallery/**/*",
+        "{projectRoot}/src/lib/docs-galleries.json",
+        "galleryAssets",
+        "sdkApiSources",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/package-lock.json"
+      ],
+      "outputs": ["{projectRoot}/public/render-gallery"],
+      "options": {
+        "command": "ngc -p apps/website/render-gallery/tsconfig.json && node apps/website/render-gallery/build.mjs"
+      }
+    },
+    "build-chat-gallery": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": [{ "projects": ["angular", "react"], "target": "build" }],
+      "inputs": [
+        "{projectRoot}/chat-gallery/**/*",
+        "{projectRoot}/src/lib/docs-galleries.json",
+        "galleryAssets",
+        "sdkApiSources",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/package-lock.json"
+      ],
+      "outputs": ["{projectRoot}/public/chat-gallery"],
+      "options": {
+        "command": "ngc -p apps/website/chat-gallery/tsconfig.json && node apps/website/chat-gallery/build.mjs"
+      }
+    },
+    "build-a2ui-gallery": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": [{ "projects": ["angular", "react"], "target": "build" }],
+      "inputs": [
+        "{projectRoot}/a2ui-gallery/**/*",
+        "{projectRoot}/src/lib/docs-galleries.json",
+        "galleryAssets",
+        "sdkApiSources",
+        "{workspaceRoot}/package.json",
+        "{workspaceRoot}/package-lock.json"
+      ],
+      "outputs": ["{projectRoot}/public/a2ui-gallery"],
+      "options": {
+        "command": "node node_modules/typescript/bin/tsc -p apps/website/a2ui-gallery/tsconfig.json && node apps/website/a2ui-gallery/build.mjs"
+      }
+    },
     "package-content": {
       "executor": "nx:run-commands",
       "cache": false,
@@ -65,7 +116,7 @@
       "options": { "command": "node apps/website/scripts/package-website-content.mjs" }
     },
     "build": {
-      "dependsOn": ["package-content"],
+      "dependsOn": ["package-content", "build-a2ui-gallery", "build-chat-gallery", "build-render-gallery"],
       "executor": "@nx/next:build",
       "outputs": ["{options.outputPath}"],
       "defaultConfiguration": "production",
@@ -83,6 +134,7 @@
       "inputs": [
         "default",
         "sdkApiSources",
+        "galleryAssets",
         "deploymentConfig",
         "^default",
         { "env": "THREADPLANE_DOCS_BUILD_REVISION" },
@@ -90,11 +142,11 @@
       ]
     },
     "dev": {
-      "dependsOn": ["generate-api-docs"]
+      "dependsOn": ["generate-api-docs", "build-a2ui-gallery", "build-chat-gallery", "build-render-gallery"]
     },
     "serve": {
       "executor": "@nx/next:server",
-      "dependsOn": ["generate-api-docs"],
+      "dependsOn": ["generate-api-docs", "build-a2ui-gallery", "build-chat-gallery", "build-render-gallery"],
       "defaultConfiguration": "development",
       "options": {
         "buildTarget": "website:build",
@@ -143,6 +195,9 @@
       "executor": "@nx/playwright:playwright",
       "cache": false,
       "dependsOn": [
+        { "target": "build-a2ui-gallery", "projects": ["website"] },
+        { "target": "build-chat-gallery", "projects": ["website"] },
+        { "target": "build-render-gallery", "projects": ["website"] },
         {
           "target": "generate-api-docs",
           "projects": ["website"]
@@ -335,6 +390,9 @@
     "e2e": {
       "executor": "@nx/playwright:playwright",
       "dependsOn": [
+        { "target": "build-a2ui-gallery", "projects": ["website"] },
+        { "target": "build-chat-gallery", "projects": ["website"] },
+        { "target": "build-render-gallery", "projects": ["website"] },
         {
           "target": "generate-api-docs",
           "projects": ["website"]
@@ -404,6 +462,11 @@
     }
   },
   "namedInputs": {
+    "galleryAssets": [
+      "{projectRoot}/galleries/**/*",
+      "{workspaceRoot}/libs/design-tokens/src/lib/tokens*.css",
+      "{workspaceRoot}/marketing/assets/fonts/*.ttf"
+    ],
     "sdkApiSources": [
       "{workspaceRoot}/libs/*/project.json",
       "{workspaceRoot}/libs/a2ui/**/*",

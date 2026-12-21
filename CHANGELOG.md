@@ -1,3 +1,13 @@
+## 0.4.1-rc.0 (2026-12-21)
+
+Install the Threadplane packages you use together at exactly `0.4.1-rc.0` for smoke testing. The stable release remains `0.4.0`.
+
+- **Angular and React renderers** support nested repeats, named slots, custom directives and ordered action follow-ups. Angular render users should update the `@json-render/core` peer to `^0.24.0`. React includes `0.24.0` ([#1839](https://github.com/cacheplane/threadplane/pull/1839)).
+- **React Chat** loads the spec renderer when a browser first displays a spec. This reduces initial JavaScript by 23% in the packed chat example and preserves synchronous server rendering ([#1851](https://github.com/cacheplane/threadplane/pull/1851)).
+- **Angular Chat** keeps messages clear of docked Devtools while resizing ([#1830](https://github.com/cacheplane/threadplane/pull/1830)).
+- **LangGraph** reuses unchanged history and skips redundant indexing while streaming replies ([#1811](https://github.com/cacheplane/threadplane/pull/1811), [#1817](https://github.com/cacheplane/threadplane/pull/1817), [#1827](https://github.com/cacheplane/threadplane/pull/1827)).
+- **Examples and guides** cover running React Chat with LangGraph and AG-UI and explain when to use A2UI v0.9 chat or Basic 1.0 surfaces ([#1849](https://github.com/cacheplane/threadplane/pull/1849), [#1844](https://github.com/cacheplane/threadplane/pull/1844)).
+
 ## 0.4.0 (2026-12-18)
 
 Angular and React now share the same session contract. You can switch between LangGraph, AG-UI and a simulated agent by changing the session factory while keeping your chat UI.

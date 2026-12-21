@@ -1,3 +1,4 @@
+import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
 import { createA2uiApplication } from './application';
 import { createSession } from '@threadplane/ag-ui';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- Same-layout private bridge.
@@ -47,7 +48,11 @@ export function createConnectedApplication(connection: A2uiConnection) {
   const url = endpoint(connection.url);
   return createA2uiApplication({
     sessionFactory(threadId) {
-      return createSession({ threadId, url });
+      return createSession({
+        threadId,
+        url,
+        a2uiRendererCapabilities: { '1.0': { supportedCatalogIds: [A2UI_BASIC_CATALOG_ID] } },
+      });
     },
   });
 }

@@ -18,6 +18,7 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
+      type="button"
       [class]="cssClass()"
       [disabled]="disabled()"
       (click)="handleClick()"
@@ -33,9 +34,12 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
       align-items: center;
       justify-content: center;
       padding: var(--a2ui-spacing-2) var(--a2ui-spacing-4);
-      border-radius: var(--a2ui-shape-small);
+      min-height: 40px;
+      border-radius: var(--a2ui-shape-extra-large);
+      font: inherit;
       font-size: var(--a2ui-typography-body-size);
-      font-weight: 500;
+      font-weight: 600;
+      --a2ui-typography-body-weight: 600;
       cursor: pointer;
       transition: background var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard),
                   opacity var(--a2ui-motion-duration-short) var(--a2ui-motion-easing-standard);
@@ -62,10 +66,10 @@ const VARIANT_CLASS: Record<ButtonVariant, string> = {
   `],
 })
 export class A2uiButtonComponent {
-  /** v0.9: child Text component is rendered inside the button via childKeys. */
+  /** 1.0: child Text component is rendered inside the button via childKeys. */
   readonly childKeys = input<string[]>([]);
   readonly spec = input.required<Spec>();
-  /** v0.9 prop: visual style (default 'default'). */
+  /** 1.0 prop: visual style (default 'default'). */
   readonly variant = input<ButtonVariant>('default');
   readonly disabled = input<boolean>(false);
   readonly emit = input<(event: string) => void>(() => { /* noop */ });

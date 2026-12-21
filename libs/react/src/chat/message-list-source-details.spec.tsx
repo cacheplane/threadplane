@@ -16,7 +16,7 @@ const SPEC = JSON.stringify({
   elements: { card: { type: 'Card', props: { title: 'Lyon trip' } } },
 });
 const A2UI =
-  '---a2ui_JSON---\n{"version":"v0.9","createSurface":{"surfaceId":"trip"}}\n';
+  '---a2ui_JSON---\n{"version":"1.0","createSurface":{"surfaceId":"trip"}}\n';
 const registry: NonNullable<MessageGenerativeUi['registry']> = {
   Card: (view) => <section>{String(view.props['title'])}</section>,
 };

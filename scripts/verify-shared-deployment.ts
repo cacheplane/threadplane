@@ -8,7 +8,7 @@
  */
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { pathToFileURL } from 'url';
+import { isEntryPoint } from './entry-point.mjs';
 
 type DeploymentUrls = Record<string, string>;
 
@@ -223,7 +223,7 @@ async function main() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntryPoint(import.meta.url)) {
   main().catch((error) => {
     const message = error instanceof Error ? error.message : String(error);
     console.error(`❌ shared deployment verification failed — ${message}`);

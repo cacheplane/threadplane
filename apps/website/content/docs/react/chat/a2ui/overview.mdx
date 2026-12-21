@@ -1,12 +1,12 @@
 ---
 title: "Overview"
-description: "Render A2UI in a React chat message, preserve edits during streaming and follow a flight search through the conversation."
+description: "Render a 1.0 message with the React chat callback and keep local edits while the response streams."
 ---
 
 # How do I render A2UI in chat?
 
 Let's give a traveler a form they can edit right in the conversation.
-If all the v0.9 updates belong to one assistant message, `A2uiMessageSurfaces` can manage the form for you. For a 1.0 producer, route the stream to a [dedicated runtime and surface](/docs/react/a2ui/getting-started/quickstart#basic-guest-form). The chat marker identifies the content type but says nothing about its protocol version.
+If all the A2UI 1.0 updates belong to one assistant message, `A2uiMessageSurfaces` can manage the form for you.
 
 ## How does chat recognize the form?
 
@@ -42,7 +42,7 @@ Without `renderA2ui`, the message stays text.
 `A2uiMessageSurfaces` keeps a store for that message.
 While it's streaming, the component reads each completed line once.
 It shows `content.skeleton` until at least one surface is live and displays surfaces in the order they became available.
-Malformed lines are skipped.
+Malformed, unversioned or unsupported input disables the interactive message and shows an unavailable notice.
 When streaming ends it also reads a final line without a newline.
 A finished message with no live surface renders nothing.
 
@@ -88,7 +88,7 @@ You can change the date, number of passengers and fare class.
 Choose Economy, Premium, Business or First.
 
 The views are `Column`, `Row`, `List`, `Card`, `Text`, `Divider`, `ChoicePicker`, `DateTimeInput`, `TextField` and `Button`.
-The [basic catalog](/docs/react/chat/a2ui/catalog) includes eight more.
+The [Basic 1.0 catalog](/docs/react/chat/a2ui/catalog) includes eight more.
 
 <ExampleCode file="libs/cockpit-a2ui-react/src/protocol.ts" />
 

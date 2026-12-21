@@ -114,7 +114,7 @@ export function assertHostOptions() {
     initialValues: { topic: 'draft' },
     toMessage: (message) => message,
     throttle: 16,
-    a2uiClientCapabilities: { supportedCatalogIds: ['standard'] },
+    a2uiRendererCapabilities: { '1.0': { supportedCatalogIds: ['standard'] } },
     telemetry: (payload) => void payload.properties.requestType,
     reportOperationFailure: (code) => void (code === 'unauthorized'),
     // The deprecated name is still accepted.
@@ -154,7 +154,7 @@ export function assertHostOptions() {
     assistantId: 'agent',
     threadId: 'thread',
     // @ts-expect-error Capabilities name the supported catalogs.
-    a2uiClientCapabilities: {},
+    a2uiRendererCapabilities: {},
   });
   createSession({
     assistantId: 'agent',

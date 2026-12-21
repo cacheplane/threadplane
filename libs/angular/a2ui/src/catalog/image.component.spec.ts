@@ -1,41 +1,37 @@
-import { describe, it, expect } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { expect, it } from 'vitest';
 import { A2uiImageComponent } from './image.component';
 
-describe('A2uiImageComponent — v0.9 protocol', () => {
-  // Display-only component: renders url() as an <img> with description() as
-  // its alt text. v0.9 props: `fit` maps to CSS object-fit ('scaleDown' →
-  // 'scale-down', default 'fill'); `variant` selects a sizing class on the
-  // host (default 'mediumFeature').
-  // Signal-based inputs require the angular() vite plugin for TestBed tests.
+it.each(['contain', 'cover', 'fill', 'none', 'scaleDown', 'unknown'])(
+  'maps the %s fit to the image and preserves the description',
+  (fit) => {
+    const fixture = TestBed.createComponent(A2uiImageComponent);
+    fixture.componentRef.setInput('description', 'Lisbon');
+    fixture.componentRef.setInput('fit', fit);
+    fixture.detectChanges();
+    const image: HTMLImageElement = fixture.nativeElement.querySelector('img');
+    expect(image.alt).toBe('Lisbon');
+    expect(image.style.objectFit).toBe(
+      fit === 'scaleDown' ? 'scale-down' : fit === 'unknown' ? 'fill' : fit
+    );
+    expect(image.classList.contains('a2ui-img--mediumFeature')).toBe(true);
+  }
+);
 
-  it('exports the component class', () => {
-    expect(A2uiImageComponent).toBeDefined();
-  });
-
-  describe('fit → object-fit logic', () => {
-    const FIT_MAP: Record<string, string> = {
-      contain: 'contain', cover: 'cover', fill: 'fill',
-      none: 'none', scaleDown: 'scale-down',
-    };
-    const objectFit = (fit: string) => FIT_MAP[fit] ?? 'fill';
-
-    it('maps scaleDown to scale-down', () => expect(objectFit('scaleDown')).toBe('scale-down'));
-    it('maps identity values through', () => {
-      expect(objectFit('contain')).toBe('contain');
-      expect(objectFit('cover')).toBe('cover');
-      expect(objectFit('fill')).toBe('fill');
-      expect(objectFit('none')).toBe('none');
-    });
-    it('defaults unknown fit to fill', () => expect(objectFit('bogus')).toBe('fill'));
-  });
-
-  describe('variant → class logic', () => {
-    const variantClass = (variant: string) => `a2ui-img--${variant}`;
-
-    it('maps each variant to a sizing class', () => {
-      for (const v of ['icon', 'avatar', 'smallFeature', 'mediumFeature', 'largeFeature', 'header']) {
-        expect(variantClass(v)).toBe(`a2ui-img--${v}`);
-      }
-    });
-  });
+it.each([
+  'icon',
+  'avatar',
+  'smallFeature',
+  'mediumFeature',
+  'largeFeature',
+  'header',
+])('sets the %s sizing class', (variant) => {
+  const fixture = TestBed.createComponent(A2uiImageComponent);
+  fixture.componentRef.setInput('variant', variant);
+  fixture.detectChanges();
+  expect(
+    fixture.nativeElement
+      .querySelector('img')
+      .classList.contains('a2ui-img--' + variant)
+  ).toBe(true);
 });

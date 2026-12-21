@@ -20,6 +20,7 @@ import {
   ArrowRightLeft,
 } from 'lucide-react';
 import {
+  galleryDirectory,
   getFrameworkDocsConfig,
   getLibraryConfig,
   libraryIntroPath,
@@ -305,6 +306,17 @@ export function DocsNavigation({
           aria-current={pathname === `/docs/${framework}/getting-started/workbench` ? 'page' : undefined}
         >
           Learning workbench
+        </Link>
+        <Link
+          href={resolveHref(galleryDirectory.href)}
+          className="docs-sidebar-top-link"
+          onClick={onNavigate}
+          data-active={pathname === galleryDirectory.href || undefined}
+          aria-current={pathname === galleryDirectory.href ? 'page' : undefined}
+          data-docs-navlink
+          data-workspace-navigation-link
+        >
+          {galleryDirectory.title}
         </Link>
         <Link
           href={resolveHref('/docs/api')}
