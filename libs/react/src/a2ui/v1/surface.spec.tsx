@@ -82,70 +82,88 @@ for (const frames of [
   );
 }
 
-for (const version of ['v0.9', 'v0.9.1']) {
-  it('retains legacy guest event behavior for ' + version, async () => {
-    const guest = { path: '/guest' };
-    const messages: A2uiMessage[] = [
-      {
-        version,
-        createSurface: { surfaceId: 's', catalogId: A2UI_BASIC_CATALOG_ID },
-      },
-      {
-        version,
-        updateComponents: {
-          surfaceId: 's',
-          components: [
-            { id: 'root', component: 'Column', children: ['field', 'button'] },
-            {
-              id: 'field',
-              component: 'TextField',
-              label: 'Guest',
-              value: guest,
-              checks: [
-                {
-                  condition: { call: 'required', args: { value: guest } },
-                  message: 'Guest required',
-                },
-              ],
-            },
-            {
-              id: 'button',
-              component: 'Button',
-              child: 'title',
-              action: { event: { name: 'saveGuest', context: { guest } } },
-            },
-            { id: 'title', component: 'Text', text: 'Save guest' },
-          ],
+{
+  const version = '1.0';
+  it(
+    'validates and sends an edited guest through the public store for ' +
+      version,
+    async () => {
+      const guest = { '@path': '/guest' };
+      const messages: A2uiMessage[] = [
+        {
+          version,
+          createSurface: { surfaceId: 's', catalogId: A2UI_BASIC_CATALOG_ID },
         },
-      },
-      { version, updateDataModel: { surfaceId: 's', value: { guest: '' } } },
-    ];
-    const send = vi.fn();
-    const store = createA2uiSurfaces();
-    messages.forEach((frame) => store.apply(frame));
-    function Form() {
-      const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot);
-      return (
-        <A2uiSurface
-          surfaces={store}
-          surface={snapshot.surfaces[0]}
-          onAction={send}
-        />
-      );
+        {
+          version,
+          updateComponents: {
+            surfaceId: 's',
+            components: [
+              {
+                id: 'root',
+                component: 'Column',
+                children: ['field', 'button'],
+              },
+              {
+                id: 'field',
+                component: 'TextField',
+                label: 'Guest',
+                value: guest,
+                '@checks': [
+                  {
+                    condition: { '@call': 'required', args: { value: guest } },
+                    message: 'Guest required',
+                  },
+                ],
+              },
+              {
+                id: 'button',
+                component: 'Button',
+                child: 'title',
+                '@checks': [
+                  {
+                    condition: { '@call': 'required', args: { value: guest } },
+                    message: 'Guest required',
+                  },
+                ],
+                action: { event: { name: 'saveGuest', context: { guest } } },
+              },
+              { id: 'title', component: 'Text', text: 'Save guest' },
+            ],
+          },
+        },
+        { version, updateDataModel: { surfaceId: 's', value: { guest: '' } } },
+      ];
+      const send = vi.fn();
+      const store = createA2uiSurfaces();
+      messages.forEach((frame) => store.apply(frame));
+      function Form() {
+        const snapshot = useSyncExternalStore(
+          store.subscribe,
+          store.getSnapshot
+        );
+        return (
+          <A2uiSurface
+            surfaces={store}
+            surface={snapshot.surfaces[0]}
+            onAction={send}
+          />
+        );
+      }
+      const ui = render(<Form />);
+      const button = ui.getByRole('button');
+      fireEvent.click(button);
+      expect(send).not.toHaveBeenCalled();
+      fireEvent.change(ui.getByRole('textbox'), { target: { value: 'Ada' } });
+      fireEvent.click(button);
+      ui.unmount();
+      store.dispose();
+      expect(send.mock.calls[0][0]).toMatchObject({
+        version,
+        action: { context: { guest: 'Ada' } },
+      });
     }
-    const ui = render(<Form />);
-    const button = ui.getByRole('button');
-    fireEvent.click(button);
-    expect(send).not.toHaveBeenCalled();
-    fireEvent.change(ui.getByRole('textbox'), { target: { value: 'Ada' } });
-    fireEvent.click(button);
-    ui.unmount();
-    store.dispose();
-    expect(send.mock.calls[0][0]).toMatchObject({
-      version: 'v0.9',
-      action: { context: { guest: 'Ada' } },
-    });
-  });
+  );
 }
 
 it('keeps live and hidden attributes current on an overridden native view', () => {

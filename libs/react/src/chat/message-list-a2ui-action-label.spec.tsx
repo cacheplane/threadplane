@@ -6,7 +6,6 @@ import {
   type AgentSnapshot,
   type Message,
 } from '@threadplane/core';
-import { createA2uiActionMessage } from '@threadplane/content/a2ui';
 import { createMessageContent } from '@threadplane/content/messages';
 import { Chat, MessageList } from './index';
 
@@ -18,7 +17,7 @@ const snapshot = (messages: Message[]) =>
   Object.freeze({ status: 'idle', messages, toolCalls: [] }) as AgentSnapshot;
 const project = (messages: Message[]) => createMessageContent().project(snapshot(messages));
 const action = (fields: Record<string, unknown>) =>
-  JSON.stringify({ version: 'v0.9', action: { surfaceId: 's', sourceComponentId: 'b', context: {}, ...fields } });
+  JSON.stringify({ version: '1.0', action: { surfaceId: 's', sourceComponentId: 'b', context: {}, ...fields } });
 const bubble = (view: ReturnType<typeof render>) =>
   view.container.querySelector('.tp-chat-message--user');
 // The message text alone, without the row's screen-reader role prefix.
@@ -30,7 +29,7 @@ describe('MessageList A2UI action labels', () => {
     const view = render(
       <MessageList
         a2uiActionLabels={false}
-        rows={project([msg('u', 'user', action({ name: 'bookingSubmit', label: 'Search flights' }))])}
+        rows={project([msg('u', 'user', action({ name: 'bookingSubmit', userMessage: 'Search flights' }))])}
       />
     );
     expect(bubble(view)?.textContent).toContain('"bookingSubmit"');
@@ -40,30 +39,11 @@ describe('MessageList A2UI action labels', () => {
   it('shows the pressed control label in place of the JSON by default', () => {
     const view = render(
       <MessageList
-        rows={project([msg('u', 'user', action({ name: 'bookingSubmit', label: 'Search flights' }))])}
+        rows={project([msg('u', 'user', action({ name: 'bookingSubmit', userMessage: 'Search flights' }))])}
       />
     );
     expect(text(view)).toBe('Search flights');
     expect(bubble(view)?.querySelector('.tp-markdown[data-a2ui-action] > p')).not.toBeNull();
-  });
-
-  it('labels the message the shared builder produces for a Button', () => {
-    const message = createA2uiActionMessage(
-      {
-        surfaceId: 's',
-        components: [
-          { id: 'go', component: 'Button', child: 'go-text', action: { event: { name: 'bookingSubmit' } } },
-          { id: 'go-text', component: 'Text', text: 'Search flights' },
-        ],
-        dataModel: {},
-      } as never,
-      'go',
-      '2026-11-17T00:00:00.000Z'
-    );
-    const view = render(
-      <MessageList rows={project([msg('u', 'user', JSON.stringify(message))])} />
-    );
-    expect(text(view)).toBe('Search flights');
   });
 
   it('puts the action name in plain words when no label was sent', () => {
@@ -73,7 +53,7 @@ describe('MessageList A2UI action labels', () => {
       ['refresh', 'Refresh'],
     ]) {
       const view = render(
-        <MessageList rows={project([msg('u', 'user', action({ name, label: '' }))])} />
+        <MessageList rows={project([msg('u', 'user', action({ name, userMessage: '' }))])} />
       );
       expect(text(view)).toBe(words);
       cleanup();
@@ -85,10 +65,10 @@ describe('MessageList A2UI action labels', () => {
       'Find me a flight',
       '{"city":"Paris"}',
       '{not json',
-      '{"version":"v0.9"}',
-      '{"version":"v0.9","action":{"label":"No name"}}',
+      '{"version":"1.0"}',
+      '{"version":"1.0","action":{"label":"No name"}}',
       '{"version":1,"action":{"name":"go"}}',
-      '[{"version":"v0.9","action":{"name":"go"}}]',
+      '[{"version":"1.0","action":{"name":"go"}}]',
     ]) {
       const plain = render(<MessageList a2uiActionLabels={false} rows={project([msg('u', 'user', content)])} />);
       const expected = bubble(plain)?.innerHTML;
@@ -100,7 +80,7 @@ describe('MessageList A2UI action labels', () => {
   });
 
   it('never relabels an assistant message that quotes an action', () => {
-    const content = action({ name: 'bookingSubmit', label: 'Search flights' });
+    const content = action({ name: 'bookingSubmit', userMessage: 'Search flights' });
     const view = render(<MessageList rows={project([msg('a', 'assistant', content)])} />);
     const row = view.container.querySelector('.tp-chat-message--assistant');
     expect(row?.textContent).toContain('"bookingSubmit"');
@@ -110,7 +90,7 @@ describe('MessageList A2UI action labels', () => {
   it('renders the label as text, not markup', () => {
     const view = render(
       <MessageList
-        rows={project([msg('u', 'user', action({ name: 'go', label: '**Bold** <img src=x onerror=alert(1)>' }))])}
+        rows={project([msg('u', 'user', action({ name: 'go', userMessage: '**Bold** <img src=x onerror=alert(1)>' }))])}
       />
     );
     expect(text(view)).toBe('**Bold** <img src=x onerror=alert(1)>');
@@ -121,7 +101,7 @@ describe('MessageList A2UI action labels', () => {
     const view = render(
       <MessageList
         renderMessage={(row) => <i data-custom>{row.message.content.length}</i>}
-        rows={project([msg('u', 'user', action({ name: 'go', label: 'Go' }))])}
+        rows={project([msg('u', 'user', action({ name: 'go', userMessage: 'Go' }))])}
       />
     );
     expect(view.container.querySelector('[data-custom]')).not.toBeNull();
@@ -139,7 +119,7 @@ describe('Chat A2UI action labels', () => {
       stop: async () => undefined,
     } as unknown as AgentSession;
   };
-  const messages = [msg('u', 'user', action({ name: 'bookingSubmit', label: 'Search flights' }))];
+  const messages = [msg('u', 'user', action({ name: 'bookingSubmit', userMessage: 'Search flights' }))];
 
   it('passes the choice through to its transcript', () => {
     const off = render(<Chat session={session(messages)} a2uiActionLabels={false} />);

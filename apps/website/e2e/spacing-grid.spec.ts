@@ -208,7 +208,7 @@ for (const route of ['/docs/angular/chat/getting-started/quickstart', '/docs/api
 const ROUTES = [
   '/', '/docs', '/chat', '/langgraph', '/ag-ui', '/render', '/pricing',
   '/solutions', '/solutions/compliance', '/solutions/analytics', '/solutions/customer-support', '/about', '/contact', '/privacy',
-  '/pilot-to-prod', '/blog', '/blog/threadplane-0-3-0',
+  '/pilot-to-prod', '/blog', '/blog/threadplane-0-3-0', '/blog/traces-vs-raw-message-history', '/blog/threadplane-0-4-0',
   '/docs/angular/chat/getting-started/quickstart', '/docs/api/angular/injectAgent', '/docs/api', '/docs/api/react',
   '/docs/angular/langgraph/guides/streaming?mode=api',
   '/docs/angular/langgraph/guides/streaming?mode=code',

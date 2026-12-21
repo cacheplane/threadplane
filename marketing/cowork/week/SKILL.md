@@ -14,6 +14,7 @@ You draft. Brian decides. Only schedule the exact drafts and assets Brian approv
 Read before drafting, every time:
 
 - `docs/gtm/voice.md`: the blog register (blog, dev.to) and the **Social register** section (X, LinkedIn).
+- `apps/website/content/blog/AGENTS.md`: how a blog post is shaped, built with figures, and checked before it ships.
 - `docs/gtm/messaging.md`: positioning, claims, phrases to avoid.
 - `docs/superpowers/specs/2026-10-29-weekly-content-automation-design.md`: intent, anti-goals.
 - `marketing/queue/README.md` if you need the queue's guarantees.
@@ -31,6 +32,8 @@ Read before drafting, every time:
 Use this procedure for every X or LinkedIn video, including one-offs and replacements. Count the video against its normal slot. Never enqueue a second copy, a poster-only placeholder or a text fallback. Native schedules publish independently of the lifecycle tick and `MARKETING_POSTING_ENABLED`.
 
 ### Prepare and review
+
+For a Threadplane release, follow the [release checklist](../../../docs/RELEASE.md#publish-the-release-film) and [studio handoff](../../launch/README.md#publish-the-approved-cut). Use the approved MP4, custom poster and English SRT from the same versioned export in `marketing/launch/out/<version>/`. The studio already converts the blog captions to SRT. Verify the live release link before native scheduling.
 
 1. Check the [X Media Studio schedule](https://studio.x.com/schedule), LinkedIn's **Start a post → Scheduled** list and the queue for occupied slots and duplicate copy. Use the Pacific times from `plan` unless Brian specifies another time. Confirm the account, date, time zone and audience.
 2. Use the final approved MP4, a custom poster matching its aspect ratio and a timed UTF-8 SRT in the spoken language. Check playback, poster crop, caption timing at the start and end, and product names against the final audio. A blog VTT needs conversion to SRT. If anything is missing or mismatched, hold that post and report what it needs.
@@ -282,6 +285,8 @@ Write each social draft to `tmp/marketing/week/<week>/<slot>.json`.
    - If the blog row still carries a blocking flag Brian said yes to, run `confirm <blog id> --codes=…` on that row only.
 2. **Blog PR** (outward-facing; this is the step Brian's go ahead approved):
 
+   For a release film, use the existing launch PR if one is open. Otherwise include the [studio handoff files](../../launch/README.md#publish-the-approved-cut) alongside the MDX in the commands below. Keep the approved social assets outside the worktree before cleanup.
+
    ```bash
    git -C <worktree> add apps/website/content/blog/<date>-<slug>.mdx
    git -C <worktree> commit -m "feat(blog): <title>"
@@ -292,7 +297,7 @@ Write each social draft to `tmp/marketing/week/<week>/<slot>.json`.
    gh pr merge <number> --auto --squash
    ```
 
-   Commit only that MDX file. Then `git worktree remove <worktree>`. The post stays hidden until `publishAt`; at that instant the dispatcher rebuilds the site, waits for the URL to return 200, and only then releases the posts that depend on it. If the PR hasn't merged by `publishAt`, the URL won't go live, so the dispatcher alerts and keeps holding the dependent posts. Check that CI is going green before you finish.
+   For ordinary text posts, commit only that MDX file. Remove the temporary blog worktree once its work is saved. The post stays hidden until `publishAt`. At that instant the dispatcher rebuilds the site, waits for the URL to return 200, and only then releases the posts that depend on it. If the PR hasn't merged by `publishAt`, the URL won't go live, so the dispatcher alerts and keeps holding the dependent posts. Check that CI is going green before you finish.
 3. **Blocking flags:** for each social or dev.to item with an unconfirmed `competitor_name` or `politics` flag, show the item and the matched text and ask Brian "post this as written?" one item at a time. Only on an explicit yes for that item, record the approval locally for video. For queue rows with that explicit yes run `confirm <id> --codes=<codes>`. On anything else, edit the draft to remove it or cancel the item.
 4. `npm run marketing:queue -- approve --week=<week> --target=<target>`.
 5. Schedule approved production videos using **Native video posts**. Merge verified native entries and pending videos into the final schedule below.

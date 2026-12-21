@@ -56,6 +56,7 @@ test('production composition requires installed typing indicator runtime and dec
     '@threadplane/content/src/markdown/create-markdown',
     '@threadplane/content/src/messages/create-message-content',
     '@threadplane/content/src/a2ui/create-surfaces',
+    '@threadplane/a2ui/src/v1/index',
   ];
   const sources = [
     'application',
@@ -350,6 +351,7 @@ function fixture(t) {
     'libs/telemetry/project.json',
     'fixtures/react-parity/traces/langgraph-text-state.sse',
     'scripts/react-parity/build.mjs',
+    'scripts/entry-point.mjs',
     'package.json',
     'package-lock.json',
     'nx.json',
@@ -485,6 +487,7 @@ test('preparation builds and packs byte-identical selected sources in its own wo
     'libs/core/.install-collector/stale.mjs',
     'libs/a2ui/.env.local',
     'libs/a2ui/dist/stale.js',
+    'libs/a2ui/src/v1/engine.generated.js',
   ]) {
     mkdirSync(join(root, path, '..'), { recursive: true });
     writeFileSync(join(root, path), 'excluded');
@@ -503,6 +506,7 @@ test('preparation builds and packs byte-identical selected sources in its own wo
       'libs/core/.install-collector',
       'libs/a2ui/.env.local',
       'libs/a2ui/dist',
+      'libs/a2ui/src/v1/engine.generated.js',
       'examples/chat/native',
       'libs/design-tokens',
       'libs/telemetry/src',

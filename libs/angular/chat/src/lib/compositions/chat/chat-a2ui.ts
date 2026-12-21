@@ -30,6 +30,8 @@ export interface ChatA2uiRenderer {
 export interface ChatA2uiInputs {
   /** The message content after its `---a2ui_JSON---` marker. It grows while the message streams. */
   readonly source: string;
+  /** While streaming, only newline-terminated frames are complete. */
+  readonly streaming: boolean;
   /** The renderer's own `options`. */
   readonly options: unknown;
   /** The chat's `[handlers]`, for actions a surface runs locally. */

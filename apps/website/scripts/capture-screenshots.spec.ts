@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
@@ -59,10 +62,27 @@ describe('Website workspace screenshot capture', () => {
     ]);
   });
 
-  it('does not treat an imported module as the CLI entrypoint', () => {
-    const entry = '/tmp/capture-screenshots.ts';
-    expect(isMainModule(pathToFileURL(entry).href, entry)).toBe(true);
-    expect(isMainModule('file:///tmp/importer.ts', entry)).toBe(false);
-    expect(isMainModule('file:///tmp/importer.ts', undefined)).toBe(false);
+  it('recognises the CLI entrypoint, including through a symlinked directory', () => {
+    // The temporary directory is itself behind a symlink on macOS; start from
+    // its real path so only `link` adds one.
+    const root = realpathSync(mkdtempSync(join(tmpdir(), 'capture-entry-')));
+    try {
+      const real = join(root, 'real');
+      mkdirSync(real);
+      const entry = join(real, 'capture-screenshots.ts');
+      const importer = join(real, 'importer.ts');
+      writeFileSync(entry, '');
+      writeFileSync(importer, '');
+      symlinkSync(real, join(root, 'link'), 'dir');
+      const viaLink = join(root, 'link', 'capture-screenshots.ts');
+
+      expect(isMainModule(pathToFileURL(entry).href, entry)).toBe(true);
+      expect(isMainModule(pathToFileURL(entry).href, viaLink)).toBe(true);
+      expect(isMainModule(pathToFileURL(importer).href, entry)).toBe(false);
+      expect(isMainModule(pathToFileURL(importer).href, undefined)).toBe(false);
+      expect(isMainModule(pathToFileURL(entry).href, join(real, 'missing.ts'))).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

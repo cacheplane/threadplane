@@ -10,6 +10,7 @@ import { Pre } from './mdx/CodeBlock';
 import { FeatureChips } from './mdx/FeatureChips';
 import { mdxHeadingComponents } from './mdx/headings';
 import { ArchFlowDiagram } from './ArchFlowDiagram';
+import { ComponentGallery } from './ComponentGallery';
 import { DocsDemoVideo } from './DocsDemoVideo';
 import { LearningWorkbenchEmbed } from '../workbench/LearningWorkbenchEmbed';
 import {
@@ -36,6 +37,7 @@ import { mdxCompileComponents, mdxCompileOptions } from './mdx-options';
 import { createExampleCode } from './mdx/ExampleCode';
 import { StreamedFragmentScroll } from './StreamedFragmentScroll';
 import type { ExampleCodeContext } from '../../lib/example-code';
+import { blogMdxComponents } from '../blog/blog-mdx-components';
 
 /**
  * Intrinsic size of each SVG diagram in `public/blog/diagrams`.
@@ -64,6 +66,7 @@ const mdxComponents = {
   CodeGroup,
   ArchFlowDiagram,
   DocsDemoVideo,
+  ComponentGallery,
   LearningWorkbench: LearningWorkbenchEmbed,
   StackDiagram,
   HumanApprovalFlow,
@@ -139,18 +142,22 @@ interface MdxRendererProps {
   exampleCode?: ExampleCodeContext | null;
   /** Route of the page being rendered, so a docs-only failure can name it. */
   docsPath?: string;
+  /** `blog` adds the blog-only components (figures, code chrome) over the docs set. */
+  variant?: 'docs' | 'blog';
 }
 
 export function MdxRenderer({
   source,
   exampleCode = null,
   docsPath,
+  variant = 'docs',
 }: MdxRendererProps) {
   const content = (
     <MDXRemote
       source={source}
       components={{
         ...mdxComponents,
+        ...(variant === 'blog' ? blogMdxComponents : {}),
         ExampleCode: createExampleCode(exampleCode, docsPath),
       }}
       options={mdxCompileOptions}

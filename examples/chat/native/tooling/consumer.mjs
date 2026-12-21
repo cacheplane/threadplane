@@ -291,12 +291,7 @@ function assertComposition(consumer, typeInputs, runtimeInputs, profile) {
       `Build input must exist: ${path}`
     );
   }
-  for (const path of runtimeInputs)
-    assert.doesNotMatch(
-      path,
-      /^node_modules\/@threadplane\/a2ui\//,
-      'Protocol JavaScript is forbidden in the browser'
-    );
+  assert.ok(runtimeInputs.includes('node_modules/@threadplane/a2ui/src/v1/index.js'), 'Installed A2UI 1.0 runtime required');
   for (const path of types.filter((path) =>
     path.startsWith('node_modules/@threadplane/a2ui/')
   ))
@@ -796,8 +791,9 @@ export async function testConsumer({
 }
 
 if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   try {
     assert.ok(['--worker', '--test-worker'].includes(process.argv[2]));

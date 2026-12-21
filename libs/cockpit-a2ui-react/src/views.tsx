@@ -62,17 +62,19 @@ function Card({ children }: RenderViewProps) {
 }
 function Text({ props }: RenderViewProps) {
   const value = text(props.text);
-  switch (props.variant) {
-    case 'h1':
-      return <h1>{value}</h1>;
-    case 'h2':
-      return <h2>{value}</h2>;
-    case 'h3':
-      return <h3>{value}</h3>;
-    case 'h4':
-      return <h4>{value}</h4>;
-    case 'h5':
-      return <h5>{value}</h5>;
+  const heading = /^(#{1,5}) (.+)$/.exec(value);
+  const content = heading?.[2] ?? value;
+  switch (heading?.[1].length ?? props.variant) {
+    case 1:
+      return <h1>{content}</h1>;
+    case 2:
+      return <h2>{content}</h2>;
+    case 3:
+      return <h3>{content}</h3>;
+    case 4:
+      return <h4>{content}</h4>;
+    case 5:
+      return <h5>{content}</h5>;
     case 'caption':
       return <small>{value}</small>;
     default:

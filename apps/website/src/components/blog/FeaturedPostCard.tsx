@@ -3,6 +3,7 @@ import type { Post } from '../../lib/blog';
 import { formatCardDate, readingTimeMin } from '../../lib/blog';
 import { getAuthor } from '../../lib/blog-authors';
 import { AuthorByline } from './AuthorByline';
+import { PostCover } from './PostCover';
 
 export function FeaturedPostCard({ post }: { post: Post }) {
   const { slug, frontmatter, content } = post;
@@ -31,25 +32,7 @@ export function FeaturedPostCard({ post }: { post: Post }) {
           Read the article <span aria-hidden="true">↗</span>
         </span>
       </div>
-      <div className="featured-post-art" aria-hidden="true">
-        <div className="featured-post-paper">
-          <i />
-          <div>
-            <span />
-            <span />
-          </div>
-          <div>
-            <span />
-            <span />
-            <span />
-          </div>
-          <b />
-          <div>
-            <span />
-            <span />
-          </div>
-        </div>
-      </div>
+      <PostCover post={post} className="featured-post-art" />
     </Link>
   );
 }

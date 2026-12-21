@@ -1,6 +1,6 @@
 import { appendFile, mkdir, readdir, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 import { spawnSync } from 'node:child_process';
 
 // Installs one Playwright browser and the Ubuntu packages it needs, without
@@ -153,7 +153,7 @@ async function main() {
   await installPlaywrightBrowser({ browser, debCache: resolve(debCache) });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isEntryPoint(import.meta.url)) {
   main().catch((error) => {
     console.error(error.message);
     process.exitCode = 1;

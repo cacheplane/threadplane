@@ -8,7 +8,7 @@
 // below holds. Anything else, including an API error, reports `false`, and the
 // push run verifies the commit itself.
 import { appendFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 
 export const WORKFLOW_PATH = '.github/workflows/ci.yml';
 export const REQUIRED_JOB = 'CI — required';
@@ -104,4 +104,4 @@ async function main() {
   if (args.output) appendFileSync(args.output, `queue_verified=${result.verified}\n`);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (isEntryPoint(import.meta.url)) await main();

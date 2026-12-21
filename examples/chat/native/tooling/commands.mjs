@@ -76,7 +76,8 @@ export function foundationCommands(root, framework) {
         nxBin(root),
         target.includes(':') ? 'run' : 'build',
         target,
-        '--excludeTaskDependencies',
+        // A2UI generates its engine inside this isolated workspace before tsc.
+        ...(target === 'a2ui' ? [] : ['--excludeTaskDependencies']),
         '--skip-nx-cache',
         '--outputStyle=stream',
       ],

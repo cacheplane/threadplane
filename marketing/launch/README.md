@@ -34,10 +34,19 @@ Render type-checks the composition and produces a silent 1080p picture. Export c
 
 ## Make another release
 
-1. Copy `film/releases/0.4.0` to a new version directory. Set `export LAUNCH_RELEASE=0.5.0` in each shell, using your directory name. Remove `published` in the copy of `release.json` so the studio uses your render and your own audio. Update title, fps, poster frame, frame markers and ordered shot labels. The first shot starts at zero. The end frame is exclusive. Optional impact names reference frame markers.
-2. Add `narration.vtt` beside the manifest. Use plain WebVTT with blank lines between cues, no IDs or settings and times like `00:00:01.680 --> 00:00:05.050`. The prompter, review and exports share these words and timestamps. Update them after the final read.
+Follow the [release checklist](../../docs/RELEASE.md#prepare-the-launch-film). Use the bare version from the release PR in every shell. From the repository root, with the dependencies above installed, run this once per release.
+
+```sh
+export LAUNCH_RELEASE="${v:?Set v to the release PR version}"
+npx nx run launch-studio:init
+```
+
+This creates `marketing/launch/film/releases/$LAUNCH_RELEASE/` from the 0.4.0 reference. It copies the editable scenes, assets and narration for timing, leaves the published soundtrack disconnected and refuses to overwrite an existing project. To resume, set the variable again and skip init.
+
+1. Update the title, fps, poster frame, frame markers and ordered shot labels in `release.json`. The first shot starts at zero. The end frame is exclusive. Optional impact names reference frame markers.
+2. Replace the reference script in `narration.vtt` beside the manifest. Use plain WebVTT with blank lines between cues, no IDs or settings and times like `00:00:01.680 --> 00:00:05.050`. The prompter, review and exports share these words and timestamps. Update them after the final read.
 3. Edit the copied composition and credits. For fresh UI, run `npx playwright install chromium` and `npx nx run launch-studio:capture`. This renders scripted data through the React cockpit examples. Inspect `out/captures/` and copy only the images the new film needs into its assets directory.
-4. Render, serve and record. To preview a different cut of matching duration, set `LAUNCH_PREVIEW` to its absolute MP4 path before starting the server. Restart the server after changing metadata or narration.
+4. Run `npx nx run launch-studio:render`, then `npx nx serve launch-studio` and [record](#try-the-shipped-film). To preview a different cut of matching duration, set `LAUNCH_PREVIEW` to its absolute MP4 path before starting the server. Restart the server after changing metadata or narration. Render again after picture changes.
 5. Use Python 3 and the original synth cue for a first mix, or supply your own aligned AAC. Replace the example offset with the one from the take. Listen to the full raw take first. If speech crosses either boundary, adjust the picture, offset and cues before mixing. The mix covers the picture duration.
 
 ```sh
@@ -48,7 +57,23 @@ export LAUNCH_MIX="$PWD/marketing/launch/out/$LAUNCH_RELEASE/mix.m4a"
 npx nx run launch-studio:export
 ```
 
-Review the MP4 with captions and inspect the poster. Publish the MP4, PNG and WebVTT to the blog. Use the MP4, poster and reviewed SRT for [native X and LinkedIn uploads](../cowork/week/SKILL.md#native-video-posts). Once published, set `published` to the path under `apps/website/public/blog` without the file extension to reuse those assets.
+## Publish the approved cut
+
+Use [the release checklist](../../docs/RELEASE.md#publish-the-release-film) for publication timing. Review the exported MP4 with captions and inspect the poster. Set `post` to the blog MDX filename without `.mdx`, including its date. Copy the approved files from the same export.
+
+```sh
+base="threadplane-${LAUNCH_RELEASE:?Set the release version}"
+out="marketing/launch/out/$LAUNCH_RELEASE"
+dest="apps/website/public/blog/${post:?Set the blog filename stem}"
+mkdir -p "$dest"
+cp -n "$out/$base.mp4" "$out/$base-poster.png" "$out/$base.en.vtt" "$dest/"
+```
+
+The copy skips existing files. Compare them before replacing an earlier cut. Follow the [0.4.0 blog embed](../../apps/website/content/blog/2026-12-18-threadplane-0-4-0.mdx) for controls, accessible label, poster, captions, fallback link and summary. Use `/blog/<post>/<base>` for the URL stem.
+
+Set `published` in the new manifest to `<post>/<base>` using the actual values without an extension. Unset `LAUNCH_PREVIEW` and `LAUNCH_MIX`, restart the studio and run `npx nx run launch-studio:smoke`. Verify the published assets play. The blog VTT is now the narration source. Remove the redundant draft `narration.vtt` after comparing the two.
+
+Commit the MDX, its three public assets and the reviewed version directory together. Keep recordings and intermediate outputs local. Retain the approved MP4, poster and reviewed SRT outside any disposable worktree for [native X and LinkedIn uploads](../cowork/week/SKILL.md#native-video-posts).
 
 ## Verify
 

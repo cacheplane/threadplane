@@ -21,7 +21,36 @@ function CheckIcon() {
   );
 }
 
-export function Pre({ children, className, ...props }: React.HTMLAttributes<HTMLPreElement>) {
+const LANGUAGE_LABELS: Record<string, string> = {
+  ts: 'TypeScript',
+  typescript: 'TypeScript',
+  tsx: 'TSX',
+  js: 'JavaScript',
+  javascript: 'JavaScript',
+  jsx: 'JSX',
+  json: 'JSON',
+  python: 'Python',
+  py: 'Python',
+  bash: 'Shell',
+  sh: 'Shell',
+  shell: 'Shell',
+  html: 'HTML',
+  css: 'CSS',
+  yaml: 'YAML',
+  diff: 'Diff',
+};
+
+/** Blocks longer than this get a line-number gutter when `chrome` is on. */
+const GUTTER_MIN_LINES = 4;
+
+type PreProps = React.HTMLAttributes<HTMLPreElement> & {
+  /** Blog posts: a bar with the language and the copy button, and line numbers. */
+  chrome?: boolean;
+  'data-language'?: string;
+  'data-line-count'?: string;
+};
+
+export function Pre({ children, className, chrome = false, ...props }: PreProps) {
   const ref = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
 
@@ -39,17 +68,48 @@ export function Pre({ children, className, ...props }: React.HTMLAttributes<HTML
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const copyButton = (
+    <button
+      onClick={copy}
+      aria-label={copied ? 'Copied' : 'Copy code'}
+      data-copied={copied ? '' : undefined}
+      className="mdx-pre-copy"
+    >
+      {copied ? <CheckIcon /> : <CopyIcon />}
+    </button>
+  );
+  const pre = (
+    <pre ref={ref} {...props} className={className ? `${className} mdx-pre` : 'mdx-pre'}>{children}</pre>
+  );
+
+  if (chrome) {
+    const language = LANGUAGE_LABELS[props['data-language'] ?? ''];
+    const lines = Number(props['data-line-count'] ?? 0);
+    const gutter = lines >= GUTTER_MIN_LINES
+      ? Array.from({ length: lines }, (_, i) => String(i + 1)).join('\n')
+      : null;
+    return (
+      <div className="mdx-pre-wrap" data-chrome="">
+        <div className="mdx-pre-bar">
+          {language ? <span className="mdx-pre-language">{language}</span> : <span />}
+          {copyButton}
+        </div>
+        <div className="mdx-pre-body" data-gutter={gutter ? '' : undefined}>
+          {gutter ? (
+            <span className="mdx-pre-gutter" aria-hidden="true">
+              {gutter}
+            </span>
+          ) : null}
+          {pre}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mdx-pre-wrap">
-      <pre ref={ref} {...props} className={className ? `${className} mdx-pre` : 'mdx-pre'}>{children}</pre>
-      <button
-        onClick={copy}
-        aria-label={copied ? 'Copied' : 'Copy code'}
-        data-copied={copied ? '' : undefined}
-        className="mdx-pre-copy"
-      >
-        {copied ? <CheckIcon /> : <CopyIcon />}
-      </button>
+      {pre}
+      {copyButton}
     </div>
   );
 }

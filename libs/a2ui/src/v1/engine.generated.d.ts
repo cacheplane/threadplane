@@ -1,6 +1,7 @@
 // Type and build entry for the private v1 engine. See scripts/build-engine.mjs.
 export {
   BASIC_FUNCTIONS,
+  batchWrite,
   Catalog,
   MessageProcessor,
   NodeResolver,

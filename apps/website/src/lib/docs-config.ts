@@ -63,6 +63,12 @@ export interface SpecialDocsPage {
   description: string;
 }
 
+export const galleryDirectory = {
+  href: '/docs/galleries',
+  title: 'Component galleries',
+  description: 'Try native Angular and React components side by side in the default Threadplane theme.',
+};
+
 export const specialDocsPages: SpecialDocsPage[] = [
   {
     path: '/docs/choosing-an-adapter',
@@ -203,6 +209,7 @@ export const docsConfig: DocsLibrary[] = [
         id: 'guides',
         color: 'blue',
         pages: [
+          { title: 'Component Gallery', slug: 'component-gallery', section: 'guides' },
           { title: 'Component Registry', slug: 'registry', section: 'guides' },
           {
             title: 'Element Rendering',
@@ -279,6 +286,7 @@ export const docsConfig: DocsLibrary[] = [
         id: 'guides',
         color: 'blue',
         pages: [
+          { title: 'Component Gallery', slug: 'component-gallery', section: 'guides' },
           { title: 'Layout Modes', slug: 'layout-modes', section: 'guides' },
           { title: 'Theming', slug: 'theming', section: 'guides' },
           { title: 'Markdown Rendering', slug: 'markdown', section: 'guides' },
@@ -531,6 +539,11 @@ export const docsConfig: DocsLibrary[] = [
         id: 'guides',
         color: 'blue',
         pages: [
+          {
+            title: 'Component Gallery',
+            slug: 'component-gallery',
+            section: 'guides',
+          },
           {
             title: 'Message Protocol',
             slug: 'message-protocol',

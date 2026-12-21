@@ -1,99 +1,50 @@
 ---
 title: "Adapters and Validation"
-description: "Parse a split JSONL stream, reject unsupported updates and check a guest name before building an A2UI action."
+description: "Wire a React guest form to an agent and validate the input before sending actions."
 ---
 
-# How do I validate A2UI messages and form values?
+# Validate forms and transport messages
 
-There are two questions I like to ask.
-Does my application understand the message?
-And has the traveler filled in the form?
+Use a separate runtime for each session and creating agent. The transport owns delivery and retries. The runtime checks frames, resolves bindings and sends typed results.
 
-## What if a message arrives in pieces?
+```ts
+import { createA2uiRuntime, createA2uiStream } from '@threadplane/a2ui';
 
-The v0.9 example below accepts just one update, a guest name for the Portland trip. For [A2UI 1.0](/docs/react/a2ui/getting-started/quickstart#basic-guest-form), use `createA2uiStream` from `@threadplane/a2ui/v1`. A malformed frame stops that stream. Handle the error before accepting more input.
-
-~~~ts
-import { A2UI_WIRE_VERSION, createA2uiMessageParser } from '@threadplane/a2ui';
-
-const parser = createA2uiMessageParser();
-const chunks = [
-  'bad json\n{"unknown":{}}\n{"updateDataModel":{"surfaceId":"port',
-  'land","path":"/guest","value":"Ada"}}\n',
-  '{"updateDataModel":{"surfaceId":"portland","path":"/guest","value":3}}\n',
-];
-
-for (const chunk of chunks) {
-  for (const message of parser.push(chunk)) {
-    if (message.version !== A2UI_WIRE_VERSION || !('updateDataModel' in message)) continue;
-    const update = message.updateDataModel;
-    if (update.surfaceId !== 'portland' || update.path !== '/guest') continue;
-    if (typeof update.value !== 'string') continue;
-    console.log(update.value); // Ada
+const runtime = createA2uiRuntime({
+  send(frame, metadata) {
+    if ('action' in frame) console.log(frame.action.name);
+    if ('error' in frame) console.warn(frame.error.code);
+    // Forward frame and metadata through the owning session.
   }
-}
-~~~
+});
+const stream = createA2uiStream(runtime);
+stream.push('{"version":"1.0","createSurface":');
+stream.push('{"surfaceId":"trip"}}\n');
+stream.end();
+```
 
-The first chunk produces no messages.
-The parser skips the malformed line and the unknown operation, then holds the incomplete line.
-Our code accepts the name in the second chunk and rejects the number in the third.
+A malformed line closes the reader. Stop the failing stream and report a safe error. Start a new reader for a new response. Keep the same runtime for follow-up turns from the same agent.
 
-If you need to report every malformed line, keep the original lines and validate them before passing them to the parser.
-You can't recover a skipped line from `push`.
-For a full form, also check the [catalog ID](/docs/react/a2ui/guides/message-protocol), allowed components, prop shapes, paths and action names before applying an update.
+## Block an invalid submission
 
-## How do I check a value before sending it?
+```ts
+const guest = { '@path': '/guest' };
+const checks = [{
+  condition: { '@call': 'required', args: { value: guest } },
+  message: 'Enter a guest name.'
+}];
+const controls = [
+  { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
+  { id: 'save', component: 'Button', child: 'label', '@checks': checks,
+    action: { event: { name: 'saveGuest', context: { guest } } } },
+  { id: 'label', component: 'Text', text: 'Save' }
+];
+```
 
-`A2uiSurface` handles input checks for event buttons.
-If you're building your own form, you can run those checks against the current snapshot.
+Reference `name` and `save` from a Column. The field displays its error. The button evaluates its own checks, so it can guard just this step of a longer form. Warnings and information remain visible without blocking. Validate the action and permissions again in the agent.
 
-~~~ts
-import {
-  createA2uiActionMessage,
-  evaluateA2uiChecks,
-  type A2uiSurfaceSnapshot,
-} from '@threadplane/content/a2ui';
-import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
+## Advertise only registered catalogs
 
-const guest = { path: '/guest' };
-const surface: A2uiSurfaceSnapshot = {
-  surfaceId: 'portland',
-  catalogId: A2UI_BASIC_CATALOG_ID,
-  components: [
-    { id: 'root', component: 'Column', children: ['name', 'save'] },
-    {
-      id: 'name', component: 'TextField', label: 'Guest', value: guest,
-      checks: [{
-        condition: { call: 'required', args: { value: guest } },
-        message: 'Enter a guest name.',
-      }],
-    },
-    {
-      id: 'save', component: 'Button', child: 'label',
-      action: { event: { name: 'saveGuest', context: { guest } } },
-    },
-    { id: 'label', component: 'Text', text: 'Save guest' },
-  ],
-  dataModel: { guest: '' },
-};
+Pass `a2uiRendererCapabilities: runtime.capabilities` in the LangGraph or AG-UI session options. The Python middleware helper `a2ui_renderer_capabilities(state)` returns the versioned catalog list or `None`. Check membership before emitting a surface. Strands uses the same state key and returns versioned frames inside `a2ui_operations`.
 
-function submit(current: A2uiSurfaceSnapshot) {
-  const [failure] = evaluateA2uiChecks(current);
-  if (failure) return failure.message;
-  return createA2uiActionMessage(current, 'save')?.action.context['guest'];
-}
-
-console.log(submit(surface)); // Enter a guest name.
-console.log(submit({ ...surface, dataModel: { guest: 'Ada' } })); // Ada
-~~~
-
-A check passes when its condition resolves to `true`.
-`evaluateA2uiChecks` returns the first failing rule for each component, including the affected path when there is one.
-This example has a single button and one checked input.
-In the [React surface](/docs/react/chat/a2ui/surface-component), a button's own failed check disables just that button.
-
-`createA2uiActionMessage` resolves context from the snapshot you pass it.
-It doesn't run the checks or send the message.
-Validate the submitted data again when your server receives it.
-
-Try the [editable example](/docs/react/a2ui/getting-started/quickstart) to see the same correction in the browser.
+A host can obtain the A2A metadata object with `runtime.a2aMetadata()`. The host is responsible for its transport. A function call crossing the agent boundary needs a registered contract, argument and result checks and the appropriate allowed caller. Avoid installing privileged handlers from agent input.

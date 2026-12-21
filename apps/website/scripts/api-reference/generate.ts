@@ -332,7 +332,8 @@ function normalize(
   result.members = (raw.members ?? []).flatMap((member) => {
     const declaration = memberDeclaration(
       declarations,
-      member.name,
+      // Extractor can preserve quotes around wire keys like "@metadata".
+      member.name?.replace(/^['"]|['"]$/g, ''),
       (member.overloadIndex ?? 1) - 1,
       member.kind
     );

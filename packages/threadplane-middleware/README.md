@@ -76,6 +76,22 @@ from threadplane.middleware.langgraph import (
 )
 ```
 
+### Check A2UI support before sending a surface
+
+When upgrading from A2UI 0.9 or 0.9.1, replace the `a2ui_client_capabilities` import and state key with `a2ui_renderer_capabilities`. Configure the frontend session with `a2uiRendererCapabilities`. Catalog IDs are now grouped by wire version.
+
+```python
+from threadplane.middleware.langgraph import a2ui_renderer_capabilities
+
+
+def supports_basic(state: dict) -> bool:
+    caps = a2ui_renderer_capabilities(state)
+    basic = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+    return caps is not None and basic in caps["1.0"]["supportedCatalogIds"]
+```
+
+Send plain text if the client does not advertise Basic. Foundation is experimental and needs its own explicit catalog ID in the advertised list.
+
 ## Pushing data to the frontend mid-run
 
 ```python
