@@ -62,7 +62,7 @@ The internal conversion maps each component's A2UI `event` action into a render-
 
 **4. Expand template children**
 
-When a component's `children` field is a template (`{ path, componentId }`), the surface component expands it over the array at the `path` JSON Pointer in the data model. Each array item gets its own cloned element with props resolved in that item's scope — relative paths inside the template resolve per item.
+When a component's `children` field is a template (`{ path, componentId }`), the surface component expands it over the array at the `path` JSON Pointer in the data model. Each array item gets its own copy of the template component and of everything under it, with its action. Inside the template, a path without a leading slash binds to that item: `name` in the second item of `/items` reads and writes `/items/1/name`, in props and in action context alike.
 
 **5. Render via RenderSpecComponent**
 

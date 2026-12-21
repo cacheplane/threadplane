@@ -1,6 +1,6 @@
 import type { Spec, UIElement } from '@json-render/core';
 import type {
-  A2uiSurface, A2uiAction, A2uiChildren,
+  A2uiSurface, A2uiAction, A2uiChildren, A2uiComponent, A2uiScope,
 } from '@threadplane/a2ui';
 import {
   resolveDynamic, getByPointer, isPathRef, isFunctionCall,
@@ -20,10 +20,30 @@ const RESERVED_PROP_KEYS = new Set([
 
 type RenderedAction = Record<string, { action: string; params: Record<string, unknown> }>;
 
+/** One list item a child template is stamped for. */
+interface ItemScope {
+  /** The item's data model path, which a path without a leading slash is read from. */
+  readonly basePath: string;
+  /** What tells this item's element keys apart: `__<index>` per enclosing template. */
+  readonly suffix: string;
+}
+
+/** A path as a path from the root: one written inside a template item is relative to that item. */
+function absolutePath(path: string, scope: ItemScope | undefined): string {
+  if (!scope || path.startsWith('/')) return path;
+  return path === '' || path === '.' ? scope.basePath : `${scope.basePath}/${path}`;
+}
+
+/** The scope `resolveDynamic` reads relative paths with. */
+function dynamicScope(surface: A2uiSurface, scope: ItemScope | undefined): A2uiScope | undefined {
+  return scope && { basePath: scope.basePath, item: getByPointer(surface.dataModel, scope.basePath) };
+}
+
 function resolveAction(
   action: A2uiAction | undefined,
   surface: A2uiSurface,
   sourceComponentId: string,
+  scope?: ItemScope,
 ): RenderedAction | undefined {
   if (!action || typeof action !== 'object') return undefined;
   if (!('event' in action)) {
@@ -52,9 +72,9 @@ function resolveAction(
         // Live marker: the surface component substitutes the CURRENT value
         // (user edits included) from its state store at dispatch time —
         // build-time resolution would freeze the agent-seeded snapshot.
-        resolvedContext[key] = { $bindState: value.path };
+        resolvedContext[key] = { $bindState: absolutePath(value.path, scope) };
       } else {
-        resolvedContext[key] = resolveDynamic(value, surface.dataModel, undefined, A2UI_FUNCTIONS);
+        resolvedContext[key] = resolveDynamic(value, surface.dataModel, dynamicScope(surface, scope), A2UI_FUNCTIONS);
       }
     }
   }
@@ -71,31 +91,67 @@ function resolveAction(
   } as RenderedAction;
 }
 
-function childrenToList(
-  children: A2uiChildren | undefined,
-  surface: A2uiSurface,
-): { ids: string[]; templateExpand?: { componentId: string; arrPath: string; arr: unknown[] } } | undefined {
-  if (!children) return undefined;
-  if (Array.isArray(children)) {
-    return { ids: children };
-  }
-  if (typeof children === 'object' && 'componentId' in children && 'path' in children) {
-    const arr = getByPointer(surface.dataModel, children.path);
-    if (!Array.isArray(arr)) return { ids: [] };
-    const ids = arr.map((_, i) => `${children.componentId}__${i}`);
-    return { ids, templateExpand: { componentId: children.componentId, arrPath: children.path, arr } };
-  }
-  return undefined;
-}
-
 export function surfaceToSpec(surface: A2uiSurface): Spec | null {
   if (surface.components.size === 0) return null;
 
   const elements: Record<string, UIElement> = {};
+  /** The element key each component was stamped under, per list item. */
+  const stamped = new Map<string, string>();
+  /** The stamps being built, outermost first: one of them reached again is a cycle. */
+  const stamping = new Set<string>();
 
-  for (const [id, comp] of surface.components) {
+  /** Stamps a template's component for one list item, with everything under
+   * it, and returns its element key: none when the component is its own
+   * ancestor for that item, so a malformed template cannot recurse forever. */
+  function stamp(id: string, scope: ItemScope): string | undefined {
+    const stampId = `${id}@${scope.basePath}`;
+    if (stamping.has(stampId)) return undefined;
+    const known = stamped.get(stampId);
+    if (known !== undefined) return known;
+    const key = `${id}${scope.suffix}`;
+    stamped.set(stampId, key);
+    const comp = surface.components.get(id);
+    if (comp) {
+      stamping.add(stampId);
+      elements[key] = toElement(id, comp, scope);
+      stamping.delete(stampId);
+    }
+    return key;
+  }
+
+  /** The element keys of a component's children: the ids as written, or inside
+   * a template the copies stamped for that item. */
+  function childKeys(ids: readonly string[], scope: ItemScope | undefined): string[] {
+    if (!scope) return [...ids];
+    return ids.flatMap(id => stamp(id, scope) ?? []);
+  }
+
+  /** `children` as element keys: an id list, or a template stamped once per
+   * item of its list. */
+  function listChildren(
+    children: A2uiChildren | undefined,
+    scope: ItemScope | undefined,
+  ): string[] | undefined {
+    if (!children) return undefined;
+    if (Array.isArray(children)) return childKeys(children, scope);
+    if (typeof children === 'object' && 'componentId' in children && 'path' in children) {
+      const listPath = absolutePath(children.path, scope);
+      const list = getByPointer(surface.dataModel, listPath);
+      if (!Array.isArray(list)) return [];
+      return list.flatMap((_, index) => stamp(children.componentId, {
+        basePath: `${listPath}/${index}`,
+        suffix: `${scope?.suffix ?? ''}__${index}`,
+      }) ?? []);
+    }
+    return undefined;
+  }
+
+  /** One component as a render element. Inside a template (`scope`), paths
+   * without a leading slash belong to the list item, and so do its children. */
+  function toElement(id: string, comp: A2uiComponent, scope?: ItemScope): UIElement {
     const type = typeof comp.component === 'string' ? comp.component : 'Text';
     const rawProps = comp as unknown as Record<string, unknown>;
+    const dynamic = dynamicScope(surface, scope);
 
     const resolvedProps: Record<string, unknown> = {};
     const bindings: Record<string, string> = {};
@@ -111,14 +167,14 @@ export function surfaceToSpec(surface: A2uiSurface): Spec | null {
         // tells the catalog component which prop names map to which
         // paths so its injectRenderHost().set(path, value) call can
         // write the typed value back to the render state store.
-        const path = (value as { path: string }).path;
+        const path = absolutePath((value as { path: string }).path, scope);
         bindings[key] = path;
         resolvedProps[key] = { $bindState: path };
       } else if (isFunctionCall(value)) {
-        const resolved = resolveDynamic(value, surface.dataModel, undefined, A2UI_FUNCTIONS);
+        const resolved = resolveDynamic(value, surface.dataModel, dynamic, A2UI_FUNCTIONS);
         if (resolved !== undefined) resolvedProps[key] = resolved;
       } else {
-        resolvedProps[key] = resolveDynamic(value, surface.dataModel, undefined, A2UI_FUNCTIONS);
+        resolvedProps[key] = resolveDynamic(value, surface.dataModel, dynamic, A2UI_FUNCTIONS);
       }
     }
     if (Object.keys(bindings).length > 0) {
@@ -131,25 +187,27 @@ export function surfaceToSpec(surface: A2uiSurface): Spec | null {
       resolvedProps['errorText'] = { $bindState: `/_a2uiChecks/${id}` };
     }
 
+    // The action names the component as the agent wrote it, also from a
+    // stamped copy: that id is what the agent and the action label know.
     const action = (rawProps as { action?: A2uiAction }).action;
-    const on = resolveAction(action, surface, id);
+    const on = resolveAction(action, surface, id, scope);
 
     // Map children — Card/Button single child, Modal trigger+content, Tabs tabs[].
     let children: string[] | undefined;
     if ((type === 'Card' || type === 'Button') && typeof rawProps['child'] === 'string') {
-      children = [rawProps['child'] as string];
+      children = childKeys([rawProps['child'] as string], scope);
     } else if (type === 'Modal') {
       const ids: string[] = [];
       if (typeof rawProps['trigger'] === 'string') ids.push(rawProps['trigger'] as string);
       if (typeof rawProps['content'] === 'string') ids.push(rawProps['content'] as string);
-      children = ids;
+      children = childKeys(ids, scope);
     } else if (type === 'Tabs') {
       const items = (rawProps as { tabs?: { title?: unknown; child: string }[] }).tabs ?? [];
-      children = items.map(t => t.child);
+      children = childKeys(items.map(t => t.child), scope);
       // Resolve tab titles and pass them as a plain string array for the Tabs component's tab bar.
       resolvedProps['tabTitles'] = items.map(t =>
         t.title !== undefined
-          ? String(resolveDynamic(t.title, surface.dataModel, undefined, A2UI_FUNCTIONS))
+          ? String(resolveDynamic(t.title, surface.dataModel, dynamic, A2UI_FUNCTIONS))
           : '',
       );
     } else if (type === 'ChoicePicker') {
@@ -157,41 +215,23 @@ export function surfaceToSpec(surface: A2uiSurface): Spec | null {
       const opts = (rawProps as { options?: { label?: unknown; value: string }[] }).options ?? [];
       resolvedProps['options'] = opts.map(o => ({
         label: o.label !== undefined
-          ? String(resolveDynamic(o.label, surface.dataModel, undefined, A2UI_FUNCTIONS))
+          ? String(resolveDynamic(o.label, surface.dataModel, dynamic, A2UI_FUNCTIONS))
           : '',
         value: o.value,
       }));
     } else {
-      const childInfo = childrenToList(rawProps['children'] as A2uiChildren | undefined, surface);
-      if (childInfo) {
-        children = childInfo.ids;
-        if (childInfo.templateExpand) {
-          const t = childInfo.templateExpand;
-          const templateComp = surface.components.get(t.componentId);
-          if (templateComp) {
-            const tType = typeof templateComp.component === 'string' ? templateComp.component : 'Text';
-            const tRaw = templateComp as unknown as Record<string, unknown>;
-            for (let i = 0; i < t.arr.length; i++) {
-              const scope = { basePath: `${t.arrPath}/${i}`, item: t.arr[i] };
-              const itemProps: Record<string, unknown> = {};
-              for (const [k, v] of Object.entries(tRaw)) {
-                if (RESERVED_PROP_KEYS.has(k)) continue;
-                itemProps[k] = resolveDynamic(v, surface.dataModel, scope, A2UI_FUNCTIONS);
-              }
-              elements[`${t.componentId}__${i}`] = { type: tType, props: itemProps };
-            }
-          }
-        }
-      }
+      children = listChildren(rawProps['children'] as A2uiChildren | undefined, scope);
     }
 
-    elements[id] = {
+    return {
       type,
       props: resolvedProps,
       ...(children ? { children } : {}),
       ...(on ? { on } : {}),
-    };
+    } as UIElement;
   }
+
+  for (const [id, comp] of surface.components) elements[id] = toElement(id, comp);
 
   // Use `root` if present in the components map; otherwise prefer first id.
   const root = surface.components.has('root')

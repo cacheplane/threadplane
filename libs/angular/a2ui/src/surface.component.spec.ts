@@ -84,6 +84,43 @@ describe('A2uiSurfaceComponent — nested children with real catalog (regression
   });
 });
 
+describe('A2uiSurfaceComponent — child template', () => {
+  beforeEach(() => TestBed.configureTestingModule({ imports: [A2uiSurfaceComponent] }));
+
+  it('renders each list item with its own label and sends its own action', () => {
+    const store = createA2uiSurfaceStore();
+    store.apply({ version: 'v0.9', createSurface: { surfaceId: 's1', catalogId: 'basic' } } as never);
+    store.apply({ version: 'v0.9', updateComponents: {
+      surfaceId: 's1',
+      components: [
+        { id: 'root', component: 'List', children: { componentId: 'row', path: '/items' } },
+        { id: 'row', component: 'Button', child: 'label',
+          action: { event: { name: 'pick', context: { name: { path: 'name' } } } } },
+        { id: 'label', component: 'Text', text: { path: 'name' } },
+      ],
+    } } as never);
+    store.apply({ version: 'v0.9', updateDataModel: {
+      surfaceId: 's1', path: '/items', value: [{ name: 'A' }, { name: 'B' }],
+    } } as never);
+
+    const fx = TestBed.createComponent(A2uiSurfaceComponent);
+    fx.componentRef.setInput('state', store.surfaceState('s1')()!);
+    fx.componentRef.setInput('catalog', a2uiBasicCatalog());
+    const actions: { action: { name: string; sourceComponentId: string; context: unknown } }[] = [];
+    fx.componentInstance.action.subscribe((a) => actions.push(a as never));
+    fx.detectChanges();
+
+    const buttons: HTMLButtonElement[] = Array.from(fx.nativeElement.querySelectorAll('button'));
+    expect(buttons.map((button) => button.textContent?.trim())).toEqual(['A', 'B']);
+
+    buttons[1].click();
+    expect(actions).toHaveLength(1);
+    expect(actions[0].action).toMatchObject({
+      name: 'pick', sourceComponentId: 'row', context: { name: 'B' },
+    });
+  });
+});
+
 describe('A2uiSurfaceComponent — validation gate + live context (Phase 3)', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [A2uiSurfaceComponent] }));
 

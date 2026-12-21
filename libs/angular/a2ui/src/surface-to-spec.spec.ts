@@ -118,8 +118,101 @@ describe('surfaceToSpec (v0.9)', () => {
     );
     const spec = surfaceToSpec(surface)!;
     expect(spec.elements['root'].children).toEqual(['item__0', 'item__1']);
-    expect(spec.elements['item__0'].props['text']).toBe('Alice');
-    expect(spec.elements['item__1'].props['text']).toBe('Bob');
+    // Bound like a path outside a template, so an edit to the item shows.
+    expect(spec.elements['item__0'].props['text']).toEqual({ $bindState: '/items/0/name' });
+    expect(spec.elements['item__1'].props['text']).toEqual({ $bindState: '/items/1/name' });
+  });
+
+  it('List: each templated item keeps its child, its action and its bindings', () => {
+    const surface = makeSurface(
+      [
+        c({ id: 'root', component: 'List', children: { componentId: 'row', path: '/items' } }),
+        c({ id: 'row', component: 'Button', child: 'label', action: { event: { name: 'pick' } } }),
+        c({ id: 'label', component: 'Text', text: { path: 'name' } }),
+      ],
+      { items: [{ name: 'A' }, { name: 'B' }] },
+    );
+    const spec = surfaceToSpec(surface)!;
+    expect(spec.elements['root'].children).toEqual(['row__0', 'row__1']);
+    for (const index of [0, 1]) {
+      const row = spec.elements[`row__${index}`];
+      expect(row.type).toBe('Button');
+      expect(row.children).toEqual([`label__${index}`]);
+      // The action names the component the agent wrote, not the stamped copy.
+      expect(row.on!['click']).toEqual({
+        action: 'a2ui:event',
+        params: { surfaceId: 's1', sourceComponentId: 'row', name: 'pick', context: {} },
+      });
+      const label = spec.elements[`label__${index}`];
+      expect(label.type).toBe('Text');
+      expect(label.props['text']).toEqual({ $bindState: `/items/${index}/name` });
+      expect(label.props['_bindings']).toEqual({ text: `/items/${index}/name` });
+    }
+  });
+
+  it('List: a templated action reads its context from its own item', () => {
+    const surface = makeSurface(
+      [
+        c({ id: 'root', component: 'List', children: { componentId: 'row', path: '/items' } }),
+        c({
+          id: 'row', component: 'Button', child: 'label',
+          action: { event: { name: 'pick', context: { name: { path: 'name' }, list: { path: '/title' }, kind: 'row' } } },
+        }),
+        c({ id: 'label', component: 'Text', text: 'Pick' }),
+      ],
+      { title: 'Letters', items: [{ name: 'A' }, { name: 'B' }] },
+    );
+    const spec = surfaceToSpec(surface)!;
+    expect(spec.elements['row__1'].on!['click'].params['context']).toEqual({
+      name: { $bindState: '/items/1/name' },
+      list: { $bindState: '/title' },
+      kind: 'row',
+    });
+  });
+
+  it('List: a template inside a template is stamped per outer item', () => {
+    const surface = makeSurface(
+      [
+        c({ id: 'root', component: 'List', children: { componentId: 'group', path: '/groups' } }),
+        c({ id: 'group', component: 'Column', children: ['title', 'tags'] }),
+        c({ id: 'title', component: 'Text', text: { path: 'title' } }),
+        c({ id: 'tags', component: 'List', children: { componentId: 'tag', path: 'tags' } }),
+        c({ id: 'tag', component: 'Text', text: { path: 'label' } }),
+      ],
+      {
+        groups: [
+          { title: 'One', tags: [{ label: 'a' }] },
+          { title: 'Two', tags: [{ label: 'b' }, { label: 'c' }] },
+        ],
+      },
+    );
+    const spec = surfaceToSpec(surface)!;
+    expect(spec.elements['group__1'].children).toEqual(['title__1', 'tags__1']);
+    expect(spec.elements['title__1'].props['text']).toEqual({ $bindState: '/groups/1/title' });
+    expect(spec.elements['tags__0'].children).toEqual(['tag__0__0']);
+    expect(spec.elements['tags__1'].children).toEqual(['tag__1__0', 'tag__1__1']);
+    expect(spec.elements['tag__1__1'].props['text']).toEqual({ $bindState: '/groups/1/tags/1/label' });
+  });
+
+  it('List: a template that reaches itself stops instead of recursing', () => {
+    const surface = makeSurface(
+      [
+        c({ id: 'root', component: 'List', children: { componentId: 'row', path: '/items' } }),
+        c({ id: 'row', component: 'List', children: { componentId: 'row', path: '/items' } }),
+      ],
+      { items: [{}, {}] },
+    );
+    const spec = surfaceToSpec(surface)!;
+    expect(spec.elements['root'].children).toHaveLength(2);
+    // No element is its own descendant, so rendering the tree ends too.
+    const open = new Set<string>();
+    const walk = (key: string): void => {
+      expect(open.has(key)).toBe(false);
+      open.add(key);
+      for (const child of spec.elements[key].children ?? []) walk(child);
+      open.delete(key);
+    };
+    walk('root');
   });
 
   it('Modal: trigger + content as children array', () => {
