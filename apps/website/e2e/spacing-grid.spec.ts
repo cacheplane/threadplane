@@ -213,6 +213,8 @@ const ROUTES = [
   '/docs/angular/langgraph/guides/streaming?mode=api',
   '/docs/angular/langgraph/guides/streaming?mode=code',
   '/docs/react/langgraph/guides/streaming',
+  // Batch 5: Contracts and APIs
+  '/blog/json-render-vs-a2ui-choosing', '/blog/what-inject-agent-returns', '/blog/ag-ui-vs-webmcp',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
