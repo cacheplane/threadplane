@@ -560,6 +560,8 @@ ng test --watch=false
 Integration tests hit a real server and, potentially, a real LLM. Reserve them for CI pipelines or pre-release smoke tests. Use `provideFakeAgent()` or `MockAgentTransport` for the vast majority of your suite. Both run in milliseconds with zero external dependencies.
 </Callout>
 
+To judge what the real agent produced, not only that it answered, see [Live Evaluation](/docs/angular/langgraph/guides/live-evaluation).
+
 
 ## Testing a shared production transport
 

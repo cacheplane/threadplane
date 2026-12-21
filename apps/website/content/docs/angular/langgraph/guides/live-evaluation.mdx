@@ -1,0 +1,340 @@
+---
+description: "Evaluate a live LangGraph agent's generative UI from a test with a headless session, exact surface checks and a trajectory judge."
+---
+
+# Evaluate live runs
+
+Learn how to test what the real model builds, using a headless session, exact checks on the surface, and a trajectory judge.
+
+## Goals
+
+- Run a turn against the real agent from a test, without a browser.
+- Check the generated surface exactly, and count what the prompt asked for.
+- Ask a judge model the questions that a count cannot answer.
+- Learn when to believe the judge, and when not to.
+
+## Where does this fit?
+
+Your fakes are fast because they never call a model.
+That is also the one thing they cannot tell you: whether the real agent, on the model you ship, builds the form your user asked for.
+
+A live evaluation fills that gap.
+Here is how it compares with the tests you (probably) already have:
+
+| Test | Real model | Repeatable | What it tells you | What it misses |
+| --- | --- | --- | --- | --- |
+| [Fakes](/docs/angular/langgraph/guides/testing) | No | Yes | Your component handles a reply, an error or an interrupt. | Everything the agent and the model do. |
+| [Fixture replay](/blog/what-fixture-replay-cant-catch) | No | Yes | The real agent, the transport and your UI work together on a recorded reply. | A change in what the model writes, because the recording is frozen. |
+| Live evaluation: exact checks | Yes | No | The surface the model built parses, uses your catalog and has the fields you can count. | Whether they are the right fields, and how the surface looks. |
+| Live evaluation: judge | Yes | No | Whether the surface is what the user asked for. | A missing panel on a large surface. It can also be sure and wrong. |
+
+I think you want all of them, because each one covers what the row above it misses.
+My recommendation is to run the fakes on every save, replay in CI, and a live evaluation by hand: before a release, or whenever you change the model or its prompt.
+
+**Keep live evaluations out of your unit suite and out of any merge gate.**
+They call a paid model and a hosted judge, each turn takes several seconds, and two runs of the same prompt are not identical.
+The example names these tests `*.eval.spec.ts` and gives them a Vitest config of their own, so `test` never picks them up.
+
+## How does it work?
+
+<LiveEvaluationFlow />
+
+A live evaluation has three steps:
+
+1. Run a real turn with a headless session, and read the snapshot.
+2. Check the surface exactly. This part is offline and free.
+3. Send the turn to a judge, along with a few typed questions.
+
+All of the code on this page comes from a runnable suite in the Threadplane repository, [`examples/chat/evals`](https://github.com/cacheplane/threadplane/tree/main/examples/chat/evals).
+I suggest you start by copying `genui-eval.ts` from it.
+It is a single file that imports only `@threadplane/core` and `@threadplane/a2ui`.
+
+## How do I run a turn against the real agent?
+
+First, start your agent with `langgraph dev`.
+Then create a session in a test, submit a prompt, and read the snapshot:
+
+```ts
+import { createSession } from '@threadplane/langgraph';
+import { expect, it } from 'vitest';
+
+it('builds the contact form', async () => {
+  const session = createSession({
+    assistantId: 'chat',
+    apiUrl: 'http://127.0.0.1:2024',
+    transcriptNodeNames: ['generate'],
+  });
+  const outcome = await session.submit(
+    'Build a contact form with name, email, and message fields and a Send button.'
+  );
+  const run = session.getSnapshot();
+  await session.dispose();
+
+  expect(outcome).toBe('success');
+}, 60_000);
+```
+
+A few things to note in the code above:
+
+- `createSession` is the same session that the Angular agent wraps, and it runs in Node.
+- `assistantId` is the name of the graph in your `langgraph.json`.
+- The `60_000` is a timeout. A live turn takes several seconds, and Vitest stops a test after five seconds by default.
+- `run.messages` and `run.toolCalls` are what `<chat>` would have rendered from.
+
+Note, you should pass the same options that your app passes.
+The example app limits its transcript to the `generate` node using `transcriptNodeNames`.
+The first version of this suite left that option out, and every json-render run held its form twice, because the model call inside the tool streamed into the transcript as a second message.
+I think the safest approach is to export one options object from your app and use it in both places.
+
+What about an AG-UI agent?
+The snapshot has the same shape for every adapter, so only this step changes: use `createSession({ url: 'http://127.0.0.1:8000/agent' })` from `@threadplane/ag-ui`.
+The checks below ran unchanged against the AG-UI twin of the example.
+
+One more thing: use prompts that you made up.
+The run is about to leave your machine.
+
+## How do I check the surface exactly?
+
+I like to start with the checks that cost nothing and are never unsure:
+
+```ts
+import { findSurface, validateSurface } from './genui-eval';
+
+const surface = findSurface(run);
+expect(surface, 'the turn published a surface').toBeDefined();
+expect(validateSurface(surface!)).toEqual([]);
+```
+
+In the code above we are using two functions from `genui-eval.ts`:
+
+- `findSurface` picks out the surface the same way `<chat>` does, by the first characters of an assistant message.
+- `validateSurface` returns one line for each problem, so an empty list is a pass.
+
+What counts as a problem?
+For an A2UI surface, the function feeds every line to `createA2uiMessageParser` from `@threadplane/a2ui` and counts what comes back.
+The parser skips a line it cannot read (it has to, while a reply is still streaming), so a finished surface with fewer messages than lines is broken.
+It then checks that a surface was created, that every component is in the catalog, that every child is defined, and that every component is attached to the root.
+A json-render spec gets the same checks after `JSON.parse`.
+
+The default catalog is the A2UI basic one.
+If your agent has components of its own, pass their names: `validateSurface(surface!, new Set(['stat_card', 'line_chart']))`.
+Props and data bindings are not checked, so add the rules your catalog needs, such as a required prop.
+
+Next, count what the prompt pins down:
+
+```ts
+import { surfaceComponents } from './genui-eval';
+
+const INPUTS = new Set(['TextField', 'CheckBox', 'ChoicePicker', 'DateTimeInput', 'Slider']);
+
+// "Give me a sign-up form with email and password only."
+const inputs = surfaceComponents(surface!).filter((c) => INPUTS.has(String(c.type)));
+expect(inputs).toHaveLength(2);
+```
+
+There are two more cases worth a test:
+
+- A prompt that asks a plain question should publish nothing, which is `expect(findSurface(run)).toBeUndefined()`.
+- A turn can change a surface without publishing one, by updating the state the surface is bound to. Read `run.state` for that turn.
+
+I think this half earns its place even if you never call a judge.
+The cost is that it knows structure and counts, and not meaning.
+A form with three well-formed fields passes whether or not they are the three fields you asked for.
+
+## What can a count not tell me?
+
+Two text fields could be *Username* and *Favorite color*.
+A count is happy with that, so this is where a judge comes in.
+
+The judge in the example is [raven-1](https://docs.langchain.com/langsmith/trajectory-model-llm-gateway), LangChain's trajectory model.
+It does not write text.
+You send it a run and up to ten typed questions, and it returns a probability, a level, or an option for each one.
+
+First, turn the run into a trajectory, which is a list of messages with their tool calls:
+
+```ts
+import { lastTurn, toTrajectory } from './genui-eval';
+
+const trajectory = toTrajectory(lastTurn(run));
+// [
+//   { role: 'user', content: 'Build a contact form…' },
+//   { role: 'assistant', content: '---a2ui_JSON---\n…', tool_calls: [...] },
+//   { role: 'tool', tool_call_id: 'call_…', content: 'rendered' },
+// ]
+```
+
+`lastTurn` keeps the newest user message and everything after it.
+I recommend that you send one turn at a time.
+With a long conversation in front of it, the judge still answered about the right turn, but it stopped noticing a missing field.
+
+Next, write your questions.
+A question is an instruction plus criteria:
+
+```ts
+export const GENUI_QUESTIONS = {
+  complete: {
+    type: 'score',
+    instructions:
+      'How completely does the published interface contain the specific fields and content the user asked for?',
+    criteria: [
+      'Nothing was published, or the interface is unrelated to what the user asked for.',
+      'The interface is on topic but most requested items are missing.',
+      'The interface is on topic but one requested item is missing.',
+      'Every requested item is present.',
+    ],
+  },
+  extras: {
+    type: 'noul',
+    instructions:
+      'Does the published interface contain input fields or data panels (text fields, pickers, checkboxes, charts, tables) beyond the ones the user asked for? Titles, headings, labels, validation messages and submit buttons do not count.',
+    criteria: {
+      true: 'At least one input field or data panel is present that the user did not request or explicitly excluded.',
+      false: 'Every input field and data panel corresponds to something the user requested.',
+    },
+  },
+};
+```
+
+My advice is to always write the criteria, and to say what does *not* count.
+The first version of `extras` had neither, and it flagged a plain contact form that had no extra fields.
+The file also has two yes/no questions, `rendered` and `wanted`, for the turns that should publish nothing.
+
+Finally, make the call.
+It is a single request, with a LangSmith API key in `LANGSMITH_API_KEY`:
+
+```ts
+const response = await fetch('https://gateway.smith.langchain.com/v1/systemone', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${process.env['LANGSMITH_API_KEY']}`,
+  },
+  body: JSON.stringify({ model: 'raven-1', state: trajectory, questions: GENUI_QUESTIONS }),
+});
+const { answers } = await response.json();
+// answers.complete -> { type: 'score', score: 2.95, confidence: 0.97, … }
+// answers.extras   -> { type: 'noul', noul: 0.01, evidence: [...] }
+```
+
+<Callout type="warning" title="Before the first call">
+raven-1 is in beta, and an organization admin has to turn it on under Settings, then AI Features, in LangSmith, which accepts its data terms for the whole organization.
+Until then the gateway answers `404`.
+Only the US gateway serves it.
+Check LangChain's page for current pricing and data handling before you send anything that is not synthetic.
+</Callout>
+
+The `judge` function in the example wraps this request.
+It reduces each answer to a value, whether the judge was sure, and the passages it quoted.
+It can also call raven-1 through OpenRouter when `OPENROUTER_API_KEY` is set.
+LangChain documents that route as well, but the example suite has only been run through the LangSmith gateway.
+
+## Which answers should fail the run?
+
+Most answers come back close to 0 or 1, and none of those changed sides when the same run was sent again.
+The answers in the middle did.
+One borderline answer moved from 0.59 to 0.23 between two identical calls.
+
+So the example asserts on an answer only when the judge is sure, and it reports the rest:
+
+```ts
+const verdict = await judge(toTrajectory(lastTurn(run)), GENUI_QUESTIONS);
+
+if (surface && verdict.complete.sure) {
+  expect.soft(Math.round(verdict.complete.value)).toBe(3);
+}
+if (surface && verdict.extras.sure) {
+  expect.soft(verdict.extras.value).toBeLessThan(0.5);
+}
+```
+
+Here is how the example decides:
+
+- A yes/no answer is sure at 0.3 or below, or at 0.7 or above.
+- A score is sure when its confidence is at least 0.7.
+- `expect.soft` keeps going after a failure, so one run shows every finding.
+
+Those thresholds are my choice for this example.
+A wider band means fewer false alarms, and more answers that you read by hand.
+
+Also, ask a question only when its premise holds.
+`complete` and `extras` are about a published interface.
+On a turn that answered in prose, the judge still scored `complete` at 2.89, and it was sure.
+The exact check already knows whether a surface exists, so let it decide which answers count.
+
+The spec collects a line for each run and prints them when the suite finishes:
+
+```text
+Generative UI evaluation
+  a2ui         contact   inputs 3 · rendered 0.99 · wanted 0.99 · complete 2.95 · extras 0.01
+  a2ui         signup    inputs 2 · rendered 0.99 · wanted 0.99 · complete 2.95 · extras 0.01
+  a2ui         capital   inputs 0 · rendered 0.01 · wanted 0.01
+```
+
+Sixteen live turns against the example agent, with the judge, take about a minute and a half.
+
+## Does the judge notice a missing field?
+
+A passing run does not tell you that a question *can* fail.
+Before you rely on a question, break a surface on purpose and send that:
+
+```ts
+/** The trajectory with one element taken out of every copy of a json-render spec. */
+function withoutElement(trajectory: TrajectoryMessage[], id: string): TrajectoryMessage[] {
+  return trajectory.map((message) => {
+    if (message.role !== 'assistant' || !message.content.trimStart().startsWith('{'))
+      return message;
+    const spec = JSON.parse(message.content);
+    delete spec.elements[id];
+    for (const element of Object.values<{ children?: string[] }>(spec.elements))
+      element.children = element.children?.filter((child) => child !== id);
+    return { ...message, content: JSON.stringify(spec) };
+  });
+}
+```
+
+The `calibration.eval.spec.ts` file in the example does this for a contact form with three fields:
+
+```text
+Calibration: complete (3 = every requested item is present)
+whole form        2.96
+without name      2.00
+without email     1.94
+without message   2.02
+```
+
+On the small form, the judge noticed.
+Across two runs, five of the six broken forms came back at level 2 and sure, and one came back unsure.
+
+On a dashboard with seven panels, it did not.
+With a requested chart removed from the spec, the tool calls, and the reply, `complete` stayed at 2.94 and the judge was sure.
+The passages it quoted were the request and the agent's own closing summary, and not the spec.
+
+This is why I put the counts first.
+Assert exactly on what you can name, and treat `complete` as a line in a report for anything larger than a small form.
+
+## What should I not expect from it?
+
+There are three limits that I think you should know about before you rely on this:
+
+- It reads messages, not pixels. On the example agent, every check on this page passed for a form whose submit button was blank in the browser, because the agent's prompt named a prop the renderer does not read. Keep your component and end-to-end tests.
+- A sure answer can be wrong. Asked whether the user wanted an interface changed, the judge said no, and was sure, for a request to filter a table on an existing dashboard.
+- It is one hosted model in beta. The service can change its terms or its answers, so treat your prompts and questions as the asset, and the judge as a part you can replace.
+
+## Conclusion
+
+In conclusion, a live evaluation is a small set of real turns that tells you what a fake cannot: that a model or prompt change made your generative UI worse.
+Check and count the surface exactly, and ask a judge only the questions that a count cannot answer.
+Break a surface before you trust a question, and read an unsure answer instead of asserting on it.
+
+If you run this against your own agent, please let me know where it breaks.
+
+## What's Next
+
+<CardGroup cols={2}>
+  <Card title="Testing" href="/docs/angular/langgraph/guides/testing">
+    The test doubles that keep the rest of your suite fast and deterministic.
+  </Card>
+  <Card title="Generative UI" href="/docs/angular/chat/guides/generative-ui">
+    How surfaces reach the chat and which contract to choose.
+  </Card>
+</CardGroup>

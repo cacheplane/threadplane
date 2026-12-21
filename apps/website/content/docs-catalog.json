@@ -314,6 +314,32 @@
     }
   },
   {
+    "id": "langgraph/guides/live-evaluation",
+    "title": "Live Evaluation",
+    "library": "langgraph",
+    "section": "guides",
+    "slug": "live-evaluation",
+    "order": 12,
+    "variants": {
+      "angular": {
+        "source": "angular/langgraph/guides/live-evaluation.mdx",
+        "description": "Evaluate a live LangGraph agent's generative UI from a test with a headless session, exact surface checks and a trajectory judge.",
+        "apiEntrypointIds": [
+          "langgraph",
+          "a2ui"
+        ]
+      },
+      "react": {
+        "source": "react/langgraph/guides/live-evaluation.mdx",
+        "description": "Run a real LangGraph turn from a Vitest test, count the fields of a generated form and ask a trajectory judge what a count can't tell you.",
+        "apiEntrypointIds": [
+          "langgraph",
+          "a2ui"
+        ]
+      }
+    }
+  },
+  {
     "id": "langgraph/guides/deployment",
     "title": "Deployment",
     "library": "langgraph",
