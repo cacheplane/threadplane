@@ -333,8 +333,8 @@ describe('real API Extractor declaration generation', () => {
     expect(() => readFileSync(path.join(output, 'obsolete.json'))).toThrow();
   }, 120000);
 });
-it('reconciles all 9 SDK projects and 40 typed import entrypoints', () => {
-  expect(SDK_ENTRYPOINTS).toHaveLength(40);
+it('reconciles all 9 SDK projects and 41 typed import entrypoints', () => {
+  expect(SDK_ENTRYPOINTS).toHaveLength(41);
   expect(new Set(SDK_ENTRYPOINTS.map((entry) => entry.project)).size).toBe(9);
   expect(() => validateRegistry(root, SDK_ENTRYPOINTS)).not.toThrow();
   expect(() =>

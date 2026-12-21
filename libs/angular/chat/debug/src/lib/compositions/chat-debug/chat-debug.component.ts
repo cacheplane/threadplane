@@ -12,6 +12,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import type { AgentDecision } from '@threadplane/core';
 import { CHAT_DEBUG_TOKENS } from './chat-debug-tokens';
 import { ensureChatDebugRootStyles } from './chat-debug-root-styles';
 import type { DebugAgent, DebugAgentWithHistory } from './debug-agent';
@@ -535,7 +536,9 @@ export class ChatDebugComponent {
     const agent = this.agent();
     return agent && hasHistory(agent) ? agent : null;
   });
-  protected readonly decisionRecords = computed(() => {
+  // The return type is written out: an inferred one is emitted in the built
+  // types as an import from the build folder, which no consumer can resolve.
+  protected readonly decisionRecords = computed((): readonly AgentDecision[] | undefined => {
     // The Decisions tab is offered to an agent whose `decisions()` is a list.
     const decisions = this.agent()?.decisions;
     return typeof decisions === 'function' ? decisions() : undefined;

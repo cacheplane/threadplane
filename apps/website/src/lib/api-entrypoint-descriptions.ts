@@ -26,6 +26,7 @@ const descriptions: Record<string, string> = {
   'content/testing': 'Test utilities for content processing.',
   core: 'Shared agent state, runtime, and event contracts.',
   'core/tools': 'Shared contracts and utilities for agent tools.',
+  'core/decisions': 'Define model decisions and turn their answers into outcomes.',
   'core/testing': 'Test utilities for core agent contracts.',
   langgraph: 'Connect Angular and React applications to LangGraph agents.',
   'middleware/langgraph': 'Server middleware for LangGraph agent integration.',

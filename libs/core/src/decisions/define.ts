@@ -4,6 +4,7 @@ import type {
   DecisionQuestion,
 } from '../contracts/decision.js';
 
+/** A question the decision model answers with yes or no. */
 export interface YesNoQuestion {
   readonly type: 'yesNo';
   readonly ask: string;
@@ -11,12 +12,14 @@ export interface YesNoQuestion {
   readonly no?: string;
 }
 
+/** A question the decision model answers by picking one of the listed options. */
 export interface ChoiceQuestion<TOption extends string = string> {
   readonly type: 'choice';
   readonly ask: string;
   readonly options: Readonly<Record<TOption, string>>;
 }
 
+/** A question the decision model answers with a level on an ordered scale. */
 export interface ScoreQuestion {
   readonly type: 'score';
   readonly ask: string;
@@ -44,6 +47,7 @@ export type AnswersOf<TQuestions> = {
   readonly [K in keyof TQuestions]: AnswerOf<TQuestions[K]>;
 };
 
+/** A named, versioned set of questions and the policy that turns their answers into an outcome. */
 export interface DecisionDefinition<
   TQuestions extends Record<string, DecisionQuestion> = Record<
     string,

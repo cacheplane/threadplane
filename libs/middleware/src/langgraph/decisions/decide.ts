@@ -12,6 +12,7 @@ const DEFAULT_TIMEOUT_MS = 2000;
 
 const STATUSES: ReadonlySet<unknown> = new Set(['acted', 'suggested', 'abstained', 'failed']);
 
+/** What `decide` needs for one decision: the input, the model, and how to handle time and failure. */
 export interface DecideOptions {
   /** What the model decides about, sent as the request's `state`. Never recorded. */
   readonly input: unknown;
@@ -38,6 +39,7 @@ export interface DecideOptions {
   readonly includeQuestions?: boolean;
 }
 
+/** What `decide` returns: the typed answers, the outcome, and the record to store in state. */
 export interface DecideResult<TQuestions> {
   readonly record: DecisionRecord;
   /** The typed answers, or undefined exactly when the decision failed. */

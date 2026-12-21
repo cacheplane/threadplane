@@ -1,3 +1,4 @@
+/** One message of the conversation, in the plain form sent to the decision model. */
 export interface ConversationMessage {
   readonly role: 'user' | 'assistant' | 'tool';
   readonly content: string;
