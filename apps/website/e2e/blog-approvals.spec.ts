@@ -87,7 +87,7 @@ test.describe('approvals posts', () => {
     await expect(old.locator('.blog-stale-result')).toContainText('Not sent');
     await expect(old.locator('.blog-stale-result')).toBeFocused();
     await current.getByRole('button', { name: 'Issue refund' }).click();
-    await expect(current.locator('.blog-stale-result')).toContainText('resume pause 2');
+    await expect(current.locator('.blog-stale-result')).toContainText('current interrupt');
     await fig.getByRole('button', { name: 'Reset' }).click();
     await expect(old.getByRole('button', { name: 'Issue refund' })).toBeVisible();
   });
@@ -132,7 +132,8 @@ test.describe('approvals posts', () => {
     await page.goto(BEYOND, { waitUntil: 'networkidle' });
     const fig = figure(page, 2);
     const control = fig.getByRole('region', { name: 'Control' });
-    await expect(fig.locator('.blog-surface-rows li[data-pending]')).toHaveCount(3);
+    await expect(fig.locator('.blog-surface-rows li[data-retain]')).toHaveCount(2);
+    await expect(fig.getByText('In the decision')).toHaveCount(0);
     await control.getByRole('button', { name: 'Accept' }).click();
     await expect(control.locator('.blog-surface-result')).toBeFocused();
     await expect(control.locator('.blog-surface-result')).toContainText('86.5 GB freed');
