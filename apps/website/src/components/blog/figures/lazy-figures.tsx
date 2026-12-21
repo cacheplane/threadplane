@@ -30,3 +30,12 @@ export const TwoDevicesFigure = dynamic(() => traces().then((m) => m.TwoDevicesF
 const release = () => import('./release-0-4-0');
 export const NumberToChartFigure = dynamic(() => release().then((m) => m.NumberToChartFigure));
 export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.ApprovalRaceFigure));
+
+// Batch 3 (Tutorials)
+const strandsTutorial = () => import('./strands-tutorial');
+export const StrandsStreamFigure = dynamic(() => strandsTutorial().then((m) => m.StrandsStreamFigure));
+const agUiTutorial = () => import('./ag-ui-tutorial');
+export const ReadingListRunsFigure = dynamic(() => agUiTutorial().then((m) => m.ReadingListRunsFigure));
+export const ReadingListToolsFigure = dynamic(() => agUiTutorial().then((m) => m.ReadingListToolsFigure));
+const langGraphTutorial = () => import('./langgraph-tutorial');
+export const ThreadUrlFigure = dynamic(() => langGraphTutorial().then((m) => m.ThreadUrlFigure));

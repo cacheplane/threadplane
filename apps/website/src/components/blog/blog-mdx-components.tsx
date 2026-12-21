@@ -15,6 +15,15 @@ import {
   ServerCallFigure,
   TwoDevicesFigure,
 } from './figures/lazy-figures';
+// Batch 3 (Tutorials)
+import { TwoReadsFigure } from './figures/langgraph-tutorial/TwoReadsFigure';
+import { AgentCorePathFigure } from './figures/strands-tutorial/AgentCorePathFigure';
+import {
+  ReadingListRunsFigure,
+  ReadingListToolsFigure,
+  StrandsStreamFigure,
+  ThreadUrlFigure,
+} from './figures/lazy-figures';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -35,4 +44,11 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   TwoDevicesFigure,
   NumberToChartFigure,
   ApprovalRaceFigure,
+  // Batch 3 (Tutorials)
+  StrandsStreamFigure,
+  AgentCorePathFigure,
+  ReadingListRunsFigure,
+  ReadingListToolsFigure,
+  ThreadUrlFigure,
+  TwoReadsFigure,
 };
