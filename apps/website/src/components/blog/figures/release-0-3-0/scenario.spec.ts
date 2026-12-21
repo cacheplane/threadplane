@@ -222,7 +222,9 @@ describe.skipIf(!checksTag(TAG))(
       );
       for (const name of s.context) {
         expect(directive).toMatch(
-          new RegExp(`\\n\\s+(readonly )?${name.replace('$', '\\$')}\\??:`)
+          new RegExp(
+            `\\n\\s+(readonly )?${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\??:`
+          )
         );
       }
     });
