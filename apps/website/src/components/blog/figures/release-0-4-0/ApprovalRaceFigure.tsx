@@ -7,6 +7,12 @@ const { meeting, slot, length, receipts, clients } = releaseScenario.approval;
 
 type Thread = (typeof clients)[number]['thread'];
 
+/** Each thread's server lines, by outcome. */
+const LINES = Object.fromEntries(clients.map(({ thread, lines }) => [thread, lines])) as Record<
+  Thread,
+  (typeof clients)[number]['lines']
+>;
+
 const TONE: Record<Receipt, 'ok' | 'warn' | 'neutral'> = {
   Booked: 'ok',
   'Slot unavailable': 'warn',
@@ -27,6 +33,8 @@ export function ApprovalRaceFigure() {
   const receiptRefs = useRef<Partial<Record<Thread, HTMLParagraphElement | null>>>({});
 
   // Answering removes the buttons that had focus; put focus on the receipt.
+  // The focus move is what announces it, so nothing here is a live region:
+  // one would read the same result a second time.
   useEffect(() => {
     if (lastAnswered !== null) receiptRefs.current[lastAnswered]?.focus();
   }, [lastAnswered, answers]);
@@ -37,14 +45,14 @@ export function ApprovalRaceFigure() {
     let line: string;
     if (!approved) {
       receipt = receipts.declined;
-      line = `decline · thread ${thread} → nothing reserved`;
+      line = LINES[thread].declined;
     } else if (holder === null) {
       receipt = receipts.booked;
-      line = `reserve "${slot}" · thread ${thread} → booked`;
+      line = LINES[thread].booked;
       setHolder(thread);
     } else {
       receipt = receipts.unavailable;
-      line = `reserve "${slot}" · thread ${thread} → slot taken → unavailable`;
+      line = LINES[thread].unavailable;
     }
     setAnswers((current) => ({ ...current, [thread]: receipt }));
     setLog((current) => [...current, { thread, line, outcome: receipt }]);
@@ -66,11 +74,11 @@ export function ApprovalRaceFigure() {
     >
       <div className="blog-race">
         <div className="blog-race-row">
-          {clients.map(({ framework, thread }) => {
+          {clients.map(({ thread, label }) => {
             const receipt = answers[thread];
             return (
-              <section key={thread} className="blog-race-client" aria-label={`${framework} · thread ${thread}`}>
-                <p className="blog-race-bar">{`${framework} · thread ${thread}`}</p>
+              <section key={thread} className="blog-race-client" aria-label={label}>
+                <p className="blog-race-bar">{label}</p>
                 <div className="blog-race-screen">
                   <div className="blog-race-proposal">
                     <p className="blog-race-meeting">{meeting}</p>
@@ -96,7 +104,7 @@ export function ApprovalRaceFigure() {
                       </div>
                     )}
                   </div>
-                  <div className="blog-race-result" role="status">
+                  <div className="blog-race-result">
                     {receipt ? (
                       <p
                         ref={(node) => {
@@ -116,7 +124,7 @@ export function ApprovalRaceFigure() {
           })}
         </div>
         <div className="blog-race-footer">
-          <ol className="blog-race-server" aria-label="Server" aria-live="polite">
+          <ol className="blog-race-server" aria-label="Server">
             {log.map((entry) => (
               <li key={entry.thread} data-tone={TONE[entry.outcome]}>
                 <code>{entry.line}</code>

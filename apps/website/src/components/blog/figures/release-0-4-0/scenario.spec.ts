@@ -44,6 +44,30 @@ describe('0.4.0 release figures scenario', () => {
     expect(strandsPage).toContain(s.approval.length);
   });
 
+  it('spells composed copy as whole literals that agree with its parts', () => {
+    const { slot, clients } = s.approval;
+    for (const { framework, thread, label, lines } of clients) {
+      expect(label).toBe(`${framework} · thread ${thread}`);
+      expect(lines.booked).toBe(`reserve "${slot}" · thread ${thread} → booked`);
+      expect(lines.unavailable).toBe(`reserve "${slot}" · thread ${thread} → slot taken → unavailable`);
+      expect(lines.declined).toBe(`decline · thread ${thread} → nothing reserved`);
+    }
+    expect(s.dashboard.chartName).toBe(
+      `${s.dashboard.label} by month, May 2025 to April 2026. April: ${s.dashboard.latest.value}.`,
+    );
+    expect(s.dashboard.trend[0].month).toBe('2025-05');
+  });
+
+  it('the figures render those literals rather than building words around values', () => {
+    for (const file of ['ApprovalRaceFigure.tsx', 'NumberToChartFigure.tsx']) {
+      const source = readFileSync(join(__dirname, file), 'utf8');
+      const phrases = [...source.matchAll(/`([^`]*)`/g)]
+        .map(([, body]) => body)
+        .filter((body) => body.includes('${') && /[A-Za-z]/.test(body.replace(/\$\{[^}]*\}/g, '')));
+      expect(phrases, file).toEqual([]);
+    }
+  });
+
   it('matches the post', () => {
     expect(post).toContain('A percentage answers that for April.');
     expect(post).toContain('Tuesday at ten');

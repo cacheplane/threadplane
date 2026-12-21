@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ApprovalRaceFigure } from './ApprovalRaceFigure';
 
-const panel = (name: 'React · thread 1' | 'Angular · thread 2') => within(screen.getByRole('region', { name }));
+const region = (name: 'React · thread 1' | 'Angular · thread 2') => screen.getByRole('region', { name });
+const panel = (name: 'React · thread 1' | 'Angular · thread 2') => within(region(name));
 const react = () => panel('React · thread 1');
 const angular = () => panel('Angular · thread 2');
 const press = (p: ReturnType<typeof panel>, name: 'Approve' | 'Decline') =>
   fireEvent.click(p.getByRole('button', { name }));
-const receipt = (p: ReturnType<typeof panel>) =>
-  (p.queryByRole('status')?.textContent ?? '').trim();
+const receiptOf = (name: 'React · thread 1' | 'Angular · thread 2') =>
+  (region(name).querySelector('.blog-race-receipt')?.textContent ?? '').trim();
 const log = () => within(screen.getByRole('list', { name: 'Server' })).queryAllByRole('listitem').map((li) => li.textContent);
 
 describe('ApprovalRaceFigure', () => {
@@ -27,7 +28,7 @@ describe('ApprovalRaceFigure', () => {
   it('the first approval books the slot', () => {
     render(<ApprovalRaceFigure />);
     press(react(), 'Approve');
-    expect(receipt(react())).toBe('Booked');
+    expect(receiptOf('React · thread 1')).toBe('Booked');
     expect(angular().getByRole('button', { name: 'Approve' })).toBeTruthy();
     expect(log()).toHaveLength(1);
     expect(log()[0]).toMatch(/thread 1.*booked/);
@@ -37,7 +38,7 @@ describe('ApprovalRaceFigure', () => {
     render(<ApprovalRaceFigure />);
     press(react(), 'Approve');
     press(angular(), 'Approve');
-    expect(receipt(angular())).toBe('Slot unavailable');
+    expect(receiptOf('Angular · thread 2')).toBe('Slot unavailable');
     expect(log()).toHaveLength(2);
     expect(log()[1]).toMatch(/thread 2.*unavailable/);
   });
@@ -46,23 +47,23 @@ describe('ApprovalRaceFigure', () => {
     render(<ApprovalRaceFigure />);
     press(angular(), 'Approve');
     press(react(), 'Approve');
-    expect(receipt(angular())).toBe('Booked');
-    expect(receipt(react())).toBe('Slot unavailable');
+    expect(receiptOf('Angular · thread 2')).toBe('Booked');
+    expect(receiptOf('React · thread 1')).toBe('Slot unavailable');
   });
 
   it('declining leaves the slot free', () => {
     render(<ApprovalRaceFigure />);
     press(react(), 'Decline');
     press(angular(), 'Approve');
-    expect(receipt(react())).toBe('Declined');
-    expect(receipt(angular())).toBe('Booked');
+    expect(receiptOf('React · thread 1')).toBe('Declined');
+    expect(receiptOf('Angular · thread 2')).toBe('Booked');
   });
 
   it('declining after the other booked reads Declined', () => {
     render(<ApprovalRaceFigure />);
     press(react(), 'Approve');
     press(angular(), 'Decline');
-    expect(receipt(angular())).toBe('Declined');
+    expect(receiptOf('Angular · thread 2')).toBe('Declined');
   });
 
   it('a panel answers once', () => {
@@ -79,6 +80,14 @@ describe('ApprovalRaceFigure', () => {
     expect(document.activeElement).toBe(react().getByText('Booked'));
   });
 
+  it('announces each receipt once, through the focus move', () => {
+    render(<ApprovalRaceFigure />);
+    press(react(), 'Approve');
+    press(angular(), 'Approve');
+    expect(document.activeElement).toBe(angular().getByText('Slot unavailable'));
+    expect(document.querySelector('[aria-live], [role="status"]')).toBeNull();
+  });
+
   it('reset restores both proposals', () => {
     render(<ApprovalRaceFigure />);
     press(react(), 'Approve');
@@ -86,8 +95,8 @@ describe('ApprovalRaceFigure', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
     expect(react().getByRole('button', { name: 'Approve' })).toBeTruthy();
     expect(angular().getByRole('button', { name: 'Approve' })).toBeTruthy();
-    expect(receipt(react())).toBe('');
-    expect(receipt(angular())).toBe('');
+    expect(receiptOf('React · thread 1')).toBe('');
+    expect(receiptOf('Angular · thread 2')).toBe('');
     expect(log()).toEqual([]);
   });
 

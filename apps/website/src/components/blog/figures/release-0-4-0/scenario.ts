@@ -23,6 +23,7 @@ export type Receipt = 'Booked' | 'Declined' | 'Slot unavailable';
 export const releaseScenario = {
   dashboard: {
     label: 'On-time arrivals',
+    chartName: 'On-time arrivals by month, May 2025 to April 2026. April: 84.2%.',
     latest: { month: '2026-04', value: '84.2%', delta: '+1.4%' },
     trend,
     rateElement: {
@@ -52,8 +53,26 @@ export const releaseScenario = {
       Receipt
     >,
     clients: [
-      { framework: 'React', thread: 1 },
-      { framework: 'Angular', thread: 2 },
+      {
+        framework: 'React',
+        thread: 1,
+        label: 'React · thread 1',
+        lines: {
+          booked: 'reserve "Tuesday 10:00" · thread 1 → booked',
+          unavailable: 'reserve "Tuesday 10:00" · thread 1 → slot taken → unavailable',
+          declined: 'decline · thread 1 → nothing reserved',
+        },
+      },
+      {
+        framework: 'Angular',
+        thread: 2,
+        label: 'Angular · thread 2',
+        lines: {
+          booked: 'reserve "Tuesday 10:00" · thread 2 → booked',
+          unavailable: 'reserve "Tuesday 10:00" · thread 2 → slot taken → unavailable',
+          declined: 'decline · thread 2 → nothing reserved',
+        },
+      },
     ],
   },
 } as const;

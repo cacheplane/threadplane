@@ -44,12 +44,12 @@ describe('TwoDevicesFigure', () => {
     expect(change().disabled).toBe(false);
   });
 
-  it('moves focus to the laptop note and announces it when the button goes', () => {
+  it('moves focus to the laptop note when the button goes, and announces it only through that move', () => {
     render(<TwoDevicesFigure />);
     fireEvent.click(change());
     fireEvent.click(approve());
     const note = screen.getByText('Your trip changed. The laptop shows the new itinerary and asks again: F75 to Portland, Maine (PWM) at 7:30 pm.');
     expect(document.activeElement).toBe(note);
-    expect(note.closest('[aria-live="polite"]')).not.toBeNull();
+    expect(document.querySelector('[aria-live], [role="status"]')).toBeNull();
   });
 });

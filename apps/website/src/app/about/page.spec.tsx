@@ -81,6 +81,8 @@ describe('AboutPage', () => {
     const { container } = render(<AboutPage />);
     const images = Array.from(container.querySelectorAll('img'));
     expect(images.map((img) => img.getAttribute('src'))).toEqual([author.avatar]);
-    expect(images[0].getAttribute('alt')).toBe(author.name);
+    // The name is the h2 beside it; an alt repeating it reads the name twice.
+    // The byline and post end use alt="" beside the name for the same reason.
+    expect(images[0].getAttribute('alt')).toBe('');
   });
 });

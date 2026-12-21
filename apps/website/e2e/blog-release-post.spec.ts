@@ -57,9 +57,11 @@ test.describe('0.4.0 release post', () => {
     const react = fig.getByRole('region', { name: 'React · thread 1' });
     const angular = fig.getByRole('region', { name: 'Angular · thread 2' });
     await react.getByRole('button', { name: 'Approve' }).click();
-    await expect(react.getByRole('status')).toHaveText('Booked');
+    await expect(react.locator('.blog-race-receipt')).toHaveText('Booked');
+    await expect(react.locator('.blog-race-receipt')).toBeFocused();
     await angular.getByRole('button', { name: 'Approve' }).click();
-    await expect(angular.getByRole('status')).toHaveText('Slot unavailable');
+    await expect(angular.locator('.blog-race-receipt')).toHaveText('Slot unavailable');
+    await expect(angular.locator('.blog-race-receipt')).toBeFocused();
     await fig.getByRole('button', { name: 'Reset' }).click();
     await expect(react.getByRole('button', { name: 'Approve' })).toBeVisible();
     await expect(angular.getByRole('button', { name: 'Approve' })).toBeVisible();

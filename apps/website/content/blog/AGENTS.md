@@ -75,12 +75,12 @@ If an example changes, the post's test fails, and the post gets updated. Label d
 - Have a full-sentence caption in Brian's voice that states the point.
 - Render a meaningful first state on the server. That state is what readers without JavaScript, RSS readers and crawlers see.
 - Be operable by keyboard. When a control disappears (an Approve button becomes a receipt), move focus to what replaced it.
-- Announce results in a polite live region or a `role="status"` element.
+- Announce each result once. Moving focus to a result announces it, so a result that takes focus sits outside any live region. A result that appears while focus stays put (a toggle, a step in a timeline) goes in a polite live region or a `role="status"` element. A server log under a figure is not a live region.
 - Honour `prefers-reduced-motion`: no sweeps or autoplay; show the end state.
 - Stack at 320px without clipping or sideways page scroll. Code blocks scroll inside themselves.
 - Keep every padding, margin and gap on the 4px grid. `apps/website/e2e/spacing-grid.spec.ts` audits it; add the post's route to its `ROUTES`.
 - Use whole string literals for user-facing text. `apps/website/src/lib/public-copy.spec.ts` scans every string literal under `src/`.
-- Use `useId` for ids, never a hard-coded id two figures could share. No inline styles except custom properties.
+- Use `useId` for ids inside a figure. `Figure` builds its caption id from the figure's number, so figure numbers must be unique on a page. No inline styles except custom properties.
 
 ## 7. Frontmatter and art
 

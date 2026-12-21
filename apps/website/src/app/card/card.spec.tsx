@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CARD, MIN_READABLE_PX } from './tokens';
 import { alt } from '../opengraph-image';
 import { HERO_SUBHEAD, PRIMARY_TAGLINE } from '../../lib/positioning';
@@ -103,10 +103,28 @@ describe('author photo on share cards', () => {
     expect(bytes.equals(readFileSync(join(__dirname, 'authors', 'brian-love.jpg')))).toBe(true);
   });
 
-  it('has no photo for an author without one, or with one it does not bundle', async () => {
+  afterEach(() => {
+    vi.doUnmock('node:fs/promises');
+    vi.resetModules();
+    vi.restoreAllMocks();
+  });
+
+  it('has no photo for an author without one, or with one it does not bundle, and logs nothing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { authorPhotoDataUri } = await import('./authors');
     expect(await authorPhotoDataUri(undefined)).toBeNull();
     expect(await authorPhotoDataUri('/authors/nobody.jpg')).toBeNull();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('renders without the photo, and logs which file, when the bundled photo cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const failure = new Error('EACCES: permission denied');
+    vi.resetModules();
+    vi.doMock('node:fs/promises', () => ({ readFile: () => Promise.reject(failure) }));
+    const { authorPhotoDataUri } = await import('./authors');
+    expect(await authorPhotoDataUri('/authors/brian-love.jpg')).toBeNull();
+    expect(warn).toHaveBeenCalledWith('card/authors: failed to load brian-love.jpg', failure);
   });
 
   it('puts the photo before the name in the byline, and nothing when there is none', async () => {

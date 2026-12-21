@@ -4,7 +4,7 @@ import { Figure } from '../Figure';
 import { useRadioGroup } from '../use-radio-group';
 import { releaseScenario } from './scenario';
 
-const { label, latest, trend, rateElement, trendElement } =
+const { label, chartName, latest, trend, rateElement, trendElement } =
   releaseScenario.dashboard;
 
 const MONTHS = [
@@ -69,9 +69,7 @@ const at = (px: number, py: number) =>
   } as CSSProperties);
 const first = trend[0];
 const last = trend[trend.length - 1];
-const chartName = `${label} by month, ${monthName(first.month)} to ${monthName(
-  last.month
-)}. ${monthName(last.month).split(' ')[0]}: ${latest.value}.`;
+
 
 function TrendChart() {
   const end = at(x(trend.length - 1), y(last.onTimePct));
