@@ -71,6 +71,30 @@ const apiMoves = {
     'langgraph/createLangGraphThreadDirectory',
 };
 
+// These 0.4.0 exports describe the older wire format. Keep links to their
+// contracts without presenting the names as exports of the 1.0 runtime.
+const a2uiArchive = 'shared/a2ui/reference/sdk-0-4-0';
+const archivedA2uiMoves = [
+  ...moveDocs(
+    'api/a2ui/:name(A2uiClientCapabilities|A2uiClientDataModel|A2uiTheme)',
+    a2uiArchive + '#client-metadata'
+  ),
+  ...moveDocs(
+    'api/a2ui/:name(resolveDynamic|A2uiScope|isFunctionCall|isPathRef)',
+    a2uiArchive + '#dynamic-values'
+  ),
+  ...moveDocs(
+    'api/a2ui/:name(A2uiFunctionContext|A2uiFunctionImpl|A2uiFunctionRegistry|createA2uiFunctionRegistry)',
+    a2uiArchive + '#client-functions'
+  ),
+  ...moveDocs(
+    'api/content/a2ui/:name(A2uiCheckFailure|A2uiValidationErrorMessage|createA2uiActionMessage|evaluateA2uiChecks|resolveA2uiValue)',
+    a2uiArchive + '#validation-and-actions'
+  ),
+  ...moveDocs('api/langgraph/A2uiClientCapabilities', a2uiArchive + '#langgraph-sessions'),
+  ...moveDocs('api/react/a2ui/a2uiClientCapabilities', a2uiArchive + '#react-catalogs'),
+];
+
 const adapterMoves = ['ag-ui', 'langgraph'].flatMap((adapter) => [
   ...['injectAgent', 'provideAgent', 'AgentConfig'].flatMap((name) =>
     moveDocs(`api/${adapter}/${name}`, `api/angular/${name}`)
@@ -185,6 +209,7 @@ export const nextConfig: WithNxOptions = {
       moveDocs(`api/${from}`, `api/${to}`)
     ),
     ...adapterMoves,
+    ...archivedA2uiMoves,
     ...['chat', 'angular/chat', 'angular/a2ui'].flatMap((entry) =>
       moveDocs(
         `api/${entry}/:name(${legacyPaths.retiredA2ui.join('|')})`,
