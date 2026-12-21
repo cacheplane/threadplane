@@ -1,39 +1,161 @@
 ---
 title: 'Human-in-the-Loop AI Agents with React and AG-UI'
-description: 'Walk through a refund decision in React. Match an AG-UI interrupt to the active run, handle edits and verify the result before showing success.'
+description: 'An approval card answers the exact pause it was shown for. Walk through a refund in React and match every answer to its thread, run and pause.'
 date: 2026-12-14
 tags: [react, AG-UI, tutorial, agentic-ui]
 author: threadplane
 ---
 
-A support representative has two refund requests open. Both are for $40. One customer wants the full amount. The other has already received a partial credit.
+An approval card answers the exact pause it was shown for.
+Its identity comes from the thread, the run and the interrupt, not from what the card displays.
 
-A refund card that identifies a request by the amount or the last message can easily act on the wrong case. The useful identity comes from the backend pause.
+Let's see what that means with the React AG-UI approval example, a fictional refund that waits for a person before it's issued.
 
-## Inspect a pending request
+## Goals
 
-Open the [React AG-UI approval example](/docs/react/ag-ui/guides/interrupts?mode=run). Request a refund of 40 for customer C-42 and give a duplicate charge as the reason. The example simulates the refund.
+- Run the refund example and inspect a pending request.
+- Match every answer to the pause it was shown for.
+- Issue, edit and decline the refund, and read what the resumed run reports.
+- Handle a dropped connection without claiming success.
 
-Wait for the refund card. Before choosing anything, inspect the amount, customer and reason. Open [Code](/docs/react/ag-ui/guides/interrupts?mode=code) and look for the approval policy that matches the pending request to the current run.
+## What does the example pause for?
 
-The session owns the conversation and the protocol state. React observes the snapshot. The card presents choices. The application checks the decision and translates it into the response expected by that backend.
+Open the [React AG-UI approval example](/docs/react/ag-ui/guides/interrupts?mode=run) and send **Refund 40 to customer C-42 for a duplicate charge.**
 
-## Test three separate paths
+The graph drafts the refund, then pauses in its `request_approval` node.
+It calls `interrupt()` with the amount, the customer and a one-sentence reason, and the run finishes with a standard AG-UI interrupt.
+The **Refund approval** card shows those three fields.
+The model writes the reason from your words, so yours may read a little differently.
+Nothing is charged; the refund ID is fake.
 
-Start a fresh example for each case.
+Four pieces share the work.
+The session from `@threadplane/ag-ui` owns the conversation and the protocol.
+React reads the application's snapshot with `useAgent(application)`.
+[`approval-policy.ts`](/docs/react/ag-ui/guides/interrupts?mode=code) decides whether a snapshot holds a pause this app can answer.
+And `application.ts` admits each command, one at a time.
 
-| Choice | What to verify |
-| --- | --- |
-| Issue the refund | The card accepts one decision. The resumed run confirms what happened. |
-| Edit and approve | Change 40 to 25. The decision carries the edited amount for the original request. |
-| Decline | The run receives the negative decision and the screen records that choice. |
+## Why can't the card just say what it's approving?
 
-A person can change the amount while editing a draft. They cannot change which pending request owns that draft. Key the editor by the current request and discard stale input when a new request replaces it.
+Because two requests can look exactly alike.
+Same customer, same amount, same reason.
+If the card identifies its request by what it shows, it can answer the wrong one.
 
-## Handle a second click and a late reply
+So `captureApproval()` keeps more than the fields.
+It records the thread, the run that paused, the opaque pause ID and the interrupt ID.
+And it only does that when the run finished with exactly one interrupt, from that run, on that thread.
 
-Guard the command as soon as the first action starts. Check the current thread, run and interrupt again at submission. Treat the pause token as opaque. The server still has to authorize the operation and protect the external action from duplicate execution.
+Here are two cards for the same refund.
+The first is left over from an earlier conversation.
+Try both.
 
-If the connection drops before confirmation, an optimistic “Refund issued” would be misleading. The example requires a new conversation after an uncertain outcome. In an application with a reconciliation endpoint, read the original operation status before deciding whether another attempt is appropriate.
+<StaleCardFigure />
 
-For a graph reached directly through the LangGraph SDK, compare the [React interrupt example](/docs/react/langgraph/guides/interrupts). The review panel can look familiar while the command used to continue the work differs. [Choose the adapter](/docs/choosing-an-adapter) that matches the endpoint you actually have.
+When you click, `respond()` first checks that the card's approval is still the application's current one.
+A card for a replaced pause gets nothing: `resume()` never runs.
+Then it reads the session again and compares every field.
+If anything moved, it shows **This approval is no longer current. Start a new conversation.** and sends nothing.
+
+The card itself is keyed by the pause:
+
+```tsx
+{snapshot.approval && (
+  <RefundCard
+    key={snapshot.approval.pause}
+    approval={snapshot.approval}
+    application={application}
+    disabled={snapshot.busy || !snapshot.canRespond}
+    onAnswered={answered}
+  />
+)}
+```
+
+That `key` matters for edits.
+A person can change the amount in a draft.
+They can't change which pause owns that draft.
+When a new pause replaces the old one, React throws the old card away, along with anything typed into it.
+
+## What does each answer send?
+
+The card offers three answers, and each one resumes the same pause with its own payload.
+Here's the part of `respond()` that builds it:
+
+```ts
+const payload =
+  action === 'cancel'
+    ? { approved: false }
+    : action === 'edit'
+    ? { approved: true, amount: amount! }
+    : { approved: true };
+```
+
+Pick an answer below.
+For the edit, change the amount from 40 to 25.
+
+<RefundPathsFigure />
+
+Notice where the success message comes from.
+The card doesn't say "Refund issued".
+The resumed run does, with the amount the graph actually used.
+
+Here's how the graph reads your answer.
+`request_approval` gets it back from `interrupt()`.
+If `approved` isn't true, it adds **Refund cancelled by operator. No charge issued.** and the run ends.
+Otherwise it uses the `amount` you sent, falling back to the drafted one, and the next node issues the refund with it.
+So after an edit, the receipt says $25.00, not the $40.00 the card showed.
+
+The resumed run has its own ID on the same thread.
+`confirmResume()` only accepts it when it's a new run on that thread, finished successfully, with the original transcript intact and exactly one new assistant row.
+Then the card shrinks to a one-line record, **Approved: Issue refund** or **Declined: Issue refund**, and the composer opens again.
+
+The `{ approved, amount }` shape is this backend's contract, not Threadplane's.
+The graph reads `decision.get("approved")` and an optional `amount`.
+Another backend may want something else, so keep the card and the graph in agreement.
+
+## What if the connection drops?
+
+Say you click **Issue refund** and the network goes away before the resumed run reports back.
+The stream closes without a terminal event, so the session settles the run as `interrupted`.
+
+Did the refund go through?
+The browser can't know.
+The graph may have issued it a moment before the connection dropped.
+
+<UncertainOutcomeFigure />
+
+An optimistic "Refund issued" would be misleading here, and so would a retry.
+So the example shows **The refund result could not be confirmed. Start a new conversation.** and disables the composer.
+The approval is gone, and clicking again sends nothing.
+The same goes for **Stop** in the middle of a decision.
+
+I think that's the right default for anything that moves money.
+In your own app, if you have a way to look up the operation, read its status before deciding whether another attempt is safe.
+The server still has to authorize the refund and protect it from running twice.
+
+What about a second click while the first is in flight?
+`admit()` marks the application busy as soon as the first answer starts, and `respond()` returns early while it's busy.
+
+## What about Angular?
+
+The [Angular version](/docs/angular/ag-ui/guides/interrupts?mode=run) sends the same three payloads through `agent.resume()`:
+
+```ts
+private answer(value: { approved: boolean; amount?: number }): void {
+  const interrupt = this.agent.interrupts()?.[0];
+  if (!interrupt) return;
+  void this.agent.resume([{ interruptId: interrupt.id, status: 'resolved', value }]);
+}
+```
+
+It reads the pending interrupt from the `interrupts()` signal at the moment you click.
+That's simpler, and it's fine when the card can only exist while its pause is pending.
+If a card in your app can outlive its pause, capture the pause when you render the card, the way the React example does, and check it again before you send.
+
+## Conclusion
+
+In summary, an approval card answers one pause.
+Capture the thread, run, pause and interrupt when you show it, check them again when the person answers, and let the resumed run report what happened.
+When you can't tell what happened, say so and don't try again.
+
+If your graph runs on LangGraph directly, compare the [React LangGraph interrupt example](/docs/react/langgraph/guides/interrupts).
+The card can look the same while the command that continues the run differs.
+[Choose the adapter](/docs/choosing-an-adapter) that matches the endpoint you actually have, and let us know where the example breaks for you!

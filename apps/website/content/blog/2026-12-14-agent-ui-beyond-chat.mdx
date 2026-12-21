@@ -1,39 +1,141 @@
 ---
 title: 'Agent UI Beyond Chat: Approvals, Dashboards and Workflows'
-description: 'Use a conversation to ask a question, a dashboard to explore the answer and a decision panel to review what the agent should do next.'
+description: 'One task, three surfaces: a conversation for the question, a view for the answer and a control for the action. See each one in two runnable examples.'
 date: 2026-12-14
 tags: [agentic-ui, generative-ui, react, AG-UI]
 author: threadplane
 ---
 
-“Which flights are disrupted?” is easy to type. Comparing cancellation counts across several airlines is easier in a chart. Deciding whether to rebook a hundred people deserves a screen where a dispatcher can inspect the consequences.
+One task often needs three surfaces: a conversation for the question, a view for the answer, and a control for the action.
 
-These are three different interactions within one task. Give each its own place in the interface.
+Chat is great at the first one.
+It's a lot less great at showing ten rows of data, and it's risky for an action that can't be undone.
+Let's look at what each surface is for, using two examples you can run: an airline dashboard and a database backup cleanup.
 
-## Keep the question in the conversation
+## Goals
 
-A conversation is useful when the user still needs to describe the problem. Preserve the original question and any clarifications. A dispatcher who asked about cancellations should be able to see whether a later result includes delays.
+- Keep the question, and anything that clarifies it, in the conversation.
+- Show the answer in a view the agent can update without rebuilding it.
+- Give each action a control that names exactly what it acts on.
 
-Once the agent starts looking up flights, show a compact activity row. Track the lookup by its tool-call identity so a second request can finish ahead of the first without replacing the wrong result.
+## When is the conversation the right surface?
 
-## Keep the answer in a view
+When the person is still describing the problem.
+"Clean up our old database backups, anything older than 90 days" is easy to type and awkward to turn into a form.
+The conversation keeps that request and every clarification after it, so a later answer can be checked against what was actually asked.
 
-Open the [React dashboard example](/docs/react/ag-ui/guides/json-render?mode=run) and ask for an airline operations dashboard with key metrics, an on-time trend and recent disruptions. The example uses sample flight data.
+Once the agent starts working, the conversation shows that too.
+Each tool call gets a compact row, tied to its call ID, so every result lands in the right place.
 
-Now ask to filter recent disruptions to cancelled flights while keeping the layout. Watch the existing dashboard. The list can change while the surrounding panels stay in place.
+The dashboard example works the same way.
+The follow-ups, like "filter to cancelled flights" or "replace the layout", are turns in the conversation, so you can scroll back and see what was asked and when.
 
-Three pieces make that possible.
+What the conversation shouldn't do is carry the whole answer.
+A paragraph of flight numbers is hard to scan, and a paragraph that ends in "Shall I proceed?" is hard to approve.
 
-- **Layout** describes which views appear and where they go.
-- **State** holds the values those views read.
-- **Registry** maps allowed names to components supplied by the application.
+## Why give the answer its own view?
 
-Try a different request, such as replacing the layout with one card for today's flights. This time you want a new arrangement. Compare the [Angular example](/docs/angular/ag-ui/guides/json-render?mode=run) and the [React implementation](/docs/react/ag-ui/guides/json-render?mode=code) to see how each application binds data to its views.
+Because people explore an answer.
+They filter it, compare it and ask for it in a different shape.
 
-## Give actions their own controls
+The [React dashboard example](/docs/react/ag-ui/guides/json-render?mode=run) shows how that works with [json-render](https://github.com/vercel-labs/json-render).
+The agent describes a layout, and the app renders it with components it registered.
+The example uses fixed sample data, so you can try the same three requests and get the same numbers.
 
-For a rebooking workflow, the next screen might show the affected flights, the passengers included, the estimated cost and the exact action awaiting approval. This would be an extension to the read-only dashboard example.
+<DashboardUpdateFigure />
 
-A filter change must never silently change an action already under review. Bind the proposal to the set of flights the dispatcher saw. If the set changes, ask for a fresh review.
+Three pieces make that possible:
 
-The same design applies to expense reports and support refunds. [Try a human approval](/human-in-the-loop) and notice how much information a person needs before a button labeled “Approve” is meaningful.
+- **Layout** says which views appear and where. The agent sends it with a `render_spec` tool call.
+- **State** holds the values those views read, through bindings such as `{ "$state": "/recent_disruptions" }`. Data tools fill it.
+- **Registry** maps the names in the layout to components your app supplies.
+
+The first request sends a layout of ten elements and calls the four data tools.
+The filter is the interesting one.
+The agent's prompt tells it to call exactly one data tool and leave `render_spec` alone, so the session publishes a state update and the table shows the three cancelled flights.
+The cards and charts around it don't move.
+
+What if a filter finds nothing?
+The table says **No disruptions.**, and that's a real answer.
+A view whose data hasn't arrived yet says **Waiting for dashboard data…** instead.
+I think keeping those two apart matters more than it looks, since "nothing matched" and "still loading" lead people to very different conclusions.
+
+Asking for a single card is a different request.
+You want a new arrangement, so the agent sends a new layout.
+The first dashboard stays under the answer that asked for it, and both read the latest data.
+
+The registry never changes, and that's the part I like most.
+Both apps register the same six read-only views:
+
+```tsx
+export const dashboardRegistry: ReactRenderRegistry = Object.freeze({
+  dashboard_grid: DashboardGrid,
+  container: Container,
+  stat_card: StatCard,
+  line_chart: LineChart,
+  bar_chart: BarChart,
+  data_grid: DataGrid,
+});
+```
+
+```ts
+const dashboardViews = views({
+  stat_card: StatCardComponent,
+  container: ContainerComponent,
+  dashboard_grid: DashboardGridComponent,
+  line_chart: LineChartComponent,
+  bar_chart: BarChartComponent,
+  data_grid: DataGridComponent,
+});
+```
+
+The React app also checks every layout before rendering anything: the component types, the state paths and the child references.
+An agent can't ask for a component you didn't register.
+For me, that's what makes a generated layout something you can ship.
+The agent decides the arrangement, and your app decides what can exist.
+
+These six views only display data.
+If you add one that does something, like a form with a submit button, register a named handler for its action and validate the parameters it sends.
+The [render events guide](/docs/react/render/guides/events) has a working form.
+
+Compare the [Angular example](/docs/angular/ag-ui/guides/json-render?mode=run) and the [React implementation](/docs/react/ag-ui/guides/json-render?mode=code) to see how each binds data to its views.
+
+## Why does an action need its own control?
+
+An answer can change freely.
+An action can't, or at least it shouldn't change while someone is deciding on it.
+
+The backup cleanup in our [chat demo](https://demo.threadplane.ai/embed?featured=approve-before-a-destructive) puts all three surfaces in one task.
+Try both answers.
+
+<ActionSurfaceFigure />
+
+Here's how the work splits up:
+
+- First, the question stays in the conversation.
+- Then, `list_backups` returns rows, and the demo registers a table view for that tool. The answer is a table, with the two backups under a retention hold marked, instead of a paragraph of ids.
+- Finally, `delete_backups` pauses with a decision that names the three backups and the 86.5 GB they hold. The table marks the same rows.
+
+The decision is bound to the ids in the paused call, not to whatever the table shows.
+Whatever happens to the table while the person decides, the pending delete covers exactly those three backups.
+And the tool still refuses a held backup or an id it never listed, whatever any surface says.
+
+Notice what the table doesn't have: delete buttons.
+The view stays read-only, so the action lives in exactly one place, and that place shows the reason and the total.
+
+Notice where the result comes from, too.
+Accept doesn't say "Done".
+The resumed tool call reports what it deleted, how much space it freed and how many backups are left.
+
+I'd hold every action control to that bar.
+It should name what it will do, act on exactly that, and report what actually happened.
+[When should an agent stop and ask a human?](/blog/when-should-an-agent-ask-a-human) covers which actions deserve a control like this, and [the React approvals walkthrough](/blog/react-ag-ui-approvals) covers matching an answer to its pause.
+
+## Conclusion
+
+In summary, give each part of a task the surface it needs.
+Keep the question in the conversation, put the answer in a view the agent can update, and give the action a control bound to exactly what it does.
+
+Run the [dashboard example](/docs/react/ag-ui/guides/json-render?mode=run) and try the three requests, then [try a human approval](/human-in-the-loop) and notice how much a person needs to see before a button labelled "Accept" means anything.
+How do you split the surfaces in your agent's UI?
+Let us know, we'd love to see it!

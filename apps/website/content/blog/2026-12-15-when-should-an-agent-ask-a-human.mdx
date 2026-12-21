@@ -1,487 +1,229 @@
 ---
 title: "When Should an Agent Stop and Ask a Human?"
-description: "When should an agent pause for a person? Three questions, plus approval examples for LangGraph, Agent Framework, Strands, Mastra, Pydantic AI and B4.run."
+description: "Pause where the action can't be undone, isn't the agent's call, or the agent is guessing. Then put that rule in the tool, with examples in six frameworks."
 date: 2026-12-15
 tags: [agents, hitl, interrupts, langgraph, AG-UI, b4run, agentic-ui]
 author: brian
 draft: false
 ---
 
-Learn how to decide when an agent should stop and ask a human.
+Learn how to decide when an agent should stop and ask a human, and where to put that decision so it holds.
 
 Back in 2017 I wrote about building a [delete confirmation dialog](https://brianflove.com/posts/2017-07-17-angular-delete-confirmation/) in Angular with NgRx.
 The person clicked delete, and the dialog asked if they were sure.
-With agents, the agent is the one reaching for the delete button, so the harder question is when it should stop and ask.
+With agents, the agent is the one reaching for the delete button.
+So the harder question is *when* it should stop and ask.
 
-Let's answer it with real examples.
-The first is the backup cleanup in our [chat demo](https://demo.threadplane.ai/embed?featured=approve-before-a-destructive).
-Then we'll look at the same idea in five more frameworks, including a flight planner, and finish with my own policy for a personal agent.
+For me, the answer is to pause where the action can't be undone, where it isn't the agent's call, or where the agent is guessing.
+And to put that rule in the tool, not in the prompt.
+
+Let's work through it with the backup cleanup in our [chat demo](https://demo.threadplane.ai/embed?featured=approve-before-a-destructive).
 
 ## Goals
 
-- Decide which actions need a person and which don't.
+- Decide which actions need a person and which should just run.
 - Move that decision out of the prompt and into code you can test.
-- See complete approval examples in six agent frameworks.
-- Connect those approvals to Threadplane in Angular and React.
+- See where six agent frameworks pause.
+- Connect the pause to Threadplane in Angular and React.
 - Keep people reading what they approve.
 
 ## How do I know when to stop?
 
-For me, it comes down to three questions about the action the agent is about to take:
+It comes down to three questions about the action the agent is about to take:
 
 1. Can it be undone?
 2. Whose call is it?
 3. Does the agent actually know?
 
-If the action can't be undone, or the decision belongs to someone, or the agent is guessing, stop and ask.
+If the action can't be undone, or the decision belongs to someone else, or the agent is guessing, stop and ask.
 Everything else should just run.
 
-Let's apply that to the demo.
-The "Approve before a destructive action" prompt asks the agent to clean up database backups older than 90 days.
+The demo's "Approve before a destructive action" prompt asks the agent to clean up database backups older than 90 days.
+The inventory has eight backups.
+Five are older than 90 days, and two of those carry a `retain: true` hold.
+Pick something the agent might do and see what the demo's code does with it.
 
-- First, listing backups is read-only, so it just runs. Deleting them is permanent, so it always stops.
-- Then, some backups carry a `retain: true` hold. Deleting those isn't the agent's call, and it isn't the call of the person in the chat either. The tool refuses them outright.
-- Finally, the agent only deletes ids it got back from `list_backups`, and it only proceeds on a clear yes. An answer like "approve the prod ones but keep staging" goes back to the model so it can re-plan.
+<ThreeQuestionsFigure />
+
+Listing backups is read-only, so it just runs.
+Deleting them is permanent, so the tool pauses with the exact ids and the space they'd free.
+A backup under a retention hold isn't the agent's call, and it isn't the call of the person in the chat either, so the tool refuses it outright.
+
+The third question shows up twice.
+The tool only deletes ids that `list_backups` returned, so a guessed id is refused.
+And it only proceeds on a clear yes.
+"Approve the prod ones but keep staging" isn't one, so nothing is deleted and the words go back to the model to re-plan.
 
 I think the "just runs" part gets overlooked.
 An agent that asks before listing backups isn't any safer, it's just more tiring to use.
 
 ## Why not put it in the prompt?
 
-The demo graph has a general `request_approval` tool.
-The model calls it when the system prompt tells it an action is sensitive.
+The demo graph also has a general `request_approval` tool.
+The model calls it when the system prompt says an action is sensitive.
 
 That works, but the model decides when to ask.
 It can skip the call, misjudge what counts as sensitive, or be talked out of it.
-And there's no way to write a test that proves it will always ask.
+And there's no test you can write that proves it will always ask.
 
-So for the backup cleanup, the pause lives inside the destructive tool itself.
-Here's a trimmed version of [`delete_backups`](https://github.com/cacheplane/threadplane/blob/main/examples/chat/python/src/backups.py), with the type annotations and response building left out:
+So for the cleanup, the pause lives inside the destructive tool itself.
+Here's [`delete_backups`](https://github.com/cacheplane/threadplane/blob/main/examples/chat/python/src/backups.py), without its docstring and comments, and with the success path left out:
 
 ```python
 @tool
-def delete_backups(ids, state, tool_call_id):
-    """Permanently delete the backups with these ids."""
+def delete_backups(
+    ids: list[str],
+    state: Annotated[dict, InjectedState],
+    tool_call_id: Annotated[str, InjectedToolCallId],
+) -> Command:
     inventory = inventory_of(state)
     by_id = {b["id"]: b for b in inventory}
-
+    if not ids:
+        return _refusal([], "No ids given; call list_backups first.", tool_call_id)
     unknown = [i for i in ids if i not in by_id]
     if unknown:
-        return _refusal(unknown, "Unknown ids.", tool_call_id)
-
+        return _refusal(unknown, f"Unknown backup ids: {', '.join(unknown)}. Nothing was deleted.", tool_call_id)
     retained = [i for i in ids if by_id[i].get("retain")]
     if retained:
-        return _refusal(retained, "Tagged retain.", tool_call_id)
+        return _refusal(
+            retained,
+            f"Refused: {', '.join(retained)} tagged retain and cannot be deleted. Nothing was deleted.",
+            tool_call_id,
+        )
 
     targets = [by_id[i] for i in ids]
-    decision = interrupt({
-        "type": "approval_request",
-        "reason": approval_reason(targets),
-        "ids": ids,
-    })
+    decision = interrupt({"type": "approval_request", "reason": approval_reason(targets), "ids": ids})
 
     if not is_approval(decision):
-        # Nothing is deleted. Their words go back to the model.
         ...
-
-    # Remove the approved rows and report the freed space.
-    ...
 ```
 
-Let's review the code:
+Let's break this down:
 
 - First, the tool refuses any id that `list_backups` didn't return. The agent doesn't get to guess.
 - Then, it refuses any backup under a retention hold. No approval in the chat can override that.
 - Next, `interrupt()` pauses the graph and sends a reason to the client: how many backups, how many GB, and their ids.
-- Finally, `is_approval()` only accepts an unambiguous yes. Anything else is returned to the model, and nothing is deleted.
+- Finally, `is_approval()` only accepts an unambiguous yes, a word such as `"approved"`. Anything else goes back to the model, and nothing is deleted.
 
-What are the benefits?
+There's no path to the delete that skips the pause, whatever the prompt says.
+The checks are plain Python, so the demo [tests them](https://github.com/cacheplane/threadplane/blob/main/examples/chat/python/tests/test_backups.py) without calling a model.
+And the person sees a specific reason instead of a generic "Are you sure?".
 
-1. There's no path to the delete that skips the pause, whatever the prompt says.
-2. The checks are plain Python, so you can unit test them. The demo has tests in [`test_backups.py`](https://github.com/cacheplane/threadplane/blob/main/examples/chat/python/tests/test_backups.py).
-3. The person sees a specific reason, not a generic "Are you sure?".
-
-One LangGraph detail to keep in mind: when the graph resumes, the tool runs again from the top, and this time `interrupt()` returns the person's answer.
+One LangGraph detail to keep in mind.
+When the graph resumes, the tool runs again from the top, and this time `interrupt()` returns the person's answer.
 That's why everything above the `interrupt()` call only reads state.
-The [interrupts guide](/docs/angular/langgraph/guides/interrupts) covers this in more detail.
+
+## What does the person actually see?
+
+Here's the demo's recorded run.
+The model lists the backups, calls `delete_backups` with the three it's allowed to delete, and the tool pauses.
+
+<CleanupReplayFigure />
+
+Accept resumes the same tool call with `"approved"`: three backups deleted, 86.5 GB freed, five left.
+Ignore resumes it with `"denied"`, so nothing is deleted and the model gets that result to plan around.
+
+Notice that the demo asks once for all three backups, not once per backup.
+That's a choice I'd copy.
 
 ## What does this look like in other frameworks?
 
 The idea isn't specific to LangGraph.
-In every framework below, the tool describes exactly what it's about to do, pauses, and only acts on an explicit yes.
+In every framework below, the tool says what it's about to do, pauses, and only acts on an explicit yes.
+Four of the samples are copied from our examples, trimmed with `...`.
 
-Each example is a complete file, checked against the current release of its framework.
-Add your API key and they should run as written.
-
-### Microsoft Agent Framework
-
-[Microsoft Agent Framework](/docs/angular/runtimes/microsoft-agent-framework/overview) marks the tool itself with `approval_mode`.
-This is a smaller version of our [expense example](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/microsoft-agent-framework/python/src/agent.py), served over AG-UI with FastAPI:
+<PauseCodeFigure>
 
 ```python
-from agent_framework import Agent, tool
-from agent_framework.openai import OpenAIChatCompletionClient
-from agent_framework_ag_ui import add_agent_framework_fastapi_endpoint
-from fastapi import FastAPI
-from pydantic import BaseModel
+@tool
+def delete_backups(
+    ids: list[str],
+    ...
+) -> Command:
+    ...
+    decision = interrupt({"type": "approval_request", "reason": approval_reason(targets), "ids": ids})
 
-LIMITS = {"meals": 300, "travel": 1500, "equipment": 800, "software": 500}
+    if not is_approval(decision):
+        ...
+```
 
-
-class Expense(BaseModel):
-    vendor: str
-    category: str
-    amount_usd: float
-    memo: str
-
-
-@tool(name="lookup_expense_policy", description="Look up a category's limit.")
-def lookup_expense_policy(category: str) -> str:
-    limit = LIMITS.get(category.lower(), 200)
-    return f"The limit for {category} is ${limit} per expense."
-
-
+```python
 @tool(
     name="submit_expense",
-    description="Submit an expense for reimbursement.",
+    description="Submit an expense report entry for reimbursement. Requires human approval.",
     approval_mode="always_require",
 )
 def submit_expense(expense: Expense) -> str:
-    # On resume the framework replays the arguments as a plain dict.
-    entry = Expense.model_validate(expense)
-    return f"Recorded ${entry.amount_usd:.2f} to {entry.vendor}."
-
-
-agent = Agent(
-    name="expense_copilot",
-    instructions="Look up the policy first, then submit the expense.",
-    client=OpenAIChatCompletionClient(model="gpt-6.1-terra"),
-    tools=[lookup_expense_policy, submit_expense],
-)
-
-app = FastAPI()
-# single_user=True is for a local demo. A shared app passes an
-# authorization_scope_resolver instead.
-add_agent_framework_fastapi_endpoint(
-    app, agent, path="/agent", single_user=True
-)
+    ...
+    entry = expense if isinstance(expense, Expense) else Expense.model_validate(expense)
 ```
 
-Let's break this down:
-
-- First, `lookup_expense_policy` is read-only, so it runs without asking.
-- Then, `approval_mode="always_require"` means `submit_expense` never runs until a matching approval comes back in the same session.
-- Finally, the AG-UI endpoint ends the paused run with a standard interrupt, and the next run carries the decision.
-
-The current AG-UI bridge also refuses to start until you say how requests are authorized.
-I like that, since an approval is only as good as knowing who gave it.
-
-### AWS Strands
-
-[AWS Strands](/docs/angular/runtimes/aws-strands/overview) pauses from inside the tool with `tool_context.interrupt()`, a lot like LangGraph.
-This is a smaller version of our [meeting example](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/src/agent.py):
-
 ```python
-from ag_ui_strands import StrandsAgent, add_strands_fastapi_endpoint
-from fastapi import FastAPI
-from strands import Agent, tool
-from strands.models.openai import OpenAIModel
-from strands.types.tools import ToolContext
-
-SLOTS = {"tuesday": ["10:00", "14:30"], "thursday": ["09:00", "16:00"]}
-
-
-@tool
-def check_availability(day: str) -> dict:
-    """List the open meeting slots for a weekday."""
-    return {"day": day, "slots": SLOTS.get(day.lower(), [])}
-
-
 @tool(context=True)
-def book_meeting(topic: str, slot: str, tool_context: ToolContext) -> str:
-    """Book a meeting after a person approves it."""
+def book_meeting(topic: str, slot: str, tool_context: ToolContext) -> dict:
+    ...
     answer = tool_context.interrupt(
         "book_meeting",
         reason={"topic": topic, "slot": slot},
     )
-    if not (answer.get("response") or {}).get("approved"):
-        return f"The person declined. Nothing was booked: {topic}"
-    return f"Meeting booked for {slot}: {topic}"
-
-
-agent = StrandsAgent(
-    agent=Agent(
-        model=OpenAIModel(model_id="gpt-6.1-terra"),
-        system_prompt="Check availability, then book the meeting.",
-        tools=[check_availability, book_meeting],
-    ),
-    name="meetings",
-    description="Books meetings after a person approves them.",
-)
-
-app = FastAPI()
-add_strands_fastapi_endpoint(app, agent, "/agent")
+    return _receipt(topic, slot, tool_context.tool_use["toolUseId"], answer)
 ```
 
-Let's break this down:
-
-- First, `check_availability` just runs.
-- Then, `tool_context.interrupt()` pauses the run with the topic and slot as the reason.
-- Finally, whatever JSON the person sends back becomes `answer["response"]`. Strands doesn't define approve or decline for you, so the tool treats anything but `approved: true` as a no.
-
-### Mastra
-
-[Mastra](/docs/angular/runtimes/mastra/overview) suspends the tool, then runs it again with the person's answer as `resumeData`.
-This is a smaller version of our [campsite example](https://github.com/cacheplane/threadplane/blob/main/deployments/ag-ui-mastra/agents.mjs):
-
-```ts
-import { Agent } from "@mastra/core/agent"
-import { Mastra } from "@mastra/core/mastra"
-import { createTool } from "@mastra/core/tools"
-import { LibSQLStore } from "@mastra/libsql"
-import { z } from "zod"
-
-const NIGHTLY_RATE_USD = 45
-
-const reserveCampsite = createTool({
-  id: "reserve_campsite",
-  description: "Reserve a campsite after the person approves it.",
-  inputSchema: z.object({
-    site: z.string(),
-    nights: z.number().int().min(1),
+```js
+const reserveCampsiteTool = createTool({
+  id: 'reserve_campsite',
+  // ...
+  resumeSchema: z.object({
+    approved: z.boolean().optional(),
   }),
-  suspendSchema: z.object({
-    site: z.string(),
-    nights: z.number(),
-    total_usd: z.number(),
-  }),
-  resumeSchema: z.object({ approved: z.boolean() }),
-  execute: async (input, context) => {
-    const { resumeData, suspend } = context?.agent ?? {}
-    const total_usd = input.nights * NIGHTLY_RATE_USD
+  execute: async (inputData, context) => {
+    const { resumeData, suspend } = context?.agent ?? {};
     if (!resumeData) {
-      return suspend?.({ ...input, total_usd })
+      return suspend?.({
+        site: inputData.site,
+        nights: inputData.nights,
+        total_usd: inputData.nights * NIGHTLY_RATE_USD,
+      });
     }
-    return resumeData.approved
-      ? `Reserved ${input.site}, ${input.nights} night(s), $${total_usd}.`
-      : `Nothing was booked.`
-  },
-})
-
-const tripAgent = new Agent({
-  id: "trip",
-  name: "trip",
-  instructions: "To book a campsite, call reserve_campsite.",
-  model: "openai/gpt-6.1-terra",
-  tools: { reserve_campsite: reserveCampsite },
-})
-
-export const mastra = new Mastra({
-  agents: { trip: tripAgent },
-  // The suspended run is saved here, so resume works across requests.
-  storage: new LibSQLStore({ id: "trip", url: "file:./mastra.db" }),
-})
 ```
-
-Let's break this down:
-
-- First, the first call has no `resumeData`, so the tool suspends with the site, the nights, and the total.
-- Then, the person's answer comes back as `resumeData`, typed by `resumeSchema`.
-- Finally, the storage matters. Mastra saves the suspended run in LibSQL, and an in-memory store would lose it between requests.
-
-The `@ag-ui/mastra` package turns this agent into AG-UI events.
-Our [Mastra service](https://github.com/cacheplane/threadplane/blob/main/deployments/ag-ui-mastra/server.mjs) wraps that in a small HTTP endpoint for Angular.
-
-### Pydantic AI
-
-[Pydantic AI](https://pydantic.dev/docs/ai/tools-toolsets/deferred-tools/) is the one I'd look at when approval depends on the arguments.
-We don't have a Threadplane example for it yet, but its own AG-UI adapter ends a paused run with a standard AG-UI interrupt:
 
 ```python
-from fastapi import FastAPI, Request
-from fastapi.responses import Response
-from pydantic_ai import (
-    Agent,
-    ApprovalRequired,
-    DeferredToolRequests,
-    RunContext,
-)
-from pydantic_ai.ui.ag_ui import AGUIAdapter
-
-agent = Agent(
-    "openai:gpt-6.1-terra",
-    instructions="Look up the order, then refund it if asked.",
-    output_type=[str, DeferredToolRequests],
-)
-
-
-@agent.tool_plain
-def lookup_order(order_id: str) -> dict:
-    """Look up an order's total."""
-    return {"order_id": order_id, "total_usd": 129.00}
-
-
 @agent.tool
-def refund_order(
-    ctx: RunContext, order_id: str, amount_usd: float
-) -> str:
-    """Refund part or all of an order."""
+def refund_order(ctx: RunContext, order_id: str, amount_usd: float) -> str:
     if amount_usd > 50 and not ctx.tool_call_approved:
         raise ApprovalRequired(metadata={"reason": "over $50"})
     return f"Refunded ${amount_usd:.2f} on {order_id}."
-
-
-app = FastAPI()
-
-
-@app.post("/agent")
-async def run_agent(request: Request) -> Response:
-    return await AGUIAdapter.dispatch_request(request, agent=agent)
 ```
-
-Let's break this down:
-
-- First, a refund of $50 or less just runs. Anything over that raises `ApprovalRequired`, and the reason travels with it.
-- Then, the run ends with `DeferredToolRequests` listing the pending calls.
-- Finally, the person can approve, deny, or approve with different arguments (say, a smaller refund), and the tool runs again with `ctx.tool_call_approved` set.
-
-With a scripted model standing in for a real one, a $129 refund pauses with "over $50" and goes through after the approval.
-
-### B4.run
-
-[B4.run](https://b4.run) is the TypeScript framework I've been building on top of LangGraph.
-Its flagship example, [Navlog](https://github.com/cacheplane/b4run/tree/main/examples/navlog), is a VFR flight planner.
-
-Navlog plans the flight freely, but it never files a flight plan without asking.
-In B4.run, that rule lives in the folder structure rather than in the tool.
-Here are the three files that matter in [Navlog's server](https://github.com/cacheplane/b4run/tree/main/examples/navlog/server):
-
-```text
-server/
-├── b4.config.ts              ← points B4.run at src/app
-└── src/
-    ├── app/
-    │   └── navlog/
-    │       └── index.ts      ← the /navlog route
-    └── tools/
-        └── fileFlightPlan.ts ← the fileFlightPlan tool
-```
-
-The config tells B4.run where the routes live:
 
 ```ts
-// b4.config.ts
-import { config } from "@b4run/cli"
-
-export default config({
-  appDir: "src/app",
-
-  // Tool scoping lives on the route (src/app/navlog/index.ts): runBash is
-  // denied and fileFlightPlan asks a person before each call.
-
-  // code omitted for brevity
-})
-```
-
-Every folder under `src/app` is a route, so `src/app/navlog/index.ts` becomes the `/navlog` endpoint.
-The route is where the approval rule lives:
-
-```ts
-// src/app/navlog/index.ts
-import { agent } from "@b4run/sdk"
-
 export default agent({
   model: "gpt-5-mini",
-  tools: {
-    deny: ["runBash"],
-    approve: [{ tool: "fileFlightPlan", allowAlways: false }],
-  },
-  systemPrompt: `You are a VFR flight-planning assistant for a Cessna 172N. …`,
-  // code omitted for brevity
+  // ...
+  tools: { deny: ["runBash"], approve: [{ tool: "fileFlightPlan", allowAlways: false }] },
+  // ...
 })
 ```
 
-And the tool is just a file in the shared `src/tools` folder:
+</PauseCodeFigure>
 
-```ts
-// src/tools/fileFlightPlan.ts
-import type { B4ToolContext } from "@b4run/sdk"
-import type { FlightPlan } from "../lib/fpl.js"
+All of these have a real approval API, so I'd pick based on your backend, not on the approval feature.
 
-export interface FiledFlightPlan {
-  readonly status: "recorded"
-  readonly path: string
-  readonly transmitted: false
-}
-
-/**
- * Record an ICAO flight plan in the workspace. This writes the FPL message to
- * flight-plans/; it does not transmit to a filing service.
- */
-export default async (
-  input: { readonly flightPlan: FlightPlan },
-  ctx: B4ToolContext,
-): Promise<FiledFlightPlan> => {
-  // code omitted for brevity
-}
-```
-
-Let's break this down:
-
-- First, B4.run discovers every file in `src/tools` and names the tool after the file, so `fileFlightPlan.ts` is the `fileFlightPlan` tool. There's no registration step, and the JSDoc comment becomes the description the model reads.
-- Then, the `/navlog` route refers to that tool by name. `deny: ["runBash"]` means the planner never runs a shell command, and `approve` pauses before every `fileFlightPlan` call so the person sees its arguments first.
-- Next, `allowAlways: false` removes the "Always allow" answer, so the approval card only offers **Allow once** and **Deny**.
-- Finally, `b4 check` validates the names you list against the tools the route can see, so a typo in `approve` is a build error rather than a gate that silently never fires.
-
-That `allowAlways: false` is my favorite part.
-Filing a flight plan is a per-flight decision, and behind a shared permission store one person's "Always" would approve it for everyone.
-
-Notice what the tool *doesn't* contain: anything about approval.
-The same file could sit behind a different route with no gate at all, and the route that owns the rule is the one place to look when you want to know what asks first.
-You can try the whole thing in the [live demo](https://navlog-web.vercel.app).
+B4.run is the framework I've been building on top of LangGraph, and it's the odd one out.
+The rule lives on the route of its [Navlog](https://github.com/cacheplane/b4run/tree/main/examples/navlog) flight planner, so the `fileFlightPlan` tool doesn't contain anything about approval.
+`allowAlways: false` is my favorite part.
+Filing a flight plan is a per-flight decision, and one person's "Always" shouldn't approve it for everyone.
 
 ## How does Threadplane connect to each one?
 
 The backend decides *when* to pause.
 Threadplane's job is to show the pending request and send the answer back on the same thread.
 
-LangGraph connects through `@threadplane/langgraph`, which talks to the LangGraph server directly.
-The LangGraph installation guide for [Angular](/docs/angular/langgraph/getting-started/installation) or [React](/docs/react/langgraph/getting-started/installation) covers that setup.
+LangGraph connects through `@threadplane/langgraph`.
+Agent Framework, Strands and Mastra serve AG-UI and end a paused run with a standard AG-UI interrupt, so they connect through `@threadplane/ag-ui` with the endpoint's URL and no extra options.
 
-Microsoft Agent Framework, AWS Strands, and Mastra all serve AG-UI, so they connect through `@threadplane/ag-ui` with the URL of the agent endpoint.
-All three end a paused run with a standard AG-UI interrupt, so the same session works for each one without extra options.
-The approval card is the same for all three, in Angular and in React.
-
-### Angular
-
-Register the agent once in the application config:
+In Angular, the card reads the pending request from a signal and answers it by its id:
 
 ```ts
-import type { ApplicationConfig } from '@angular/core';
-import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/ag-ui';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideAgent({
-      createSession: async (context) =>
-        createSession({
-          ...context,
-          url: 'http://localhost:8000/agent',
-        }),
-    }),
-  ],
-};
-```
-
-Then add the approval component anywhere inside the app:
-
-```ts
-import { Component, computed } from '@angular/core';
-import { JsonPipe } from '@angular/common';
-import { injectAgent } from '@threadplane/angular';
-import type { Session } from '@threadplane/ag-ui';
-
 @Component({
   selector: 'app-approval',
   imports: [JsonPipe],
@@ -507,33 +249,9 @@ export class ApprovalComponent {
 }
 ```
 
-Let's break this down:
-
-- First, `agent.interrupts()` is a signal with the pending requests, so the card appears and disappears on its own.
-- Then, `request.value` is whatever the backend sent: the expense, the meeting slot, or the campsite and its total. A real card shows those fields instead of the raw JSON.
-- Finally, `agent.resume()` answers that exact request by its `id`. Our examples for all three frameworks send `{ approved }`, and each backend reads it as shown above.
-
-### React
-
-In React, the provider is a component, and the approval card reads the agent through two hooks:
+In React, `useAgent()` gives you the same `interrupts`, and `useAgentSession()` gives you the session that answers:
 
 ```tsx
-import type { ReactNode } from 'react';
-import { createSession, type Session } from '@threadplane/ag-ui';
-import { AgentProvider, useAgent, useAgentSession } from '@threadplane/react';
-
-export function AgentRoot({ children }: { children: ReactNode }) {
-  return (
-    <AgentProvider
-      createSession={async (context) =>
-        createSession({ ...context, url: 'http://localhost:8000/agent' })
-      }
-    >
-      {children}
-    </AgentProvider>
-  );
-}
-
 export function Approval() {
   const request = useAgent().interrupts?.[0];
   const agent = useAgentSession<Session>();
@@ -552,25 +270,16 @@ export function Approval() {
 }
 ```
 
-Let's break this down:
-
-- First, `AgentProvider` takes the same `createSession` function as Angular's `provideAgent`, so the backend options are identical.
-- Then, `useAgent()` gives you a snapshot of the agent, including `interrupts`, and re-renders whenever that snapshot changes, so the card appears and disappears on its own.
-- Finally, `useAgentSession()` gives you the session that sends the answer, and `resume()` takes exactly the same array as in Angular.
-
-For LangGraph, swap `createSession` for the one from `@threadplane/langgraph`, pass `apiUrl` and `assistantId` instead of `url`, and type the session as `LangGraphSession`.
-The card's layout doesn't change, but its answer has to match what the graph reads.
-The backup cleanup's `is_approval()` only accepts a word such as `"approved"`, so for that graph send `value: approved ? 'approved' : 'declined'` instead of `{ approved }`.
-
 The `value` you send back is the backend's contract, not Threadplane's.
-Strands reads whatever JSON you send, and Mastra validates it against the tool's `resumeSchema`, so keep the card and the tool in agreement.
-
-Pydantic AI and B4.run serve AG-UI too, but we haven't built Threadplane examples for them yet.
+Our AG-UI examples send `{ approved }`.
+The backup cleanup's `is_approval()` wants a word, so the demo sends `"approved"` or `"denied"`.
+Keep the card and the tool in agreement.
+The [interrupts guide](/docs/angular/langgraph/guides/interrupts) covers the LangGraph side in more detail.
 
 ## What about my own agent?
 
-Earlier this year I set up a personal agent and wrote down the [default policy](https://brianflove.com/posts/2026-02-19-openclaw-setup-and-key-takeaways/) I use for it.
-The "never without explicit approval" half of that list looks like this:
+Earlier this year I wrote down the [default policy](https://brianflove.com/posts/2026-02-19-openclaw-setup-and-key-takeaways/) I use for a personal agent.
+The "never without explicit approval" half of it looks like this:
 
 - Destructive ops (`rm -rf`, `git reset --hard`, DB deletes, force-push).
 - Sending external messages on my behalf.
@@ -581,66 +290,7 @@ The "never without explicit approval" half of that list looks like this:
 That list is the three questions in disguise.
 Destructive ops and spending money can't be undone.
 Messages sent in my name are my call.
-And the "always" half of that same policy says to ask clarifying questions when requirements are ambiguous, which is the agent admitting it doesn't know.
-
-Let's look at how I'd write that policy in B4.run.
-Shell commands go through B4.run's command gate in `b4.config.ts`:
-
-```ts
-export default {
-  permissions: {
-    allow: { bash: ["ls", "cat", "git status", "git diff", "git log"] },
-    deny: { bash: ["sudo"] },
-  },
-}
-```
-
-Read-only commands run, `sudo` never does, and anything else pauses and asks.
-That means `rm -rf` and `git reset --hard` stop for me without having to list every destructive command.
-
-The rest of the list goes on the route:
-
-```ts
-import { agent } from "@b4run/sdk"
-
-export default agent({
-  model: "gpt-5-mini",
-  systemPrompt: "You are my personal assistant…",
-  tools: {
-    approve: [
-      { tool: "sendMessage", allowAlways: false },
-      { tool: "installPackage", allowAlways: false },
-    ],
-    constrain: {
-      callPaidApi: (args) => {
-        const { estimatedUsd } = args as { estimatedUsd?: number }
-        if (typeof estimatedUsd !== "number") return "Estimate the cost first."
-        return estimatedUsd > 0 ? { approve: true } : true
-      },
-    },
-  },
-})
-```
-
-Let's break this down:
-
-- First, `sendMessage` and `installPackage` ask every time, with no "Always allow".
-- Then, `constrain` runs a function on each `callPaidApi` call. A free call runs, a paid call asks, and a call with no estimate is refused with a message the model can act on.
-- Finally, if a constraint throws or returns anything unexpected, B4.run denies the call. It fails closed.
-
-To be honest about the tradeoffs, an "Always" answer on a shell command saves a prefix of that command, so I'm careful with "Always" on anything destructive.
-And an allow list isn't a sandbox, so I'd still run the shell somewhere it can't do real damage. B4.run has a [sandbox](https://b4.run/docs/sandbox) option for that.
-
-## Which framework should you pick?
-
-All of these have a real approval API, so I'd pick based on your backend, not on the approval feature.
-
-- **LangGraph** if you want the most control. `interrupt()` can pause anywhere in the graph.
-- **B4.run** if you want LangGraph with the approval rules in configuration, including per-call approvals and argument checks.
-- **Microsoft Agent Framework** if you're in the .NET or Azure world. `approval_mode="always_require"` is about as simple as it gets.
-- **AWS Strands** if you're on AWS. You define what approve, decline, and edit mean in the response.
-- **Mastra** if your backend is TypeScript and you want suspend and resume with typed schemas.
-- **Pydantic AI** if you want conditional approval and edited arguments built in, with an AG-UI adapter in the same package.
+And the "always" half of the same policy says to ask clarifying questions when requirements are ambiguous, which is the agent admitting it doesn't know.
 
 ## How do I keep people reading?
 
@@ -650,22 +300,20 @@ At that point you have the look of a review without the review.
 Here are a few things that help:
 
 - Pause before the action, not at every step. The demo lists freely and pauses once, before the delete.
-- Batch related decisions. The demo asks once for all three backups, not once per backup.
+- Batch related decisions. One question covers all three backups.
 - Show the real values and the reason. A card that names each backup and the total size is something a person can actually decide.
-- Look at what people actually do. If a kind of request is approved without changes nearly every time, you might be able to loosen the policy.
+- Watch what people do. If a kind of request is approved without changes nearly every time, you might be able to loosen the policy.
 
-> The UI asks the question. The server still has to enforce the answer.
-
-The retention hold in the demo is enforced in the tool, not in the card.
-In your own app, also authorize the person who approved and make the write safe to retry.
+The UI asks the question, but the server still has to enforce the answer.
+The retention hold is enforced in the tool, not in the card.
+In your own app, also check who approved and make the write safe to retry.
 
 ## Conclusion
 
-In summary, an agent should stop and ask a person when the action can't be undone, when the decision belongs to someone, or when the agent is guessing.
+In summary, an agent should stop and ask a person when the action can't be undone, when the decision belongs to someone else, or when the agent is guessing.
 Put that rule in code you can test, ideally inside the tool that does the damage.
-Every framework here supports it.
 Everything else should just run. 👍
 
-Try the backup cleanup in the [demo](https://demo.threadplane.ai/embed?featured=approve-before-a-destructive), then decline it and see what the agent does next.
+Try the backup cleanup in the [demo](https://demo.threadplane.ai/embed?featured=approve-before-a-destructive), then ignore it and see what the agent does next.
 How do you decide where your agents pause?
 Please share the rules you've landed on, I'd love to learn from them!
