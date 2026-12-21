@@ -1,30 +1,46 @@
 ---
 title: 'Angular Chat App Tutorial with LangChain and LangGraph'
-description: 'Build a multi-thread Angular chat app on LangGraph: a conversation sidebar, server-titled threads, and bookmarkable URLs that survive a refresh.'
+description: 'Build a multi-thread Angular chat on LangGraph: one signal for the active thread, kept in the URL, and a sidebar of threads the server titles.'
 date: 2026-08-13
 tags: [tutorial, langgraph, langchain, angular, threads, agentic-ui]
 author: brian
 featured: false
 draft: false
+next:
+  label: 'Run the persistence example'
+  href: '/docs/angular/langgraph/guides/persistence?mode=run'
 ---
 
-Keep the active thread ID in Angular's router and load its checkpoint from the LangGraph server.
-That gives you a bookmarkable [Angular chat UI](/chat) with a conversation sidebar and the right history after a refresh.
+Let's build an [Angular chat](/chat) on LangGraph with a conversation sidebar, server-written titles and links you can bookmark.
 
-The two views read different data. `<chat>` renders the active conversation. `<chat-thread-sidebar>` reads a directory of threads.
-For me, that split is the thing to hold onto. A sidebar full of titles can look fine even when the server has lost every message.
+The whole app rests on one decision.
+The active thread ID lives in a single Angular signal, and that signal stays in sync with the URL.
+Everything durable stays on the LangGraph server: the sidebar lists its threads, and the chat loads one thread's saved messages.
+Once the ID is a signal, picking a conversation, starting a new one and restoring a link are all the same move: set the signal.
 
 If you only want the streaming surface, start with [Build a Streaming Chat UI in Angular with LangGraph](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph).
-This post adds thread selection, server-generated titles and URL restoration on **Threadplane 0.4.0**.
-For existing apps, the [migration guide](/docs/angular/chat/migrations/upgrading) maps the old thread adapter to its directory replacement.
+This post builds on it with **Threadplane 0.4.0**.
+
+## Goals
+
+- Run a LangGraph server that answers and gives each thread a title.
+- Keep the active thread in one signal that the agent follows.
+- List the server's threads in `<chat-thread-sidebar>`.
+- Make every conversation a URL that survives a refresh, and redirect stale ones.
+- Have fun!
 
 ## How do we get a LangGraph server running?
 
-Use a server with a thread API and retained checkpoints.
-The [thread example project](https://github.com/cacheplane/threadplane/tree/main/cockpit/chat/threads/python) includes the Python dependencies and a complete title generator. Here is a shorter graph for this tutorial.
+Use a server with the thread API and saved checkpoints.
+`langgraph dev` gives you both on your machine.
+The [threads example](https://github.com/cacheplane/threadplane/tree/main/cockpit/chat/threads/python) locks these versions:
+
+```bash
+python -m pip install langgraph==1.3.5 langchain-openai==1.3.2 "langgraph-cli[inmem]==0.5.2"
+```
 
 Now let's write `graph.py`.
-It has a generate node, and a second node that gives the thread a title:
+It has a node that answers, and a second node that gives the thread a title:
 
 ```python
 import os
@@ -32,13 +48,17 @@ import os
 from langchain_core.messages import SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_openai import ChatOpenAI
+from langgraph.constants import TAG_NOSTREAM
 from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph_sdk import get_client
 
 llm = ChatOpenAI(model=os.environ["OPENAI_MODEL"])
+# Tagged so the title's tokens never stream into the chat.
+titler = ChatOpenAI(model=os.environ["OPENAI_MODEL"], tags=[TAG_NOSTREAM])
 
-SYSTEM = SystemMessage(
-    content="You are a concise assistant for an Angular chat app. Keep answers short."
+SYSTEM = SystemMessage(content="You are a concise assistant. Keep answers short.")
+TITLE = SystemMessage(
+    content="In 3-5 words, summarize what the user is asking about. Output only the title."
 )
 
 
@@ -48,27 +68,20 @@ async def generate(state: MessagesState) -> dict:
 
 
 async def title_thread(state: MessagesState, config: RunnableConfig) -> dict:
-    """Write a short title into thread metadata, once, after the first reply."""
+    """Write metadata.title once, after the first reply."""
     thread_id = (config.get("configurable") or {}).get("thread_id")
-    if not isinstance(thread_id, str) or not thread_id:
+    if not thread_id:
         return {}
-
-    client = get_client(url=os.environ.get("LANGGRAPH_API_URL"))
-    thread = await client.threads.get(thread_id)
-    if (thread.get("metadata") or {}).get("title"):
-        return {}
-
-    titled = await llm.ainvoke(
-        [
-            SystemMessage(
-                content="In 3-5 words, summarize what the user is asking about. "
-                "Output ONLY the title."
-            ),
-            *state["messages"],
-        ]
-    )
-    if isinstance(titled.content, str):
-        await client.threads.update(thread_id, metadata={"title": titled.content.strip()})
+    try:
+        client = get_client(url=os.environ.get("LANGGRAPH_API_URL"))
+        thread = await client.threads.get(thread_id)
+        if (thread.get("metadata") or {}).get("title"):
+            return {}
+        titled = await titler.ainvoke([TITLE, state["messages"][0]])
+        if isinstance(titled.content, str) and titled.content.strip():
+            await client.threads.update(thread_id, metadata={"title": titled.content.strip()})
+    except Exception as error:  # A missing title must never fail the reply.
+        print(f"title_thread failed for {thread_id}: {error}", flush=True)
     return {}
 
 
@@ -82,16 +95,18 @@ builder.add_edge("title_thread", END)
 graph = builder.compile()
 ```
 
-Let's call out two things there.
+Let's call out three things there.
 
-**No checkpointer.** `graph.compile()` takes no argument.
-`langgraph dev` (and LangGraph Platform) provide persistence themselves, and compiling one in fights the server.
-This trips people up because most LangGraph tutorials you'll read are about invoking a graph in-process, where you _do_ pass `MemorySaver()`.
+**No checkpointer.** `builder.compile()` takes no argument.
+`langgraph dev` and LangGraph Platform save checkpoints for you, and compiling one in fights the server.
+Most LangGraph tutorials invoke a graph in-process, where you _do_ pass `MemorySaver()`, so this one is easy to get backwards.
 
-**`title_thread` calls back into the server.** It's the same SDK your Angular app will use, pointed at the thread it's currently running inside.
-Leaving `url` as `None` lets the SDK use its in-process transport instead of an HTTP round trip.
+**`title_thread` calls back into the server.** It uses the same thread API your Angular app will use, pointed at the thread it's running inside.
+Leaving `LANGGRAPH_API_URL` unset passes `url=None`, which lets the SDK reach the server in-process instead of over HTTP.
 
-Add `langgraph.json`:
+**The title model is tagged `TAG_NOSTREAM`.** The server streams the tokens of every model call in the graph, so an untagged title call would show up in the chat as a second reply.
+
+Add `langgraph.json` next to it:
 
 ```json
 {
@@ -102,26 +117,34 @@ Add `langgraph.json`:
 }
 ```
 
-Set `OPENAI_MODEL` and `OPENAI_API_KEY` on the server and serve the graph through your LangGraph development server on port 2024.
+Put `OPENAI_API_KEY` and `OPENAI_MODEL` in `.env`, then start the server with `langgraph dev`.
+It listens on port 2024.
 
-The `chat` key in `graphs` is what you'll pass to Angular as `assistantId`.
-That mapping is easy to forget later when the id doesn't match and every run 404s.
+The `chat` key in `graphs` is the `assistantId` you'll pass to Angular.
+That's an easy one to forget when every run comes back 404.
 
 ## How do we bind Angular to it?
 
-Use the [LangGraph package and peer versions](/docs/angular/langgraph/getting-started/installation).
-This browser-only example uses one signal per application injector so the provider and sidebar share the same selection.
-Put the following in `app.config.ts`. The route table below belongs in `app.routes.ts`.
+Install the Angular package and the LangGraph adapter at the same version:
+
+```bash
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
+```
+
+Then put this in `app.config.ts`.
+It creates the one signal everything else shares, and hands it to the agent.
 
 ```ts
 import { inject, InjectionToken, signal, type ApplicationConfig } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideAgent, provideThreadDirectory } from '@threadplane/angular';
-import { createSession, createLangGraphThreadDirectory } from '@threadplane/langgraph';
+import { createLangGraphThreadDirectory, createSession } from '@threadplane/langgraph';
 import { routes } from './app.routes';
 
 const apiUrl = 'http://localhost:2024';
+
 export const ACTIVE_THREAD = new InjectionToken('active thread', {
+  providedIn: 'root',
   factory: () => signal<string | null>(null),
 });
 
@@ -145,13 +168,16 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-`threadId` tells the agent which thread to follow. `onThreadId` goes in the other direction.
-When the session creates a thread on first submit, the callback writes the new ID back into the same signal.
+`threadId` tells the agent which thread to follow.
+Whenever the signal changes, the agent loads that thread's saved messages, and `null` means a new conversation.
+`onThreadId` goes the other way.
+When the first message creates a thread on the server, the agent reports its new ID, and we write it into the same signal.
 
 ## How do we render the sidebar?
 
-The sidebar refreshes the directory when it mounts and after a run. Row actions like rename and archive use that directory too.
-Here is `shell.component.ts`.
+The sidebar reads a directory of threads, not the conversation.
+It refreshes when it mounts and after each run, and its row menus rename, archive and delete through the same directory.
+Here's `shell.component.ts`:
 
 ```ts
 import { Component, inject } from '@angular/core';
@@ -168,9 +194,9 @@ import { ACTIVE_THREAD } from './app.config';
       [directory]="threads.directory"
       [agent]="agent"
       [activeThreadId]="activeThread()"
+      (threadSelected)="activeThread.set($event)"
       (newChat)="activeThread.set(null)"
       (activeThreadRemoved)="activeThread.set(null)"
-      (threadSelected)="activeThread.set($event)"
     />
     <main class="chat-pane"><chat [agent]="agent" /></main>
   `,
@@ -180,9 +206,9 @@ import { ACTIVE_THREAD } from './app.config';
   `,
 })
 export class ShellComponent {
-  readonly activeThread = inject(ACTIVE_THREAD);
-  readonly threads = injectThreadDirectory();
-  readonly agent = injectAgent();
+  protected readonly activeThread = inject(ACTIVE_THREAD);
+  protected readonly threads = injectThreadDirectory();
+  protected readonly agent = injectAgent();
 
   constructor() {
     injectThreadRouting({
@@ -195,87 +221,84 @@ export class ShellComponent {
 
 Selecting a conversation is `activeThread.set($event)`.
 Starting a new one is `activeThread.set(null)`.
-Both work because the agent watches that signal.
+Both work because the agent follows that signal.
 
 ## How do links survive a refresh?
 
-That's `injectThreadRouting()`, and it's three lines in the constructor above.
+That's `injectThreadRouting()`, the three lines in the constructor.
 
-It restores the thread id from the URL on load, stamps signal changes back into the URL, and keeps the two in sync across back/forward.
-**The URL is the only source of truth — nothing is written to localStorage**, which is what makes links shareable without extra plumbing.
+It reads the thread ID from the URL when the page loads, writes the signal back into the URL whenever it changes, and keeps the two in step on back and forward.
+**The URL is the only place the ID is kept.** Nothing goes to `localStorage`, which is what makes a link shareable without any extra plumbing.
 
-The `validate` callback earns its place the first time someone pastes a stale link.
-It runs on any id that appears in the URL; returning `false` redirects to the bare path with `replaceUrl: true`, so the dead URL doesn't sit in history.
-`threads.getThread()` returns `null` on a 404 and rethrows genuine network errors, so `.then(Boolean)` is the whole implementation.
+The `validate` callback earns its place the first time someone opens a stale link.
+It checks each ID that appears in the URL.
+When it resolves `false`, the helper navigates to the bare path with `replaceUrl: true`, so the dead link doesn't stay in history.
+`getThread()` resolves `null` for a thread that doesn't exist and rethrows real network errors, so `.then(Boolean)` is the whole implementation.
 
-Use one route matcher for both URL shapes so stamping the ID during the first run keeps the same shell mounted.
-This example assumes a dedicated app with a root router outlet.
+One route matches both URL shapes, `/` and `/<thread id>`, so writing the ID into the URL during the first run keeps the same shell mounted.
+This goes in `app.routes.ts`:
 
 ```ts
 import type { Routes } from '@angular/router';
 
-export const routes: Routes = [{
-  matcher: (segments) => segments.length <= 1 ? { consumed: segments } : null,
-  loadComponent: () => import('./shell.component').then((m) => m.ShellComponent),
-}];
+export const routes: Routes = [
+  {
+    matcher: (segments) => (segments.length <= 1 ? { consumed: segments } : null),
+    loadComponent: () => import('./shell.component').then((m) => m.ShellComponent),
+  },
+];
 ```
 
-Try it with two conversations.
+Let's see the whole thing move.
+Every button below does what the matching action does in the app you just built, and the panel shows the signal, the URL and the sidebar after each one.
 
-1. Send “Remember the word juniper.” Save the URL once the reply finishes.
-2. Start a new conversation and ask about something else. The URL should change to a different ID.
-3. Return to the saved URL, then reload. Check that the first transcript returns and the second is absent.
-4. Archive or delete a test thread according to your server's policy. A missing thread should redirect to the bare route. A connection error should surface as a failure.
+<ThreadUrlFigure />
+
+Try it in your own app with two conversations.
+Send the first message, save the URL, start a second conversation, then open the saved URL and reload.
+The first transcript should come back and the second shouldn't be in it.
 
 ## Where do thread titles come from?
 
-The server, which is why `title_thread` is in the graph at all.
+The server, which is why `title_thread` is in the graph.
 
-The LangGraph directory reads the label from `metadata.title`.
-Threads that don't have one yet render as `Untitled` (configurable with `titleFallback` on `createLangGraphThreadDirectory`).
+The LangGraph directory reads each row's label from the thread's `metadata.title`.
+A thread without one shows the `titleFallback` we passed, `Untitled`.
 
-There's a wrinkle worth knowing, and it shows up on the very first conversation.
+The sidebar doesn't learn about a new thread while its first reply streams.
+It refreshes when the run ends, and the title node runs inside that run, so the new row usually arrives with its title already on it.
+You'll see `Untitled` when the title call failed, or when the sidebar reloads in the middle of a first run.
 
-A new conversation appears in the sidebar as **Untitled** and _stays_ Untitled for a while.
-The title node writes `metadata.title` during the run, but the thread list keeps returning the old value for several seconds after the run ends, so the sidebar refresh reads a thread that isn't titled yet.
+That's why `title_thread` catches its own errors.
+The title is a nicety, and I don't think a failed title should ever fail the reply.
 
-My first instinct was to refresh a second time on a delay.
-That doesn't work, and I'd rather save you the detour: against `langgraph dev` I tried a 1.5s follow-up, then a 4s one, then a bounded poll refreshing five times at 1.5s intervals.
-All three finished before the new title showed up in the list, while a direct fetch of that same thread already had it.
+It's also worth seeing that the sidebar and the chat read different records.
 
-So don't engineer around it with a timer.
-The label settles on the next list refresh you were going to do anyway: the next message, a navigation, or a reload.
+<TwoReadsFigure />
 
-If you want the row correct immediately, own the label instead of waiting for it: title the thread optimistically in your own state from the first user message, and let the server's value replace it whenever the list catches up.
-That sidesteps the race rather than racing it.
-
-Either way, don't make the title node block the run to keep a sidebar label in sync.
-For me, that's the wrong trade.
-The title is a nicety, and the conversation shouldn't wait on it.
-
-## What about the bundle?
-
-Measure your app with the SDK included. If you want to load the backend package on demand, use dynamic imports for the session and directory factories. The [session migration guide](/docs/angular/chat/migrations/upgrading) shows the async factory pattern.
+That split is the thing I'd hold onto.
+When a title looks wrong, check the thread's metadata.
+When a conversation looks wrong, check its history.
+They're separate records, so one can be fine while the other isn't: a failed title leaves `Untitled` above a conversation that loads normally.
 
 ## What still needs work before production?
 
 The app runs now, but it isn't finished.
 
-- **The checkpointer has to be durable.** Verify [checkpoint persistence](/docs/angular/langgraph/guides/persistence) across server restarts. A bookmarked URL can outlive the data it points at.
-- **Threads need owners.** A `threadId` in a URL is an identifier, not proof the caller may read that conversation. Bind threads to the authenticated user on the server; `client.threads.search()` will happily list everything otherwise.
-- **The API key can't live in the browser.** Right now Angular talks to `localhost:2024` directly. In production put a same-origin backend-for-frontend in front, and make `apiUrl` point at that.
-- **A buffering proxy breaks streaming.** If a gateway sits in the path, disable response buffering and preserve the streaming content type, or your token-by-token UI becomes a spinner.
-- **Errors need a path back.** The `Agent` contract offers optional `retry()` and `regenerate()` commands; `<chat>` wires both. Decide what a failed run should look like before a user finds out for you.
+- **Checkpoints have to be durable.** Check [persistence](/docs/angular/langgraph/guides/persistence) across server restarts. A bookmarked URL can outlive the data it points at.
+- **Threads need owners.** A thread ID in a URL is an identifier, not proof the caller may read that conversation. Bind threads to the signed-in user on the server, or `threads.search()` will list everyone's.
+- **The API key stays on the server.** Here Angular talks to `localhost:2024` directly. In production, put a same-origin route in front of LangGraph and point `apiUrl` at it.
+- **A buffering proxy breaks streaming.** Disable response buffering and keep the streaming content type, or the token-by-token reply turns into a spinner.
+- **Failed runs need a way back.** `<chat>` wires the agent's `retry()` and `regenerate()`. Decide what a failed run looks like before a user finds out for you.
 
 ## Conclusion
 
 The useful split here is that the server already owns everything durable.
-LangGraph checkpoints the conversation and stores the thread; the Angular app subscribes to one thread through a signal and lists the rest through the thread adapter.
+LangGraph saves each conversation and stores the thread list.
+The Angular app follows one thread through a signal and lists the rest through the thread directory.
 
-Once `threadId` is a signal, most of what feels like "app" is just setting it: from a click, from the URL, from a new run.
-That's the part I'd take away from this even if you build the UI yourself.
+Once the thread ID is a signal, most of what feels like "app" is just setting it: from a click, from the URL, or from a new run.
+That's the part I'd take away even if you build the UI yourself.
 
-Start with `langgraph dev`, get the sidebar listing real threads, then swap in a durable checkpointer and put an authenticated proxy in front.
-
-Then go spend your time on the parts your users actually see.
+Start with `langgraph dev`, get the sidebar listing real threads, then add a durable checkpointer and an authenticated route in front.
 Have fun, and let me know how your sidebar turns out!

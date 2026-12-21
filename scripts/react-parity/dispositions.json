@@ -32,6 +32,7 @@
     {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#A2uiV1SurfaceComponent", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#FormattedText", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#NodeView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/shared/a2ui/reference/sdk-0-4-0.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
     {"id": "doc:apps/website/content/docs/angular/a2ui/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
     {"id": "doc:apps/website/content/docs/angular/chat/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
     {"id": "doc:apps/website/content/docs/angular/render/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},

@@ -71,6 +71,24 @@ test('A2UI keeps the last permalink and end-of-page controls reachable', async (
   await expect(reader.locator('.docs-index-search-button')).toBeInViewport({ ratio: 1 });
 });
 
+test.describe('touch reader', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test('keeps footer navigation and search usable without a keyboard hint', async ({ page }) => {
+    await page.goto('/docs/angular/langgraph/guides/streaming');
+    const reader = page.locator('[data-workspace-shell][data-hydrated=true] .docs-workspace-article');
+    await reader.evaluate((el) => el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }));
+    const pagination = reader.getByRole('navigation', { name: 'Previous and next page' });
+    await expect(pagination.getByRole('link', { name: /^Previous / })).toBeVisible();
+    await expect(pagination.getByRole('link', { name: /^Next / })).toBeVisible();
+    const search = reader.getByRole('button', { name: 'Search the docs', exact: true });
+    await expect(search).toBeInViewport({ ratio: 1 });
+    await expect(search.locator('[data-ui="pill"]')).toBeHidden();
+    await search.tap();
+    await expect(page.getByRole('dialog')).toBeVisible();
+  });
+});
+
 for (const width of [390, 768, 1440]) {
   test(`docs title clears the nav and stays in place through hydration at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
