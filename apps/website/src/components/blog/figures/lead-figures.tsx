@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
-import { RecordsFigure } from './traces/RecordsFigure';
+// Loaded on demand: only the post that opens with a figure downloads its code.
+import { RecordsFigure } from './lazy-figures';
 
 /**
  * Figures a post can open with, keyed by the `leadFigure` frontmatter value.
