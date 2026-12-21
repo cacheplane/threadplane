@@ -112,23 +112,47 @@ export interface SurfaceComponent {
 }
 type Node = SurfaceComponent;
 
-function a2uiNodes(text: string, problems: string[]): Node[] {
+/** The components of one surface. `label` names the surface when a reply has several. */
+interface Group {
+  readonly label: string;
+  readonly nodes: Node[];
+}
+
+function a2uiGroups(text: string, problems: string[]): Group[] {
   const lines = text.slice(A2UI_PREFIX.length).split('\n').filter((line) => line.trim());
   // The parser skips a line it cannot read, as it must mid-stream. A finished
   // surface should have none, so a shortfall here is a defect.
   const messages = createA2uiMessageParser().push(lines.join('\n') + '\n');
   if (messages.length !== lines.length)
     problems.push(`${lines.length - messages.length} of ${lines.length} lines are not A2UI messages`);
-  if (!messages.some((message) => 'createSurface' in message))
-    problems.push('no createSurface message');
-  return messages.flatMap((message) =>
-    'updateComponents' in message
-      ? message.updateComponents.components.map((component) => {
-          const { id, component: type } = component;
-          return { id, type, children: a2uiChildren(component) };
-        })
-      : []
-  );
+
+  // Apply the messages the way the renderer does: a later update replaces a
+  // component by its id, and a deleted surface is gone.
+  const surfaces = new Map<string, { created: boolean; components: Map<string, Node> }>();
+  const at = (surfaceId: string) => {
+    let surface = surfaces.get(surfaceId);
+    if (!surface) surfaces.set(surfaceId, (surface = { created: false, components: new Map() }));
+    return surface;
+  };
+  for (const message of messages) {
+    if ('deleteSurface' in message) surfaces.delete(message.deleteSurface.surfaceId);
+    else if ('createSurface' in message) at(message.createSurface.surfaceId).created = true;
+    else if ('updateComponents' in message) {
+      const { components } = at(message.updateComponents.surfaceId);
+      for (const component of message.updateComponents.components)
+        components.set(component.id, {
+          id: component.id,
+          type: component.component,
+          children: a2uiChildren(component),
+        });
+    }
+  }
+  if (!surfaces.size) problems.push('no surface is left to render');
+  return [...surfaces].map(([surfaceId, surface]) => {
+    const label = surfaces.size > 1 ? `surface ${surfaceId} · ` : '';
+    if (!surface.created) problems.push(`${label}no createSurface message`);
+    return { label, nodes: [...surface.components.values()] };
+  });
 }
 
 /** Every component an A2UI component refers to, by any of the fields that hold an id. */
@@ -145,7 +169,7 @@ function a2uiChildren(component: object): string[] {
   ].filter((id): id is string => typeof id === 'string');
 }
 
-function jsonRenderNodes(text: string, problems: string[]): Node[] {
+function jsonRenderGroups(text: string, problems: string[]): Group[] {
   let spec: { root?: unknown; elements?: Record<string, { type?: unknown; children?: unknown }> };
   try {
     spec = JSON.parse(text);
@@ -153,36 +177,37 @@ function jsonRenderNodes(text: string, problems: string[]): Node[] {
     problems.push(`not JSON: ${(error as Error).message}`);
     return [];
   }
-  const elements = spec.elements ?? {};
-  if (typeof spec.root !== 'string' || !(spec.root in elements))
-    problems.push('root does not name an element');
-  return Object.entries(elements).map(([id, element]) => ({
+  // The element `root` names is the root, whatever its key is.
+  const nodes = Object.entries(spec.elements ?? {}).map(([id, element]) => ({
     id: id === spec.root ? 'root' : id,
     type: element.type,
     children: (Array.isArray(element.children) ? element.children : []).map((child) =>
       child === spec.root ? 'root' : String(child)
     ),
   }));
+  return [{ label: '', nodes }];
 }
 
-function readSurface(surface: Surface, problems: string[]): Node[] {
+function readSurface(surface: Surface, problems: string[]): Group[] {
   return surface.kind === 'a2ui'
-    ? a2uiNodes(surface.text, problems)
-    : jsonRenderNodes(surface.text, problems);
+    ? a2uiGroups(surface.text, problems)
+    : jsonRenderGroups(surface.text, problems);
 }
 
 /**
- * The components of a surface, for asserting on what a test can name: that a
- * chart is there, or that a form has exactly two inputs.
+ * The components of a surface as the renderer ends up holding them, for
+ * asserting on what a test can name: that a chart is there, or that a form has
+ * exactly two inputs. A component that was updated counts once.
  */
 export function surfaceComponents(surface: Surface): SurfaceComponent[] {
-  return readSurface(surface, []);
+  return readSurface(surface, []).flatMap((group) => group.nodes);
 }
 
 /**
  * Exact, offline checks on a published surface. Returns one line per problem;
- * an empty list means every line parsed, every component is in the catalog and
- * every component is attached to the root. Pass the catalog your agent draws
+ * an empty list means every line parsed, every surface was created and has a
+ * root, every component is in the catalog and every component is attached to
+ * the root. Pass the catalog your agent draws
  * from; the default is the basic one. Props and data bindings are not checked.
  */
 export function validateSurface(
@@ -190,26 +215,28 @@ export function validateSurface(
   catalog: ReadonlySet<string> = BASIC_CATALOG
 ): string[] {
   const problems: string[] = [];
-  const nodes = readSurface(surface, problems);
-  const byId = new Map(nodes.map((node) => [node.id, node]));
-  if (nodes.length && !byId.has('root')) problems.push('no root component');
-  for (const node of nodes) {
-    if (typeof node.type !== 'string' || !catalog.has(node.type))
-      problems.push(`${node.id}: ${String(node.type)} is not in the catalog`);
-    for (const child of node.children)
-      if (!byId.has(child)) problems.push(`${node.id}: child ${child} is not defined`);
-  }
-  // A component nothing refers to is never drawn.
-  const reached = new Set<string>();
-  const visit = (id: string): void => {
-    if (reached.has(id)) return;
-    reached.add(id);
-    byId.get(id)?.children.forEach(visit);
-  };
-  if (byId.has('root')) {
-    visit('root');
-    for (const node of nodes)
-      if (!reached.has(node.id)) problems.push(`${node.id}: not attached to the root`);
+  for (const { label, nodes } of readSurface(surface, problems)) {
+    const byId = new Map(nodes.map((node) => [node.id, node]));
+    // Nothing is drawn without a root, so a surface with no components fails too.
+    if (!byId.has('root')) problems.push(`${label}no root component`);
+    for (const node of nodes) {
+      if (typeof node.type !== 'string' || !catalog.has(node.type))
+        problems.push(`${label}${node.id}: ${String(node.type)} is not in the catalog`);
+      for (const child of node.children)
+        if (!byId.has(child)) problems.push(`${label}${node.id}: child ${child} is not defined`);
+    }
+    // A component nothing refers to is never drawn.
+    const reached = new Set<string>();
+    const visit = (id: string): void => {
+      if (reached.has(id)) return;
+      reached.add(id);
+      byId.get(id)?.children.forEach(visit);
+    };
+    if (byId.has('root')) {
+      visit('root');
+      for (const node of nodes)
+        if (!reached.has(node.id)) problems.push(`${label}${node.id}: not attached to the root`);
+    }
   }
   return problems;
 }

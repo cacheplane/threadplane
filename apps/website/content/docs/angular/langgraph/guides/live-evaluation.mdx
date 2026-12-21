@@ -113,7 +113,8 @@ In the code above we are using two functions from `genui-eval.ts`:
 What counts as a problem?
 For an A2UI surface, the function feeds every line to `createA2uiMessageParser` from `@threadplane/a2ui` and counts what comes back.
 The parser skips a line it cannot read (it has to, while a reply is still streaming), so a finished surface with fewer messages than lines is broken.
-It then checks that a surface was created, that every component is in the catalog, that every child is defined, and that every component is attached to the root.
+Next, it applies the messages the way the renderer does, so a component that a later message updates counts once, and a deleted surface is gone.
+Finally, it checks that each surface was created and has a root, that every component is in the catalog, that every child is defined, and that every component is attached to the root.
 A json-render spec gets the same checks after `JSON.parse`.
 
 The default catalog is the A2UI basic one.
@@ -302,15 +303,16 @@ without email     1.94
 without message   2.02
 ```
 
-On the small form, the judge noticed.
-Across two runs, five of the six broken forms came back at level 2 and sure, and one came back unsure.
+On the small form, the judge noticed most of the time.
+Across three runs, seven of the nine broken forms came back at level 2 and sure, and one came back unsure.
+The ninth came back at 2.80 and sure, which rounds to a pass.
 
-On a dashboard with seven panels, it did not.
+On a dashboard with seven panels, it did not notice at all.
 With a requested chart removed from the spec, the tool calls, and the reply, `complete` stayed at 2.94 and the judge was sure.
 The passages it quoted were the request and the agent's own closing summary, and not the spec.
 
 This is why I put the counts first.
-Assert exactly on what you can name, and treat `complete` as a line in a report for anything larger than a small form.
+Assert exactly on what you can name, and treat `complete` as a line in a report, never as the only check on a field you can count.
 
 ## What should I not expect from it?
 

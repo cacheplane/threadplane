@@ -78,10 +78,18 @@ it('builds a sign-up form with two fields', async () => {
     expect(lines.length).toBeGreaterThan(0);
     expect(surface).toHaveLength(lines.length);
 
-    const components = surface.flatMap((message) =>
-      'updateComponents' in message ? message.updateComponents.components : []
+    // A later message can replace a component by its id, so keep the last one.
+    const components = new Map(
+      surface.flatMap((message) =>
+        'updateComponents' in message
+          ? message.updateComponents.components.map((c) => [c.id, c] as const)
+          : []
+      )
     );
-    expect(components.filter((c) => c.component === 'TextField')).toHaveLength(2);
+    expect(components.has('root')).toBe(true);
+    expect(
+      [...components.values()].filter((c) => c.component === 'TextField')
+    ).toHaveLength(2);
   } finally {
     await session.dispose();
   }
@@ -93,6 +101,7 @@ A few things to note in the code above:
 - `createSession` is the same session your `AgentProvider` factory creates, and here it's running in Node.
 - There's no React in the test, and that's the point: `messages` is what `Chat` would have rendered from.
 - The parser skips a line it can't read (it has to, while a reply is still streaming), so a finished form with fewer messages than lines is broken.
+- A later message can replace a component by its id, so the test keeps the last one. It also checks for a `root`, because nothing is drawn without one.
 - "Email and password only" means two text fields, so we count them.
 - The `60_000` is a timeout. A live turn takes several seconds, and Vitest gives up after five.
 
@@ -232,12 +241,12 @@ A wider band means fewer false alarms, and more answers that you read by hand.
 
 A passing run also doesn't tell you that a question *can* fail, so we broke some forms on purpose:
 
-- With one field deleted from a three-field contact form, `complete` dropped from 2.96 to about 2.0, and five of the six answers were sure.
+- With one field deleted from a three-field contact form, `complete` dropped from 2.96 to about 2.0 in seven of nine tries. One answer was unsure, and one stayed at 2.80 and sure, which rounds to a pass.
 - On a dashboard with seven panels, the judge didn't notice. With a requested chart removed from the spec, the tool calls, and the reply, `complete` stayed at 2.94 and the judge was sure.
 - On a turn that answered in prose, with no form at all, the judge still scored `complete` at 2.89 and was sure.
 
 This is why I put the counts first.
-Assert exactly on what you can name, and treat `complete` as something to read for anything larger than a small form.
+Assert exactly on what you can name, and treat `complete` as something to read, never as the only check on a field you can count.
 The example's `calibration.eval.spec.ts` shows how to delete a field before you send the run.
 
 ## What won't this catch?

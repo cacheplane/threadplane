@@ -25,6 +25,7 @@ The suite creates real threads. `langgraph dev` keeps them in `examples/chat/pyt
 | File | What it holds |
 | --- | --- |
 | `genui-eval.ts` | The functions the guide walks through: `lastTurn`, `toTrajectory`, `findSurface`, `validateSurface`, `surfaceComponents`, `GENUI_QUESTIONS`, `judge`. Copy this one. |
+| `genui-eval.spec.ts` | Offline checks of the surface helpers. They need no agent and no keys, and run first. |
 | `genui.eval.spec.ts` | Eight prompts in both generative UI modes: exact checks and counts first, then the judge. |
 | `calibration.eval.spec.ts` | Removes one field at a time from a live form and prints what the judge makes of it. |
 | `agent-server.ts` | Starts and stops the example agent for the suite. |

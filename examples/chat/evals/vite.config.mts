@@ -19,7 +19,8 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['**/*.eval.spec.ts'],
+    // The live evaluations, plus the offline checks of the helpers they use.
+    include: ['**/*.eval.spec.ts', 'genui-eval.spec.ts'],
     passWithNoTests: false,
     // The report is printed once every run has been judged.
     disableConsoleIntercept: true,
