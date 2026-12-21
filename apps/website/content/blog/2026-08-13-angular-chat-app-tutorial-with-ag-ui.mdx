@@ -43,7 +43,6 @@ Play it through and watch the runs on the right: each one is a POST to the agent
 
 The model ends a run every time it asks for a browser tool.
 The browser runs the tool, adds the result to the transcript and starts the next run.
-That's the whole loop, and the rest of this post is the code for each piece.
 
 ## How do we get an AG-UI endpoint running?
 
@@ -150,6 +149,9 @@ Set `OPENAI_API_KEY` and `OPENAI_MODEL` (any tool-capable model on your account)
 ```bash
 uvicorn server:app --port 8000
 ```
+
+The first run prints a `LangChainDeprecationWarning` about `internal_call_metadata()`.
+It comes from inside `ag-ui-langgraph`, not from your code, and the pinned versions still support the call, so you can leave it.
 
 ## How do we bind Angular to it?
 
@@ -302,6 +304,8 @@ export class LinkCardComponent {
 ```
 
 The inputs are optional because the arguments stream in, so the card can render before the last one arrives.
+A `view` has no result of its own, so the chat answers the call with `{ shown: true }` as soon as it's pending.
+The next run doesn't wait for the card to render.
 
 ### An `ask` component
 
@@ -385,7 +389,8 @@ export class ReadingListComponent {
 }
 ```
 
-Mount `ReadingListComponent` on a page and ask the assistant to save a link.
+Route to it from `app.routes.ts` with `{ path: '', component: ReadingListComponent }`, run `ng serve` and open `http://localhost:4200`.
+Ask the assistant to save a link.
 You'll see `add_link` run in the browser, the count go up, and `link_card` render inside the transcript as a real component.
 
 ## How does the agent share state?
@@ -412,8 +417,28 @@ So the server finds the IDs of the `add_link` calls first, then counts the resul
 ## What changes when we swap the backend?
 
 Keep the registry and the components.
-Change the session factory, then check how the new backend reads the catalog.
-The direct LangGraph adapter sends the catalog as `client_tools`, while the AG-UI bridge above reads `tools`.
+For a LangGraph server, this is the whole change in `app.config.ts`:
+
+```diff
+ import type { ApplicationConfig } from '@angular/core';
+ import { provideAgent } from '@threadplane/angular';
+
+ export const appConfig: ApplicationConfig = {
+   providers: [
+     provideAgent({
+       createSession: (context) =>
+-        import('@threadplane/ag-ui').then(({ createSession }) =>
+-          createSession({ ...context, url: 'http://localhost:8000/agent' }),
++        import('@threadplane/langgraph').then(({ createSession }) =>
++          createSession({ ...context, apiUrl: 'http://localhost:2024', assistantId: 'chat' }),
+         ),
+     }),
+   ],
+ };
+```
+
+`assistantId` names a graph in that server's `langgraph.json`.
+The graph changes in one place too: the direct LangGraph adapter sends the catalog as `client_tools`, while the AG-UI bridge above reads `tools`.
 The [runtime comparison](/blog/what-changes-when-the-runtime-changes) shows the provider change side by side.
 
 AG-UI also doesn't give you a list of old conversations.

@@ -33,7 +33,7 @@ This post builds on it with **Threadplane 0.4.0**.
 
 Use a server with the thread API and saved checkpoints.
 `langgraph dev` gives you both on your machine.
-The [threads example](https://github.com/cacheplane/threadplane/tree/main/cockpit/chat/threads/python) pins these versions:
+The [threads example](https://github.com/cacheplane/threadplane/tree/main/cockpit/chat/threads/python) locks these versions:
 
 ```bash
 python -m pip install langgraph==1.3.5 langchain-openai==1.3.2 "langgraph-cli[inmem]==0.5.2"
@@ -277,7 +277,9 @@ It's also worth seeing that the sidebar and the chat read different records.
 <TwoReadsFigure />
 
 That split is the thing I'd hold onto.
-A sidebar full of titles can look perfectly healthy even when the server has lost every message behind them.
+When a title looks wrong, check the thread's metadata.
+When a conversation looks wrong, check its history.
+They're separate records, so one can be fine while the other isn't: a failed title leaves `Untitled` above a conversation that loads normally.
 
 ## What still needs work before production?
 

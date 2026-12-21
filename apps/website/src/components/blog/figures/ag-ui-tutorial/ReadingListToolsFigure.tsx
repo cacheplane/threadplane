@@ -42,7 +42,7 @@ export function ReadingListToolsFigure({ children }: { children: ReactNode }) {
     <Figure
       number={2}
       width="wide"
-      caption="Three helpers, three sources for the result. The model sees the same kind of tool every time; only the browser knows the difference."
+      caption="Each helper gets its result from a different place: a handler, the chat itself or the person. The model sees the same kind of tool every time, and only the browser knows the difference."
     >
       <CodeResult
         label="Tools in the registry"

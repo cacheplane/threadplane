@@ -204,12 +204,35 @@ describe('Strands tutorial figures scenario', () => {
     }
   });
 
-  it('pins the versions the repo runs, and the post installs them', () => {
-    const requirements = read('examples/strands/requirements.txt');
-    for (const [name, version] of Object.entries(s.pins)) {
-      expect(requirements).toContain(`${name}==${version}`);
-      expect(post).toContain(`${name}==${version}`);
-    }
+  it('keeps the script that captured word-count.sse beside it, sending the post’s request', () => {
+    const script = read(
+      'apps/website/src/components/blog/figures/strands-tutorial/capture-word-count.py'
+    );
+    const sentence =
+      /SENTENCE = "([^"]+)"/.exec(script)?.[1] ?? 'missing sentence';
+    expect(post).toContain(`"content": "Count the words in: ${sentence}"`);
+    expect(
+      read(
+        'apps/website/src/components/blog/figures/strands-tutorial/word-count.sse'
+      )
+    ).toContain(sentence);
+    for (const field of ['local-thread-1', 'local-run-1', 'message-1'])
+      expect(script).toContain(`"${field}"`);
+  });
+
+  it('installs exactly the pins of the Strands example, as the post says', () => {
+    const pinned = (text: string) =>
+      [...text.matchAll(/([a-z][a-z0-9-]*)==([0-9][^\s\\]*)/g)]
+        .map(([, name, version]) => `${name}==${version}`)
+        .sort();
+    const expected = Object.entries(s.pins)
+      .map(([name, version]) => `${name}==${version}`)
+      .sort();
+    expect(pinned(read('examples/strands/requirements.txt'))).toEqual(expected);
+    const install =
+      /\n(python -m pip install[\s\S]*?)\n```/.exec(post)?.[1] ?? '';
+    expect(pinned(install)).toEqual(expected);
+    expect(post).toContain('These are the same pins as the [Strands example]');
     expect(post).toContain(
       `@threadplane/angular@${s.threadplaneVersion} @threadplane/ag-ui@${s.threadplaneVersion}`
     );

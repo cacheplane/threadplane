@@ -34,6 +34,21 @@ const strands = fences(
   '2026-08-09-build-an-aws-strands-agent-ui-in-angular-with-ag-ui'
 );
 const agUi = fences('2026-08-13-angular-chat-app-tutorial-with-ag-ui');
+
+/** The AG-UI post's backend swap, a ```diff fence, as its two sides. */
+const swap = (() => {
+  const post = readFileSync(
+    join(blog, '2026-08-13-angular-chat-app-tutorial-with-ag-ui.mdx'),
+    'utf8'
+  );
+  const lines = (/```diff\n([\s\S]*?)\n```/.exec(post)?.[1] ?? '').split('\n');
+  const side = (drop: string) =>
+    lines
+      .filter((line) => !line.startsWith(drop))
+      .map((line) => line.slice(1))
+      .join('\n');
+  return { before: side('+'), after: side('-') };
+})();
 const langGraph = fences(
   '2026-08-13-angular-chat-app-tutorial-with-langchain-langgraph'
 );
@@ -57,6 +72,8 @@ const projects: Record<string, Record<string, string>> = {
       agUi[6],
       '}',
     ].join('\n'),
+    // "For a LangGraph server, this is the whole change in app.config.ts."
+    'app.config.langgraph.ts': swap.after,
   },
   langgraph: {
     'app.config.ts': langGraph[0],
@@ -76,6 +93,16 @@ describe('Angular tutorial snippets', () => {
     expect(agUi[6]).toMatch(/^protected readonly savedCount = computed\(/);
     expect(langGraph[1]).toContain("from './app.config'");
     expect(langGraph[0]).toContain("from './app.routes'");
+  });
+
+  it('diffs the AG-UI post’s own app.config.ts, to the LangGraph post’s session options', () => {
+    expect(swap.before).toBe(agUi[0]);
+    expect(swap.after).toContain("import('@threadplane/langgraph')");
+    expect(swap.after).toContain("assistantId: 'chat'");
+    expect(langGraph[0]).toContain("const apiUrl = 'http://localhost:2024';");
+    expect(langGraph[0]).toContain(
+      "createSession({ ...context, apiUrl, assistantId: 'chat' })"
+    );
   });
 
   it('compiles with the Angular compiler and strict templates', () => {

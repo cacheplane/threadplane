@@ -7,8 +7,11 @@
  * adapter's fixtures. `tool` is `word-count.sse` in this folder: the post's
  * `server.py` on ag-ui-strands 1.2.0 and strands-agents 1.70.0, answering the
  * post's `curl` request with a scripted model in place of Bedrock (the same
- * kind of model `examples/strands` uses), captured once.
+ * kind of model `examples/strands` uses), captured once by
+ * `capture-word-count.py` beside it.
  */
+
+import { TUTORIAL_THREADPLANE_VERSION } from '../tutorial-release';
 
 export type StreamStatus = 'running' | 'idle';
 
@@ -33,10 +36,12 @@ export interface StreamStep {
 }
 
 export const strandsScenario = {
-  threadplaneVersion: '0.4.0',
+  threadplaneVersion: TUTORIAL_THREADPLANE_VERSION,
   pins: {
     'strands-agents': '1.70.0',
     'ag-ui-strands': '1.2.0',
+    'ag-ui-a2ui-toolkit': '0.0.6',
+    'ag-ui-protocol': '1.0.0',
     fastapi: '0.139.2',
     uvicorn: '0.52.4',
   },

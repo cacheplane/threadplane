@@ -5,13 +5,17 @@ import { langGraphScenario as s } from './scenario';
 
 const { steps } = s;
 
+/** Selecting a sidebar row: the move that shows the signal, URL and chat together. */
+const SELECT = steps.findIndex((step) => step.event === 'select');
+
 /**
  * Figure 1 of the LangGraph tutorial: the app's moves, one at a time, with
  * the address bar, the signal, the sidebar and the chat after each. Opens on
- * the last move, which is also the reading without JavaScript.
+ * selecting the first conversation, which is also the reading without
+ * JavaScript.
  */
 export function ThreadUrlFigure() {
-  const stepper = useStepper(steps.length, 900);
+  const stepper = useStepper(steps.length, 900, SELECT);
   const current = steps[stepper.step];
 
   return (

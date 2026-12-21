@@ -9,7 +9,7 @@
  * go. The runs follow from the code: a browser tool call ends a run, and its
  * result starts the next one.
  */
-import { strandsScenario } from '../strands-tutorial/scenario';
+import { TUTORIAL_THREADPLANE_VERSION } from '../tutorial-release';
 
 export const catalog = ['add_link', 'link_card', 'confirm_clear'] as const;
 export type ToolName = (typeof catalog)[number];
@@ -22,7 +22,7 @@ export interface Run {
 }
 
 export const agUiScenario = {
-  threadplaneVersion: strandsScenario.threadplaneVersion,
+  threadplaneVersion: TUTORIAL_THREADPLANE_VERSION,
   pins: {
     'ag-ui-langgraph': '0.1.0',
     langgraph: '1.3.5',
@@ -39,7 +39,6 @@ export const agUiScenario = {
   save: {
     ask: 'Save https://angular.dev/guide/signals for later.',
     ran: 'add_link ran in the browser. Saved links: 1',
-    shown: 'link_card rendered in the transcript.',
     reply: 'Saved the Signals guide to your reading list.',
   },
   clear: {
@@ -99,9 +98,9 @@ export const agUiScenario = {
       label: 'link_card',
       kind: 'view()',
       lines: [11, 12, 13, 14, 15],
-      source: 'The component rendering in the transcript',
+      source: 'The chat itself, which acknowledges every view call',
       result: '{ "shown": true }',
-      next: 'Sent when the card renders, and the next run starts.',
+      next: 'Sent once the call is pending, without waiting for the card, and the next run starts.',
     },
     {
       id: 'confirm_clear',

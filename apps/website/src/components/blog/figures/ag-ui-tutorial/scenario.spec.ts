@@ -172,14 +172,30 @@ describe('AG-UI tutorial figures scenario', () => {
     );
   });
 
-  it('acknowledges a view the way the Angular chat does', () => {
+  it('acknowledges a view the way the Angular chat does: once pending, not on render', () => {
     const coordinator = read(
       'libs/angular/chat/src/lib/client-tools/client-tools-coordinator.ts'
     );
-    expect(coordinator).toContain('{ ok: true, value: { shown: true } }');
-    expect(s.tools.find((tool) => tool.id === 'link_card')?.result).toBe(
-      '{ "shown": true }'
-    );
+    // The ack lives in an effect over the pending calls, keyed on the view kind.
+    const ack =
+      /effect\(\(\) => \{\n\s*for \(const tc of agent\.pendingClientTools\(\) \?\? \[\]\) \{([\s\S]*?)\n\s*\}\n\s*\}\);/.exec(
+        coordinator
+      )?.[1] ?? '';
+    expect(ack).toContain("def.kind !== 'view'");
+    expect(ack).toContain('{ ok: true, value: { shown: true } }');
+    expect(ack).not.toMatch(/render/i);
+    // Render events only ever settle an ask.
+    const render =
+      /handleRenderEvent\(agent: Agent, event: RenderEvent\): void \{[\s\S]*?\n {4}\},/.exec(
+        coordinator
+      )?.[0] ?? '';
+    expect(render).toContain("registry[tc.name]?.kind === 'ask'");
+    expect(render).not.toContain('shown');
+
+    const view = s.tools.find((tool) => tool.id === 'link_card');
+    expect(view?.result).toBe('{ "shown": true }');
+    expect(view?.source).not.toMatch(/render/i);
+    expect(view?.next).toContain('without waiting for the card');
   });
 
   it("lights up each tool's own lines in the post's registry", () => {

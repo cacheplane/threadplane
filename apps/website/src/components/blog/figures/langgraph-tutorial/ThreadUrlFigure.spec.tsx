@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { renderToString } from 'react-dom/server';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ThreadUrlFigure } from './ThreadUrlFigure';
 import { langGraphScenario as s } from './scenario';
@@ -12,14 +13,28 @@ const sidebarRows = () =>
 const status = () => screen.getByRole('status').textContent ?? '';
 
 describe('ThreadUrlFigure', () => {
-  it('opens on the last move: a stale link sent back to /', () => {
+  it('opens on selecting the first conversation: signal, URL and chat together, also without JavaScript', () => {
+    const html = renderToString(<ThreadUrlFigure />);
+    expect(html).toContain('<span>/' + s.ids.juniper + '</span>');
+    expect(html).toContain('aria-current="true">Juniper word memory');
+    expect(html).toContain('Got it: juniper.');
     render(<ThreadUrlFigure />);
-    expect(url()).toBe('localhost:4200/');
-    expect(screen.getByText('null')).toBeTruthy();
+    expect(url()).toBe('localhost:4200/' + s.ids.juniper);
     expect(sidebarRows().map((row) => row.textContent)).toEqual([
       'Grey cat name ideas',
       'Juniper word memory',
     ]);
+    expect(sidebarRows()[1].getAttribute('aria-current')).toBe('true');
+    expect(screen.getByText('Got it: juniper.')).toBeTruthy();
+    expect(status()).toContain('Select the first conversation');
+  });
+
+  it('ends on a stale link sent back to /', () => {
+    render(<ThreadUrlFigure />);
+    fireEvent.click(screen.getByRole('button', { name: 'Next move' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next move' }));
+    expect(url()).toBe('localhost:4200/');
+    expect(screen.getByText('null')).toBeTruthy();
     expect(screen.getByText('New conversation')).toBeTruthy();
     expect(status()).toContain('Open a deleted thread’s link');
   });
@@ -32,7 +47,10 @@ describe('ThreadUrlFigure', () => {
     expect(moves.map((move) => move.textContent)).toEqual(
       s.steps.map((step) => step.action)
     );
-    expect(moves.at(-1)?.getAttribute('aria-current')).toBe('step');
+    expect(
+      moves.find((move) => move.getAttribute('aria-current') === 'step')
+        ?.textContent
+    ).toBe('Select the first conversation');
   });
 
   it('starts over on an empty app, then the first message stamps the URL before the sidebar has a row', () => {

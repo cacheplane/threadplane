@@ -61,7 +61,9 @@ test.describe('tutorial posts', () => {
   }) => {
     await page.goto(STRANDS, { waitUntil: 'networkidle' });
     const fig = figure(page, 1);
-    await fig.getByRole('radio', { name: 'word_count tool' }).click();
+    await expect(
+      fig.getByRole('radio', { name: 'word_count tool' })
+    ).toHaveAttribute('aria-checked', 'true');
     await expect(fig.locator('.blog-stream-result')).toHaveText('7');
     await fig.getByRole('button', { name: 'Start over' }).click();
     await expect(fig.getByRole('button', { name: 'Next event' })).toBeFocused();
@@ -99,11 +101,14 @@ test.describe('tutorial posts', () => {
   }) => {
     await page.goto(LANGGRAPH, { waitUntil: 'networkidle' });
     const fig = figure(page, 1);
-    await expect(fig.locator('.blog-threads-url')).toHaveText(
-      'localhost:4200/'
+    await expect(fig.locator('.blog-threads-url')).toContainText(
+      'localhost:4200/3b6f0c52-'
     );
     await fig.getByRole('button', { name: 'Start over' }).click();
     await expect(fig.getByRole('button', { name: 'Next move' })).toBeFocused();
+    await expect(fig.locator('.blog-threads-url')).toHaveText(
+      'localhost:4200/'
+    );
     await fig.getByRole('button', { name: 'Next move' }).click();
     await expect(fig.locator('.blog-threads-url')).toContainText(
       'localhost:4200/3b6f0c52-'
@@ -155,7 +160,11 @@ test.describe('tutorial posts', () => {
       await expect(
         figure(page, 1).locator('.blog-stream-events li')
       ).toHaveCount(16);
-      await expect(figure(page, 1).getByText('2+2 equals 4.')).toBeVisible();
+      await expect(
+        figure(page, 1).getByText('That sentence has 7 words.', {
+          exact: true,
+        })
+      ).toBeVisible();
       await expect(figure(page, 2).locator('.blog-path-url code')).toHaveText([
         "url: 'http://localhost:8080/invocations'",
         "url: '/api/strands'",
@@ -178,9 +187,10 @@ test.describe('tutorial posts', () => {
       await expect(
         figure(page, 1).locator('.blog-threads-moves li')
       ).toHaveCount(8);
-      await expect(figure(page, 1).locator('.blog-threads-url')).toHaveText(
-        'localhost:4200/'
+      await expect(figure(page, 1).locator('.blog-threads-url')).toContainText(
+        'localhost:4200/3b6f0c52-'
       );
+      await expect(figure(page, 1).getByText('Got it: juniper.')).toBeVisible();
       await expect(figure(page, 2).locator('.blog-reads-rows li')).toHaveText([
         'Grey cat name ideas',
         'Juniper word memory',

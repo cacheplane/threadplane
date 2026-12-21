@@ -34,17 +34,22 @@ function Item({ item }: { item: StreamItem }) {
   );
 }
 
+/** The stream from this tutorial's own server, which the figure opens on. */
+const TOOL = streams.findIndex((stream) => stream.id === 'tool');
+
 /**
  * Figure 1 of the Strands tutorial: one turn's AG-UI events beside what the
- * Angular agent holds after each. Opens on the last event, which is also the
- * reading without JavaScript.
+ * Angular agent holds after each. Opens on the last event of this tutorial's
+ * word_count stream, which is also the reading without JavaScript.
  */
 export function StrandsStreamFigure() {
   // Both streams have the same number of steps (scenario.spec.ts checks it),
   // so one stepper serves both; a switch opens the other on its last event.
   const stepper = useStepper(streams[0].steps.length);
-  const { selected, radioProps } = useRadioGroup(streams.length, (index) =>
-    stepper.reset(streams[index].steps.length - 1)
+  const { selected, radioProps } = useRadioGroup(
+    streams.length,
+    (index) => stepper.reset(streams[index].steps.length - 1),
+    TOOL
   );
   const stream = streams[selected];
   const step = Math.min(stepper.step, stream.steps.length - 1);
@@ -54,7 +59,7 @@ export function StrandsStreamFigure() {
     <Figure
       number={1}
       width="wide"
-      caption="Each event the bridge sends is one small change to the Angular agent. Step through a recorded Strands reply, or the word_count call from this tutorial’s server."
+      caption="Each event the bridge sends is one small change to the Angular agent. Step through the word_count call from this tutorial’s server, or a recorded Strands reply."
     >
       <div className="blog-stream">
         <div

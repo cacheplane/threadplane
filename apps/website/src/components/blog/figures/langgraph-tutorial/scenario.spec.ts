@@ -139,6 +139,8 @@ describe('LangGraph tutorial figures scenario', () => {
   });
 
   it('pins what the threads example locks, and the post installs it', () => {
+    // The versions come from uv.lock, so the post says "locks", not "pins".
+    expect(post).toContain('locks these versions:');
     const lock = read('cockpit/chat/threads/python/uv.lock');
     for (const [name, version] of Object.entries(s.pins)) {
       expect(lock).toMatch(

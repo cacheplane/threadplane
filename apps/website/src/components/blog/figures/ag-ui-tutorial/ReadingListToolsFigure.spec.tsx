@@ -31,6 +31,8 @@ describe('ReadingListToolsFigure', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'link_card' }));
     expect(result()).toContain('view()');
     expect(result()).toContain('{ "shown": true }');
+    expect(result()).toContain('without waiting for the card');
+    expect(result()).not.toMatch(/when the card renders/);
     fireEvent.click(screen.getByRole('radio', { name: 'confirm_clear' }));
     expect(result()).toContain('ask()');
     expect(result()).toContain('The person’s answer');

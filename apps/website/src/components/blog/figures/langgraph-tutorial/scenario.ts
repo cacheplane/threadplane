@@ -1,4 +1,4 @@
-import { strandsScenario } from '../strands-tutorial/scenario';
+import { TUTORIAL_THREADPLANE_VERSION } from '../tutorial-release';
 
 /**
  * The LangGraph tutorial's figures. A sketch: the thread IDs, titles and
@@ -159,7 +159,7 @@ const steps: readonly ThreadStep[] = [
 ];
 
 export const langGraphScenario = {
-  threadplaneVersion: strandsScenario.threadplaneVersion,
+  threadplaneVersion: TUTORIAL_THREADPLANE_VERSION,
   pins: {
     langgraph: '1.3.5',
     'langchain-openai': '1.3.2',

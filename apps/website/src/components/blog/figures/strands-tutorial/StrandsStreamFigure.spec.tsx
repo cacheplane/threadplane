@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
+import { renderToString } from 'react-dom/server';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { StrandsStreamFigure } from './StrandsStreamFigure';
 
@@ -14,21 +15,39 @@ const current = () =>
 const status = () => agent().getByText(/^(running|idle)$/).textContent;
 const press = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }));
+const recorded = () =>
+  fireEvent.click(screen.getByRole('radio', { name: 'Recorded reply' }));
 
 describe('StrandsStreamFigure', () => {
-  it('opens on the last event of the recorded reply, with the whole answer', () => {
+  it('opens on the last event of this tutorial’s word_count stream, also without JavaScript', () => {
+    const html = renderToString(<StrandsStreamFigure />);
+    expect(html).toContain('That sentence has 7 words.');
+    expect(html).not.toContain('2+2 equals 4.');
     render(<StrandsStreamFigure />);
-    expect(current()?.textContent).toBe('RUN_FINISHEDsuccess');
+    expect(
+      screen
+        .getByRole('radio', { name: 'word_count tool' })
+        .getAttribute('aria-checked')
+    ).toBe('true');
+    expect(current()?.textContent).toMatch(/^RUN_FINISHED/);
     expect(status()).toBe('idle');
-    expect(agent().getByText('2+2 equals 4.')).toBeTruthy();
+    expect(agent().getByText('That sentence has 7 words.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next event' })).toHaveProperty(
       'disabled',
       true
     );
   });
 
+  it('switches to the recorded reply on its last event, with the whole answer', () => {
+    render(<StrandsStreamFigure />);
+    recorded();
+    expect(current()?.textContent).toBe('RUN_FINISHEDsuccess');
+    expect(agent().getByText('2+2 equals 4.')).toBeTruthy();
+  });
+
   it('starts over with only your message and a running agent', () => {
     render(<StrandsStreamFigure />);
+    recorded();
     press('Start over');
     expect(current()?.textContent).toBe('submit()');
     expect(status()).toBe('running');
@@ -41,6 +60,7 @@ describe('StrandsStreamFigure', () => {
 
   it('grows the same assistant message one piece at a time', () => {
     render(<StrandsStreamFigure />);
+    recorded();
     press('Start over');
     for (let i = 0; i < 5; i += 1) press('Next event');
     expect(agent().getByText('2')).toBeTruthy();
@@ -97,7 +117,7 @@ describe('StrandsStreamFigure', () => {
   it('states its point in the caption', () => {
     render(<StrandsStreamFigure />);
     expect(document.querySelector('figcaption')?.textContent).toBe(
-      'Figure 1. Each event the bridge sends is one small change to the Angular agent. Step through a recorded Strands reply, or the word_count call from this tutorial’s server.'
+      'Figure 1. Each event the bridge sends is one small change to the Angular agent. Step through the word_count call from this tutorial’s server, or a recorded Strands reply.'
     );
   });
 });

@@ -58,7 +58,10 @@ Create a virtual environment and install the versions this tutorial was checked 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install strands-agents==1.70.0 ag-ui-strands==1.2.0 fastapi==0.139.2 uvicorn==0.52.4
+python -m pip install \
+  strands-agents==1.70.0 ag-ui-strands==1.2.0 \
+  ag-ui-a2ui-toolkit==0.0.6 ag-ui-protocol==1.0.0 \
+  fastapi==0.139.2 uvicorn==0.52.4
 ```
 
 These are the same pins as the [Strands example](https://github.com/cacheplane/threadplane/blob/main/examples/strands/requirements.txt) in the Threadplane repository.
@@ -120,6 +123,10 @@ Start the server:
 python server.py
 ```
 
+When the first run starts, the bridge logs one warning that names `sort_tools`.
+It says a Strands `Agent` option can't be copied to each thread's agent.
+This server never sets that option, so you can ignore it here.
+
 Check the health route:
 
 ```bash
@@ -153,10 +160,9 @@ curl -N -X POST http://localhost:8080/invocations \
 The answer isn't one JSON document.
 It's a stream of `data:` lines, one AG-UI event each, from `RUN_STARTED` to `RUN_FINISHED`.
 
-Here's the part I find most useful to see.
-Step through two real streams below and watch what the Angular agent holds after each event.
-The first is a recorded reply from a Strands agent.
-The second is the server above, answering the `curl` request with a scripted model in place of Bedrock, so the tool call is the one this tutorial builds.
+Step through two streams below and watch what the Angular agent holds after each event.
+The figure opens on the server above, answering the `curl` request with a scripted model in place of Bedrock, so the tool call is the one this tutorial builds.
+The other is a recorded reply from a Strands agent.
 
 <StrandsStreamFigure />
 
@@ -218,7 +224,8 @@ export class AgentPageComponent {
 }
 ```
 
-Start Angular on port 4200, open the page, and ask the assistant to count some words. 👍
+Route to it from `app.routes.ts` with `{ path: '', component: AgentPageComponent }`; a new Angular CLI app already passes those routes to `provideRouter()` in `app.config.ts`.
+Run `ng serve`, open `http://localhost:4200`, and ask the assistant to count some words. 👍
 
 `<chat>` reads the same signals you just stepped through.
 It renders your message, the streaming reply, the tool call, the run status and any error.
@@ -229,6 +236,7 @@ When you want your own layout, the [chat component reference](/docs/angular/chat
 Very little, and that's on purpose.
 AgentCore Runtime hosts AG-UI servers that listen on port 8080, take runs on `POST /invocations` and answer health checks on `GET /ping`.
 Our server already has that shape.
+The one edit is the host: inside a container, run uvicorn on `0.0.0.0` instead of `127.0.0.1`, or nothing outside the container can reach port 8080.
 
 The Angular component doesn't change.
 The session URL does, because the browser shouldn't call AgentCore directly with AWS credentials.

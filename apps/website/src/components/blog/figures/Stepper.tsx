@@ -4,13 +4,16 @@ import { prefersReducedMotion } from './motion';
 
 /**
  * Step-through state for a figure that walks a fixed sequence, such as the
- * events of one run. Opens on the last step, so the server render and a
- * reader without JavaScript see where the sequence ends. `play()` walks it
- * from the start; under reduced motion it shows the last step at once.
+ * events of one run. Opens on `initial`, the last step unless the figure
+ * picks another, so the server render and a reader without JavaScript see a
+ * step that makes the figure's point. `play()` walks it
+ * from the start. Under reduced motion nothing moves on a timer: each press
+ * of Play shows the next step, wrapping from the last step to the first, so
+ * the press always changes the step and the status announces it.
  */
-export function useStepper(count: number, stepMs = 450) {
+export function useStepper(count: number, stepMs = 450, initial = count - 1) {
   const last = count - 1;
-  const [step, setStep] = useState(last);
+  const [step, setStep] = useState(initial);
   const [playing, setPlaying] = useState(false);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const startRef = useRef<HTMLButtonElement>(null);
@@ -40,7 +43,7 @@ export function useStepper(count: number, stepMs = 450) {
 
   const play = () => {
     if (playing) return stop();
-    if (prefersReducedMotion()) return setStep(last);
+    if (prefersReducedMotion()) return setStep(step >= last ? 0 : step + 1);
     setStep(0);
     setPlaying(true);
     let at = 0;
