@@ -77,3 +77,16 @@ const twoFrontends = () => import('./two-frontends');
 export const TwoScreensFigure = dynamic(() => twoFrontends().then((m) => m.TwoScreensFigure));
 const reactLangGraph = () => import('./react-langgraph');
 export const ObserverFigure = dynamic(() => reactLangGraph().then((m) => m.ObserverFigure));
+
+// Batch 5: Contracts and APIs
+// json-render vs A2UI
+const jsonRenderA2uiFigures = () => import('./json-render-a2ui');
+export const SameCardFigure = dynamic(() => jsonRenderA2uiFigures().then((m) => m.SameCardFigure));
+export const PressFigure = dynamic(() => jsonRenderA2uiFigures().then((m) => m.PressFigure));
+// What injectAgent() returns
+const injectAgentFigures = () => import('./inject-agent');
+export const AgentTurnFigure = dynamic(() => injectAgentFigures().then((m) => m.AgentTurnFigure));
+export const ThreadSwitchFigure = dynamic(() => injectAgentFigures().then((m) => m.ThreadSwitchFigure));
+// AG-UI vs WebMCP
+const doorsFigures = () => import('./ag-ui-webmcp');
+export const DoorsFigure = dynamic(() => doorsFigures().then((m) => m.DoorsFigure));

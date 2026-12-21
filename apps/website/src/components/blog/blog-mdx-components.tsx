@@ -57,6 +57,15 @@ import {
   TwoScreensFigure,
 } from './figures/lazy-figures';
 
+// Batch 5: Contracts and APIs
+import {
+  AgentTurnFigure,
+  DoorsFigure,
+  PressFigure,
+  SameCardFigure,
+  ThreadSwitchFigure,
+} from './figures/lazy-figures';
+
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
  * docs set when it renders with `variant="blog"`, so docs pages never see
@@ -107,4 +116,10 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   DropFigure,
   TwoScreensFigure,
   ObserverFigure,
+  // Batch 5: Contracts and APIs
+  SameCardFigure,
+  PressFigure,
+  AgentTurnFigure,
+  ThreadSwitchFigure,
+  DoorsFigure,
 };

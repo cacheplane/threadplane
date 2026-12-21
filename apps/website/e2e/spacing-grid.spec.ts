@@ -225,6 +225,8 @@ const ROUTES = [
   // Batch 4 (Concepts)
   '/blog/what-is-a-threadplane', '/blog/durable-agent-interfaces',
   '/blog/one-agent-backend-two-frontends', '/blog/react-langgraph-agent-ui',
+  // Batch 5: Contracts and APIs
+  '/blog/json-render-vs-a2ui-choosing', '/blog/what-inject-agent-returns', '/blog/ag-ui-vs-webmcp',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {

@@ -177,7 +177,10 @@
     },
     "test": {
       "executor": "@nx/vitest:test",
-      "dependsOn": ["generate-api-docs"],
+      "dependsOn": [
+        "generate-api-docs",
+        { "target": "engine", "projects": ["a2ui"] }
+      ],
       "options": {
         "configFile": "apps/website/vite.config.mts"
       }
