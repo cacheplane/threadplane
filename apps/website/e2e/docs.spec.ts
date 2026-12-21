@@ -111,8 +111,11 @@ test.describe('Docs slug page', () => {
       const context = page.getByRole('navigation', { name: 'Documentation section', exact: true });
       await expect(context).toContainText('LangGraph');
       await expect(context).toContainText('Getting Started');
-      // Prev/Next: introduction is the first page, so a "Next →" card is present
-      await expect(page.getByText('Next →').first()).toBeVisible();
+      const pagination = page.getByRole('navigation', { name: 'Previous and next page' });
+      const next = pagination.getByRole('link', { name: /^Next / });
+      await expect(next).toBeVisible();
+      await expect(next.locator('svg[aria-hidden="true"]')).toBeVisible();
+      await expect(page.locator('.docs-index-search-button [data-ui="pill"]')).toBeVisible();
       // Per-page LLM actions live in the workspace header menu, the only
       // three-dot menu on the page.
       await expect(page.locator('button[aria-label="Page actions"]')).toHaveCount(0);

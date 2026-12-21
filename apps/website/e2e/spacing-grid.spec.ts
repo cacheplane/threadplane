@@ -213,6 +213,18 @@ const ROUTES = [
   '/docs/angular/langgraph/guides/streaming?mode=api',
   '/docs/angular/langgraph/guides/streaming?mode=code',
   '/docs/react/langgraph/guides/streaming',
+  // Batch 1 (Approvals)
+  '/blog/when-should-an-agent-ask-a-human', '/blog/react-ag-ui-approvals', '/blog/agent-ui-beyond-chat',
+  // Batch 2 (Runtimes)
+  '/blog/we-measured-the-runtime-swap', '/blog/what-changes-when-the-runtime-changes',
+  '/blog/why-do-agent-ui-libraries-require-a-runtime',
+  // Batch 3 (Tutorials)
+  '/blog/build-an-aws-strands-agent-ui-in-angular-with-ag-ui',
+  '/blog/angular-chat-app-tutorial-with-ag-ui',
+  '/blog/angular-chat-app-tutorial-with-langchain-langgraph',
+  // Batch 4 (Concepts)
+  '/blog/what-is-a-threadplane', '/blog/durable-agent-interfaces',
+  '/blog/one-agent-backend-two-frontends', '/blog/react-langgraph-agent-ui',
   // Batch 5: Contracts and APIs
   '/blog/json-render-vs-a2ui-choosing', '/blog/what-inject-agent-returns', '/blog/ag-ui-vs-webmcp',
 ];

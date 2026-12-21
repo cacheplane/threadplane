@@ -33,6 +33,7 @@ The two reference posts are `apps/website/content/blog/2026-12-18-traces-vs-raw-
 - Running text sits in a 600px column. Code, tables and media get 720px. Figures can be `text` (600px), `wide` (860px) or `full` (the whole article column). The widths are tokens in `apps/website/src/styles/blog-post.css`.
 - Aim for a figure every 400 to 700 words where there is something to see. Use interactivity only where there is behaviour to feel; a static figure is fine when the point is a structure.
 - End with something the reader can do: a link to run the example, a docs page, or `next` in the frontmatter.
+- Give every component prop in MDX as a string, like `<Figure number="2">`. The MDX renderer removes every `{…}` expression, in blog posts and docs pages alike, so `number={2}` arrives as nothing and the figure reads "Figure .". Unit specs don't see it; only a built page does. Code fences are unaffected.
 
 ## 4. The figure kit
 
@@ -46,6 +47,7 @@ Everything lives in `apps/website/src/components/blog/figures/`. Styles live in 
 | `BeforeAfter` | Two states side by side. Server component, no JavaScript. |
 | `TrialGrid` | Many runs of the same prompt as a grid of outcomes. Server component. |
 | `CodeResult` | Code beside its result, switched by a radio group of cases, with highlight bands on the lines that matter. |
+| `SideBySide` | Labelled panes, such as the React and Angular versions of the same code, side by side when the figure is wide and stacked below. Server component; put each fence in a `SideBySidePane`, and wrap it in a `Figure` written in the post, like `<Figure number="2" width="full" caption="…">`. |
 | `useRadioGroup` | A radio group with one tab stop and arrow keys. Takes an `initial` choice, which is also the no-JavaScript state. |
 | `useReplay` | Step-through state for a figure that plays a sequence. |
 | `leadFigure` | Frontmatter key for a figure that opens the post above the contents rail, registered in `apps/website/src/components/blog/figures/lead-figures.tsx`. |

@@ -1,56 +1,196 @@
 ---
 title: 'Building a React Agent UI with LangGraph'
-description: 'Observe a LangGraph session in React, display streaming progress and keep session ownership separate from rendering. Includes a runnable example.'
+description: 'Connect React to a LangGraph agent, read the session with useAgent, and keep ownership apart so a component can come and go without touching the run.'
 date: 2026-12-14
 tags: [react, langgraph, tutorial]
 author: threadplane
+next:
+  label: 'Run the React streaming example'
+  href: '/docs/react/langgraph/guides/streaming?mode=run'
 ---
 
-A common place to put a progress indicator is the header above a conversation. The header needs to know whether a response is arriving. It should be safe to hide the header, show it again or render a second indicator without sending another message.
+Let's build a React agent UI on LangGraph where one place owns the session and every component just watches it.
+That split is what lets a status header mount, unmount and mount again without sending a message or cancelling a run.
+By the end you'll have a working chat with a header that shows what the agent is doing, and a way to check that it only ever observes.
 
-That gives us a useful test for the integration. Mounting a component should only observe the active session.
+## Goals
 
-## Start with a working stream
+- Connect a React app to a LangGraph assistant with `AgentProvider`.
+- Read the session in a component with `useAgent()`.
+- Show the difference between owning a session and watching one.
+- Have fun with a trip planner that never needs a model key!
 
-Open the [React LangGraph streaming example](/docs/react/langgraph/guides/streaming?mode=run). Ask for a short Portland itinerary and watch the answer arrive. Switch to [Code](/docs/react/langgraph/guides/streaming?mode=code) to inspect the application that owns the thread and its connection.
+## How do I connect React to LangGraph?
 
-Start with the simulated conversation in the [React quickstart](/docs/react/getting-started/quickstart). You can build and test the header before you connect to LangGraph.
+We'll use the [trip planner](/blog/what-is-a-threadplane) from the [React LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart), served by `langgraph dev` as the assistant `trip`.
 
-## Render the current status
+If you'd rather build the screen before there's a backend, the [React quickstart](/docs/react/getting-started/quickstart) starts with a simulated session.
+The header below works the same against it.
 
-Pass the same session object to the header and the part of the application that renders the conversation.
+Here's the app.
+`AgentProvider` takes a factory and calls it after it mounts, and the dynamic import keeps `@threadplane/langgraph` out of the first bundle.
 
 ```tsx
-import type { AgentSession } from '@threadplane/core';
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+import { RunHeader } from './RunHeader';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/langgraph');
+  return adapter.createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+  });
+}
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <RunHeader />
+      <Chat placeholder="Where would you like to go?" />
+    </AgentProvider>
+  );
+}
+```
+
+`context` carries `threadId` and `onThreadId`.
+We've left `threadId` unset, so the session creates a thread on the first submit.
+`Chat` reads the provider's session for us, and `RunHeader` is ours.
+
+## What does the header read?
+
+A status header needs one thing: what the agent is doing right now.
+`useAgent()` returns the current snapshot of the provider's session, and React re-renders the component when the snapshot changes.
+
+Here's the header, with the same component in Angular beside it.
+
+<Figure number="1" width="full" caption="Both headers read the same snapshot fields. Neither one sends, stops or disposes anything.">
+<SideBySide label="The status header in both frameworks">
+<SideBySidePane label="React">
+
+```tsx
 import { useAgent } from '@threadplane/react';
 
-export function RunHeader({ session }: { session: AgentSession }) {
-  const { status, messages } = useAgent(session);
-  const label = status === 'running'
-    ? 'Receiving a response'
-    : status === 'error' ? 'Run failed' : 'Idle';
+export function RunHeader() {
+  const { status, interrupts } = useAgent();
+  const label =
+    status === 'running'
+      ? 'Receiving a response'
+      : status === 'error'
+      ? 'Run failed'
+      : interrupts?.length
+      ? 'Waiting for your decision'
+      : 'Idle';
 
   return (
     <header>
       <span role="status">{label}</span>
-      <span>{messages.length} messages</span>
     </header>
   );
 }
 ```
 
-The status comes from the snapshot. The number of messages is a separate observation. One message can grow through many updates, so its count tells you very little about whether the stream is still active.
+</SideBySidePane>
+<SideBySidePane label="Angular">
 
-## Move from the simulated session to LangGraph
+```ts
+import { Component, computed } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
 
-The [LangGraph adapter](/langgraph) supplies a session factory. In the application that owns the thread, create the session with the deployment URL, assistant ID and confirmed thread ID. The [persistence example](/docs/react/langgraph/guides/persistence) shows the load step and cleanup path for a saved conversation.
+@Component({
+  selector: 'app-run-header',
+  template: `<header><span role="status">{{ label() }}</span></header>`,
+})
+export class RunHeaderComponent {
+  private readonly agent = injectAgent();
 
-Keep that instance stable while the header renders. When the user changes threads, stop observing the previous session, dispose of it when its owner is finished and ignore late results from the previous selection.
+  protected readonly label = computed(() => {
+    const status = this.agent.status();
+    if (status === 'running') return 'Receiving a response';
+    if (status === 'error') return 'Run failed';
+    return this.agent.interrupts()?.length ? 'Waiting for your decision' : 'Idle';
+  });
+}
+```
 
-## Check the boundary
+</SideBySidePane>
+</SideBySide>
+</Figure>
 
-1. Hide and restore the header during streaming. The same answer should keep growing.
-2. Send a follow-up on the same thread. The header should return to its running state.
-3. Open another conversation. Check that late events from the first conversation cannot update its header.
+The status is one of `idle`, `running` or `error`.
+Notice there's no `paused`.
+When a run stops to ask a person something, the session goes back to `idle` and lists the question in `interrupts`.
+That's why the header checks `interrupts` before it says **Idle**: an idle status alone can't tell someone their [approval is required](/human-in-the-loop).
 
-If you need to show a decision as well, read the pending interrupts separately. An idle status alone cannot tell a person whether their [approval is required](/human-in-the-loop).
+We'd resist the urge to show a count of messages in the header, too.
+One answer can grow through many updates while it streams, so the count tells you very little about whether a run is still going.
+
+The snapshot is the same object until something actually changes.
+`useAgent()` hands it to React's `useSyncExternalStore`, so a component that reads it re-renders only when there's something new to draw.
+
+## What happens when the header unmounts?
+
+Mounting the header subscribes to the session.
+Unmounting it releases that subscription, and nothing else.
+
+Try it: send the follow-up, hide the header while the run is working, then show it again.
+
+<ObserverFigure />
+
+The header comes back already saying **Receiving a response**.
+It didn't miss anything, because it doesn't keep any state of its own.
+When it mounts, `useAgent()` reads the session's current snapshot and subscribes for the next change.
+
+The run count never moves while you toggle headers.
+Only **Send** starts a run, and only the provider ends the session's life.
+You can mount ten headers, a message list and a progress bar, and the backend still sees one run per question.
+
+## Who owns the session, then?
+
+In this app, `AgentProvider` does.
+It creates a session when it mounts, creates another when its `threadId` prop changes, and disposes every session when it unmounts.
+Any component inside it can call `useAgentSession()` to get the current session, or `useAgent()` to watch it.
+
+Sometimes the session belongs to something outside React, like a store or a router loader.
+That works too.
+Pass the session to `useAgent(session)` and the hook watches that session instead of the provider's.
+Unmounting releases only the subscription, and disposing the session is up to whoever created it.
+
+Angular has the same split.
+`injectAgent()` reads the agent `provideAgent()` owns, and `observeAgent(session)` watches a session your app owns, releasing only its subscription when the component is destroyed.
+
+For a saved conversation, the [persistence guide](/docs/react/langgraph/guides/persistence) shows how to keep the thread ID across a refresh and load the history when the page comes back.
+
+## Can a component still send or stop?
+
+Of course, as long as a person asked it to.
+Watching and acting are different jobs, and a component can do both.
+A Stop button reads the session while it renders, with `const session = useAgentSession()`, and calls it from its click handler: `onClick={() => session.stop()}`.
+The provider hands every component the same session object, so that handler always stops the current run.
+`Chat`'s own Stop button works the same way.
+
+What a component shouldn't do is tie a command to its own lifecycle.
+Sending in an effect when it mounts, or stopping when it unmounts, turns a layout change into a request to the backend.
+Hiding a panel on a small screen would then cancel the run.
+Keep commands in event handlers and lifecycle in the owner, and the boundary holds.
+
+## How do I check the boundary?
+
+These three checks catch most ownership bugs, and none of them depends on how the header looks.
+
+1. Hide and show the header while an answer is streaming. The same answer should keep growing, and the server should see one run.
+2. Ask a follow-up on the same thread. The header should go back to **Receiving a response**, and the answer should be **Suggestion 2: Cannon Beach.**
+3. Open another conversation while a run is going. Nothing from the first conversation should change the header afterward.
+
+The [React streaming example](/docs/react/langgraph/guides/streaming?mode=run) is a good place to try the first one, because its answers come from a model and stream in as it writes them.
+Switch to the [code view](/docs/react/langgraph/guides/streaming?mode=code) to see an app object that owns its session, is watched with `useAgent()` and is disposed when it's replaced.
+
+## Conclusion
+
+In React, one owner creates and disposes the session, and every component watches it with `useAgent()`.
+That keeps rendering cheap to change: a header, a list or a whole screen can come and go without touching the run.
+When the header needs to know about a decision, it reads `interrupts`, not just `status`.
+
+Start from the [React LangGraph quickstart](/docs/react/langgraph/getting-started/quickstart), add the header, and let us know what else you put in yours.

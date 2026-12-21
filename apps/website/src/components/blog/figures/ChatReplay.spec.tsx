@@ -103,7 +103,54 @@ describe('ChatReplay', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     const after = screen.getByText('All set').closest('.blog-chat-after');
     expect(document.activeElement).toBe(after);
-    expect(after?.getAttribute('aria-live')).toBe('polite');
+    expect(after?.hasAttribute('aria-live')).toBe(false);
+  });
+
+  /** Live regions that would read the focused element a second time. */
+  const liveAround = (el: Element | null) => el?.closest('[aria-live]:not([aria-live="off"])') ?? null;
+
+  it('never focuses a result inside a live region after a decision', () => {
+    function Approve({ to }: { to: 'after' | 'log' }) {
+      const [approved, setApproved] = useState(false);
+      const shownTurns: ReplayTurn[] =
+        approved && to === 'log' ? [...turns, { id: 'sent', role: 'event', text: 'Approval sent' }] : turns;
+      return (
+        <ChatReplay
+          label="Friday"
+          turns={shownTurns}
+          decision={
+            approved
+              ? null
+              : { title: 'Book it?', actions: [{ id: 'ok', label: 'Approve' }], onSelect: () => setApproved(true) }
+          }
+          after={approved && to === 'after' ? <p>Itinerary</p> : null}
+        />
+      );
+    }
+    for (const to of ['after', 'log'] as const) {
+      const { unmount } = render(<Approve to={to} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
+      const focused = document.activeElement;
+      expect(focused).not.toBe(document.body);
+      expect(liveAround(focused)).toBeNull();
+      if (to === 'after') {
+        // Focus reads the result, and nothing else does.
+        expect(focused?.textContent).toBe('Itinerary');
+        expect(liveAround(screen.getByText('Itinerary'))).toBeNull();
+      } else {
+        // The log's live region reads the result; focus stays outside the log.
+        expect(focused).toBe(screen.getByRole('group', { name: 'Friday' }));
+        expect(liveAround(screen.getByText('Approval sent'))).not.toBeNull();
+        expect(focused?.closest('.blog-chat-log')).toBeNull();
+      }
+      unmount();
+    }
+  });
+
+  it('keeps the log live for playback, while focus stays on the figure’s controls', () => {
+    const { rerender } = render(<ChatReplay label="Friday" turns={turns} shown={1} />);
+    rerender(<ChatReplay label="Friday" turns={turns} shown={2} />);
+    expect(liveAround(screen.getByText('Which Portland do you mean?'))?.getAttribute('aria-live')).toBe('polite');
   });
 
   it('groups the decision card without adding a page landmark', () => {

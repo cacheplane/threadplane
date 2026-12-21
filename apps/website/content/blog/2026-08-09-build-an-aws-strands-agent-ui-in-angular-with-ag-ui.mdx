@@ -1,104 +1,73 @@
 ---
 title: 'Build an AWS Strands Agent UI in Angular with AG-UI'
-description: 'Connect an AWS Strands agent to an Angular chat over AG-UI SSE with Threadplane, then prepare the same server for optional AgentCore deployment.'
+description: 'Wrap a Python Strands agent in the AG-UI bridge, stream it to an Angular chat with Threadplane, and keep the same server ready for AgentCore.'
 date: 2026-08-09
 tags: [tutorial, aws-strands, AG-UI, angular, agentic-ui]
 author: brian
 featured: true
 draft: false
+next:
+  label: 'Run the Strands approval example'
+  href: '/integrations/strands-agents#local'
 ---
 
-Let's build a Strands agent in Python, stream it over AG-UI, and render it in Angular with Threadplane.
+Let's build a Strands agent in Python, stream it over AG-UI, and render it in an Angular chat with Threadplane.
 
-The useful boundary is straightforward.
-Strands owns the model loop and tools, AG-UI owns the wire, and your Angular app owns the experience.
-
-Amazon Bedrock AgentCore can host the same server later, but it isn't required for local development.
-Start with the smaller thing that works.
+By the end you'll have a working chat, and you'll know which piece owns what.
+Strands runs the model and the tools.
+The `ag-ui-strands` bridge turns each step of that run into an AG-UI event.
+Threadplane turns those events into Angular signals, and `<chat>` renders the signals.
+Neither side knows the other's internals, which is why you can move the server to Amazon Bedrock AgentCore later without touching a component.
 
 ## Goals
 
-- Create a tool-capable agent with the Strands Agents SDK.
-- Expose that agent as an AG-UI endpoint over Server-Sent Events (SSE).
-- Connect the endpoint to Angular with `@threadplane/ag-ui` and `@threadplane/angular/chat`.
-- Keep local server wiring separate from optional AgentCore deployment.
-- Identify the authentication, session, proxy, and persistence work a production app still needs.
+- Create a Strands agent with one tool.
+- Serve it as an AG-UI endpoint and read the event stream it sends.
+- Connect that endpoint to Angular with `@threadplane/ag-ui` and `@threadplane/angular/chat`.
+- Know what changes, and what doesn't, when the server moves to AgentCore.
+- Have fun!
 
 ## What are we building?
 
-Here's the complete path:
+Here's the whole path for one message:
 
 ```text
 Angular <chat>
-  -> @threadplane/ag-ui
-  -> @ag-ui/client HttpAgent
-  -> POST /invocations + AG-UI events over SSE
-  -> ag-ui-strands
+  -> @threadplane/ag-ui session
+  -> POST /invocations, answered with AG-UI events over SSE
+  -> ag-ui-strands bridge
   -> Strands Agent
   -> Amazon Bedrock
 ```
 
-The Strands integration translates framework-specific streaming output into AG-UI lifecycle, text, tool-call, state, and reasoning events.
-The Angular side doesn't need to know how `Agent.stream_async()` works.
-It only needs the protocol contract.
-
-For me, that's the point of this split.
-The extra adapter is a small cost, and it keeps Strands internals out of the UI.
-
-<Callout type="info" title="AgentCore is optional">
-  The backend in this tutorial is an ordinary FastAPI application running with
-  Uvicorn. AgentCore becomes one deployment option after the local Strands AG-UI
-  path works; it is not part of the frontend contract.
-</Callout>
-
-If you want a broader tour of AG-UI events and Angular signals, read [Build Fullstack Agentic Angular Apps Using AG-UI](/blog/build-fullstack-agentic-angular-apps-using-ag-ui).
-This tutorial stays focused on the [official Strands integration](https://github.com/ag-ui-protocol/ag-ui/tree/main/integrations/aws-strands/python), the server boundary, and deployment.
-
-## Why put AG-UI between Strands and Angular?
-
-A Strands callback stream is useful inside a Python process.
-It isn't a frontend API by itself.
-
-The official `ag-ui-strands` package handles that translation.
-Its `StrandsAgent` wrapper consumes the Strands async stream and emits typed AG-UI events, while `create_strands_app()` adds a FastAPI POST endpoint that encodes those events for SSE.
-
-On the other side, AG-UI's `HttpAgent` sends a `RunAgentInput` payload and consumes the event stream.
-Threadplane wraps that client in an Angular-native, signal-shaped `Agent` contract.
-
-That leaves three clear responsibilities:
-
-- **Strands:** model selection, prompts, tools, and agent state.
-- **AG-UI:** run input and streaming event semantics.
-- **Threadplane:** Angular state and the user-facing chat composition.
-
-The [AG-UI architecture documentation](https://docs.ag-ui.com/concepts/architecture) describes the same HTTP client/server contract without tying it to a frontend framework.
+The Angular side never learns how Strands streams internally.
+It only needs the protocol.
+For me, that's the point of putting AG-UI in the middle.
+The bridge is one more package to keep current, and in exchange the UI doesn't depend on Strands at all.
 
 ## How do we build the Strands AG-UI server?
 
 Let's start with the backend.
-Use Python 3.12 or 3.13 so the project satisfies both the current `ag-ui-strands` package constraint and the AgentCore guide.
+You need Python 3.12 or newer.
 
-Strands uses Amazon Bedrock as its default model provider.
-Configure local AWS credentials with permission to invoke your chosen Bedrock model before starting the server.
-The [Strands Python quickstart](https://strandsagents.com/docs/user-guide/sdk/quickstart/python/) covers profiles, environment credentials, IAM roles, Bedrock API keys, and model access.
+Strands uses Amazon Bedrock as its default model provider, so configure local AWS credentials that can invoke a Bedrock model before you start the server.
+The [Strands Python quickstart](https://strandsagents.com/docs/user-guide/sdk/quickstart/python/) covers profiles, credentials and model access.
 
-### Install the backend packages
-
-Create and activate a virtual environment, then install the integration and server:
+Create a virtual environment and install the versions this tutorial was checked against:
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install "ag-ui-strands==0.2.4" "uvicorn[standard]"
+python -m pip install \
+  strands-agents==1.70.0 ag-ui-strands==1.2.0 \
+  ag-ui-a2ui-toolkit==0.0.6 ag-ui-protocol==1.0.0 \
+  fastapi==0.139.2 uvicorn==0.52.4
 ```
 
-I'm pinning `ag-ui-strands` because this tutorial uses the `0.2.4` helper API.
-That release declares FastAPI, the AG-UI Python protocol package, and `strands-agents>=1.15.0` as dependencies.
-Keep the resolved versions in your lockfile when you move beyond the tutorial.
+These are the same pins as the [Strands example](https://github.com/cacheplane/threadplane/blob/main/examples/strands/requirements.txt) in the Threadplane repository.
+Keep them in your lockfile and upgrade the bridge and Strands together.
 
-### Create the agent and endpoint
-
-Create `my_agui_server.py`:
+Now create `server.py`:
 
 ```python
 import uvicorn
@@ -108,61 +77,55 @@ from strands import Agent, tool
 
 @tool
 def word_count(text: str) -> int:
-    """Count whitespace-separated words in a string."""
+    """Count the whitespace-separated words in a string.
+
+    Args:
+        text: The text to count.
+    """
     return len(text.split())
 
 
-strands_agent = Agent(
+agent = Agent(
     system_prompt=(
         "You are a concise assistant. "
-        "Use the word_count tool whenever a user asks you to count words."
+        "Use the word_count tool whenever someone asks you to count words."
     ),
     tools=[word_count],
     callback_handler=None,
 )
 
-agui_agent = StrandsAgent(
-    agent=strands_agent,
-    name="angular_assistant",
-    description="A Strands agent for an Angular chat UI",
-)
-
 app = create_strands_app(
-    agui_agent,
+    StrandsAgent(agent=agent, name="angular_assistant"),
     path="/invocations",
-    ping_path=None,
+    ping_path="/ping",
     origins=["http://localhost:4200"],
 )
 
-
-@app.get("/ping")
-async def ping():
-    return {"status": "Healthy"}
-
-
 if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=8080)
+    uvicorn.run(app, host="127.0.0.1", port=8080)
 ```
 
-The `@tool` decorator and `Agent` constructor are standard Strands APIs.
-Setting `callback_handler=None` turns off Strands' default console output because the response is already traveling through the AG-UI stream.
+Let's break this down:
 
-The important boundary is the next part:
+- `@tool` and `Agent` are plain Strands. `callback_handler=None` turns off Strands' console printing, since the reply travels through the stream instead.
+- `StrandsAgent` wraps your agent for AG-UI. The bridge builds one copy of it per conversation thread.
+- `create_strands_app()` returns a FastAPI app with `POST /invocations` for runs and `GET /ping` for health checks. It validates each request body before your agent sees it.
+- `origins` allows only the Angular dev server. Leave it out and the bridge falls back to wildcard CORS with a deprecation warning.
 
-1. `StrandsAgent` wraps the Strands agent template.
-2. `create_strands_app()` registers `POST /invocations` and validates `RunAgentInput` before encoding each returned event for the response stream.
-3. The explicit `GET /ping` route returns the exact `Healthy` status value AgentCore currently requires.
-4. CORS is limited to the Angular development origin instead of using a wildcard.
+The path and port aren't arbitrary.
+They're what AgentCore expects, so the deployment later is a move rather than a rewrite.
 
-The path and port also match the [AgentCore AG-UI container contract](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-agui-protocol-contract.html), which saves a deployment-only rewrite later.
-
-### Run it locally
+## What does the stream look like?
 
 Start the server:
 
 ```bash
-python my_agui_server.py
+python server.py
 ```
+
+When the first run starts, the bridge logs one warning that names `sort_tools`.
+It says a Strands `Agent` option can't be copied to each thread's agent.
+This server never sets that option, so you can ignore it here.
 
 Check the health route:
 
@@ -170,13 +133,8 @@ Check the health route:
 curl http://localhost:8080/ping
 ```
 
-You should receive:
-
-```json
-{ "status": "Healthy" }
-```
-
-Then test the AG-UI stream directly:
+It answers `{"status":"healthy"}`.
+Then send a run straight to the agent:
 
 ```bash
 curl -N -X POST http://localhost:8080/invocations \
@@ -199,38 +157,52 @@ curl -N -X POST http://localhost:8080/invocations \
   }'
 ```
 
-With valid Bedrock credentials, the response is a stream of AG-UI events rather than one completed JSON document.
-You should see a run start, streamed message or tool-call events, and a run finish.
+The answer isn't one JSON document.
+It's a stream of `data:` lines, one AG-UI event each, from `RUN_STARTED` to `RUN_FINISHED`.
 
-Now let's give the agent a UI.
+Step through two streams below and watch what the Angular agent holds after each event.
+The figure opens on the server above, answering the `curl` request with a scripted model in place of Bedrock, so the tool call is the one this tutorial builds.
+The other is a recorded reply from a Strands agent.
+
+<StrandsStreamFigure />
+
+A few things stand out.
+Your message is in `agent.messages()` before the first event arrives, because `submit()` adds it right away.
+Text arrives in pieces, and each piece grows the same assistant message.
+The tool call shows up with its arguments, then its result, before the model writes a word about it.
+And `agent.status()` stays `running` until `RUN_FINISHED`, which is what the chat uses to show progress.
 
 ## How do we connect the Angular agent UI?
 
-Use the [Angular AG-UI installation guide](/docs/angular/ag-ui/getting-started/installation) to align the packages for **Threadplane 0.4.0**.
-For the earlier adapter API, see the [session provider migration](/docs/angular/chat/migrations/upgrading).
-The [Angular chat component](/chat) consumes the injected agent, so it doesn't need Strands types or SSE parsing.
+Install the Angular package and the AG-UI adapter at the same version:
+
+```bash
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
+```
 
 ### Provide the agent
 
-Wire both packages into `app.config.ts`:
+Add the agent to `app.config.ts`:
 
 ```ts
 import type { ApplicationConfig } from '@angular/core';
 import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/ag-ui';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideAgent({
-      createSession: async (context) =>
-        createSession({ ...context, url: 'http://localhost:8080/invocations' }),
+      createSession: (context) =>
+        import('@threadplane/ag-ui').then(({ createSession }) =>
+          createSession({ ...context, url: 'http://localhost:8080/invocations' }),
+        ),
     }),
   ],
 };
 ```
 
-The URL points to the local FastAPI route, not to Bedrock and not to AgentCore.
-Your AWS credentials stay in the backend process.
+The URL points at your FastAPI route, not at Bedrock.
+Your AWS credentials stay in the Python process.
+The factory returns a Promise, so the adapter loads on demand rather than in your first bundle.
 
 ### Render the chat
 
@@ -243,127 +215,70 @@ import { ChatComponent } from '@threadplane/angular/chat';
 
 @Component({
   selector: 'app-agent-page',
-  standalone: true,
   imports: [ChatComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div style="height: 100dvh">
-      <chat [agent]="agent" />
-    </div>
-  `,
+  template: `<chat [agent]="agent" style="display: block; height: 100dvh" />`,
 })
 export class AgentPageComponent {
   protected readonly agent = injectAgent();
 }
 ```
 
-Start Angular, open the page, and ask the assistant to count words. 👍
-The default chat composition can render the user message, streaming assistant output, run status, errors, and tool progress from the same agent binding.
+Route to it from `app.routes.ts` with `{ path: '', component: AgentPageComponent }`; a new Angular CLI app already passes those routes to `provideRouter()` in `app.config.ts`.
+Run `ng serve`, open `http://localhost:4200`, and ask the assistant to count some words. 👍
 
-You can replace the composition with smaller chat primitives later.
-The [Threadplane AG-UI installation guide](/docs/angular/ag-ui/getting-started/installation) documents the provider options, and the [chat component reference](/docs/angular/chat/components/chat) covers the UI surface.
+`<chat>` reads the same signals you just stepped through.
+It renders your message, the streaming reply, the tool call, the run status and any error.
+When you want your own layout, the [chat component reference](/docs/angular/chat/components/chat) lists the smaller pieces it's built from.
 
-## What happens when the user submits a message?
+## What changes when the server moves to AgentCore?
 
-Let's follow one turn across the seam.
+Very little, and that's on purpose.
+AgentCore Runtime hosts AG-UI servers that listen on port 8080, take runs on `POST /invocations` and answer health checks on `GET /ping`.
+Our server already has that shape.
+The one edit is the host: inside a container, run uvicorn on `0.0.0.0` instead of `127.0.0.1`, or nothing outside the container can reach port 8080.
 
-1. `<chat>` submits through the injected Threadplane `Agent`.
-2. `@threadplane/ag-ui` delegates to AG-UI's `HttpAgent`.
-3. `HttpAgent` sends a POST containing the thread ID, run ID, messages, state, tools, context, and forwarded properties.
-4. FastAPI validates that body as `RunAgentInput`.
-5. `StrandsAgent` gives the conversation to a per-thread Strands agent and consumes its async stream.
-6. The integration emits AG-UI lifecycle, text, tool, state, reasoning, or error events as the run progresses.
-7. Threadplane reduces those events into Angular signals, and `<chat>` updates from the shared `Agent` contract.
+The Angular component doesn't change.
+The session URL does, because the browser shouldn't call AgentCore directly with AWS credentials.
 
-No browser code knows which Bedrock model is running.
-No Python code knows which Angular components render the response.
+<AgentCorePathFigure />
 
-That separation is useful, but it isn't magic.
-The [Threadplane event mapping](/docs/angular/ag-ui/reference/event-mapping) is the compatibility checklist when you add richer Strands behavior.
+AgentCore accepts one kind of inbound authorization per runtime: IAM SigV4 signing or a JWT bearer token.
+For most Angular apps I'd put a same-origin route on your own server in front of it.
+That route checks the user's session, signs the request, attaches the runtime session header, and passes the SSE stream through without buffering it.
+
+Keep three identifiers apart while you build that route:
+
+| Identifier | Who owns it | What it's for |
+| --- | --- | --- |
+| The signed-in user | Your identity layer | Who may run the agent and read a conversation. |
+| AG-UI `threadId` | Your app and the AG-UI client | Which conversation the run belongs to. |
+| AgentCore runtime session ID | Your server-side route | Which isolated runtime session handles the run. |
+
+AgentCore doesn't check that a runtime session belongs to the user who sent it.
+Your route has to own that mapping, so never accept a runtime session ID chosen by the browser.
+The [Bedrock and AgentCore guide](/docs/angular/runtimes/aws-strands/agentcore) walks through the image, the execution role, the runtime and both ways for a browser to reach it.
 
 ## What still needs work before production?
 
-The local server keeps a Strands agent instance per AG-UI `threadId` in the running process.
-That's convenient for development, but process memory isn't durable conversation storage.
+The local server is deliberately small.
+Here's what I'd add before anyone else uses it:
 
-In `ag-ui-strands` 0.2.4, wire [Strands session management](https://strandsagents.com/docs/user-guide/sdk/agents/session-management/) through `StrandsAgentConfig(session_manager_provider=...)`.
-A session manager attached to the template `Agent` is intentionally ignored because every AG-UI thread would otherwise share one Strands session.
-The provider should return a distinct manager for a server-validated internal thread key, not blindly trust the client-provided `threadId`.
-
-There are a few more seams to make explicit:
-
-- **CORS:** `http://localhost:4200` is a development origin. Use your exact production origin, or remove cross-origin traffic by routing through the same application domain.
-- **Authentication:** protect `/invocations` before exposing it. Never put AWS access keys, Bedrock credentials, or SigV4 signing secrets in an Angular bundle.
-- **Remote content:** version 0.2.4 can fetch URL-backed image, document, and video inputs from the server.
-  Reject URL sources if you don't need them.
-  Otherwise, validate them before the adapter sees the request: allowlist schemes and hosts, block redirects to private, link-local, and metadata addresses, and cap response size and time.
-- **Proxy streaming:** if a gateway or backend-for-frontend sits in front of the agent, disable response buffering and preserve the streaming content type. A proxy that collects the whole response turns streaming chat back into a spinner.
-- **Authorization:** bind threads to the authenticated user on the server. A client-provided `threadId` is an identifier, not proof that the caller may access that conversation.
-- **Operations:** set timeouts intentionally, propagate cancellation where your stack supports it, rate-limit runs, and record errors without logging sensitive prompts or tool results by default.
-
-The local setup is deliberately small.
-Production is where identity, durability, and observability become part of the agent UI contract.
-
-## How does optional AgentCore deployment change the picture?
-
-It doesn't change the Angular-to-AG-UI contract.
-It changes where the Strands server runs and how requests reach it.
-
-AgentCore Runtime supports AG-UI servers as a proxy layer.
-For HTTP/SSE it expects the container on port `8080`, the agent endpoint at `/invocations`, and a health endpoint at `/ping` that reports `Healthy` or `HealthyBusy`.
-Our local server already has that shape.
-
-Record the backend dependencies in `requirements.txt`, then follow the current [AWS AgentCore AG-UI deployment guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-agui.html):
-
-```bash
-python -m pip install bedrock-agentcore-starter-toolkit
-agentcore configure -e my_agui_server.py --protocol AGUI
-agentcore deploy
-```
-
-Treat that as a development deployment path.
-AWS says the CLI-generated IAM policies are broad development defaults, so replace them with least-privilege execution and invocation policies before production.
-The [AgentCore Runtime security guide](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-security-best-practices.html) is the checklist.
-
-For me, AgentCore is a reasonable choice when you want its authentication integration, runtime session isolation, and scaling.
-The tradeoff is an AWS-specific deployment and invocation layer around the open AG-UI endpoint.
-
-### Keep the production identities separate
-
-An AgentCore runtime version uses one inbound authorization method: JWT bearer tokens or IAM SigV4.
-It also uses the `X-Amzn-Bedrock-AgentCore-Runtime-Session-Id` header to keep related invocations in the same isolated runtime session.
-
-That runtime session ID isn't the same thing as the AG-UI `threadId` in the POST body.
-
-| Identifier                              | Owner                                 | Purpose                                                                  |
-| --------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------ |
-| Authenticated user or service principal | Your identity layer                   | Decides who may invoke the agent and access a conversation.              |
-| AG-UI `threadId`                        | Your application and AG-UI client     | Identifies the logical conversation sent to the Strands integration.     |
-| AgentCore runtime session ID            | AgentCore client or server-side proxy | Keeps invocations routed to the same isolated AgentCore runtime session. |
-
-AWS notes that AgentCore doesn't enforce the mapping between a user and a runtime session ID.
-Your application backend must own that mapping.
-Follow the [AgentCore session requirements](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html): create an ID of at least 33 characters for each user or conversation, persist it, reuse it for related invocations, and never accept a browser-selected runtime session ID as authoritative.
-
-For most enterprise Angular applications, I suggest a same-origin backend-for-frontend:
-
-```text
-Angular -> /api/strands -> authenticated server-side proxy -> AgentCore
-```
-
-The proxy can obtain or validate a short-lived credential, sign requests when using SigV4, attach the AgentCore runtime session header, enforce thread ownership, and pass the SSE stream through unchanged.
-The AG-UI `createSession()` URL becomes `/api/strands`; the component stays the same.
-
-Treat direct browser access as a separate security design, not a URL swap.
-Bearer-token refresh, endpoint CORS support, runtime-session headers, and user-to-session mapping would all need explicit validation and ownership.
+- **Authentication.** Protect `/invocations` before you expose it. `create_strands_app()` takes an `auth` dependency for exactly that. Never ship AWS keys or signing secrets in an Angular bundle.
+- **Thread ownership.** A `threadId` in a request body is an identifier, not proof that the caller may read that conversation. Bind threads to the signed-in user on the server.
+- **Durable sessions.** The bridge keeps each thread's agent in process memory. Pass a `session_manager_provider` in `StrandsAgentConfig` to store [Strands sessions](https://strandsagents.com/docs/user-guide/sdk/agents/session-management/) per thread instead.
+- **Streaming through proxies.** A gateway that buffers responses turns a streaming chat back into a spinner. Disable buffering and keep the `text/event-stream` content type.
+- **CORS.** `http://localhost:4200` is a development origin. Use your real one, or skip cross-origin requests entirely with a same-origin route.
 
 ## Conclusion
 
-A useful Strands AG-UI architecture has one clean boundary: Strands runs the agent, the official integration emits AG-UI over SSE, and Threadplane turns those events into an Angular agent UI.
+A Strands agent UI has one clean boundary.
+Strands runs the agent, the bridge emits AG-UI over SSE, and Threadplane turns those events into the signals your Angular components read.
 
 Start with the local FastAPI server.
-Keep model credentials behind it, verify the event stream, and add durable sessions before you scale out.
-Deploy to AgentCore when its operational tradeoffs fit your system, not because the Angular UI requires it.
+Watch the stream with `curl`, then point `<chat>` at it.
+Move to AgentCore when its isolation and scaling are worth the AWS-specific layer around your endpoint, not because the UI needs it.
 
-Then spend your time on the tool views, approvals, and design-system details your users will actually see.
-Have fun, and let me know how it goes with your own Strands agent!
+Next, I'd add a tool that pauses for a person.
+The [Strands approval example](https://github.com/cacheplane/threadplane/tree/main/examples/strands) runs locally with a scripted model, so you can try an approval without any AWS credentials.
+Let me know how it goes with your own Strands agent!

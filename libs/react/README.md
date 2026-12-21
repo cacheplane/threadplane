@@ -9,7 +9,7 @@ Use React and React DOM `^19.2.4`.
 Let's [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) together so they use the same version.
 
 ```sh
-npm install --save-exact @threadplane/react@0.4.1-rc.0 @threadplane/core@0.4.1-rc.0 @threadplane/content@0.4.1-rc.0
+npm install --save-exact @threadplane/react@0.5.0-rc.0 @threadplane/core@0.5.0-rc.0 @threadplane/content@0.5.0-rc.0
 ```
 
 ## Send your first message
@@ -53,16 +53,16 @@ Run the command for your server.
 
 ```sh
 # LangGraph
-npm install --save-exact @threadplane/langgraph@0.4.1-rc.0
+npm install --save-exact @threadplane/langgraph@0.5.0-rc.0
 
 # AG-UI
-npm install --save-exact @threadplane/ag-ui@0.4.1-rc.0
+npm install --save-exact @threadplane/ag-ui@0.5.0-rc.0
 ```
 
 If your agent returns A2UI surfaces, install the protocol package as well.
 
 ```sh
-npm install --save-exact @threadplane/a2ui@0.4.1-rc.0
+npm install --save-exact @threadplane/a2ui@0.5.0-rc.0
 ```
 
 Copy the matching factory and pass it to `AgentProvider` as `createSession`.
