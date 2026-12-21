@@ -12,6 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 
 const script = fileURLToPath(import.meta.url);
 const buildCommand =
@@ -386,7 +387,7 @@ export async function startRuntimeReview({
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === script) {
+if (isEntryPoint(import.meta.url)) {
   try {
     if (process.argv[2] === '--prepare')
       await prepare(

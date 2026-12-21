@@ -6,7 +6,8 @@ export function AuthorByline({ author }: { author: Author }) {
       {author.avatar ? (
         <img
           src={author.avatar}
-          alt={`${author.name} avatar`}
+          // The name is printed beside the photo.
+          alt=""
           width={32}
           height={32}
           className="author-byline-avatar"

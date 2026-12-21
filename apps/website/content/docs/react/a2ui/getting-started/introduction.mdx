@@ -1,6 +1,6 @@
 ---
 title: "Introduction"
-description: "Learn how an A2UI surface combines components and data, then edit a flight search in the React AG-UI example."
+description: "Edit a Basic 1.0 flight form in the React AG-UI example and follow its data through the session."
 ---
 
 # What is A2UI?
@@ -8,6 +8,8 @@ description: "Learn how an A2UI surface combines components and data, then edit 
 A2UI is a protocol an agent can use to describe a user interface and update its data.
 Let's say you ask for a flight to Seattle.
 Wouldn't it be nice to change your departure date without typing the request all over again?
+
+Try the native controls side by side in the [component gallery](/docs/react/a2ui/guides/component-gallery).
 
 ## What's a surface?
 
@@ -17,18 +19,18 @@ Each has an ID and a component name from a catalog.
 A path such as `/date` tells the date picker where to read and write its value.
 
 The agent can send the layout before it knows every value.
-A [React surface](/docs/react/chat/a2ui/surface-component) shows a placeholder while a bound prop is missing.
+A [React surface](/docs/react/chat/a2ui/surface-component) fills in children as their descriptors arrive. The default runtime advertises only the 1.0 Basic catalog.
 An input's own `value` can be empty so you can fill it in.
 
 ## Which package do I use?
 
-The flight example uses the v0.9 wire format. If your agent sends [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/), start with the [Basic guest form](/docs/react/a2ui/getting-started/quickstart#basic-guest-form). Create a session with `@threadplane/a2ui/v1` and render it with `@threadplane/react/a2ui/v1`.
+The flight example uses A2UI 1.0. To try the same protocol without a backend, start with the [Basic guest form](/docs/react/a2ui/getting-started/quickstart).
 
-For the v0.9 flight example, use these packages.
+For the flight example, use these packages.
 
 | What you'd like to do | Package |
 | --- | --- |
-| Parse the [message protocol](/docs/react/a2ui/guides/message-protocol) or resolve a value | `@threadplane/a2ui` |
+| Parse the [message protocol](/docs/react/a2ui/guides/message-protocol) or create a runtime | `@threadplane/a2ui` |
 | Apply updates and keep edits in a [surface store](/docs/react/chat/a2ui/surface-store) | `@threadplane/content/a2ui` |
 | Render a message or a single surface with the [basic catalog](/docs/react/chat/a2ui/catalog) | `@threadplane/react/a2ui` |
 | Recognize an A2UI message in a [conversation](/docs/react/chat/a2ui/overview) | `@threadplane/react/chat` |

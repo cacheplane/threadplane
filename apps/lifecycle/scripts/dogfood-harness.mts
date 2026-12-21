@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { existsSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import {
   createDatabaseExecutor,
@@ -1171,5 +1172,6 @@ export async function mainDogfoodHarness(
 
 const isMain =
   process.argv[1] !== undefined &&
-  pathToFileURL(process.argv[1]).href === import.meta.url;
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (isMain) process.exitCode = await mainDogfoodHarness();

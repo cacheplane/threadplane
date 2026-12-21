@@ -109,12 +109,11 @@ export interface SessionDevtools {
 export interface InstrumentOptions {
   /**
    * A2UI client capabilities to advertise to the agent. Every request's state
-   * carries them under `a2ui_client_capabilities`. They are not part of the
+   * carries them under `a2ui_renderer_capabilities`. They are not part of the
    * session's own state and are not published.
    */
-  readonly a2uiClientCapabilities?: {
-    readonly supportedCatalogIds: readonly string[];
-    readonly inlineCatalogs?: readonly PlainValue[];
+  readonly a2uiRendererCapabilities?: {
+    readonly '1.0': {readonly supportedCatalogIds: readonly string[]};
   };
   /** Receives the session's lifecycle moments. Absent or `false` reports nothing. */
   readonly telemetry?: SessionTelemetrySink | false;
@@ -197,9 +196,9 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 export function createInstruments(options: InstrumentOptions) {
   const { telemetry, reportOperationFailure, devtools } = options;
   const capabilities =
-    options.a2uiClientCapabilities === undefined
+    options.a2uiRendererCapabilities === undefined
       ? undefined
-      : (copyData(options.a2uiClientCapabilities, true) as PlainValue);
+      : (copyData(options.a2uiRendererCapabilities, true) as PlainValue);
   const listeners = new Set<{ listener: (event: AGUIEvent) => void }>();
   // The legacy rule: collection is on unless the app chose a destination of
   // its own, and `telemetry: false` is such a choice.
@@ -260,7 +259,7 @@ export function createInstruments(options: InstrumentOptions) {
     /** The state a request sends, with the advertised capabilities when it is a record. */
     requestState: (state: unknown): unknown =>
       capabilities !== undefined && isRecord(state)
-        ? { ...state, a2ui_client_capabilities: copyData(capabilities, false) }
+        ? { ...state, a2ui_renderer_capabilities: copyData(capabilities, false) }
         : state,
     /** Reports a request and returns how to report its end. */
     request: (requestType: SessionRequestType) => {

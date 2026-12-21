@@ -19,6 +19,7 @@ export default defineConfig({
     exclude: [
       // node:test suites — run by ci.yml directly, not by vitest.
       'ci-queue-evidence.spec.mjs',
+      'entry-point.spec.mjs',
       'ci-scope.spec.mjs',
       'ci-workflow.spec.mjs',
       'commit-staged-via-api.spec.mjs',

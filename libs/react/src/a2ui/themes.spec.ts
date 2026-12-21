@@ -8,7 +8,12 @@ const files: { readFileSync(path: string, encoding: 'utf8'): string } =
   await import(/* @vite-ignore */ `node:${'fs'}`);
 const here = (import.meta as unknown as { dirname: string }).dirname;
 const read = (path: string) => files.readFileSync(`${here}/${path}`, 'utf8');
-const names = ['default-light', 'default-dark', 'material-light', 'material-dark'];
+const names = [
+  'default-light',
+  'default-dark',
+  'material-light',
+  'material-dark',
+];
 const base = read('styles.css');
 /** The custom properties one rule block declares, with their values. */
 function declared(block: string): Map<string, string> {
@@ -19,19 +24,44 @@ function declared(block: string): Map<string, string> {
     ])
   );
 }
-const darkBlock = /@media \(prefers-color-scheme: dark\) \{\s*\.a2ui-surface \{([^}]*)\}/.exec(base)?.[1];
+const darkBlock =
+  /@media \(prefers-color-scheme: dark\) \{\s*\.a2ui-surface \{([^}]*)\}/.exec(
+    base
+  )?.[1];
 const used = new Set(
   [...base.matchAll(/var\((--a2ui-[a-z0-9-]+)/g)].map((match) => match[1])
 );
 
 describe('A2UI theme stylesheets', () => {
+  it.each([
+    ['light', '#15253e', '#ffffff', '#0a0a0a', '#e5e5e5'],
+    ['dark', '#ffaf00', '#1c1c1c', '#f5f5f5', '#2d2d2d'],
+  ])(
+    'uses Threadplane %s colors in both native renderers',
+    (mode, primary, surface, text, border) => {
+      for (const css of [
+        read(`themes/default-${mode}.css`),
+        read(`../../../angular/chat/src/themes/default-${mode}.css`),
+      ]) {
+        const tokens = declared(css);
+        expect(tokens.get('--a2ui-primary')).toBe(primary);
+        expect(tokens.get('--a2ui-surface')).toBe(surface);
+        expect(tokens.get('--a2ui-on-surface')).toBe(text);
+        expect(tokens.get('--a2ui-outline')).toBe(border);
+      }
+    }
+  );
   it('finds the base dark block it guards against', () => {
     expect(darkBlock).toBeDefined();
     expect(declared(darkBlock ?? '').size).toBeGreaterThan(8);
   });
 
   it('forces the same dark and light values from the theme attributes', () => {
-    const rules = [...base.matchAll(/:where\(\[data-theme="(light|dark)"\][^{]*\{([^}]*)\}/g)];
+    const rules = [
+      ...base.matchAll(
+        /:where\(\[data-theme="(light|dark)"\][^{]*\{([^}]*)\}/g
+      ),
+    ];
     const byScheme = new Map(rules.map((m) => [m[1], declared(m[2])]));
     const dark = declared(darkBlock ?? '');
     expect([...(byScheme.get('dark') ?? new Map())]).toEqual([...dark]);
@@ -51,11 +81,17 @@ describe('A2UI theme stylesheets', () => {
     );
   });
 
-  it.each(names)('%s sets every colour the system dark scheme would change', (name) => {
-    const tokens = declared(read(`themes/${name}.css`));
-    for (const token of declared(darkBlock ?? '').keys())
-      expect(tokens.has(token), `${name} leaves ${token} to the system scheme`).toBe(true);
-  });
+  it.each(names)(
+    '%s sets every colour the system dark scheme would change',
+    (name) => {
+      const tokens = declared(read(`themes/${name}.css`));
+      for (const token of declared(darkBlock ?? '').keys())
+        expect(
+          tokens.has(token),
+          `${name} leaves ${token} to the system scheme`
+        ).toBe(true);
+    }
+  );
 
   it.each(names)('%s sets only tokens the components read', (name) => {
     for (const token of declared(read(`themes/${name}.css`)).keys())
@@ -91,7 +127,9 @@ describe('A2UI theme stylesheets', () => {
   it('is exported and packaged', () => {
     for (const name of names)
       expect(
-        (manifest.exports as Record<string, unknown>)[`./a2ui/themes/${name}.css`]
+        (manifest.exports as Record<string, unknown>)[
+          `./a2ui/themes/${name}.css`
+        ]
       ).toBe(`./src/a2ui/themes/${name}.css`);
     expect(project.targets.build.options.assets).toContainEqual({
       input: 'libs/react/src/a2ui/themes',

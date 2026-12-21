@@ -42,6 +42,8 @@ This file is for agents working in this repository. It is contributor-facing, no
 
 ## Working in This Repo
 
+- Before planning, writing or building a blog post, read [the blog guide](apps/website/content/blog/AGENTS.md) (`apps/website/content/blog/AGENTS.md`): the quality bar, the figure kit, the scenario tests and the checks a post must pass.
+- Follow the [release process](docs/RELEASE.md) for package releases. For a launch video, [prepare the film](docs/RELEASE.md#prepare-the-launch-film) during release review and [publish the approved cut](docs/RELEASE.md#publish-the-release-film) after verifying the shipped packages.
 - For weekly or one-off social video posts, follow [Native video posts](marketing/cowork/week/SKILL.md#native-video-posts). Use X Media Studio and LinkedIn’s native uploader with a custom poster and reviewed SRT captions on both. Check native schedules alongside the marketing queue to prevent duplicates.
 
 - The workspace is Nx-based. Prefer project-scoped commands over broad workspace runs unless the task actually needs broader verification.

@@ -1,0 +1,149 @@
+/* Keep the preview surfaces on the same Threadplane tokens as the gallery. */
+.cell {
+  --tplane-chat-primary: var(--ds-accent);
+  --tplane-chat-on-primary: var(--ds-bg);
+  --tplane-chat-font-family: var(--ds-font-sans);
+  --tplane-chat-bg: var(--ds-surface);
+  --tplane-chat-surface: var(--ds-surface);
+  --tplane-chat-text: var(--ds-text-primary);
+  --tplane-chat-text-muted: var(--ds-text-muted);
+  --tplane-chat-separator: var(--ds-border);
+  --tplane-chat-font-size: 15px;
+}
+#Chat .cell {
+  padding: 0;
+  overflow: hidden;
+}
+#Chat .native {
+  height: 365px;
+}
+#Chat .react {
+  padding: 16px;
+}
+#Chat .react > .tp-chat {
+  height: 100%;
+}
+.references,
+.references a,
+.sample-actions {
+  display: flex;
+  align-items: center;
+}
+.references {
+  gap: 10px;
+}
+.references a {
+  color: var(--ds-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  gap: 2px;
+  padding: 8px 0;
+}
+.references a:hover {
+  color: var(--ds-accent);
+  text-decoration: underline;
+}
+.sample-text {
+  margin: 0 0 8px;
+}
+.demo-button {
+  border: 1px solid var(--ds-border);
+  padding: 9px 15px;
+  border-radius: 9px;
+  background: var(--ds-surface);
+  font: 600 14px var(--ds-font-sans);
+  color: var(--ds-accent);
+  cursor: pointer;
+  align-self: flex-start;
+}
+.demo-button:hover {
+  background: var(--ds-accent-surface);
+}
+#MessageEditor .demo-button {
+  margin-top: 12px;
+}
+#toast {
+  overflow-wrap: anywhere;
+  max-width: min(420px, 85vw);
+  max-height: 110px;
+  overflow: auto;
+}
+.native.react:has(.demo-button) {
+  gap: 0;
+}
+@media (max-width: 550px) {
+  #Chat .cell {
+    padding-top: 12px;
+  }
+  #Chat .cell:before {
+    padding-inline: 14px;
+  }
+  #Chat .native {
+    height: 335px;
+  }
+  .references {
+    gap: 6px;
+  }
+  .references a {
+    font-size: 12px;
+  }
+  .rowtitle h2 {
+    font-size: 16px;
+  }
+  .gallery-count {
+    font-size: 12px;
+  }
+}
+@media (max-width: 430px) {
+  .rowtitle {
+    flex-wrap: wrap;
+    min-height: 48px;
+    height: auto;
+    padding-block: 8px;
+    row-gap: 0;
+  }
+  .row-actions {
+    margin-left: auto;
+  }
+  .references svg,
+  .rowtitle .code svg:first-child {
+    display: none;
+  }
+  .rowtitle .code {
+    padding-inline: 6px;
+    gap: 3px;
+  }
+}
+@media (max-width: 380px) {
+  .rowtitle h2 {
+    font-size: 14px;
+  }
+}
+#ScrollBubble chat-scroll-bubble {
+  position: static;
+  display: flex;
+  justify-content: center;
+  transform: none;
+  margin: 0;
+}
+#ApprovalCard .tp-approval-card__action--primary {
+  --tp-chat-text: var(--ds-accent);
+  --tp-chat-surface: var(--ds-bg);
+}
+#Chat .native.react .tp-chat-list {
+  padding-top: 12px;
+}
+#Chat .native.react .tp-chat-list > div {
+  padding-inline: 12px;
+}
+#Chat .react .tp-chat-message--assistant:not(:first-child) {
+  margin-block-start: 2.75rem;
+}
+.cell
+  .react
+  .tp-message-actions__action:not(:hover):not([aria-pressed='true']) {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ds-text-muted);
+}

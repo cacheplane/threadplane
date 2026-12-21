@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 /** Closed invocation: source root is derived from this module, never a CLI path. */
 export function parseProofArguments(arguments_) {
   const names = ['retain', 'python', 'environment', 'home', 'tmpdir'];
@@ -382,9 +383,9 @@ export async function runInstalledApplicationProof(options) {
     const graph = join(root, 'cockpit/ag-ui/a2ui/python/src/graph.py'),
       lock = join(root, 'package-lock.json');
     const graphHash =
-        'bd4aeef6efecc482b05e1fdd421879a4b494a5016da828498dc3cdcb2c9e3fba',
+        'a136212d8881b00ee91878d13a9b50c097c6b13f82cedadfe74bcdfa1575d1cf',
       lockHash =
-        'ce7b575b882ff7b3c4bf1086137551763f5f0732820a865b2c569bc2935ef517';
+        '9501f143a666f7ff2d4450e18f92dc2ba43c0dfb6e2eb5e982f3c614346024bd';
     assert.equal(hash(readFileSync(graph)), graphHash);
     assert.equal(hash(readFileSync(lock)), lockHash);
     const inputs = {},
@@ -770,10 +771,7 @@ export async function runInstalledApplicationProof(options) {
   if (failure) throw failure;
   return report;
 }
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     await runInstalledApplicationProof(
       parseProofArguments(process.argv.slice(2))

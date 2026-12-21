@@ -20,6 +20,7 @@ import {
   libraryIntroPath,
   specialDocsPages,
 } from './docs-config';
+import galleries from './docs-galleries.json';
 import { readApiIndex, readApiSymbol } from './api-reference';
 import { apiSymbolHref } from './api-reference-model';
 import { getCanonicalUrl, getSitemapRoutes } from './site-metadata';
@@ -413,6 +414,10 @@ describe('website docs bindings', () => {
 
   it('includes every configured doc page in the sitemap routes', () => {
     const sitemapRoutes = getSitemapRoutes();
+    expect(sitemapRoutes).toContain('/docs/galleries');
+    for (const gallery of Object.values(galleries)) {
+      expect(sitemapRoutes).toContain(gallery.path);
+    }
 
     for (const { href } of getAllDocSlugs()) {
       expect(sitemapRoutes).toContain(href);
@@ -428,8 +433,10 @@ describe('website docs bindings', () => {
   it('does not contain stale or broken internal docs links', () => {
     const validDocsRoutes = new Set([
       '/docs',
+      '/docs/galleries',
       ...getNarrativeDocuments().map(document => document.href),
       ...specialDocsPages.map(page => page.path),
+      ...Object.values(galleries).map(gallery => gallery.path),
       ...getSitemapRoutes().filter((route) => route.startsWith('/docs/api/')),
     ]);
     const brokenLinks: string[] = [];
@@ -464,12 +471,12 @@ describe('website docs bindings', () => {
   it('uses package imports that match published package entry points', () => {
     const validPackages = new Set([
       '@threadplane/a2ui',
-      '@threadplane/a2ui/v1',
+      '@threadplane/a2ui/foundation',
       '@threadplane/ag-ui',
       '@threadplane/angular',
       '@threadplane/angular/testing',
       '@threadplane/angular/a2ui',
-      '@threadplane/angular/a2ui/v1',
+      '@threadplane/angular/a2ui/foundation',
       '@threadplane/angular/chat',
       '@threadplane/angular/chat/debug',
       '@threadplane/angular/chat/math',

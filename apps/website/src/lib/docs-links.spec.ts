@@ -4,10 +4,11 @@ import { expect, it } from 'vitest';
 import { getNarrativeDocuments, resolveNarrativeDocument } from './docs-catalog';
 import { apiPagePaths, readApiIndex } from './api-reference';
 import { resolveWebsiteDir } from './website-dir';
+import galleries from './docs-galleries.json';
 import { specialDocsPages } from './docs-config';
 
 it('keeps authored internal document links on existing canonical pages', () => {
-  const special = new Set(['/docs', ...specialDocsPages.map(page => page.path)]);
+  const special = new Set(['/docs', '/docs/galleries', ...Object.values(galleries).map(g => g.path), ...specialDocsPages.map(page => page.path)]);
   const api = new Set(apiPagePaths(readApiIndex()));
   const sources = [...getNarrativeDocuments().map(doc => doc.source), ...specialDocsPages.map(page => page.contentPath)];
   const failures: string[] = [];

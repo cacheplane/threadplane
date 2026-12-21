@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 import { foundationProjects } from './react-parity/package-policy.mjs';
 import { requiresFullCockpitFleet } from './cockpit-matrix.mjs';
 
@@ -49,6 +49,9 @@ const GLOBAL_CI_FILES = new Set([
   'scripts/website-angular-static.mjs',
   'scripts/website-agents-startup.mjs',
   'scripts/website-agents-startup.spec.mjs',
+  // Every script CI runs decides whether it is the entry point through this.
+  'scripts/entry-point.mjs',
+  'scripts/entry-point.spec.mjs',
 ]);
 
 // These tests execute their complete generator proof in the Scripts target.
@@ -385,7 +388,7 @@ function main() {
   writeOutputs(scope, args.output);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   try {
     main();
   } catch (error) {

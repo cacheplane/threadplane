@@ -83,7 +83,9 @@ const mono = JetBrains_Mono({
   // would briefly render in Arial with their columns misaligned. A real
   // monospace stack keeps the grid while JetBrains Mono loads.
   adjustFontFallback: false,
-  fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+  // Resolve Menlo directly on Macs before probing the system aliases. This
+  // keeps code-heavy articles from paying for multiple font lookups at paint.
+  fallback: ['Menlo', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
 });
 
 export const metadata: Metadata = {

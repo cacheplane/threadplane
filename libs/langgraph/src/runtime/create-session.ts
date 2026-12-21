@@ -43,7 +43,7 @@ import {
   errorClass,
   safely,
   throttleListener,
-  type A2uiClientCapabilities,
+  type A2uiRendererCapabilities,
   type LangGraphDevelopmentRuntime,
   type LangGraphDevelopmentRuntimeFactory,
   type LangGraphDevtoolsSink,
@@ -52,7 +52,7 @@ import {
   type LangGraphTelemetrySink,
 } from './session-hooks.js';
 export type {
-  A2uiClientCapabilities,
+  A2uiRendererCapabilities,
   LangGraphDevelopmentInstall,
   LangGraphDevelopmentRuntime,
   LangGraphDevelopmentRuntimeFactory,
@@ -352,9 +352,9 @@ export interface SessionOptions {
   readonly throttle?: number | false;
   /**
    * Generated UI capabilities to advertise to the graph. They are sent with
-   * every run that has input, under the `a2ui_client_capabilities` state key.
+   * every run that has input, under the `a2ui_renderer_capabilities` state key.
    */
-  readonly a2uiClientCapabilities?: A2uiClientCapabilities;
+  readonly a2uiRendererCapabilities?: A2uiRendererCapabilities;
   /** Receives the session's runtime telemetry events. `false` is the same as omitting it. */
   readonly telemetry?: LangGraphTelemetrySink | false;
   /**
@@ -965,12 +965,9 @@ export function createSession(
       : options.developmentRuntime;
   const devtools = options.devtools;
   const scriptedRuns = options.scriptedRuns;
-  const a2uiClientCapabilities = options.a2uiClientCapabilities
+  const a2uiRendererCapabilities = options.a2uiRendererCapabilities
     ? ownValue({
-        supportedCatalogIds: options.a2uiClientCapabilities.supportedCatalogIds,
-        ...(options.a2uiClientCapabilities.inlineCatalogs !== undefined
-          ? { inlineCatalogs: options.a2uiClientCapabilities.inlineCatalogs }
-          : {}),
+        '1.0': {supportedCatalogIds: options.a2uiRendererCapabilities['1.0'].supportedCatalogIds},
       })
     : undefined;
   const throttleMs =
@@ -1008,8 +1005,8 @@ export function createSession(
     state?: LangGraphInputState
   ): Record<string, unknown> {
     const payload = createSubmitPayload(messages, activeCatalog(), state);
-    if (a2uiClientCapabilities)
-      payload['a2ui_client_capabilities'] = a2uiClientCapabilities;
+    if (a2uiRendererCapabilities)
+      payload['a2ui_renderer_capabilities'] = a2uiRendererCapabilities;
     return payload;
   }
   /** The payload of a run that adds no user message; null when it has
@@ -1019,8 +1016,8 @@ export function createSession(
     state?: LangGraphInputState
   ): Record<string, unknown> | null {
     const payload = createContinuationPayload(messages, activeCatalog(), state);
-    if (payload && a2uiClientCapabilities)
-      payload['a2ui_client_capabilities'] = a2uiClientCapabilities;
+    if (payload && a2uiRendererCapabilities)
+      payload['a2ui_renderer_capabilities'] = a2uiRendererCapabilities;
     return payload;
   }
   /** Tools declared after creation, through `clientTools.setCatalog`. A

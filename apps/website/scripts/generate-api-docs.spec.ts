@@ -73,6 +73,7 @@ export class Transport {
   /** Current value. */ get value(): string { return ''; }
   set value(value: string) {}
 }
+/** A wire directive. */ export interface Wire { '@metadata'?: ImportedOptions }
 /** A callable. */
 export interface Callable<T = string> { (value?: T): T; [key: string]: unknown; }
 /** State values. */ export enum State { Ready = 'ready', Done = 'done' }
@@ -178,6 +179,13 @@ describe('real API Extractor declaration generation', () => {
     );
     expect(read.source?.path).toBe(entrypoints[0].source);
     expect(read.source?.line).toBeGreaterThan(0);
+    const directive = symbol('Wire').declarations[0].members[0];
+    expect(directive.source?.path).toBe(entrypoints[0].source);
+    expect(
+      directive.excerptTokens.some(
+        (token) => token.href === '/docs/api/fixture/peer/ExternalOptions'
+      )
+    ).toBe(true);
     const members = symbol('Transport').declarations[0].members;
     expect(
       members.some((item) =>
@@ -333,8 +341,8 @@ describe('real API Extractor declaration generation', () => {
     expect(() => readFileSync(path.join(output, 'obsolete.json'))).toThrow();
   }, 120000);
 });
-it('reconciles all 9 SDK projects and 41 typed import entrypoints', () => {
-  expect(SDK_ENTRYPOINTS).toHaveLength(41);
+it('reconciles all 9 SDK projects and 44 typed import entrypoints', () => {
+  expect(SDK_ENTRYPOINTS).toHaveLength(44);
   expect(new Set(SDK_ENTRYPOINTS.map((entry) => entry.project)).size).toBe(9);
   expect(() => validateRegistry(root, SDK_ENTRYPOINTS)).not.toThrow();
   expect(() =>
@@ -352,6 +360,9 @@ it('reconciles all 9 SDK projects and 41 typed import entrypoints', () => {
 });
 
 it.each([
+  ['a2ui/foundation', 'shared'],
+  ['angular/a2ui/foundation', 'angular'],
+  ['react/a2ui/foundation', 'react'],
   ['a2ui/v1', 'shared'],
   ['angular/a2ui/v1', 'angular'],
   ['react/a2ui/v1', 'react'],

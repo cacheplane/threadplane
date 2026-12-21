@@ -311,7 +311,7 @@ renders correctly both during streaming and after completion.
 
 ### Server-side wire format
 
-- [ ] In A2UI mode: the final AI message content starts with `---a2ui_JSON---\n` followed by JSONL (one envelope per line, each with `"version":"v0.9"`); contains at minimum `createSurface` and `updateComponents` envelopes; envelopes are reordered so `createSurface` comes first regardless of LLM emission order (synthesized if the model forgot it)
+- [ ] In A2UI mode: the final AI message content starts with `---a2ui_JSON---\n` followed by JSONL (one envelope per line, each with `"version":"1.0"`); contains at minimum `createSurface` and `updateComponents` envelopes; envelopes are reordered so `createSurface` comes first regardless of LLM emission order (synthesized if the model forgot it)
 - [ ] The same AI message carries `tool_calls` set (single-bubble invariant)
 - [ ] In json-render mode: final AI message content is a bare JSON object starting with `{`
 - [ ] `curl localhost:2024/threads/<id>/state` confirms the above for both modes

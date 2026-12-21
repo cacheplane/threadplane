@@ -2,6 +2,10 @@
   "name": "launch-studio",
   "projectType": "application",
   "targets": {
+    "init": {
+      "command": "node marketing/launch/init.mjs",
+      "cache": false
+    },
     "mix": {
       "command": "node marketing/launch/produce.mjs mix"
     },

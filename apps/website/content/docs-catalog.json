@@ -586,12 +586,36 @@
     }
   },
   {
+    "id": "render/guides/component-gallery",
+    "title": "Component Gallery",
+    "library": "render",
+    "section": "guides",
+    "slug": "component-gallery",
+    "order": 25,
+    "variants": {
+      "angular": {
+        "source": "angular/render/guides/component-gallery.mdx",
+        "description": "Explore a sample json-render registry in Angular. Compare Angular and React views, change state and copy the JSON for each example.",
+        "apiEntrypointIds": [
+          "angular/render"
+        ]
+      },
+      "react": {
+        "source": "react/render/guides/component-gallery.mdx",
+        "description": "Explore a sample json-render registry in React. Compare Angular and React views, change state and copy the JSON for each example.",
+        "apiEntrypointIds": [
+          "react/render"
+        ]
+      }
+    }
+  },
+  {
     "id": "render/guides/registry",
     "title": "Component Registry",
     "library": "render",
     "section": "guides",
     "slug": "registry",
-    "order": 25,
+    "order": 26,
     "variants": {
       "angular": {
         "source": "angular/render/guides/registry.mdx",
@@ -617,7 +641,7 @@
     "library": "render",
     "section": "guides",
     "slug": "element-rendering",
-    "order": 26,
+    "order": 27,
     "variants": {
       "angular": {
         "source": "angular/render/guides/element-rendering.mdx",
@@ -643,7 +667,7 @@
     "library": "render",
     "section": "guides",
     "slug": "computed-functions",
-    "order": 27,
+    "order": 28,
     "variants": {
       "angular": {
         "source": "angular/render/guides/computed-functions.mdx",
@@ -669,7 +693,7 @@
     "library": "render",
     "section": "guides",
     "slug": "state-store",
-    "order": 28,
+    "order": 29,
     "variants": {
       "angular": {
         "source": "angular/render/guides/state-store.mdx",
@@ -696,7 +720,7 @@
     "library": "render",
     "section": "guides",
     "slug": "specs",
-    "order": 29,
+    "order": 30,
     "variants": {
       "angular": {
         "source": "angular/render/guides/specs.mdx",
@@ -722,7 +746,7 @@
     "library": "render",
     "section": "guides",
     "slug": "repeat-loops",
-    "order": 30,
+    "order": 31,
     "variants": {
       "angular": {
         "source": "angular/render/guides/repeat-loops.mdx",
@@ -749,7 +773,7 @@
     "library": "render",
     "section": "guides",
     "slug": "events",
-    "order": 31,
+    "order": 32,
     "variants": {
       "angular": {
         "source": "angular/render/guides/events.mdx",
@@ -773,7 +797,7 @@
     "library": "render",
     "section": "guides",
     "slug": "lifecycle",
-    "order": 32,
+    "order": 33,
     "variants": {
       "angular": {
         "source": "angular/render/guides/lifecycle.mdx",
@@ -797,7 +821,7 @@
     "library": "render",
     "section": "concepts",
     "slug": "json-render-vs-a2ui",
-    "order": 33,
+    "order": 34,
     "variants": {
       "angular": {
         "source": "angular/render/concepts/json-render-vs-a2ui.mdx",
@@ -821,7 +845,7 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 34,
+    "order": 35,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/introduction.mdx",
@@ -845,7 +869,7 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 35,
+    "order": 36,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/quickstart.mdx",
@@ -869,7 +893,7 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "try-without-a-backend",
-    "order": 36,
+    "order": 37,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/try-without-a-backend.mdx",
@@ -899,7 +923,7 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "coding-agents",
-    "order": 37,
+    "order": 38,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/coding-agents.mdx",
@@ -923,7 +947,7 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "installation",
-    "order": 38,
+    "order": 39,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/installation.mdx",
@@ -947,7 +971,7 @@
     "library": "chat",
     "section": "getting-started",
     "slug": "changelog",
-    "order": 39,
+    "order": 40,
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/changelog.mdx",
@@ -966,12 +990,39 @@
     }
   },
   {
+    "id": "chat/guides/component-gallery",
+    "title": "Component Gallery",
+    "library": "chat",
+    "section": "guides",
+    "slug": "component-gallery",
+    "order": 41,
+    "variants": {
+      "angular": {
+        "source": "angular/chat/guides/component-gallery.mdx",
+        "description": "Try native Angular Chat components alongside React with local streaming replies, editable messages, tool results and approvals.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "angular/chat/citations",
+          "angular/chat/select",
+          "angular/chat/threads"
+        ]
+      },
+      "react": {
+        "source": "react/chat/guides/component-gallery.mdx",
+        "description": "Try native React Chat components alongside Angular with local streaming replies, editable messages, tool results and approvals.",
+        "apiEntrypointIds": [
+          "react/chat"
+        ]
+      }
+    }
+  },
+  {
     "id": "chat/guides/layout-modes",
     "title": "Layout Modes",
     "library": "chat",
     "section": "guides",
     "slug": "layout-modes",
-    "order": 40,
+    "order": 42,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/layout-modes.mdx",
@@ -995,7 +1046,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "render-props",
-    "order": 41,
+    "order": 43,
     "variants": {
       "react": {
         "source": "react/chat/guides/render-props.mdx",
@@ -1012,7 +1063,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "theming",
-    "order": 42,
+    "order": 44,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/theming.mdx",
@@ -1043,7 +1094,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "markdown",
-    "order": 43,
+    "order": 45,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/markdown.mdx",
@@ -1067,7 +1118,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "generative-ui",
-    "order": 44,
+    "order": 46,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/generative-ui.mdx",
@@ -1098,7 +1149,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "client-tools",
-    "order": 45,
+    "order": 47,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/client-tools.mdx",
@@ -1128,7 +1179,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "custom-catalogs",
-    "order": 46,
+    "order": 48,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/custom-catalogs.mdx",
@@ -1157,7 +1208,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "streaming",
-    "order": 47,
+    "order": 49,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/streaming.mdx",
@@ -1186,7 +1237,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "error-handling",
-    "order": 48,
+    "order": 50,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/error-handling.mdx",
@@ -1210,7 +1261,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "writing-an-adapter",
-    "order": 49,
+    "order": 51,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/writing-an-adapter.mdx",
@@ -1240,7 +1291,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "thread-routing",
-    "order": 50,
+    "order": 52,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/thread-routing.mdx",
@@ -1271,7 +1322,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "edit-and-versions",
-    "order": 51,
+    "order": 53,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/edit-and-versions.mdx",
@@ -1295,7 +1346,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "lifecycle",
-    "order": 52,
+    "order": 54,
     "variants": {
       "angular": {
         "source": "angular/chat/guides/lifecycle.mdx",
@@ -1319,7 +1370,7 @@
     "library": "chat",
     "section": "guides",
     "slug": "client-boundaries",
-    "order": 53,
+    "order": 55,
     "variants": {
       "react": {
         "source": "react/chat/guides/client-boundaries.mdx",
@@ -1337,7 +1388,7 @@
     "library": "chat",
     "section": "concepts",
     "slug": "primitives-vs-compositions",
-    "order": 54,
+    "order": 56,
     "variants": {
       "angular": {
         "source": "angular/chat/concepts/primitives-vs-compositions.mdx",
@@ -1361,7 +1412,7 @@
     "library": "chat",
     "section": "concepts",
     "slug": "message-model",
-    "order": 55,
+    "order": 57,
     "variants": {
       "angular": {
         "source": "angular/chat/concepts/message-model.mdx",
@@ -1391,7 +1442,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat",
-    "order": 56,
+    "order": 58,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat.mdx",
@@ -1416,7 +1467,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-popup",
-    "order": 57,
+    "order": 59,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-popup.mdx",
@@ -1440,7 +1491,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-sidebar",
-    "order": 58,
+    "order": 60,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-sidebar.mdx",
@@ -1464,7 +1515,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-sidenav",
-    "order": 59,
+    "order": 61,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-sidenav.mdx",
@@ -1488,7 +1539,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-message-list",
-    "order": 60,
+    "order": 62,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-message-list.mdx",
@@ -1513,7 +1564,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-trace",
-    "order": 61,
+    "order": 63,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-trace.mdx",
@@ -1545,7 +1596,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-input",
-    "order": 62,
+    "order": 64,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-input.mdx",
@@ -1576,7 +1627,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-reasoning",
-    "order": 63,
+    "order": 65,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-reasoning.mdx",
@@ -1601,7 +1652,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-message",
-    "order": 64,
+    "order": 66,
     "variants": {
       "react": {
         "source": "react/chat/components/chat-message.mdx",
@@ -1618,7 +1669,7 @@
     "library": "chat",
     "section": "components",
     "slug": "scroll-bubble",
-    "order": 65,
+    "order": 67,
     "variants": {
       "react": {
         "source": "react/chat/components/scroll-bubble.mdx",
@@ -1635,7 +1686,7 @@
     "library": "chat",
     "section": "components",
     "slug": "typing-indicator",
-    "order": 66,
+    "order": 68,
     "variants": {
       "react": {
         "source": "react/chat/components/typing-indicator.mdx",
@@ -1652,7 +1703,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-error",
-    "order": 67,
+    "order": 69,
     "variants": {
       "react": {
         "source": "react/chat/components/chat-error.mdx",
@@ -1669,7 +1720,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-interrupt-panel",
-    "order": 68,
+    "order": 70,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-interrupt-panel.mdx",
@@ -1701,7 +1752,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-tool-calls",
-    "order": 69,
+    "order": 71,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-calls.mdx",
@@ -1733,7 +1784,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-tool-call-template",
-    "order": 70,
+    "order": 72,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-call-template.mdx",
@@ -1753,7 +1804,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-activity-template",
-    "order": 71,
+    "order": 73,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-activity-template.mdx",
@@ -1773,7 +1824,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-run-activity-template",
-    "order": 72,
+    "order": 74,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-run-activity-template.mdx",
@@ -1793,7 +1844,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-interrupt-template",
-    "order": 73,
+    "order": 75,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-interrupt-template.mdx",
@@ -1813,7 +1864,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-tool-call-card",
-    "order": 74,
+    "order": 76,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-call-card.mdx",
@@ -1833,7 +1884,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-subagent-card",
-    "order": 75,
+    "order": 77,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-subagent-card.mdx",
@@ -1865,7 +1916,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-debug",
-    "order": 76,
+    "order": 78,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-debug.mdx",
@@ -1895,7 +1946,7 @@
     "library": "chat",
     "section": "components",
     "slug": "chat-select",
-    "order": 77,
+    "order": 79,
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-select.mdx",
@@ -1923,11 +1974,11 @@
     "library": "chat",
     "section": "a2ui",
     "slug": "overview",
-    "order": 78,
+    "order": 80,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/overview.mdx",
-        "description": "How the flight-booking demo streams A2UI surfaces into the chat composition, and how chat detects them, renders them, and returns actions to the agent.",
+        "description": "Follow a flight search from LangGraph to a native Angular form using the A2UI 1.0 Basic catalog.",
         "lessonId": "chat-a2ui-python",
         "apiEntrypointIds": [
           "angular/chat",
@@ -1938,7 +1989,7 @@
       },
       "react": {
         "source": "react/chat/a2ui/overview.mdx",
-        "description": "Render A2UI in a React chat message, preserve edits during streaming and follow a flight search through the conversation.",
+        "description": "Render a 1.0 message with the React chat callback and keep local edits while the response streams.",
         "lessonId": "chat-a2ui-python-react",
         "apiEntrypointIds": [
           "react/a2ui",
@@ -1953,11 +2004,11 @@
     "library": "chat",
     "section": "a2ui",
     "slug": "surface-component",
-    "order": 79,
+    "order": 81,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/surface-component.mdx",
-        "description": "The A2uiSurfaceComponent that renders one A2UI surface - its inputs and outputs, the built-in handler map, and how validation blocks an event action.",
+        "description": "Mount a live session by surface ID, receive actions and display read-only snapshots in Angular.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1967,7 +2018,7 @@
       },
       "react": {
         "source": "react/chat/a2ui/surface-component.mdx",
-        "description": "Bind a field in each row of an itinerary, show validation errors and handle local functions and outbound actions in React.",
+        "description": "Mount a live session by surface ID, receive actions and display read-only snapshots in React.",
         "apiEntrypointIds": [
           "react/a2ui",
           "content/a2ui"
@@ -1981,11 +2032,11 @@
     "library": "chat",
     "section": "a2ui",
     "slug": "surface-store",
-    "order": 80,
+    "order": 82,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/surface-store.mdx",
-        "description": "The A2uiSurfaceStore that accumulates streamed A2UI messages into per-surface state, and its per-component readiness metadata.",
+        "description": "Keep a session across turns, observe Angular surface updates and dispose the store when the conversation ends.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1999,7 +2050,7 @@
           "react/a2ui",
           "content/a2ui"
         ],
-        "description": "Apply A2UI messages to an app-owned store, subscribe to live surfaces and see when an incoming update replaces a local edit."
+        "description": "Keep a session across turns, observe React surface updates and dispose the store when the conversation ends."
       }
     }
   },
@@ -2009,11 +2060,11 @@
     "library": "chat",
     "section": "a2ui",
     "slug": "catalog",
-    "order": 81,
+    "order": 83,
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/catalog.mdx",
-        "description": "Every component in the built-in A2UI catalog - its Angular class, selector, props and defaults, plus how bound inputs write values back.",
+        "description": "Use the 18 native Basic components, opt in to experimental Foundation and customize individual Angular views.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -2028,7 +2079,7 @@
           "content/a2ui",
           "react/render"
         ],
-        "description": "Explore all 18 A2UI components in React and replace a text field with a custom view that writes to the surface store."
+        "description": "Use the 18 native Basic components, opt in to experimental Foundation and customize individual React views."
       }
     }
   },
@@ -2038,7 +2089,7 @@
     "library": "chat",
     "section": "migrations",
     "slug": "upgrading",
-    "order": 82,
+    "order": 84,
     "variants": {
       "angular": {
         "source": "angular/chat/migrations/upgrading.mdx",
@@ -2062,7 +2113,7 @@
     "library": "ag-ui",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 83,
+    "order": 85,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/getting-started/introduction.mdx",
@@ -2085,7 +2136,7 @@
     "library": "ag-ui",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 84,
+    "order": 86,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/getting-started/quickstart.mdx",
@@ -2108,7 +2159,7 @@
     "library": "ag-ui",
     "section": "getting-started",
     "slug": "installation",
-    "order": 85,
+    "order": 87,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/getting-started/installation.mdx",
@@ -2131,7 +2182,7 @@
     "library": "ag-ui",
     "section": "concepts",
     "slug": "architecture",
-    "order": 86,
+    "order": 88,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/concepts/architecture.mdx",
@@ -2154,7 +2205,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "fake-agent",
-    "order": 87,
+    "order": 89,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/fake-agent.mdx",
@@ -2177,7 +2228,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "citations",
-    "order": 88,
+    "order": 90,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/citations.mdx",
@@ -2200,7 +2251,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "custom-events",
-    "order": 89,
+    "order": 91,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/custom-events.mdx",
@@ -2223,7 +2274,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "interrupts",
-    "order": 90,
+    "order": 92,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/interrupts.mdx",
@@ -2248,7 +2299,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "client-tools",
-    "order": 91,
+    "order": 93,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/client-tools.mdx",
@@ -2278,7 +2329,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "tool-views",
-    "order": 92,
+    "order": 94,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/tool-views.mdx",
@@ -2303,7 +2354,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "json-render",
-    "order": 93,
+    "order": 95,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/json-render.mdx",
@@ -2328,7 +2379,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "subagents",
-    "order": 94,
+    "order": 96,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/subagents.mdx",
@@ -2353,7 +2404,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "testing",
-    "order": 95,
+    "order": 97,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/testing.mdx",
@@ -2381,7 +2432,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "deployment",
-    "order": 96,
+    "order": 98,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/deployment.mdx",
@@ -2404,7 +2455,7 @@
     "library": "ag-ui",
     "section": "guides",
     "slug": "troubleshooting",
-    "order": 97,
+    "order": 99,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/guides/troubleshooting.mdx",
@@ -2427,7 +2478,7 @@
     "library": "ag-ui",
     "section": "reference",
     "slug": "event-mapping",
-    "order": 98,
+    "order": 100,
     "variants": {
       "angular": {
         "source": "angular/ag-ui/reference/event-mapping.mdx",
@@ -2452,11 +2503,11 @@
     "library": "a2ui",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 99,
+    "order": 101,
     "variants": {
       "angular": {
         "source": "angular/a2ui/getting-started/introduction.mdx",
-        "description": "The protocol layer for A2UI messages, taught through the flight-booking demo whose agent authors every surface and streams it as v0.9 JSONL.",
+        "description": "Follow a flight search from AG-UI to a native Angular form using the A2UI 1.0 Basic catalog.",
         "lessonId": "ag-ui-a2ui-python",
         "apiEntrypointIds": [
           "a2ui"
@@ -2464,7 +2515,7 @@
       },
       "react": {
         "source": "react/a2ui/getting-started/introduction.mdx",
-        "description": "Learn how an A2UI surface combines components and data, then edit a flight search in the React AG-UI example.",
+        "description": "Edit a Basic 1.0 flight form in the React AG-UI example and follow its data through the session.",
         "lessonId": "ag-ui-a2ui-python-react",
         "apiEntrypointIds": [
           "a2ui",
@@ -2480,11 +2531,11 @@
     "library": "a2ui",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 100,
+    "order": 102,
     "variants": {
       "angular": {
         "source": "angular/a2ui/getting-started/quickstart.mdx",
-        "description": "Parse an A2UI JSONL stream, apply an updateDataModel envelope with the pointer helpers, and resolve a dynamic value with resolveDynamic.",
+        "description": "Render an editable Basic 1.0 form in Angular and inspect the action after validation.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2496,7 +2547,35 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Build an editable A2UI form locally in React, correct a required field and inspect the resulting button action."
+        "description": "Render an editable Basic 1.0 form in React and inspect the action after validation."
+      }
+    }
+  },
+  {
+    "id": "a2ui/guides/component-gallery",
+    "title": "Component Gallery",
+    "library": "a2ui",
+    "section": "guides",
+    "slug": "component-gallery",
+    "order": 103,
+    "variants": {
+      "angular": {
+        "source": "angular/a2ui/guides/component-gallery.mdx",
+        "description": "Try all 18 Basic components with the native Angular renderer, compare the React view and explore experimental Foundation on demand.",
+        "apiEntrypointIds": [
+          "a2ui",
+          "angular/a2ui",
+          "angular/a2ui/foundation"
+        ]
+      },
+      "react": {
+        "source": "react/a2ui/guides/component-gallery.mdx",
+        "description": "Try all 18 Basic components with the native React renderer, compare the Angular view and explore experimental Foundation on demand.",
+        "apiEntrypointIds": [
+          "a2ui",
+          "react/a2ui",
+          "react/a2ui/foundation"
+        ]
       }
     }
   },
@@ -2506,11 +2585,11 @@
     "library": "a2ui",
     "section": "guides",
     "slug": "message-protocol",
-    "order": 101,
+    "order": 104,
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/message-protocol.mdx",
-        "description": "Surfaces, flat components, dynamic values, the four v0.9 envelopes, and how a rendered surface sends an action message back to the agent.",
+        "description": "Create a surface, update its components and data, and migrate producers to the 1.0 wire format.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2522,7 +2601,7 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Follow a single A2UI surface from catalog negotiation through creation, component and data updates, an action and deletion."
+        "description": "Migrate a React agent to 1.0 and send surface, component and data updates."
       }
     }
   },
@@ -2532,11 +2611,11 @@
     "library": "a2ui",
     "section": "guides",
     "slug": "data-model",
-    "order": 102,
+    "order": 105,
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/data-model.mdx",
-        "description": "Read and write an A2UI surface data model with the pointer helpers, apply updateDataModel envelopes, and resolve dynamic values in scope.",
+        "description": "Bind fields to model paths, repeat components and update data without losing unrelated edits.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2546,7 +2625,7 @@
         "apiEntrypointIds": [
           "a2ui"
         ],
-        "description": "Read and replace A2UI values, remove a field and resolve a relative path for one stop in a repeated list."
+        "description": "Connect React controls to A2UI model paths and keep edits intact across updates."
       }
     }
   },
@@ -2556,11 +2635,11 @@
     "library": "a2ui",
     "section": "guides",
     "slug": "adapters-and-validation",
-    "order": 103,
+    "order": 106,
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/adapters-and-validation.mdx",
-        "description": "Consume an A2UI stream with the parser, narrow dynamic values with the guards, build test payloads, and back a custom renderer.",
+        "description": "Stream complete frames, validate a guest name and route actions to the creating agent.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2572,7 +2651,7 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Parse a split JSONL stream, reject unsupported updates and check a guest name before building an A2UI action."
+        "description": "Wire a React guest form to an agent and validate the input before sending actions."
       }
     }
   },
@@ -2582,11 +2661,11 @@
     "library": "a2ui",
     "section": "reference",
     "slug": "schema",
-    "order": 104,
+    "order": 107,
     "variants": {
       "angular": {
         "source": "angular/a2ui/reference/schema.mdx",
-        "description": "The TypeScript model of the A2UI v0.9 protocol: constants, dynamic values, actions, the basic-catalog components, envelopes, and outbound messages.",
+        "description": "Look up the 1.0 message types, component directives and outbound action fields.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2598,21 +2677,21 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Look up the A2UI v0.9 constants, message envelopes, dynamic values, component types and outbound action fields."
+        "description": "Check the A2UI 1.0 frames, directives and action payloads used by React surfaces."
       }
     }
   },
   {
     "id": "a2ui/reference/parser-resolver-guards",
-    "title": "Parser, Resolver, and Guards",
+    "title": "Parsing and inspecting frames",
     "library": "a2ui",
     "section": "reference",
     "slug": "parser-resolver-guards",
-    "order": 105,
+    "order": 108,
     "variants": {
       "angular": {
         "source": "angular/a2ui/reference/parser-resolver-guards.mdx",
-        "description": "The runtime API of @threadplane/a2ui - the JSONL parser, resolveDynamic, the pointer helpers, the two guards, and the client-side function registry.",
+        "description": "Choose a JSONL reader, inspect an unknown frame and read resolved surface state.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2624,7 +2703,7 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Check the A2UI parser’s newline behavior, narrow path and function references and extend the dynamic value resolver."
+        "description": "Read JSONL, diagnose invalid frames and inspect resolved nodes in a React session."
       }
     }
   },
@@ -2634,7 +2713,7 @@
     "library": "middleware",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 106,
+    "order": 109,
     "variants": {
       "shared": {
         "source": "shared/middleware/getting-started/introduction.mdx",
@@ -2648,7 +2727,7 @@
     "library": "middleware",
     "section": "getting-started",
     "slug": "quickstart",
-    "order": 107,
+    "order": 110,
     "variants": {
       "shared": {
         "source": "shared/middleware/getting-started/quickstart.mdx",
@@ -2662,7 +2741,7 @@
     "library": "middleware",
     "section": "guides",
     "slug": "langgraph-client-tools",
-    "order": 108,
+    "order": 111,
     "variants": {
       "shared": {
         "source": "shared/middleware/guides/langgraph-client-tools.mdx",
@@ -2676,7 +2755,7 @@
     "library": "middleware",
     "section": "guides",
     "slug": "python-langgraph",
-    "order": 109,
+    "order": 112,
     "variants": {
       "shared": {
         "source": "shared/middleware/guides/python-langgraph.mdx",
@@ -2690,7 +2769,7 @@
     "library": "runtimes",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 110,
+    "order": 113,
     "variants": {
       "angular": {
         "source": "angular/runtimes/getting-started/introduction.mdx",
@@ -2713,7 +2792,7 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "overview",
-    "order": 111,
+    "order": 114,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/overview.mdx",
@@ -2738,7 +2817,7 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "quickstart",
-    "order": 112,
+    "order": 115,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/quickstart.mdx",
@@ -2761,7 +2840,7 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "how-it-connects",
-    "order": 113,
+    "order": 116,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/how-it-connects.mdx",
@@ -2784,7 +2863,7 @@
     "library": "runtimes",
     "section": "aws-strands",
     "slug": "agentcore",
-    "order": 114,
+    "order": 117,
     "variants": {
       "angular": {
         "source": "angular/runtimes/aws-strands/agentcore.mdx",
@@ -2806,7 +2885,7 @@
     "library": "runtimes",
     "section": "microsoft-agent-framework",
     "slug": "overview",
-    "order": 114,
+    "order": 117,
     "variants": {
       "angular": {
         "source": "angular/runtimes/microsoft-agent-framework/overview.mdx",
@@ -2831,7 +2910,7 @@
     "library": "runtimes",
     "section": "microsoft-agent-framework",
     "slug": "quickstart",
-    "order": 115,
+    "order": 118,
     "variants": {
       "angular": {
         "source": "angular/runtimes/microsoft-agent-framework/quickstart.mdx",
@@ -2854,7 +2933,7 @@
     "library": "runtimes",
     "section": "microsoft-agent-framework",
     "slug": "how-it-connects",
-    "order": 116,
+    "order": 119,
     "variants": {
       "angular": {
         "source": "angular/runtimes/microsoft-agent-framework/how-it-connects.mdx",
@@ -2877,7 +2956,7 @@
     "library": "runtimes",
     "section": "mastra",
     "slug": "overview",
-    "order": 117,
+    "order": 120,
     "variants": {
       "angular": {
         "source": "angular/runtimes/mastra/overview.mdx",
@@ -2902,7 +2981,7 @@
     "library": "runtimes",
     "section": "mastra",
     "slug": "quickstart",
-    "order": 118,
+    "order": 121,
     "variants": {
       "angular": {
         "source": "angular/runtimes/mastra/quickstart.mdx",
@@ -2925,7 +3004,7 @@
     "library": "runtimes",
     "section": "mastra",
     "slug": "how-it-connects",
-    "order": 119,
+    "order": 122,
     "variants": {
       "angular": {
         "source": "angular/runtimes/mastra/how-it-connects.mdx",
@@ -2948,7 +3027,7 @@
     "library": "deep-agents",
     "section": "getting-started",
     "slug": "introduction",
-    "order": 120,
+    "order": 123,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/getting-started/introduction.mdx",
@@ -2970,7 +3049,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "planning",
-    "order": 121,
+    "order": 124,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/planning.mdx",
@@ -2994,7 +3073,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "filesystem",
-    "order": 122,
+    "order": 125,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/filesystem.mdx",
@@ -3018,7 +3097,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "subagents",
-    "order": 123,
+    "order": 126,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/subagents.mdx",
@@ -3042,7 +3121,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "memory",
-    "order": 124,
+    "order": 127,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/memory.mdx",
@@ -3066,7 +3145,7 @@
     "library": "deep-agents",
     "section": "capabilities",
     "slug": "skills",
-    "order": 125,
+    "order": 128,
     "variants": {
       "angular": {
         "source": "angular/deep-agents/capabilities/skills.mdx",

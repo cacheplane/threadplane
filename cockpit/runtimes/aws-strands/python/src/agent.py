@@ -315,12 +315,51 @@ availability_researcher = Agent(
 )
 # endregion
 
+BASIC_CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+
+
+class SchedulerAgent(StrandsAgent):
+    """Forward the renderer's per-run capabilities privately to the tool."""
+
+    def run(self, input_data, *, invocation_state=None):
+        state = input_data.state if isinstance(input_data.state, dict) else {}
+        capabilities = state.get("a2ui_renderer_capabilities")
+        basic = capabilities.get("1.0") if isinstance(capabilities, dict) else None
+        ids = basic.get("supportedCatalogIds") if isinstance(basic, dict) else None
+        return super().run(input_data, invocation_state={
+            **(invocation_state or {}),
+            "meeting_surface": isinstance(ids, list) and BASIC_CATALOG_ID in ids,
+        })
+
+
+@tool(context=True)
+def generate_a2ui(topic: str, tool_context: ToolContext) -> str:
+    """Display a meeting topic when the user requests an A2UI preview.
+
+    Args:
+        topic: Meeting topic to preview without booking a meeting.
+    """
+    if not tool_context.invocation_state.get("meeting_surface"):
+        return "The current renderer does not advertise the A2UI 1.0 Basic catalog."
+    return json.dumps({"a2ui_operations": [{
+        "version": "1.0",
+        "createSurface": {
+            "surfaceId": tool_context.tool_use["toolUseId"],
+            "catalogId": BASIC_CATALOG_ID,
+            "components": [{"id": "root", "component": "Text", "text": {"@path": "/topic"}}],
+            "dataModel": {"topic": topic},
+        },
+    }]})
+
+
 # region agent-config
-agent = StrandsAgent(
+agent = SchedulerAgent(
     agent=Agent(
         model=build_model(),
         system_prompt=_INSTRUCTIONS,
-        tools=[check_availability, book_meeting, research_availability],
+        # Explicit registration prevents the bridge from auto-injecting its
+        # own generate_a2ui implementation on a forwarded tool request.
+        tools=[check_availability, book_meeting, research_availability, generate_a2ui],
     ),
     name="aws-strands",
     description="Books meetings with availability lookup, shared state, and human approval.",

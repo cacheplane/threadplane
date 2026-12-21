@@ -11,7 +11,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import {
   assertConsumerFiles,
   lockedMiddlewareManifest,
@@ -133,8 +133,5 @@ export async function verifyMiddlewareConformance(root = process.cwd()) {
     rmSync(temporary, { recursive: true, force: true });
   }
 }
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-)
+if (isEntryPoint(import.meta.url))
   await verifyMiddlewareConformance();

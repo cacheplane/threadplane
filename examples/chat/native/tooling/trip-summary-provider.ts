@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runCanonicalProvider, type Options } from './canonical-provider';
@@ -209,8 +209,9 @@ export async function runTripSummaryProvider(options: Options) {
   return acceptTripSummaryCapture(capture, options.evidenceDirectory);
 }
 if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === resolve(__dirname, 'trip-summary-provider.ts')
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(resolve(__dirname, 'trip-summary-provider.ts'))
 ) {
   const controller = new AbortController(),
     abort = () => controller.abort();

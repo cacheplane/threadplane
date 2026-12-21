@@ -90,7 +90,7 @@ const actions: (() => void | Promise<void>)[] = [
   () => selected.apply(model('updated')),
   () =>
     selected.apply({
-      version: 'v0.9',
+      version: '1.0',
       deleteSurface: { surfaceId: 'surface' },
     }),
   () => commit('recreated'),

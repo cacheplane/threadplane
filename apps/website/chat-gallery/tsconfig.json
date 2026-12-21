@@ -1,0 +1,13 @@
+{
+  "extends": "../galleries/tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "..",
+    "outDir": "../../../tmp/website-chat-gallery",
+    "experimentalDecorators": true
+  },
+  "angularCompilerOptions": {
+    "strictTemplates": true
+  },
+  "include": ["*.ts", "*.tsx"]
+}

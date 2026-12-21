@@ -76,12 +76,12 @@ describe('deleteByPointer', () => {
     expect(deleteByPointer({ a: 1 }, '/')).toEqual({});
   });
 
-  it('sets array index to undefined preserving length (v0.9 rule)', () => {
+  it('sets array index to null preserving length', () => {
     const result = deleteByPointer({ items: ['a', 'b', 'c'] }, '/items/1');
     expect(Array.isArray(result.items)).toBe(true);
     expect((result.items as unknown[]).length).toBe(3);
     expect((result.items as unknown[])[0]).toBe('a');
-    expect((result.items as unknown[])[1]).toBeUndefined();
+    expect((result.items as unknown[])[1]).toBeNull();
     expect((result.items as unknown[])[2]).toBe('c');
   });
 

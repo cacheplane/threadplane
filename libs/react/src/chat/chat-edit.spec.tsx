@@ -120,8 +120,8 @@ describe('Chat — editing a sent message', () => {
           id: 'u2',
           role: 'user',
           content: JSON.stringify({
-            version: 'v0.9',
-            action: { name: 'bookingSubmit', label: 'Book it' },
+            version: '1.0',
+            action: { name: 'bookingSubmit', userMessage: 'Book it' },
           }),
         },
         { id: 'a2', role: 'assistant', content: 'Booked' },

@@ -209,26 +209,11 @@ Citation display helpers derive the visible source type badge from `sourceType` 
 - **LangGraph** — reads from `message.additional_kwargs.citations` (preferred) or `.sources` (fallback).
 - **AG-UI** — `bridgeCitationsState` reads `state.citations[messageId]` from the agent state on `STATE_SNAPSHOT` and `STATE_DELTA` events.
 
-### GenUI / A2UI surfaces
+### A2UI surfaces
 
-Enable v0.9 messages with `<chat [agent]="agent" [a2ui]="renderer" />`, where `renderer` is the result of calling `a2uiRenderer()` from `@threadplane/angular/a2ui`. `<a2ui-surface>` is the underlying host that maps a surface to Angular catalog components (`A2uiButtonComponent`, `A2uiTextFieldComponent`, `A2uiChoicePickerComponent`, etc.).
+Import `a2uiRenderer` from `@threadplane/angular/a2ui`. Set `readonly renderer = a2uiRenderer()` on your component and use `<chat [agent]="agent" [a2ui]="renderer" />`. This activates the native Basic catalog for versioned 1.0 frames after the `---a2ui_JSON---` marker. Actions return to the agent as structured messages.
 
-For [A2UI Basic 1.0](https://threadplane.ai/docs/angular/a2ui/getting-started/quickstart#basic-guest-form), use `A2uiV1SurfaceComponent` from `@threadplane/angular/a2ui/v1`. Its session runtime handles edits and sends actions through the host's `send` callback.
-
-In v0.9, actions from catalog components flow back to the agent as structured `A2uiActionMessage`s (built via `buildA2uiActionMessage(...)`).
-
-The built-in catalog ships via `a2uiBasicCatalog`. Compose a custom catalog with `withViews()` and pass it to the surface.
-
-**Icons.** The catalog `Icon` component renders [Material Symbols](https://fonts.google.com/icons) by name (the A2UI canonical icon set — the v0.9 catalog's camelCase names such as `check`, `trendingUp`, `star` map to the matching ligature). For glyphs to render, include the Material Symbols Outlined stylesheet in your app's `<head>` (the library does not inject any web font):
-
-```html
-<link
-  rel="stylesheet"
-  href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-/>
-```
-
-Without the font, the icon name falls back to plain text. Icons inherit `currentColor`; an inline `{ svgPath }` name renders a raw SVG path instead of a ligature.
+Use `<a2ui-surface [runtime]="runtime" surfaceId="booking" />` for a session outside chat. For experimental Foundation, import `experimentalFoundation` from `@threadplane/angular/a2ui/foundation` and pass `experimentalFoundation()` to `a2uiRenderer`. See the [protocol guide](../../a2ui/README.md) for the full setup. Load Material Symbols Outlined for built-in icons.
 
 ### Streaming markdown
 
@@ -314,20 +299,18 @@ If your app already has design-system tokens, keep them as the source of truth a
 
 Use app tokens for app layout and `--tplane-chat-*` tokens at chat boundaries or custom chat-adjacent views. That keeps chat's public theming surface stable even if your app design-system token names change.
 
-`<a2ui-surface>` declares ~50 `--a2ui-*` CSS custom properties at `:host` with dark-theme defaults covering color, spacing, typography, shape radius, focus ring, motion, and elevation. Catalog components consume them via `var(--a2ui-*)`.
+A2UI surfaces inherit the Threadplane light and dark tokens. Set `data-theme="light"` or `data-theme="dark"` on a wrapper to override the system preference.
 
 **Built-in presets** — import one in your global stylesheet:
 
 ```css
-@import '@threadplane/angular/chat/themes/default-dark.css'; /* lib defaults, explicit */
-@import '@threadplane/angular/chat/themes/default-light.css'; /* neutral light, blue accent */
+@import '@threadplane/angular/chat/themes/default-dark.css'; /* Threadplane dark */
+@import '@threadplane/angular/chat/themes/default-light.css'; /* Threadplane light */
 @import '@threadplane/angular/chat/themes/material-dark.css'; /* Material Design 3 dark */
 @import '@threadplane/angular/chat/themes/material-light.css'; /* Material Design 3 light */
 ```
 
 Material presets map M3 color tokens to the `--a2ui-*` vocabulary with no `@angular/material` runtime dependency.
-
-**Agent-driven theming.** Agents set the surface theme per the A2UI v0.9 wire format via `createSurface.theme`: `primaryColor` (hex `#RRGGBB`) flows to `<a2ui-surface>` as the inline `--a2ui-primary` custom property and takes precedence over `:root` defaults for that surface. (`theme.iconUrl` and `theme.agentDisplayName` identify the agent that owns the surface.)
 
 **Custom themes.** Override any token at `:root`:
 

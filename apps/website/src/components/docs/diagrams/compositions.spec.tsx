@@ -28,16 +28,16 @@ describe('A2uiMessageFlow', () => {
     const { container } = render(<A2uiMessageFlow />);
     expect(container.querySelector('svg[role="img"]')).not.toBeNull();
     const titles = Array.from(container.querySelectorAll('.tp-diagram-title')).map((t) => t.textContent);
-    expect(titles).toContain('createA2uiMessageParser()');
-    expect(titles).toContain('createA2uiSurfaceStore()');
+    expect(titles).toContain('createA2uiMessageReader()');
+    expect(titles).toContain('createA2uiSurfaces()');
   });
 
-  it('accents only the a2ui-owned parser stage', () => {
+  it('accents only the content message reader stage', () => {
     const { container } = render(<A2uiMessageFlow />);
     const accented = Array.from(container.querySelectorAll('g.tp-diagram-node[data-tone="accent"]'));
     expect(accented).toHaveLength(1);
-    expect(accented[0]?.querySelector('.tp-diagram-eyebrow')?.textContent).toBe('@THREADPLANE/A2UI');
-    expect(accented[0]?.querySelector('.tp-diagram-title')?.textContent).toBe('createA2uiMessageParser()');
+    expect(accented[0]?.querySelector('.tp-diagram-eyebrow')?.textContent).toBe('@THREADPLANE/CONTENT/A2UI');
+    expect(accented[0]?.querySelector('.tp-diagram-title')?.textContent).toBe('createA2uiMessageReader()');
   });
 });
 

@@ -1,0 +1,26 @@
+---
+title: Component Gallery
+description: Explore a sample json-render registry in React. Compare Angular and React views, change state and copy the JSON for each example.
+---
+
+# json-render component gallery
+
+Try the same JSON spec in Angular and React. Each column uses its own local state and the default Threadplane theme. [Open the full gallery](/docs/galleries/json-render) to search and share individual examples.
+
+<ComponentGallery library="render" />
+
+## Try the examples
+
+- In **Card**, change the number of nights. The stepper writes to `/nights` and the [computed function](/docs/react/render/guides/computed-functions) recalculates the total.
+- In **Task**, check one item. The spec puts [`repeat`](/docs/react/render/guides/repeat-loops) on a stack around the task. Angular repeats that stack and React repeats its children. Both resolve `$bindItem` to the current task's `done` field.
+- In **Button**, save the trip. The local [action handler](/docs/react/render/guides/events) runs and `onSuccess` updates the label. **Reset** restores both columns.
+
+## Use a spec in React
+
+Choose **Code** on any row to copy the React JSX for your app. Open **Shared JSON** or the **JSON** tab on mobile to copy the original spec, including its initial state. Use the variable name shown in the snippet.
+
+The gallery defines its own sample components. To reuse a spec, register the types it names and provide any actions and computed functions it calls, such as `saveTrip` and `totalPrice`.
+
+Map each type to a component in your [`ReactRenderRegistry`](/docs/react/render/guides/registry) and pass the registry and spec to [`RenderSpec`](/docs/api/react/render/RenderSpec). The sample `Stepper` reads `props.value` and calls `set` with the path in `bindings.value`. The `Card` renders its `children`.
+
+[Build your first React spec](/docs/react/render/getting-started/quickstart).

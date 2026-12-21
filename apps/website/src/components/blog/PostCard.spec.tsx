@@ -35,4 +35,14 @@ describe('PostCard', () => {
     const link = container.querySelector('a[href="/blog/streaming-chat"]');
     expect(link).toBeTruthy();
   });
+
+  it('draws the cover only when asked', () => {
+    const plain = render(<PostCard post={post} />);
+    expect(plain.container.querySelector('.post-card-cover svg')).toBeNull();
+    plain.unmount();
+    const { container } = render(<PostCard post={post} cover />);
+    const svg = container.querySelector('.post-card-cover svg');
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 600 315');
+    expect(container.querySelector('.post-card-cover')?.getAttribute('aria-hidden')).toBe('true');
+  });
 });

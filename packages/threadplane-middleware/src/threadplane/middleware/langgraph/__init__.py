@@ -11,7 +11,7 @@ from threadplane.middleware.langgraph.decisions import (
     read_answers,
 )
 from threadplane.middleware.langgraph.middleware import (
-    a2ui_client_capabilities,
+    a2ui_renderer_capabilities,
     announce_subagent,
     bind_client_tools,
     client_tool_names,
@@ -23,7 +23,7 @@ from threadplane.middleware.langgraph.middleware import (
 )
 
 __all__ = [
-    "a2ui_client_capabilities",
+    "a2ui_renderer_capabilities",
     "adecide",
     "announce_subagent",
     "bind_client_tools",
