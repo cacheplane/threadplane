@@ -30,3 +30,16 @@ export const TwoDevicesFigure = dynamic(() => traces().then((m) => m.TwoDevicesF
 const release = () => import('./release-0-4-0');
 export const NumberToChartFigure = dynamic(() => release().then((m) => m.NumberToChartFigure));
 export const ApprovalRaceFigure = dynamic(() => release().then((m) => m.ApprovalRaceFigure));
+
+// Batch 5: Contracts and APIs
+// json-render vs A2UI
+const jsonRenderA2uiFigures = () => import('./json-render-a2ui');
+export const SameCardFigure = dynamic(() => jsonRenderA2uiFigures().then((m) => m.SameCardFigure));
+export const PressFigure = dynamic(() => jsonRenderA2uiFigures().then((m) => m.PressFigure));
+// What injectAgent() returns
+const injectAgentFigures = () => import('./inject-agent');
+export const AgentTurnFigure = dynamic(() => injectAgentFigures().then((m) => m.AgentTurnFigure));
+export const ThreadSwitchFigure = dynamic(() => injectAgentFigures().then((m) => m.ThreadSwitchFigure));
+// AG-UI vs WebMCP
+const doorsFigures = () => import('./ag-ui-webmcp');
+export const DoorsFigure = dynamic(() => doorsFigures().then((m) => m.DoorsFigure));

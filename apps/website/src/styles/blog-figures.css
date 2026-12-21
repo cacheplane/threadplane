@@ -1426,3 +1426,292 @@
   outline-offset: 4px;
   border-radius: 8px;
 }
+
+/* Batch 5: Contracts and APIs */
+
+/* json-render vs A2UI, Figures 1 and 2: labelled code blocks and facts */
+.blog-wire-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.editorial-page .blog-wire-block-label {
+  color: var(--color-text-secondary);
+  font: 600 12px/1.4 var(--font-sans);
+}
+.blog-wire-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 12px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.editorial-page .blog-wire-facts dt {
+  color: var(--color-text-muted);
+  font: 600 11px/1.9 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.editorial-page .blog-wire-facts dd {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+/* json-render vs A2UI, Figure 2: press the button, see where it goes */
+.blog-press-button {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #fff;
+  font: 600 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+.blog-press-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.blog-press-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.blog-press-result:focus {
+  outline: none;
+}
+.blog-press-result:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.editorial-page .blog-press-sent {
+  margin: 0;
+  overflow-x: auto;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #15253e;
+  color: #dfe6f3;
+  font: 12px/1.6 var(--font-mono);
+}
+.editorial-page .blog-press-sent code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.editorial-page .blog-press-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.editorial-page .blog-press-steps li {
+  margin: 0;
+}
+
+/* injectAgent() post, Figures 1 and 2: steps beside what the signals read */
+.blog-signals {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 16px;
+  padding: 24px;
+}
+.editorial-page .blog-signals-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.editorial-page .blog-signals-steps li {
+  margin: 0;
+}
+.blog-signals-steps button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #dfe2e7;
+  border-radius: 10px;
+  background: #fff;
+  color: #1c1c1c;
+  text-align: left;
+  cursor: pointer;
+}
+.blog-signals-steps button[aria-checked='true'] {
+  border-color: var(--color-accent);
+  box-shadow: inset 4px 0 0 var(--color-accent);
+}
+.blog-signals-steps button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.editorial-page .blog-signals-kind {
+  color: var(--color-text-muted);
+  font: 600 11px/1.3 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.editorial-page .blog-signals-steps code {
+  padding: 0;
+  background: none;
+  color: #15253e;
+  font: 12px/1.5 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.blog-signals-read {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.08);
+}
+.blog-signals-read dl {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.blog-signals-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 8px;
+}
+.blog-signals-row[data-changed] {
+  background: #fff8e6;
+}
+.editorial-page .blog-signals-row dt code {
+  padding: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: 600 12px/1.4 var(--font-mono);
+}
+.editorial-page .blog-signals-row dd {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.editorial-page .blog-signals-row dd code {
+  padding: 0;
+  background: none;
+  color: #15253e;
+  font: 12px/1.5 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.editorial-page .blog-signals-note {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+@media (max-width: 767px) {
+  .blog-signals {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+}
+
+/* AG-UI vs WebMCP, Figure 1: one tool through two doors */
+.editorial-page .blog-doors-hops {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.editorial-page .blog-doors-hop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.08);
+}
+.editorial-page .blog-doors-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: #15253e;
+  font: 600 13px/1.4 var(--font-sans);
+}
+.editorial-page .blog-doors-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #eceef1;
+  font-size: 12px;
+}
+.editorial-page .blog-doors-what {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.editorial-page .blog-doors-code {
+  margin: 0;
+  overflow-x: auto;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #15253e;
+  color: #dfe6f3;
+  font: 12px/1.6 var(--font-mono);
+}
+.editorial-page .blog-doors-code code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.editorial-page .blog-doors-sees {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #fff8e6;
+  color: #1c1c1c;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.editorial-page .blog-doors-note {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+.editorial-page .blog-press-hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.editorial-page .blog-doors-says {
+  margin: 0;
+  padding: 8px 12px;
+  border-left: 4px solid #15253e;
+  border-radius: 4px;
+  background: #f4f6f9;
+  color: #1c1c1c;
+  font-size: 14px;
+  line-height: 1.5;
+}
