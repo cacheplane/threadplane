@@ -19,16 +19,25 @@ function pythonFor(clock: Clock): string {
   return scoreTripPython;
 }
 
+type PythonCase = { cutoff: string; events: { kind: string; occurred_at: string; received_at: string }[] };
+
 /** Runs the post's Python on trip 83 for every export and returns the rewards in order. */
 function runPython(clock: Clock): (number | null)[] {
-  const cases = s.exports.map((exp) => ({
-    cutoff: exp.cutoffAt,
-    events: inDatabase(s.events, exp.buildDay).map((e) => ({
-      kind: e.kind,
-      occurred_at: e.occurredAt,
-      received_at: e.receivedAt,
+  return runPythonCases(
+    clock,
+    s.exports.map((exp) => ({
+      cutoff: exp.cutoffAt,
+      events: inDatabase(s.events, exp.buildDay).map((e) => ({
+        kind: e.kind,
+        occurred_at: e.occurredAt,
+        received_at: e.receivedAt,
+      })),
     })),
-  }));
+  );
+}
+
+/** Runs the post's Python, as written or with one mistake, on each case. */
+function runPythonCases(clock: Clock, cases: PythonCase[]): (number | null)[] {
   const program = `${pythonFor(clock)}
 import json, sys
 from datetime import datetime
@@ -67,6 +76,25 @@ describe('storage post scenario', () => {
     // The table keeps the first receipt; a second row would still score the same.
     expect(scoreTrip(0, [...s.events, retry], 10)).toBe(-1);
     expect(scoreTrip(0, inDatabase([...s.events, retry], 8), 8)).toBe(1);
+  });
+
+  it('leaves a complaint whose only receipt is a day-11 webhook retry out of the day-ten dataset', () => {
+    // The day-nine delivery never landed; the retry on day 11 is the first receipt.
+    const complaint = s.events[2];
+    const lateOnly = { ...complaint, receivedDay: s.retryDay, receivedAt: s.events[2].receivedAt.replace('-13T', '-15T') };
+    expect(s.retryDay).toBe(11);
+    expect(lateOnly.receivedAt).toBe('2026-12-15T12:00:00Z');
+    const dayTen = s.exports.find((exp) => exp.cutoffDay === 10 && exp.buildDay === 10);
+    expect(dayTen?.cutoffAt).toBe('2026-12-14T12:00:00Z');
+    const events = [...s.events.slice(0, 2), lateOnly];
+    expect(scoreTrip(0, events, 10)).toBe(1);
+    const python = runPythonCases('both', [
+      {
+        cutoff: dayTen!.cutoffAt,
+        events: events.map((e) => ({ kind: e.kind, occurred_at: e.occurredAt, received_at: e.receivedAt })),
+      },
+    ]);
+    expect(python).toEqual([1]);
   });
 
   it('holds a trip back until its seven days are over', () => {

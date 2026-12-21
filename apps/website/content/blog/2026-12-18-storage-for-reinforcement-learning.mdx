@@ -9,15 +9,15 @@ next:
   href: /blog/traces-vs-raw-message-history
 ---
 
+For a tool-using agent with delayed feedback, **I'd start with Postgres**. I'd store decisions and outcomes separately, give every outcome two timestamps and build each training set as of a cutoff. That lets me correct a reward and still reproduce the dataset we used last week. Here's why.
+
 Imagine I approve a flight to Portland on Friday. On Saturday I call support. I wanted Maine, and the agent booked me a flight to Oregon.
 
-Our training pipeline gets the complaint nine days after the booking. By then we've already given the agent credit for a successful trip.
+Suppose our training pipeline gets the complaint nine days after the booking. By then we've already given the agent credit for a successful trip.
 
 Which row do you update?
 
 I'd leave Friday's decision alone and append the complaint.
-
-**For a tool-using agent with delayed feedback, I'd start with Postgres.** I'd store decisions and outcomes separately, give every outcome two timestamps and build each training set as of a cutoff. That lets me correct the reward and still reproduce the dataset we used last week.
 
 ## What goes in a row?
 
@@ -58,7 +58,7 @@ Suppose I keep just one `reward` column on the decision. On day eight I set it t
 
 Now I can tell you how I'd score that booking today. I've lost the evidence for why it made it into last week's batch as a success.
 
-Instead I'd keep an outcomes table. Each event gets the trip's tenant and episode IDs, a source, a source event ID and two timestamps: when it _occurred_ and when our pipeline _received_ it. Three events tell the whole story here. I clicked Approve on day 0, the airline confirmed F42 the same day, and I reported the wrong destination on day 1. That last one reached us on day 9.
+Instead I'd keep an outcomes table. Each event gets the trip's tenant and episode IDs, a `kind`, a source, a source event ID and two timestamps: when it _occurred_ and when our pipeline _received_ it. Three events tell the whole story here. I clicked Approve on day 0, the airline confirmed F42 the same day, and I reported the wrong destination on day 1. That last one reached us on day 9.
 
 I'd enforce uniqueness on `(tenant_id, source, source_event_id)` and keep the first receipt time. That way a webhook retry on day 11 can't move the complaint out of the day-ten dataset.
 
