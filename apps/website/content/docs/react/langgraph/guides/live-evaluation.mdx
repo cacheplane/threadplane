@@ -100,7 +100,7 @@ A few things to note in the code above:
 
 - `createSession` is the same session your `AgentProvider` factory creates, and here it's running in Node.
 - There's no React in the test, and that's the point: `messages` is what `Chat` would have rendered from.
-- The parser skips a line it can't read (it has to, while a reply is still streaming), so a finished form with fewer messages than lines is broken.
+- The parser reads A2UI 1.0 and throws on a line it can't read, so a broken reply fails the test right there.
 - A later message can replace a component by its id, so the test keeps the last one. It also checks for a `root`, because nothing is drawn without one.
 - "Email and password only" means two text fields, so we count them.
 - The `60_000` is a timeout. A live turn takes several seconds, and Vitest gives up after five.

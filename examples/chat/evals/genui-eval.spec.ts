@@ -1,3 +1,4 @@
+import { A2UI_BASIC_CATALOG_ID } from '@threadplane/a2ui';
 import { describe, expect, it } from 'vitest';
 import { surfaceComponents, validateSurface, type Surface } from './genui-eval';
 
@@ -7,10 +8,12 @@ const a2ui = (...messages: object[]): Surface => ({
   kind: 'a2ui',
   text: ['---a2ui_JSON---', ...messages.map((m) => JSON.stringify(m))].join('\n'),
 });
-const create = (surfaceId = 's') => ({
-  createSurface: { surfaceId, catalogId: 'basic' },
+const create = (surfaceId = 's', components?: object[]) => ({
+  version: '1.0',
+  createSurface: { surfaceId, catalogId: A2UI_BASIC_CATALOG_ID, ...(components && { components }) },
 });
 const update = (components: object[], surfaceId = 's') => ({
+  version: '1.0',
   updateComponents: { surfaceId, components },
 });
 const jsonRender = (spec: object): Surface => ({
@@ -50,11 +53,23 @@ describe('validateSurface on an A2UI surface', () => {
     expect(validateSurface(surface, new Set(['stat_card']))).toEqual([]);
   });
 
-  it('reports a line the parser skipped', () => {
+  it('reports the line the reader stopped at', () => {
     const surface = a2ui(create(), update(FORM));
     expect(validateSurface({ ...surface, text: `${surface.text}\n{"updateComponents":` })).toEqual([
-      '1 of 3 lines are not A2UI messages',
+      expect.stringMatching(/^line 3 of 3 is not an A2UI 1\.0 message: /),
     ]);
+  });
+
+  it('rejects a message without the 1.0 version', () => {
+    const unversioned = { createSurface: { surfaceId: 's' } };
+    expect(validateSurface(a2ui(unversioned, update(FORM)))).toEqual([
+      expect.stringMatching(/^line 1 of 2 is not an A2UI 1\.0 message: /),
+      'no surface is left to render',
+    ]);
+  });
+
+  it('reads components sent with createSurface', () => {
+    expect(validateSurface(a2ui(create('s', FORM)))).toEqual([]);
   });
 
   it('counts a component once when a later message updates it', () => {
@@ -76,7 +91,7 @@ describe('validateSurface on an A2UI surface', () => {
   });
 
   it('drops a deleted surface', () => {
-    const surface = a2ui(create(), update(FORM), { deleteSurface: { surfaceId: 's' } });
+    const surface = a2ui(create(), update(FORM), { version: '1.0', deleteSurface: { surfaceId: 's' } });
     expect(surfaceComponents(surface)).toEqual([]);
     expect(validateSurface(surface)).toEqual(['no surface is left to render']);
   });

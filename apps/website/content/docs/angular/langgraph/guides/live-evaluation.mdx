@@ -111,8 +111,8 @@ In the code above we are using two functions from `genui-eval.ts`:
 - `validateSurface` returns one line for each problem, so an empty list is a pass.
 
 What counts as a problem?
-For an A2UI surface, the function feeds every line to `createA2uiMessageParser` from `@threadplane/a2ui` and counts what comes back.
-The parser skips a line it cannot read (it has to, while a reply is still streaming), so a finished surface with fewer messages than lines is broken.
+For an A2UI surface, the function feeds every line to `createA2uiMessageParser` from `@threadplane/a2ui`.
+The parser reads A2UI 1.0 and stops at the first line it cannot read, so the function reports that line as a problem.
 Next, it applies the messages the way the renderer does, so a component that a later message updates counts once, and a deleted surface is gone.
 Finally, it checks that each surface was created and has a root, that every component is in the catalog, that every child is defined, and that every component is attached to the root.
 A json-render spec gets the same checks after `JSON.parse`.

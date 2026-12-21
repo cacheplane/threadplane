@@ -120,11 +120,17 @@ interface Group {
 
 function a2uiGroups(text: string, problems: string[]): Group[] {
   const lines = text.slice(A2UI_PREFIX.length).split('\n').filter((line) => line.trim());
-  // The parser skips a line it cannot read, as it must mid-stream. A finished
-  // surface should have none, so a shortfall here is a defect.
-  const messages = createA2uiMessageParser().push(lines.join('\n') + '\n');
-  if (messages.length !== lines.length)
-    problems.push(`${lines.length - messages.length} of ${lines.length} lines are not A2UI messages`);
+  // The reader accepts A2UI 1.0 and stops at the first line it cannot read. A
+  // finished surface should have no such line, so a stop here is a defect.
+  const parser = createA2uiMessageParser();
+  const messages: ReturnType<typeof parser.push> = [];
+  try {
+    for (const line of lines) messages.push(...parser.push(`${line}\n`));
+  } catch (error) {
+    problems.push(
+      `line ${messages.length + 1} of ${lines.length} is not an A2UI 1.0 message: ${(error as Error).message}`
+    );
+  }
 
   // Apply the messages the way the renderer does: a later update replaces a
   // component by its id, and a deleted surface is gone.
@@ -134,18 +140,22 @@ function a2uiGroups(text: string, problems: string[]): Group[] {
     if (!surface) surfaces.set(surfaceId, (surface = { created: false, components: new Map() }));
     return surface;
   };
+  const put = (surfaceId: string, components: readonly { id: string; component: string }[]) => {
+    for (const component of components)
+      at(surfaceId).components.set(component.id, {
+        id: component.id,
+        type: component.component,
+        children: a2uiChildren(component),
+      });
+  };
   for (const message of messages) {
     if ('deleteSurface' in message) surfaces.delete(message.deleteSurface.surfaceId);
-    else if ('createSurface' in message) at(message.createSurface.surfaceId).created = true;
-    else if ('updateComponents' in message) {
-      const { components } = at(message.updateComponents.surfaceId);
-      for (const component of message.updateComponents.components)
-        components.set(component.id, {
-          id: component.id,
-          type: component.component,
-          children: a2uiChildren(component),
-        });
-    }
+    else if ('createSurface' in message) {
+      // A 1.0 createSurface may carry the first components itself.
+      at(message.createSurface.surfaceId).created = true;
+      put(message.createSurface.surfaceId, message.createSurface.components ?? []);
+    } else if ('updateComponents' in message)
+      put(message.updateComponents.surfaceId, message.updateComponents.components);
   }
   if (!surfaces.size) problems.push('no surface is left to render');
   return [...surfaces].map(([surfaceId, surface]) => {
