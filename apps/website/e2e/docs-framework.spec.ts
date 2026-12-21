@@ -209,6 +209,21 @@ test('published streaming links move once and preserve the query string', async 
   }
 });
 
+test('archived A2UI links retain the query before the section fragment', async ({ request }) => {
+  for (const prefix of ['/docs', '/api/markdown']) {
+    const source = `${prefix}/api/a2ui/resolveDynamic?ref=docs`;
+    const response = await request.get(source, { maxRedirects: 0 });
+    expect(response.status(), source).toBe(308);
+    const target = new URL(response.headers()['location'], response.url());
+    expect(target.pathname).toBe(`${prefix}/shared/a2ui/reference/sdk-0-4-0`);
+    expect(target.search).toBe('?ref=docs');
+    expect(target.hash).toBe('#dynamic-values');
+    const article = await request.get(target.href, { maxRedirects: 0 });
+    expect(article.status()).toBe(200);
+    expect(await article.text()).toContain('resolveDynamic');
+  }
+});
+
 test('missing framework variants and removed symbols return 404 without redirects', async ({ request }) => {
   for (const pathname of [
     '/docs/react/langgraph/concepts/angular-signals',

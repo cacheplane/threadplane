@@ -71,7 +71,15 @@ export default async function RenderPage() {
       features={FEATURES}
       panes={panes}
       code={<RenderCodeShowcase showIntroduction={false} />}
-      technicalNote="Register the components your agent can use in Angular or React. Choose the Render guide for a JSON spec or the A2UI guide for a surface that changes over time."
+      technicalNote={
+        <>
+          Does your agent send a complete spec or update a surface over time?
+          Compare json-render and A2UI in{' '}
+          <a href="/docs/angular/render/concepts/json-render-vs-a2ui" aria-label="json-render vs A2UI in Angular">Angular</a>
+          {' '}or{' '}
+          <a href="/docs/react/render/concepts/json-render-vs-a2ui" aria-label="json-render vs A2UI in React">React</a>.
+        </>
+      }
       demoHref="/docs/angular/render/guides/specs?mode=run"
       guideHref="/docs/angular/render/guides/registry"
       reactGuideHref="/docs/react/render/guides/registry"
