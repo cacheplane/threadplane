@@ -430,7 +430,10 @@ async function main() {
           serverLog = clean(serverLog + String(data)).slice(-30000);
         });
       let ready = false;
-      const deadline = Date.now() + 60000;
+      // The serve target rebuilds its uncached dependencies (the libraries,
+      // the API reference and the three docs galleries) before Next starts.
+      // On a CI runner that alone takes about a minute.
+      const deadline = Date.now() + 180000;
       while (Date.now() < deadline) {
         if (startupError || server.exitCode !== null)
           throw new Error(
