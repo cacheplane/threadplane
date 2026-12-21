@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runCanonicalProvider, type Options } from './canonical-provider';
@@ -176,8 +176,9 @@ export async function runApprovalProvider(options: Options) {
 }
 
 if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === resolve(__dirname, 'approval-provider.ts')
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(resolve(__dirname, 'approval-provider.ts'))
 ) {
   const controller = new AbortController();
   const abort = () => controller.abort();

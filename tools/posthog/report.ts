@@ -64,6 +64,7 @@ export function renderReport(sections: ReportSection[], date: string): string {
 }
 
 import { writeFile, mkdir, access, readFile, readdir } from 'node:fs/promises';
+import { existsSync, realpathSync } from 'node:fs';
 import { join, resolve as resolvePath, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ph } from './client.js';
@@ -262,7 +263,10 @@ async function main(): Promise<number> {
   return 0;
 }
 
-const isDirectRun = process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url);
+const isDirectRun =
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (isDirectRun) {
   main().then((code) => process.exit(code));
 }

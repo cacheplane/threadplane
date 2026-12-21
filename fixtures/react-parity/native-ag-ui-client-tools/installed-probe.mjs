@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { createSession, projectTextTranscript } from '@threadplane/ag-ui';
 import { randomUUID } from 'node:crypto';
+import { existsSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 /** Actual installed consumer: one human submit owns both physical requests. */
@@ -147,7 +148,11 @@ export async function runInstalledProbe({ url, scenario = 'positive' }) {
   }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   const result = await runInstalledProbe(JSON.parse(process.argv[2]));
   process.stdout.write(JSON.stringify(result) + '\n');
 }
