@@ -90,9 +90,10 @@ A session that can't pause has no `resume`.
 So ask before you offer a control:
 
 ```ts
-readonly pause = computed(() =>
-  this.agent.resume ? this.agent.interrupts()?.[0] : undefined,
-);
+readonly pause = computed(() => {
+  const pending = this.agent.interrupts()?.[0];
+  return this.agent.resume ? pending : undefined;
+});
 
 async answer(interruptId: string, approved: boolean) {
   const outcome = await this.agent.resume?.([
@@ -103,6 +104,9 @@ async answer(interruptId: string, approved: boolean) {
   }
 }
 ```
+
+Read `interrupts()` before you check `resume`.
+Until the session arrives, `resume` is undefined and checking it reads no signal, so a `computed()` that stopped there would never run again.
 
 The `value` is whatever your backend expects back.
 The Strands example also sends the decision id it was shown, so a stale card can't approve a newer request.

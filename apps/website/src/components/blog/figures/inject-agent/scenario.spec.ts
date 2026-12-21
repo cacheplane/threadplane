@@ -1,7 +1,7 @@
 import '@angular/compiler';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Injector, runInInjectionContext } from '@angular/core';
+import { Injector, computed, runInInjectionContext } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import type { AgentSession, CompleteOutcome, Message } from '@threadplane/core';
 import { createFakeAgentSession } from '@threadplane/core/testing';
@@ -317,6 +317,33 @@ describe('injectAgent() figures scenario', () => {
     strands.steps.finish();
     await flush();
     expect(readTurn(agent, resume)).toEqual(expectedTurn(finished));
+  });
+
+  it("keeps the post's pause control live when the session arrives after the first read", async () => {
+    const strands = await strandsSession();
+    const opened = deferred<AgentSession>();
+    const agent = inject(() => opened.promise);
+    // The post's computed, read by a template before createSession resolves.
+    // It reads interrupts() first: before a session is adopted, checking
+    // `resume` alone reads no signal, so the computed would never recompute.
+    expect(post).toContain(
+      'const pending = this.agent.interrupts()?.[0];\n  return this.agent.resume ? pending : undefined;'
+    );
+    const pause = computed(() => {
+      const pending = agent.interrupts()?.[0];
+      return agent.resume ? pending : undefined;
+    });
+    expect(pause()).toBeUndefined();
+
+    opened.resolve(strands.session);
+    await flush();
+    agent.submit(s.example.request);
+    await flush();
+    strands.steps.callTool();
+    strands.steps.pause();
+    await flush();
+
+    expect(pause()?.id).toBe(s.example.interruptId);
   });
 
   it('reads each step of a thread switch from the same agent', async () => {
