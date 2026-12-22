@@ -297,6 +297,30 @@ it('keeps the fallback options separate and does not weaken strict input handlin
   });
   r.dispose();
 });
+it('counts shared cyclic branches from each entry point before rendering fallbacks', () => {
+  // From A, B ends at a placeholder. Entering B directly also expands A's leaves.
+  const frame = create([
+    {
+      id: 'root',
+      component: 'Column',
+      children: ['a', ...Array(100).fill('b')],
+    },
+    {
+      id: 'a',
+      component: 'Column',
+      children: ['b', ...Array(100).fill('leaf')],
+    },
+    { id: 'b', component: 'Card', child: 'a' },
+    { id: 'leaf', component: 'Text', text: 'Item' },
+  ]);
+  const runtime = createA2uiRuntime({ renderFallbacks: true });
+  try {
+    expect(() => runtime.apply(frame)).toThrow('RECURSION_LIMIT_EXCEEDED');
+    expect(runtime.surface(surfaceId)).toBeUndefined();
+  } finally {
+    runtime.dispose();
+  }
+});
 it('keeps host mutations unavailable without a trusted gesture', async () => {
   const update = vi.fn(() => 1);
   const action = { path: '/counter', update };

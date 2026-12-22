@@ -1,6 +1,6 @@
 # Strands approval in TypeScript, Angular and React
 
-Run the folder on its own. You need Node 22.12 or newer, npm and uv. The three browser entry points use the same published AG-UI session and the same FastAPI endpoint. The Python model always proposes Tuesday at 10:00. No cloud credentials or real invitations are involved.
+Run the folder on its own. You need Node 24.15+ (24.x), npm and uv. The three browser entry points use the same published AG-UI session and the same FastAPI endpoint. The Python model always proposes Tuesday at 10:00. No cloud credentials or real invitations are involved.
 
 ## First decision
 
@@ -33,7 +33,12 @@ The browser stores a thread record per tab and client path. The server restores 
 
 ## Verify
 
-Keep both servers running for browser tests. The Python tests use a temporary calendar.
+The 1.2.0 bridge can log `Dropping unserializable Strands event` for a raw
+`tool_interrupt_event`. The SDK interrupt object cannot be forwarded as raw
+JSON. The client uses the typed interrupt in the run outcome. The restart
+test checks that it survives a server restart and produces one tool result.
+
+Playwright starts both servers automatically. Outside CI it reuses servers already running on ports 5491 and 5492. The Python tests use a temporary calendar.
 
 ```sh
 uv run --no-project --python 3.12 --with-requirements requirements.txt python -m unittest

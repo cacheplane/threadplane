@@ -26,7 +26,7 @@ async function exercise() {
   const lock = read('package-lock.json').packages;
   for (const name of ['@ag-ui/client', 'rxjs', '@a2ui/web_core'])
     dependencies[name] = lock['node_modules/' + name].version;
-  dependencies['@a2ui/agent'] = '0.4.0';
+  dependencies['@a2ui/agent'] = '0.4.1';
   const manifest = join(dir, 'package.json');
   writeFileSync(
     manifest,

@@ -1,6 +1,6 @@
 // Build only the A2UI v1 runtime used by Threadplane. No changes to node_modules.
 // The pinned SDK uses ZodEffects, a v3-only contract. Both the SDK and schema
-// converter must resolve to the same compatibility API, never the SDK's Zod 3.
+// converter must resolve to the same compatibility API, including with Zod 4.
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, renameSync, realpathSync } from 'node:fs';
@@ -44,26 +44,50 @@ const result = await build({
           ({ path }) => {
             const source = pinned(
               path,
-              '46034e7e1be63dd063e2bd29eb4b6cb8e3cc5851254186c4b3ddd2987f6fd53a'
+              'b428a694fa4de6ec530e0a118262b4b5731fb0aee6d65fe0f2cc959c10899462'
             );
             // Let NodeResolver render its cyclic placeholder only for same-scope
             // graphs in fallback mode. Keep depth, composition and template checks.
             patches.add('fallback');
-            return {
-              contents: source
-                .replace(
-                  'this.detectCycles({ rootId,',
-                  'this.detectCycles({ placeholders: options.allowUnknownElements && !Array.from(this.components.values()).some(c => c.properties?.children?.componentId), rootId,'
-                )
-                .replace(
-                  'if (childId === comp.id) {',
-                  'if (childId === comp.id && !options.placeholders) {'
-                )
-                .replace(
-                  'else if (recursionStack.has(childId)) {',
-                  'else if (recursionStack.has(childId) && !options.placeholders) {'
-                ),
-            };
+            const contents = source
+              .replace(
+                'this.detectCycles({ rootId,',
+                'this.detectCycles({ placeholders: options.allowUnknownElements && !Array.from(this.components.values()).some(c => c.properties?.children?.componentId), rootId,'
+              )
+              .replace(
+                'if (childId === comp.id) {',
+                'if (childId === comp.id && !options.placeholders) {'
+              )
+              .replace(
+                'else if (recursionStack.has(childId)) {',
+                'else if (recursionStack.has(childId) && !options.placeholders) {'
+              )
+              // The SDK assumes a DAG. Count a back edge as one placeholder.
+              // Its ancestors have path-dependent sizes, so never reuse those
+              // counts when a second branch reaches the same cycle.
+              .replace(
+                'const stack = [\n                { id: startId,',
+                'const active = new Set([startId]); const stack = [\n                { id: startId,'
+              )
+              .replace(
+                'if (!this.components.has(childId)) {\n                        frame.total += 1;',
+                'if (active.has(childId)) frame.cyclic = true; if (!this.components.has(childId) || active.has(childId)) { frame.total += 1;'
+              )
+              .replace(
+                'stack.push({ id: childId,',
+                'active.add(childId); stack.push({ id: childId,'
+              )
+              .replace(
+                'memo.set(frame.id, frame.total);',
+                'active.delete(frame.id); if (!frame.cyclic) memo.set(frame.id, frame.total); else if (stack.length > 1) stack[stack.length - 2].cyclic = true;'
+              );
+            assert(
+              contents.includes('const active = new Set([startId])') &&
+                contents.includes('frame.cyclic = true') &&
+                contents.includes('active.add(childId)') &&
+                contents.includes('active.delete(frame.id)')
+            );
+            return { contents };
           }
         );
         builder.onLoad(
@@ -71,7 +95,7 @@ const result = await build({
           ({ path }) => {
             const source = pinned(
               path,
-              'e6073a475e67c124260e0b1ef5a3db4e89dacd13425f33be12643d37bb15f1f9'
+              '48d34b32aca8a3f602983717a44b5444836417fe39a1e748b028465f599f4a3c'
             );
             // Keep the SDK's pointer validation, missing-index no-op and
             // notifications. A deleted v1 array slot must resolve to literal
@@ -86,23 +110,6 @@ const result = await build({
           }
         );
         builder.onResolve({ filter: /^zod(\/v3)?$/ }, () => ({ path: zod }));
-        builder.onLoad(
-          { filter: /[\\/]expressions[\\/]expression_parser\.js$/ },
-          ({ path }) => {
-            const source = pinned(
-              path,
-              '7f6a312110f9a38566f4ae140ebdfe28956022f7ef478db19305be7f4ed5587a'
-            );
-            // parse() already omits null parts. Arguments must keep the literal.
-            patches.add('parser');
-            return {
-              contents: source.replace(
-                "if (scanner.matchesKeyword('null'))\n            return '';",
-                "if (scanner.matchesKeyword('null')) return null;"
-              ),
-            };
-          }
-        );
         builder.onLoad(
           { filter: /[\\/]a2ui-zod[\\/]v3[\\/]types\.js$/ },
           ({ path }) => {
@@ -150,7 +157,7 @@ const result = await build({
     },
   ],
 });
-assert.equal(patches.size, 4);
+assert.equal(patches.size, 3);
 const packages = [
   '@a2ui/web_core',
   'a2ui-zod',
@@ -179,7 +186,7 @@ const licenses = packages
   })
   .join('\n');
 const banner =
-  '/*! Threadplane v1. Modified A2UI null parsing, array deletion, cycle handling and Zod array validation.\n' +
+  '/*! Threadplane v1. Modified A2UI array deletion, cycle handling and Zod array validation.\n' +
   licenses +
   '\n*/\n';
 const temp = output + '.' + process.pid;

@@ -42,8 +42,8 @@ export const strandsScenario = {
     'ag-ui-strands': '1.2.0',
     'ag-ui-a2ui-toolkit': '0.0.6',
     'ag-ui-protocol': '1.0.0',
-    fastapi: '0.139.2',
-    uvicorn: '0.52.4',
+    fastapi: '0.168.4',
+    uvicorn: '0.58.0',
   },
   streams: [
     {
