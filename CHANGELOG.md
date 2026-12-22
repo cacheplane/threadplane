@@ -1,3 +1,14 @@
+## 0.5.0-rc.1 (2026-12-22)
+
+Pin the Threadplane packages you use to `0.5.0-rc.1` together. This candidate targets npm’s `next` tag. Stable remains `0.4.0`.
+
+- **Angular Chat** can load A2UI on the first interactive message. Import both `a2uiRenderer` and `a2uiRendererCapabilities` from `@threadplane/angular/chat/a2ui`. Keep `@threadplane/angular/a2ui` for eager rendering, standalone surfaces and SSR ([#1880](https://github.com/cacheplane/threadplane/pull/1880)).
+- **React Chat** preserves named slots and nested `$item` repeats in json-render 0.24 specs. Progressive rendering waits for a complete slot ID before displaying its content ([#1881](https://github.com/cacheplane/threadplane/pull/1881)).
+- **Angular agents** update reactive checks for optional commands such as `resume` when the first session resolves and when the thread changes ([#1884](https://github.com/cacheplane/threadplane/pull/1884)).
+- **A2UI 1.0** uses `@a2ui/web_core` 0.19.0, preserves Basic media and icon value types, and counts cyclic fallback branches toward the render limit. Basic remains the default. Foundation is experimental and requires explicit registration ([#1883](https://github.com/cacheplane/threadplane/pull/1883)).
+
+Upgrading from 0.4.x still requires updating producers and consumers together. Emit A2UI 1.0 frames and use `a2uiRendererCapabilities` for negotiation. [Read the migration guide](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.1/libs/a2ui/README.md).
+
 ## 0.5.0-rc.0 (2026-12-21)
 
 Angular and React now render A2UI 1.0 in Chat and standalone surfaces. Both frameworks include the 18 Basic components. The experimental Foundation catalog requires explicit registration ([#1853](https://github.com/cacheplane/threadplane/pull/1853)).
