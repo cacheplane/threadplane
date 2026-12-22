@@ -109,6 +109,40 @@ const result = await build({
             };
           }
         );
+        builder.onLoad(
+          { filter: /[\\/]resolution[\\/]generic-binder\.js$/ },
+          ({ path }) => {
+            const source = pinned(
+              path,
+              'fc9a7b4c991cf91a94370c4d7b36c237621ceadee4cba211d1d1eb2b28179eed'
+            );
+            // The SDK stringifies objects and numbers for DynamicString.
+            // Preserve the Icon union and let safeMediaUrl reject non-strings
+            // before they become relative URLs, including on reactive updates.
+            const signature =
+              'bindDynamicValue(value, path, isSync, isBoolean, isString) {';
+            assert(source.includes(signature));
+            patches.add('typed-fields');
+            return {
+              contents: source.replace(
+                signature,
+                signature +
+                  `
+                if (isString && path.length === 1) {
+                  const { catalog, type } = this.context.componentModel;
+                  const [key] = path;
+                  if (catalog?.id === 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' &&
+                      ((type === 'Icon' && key === 'name') ||
+                       (type === 'Video' && key === 'posterUrl') ||
+                       (key === 'url' && ['Image', 'AudioPlayer', 'Video'].includes(type)))) {
+                    isString = false;
+                  }
+                }
+              `
+              ),
+            };
+          }
+        );
         builder.onResolve({ filter: /^zod(\/v3)?$/ }, () => ({ path: zod }));
         builder.onLoad(
           { filter: /[\\/]a2ui-zod[\\/]v3[\\/]types\.js$/ },
@@ -157,7 +191,7 @@ const result = await build({
     },
   ],
 });
-assert.equal(patches.size, 3);
+assert.equal(patches.size, 4);
 const packages = [
   '@a2ui/web_core',
   'a2ui-zod',
@@ -186,7 +220,7 @@ const licenses = packages
   })
   .join('\n');
 const banner =
-  '/*! Threadplane v1. Modified A2UI array deletion, cycle handling and Zod array validation.\n' +
+  '/*! Threadplane v1. Modified A2UI array deletion, media and icon binding, cycle handling and Zod array validation.\n' +
   licenses +
   '\n*/\n';
 const temp = output + '.' + process.pid;

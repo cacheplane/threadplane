@@ -297,6 +297,43 @@ it('keeps the fallback options separate and does not weaken strict input handlin
   });
   r.dispose();
 });
+it('preserves Basic media and icon types while coercing display text on updates', () => {
+  const runtime = createA2uiRuntime();
+  const value = { '@path': '/value' };
+  const icon = { svgPath: 'M0 0h10v10z' };
+  try {
+    runtime.apply(
+      create(
+        [
+          {
+            id: 'root',
+            component: 'Column',
+            children: ['video', 'icon', 'text'],
+          },
+          { id: 'video', component: 'Video', url: value, posterUrl: value },
+          { id: 'icon', component: 'Icon', name: { '@path': '/icon' } },
+          { id: 'text', component: 'Text', text: value },
+        ],
+        { value: 'clip.mp4', icon: 'home' }
+      )
+    );
+    const props = () =>
+      runtime.surface(surfaceId)?.root?.children.map((child) => child.props);
+    expect(props()?.[0]).toMatchObject({
+      url: 'clip.mp4',
+      posterUrl: 'clip.mp4',
+    });
+    runtime.apply(update('/value', 7));
+    runtime.apply(update('/icon', icon));
+    expect(props()).toMatchObject([
+      { url: undefined, posterUrl: undefined },
+      { name: icon },
+      { text: '7' },
+    ]);
+  } finally {
+    runtime.dispose();
+  }
+});
 it('counts shared cyclic branches from each entry point before rendering fallbacks', () => {
   // From A, B ends at a placeholder. Entering B directly also expands A's leaves.
   const frame = create([

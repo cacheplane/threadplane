@@ -15,7 +15,7 @@ Unit tests check 16 adapter projections and all 105 template parser cases in `co
 
 `npx nx run a2ui:engine` creates the ignored private module for direct source imports. The Nx library builds and A2UI tests run this target automatically. The pinned SDK expects Zod's v3 interface. The build resolves both schema users to `a2ui-zod/v3` from Zod 4.6.7, includes license texts and rejects unexpected bundled dependencies. The SDK depends on Zod 4 and still checks `ZodEffects` in its resolver.
 
-Review the pinned input hashes and the three changes in `scripts/build-engine.mjs` on every SDK or validator upgrade. Recheck whether early array termination, array slot deletion and opt-in cycle placeholders are still necessary. Run the unit tests and installed consumers after any change.
+Review the pinned input hashes and the four changes in `scripts/build-engine.mjs` on every SDK or validator upgrade. Recheck whether early array termination, array slot deletion, typed media and icon binding and opt-in cycle placeholders are still necessary. Run the unit tests and installed consumers after any change.
 
 ## Installed consumers
 
