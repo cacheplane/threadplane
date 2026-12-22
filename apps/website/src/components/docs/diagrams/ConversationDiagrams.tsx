@@ -52,34 +52,36 @@ export function ConversationArchitecture() {
   );
 }
 
+// Use words for direction so the routes read aloud and don't require a
+// fallback symbol font when the reader lays out all six steps.
 const turnEvents = [
   [
-    'Person → Application',
+    'Person to Application',
     'Ask for a three-day trip plan.',
     'This starts one user turn.',
   ],
   [
-    'Application → Runtime',
+    'Application to Runtime',
     'Submit a message on a confirmed thread.',
     'The session starts an agent run.',
   ],
   [
-    'Runtime → Model / tools',
+    'Runtime to Model / tools',
     'Plan, look up information and continue.',
     'One turn can contain several model and tool calls.',
   ],
   [
-    'Runtime → Threadplane → UI',
+    'Runtime to UI via Threadplane',
     'Stream message and state updates.',
     'The response is built incrementally; a chunk is not a new turn.',
   ],
   [
-    'Runtime → Storage',
+    'Runtime to Storage',
     'Save state when the backend supports it.',
     'LangGraph checkpoints belong to the thread.',
   ],
   [
-    'Threadplane → Application',
+    'Threadplane to Application',
     'Show the final answer and settled status.',
     'The next user message starts the next turn.',
   ],

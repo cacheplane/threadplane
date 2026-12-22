@@ -92,6 +92,53 @@ it.each(['checkbox', 'chips'])(
     runtime.dispose();
   }
 );
+it('renders each templated list item with its own label and sends its own action', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      dataModel: { items: [{ name: 'A' }, { name: 'B' }] },
+      components: [
+        {
+          id: 'root',
+          component: 'List',
+          children: { componentId: 'row', path: '/items' },
+        },
+        {
+          id: 'row',
+          component: 'Button',
+          child: 'label',
+          action: {
+            event: { name: 'pick', context: { name: { '@path': 'name' } } },
+          },
+        },
+        { id: 'label', component: 'Text', text: { '@path': 'name' } },
+      ],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const buttons = Array.from(
+    (fixture.nativeElement as HTMLElement).querySelectorAll('button')
+  );
+  expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+    'A',
+    'B',
+  ]);
+  buttons[1].click();
+  await fixture.whenStable();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0]).toMatchObject({
+    version: '1.0',
+    action: { name: 'pick', sourceComponentId: 'row', context: { name: 'B' } },
+  });
+  runtime.dispose();
+});
 it('binds a pending child only when its view mounts and retains its parent', async () => {
   const runtime = createA2uiRuntime({ send: vi.fn() });
   runtime.apply({

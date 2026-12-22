@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/react",
-  "version": "0.4.1-rc.0",
+  "version": "0.5.0-rc.0",
   "description": "React binding and chat UI for Threadplane agent sessions: hooks, chat components, generative UI rendering, streaming Markdown and A2UI surfaces.",
   "license": "MIT",
   "repository": {
@@ -26,9 +26,9 @@
     "@json-render/core": "0.24.0"
   },
   "peerDependencies": {
-    "@threadplane/a2ui": "0.4.1-rc.0",
-    "@threadplane/content": "0.4.1-rc.0",
-    "@threadplane/core": "0.4.1-rc.0",
+    "@threadplane/a2ui": "0.5.0-rc.0",
+    "@threadplane/content": "0.5.0-rc.0",
+    "@threadplane/core": "0.5.0-rc.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   },
