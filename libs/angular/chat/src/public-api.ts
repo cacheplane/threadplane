@@ -110,6 +110,7 @@ export type { ChatLifecycle } from './lib/lifecycle';
 
 // Compositions
 export { ChatComponent } from './lib/compositions/chat/chat.component';
+export type { ChatRenderCatalog } from './lib/compositions/chat/chat.component';
 export type { ChatRenderEvent } from './lib/compositions/chat/chat-render-event';
 export { ChatActivityTemplateDirective } from './lib/compositions/chat/chat-activity-template.directive';
 export type { ChatActivityTemplateContext } from './lib/compositions/chat/chat-activity-template.directive';
@@ -184,8 +185,8 @@ export { renderMarkdown } from './lib/streaming/markdown-render';
 export { messageContent } from './lib/compositions/shared/message-utils';
 export { formatDuration } from './lib/utils/format-duration';
 
-// Views (re-exported from @threadplane/angular/render for convenience)
-export { views, withViews, withoutViews, toRenderRegistry } from '@threadplane/angular/render/registry';
+// Keep application setup independent of the standalone renderer.
+export { views, withViews, withoutViews, toRenderRegistry, signalStateStore, injectRenderHost } from '@threadplane/angular/render/registry';
 export type { ViewRegistry } from '@threadplane/angular/render';
 
 // Streaming / Generative UI

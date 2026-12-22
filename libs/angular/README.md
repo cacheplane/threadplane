@@ -597,6 +597,23 @@ because a list is not proof that a thread does not exist.
 machine of the app's own. Both take a function or anything with `refresh()`,
 swallow a rejected refresh, and must be called in an injection context.
 
+## Loading Devtools and json-render in Chat
+
+`ChatDebugComponent` from `@threadplane/angular/chat/debug` loads its panel on
+first open. Restoring a saved open panel also loads it.
+
+Import `views`, `signalStateStore` and `injectRenderHost` from
+`@threadplane/angular/chat` to keep the json-render runtime out of startup.
+Register tool cards in `[views]`. For a larger catalog, bind `[loadRender]` to
+a callback such as `() => import('./dashboard')`. Chat calls it on the first
+json-render spec. The module exports a `views` map and optional `directives`
+and `functions`. Keep schema libraries and nested render components inside
+that module. See the [dashboard example](https://threadplane.ai/docs/angular/chat/guides/generative-ui).
+
+Standalone components from `@threadplane/angular/render` still render
+synchronously. When a standalone surface is optional, load its containing
+component through an Angular deferred block or a lazy route.
+
 ## A2UI surfaces
 
 Pass `a2uiRenderer()` from `@threadplane/angular/chat/a2ui` to the `[a2ui]` input on `<chat>` to load the native renderer on the first A2UI 1.0 message. For standalone forms, use `createA2uiRuntime()` from `@threadplane/a2ui` with `<a2ui-surface>`. See the [Angular guest form](https://threadplane.ai/docs/angular/a2ui/getting-started/quickstart).

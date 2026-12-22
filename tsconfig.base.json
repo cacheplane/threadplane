@@ -24,6 +24,7 @@
       "@threadplane/angular/a2ui/foundation": ["libs/angular/a2ui/foundation/public-api.ts"],
       "@threadplane/angular/chat": ["libs/angular/chat/src/public-api.ts"],
       "@threadplane/angular/chat/debug": ["libs/angular/chat/debug/public-api.ts"],
+      "@threadplane/angular/chat/debug/inspectors": ["libs/angular/chat/debug/inspectors-api.ts"],
       "@threadplane/angular/chat/math": ["libs/angular/chat/math/public-api.ts"],
       "@threadplane/angular/chat/shared": ["libs/angular/chat/shared/public-api.ts"],
       "@threadplane/angular/chat/citations": ["libs/angular/chat/citations/public-api.ts"],

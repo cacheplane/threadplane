@@ -24,6 +24,8 @@ export type {
 export { defineAngularRegistry } from './src/define-angular-registry';
 
 // State
+export { RENDER_HOST, injectRenderHost } from './src/render-host';
+export type { RenderHost } from './src/render-host';
 export { signalStateStore } from './src/signal-state-store';
 export type { SignalStateStore, StateChangeRecord } from './src/signal-state-store';
 

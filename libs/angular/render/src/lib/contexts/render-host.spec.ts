@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { RENDER_HOST, injectRenderHost, type RenderHost } from './render-host';
+import { RENDER_HOST, injectRenderHost, type RenderHost } from '@threadplane/angular/render/registry';
 
 @Component({ standalone: true, template: '' })
 class HostConsumer {
