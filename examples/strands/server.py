@@ -130,6 +130,8 @@ bridge = StrandsAgent(
     name="calendar",
     config=StrandsAgentConfig(
         thread_idle_timeout=900,
+        # Match the template defaults and let Strands create fresh per-thread state.
+        thread_agent_kwargs=lambda _: {"sort_tools": False, "conversation_manager": None},
         session_manager_provider=lambda data: SnapshotSessionManager(
             session_id=data.thread_id, storage=LocalFileStorage(str(DATA))
         ),

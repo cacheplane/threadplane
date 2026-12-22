@@ -60,6 +60,7 @@ export const basicDefinitions = {
           const: 'Image',
         },
         url: {
+          'x-a2ui-url-context': 'media',
           $ref: 'common_types.json#/$defs/DynamicString',
         },
         description: {
@@ -188,9 +189,11 @@ export const basicDefinitions = {
           const: 'Video',
         },
         url: {
+          'x-a2ui-url-context': 'media',
           $ref: 'common_types.json#/$defs/DynamicString',
         },
         posterUrl: {
+          'x-a2ui-url-context': 'media',
           $ref: 'common_types.json#/$defs/DynamicString',
         },
         weight: {
@@ -206,6 +209,7 @@ export const basicDefinitions = {
           const: 'AudioPlayer',
         },
         url: {
+          'x-a2ui-url-context': 'media',
           $ref: 'common_types.json#/$defs/DynamicString',
         },
         description: {

@@ -91,7 +91,7 @@ export default function StrandsPage() {
         <h2>Run an approval locally</h2>
         <div>
           <p>
-            Use Node 22.12+ and Python 3.12 with uv. Download the{' '}
+            Use Node 24.15+ (24.x) and Python 3.12 with uv. Download the{' '}
             <a href={starter}>standalone example</a> or check out just that
             folder. The scripted model needs no API key or AWS account.
           </p>
@@ -130,8 +130,8 @@ npm run dev`}</code>
           <pre tabIndex={0} aria-label="Install the bridge">
             <code>
               uv pip install strands-agents==1.70.0 ag-ui-strands==1.2.0
-              ag-ui-protocol==1.0.0 fastapi==0.139.2
-              uvicorn==0.52.4
+              ag-ui-protocol==1.0.0 fastapi==0.168.4
+              uvicorn==0.58.0
             </code>
           </pre>
           <pre tabIndex={0} aria-label="FastAPI server.py">

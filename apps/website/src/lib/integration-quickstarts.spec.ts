@@ -26,15 +26,16 @@ it('keeps the guest form portable between the Angular and React quickstarts', ()
   expect(examples[0]).toEqual(examples[1]);
 });
 
-it('pins the Strands setup command to the packages used in runtime tests', () => {
+it('pins the Strands setup command to the standalone starter it links to', () => {
+  const path = 'examples/strands/requirements.txt';
   const requirements = readFileSync(
-    resolve(
-      import.meta.dirname,
-      '../../../../cockpit/runtimes/aws-strands/python/requirements.txt'
-    ),
+    resolve(import.meta.dirname, '../../../..', path),
     'utf8'
   ).split(/\r?\n/);
   const doc = quickstart('angular', 'runtimes/aws-strands');
+  expect(doc).toContain(
+    'https://github.com/cacheplane/threadplane/blob/main/' + path
+  );
   const install = doc.match(/^uv pip install (.+)$/m)?.[1].split(' ');
   for (const name of [
     'strands-agents',

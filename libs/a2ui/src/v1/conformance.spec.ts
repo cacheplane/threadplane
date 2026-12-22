@@ -351,6 +351,36 @@ for (const suite of ['data_deletion', 'data_model_pointers']) {
 }
 describe('upstream processor acceptance, existence and data', () => {
   for (const test of parse(fixture('message_processor_v1_0.yaml'))) {
+    if (test.name.startsWith('test_expanded_node_limit_')) {
+      for (const renderFallbacks of [false, true]) {
+        it(`${test.name} (fallbacks ${renderFallbacks})`, () => {
+          const runtime = createA2uiRuntime({ renderFallbacks });
+          try {
+            expect(test.steps).toHaveLength(1);
+            const [step] = test.steps;
+            expect(step.messages).toHaveLength(2);
+            const [create, update] = JSON.parse(
+              JSON.stringify(step.messages, aliases)
+            );
+            runtime.apply(create);
+            const id = create.createSurface.surfaceId;
+            if (step.expectError) {
+              expect(() => runtime.apply(update)).toThrow(
+                step.expectError.rendererError.error.code
+              );
+              expect(runtime.surface(id)?.root).toBeUndefined();
+            } else {
+              runtime.apply(update);
+              expect(step.expect.surfaces[id].exists).toBe(true);
+              expect(runtime.surface(id)?.root).toBeDefined();
+            }
+          } finally {
+            runtime.dispose();
+          }
+        });
+      }
+      continue;
+    }
     // A fixed Basic-only, incremental single-frame session cannot execute
     // multi-protocol, custom-catalog, wrapper or configurable validation cases.
     if (
