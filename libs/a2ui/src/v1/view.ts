@@ -1,6 +1,7 @@
 import {
   getValue,
   batchWrite,
+  ExpressionParser,
   isComponentNode,
   ResolvedBinding,
   WritableBinding,
@@ -87,7 +88,61 @@ function malformedCheck(node: ComponentNode) {
   );
 }
 
+// A range input clamps and snaps invalid values without firing an input
+// event. Project the same value in both views but never rewrite agent data.
+function sliderValue(value: number, min: number, max: number, steps: unknown) {
+  if (value <= min || max <= min) return min;
+  if (value >= max) return max;
+  if (typeof steps !== 'number' || steps <= 0) return value;
+  const step = (max - min) / steps;
+  if (!Number.isFinite(step) || step === 0) return value;
+  const index = Math.round((value - min) / step);
+  const snapped = index === steps ? max : min + index * step;
+  // Keep values such as 0.3 on a 0.1 grid despite floating-point noise.
+  const tolerance =
+    Number.EPSILON *
+    Math.max(Math.abs(value), Math.abs(snapped), Math.abs(min)) *
+    4;
+  return Math.abs(value - snapped) <= tolerance ? value : snapped;
+}
+
+function usesInvalidSlider(
+  node: ComponentNode,
+  action: unknown,
+  paths: Set<string>
+): boolean {
+  if (!paths.size || !node.context || !record(action)) return false;
+  const { dataContext } = node.context;
+  if (dataContext.surface?.sendDataModel && 'event' in action) return true;
+  function reads(value: unknown, parsed = false): boolean {
+    if (Array.isArray(value)) return value.some((item) => reads(item, parsed));
+    if (!record(value)) return false;
+    // The engine represents paths inside formatString as parsed 'path'
+    // nodes, distinct from ordinary user data with a property named path.
+    if (!parsed && value['@call'] === 'formatString') {
+      const args = value['args'];
+      if (record(args) && typeof args['value'] === 'string') {
+        try {
+          return reads(new ExpressionParser().parse(args['value']), true);
+        } catch {
+          return true;
+        }
+      }
+    }
+    const path = value[parsed ? 'path' : '@path'];
+    if (typeof path !== 'string')
+      return Object.values(value).some((item) => reads(item, parsed));
+    const absolute = dataContext.resolvePath(path);
+    if (paths.has(absolute) || absolute === '/') return true;
+    for (const field of paths)
+      if (field.startsWith(absolute + '/')) return true;
+    return false;
+  }
+  return reads(action);
+}
+
 export interface ViewOptions {
+  invalidSliders: Set<string>;
   interactive: boolean;
   canSend: boolean;
   ambiguous: ReadonlySet<string>;
@@ -225,6 +280,31 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
     return undefined;
   }
   const editable = !!writable('value');
+  let sliderError = '';
+  if (isBasic && node.type === 'Slider') {
+    const { value, min = 0, max, steps } = props;
+    if (typeof min === 'number' && typeof max === 'number') {
+      props['max'] = Math.max(min, max);
+      props['step'] =
+        typeof steps === 'number' && steps > 0 && max > min
+          ? (max - min) / steps
+          : 'any';
+      const displayed =
+        typeof value === 'number' ? sliderValue(value, min, max, steps) : min;
+      props['value'] = displayed;
+      const binding = raw['value'];
+      if (
+        value !== displayed &&
+        binding instanceof WritableBinding &&
+        node.context
+      ) {
+        options.invalidSliders.add(
+          node.context.dataContext.resolvePath(binding.path)
+        );
+        sliderError = 'Choose a valid value on the slider.';
+      }
+    }
+  }
   const invalid = malformedCheck(node);
   function available(slot?: string, index?: number) {
     if (!interactive || node.disposed || malformedCheck(node)) return undefined;
@@ -249,11 +329,17 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
       return undefined;
     return { action, authored };
   }
-  const disabled = !available();
+  // A button may precede its slider in the tree. Consult the completed
+  // projection when rendering or dispatching, regardless of child order.
+  const primary = available();
+  function blocked(action: unknown) {
+    return usesInvalidSlider(node, action, options.invalidSliders);
+  }
   const errors = Array.isArray(raw['validationErrors'])
     ? raw['validationErrors'].map(String)
     : [];
   if (invalid && !errors.length) errors.push('Validation failed');
+  if (sliderError && !errors.length) errors.push(sliderError);
   const accessibility = (unwrap(raw['@accessibility']) ??
     {}) as A2uiNode['accessibility'];
   const results = raw['validationResults'];
@@ -281,7 +367,9 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
     props,
     accessibility,
     errors,
-    disabled,
+    get disabled() {
+      return !primary || blocked(primary.authored);
+    },
     editable,
     canEdit: (field) => !!writable(field),
     write(field, value) {
@@ -297,7 +385,10 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
           for (const edit of edits) edit.binding?.set(edit.value);
         });
     },
-    hasAction: (slot, index) => !!available(slot, index),
+    hasAction(slot, index) {
+      const selected = available(slot, index);
+      return !!selected && !blocked(selected.authored);
+    },
     edit(value) {
       if (
         isBasic &&
@@ -312,7 +403,7 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
     },
     async press(event, slot, index) {
       const selected = available(slot, index);
-      if (!selected) return;
+      if (!selected || blocked(selected.authored)) return;
       const { action, authored } = selected;
       const local = 'functionCall' in authored;
       // The SDK's bound NodeAction assumes every invocation is activated.
