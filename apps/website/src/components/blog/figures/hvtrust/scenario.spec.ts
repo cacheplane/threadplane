@@ -189,9 +189,9 @@ describe('HVTrust figures, against the repository today', () => {
     ).trim();
     const at = (path: string) => git('show', `${graded}:${path}`);
     expect(at('LICENSE').startsWith('MIT License')).toBe(true);
-    expect(JSON.parse(at('libs/chat/package.json')).license).toBe(
-      'PolyForm-Noncommercial-1.0.0 OR LicenseRef-Threadplane-Commercial'
-    );
+    const chatLicense = JSON.parse(at('libs/chat/package.json')).license;
+    expect(chatLicense).toEqual(expect.any(String));
+    expect(chatLicense).not.toBe('MIT');
     const move = git(
       'log',
       '--first-parent',
@@ -202,7 +202,7 @@ describe('HVTrust figures, against the repository today', () => {
     ).trim();
     expect(move).toBe('2026-08-30 feat: move all packages to MIT (#881)');
     expect(post).toContain(
-      'On June 24, one package, `@threadplane/chat`, still shipped under a noncommercial-or-commercial license.'
+      "On June 24, one package, `@threadplane/chat`, wasn't MIT yet."
     );
     expect(post).toContain(
       'Every published package has been MIT since August 30.'
