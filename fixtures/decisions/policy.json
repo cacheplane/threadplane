@@ -1,0 +1,50 @@
+{
+  "note": "The strings \"NaN\", \"Infinity\" and \"-Infinity\" are read as those numbers; JSON has no spelling for them. Other strings stay strings.",
+  "pickOne": [
+    { "name": "probability exactly at min is picked", "input": { "choice": "a", "probabilities": { "a": 0.7, "b": 0.3 } }, "options": {}, "expected": "a" },
+    { "name": "probability just under min is not picked", "input": { "choice": "a", "probabilities": { "a": 0.6999, "b": 0.3001 } }, "options": {}, "expected": null },
+    { "name": "custom min is honoured", "input": { "choice": "a", "probabilities": { "a": 0.5, "b": 0.5 } }, "options": { "min": 0.5 }, "expected": "a" },
+    { "name": "lead 0.2 with 0.6 against 0.5 is not picked", "input": { "choice": "a", "probabilities": { "a": 0.6, "b": 0.5 } }, "options": { "min": 0.5, "lead": 0.2 }, "expected": null },
+    { "name": "lead 0.2 with 0.7 against 0.5 is picked", "input": { "choice": "a", "probabilities": { "a": 0.7, "b": 0.5 } }, "options": { "lead": 0.2 }, "expected": "a" },
+    { "name": "a gap of lead minus 1e-6 is not picked", "input": { "choice": "a", "probabilities": { "a": 0.8, "b": 0.600001 } }, "options": { "lead": 0.2 }, "expected": null },
+    { "name": "a gap of lead minus 1e-10 is picked", "input": { "choice": "a", "probabilities": { "a": 0.8, "b": 0.6000000001 } }, "options": { "lead": 0.2 }, "expected": "a" },
+    { "name": "lead compares against the highest other option", "input": { "choice": "a", "probabilities": { "a": 0.8, "b": 0.7, "c": 0.1 } }, "options": { "lead": 0.2 }, "expected": null },
+    { "name": "a sole option has no one to lead", "input": { "choice": "a", "probabilities": { "a": 0.9 } }, "options": { "lead": 0.5 }, "expected": "a" },
+    { "name": "chosen option missing from probabilities", "input": { "choice": "z", "probabilities": { "a": 0.9, "b": 0.1 } }, "options": {}, "expected": null },
+    { "name": "NaN probability is never picked", "input": { "choice": "a", "probabilities": { "a": "NaN", "b": 0.1 } }, "options": { "min": 0 }, "expected": null },
+    { "name": "an infinite probability is never picked", "input": { "choice": "a", "probabilities": { "a": "Infinity", "b": 0.1 } }, "options": {}, "expected": null },
+    { "name": "a text probability is never picked", "input": { "choice": "a", "probabilities": { "a": "0.9", "b": 0.1 } }, "options": { "min": 0 }, "expected": null },
+    { "name": "a boolean probability is never picked", "input": { "choice": "a", "probabilities": { "a": true, "b": 0 } }, "options": { "min": 0 }, "expected": null },
+    { "name": "another option that is not a finite number is ignored", "input": { "choice": "a", "probabilities": { "a": 0.9, "b": "0.95", "c": "Infinity", "d": true } }, "options": { "lead": 0.5 }, "expected": "a" },
+    { "name": "a choice named after an object member with no probability is never picked", "input": { "choice": "constructor", "probabilities": { "a": 0.9 } }, "options": { "min": 0 }, "expected": null }
+  ],
+  "pickMany": [
+    { "name": "keeps exactly keep", "input": { "a": { "type": "yesNo", "probability": 0.5 } }, "options": {}, "expected": ["a"] },
+    { "name": "drops just under keep", "input": { "a": { "type": "yesNo", "probability": 0.4999 } }, "options": {}, "expected": [] },
+    { "name": "most probable first", "input": { "a": { "type": "yesNo", "probability": 0.6 }, "b": { "type": "yesNo", "probability": 0.9 } }, "options": {}, "expected": ["b", "a"] },
+    { "name": "ignores choice and score answers", "input": { "a": { "type": "yesNo", "probability": 0.8 }, "b": { "type": "choice", "choice": "x", "probabilities": { "x": 0.99 } }, "c": { "type": "score", "score": 0.99, "probabilities": { "1": 0.99 } } }, "options": {}, "expected": ["a"] },
+    { "name": "ties keep declared order", "input": { "c": { "type": "yesNo", "probability": 0.7 }, "a": { "type": "yesNo", "probability": 0.7 }, "b": { "type": "yesNo", "probability": 0.7 } }, "options": {}, "expected": ["c", "a", "b"] },
+    { "name": "max 2 caps the result", "input": { "a": { "type": "yesNo", "probability": 0.6 }, "b": { "type": "yesNo", "probability": 0.9 }, "c": { "type": "yesNo", "probability": 0.8 } }, "options": { "max": 2 }, "expected": ["b", "c"] },
+    { "name": "max 0 is empty", "input": { "a": { "type": "yesNo", "probability": 0.9 } }, "options": { "max": 0 }, "expected": [] },
+    { "name": "custom keep is honoured", "input": { "a": { "type": "yesNo", "probability": 0.3 }, "b": { "type": "yesNo", "probability": 0.2 } }, "options": { "keep": 0.3 }, "expected": ["a"] },
+    { "name": "NaN is never kept", "input": { "a": { "type": "yesNo", "probability": "NaN" }, "b": { "type": "yesNo", "probability": 0.6 } }, "options": { "keep": 0 }, "expected": ["b"] },
+    { "name": "an infinite probability is never kept", "input": { "a": { "type": "yesNo", "probability": "Infinity" }, "b": { "type": "yesNo", "probability": 0.6 } }, "options": {}, "expected": ["b"] },
+    { "name": "a text probability is never kept", "input": { "a": { "type": "yesNo", "probability": "0.9" }, "b": { "type": "yesNo", "probability": 0.6 } }, "options": {}, "expected": ["b"] },
+    { "name": "a boolean probability is never kept", "input": { "a": { "type": "yesNo", "probability": true }, "b": { "type": "yesNo", "probability": 0.6 } }, "options": { "keep": 0 }, "expected": ["b"] },
+    { "name": "max null means no maximum", "input": { "a": { "type": "yesNo", "probability": 0.6 }, "b": { "type": "yesNo", "probability": 0.9 } }, "options": { "max": null }, "expected": ["b", "a"] }
+  ],
+  "band": [
+    { "name": "0.7 acts", "input": 0.7, "options": {}, "expected": "acted" },
+    { "name": "1 acts", "input": 1, "options": {}, "expected": "acted" },
+    { "name": "0.6999 suggests", "input": 0.6999, "options": {}, "expected": "suggested" },
+    { "name": "0.3 suggests", "input": 0.3, "options": {}, "expected": "suggested" },
+    { "name": "0.2999 abstains", "input": 0.2999, "options": {}, "expected": "abstained" },
+    { "name": "NaN abstains", "input": "NaN", "options": {}, "expected": "abstained" },
+    { "name": "custom thresholds", "input": 0.5, "options": { "act": 0.5, "suggest": 0.1 }, "expected": "acted" },
+    { "name": "Infinity abstains", "input": "Infinity", "options": {}, "expected": "abstained" },
+    { "name": "minus Infinity abstains", "input": "-Infinity", "options": { "suggest": "-Infinity" }, "expected": "abstained" },
+    { "name": "a text probability abstains", "input": "0.8", "options": {}, "expected": "abstained" },
+    { "name": "true abstains", "input": true, "options": { "suggest": 0 }, "expected": "abstained" },
+    { "name": "null abstains", "input": null, "options": { "suggest": 0 }, "expected": "abstained" }
+  ]
+}

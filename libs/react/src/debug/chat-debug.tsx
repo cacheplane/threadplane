@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { projectDebugValue } from './bounded-value.js';
 import { useChatViewport } from '../chat/internal/use-chat-viewport.js';
 import { useIsomorphicLayoutEffect } from '../chat/internal/isomorphic-layout-effect.js';
+import { DebugDecisions } from './debug-decisions.js';
 import { StateDiff } from './debug-state-diff.js';
 import {
   createDebugPreferences,
@@ -146,15 +147,22 @@ export function ChatDebug(props: ChatDebugProps) {
       document.removeEventListener('click', outside, true);
     };
   }, [ui, props.closeOnOutsideClick]);
-  const tabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const tabs: DebugTab[] = ['state', 'timeline'];
+  const tabs: readonly DebugTab[] =
+    props.decisions === undefined
+      ? ['state', 'timeline']
+      : ['state', 'timeline', 'decisions'];
+  // A stored tab that is not offered (Decisions without the prop) shows the
+  // first tab; rendering never rewrites the stored choice.
+  const activeTab: DebugTab = tabs.includes(ui.tab) ? ui.tab : tabs[0];
+  const tabKey = (event: KeyboardEvent<HTMLButtonElement>, from: DebugTab) => {
+    const at = tabs.indexOf(from);
     let tab: DebugTab;
-    if (event.key === 'Home') tab = 'state';
-    else if (event.key === 'End') tab = 'timeline';
-    else if (
-      ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(event.key)
-    )
-      tab = tabs[1 - tabs.indexOf(ui.tab)];
+    if (event.key === 'Home') tab = tabs[0];
+    else if (event.key === 'End') tab = tabs[tabs.length - 1];
+    else if (['ArrowRight', 'ArrowDown'].includes(event.key))
+      tab = tabs[(at + 1) % tabs.length];
+    else if (['ArrowLeft', 'ArrowUp'].includes(event.key))
+      tab = tabs[(at - 1 + tabs.length) % tabs.length];
     else return;
     event.preventDefault();
     change({ ...ui, tab });
@@ -270,20 +278,24 @@ export function ChatDebug(props: ChatDebugProps) {
               </button>
             </header>
             <div role="tablist" aria-label="Debug views">
-              {(['state', 'timeline'] as const).map((tab) => (
+              {tabs.map((tab) => (
                 <button
                   type="button"
                   key={tab}
                   id={`${id}-${tab}`}
                   data-tab={tab}
                   role="tab"
-                  tabIndex={ui.tab === tab ? 0 : -1}
-                  aria-selected={ui.tab === tab}
+                  tabIndex={activeTab === tab ? 0 : -1}
+                  aria-selected={activeTab === tab}
                   aria-controls={`${id}-content`}
-                  onKeyDown={tabKey}
+                  onKeyDown={(event) => tabKey(event, tab)}
                   onClick={() => change({ ...ui, tab })}
                 >
-                  {tab === 'state' ? 'State' : 'Timeline'}
+                  {tab === 'state'
+                    ? 'State'
+                    : tab === 'timeline'
+                    ? 'Timeline'
+                    : 'Decisions'}
                 </button>
               ))}
             </div>
@@ -305,13 +317,13 @@ export function ChatDebug(props: ChatDebugProps) {
             <div
               role="tabpanel"
               id={`${id}-content`}
-              aria-labelledby={`${id}-${ui.tab}`}
+              aria-labelledby={`${id}-${activeTab}`}
             >
               <DebugContent
                 key={scope}
                 {...props}
                 checkpointPage={page}
-                tab={ui.tab}
+                tab={activeTab}
               />
             </div>
           </div>
@@ -340,6 +352,13 @@ function DebugContent(props: ChatDebugProps & { readonly tab: DebugTab }) {
     sameSelection(selection, props.inspection.selection)
       ? props.inspection
       : undefined;
+  if (props.tab === 'decisions')
+    return (
+      <>
+        <h3>Model decisions</h3>
+        <DebugDecisions decisions={props.decisions ?? []} />
+      </>
+    );
   if (props.tab === 'timeline')
     return (
       <>

@@ -1945,6 +1945,16 @@
       "reason": "Internal debug view. Internal state tree; safe rendering and bounded large-value display."
     },
     {
+      "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/decisions-inspector.component.ts#DecisionsInspectorComponent",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/debug/debug-decisions.tsx",
+      "reason": "Passive Decisions tab: ChatDebug shows the snapshot decisions prop newest first, with the same row text as the Angular tab and the same defensive reading of stored records."
+    },
+    {
       "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/state-inspector.component.ts#StateInspectorComponent",
       "taskIds": [
         "T29"
@@ -7740,6 +7750,14 @@
       "note": "Reviewed declaration/import text drift from private runtime extraction; legacy export name and Angular root remain unchanged. This is not completion of the assigned migration task."
     },
     {
+      "id": "export:libs/middleware/src/langgraph/index.ts#AnswersOf",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
       "id": "export:libs/middleware/src/langgraph/index.ts#BaseMessage",
       "taskIds": [
         "T16"
@@ -7801,6 +7819,78 @@
     },
     {
       "id": "export:libs/middleware/src/langgraph/index.ts#ClientToolsState",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#ConversationMessage",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecideOptions",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecideResult",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionAnswer",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionDefinitionLike",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionModel",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionOutcome",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionQuestion",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionRecord",
       "taskIds": [
         "T16"
       ],
@@ -7898,6 +7988,22 @@
       "status": "planned"
     },
     {
+      "id": "export:libs/middleware/src/langgraph/index.ts#compileQuestions",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#conversationState",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
       "id": "export:libs/middleware/src/langgraph/index.ts#createInMemoryClientToolExecutionStore",
       "taskIds": [
         "T16"
@@ -7907,6 +8013,22 @@
     },
     {
       "id": "export:libs/middleware/src/langgraph/index.ts#createPostgresClientToolExecutionStore",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#decide",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#decisionsChannel",
       "taskIds": [
         "T16"
       ],
@@ -7931,6 +8053,22 @@
     },
     {
       "id": "export:libs/middleware/src/langgraph/index.ts#lastMessage",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#readAnswers",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#reduceDecisions",
       "taskIds": [
         "T16"
       ],
@@ -9621,6 +9759,14 @@
       ],
       "treatment": "shared",
       "status": "planned"
+    },
+    {
+      "id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/decisions-inspector.component.ts",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress"
     },
     {
       "id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/state-inspector.component.ts",
@@ -11798,6 +11944,16 @@
       "reason": "Private cockpit, example, or test infrastructure; adapt for React scenarios without adding a public package API."
     },
     {
+      "id": "source:libs/e2e-harness/src/decision-mount.ts",
+      "taskIds": [
+        "T31",
+        "T36"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private cockpit, example, or test infrastructure; adapt for React scenarios without adding a public package API."
+    },
+    {
       "id": "source:libs/e2e-harness/src/drift-lib.ts",
       "taskIds": [
         "T31",
@@ -12698,6 +12854,46 @@
     },
     {
       "id": "source:libs/middleware/src/langgraph/client-tool-execution-store.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/channel.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/compile.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/conversation-state.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/decide.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/types.ts",
       "taskIds": [
         "T16"
       ],
@@ -16379,6 +16575,15 @@
       "treatment": "react",
       "status": "in-progress",
       "note": "Private passive StateDiff and readonly props; literal bounded JSON and distinct unavailable notices, no reads, effects, clipboard or execution."
+    },
+    {
+      "id": "source:libs/react/src/debug/debug-decisions.tsx",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Private passive list of recorded model decisions, newest first, behind the ChatDebug decisions prop; malformed stored records render as text and never throw."
     },
     {
       "id": "source:libs/react/src/debug/index.ts",

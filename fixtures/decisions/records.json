@@ -1,0 +1,189 @@
+{
+  "cases": [
+    {
+      "name": "yes/no on a clearly urgent message",
+      "clear": true,
+      "definition": {
+        "name": "triage",
+        "version": "1",
+        "questions": {
+          "urgent": {
+            "type": "yesNo",
+            "ask": "Does the user need help today?",
+            "yes": "Something is broken or blocking them right now",
+            "no": "A general question that can wait"
+          }
+        }
+      },
+      "input": [
+        { "role": "user", "content": "Our checkout page has been down for an hour and customers cannot pay. Please help now." }
+      ],
+      "modelResponse": {
+        "model": "jev-1.16.0",
+        "answers": { "urgent": { "type": "noul", "noul": 0.96 } },
+        "requestId": "req_triage_01"
+      },
+      "expectedRecord": {
+        "name": "triage",
+        "version": "1",
+        "site": "run",
+        "answers": { "urgent": { "type": "yesNo", "probability": 0.96 } },
+        "outcome": { "status": "acted" },
+        "model": "jev-1.16.0",
+        "requestId": "req_triage_01"
+      }
+    },
+    {
+      "name": "choice between three topics with usage",
+      "clear": true,
+      "definition": {
+        "name": "route",
+        "questions": {
+          "topic": {
+            "type": "choice",
+            "ask": "What is the user asking about?",
+            "options": {
+              "billing": "Charges, invoices, refunds or payment methods",
+              "bug": "Something in the product is not working",
+              "other": "Anything else"
+            }
+          }
+        }
+      },
+      "input": [
+        { "role": "user", "content": "Hi, I was charged twice for my subscription this month." },
+        { "role": "assistant", "content": "Sorry about that. Can you tell me the date of the second charge?" },
+        { "role": "user", "content": "It was on the 3rd, same amount as the first one. I want the extra charge refunded." }
+      ],
+      "modelResponse": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "topic": {
+            "type": "choice",
+            "choice": "billing",
+            "probabilities": { "billing": 0.93, "bug": 0.04, "other": 0.03 },
+            "confidence": 0.9
+          }
+        },
+        "requestId": "req_route_02",
+        "usage": { "input_tokens": 187, "output_tokens": 0 }
+      },
+      "expectedRecord": {
+        "name": "route",
+        "site": "run",
+        "answers": {
+          "topic": {
+            "type": "choice",
+            "choice": "billing",
+            "probabilities": { "billing": 0.93, "bug": 0.04, "other": 0.03 },
+            "confidence": 0.9
+          }
+        },
+        "outcome": { "status": "acted" },
+        "model": "jev-1.16.0",
+        "requestId": "req_route_02",
+        "inputTokens": 187
+      }
+    },
+    {
+      "name": "score on three levels without a request id",
+      "clear": true,
+      "definition": {
+        "name": "depth",
+        "version": "2",
+        "questions": {
+          "depth": {
+            "type": "score",
+            "ask": "How much detail does the answer need?",
+            "levels": ["brief", "moderate", "thorough"]
+          }
+        }
+      },
+      "input": [
+        { "role": "user", "content": "Can you walk me through how to migrate our database from version 12 to 16, including the rollback plan and how to test each step?" }
+      ],
+      "modelResponse": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "depth": {
+            "type": "score",
+            "score": 1.86,
+            "legend": { "0": "brief", "1": "moderate", "2": "thorough" },
+            "probabilities": { "0": 0.02, "1": 0.1, "2": 0.88 },
+            "confidence": 0.85
+          }
+        }
+      },
+      "expectedRecord": {
+        "name": "depth",
+        "version": "2",
+        "site": "run",
+        "answers": {
+          "depth": {
+            "type": "score",
+            "score": 1.86,
+            "probabilities": { "0": 0.02, "1": 0.1, "2": 0.88 },
+            "confidence": 0.85
+          }
+        },
+        "outcome": { "status": "acted" },
+        "model": "jev-1.16.0"
+      }
+    },
+    {
+      "name": "yes/no and choice in one decision",
+      "clear": false,
+      "definition": {
+        "name": "render",
+        "version": "1",
+        "questions": {
+          "chart": {
+            "type": "yesNo",
+            "ask": "Would a chart help answer the latest message?"
+          },
+          "layout": {
+            "type": "choice",
+            "ask": "How should the numbers be laid out?",
+            "options": {
+              "table": "Rows and columns of values",
+              "summary": "A short sentence with the key figure"
+            }
+          }
+        }
+      },
+      "input": [
+        { "role": "user", "content": "Show me our monthly revenue for each of the last six months so I can compare them." }
+      ],
+      "modelResponse": {
+        "model": "jev-1.16.0",
+        "answers": {
+          "chart": { "type": "noul", "noul": 0.91 },
+          "layout": {
+            "type": "choice",
+            "choice": "table",
+            "probabilities": { "table": 0.82, "summary": 0.18 },
+            "confidence": 0.8
+          }
+        },
+        "requestId": "req_render_04"
+      },
+      "expectedRecord": {
+        "name": "render",
+        "version": "1",
+        "site": "run",
+        "answers": {
+          "chart": { "type": "yesNo", "probability": 0.91 },
+          "layout": {
+            "type": "choice",
+            "choice": "table",
+            "probabilities": { "table": 0.82, "summary": 0.18 },
+            "confidence": 0.8
+          }
+        },
+        "outcome": { "status": "acted" },
+        "model": "jev-1.16.0",
+        "requestId": "req_render_04"
+      }
+    }
+  ]
+}

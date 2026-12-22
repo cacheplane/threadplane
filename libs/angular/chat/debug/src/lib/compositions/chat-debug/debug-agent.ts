@@ -1,4 +1,5 @@
 import type { Signal } from '@angular/core';
+import type { AgentDecision } from '@threadplane/core';
 
 /** One point in the agent's saved history, as the timeline reads it. */
 export interface DebugAgentCheckpoint {
@@ -24,6 +25,12 @@ export interface DebugAgent {
    * read none yet; undefined on an agent that keeps none.
    */
   checkpoints?: Signal<readonly DebugAgentCheckpoint[] | undefined>;
+  /**
+   * The model decisions recorded on the thread, oldest first. The Decisions
+   * tab is shown when this is a list, empty included; undefined on an agent
+   * whose session reports none.
+   */
+  decisions?: Signal<readonly AgentDecision[] | undefined>;
 }
 
 /** A debug agent whose history signal is known to exist. */

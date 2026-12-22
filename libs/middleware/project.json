@@ -16,6 +16,14 @@
       }
     },
     "test": { "executor": "@nx/vitest:test", "options": { "configFile": "libs/middleware/vite.config.mts" } },
-    "lint": { "executor": "@nx/eslint:lint" }
+    "lint": { "executor": "@nx/eslint:lint" },
+    "type-tests": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": ["default", "^production"],
+      "options": {
+        "command": "node node_modules/typescript/bin/tsc --project libs/middleware/tsconfig.spec.json --noEmit --emitDeclarationOnly false --composite false --incremental false"
+      }
+    }
   }
 }

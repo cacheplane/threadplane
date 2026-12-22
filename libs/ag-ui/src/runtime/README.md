@@ -224,7 +224,7 @@ const session = createSession({ threadId, url });
 ```
 
 - `getSnapshot` returns the core snapshot,
-  `{ status, messages, toolCalls, error?, plan?, usage?, state?, stateIssues?, interrupts?, subagents }`,
+  `{ status, messages, toolCalls, error?, plan?, decisions?, usage?, state?, stateIssues?, interrupts?, subagents }`,
   together with the protocol evidence behind it: `transcript`,
   `earlierSubagents`, `decision`, `reasoningDurations` and `run`. `messages` and
   `toolCalls` are what the two selectors above return, and keep their
@@ -768,7 +768,7 @@ const session = createSession({
   be retried.
 - `devtools.report(cause, changed)` is called after each publication that
   changed a listed snapshot field (`messages`, `status`, `error`, `toolCalls`,
-  `state`, `interrupts`, `subagents`, `plan`, `usage`, `decision`,
+  `state`, `interrupts`, `subagents`, `plan`, `decisions`, `usage`, `decision`,
   `inputBlocked`, `clientTools`) with the names of those fields and never
   their values. `cause` is the protocol event's type, or `run:start`,
   `run:end`, `history` (a restored or reconciled thread) or `reset`.

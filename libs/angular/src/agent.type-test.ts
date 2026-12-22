@@ -1,5 +1,6 @@
 import type { Signal } from '@angular/core';
 import type {
+  AgentDecision,
   AgentError,
   AgentInterrupt,
   AgentInterruptResponse,
@@ -86,6 +87,9 @@ export function coreAgent(agent: Agent) {
   >;
   type Plan = Expect<
     Same<typeof agent.plan, Signal<readonly AgentPlanStep[] | undefined>>
+  >;
+  type Decisions = Expect<
+    Same<typeof agent.decisions, Signal<readonly AgentDecision[] | undefined>>
   >;
   type Usage = Expect<
     Same<typeof agent.usage, Signal<AgentUsage | undefined>>
@@ -189,6 +193,7 @@ export function coreAgent(agent: Agent) {
     Calls,
     Failure,
     Plan,
+    Decisions,
     Usage,
     State,
     Interrupts,

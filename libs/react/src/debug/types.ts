@@ -1,3 +1,5 @@
+import type { AgentDecision } from '@threadplane/core';
+
 /** Plain, app-owned JSON; no SDK objects or runtime capabilities. */
 export type DebugValue =
   | null
@@ -87,6 +89,12 @@ export interface ChatDebugProps {
   readonly onReplay?: (selection: DebugSelection) => undefined;
   /** Adds a Fork button to each inspectable row, in the same way. */
   readonly onFork?: (selection: DebugSelection) => undefined;
+  /**
+   * The snapshot's `decisions`: recorded model decisions, oldest first. The
+   * Decisions tab appears when this is not `undefined`; an empty array shows
+   * the tab with an empty-state message.
+   */
+  readonly decisions?: readonly AgentDecision[];
   readonly defaultOpen?: boolean;
   /** Where the panel docks until the user picks another edge. Defaults to `right`. */
   readonly defaultDock?: 'left' | 'right' | 'bottom';

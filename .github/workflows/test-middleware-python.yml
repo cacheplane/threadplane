@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'packages/threadplane-middleware/**'
+      - 'fixtures/decisions/**'
       - '.github/workflows/test-middleware-python.yml'
 
 permissions:
