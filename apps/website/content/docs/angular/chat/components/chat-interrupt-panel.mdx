@@ -204,7 +204,7 @@ The panel derives one string from the interrupt value and prints it, preserving 
 - A pause that carries no value renders the interrupt's `message`, or else its `reason`.
 - Anything else is rendered as indented JSON.
 
-The example takes the third path, since its payload is a dictionary of `type`, `summary`, and `flight` with no `reason` field, so the card shows the raw booking record.
+The flight example sends a dictionary with `type`, `summary`, and `flight`. It has no `reason` field, so the panel shows the booking record as JSON.
 
 <Callout type="tip" title="Add a reason field for prose">
 Interrupt with a `reason` string alongside your structured fields and the panel shows the sentence rather than the JSON dump, with no change on the Angular side.
@@ -216,18 +216,20 @@ The panel reads these from the chat theme:
 
 | Variable | Applied to |
 |----------|-----------|
-| `--tplane-chat-surface` | Card background |
-| `--tplane-chat-separator` | Card border and the Edit and Respond button borders |
+| `--tplane-chat-warning-bg` | Panel background |
+| `--tplane-chat-warning-border` | Panel border |
+| `--tplane-chat-surface` | Secondary button background on hover |
+| `--tplane-chat-separator` | Edit and Respond button borders |
 | `--tplane-chat-radius-card` | Card corner radius |
-| `--tplane-chat-warning-text` | The "Agent paused — review needed" eyebrow and its dot |
+| `--tplane-chat-warning-text` | The “Agent paused. Review needed.” heading |
 | `--tplane-chat-text` | The card's text color, the payload text, and the Edit and Respond button labels |
-| `--tplane-chat-font-size-sm` | The card's base font size, inherited by the payload text |
+| `--tplane-chat-focus-ring` | Keyboard focus outline on buttons |
 | `--tplane-chat-primary` | Accept button background |
 | `--tplane-chat-on-primary` | Accept button label |
 | `--tplane-chat-radius-button` | Button corner radius |
 | `--tplane-chat-text-muted` | Ignore button label |
 
-The card carries `role="alert"`, so a screen reader announces the pause when it appears.
+The panel uses `role="status"` so screen readers can announce the pause politely.
 
 ## The lower level primitive
 

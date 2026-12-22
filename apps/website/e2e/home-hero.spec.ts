@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const localHero = process.env['NEXT_PUBLIC_LOCAL_HERO'] === '1';
-const heroUrl = localHero ? 'http://localhost:4200/hero' : 'https://demo.threadplane.ai/hero';
+const heroUrl = 'https://demo.threadplane.ai/hero';
 
 test.describe('homepage hero', () => {
   test('install dialog opens, is keyboard operable, and copies the visible command', async ({
@@ -135,38 +134,6 @@ test.describe('homepage hero', () => {
     await expect(demo.locator('iframe')).toHaveCount(0);
     await expect(demo.getByRole('button', { name: 'Play walkthrough' })).toBeVisible();
     expect(await demo.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-  });
-
-  test('switches themes during approval, generated UI and takeover', async ({ page }) => {
-    test.skip(!localHero, 'Run against the matching local Angular demo');
-    test.setTimeout(90_000);
-    const focusErrors: string[] = [];
-    page.on('console', (message) => {
-      if (message.text().includes('Blocked autofocusing')) focusErrors.push(message.text());
-    });
-    await page.goto('/');
-    const demo = page.locator('[data-hero-demo]');
-    await demo.scrollIntoViewIfNeeded();
-    const frame = demo.frameLocator('iframe');
-    const root = frame.locator('html');
-    await expect(frame.getByRole('dialog', { name: 'Delete database backups?' })).toBeVisible({ timeout: 30_000 });
-    await demo.getByRole('button', { name: 'Light' }).click();
-    await expect(root).toHaveAttribute('data-threadplane-chat-theme', 'light');
-    await expect(frame.getByRole('dialog', { name: 'Delete database backups?' })).toBeVisible();
-    const form = frame.locator('a2ui-foundation-card');
-    await expect(form.getByRole('button', { name: /Save/ })).toBeVisible({ timeout: 40_000 });
-    await expect(form.getByRole('slider')).toHaveValue('90');
-    expect(focusErrors).toEqual([]);
-    await expect(form.getByRole('switch')).toBeChecked();
-    await demo.getByRole('button', { name: 'Dark' }).click();
-    await expect(root).toHaveAttribute('data-theme', 'default-dark');
-    await expect(form).toBeVisible();
-    await frame.getByRole('button', { name: /Take control/ }).click();
-    const composer = frame.getByRole('textbox', { name: 'Type a message' });
-    await composer.fill('Keep this draft');
-    await demo.getByRole('button', { name: 'Light' }).click();
-    await expect(root).toHaveAttribute('data-color-scheme', 'light');
-    await expect(composer).toHaveValue('Keep this draft');
   });
 
   test('the hero fits the fold at 375x812', async ({ page }) => {

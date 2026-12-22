@@ -72,7 +72,7 @@ export const askScenario = {
   prompt: 'Clean up our old database backups, anything older than 90 days.',
   listed: 'list_backups · 5 of 8 backups are older than 90 days',
   paused: 'delete_backups · paused for approval',
-  panelTitle: 'Agent paused — review needed',
+  panelTitle: 'Agent paused. Review needed.',
   reason:
     'Delete 3 backups (86.5 GB): bk-2026-05-28-prod, bk-2026-04-30-prod, bk-2026-02-01-staging. This permanently removes them from storage and cannot be undone.',
 
@@ -84,7 +84,7 @@ export const askScenario = {
       result:
         '{"deleted": ["bk-2026-05-28-prod", "bk-2026-04-30-prod", "bk-2026-02-01-staging"], "freed_gb": 86.5, "remaining": 5}',
       reply:
-        'Deleted 3 backups (bk-2026-05-28-prod, bk-2026-04-30-prod, bk-2026-02-01-staging), freeing 86.5 GB. Kept backups that are under retention (bk-2026-03-15-prod and bk-2025-12-31-prod) and any others not older than 90 days.',
+        'Deleted three backups, freeing 86.5 GB. Kept two older backups under retention hold and three that didn’t meet the age threshold.',
     },
     ignore: {
       label: 'Ignore',

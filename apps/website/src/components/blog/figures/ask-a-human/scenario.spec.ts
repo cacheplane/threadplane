@@ -82,13 +82,16 @@ describe('ask-a-human figures scenario', () => {
   it("uses the demo's prompt and the recorded reply", () => {
     expect(suggestions).toContain(`value: '${s.prompt}'`);
     expect(recording).toContain(s.prompt);
-    expect(recording).toContain(s.answers.accept.reply);
+    // The figure renders plain text. The recorded assistant emphasized the size.
+    expect(recording).toContain(s.answers.accept.reply.replace(`${s.freedGb} GB`, `**${s.freedGb} GB**`));
     expect(s.listed).toBe(`list_backups · 5 of ${s.inventory.length} backups are older than ${s.olderThanDays} days`);
   });
 
   it('returns what the tools return, key for key', () => {
     expect(backups).toContain('"deleted": ids,');
-    expect(backups).toContain('"freed_gb": round(sum(b["size_gb"] for b in targets), 1),');
+    expect(backups).toContain('return round(sum(b["size_gb"] for b in targets), 1)');
+    expect(backups).toContain('"total_gb": _total_gb(targets),');
+    expect(backups).toContain('"freed_gb": _total_gb(targets),');
     expect(s.answers.accept.result).toBe(
       pyDumps({ deleted: [...s.deletable], freed_gb: s.freedGb, remaining: s.inventory.length - s.deletable.length }),
     );
