@@ -26,6 +26,7 @@ from typing import Annotated, Literal, Optional
 from typing_extensions import TypedDict, NotRequired
 
 from langgraph.graph import StateGraph, END
+from langgraph.channels import UntrackedValue
 from langgraph.constants import TAG_NOSTREAM
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -49,7 +50,9 @@ from threadplane.middleware.langgraph import announce_subagent, bind_client_tool
 from src.backups import Backup, delete_backups, list_backups
 from src.streaming.a2ui_partial_handler import A2uiPartialHandler
 from src.streaming.envelope_tool import A2uiEnvelope, render_a2ui_surface
-from src.schemas.a2ui_v1 import A2UI_V1_SCHEMA_PROMPT
+from src.schemas.a2ui_v1 import (
+    A2UI_V1_SCHEMA_PROMPT, FOUNDATION_CATALOG_ID, FOUNDATION_SCHEMA_PROMPT, renderer_catalog,
+)
 
 
 _TITLE_PROMPT = (
@@ -186,11 +189,10 @@ SYSTEM_PROMPT = (
     "either `render_a2ui_surface` or `generate_json_render_spec`. "
     "Do NOT ask clarifying questions about platform, framework, fields, "
     "validation, styling, or anything else. Do NOT describe the UI in "
-    "prose. Do NOT request more details from the user. The tool ITSELF "
-    "is responsible for filling in reasonable defaults from the user's "
-    "request. Pass the user's request VERBATIM as the `request` "
-    "argument. Your only job for UI-rendering requests is to route "
-    "them to the tool. After the tool returns its payload (a wire-"
+    "prose. Do NOT request more details from the user. For render_a2ui_surface "
+    "construct the envelopes using the supplied catalog schema. For "
+    "generate_json_render_spec pass the user's request verbatim as the "
+    "`request` argument. After the tool returns its payload (a wire-"
     "format string the chat composition renders directly), respond with "
     "at most ONE short sentence acknowledging the dispatch — the user "
     "sees the rendered surface, not your prose. Examples of prompts "
@@ -473,6 +475,9 @@ class State(TypedDict):
     model: Optional[str]
     reasoning_effort: Optional[str]
     gen_ui_mode: Optional[str]
+    # The browser advertises its catalogs on each input. A new client opening
+    # the same thread must not inherit the previous renderer's opt-in.
+    a2ui_renderer_capabilities: Annotated[dict, UntrackedValue(dict)]
     # Frontend client-tool catalog. The @threadplane/langgraph SDK path
     # (mergeClientTools) sends the browser-declared tool stubs under
     # ``client_tools`` in the run payload; the threadplane-middleware
@@ -491,10 +496,14 @@ class State(TypedDict):
     backups: Optional[list[Backup]]
 
 
-def build_system_prompt(gen_ui_mode: str, client_tools: list, itinerary: list) -> str:
+def build_system_prompt(
+    gen_ui_mode: str, client_tools: list, itinerary: list, a2ui_renderer_capabilities: Optional[dict] = None,
+) -> str:
     system = SYSTEM_PROMPT
     if gen_ui_mode == "a2ui":
-        system = system + "\n\n--- A2UI 1.0 SCHEMA ---\n" + A2UI_V1_SCHEMA_PROMPT + (
+        catalog = renderer_catalog(a2ui_renderer_capabilities)
+        schema = FOUNDATION_SCHEMA_PROMPT if catalog == FOUNDATION_CATALOG_ID else A2UI_V1_SCHEMA_PROMPT
+        system = system + "\n\n--- A2UI 1.0 SCHEMA ---\n" + schema + (
             "\n\nWhen rendering UI in a2ui mode, emit envelopes in this order: "
             "createSurface FIRST, then updateComponents (the first one must "
             "include the component with id 'root'), then any updateDataModel "
@@ -590,6 +599,7 @@ async def generate(state: State, config: RunnableConfig) -> dict:
         gen_ui_mode=gen_ui_mode,
         client_tools=state.get("client_tools") or [],
         itinerary=state.get("itinerary") or [],
+        a2ui_renderer_capabilities=state.get("a2ui_renderer_capabilities"),
     )
     messages = [SystemMessage(content=system)] + _close_unanswered_tool_calls(
         state["messages"]
@@ -692,6 +702,9 @@ async def emit_generated_surface(state: State) -> dict:
         except ValueError:
             return {}
         if envelopes[0].createSurface is None:
+            return {}
+        catalog = renderer_catalog(state.get("a2ui_renderer_capabilities"))
+        if any(e.createSurface and e.createSurface["catalogId"] != catalog for e in envelopes):
             return {}
         jsonl = "\n".join(json.dumps(e.model_dump(exclude_none=True)) for e in envelopes)
         wrapped = A2UI_PREFIX + "\n" + jsonl + "\n"
@@ -840,6 +853,17 @@ _builder.add_edge("emit_generated_surface", "generate_title")
 _builder.add_edge("attach_citations", "generate_title")
 _builder.add_edge("generate_title", END)
 
-# LangGraph API manages persistence for the deployed graph; keep the
-# exported graph free of a custom checkpointer.
-graph = _builder.compile()
+
+def _compile_graph(*, checkpointer=None):
+    compiled = _builder.compile(checkpointer=checkpointer)
+    # UntrackedValue skips storage but still appears in checkpoint events.
+    # Regeneration verifies those events against the saved branch, so keep
+    # per-request renderer capabilities out of the stream as well.
+    compiled.stream_channels = [
+        key for key in compiled.stream_channels_list if key != "a2ui_renderer_capabilities"
+    ]
+    return compiled
+
+
+# LangGraph API manages persistence for the deployed graph.
+graph = _compile_graph()

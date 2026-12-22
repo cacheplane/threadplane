@@ -60,7 +60,7 @@ test.describe('approvals posts', () => {
   test('ask-a-human Figure 2 answers the pause and starts over', async ({ page }) => {
     await page.goto(ASK, { waitUntil: 'networkidle' });
     const fig = figure(page, 2);
-    await expect(fig.getByText('Agent paused — review needed')).toBeVisible();
+    await expect(fig.getByText('Agent paused. Review needed.')).toBeVisible();
     await fig.getByRole('button', { name: 'Accept' }).click();
     await expect(fig.getByText('"freed_gb": 86.5')).toBeVisible();
     await fig.getByRole('button', { name: 'Start over' }).click();
@@ -186,7 +186,7 @@ test.describe('approvals posts', () => {
     await page.goto(ASK);
     await expect(page.locator('figure.blog-figure figcaption')).toHaveCount(3);
     await expect(figure(page, 1).locator('.blog-questions-outcome')).toHaveText('Asks first');
-    await expect(figure(page, 2).getByText('Agent paused — review needed')).toBeVisible();
+    await expect(figure(page, 2).getByText('Agent paused. Review needed.')).toBeVisible();
     await expect(figure(page, 3).locator('.blog-pause-fence:not([hidden])')).toContainText('interrupt(');
 
     await page.goto(REACT);

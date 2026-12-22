@@ -144,7 +144,7 @@ describe('createPageMetadata article fields', () => {
     expect(openGraph.images[0].url).toBe('/opengraph-image');
     expect(openGraph.images[0].width).toBe(1200);
     expect(openGraph.images[0].height).toBe(630);
-    expect(openGraph.images[0].alt).toContain('The open source (and free) threadplane for agents');
+    expect(openGraph.images[0].alt).toContain('The open source threadplane for agents');
   });
 
   it('accepts a page-specific social image', () => {

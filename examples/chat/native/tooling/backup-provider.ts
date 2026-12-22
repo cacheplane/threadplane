@@ -150,6 +150,7 @@ export function acceptBackupCapture(
       reason:
         'Delete 1 backups (2.5 GB): proof-delete. This permanently removes them from storage and cannot be undone.',
       ids: ['proof-delete'],
+      total_gb: 2.5,
     });
     const [call, ...extra] = callsOf(item.paused);
     assert.deepEqual(extra, []);

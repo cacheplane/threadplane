@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { ChatComponent, ChatInterruptPanelComponent, type Agent } from '@threadplane/angular/chat';
+import { ChatComponent, ChatApprovalCardComponent, type Agent } from '@threadplane/angular/chat';
 import { injectAgent } from '@threadplane/angular';
 import { provideFakeAgent } from '@threadplane/angular/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -20,11 +20,11 @@ const interruptedAgent = {
 
 @Component({
   standalone: true,
-  imports: [ChatComponent, ChatInterruptPanelComponent],
+  imports: [ChatComponent, ChatApprovalCardComponent],
   providers: [provideFakeAgent({ tokens: ['hi'] })],
   template: `
     <div data-root>
-      <chat-interrupt-panel [agent]="stub" />
+      <chat-approval-card [agent]="stub" presentation="dialog" approveLabel="Delete 3 backups" [destructive]="true" />
       <chat [agent]="agent" />
     </div>
   `,
@@ -47,10 +47,10 @@ describe('hero DOM host', () => {
     root = (fx.nativeElement as HTMLElement).querySelector('[data-root]') as HTMLElement;
   });
 
-  it('resolves the composer, the Send button and the Accept button', () => {
+  it('resolves the composer, the Send button and the destructive dialog button', () => {
     expect(composerOf(root)).toBeInstanceOf(HTMLTextAreaElement);
     expect(sendButtonOf(root)).toBeInstanceOf(HTMLButtonElement);
-    expect(acceptButtonOf(root)?.textContent).toMatch(/accept/i);
+    expect(acceptButtonOf(root)?.textContent).toBe('Delete 3 backups');
   });
 
   it('typing into the composer enables Send', async () => {

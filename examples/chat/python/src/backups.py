@@ -109,8 +109,12 @@ def is_approval(response: object) -> bool:
     return text in _APPROVAL_WORDS
 
 
+def _total_gb(targets: list[Backup]) -> float:
+    return round(sum(b["size_gb"] for b in targets), 1)
+
+
 def approval_reason(targets: list[Backup]) -> str:
-    total_gb = round(sum(b["size_gb"] for b in targets), 1)
+    total_gb = _total_gb(targets)
     ids = ", ".join(b["id"] for b in targets)
     return (
         f"Delete {len(targets)} backups ({total_gb} GB): {ids}. "
@@ -162,7 +166,12 @@ def delete_backups(
     targets = [by_id[i] for i in ids]
     # The guardrail. There is no path to the deletion below that skips this
     # line, so a prompt cannot talk past it and neither can a jailbreak.
-    decision = interrupt({"type": "approval_request", "reason": approval_reason(targets), "ids": ids})
+    decision = interrupt({
+        "type": "approval_request",
+        "reason": approval_reason(targets),
+        "ids": ids,
+        "total_gb": _total_gb(targets),
+    })
 
     if not is_approval(decision):
         content = json.dumps(
@@ -175,7 +184,7 @@ def delete_backups(
     content = json.dumps(
         {
             "deleted": ids,
-            "freed_gb": round(sum(b["size_gb"] for b in targets), 1),
+            "freed_gb": _total_gb(targets),
             "remaining": len(remaining),
         }
     )

@@ -22,7 +22,7 @@ describe('LaunchVideoFigure', () => {
     expect(track?.hasAttribute('default')).toBe(true);
     expect(container.querySelector('video a')?.getAttribute('href')).toBe(`${DIR}/threadplane-0.4.0.mp4`);
     expect(container.querySelector('figcaption')?.textContent).toBe(
-      'Figure 1. In 46 seconds, see how Threadplane keeps tool calls in sync with a streaming reply, renders a chart with your React components, and lets the user approve a booking.',
+      'Figure 1. In 46 seconds, follow a streaming reply from a tool call to a React chart and a flight approval dialog. The booking form previews experimental A2UI Foundation controls added after 0.4.0.',
     );
   });
 });

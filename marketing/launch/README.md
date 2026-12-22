@@ -30,7 +30,7 @@ npx nx run launch-studio:export
 
 Render type-checks the composition and produces a silent 1080p picture. Export copies the approved Take 3 AAC stream from the published movie, selects frame 128 for the poster and exports the reviewed narration as WebVTT and SRT. Find the four deliverables in `marketing/launch/out/0.4.0/`. Re-encoding can change picture bytes. The blog remains untouched.
 
-[Film source](film/releases/0.4.0/Film.tsx) uses a frozen approval capture, the website marks and a small subset of Cinetic motion helpers. See [credits](film/releases/0.4.0/CREDITS.md), [motion license](film/CINETIC-LICENSE) and [font license](film/releases/0.4.0/assets/OFL.txt). Remotion has its own license.
+[Film source](film/releases/0.4.0/Film.tsx) uses the website marks and a small subset of Cinetic motion helpers. The updated booking scene previews experimental A2UI Foundation controls added after the 0.4.0 tag. To refresh it, run `npx nx run launch-studio:capture` and review `flight.png`, `nonstop.png` and `approve.png` in `out/captures/`. Copy those three together into `film/releases/0.4.0/assets/`. Check pointer alignment in the render if a control moved. See [credits](film/releases/0.4.0/CREDITS.md), [motion license](film/CINETIC-LICENSE) and [font license](film/releases/0.4.0/assets/OFL.txt). Remotion has its own license.
 
 ## Make another release
 

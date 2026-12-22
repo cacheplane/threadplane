@@ -1,19 +1,18 @@
 /**
- * Playwright config for recording the hero walkthrough fixture against the
- * REAL model, rather than the aimock replay `record-hero.config.ts` uses.
+ * Record a live LangGraph walkthrough. The separate poster config plays back
+ * the resulting fixture in both themes without another model call.
  *
  * `public/hero-replay.json` is shipped behind a pill that reads "Replaying a
  * recorded LangGraph run", so the words in it have to be words a model actually
  * said. Recording through aimock makes the stream events real but the prose
  * authored, which the pill then misrepresents.
  *
- * Unlike the other configs this one starts NOTHING — bring your own servers, so
- * that the OpenAI key stays in your shell and never reaches a committed file:
+ * Start both servers before running this config. LangGraph reads the Python
+ * example's .env and can override an exported OPENAI_API_KEY. Set the key in
+ * that ignored file as described in examples/chat/python/README.md.
  *
  *   # 1. backend on :2024, pointed at the real API
- *   cd examples/chat/python && \
- *     export OPENAI_API_KEY=$(grep -E '^OPENAI_API_KEY=' ../../../.env | cut -d= -f2-) && \
- *     uv run langgraph dev --port 2024 --no-browser
+ *   npx nx run examples-chat-python:serve
  *
  *   # 2. the demo on :4200 (dev build — /hero?record=1 is inert in production)
  *   npx nx serve examples-chat-angular --port 4200
@@ -22,8 +21,8 @@
  *   npx playwright test -c examples/chat/angular/e2e/record-hero-live.config.ts record-hero-fixture
  *
  * Takes vary: the model is free to answer how it likes, so record several and
- * commit the best COMPLETE one (the recorder's own assertions — three runs, an
- * approval_request, an a2ui payload — reject incomplete takes for you). Picking
+ * commit the best complete one. The recorder checks all three runs, the
+ * approval dialog and the rendered Foundation form before writing. Picking
  * a take is the same latitude a demo video has. Editing what the model said is
  * not: that is what this config exists to stop.
  *
@@ -34,7 +33,7 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: '.',
-  testMatch: '**/record-hero-*.record.ts',
+  testMatch: '**/record-hero-fixture.record.ts',
   fullyParallel: false,
   workers: 1,
   retries: 0,

@@ -168,7 +168,7 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
         }
       </div>
       <div class="chat-approval-card__actions">
-        <button autofocus type="button" [disabled]="answered()" class="btn btn-text" (click)="emit('cancel')">{{ cancelLabel() }}</button>
+        <button #dialogCancel type="button" [disabled]="answered()" class="btn btn-text" (click)="emit('cancel')">{{ cancelLabel() }}</button>
         @if (showEdit()) {
           <button type="button" [disabled]="answered()" class="btn btn-secondary" (click)="emit('edit')">Edit</button>
         }
@@ -214,6 +214,7 @@ export class ChatApprovalCardComponent {
 
   protected readonly bodyTemplate = contentChild<TemplateRef<unknown>>('body');
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogEl');
+  private readonly dialogCancel = viewChild<ElementRef<HTMLButtonElement>>('dialogCancel');
   private readonly firstAction = viewChild<ElementRef<HTMLButtonElement>>('firstAction');
   private readonly records = inject(CHAT_APPROVAL_RECORDS, { optional: true });
 
@@ -262,6 +263,11 @@ export class ChatApprovalCardComponent {
       if (!dialog?.showModal) return;
       if (p && !dialog.open) {
         dialog.showModal();
+        // Cross-origin frames block HTML autofocus. Once the browser puts focus
+        // inside the modal, prefer Cancel even if a projected field comes first.
+        if (dialog.contains(dialog.ownerDocument.activeElement)) {
+          this.dialogCancel()?.nativeElement.focus({ preventScroll: true });
+        }
       } else if (!p && dialog.open) {
         dialog.close();
       }

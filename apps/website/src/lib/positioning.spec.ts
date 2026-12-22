@@ -56,7 +56,7 @@ function parses(code: string): boolean {
 describe('positioning: hero copy', () => {
   it('pairs the brand headline with a framework-neutral search title', () => {
     expect(HERO_EYEBROW).toBe('LangGraph & AG-UI');
-    expect(HERO_H1).toBe('The open source (and free) threadplane for agents');
+    expect(HERO_H1).toBe('The open source threadplane for agents');
     expect(HERO_SUBHEAD).toBe(
       'Make agent work persistent, durable, visible, reviewable, and resumable.',
     );
@@ -66,13 +66,11 @@ describe('positioning: hero copy', () => {
     expect(HOME_DESCRIPTION.length).toBeLessThanOrEqual(160);
   });
 
-  it('H1 lines join back to HERO_H1 on the three lines the cards are laid out for', () => {
-    expect(HERO_H1_LINES).toHaveLength(3);
+  it('shares the two headline lines with the social cards', () => {
     expect(HERO_H1_LINES.join(' ')).toBe(HERO_H1);
     // These fixed lines use a smaller card font than the responsive homepage.
     expect(HERO_H1_LINES).toEqual([
       'The open source',
-      '(and free)',
       'threadplane for agents',
     ]);
   });

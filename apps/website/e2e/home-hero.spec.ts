@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 
+const heroUrl = 'https://demo.threadplane.ai/hero';
+
 test.describe('homepage hero', () => {
   test('install dialog opens, is keyboard operable, and copies the visible command', async ({
     page,
@@ -98,7 +100,7 @@ test.describe('homepage hero', () => {
     await demo.scrollIntoViewIfNeeded();
     await expect(demo.locator('iframe')).toHaveAttribute(
       'src',
-      'https://demo.threadplane.ai/hero'
+      heroUrl
     );
   });
 
@@ -117,23 +119,34 @@ test.describe('homepage hero', () => {
     const demo = page.locator('[data-hero-demo]');
     await expect(demo.locator('iframe')).toHaveAttribute(
       'src',
-      'https://demo.threadplane.ai/hero'
+      heroUrl
     );
+  });
+
+  test('the phone poster changes theme without autoplay under reduced motion', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const demo = page.locator('[data-hero-demo]');
+    await demo.getByRole('button', { name: 'Light' }).click();
+    await expect(demo.locator('img')).toHaveJSProperty('currentSrc',
+      new URL('/screenshots/hero-walkthrough-poster-mobile-light.webp', page.url()).href);
+    await expect(demo.locator('iframe')).toHaveCount(0);
+    await expect(demo.getByRole('button', { name: 'Play walkthrough' })).toBeVisible();
+    expect(await demo.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   });
 
   test('the hero fits the fold at 375x812', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/');
-    // Allow two primary lines and the smaller highlighted aside, while
-    // catching unintended wrapping that pushes the hero below the fold.
     const heading = page.locator('.hero-heading');
     await expect(heading).toBeVisible();
-    const aside = heading.getByText('(and free)', { exact: true });
-    await expect(aside).toHaveCSS('background-color', 'rgb(255, 226, 155)');
-    expect(await aside.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)))
-      .toBeLessThan(await heading.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)));
+    await expect(heading.locator('.hero-heading-line')).toHaveText([
+      'The open source',
+      'threadplane for agents',
+    ]);
     const headingHeight = (await heading.boundingBox())!.height;
-    expect(headingHeight).toBeLessThanOrEqual(130);
+    expect(headingHeight).toBeLessThanOrEqual(90);
 
     // Keep enough of the demo above the fold despite the extra top padding
     // and the stacked mobile CTA and framework links.

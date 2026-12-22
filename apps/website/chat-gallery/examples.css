@@ -127,7 +127,24 @@
   transform: none;
   margin: 0;
 }
-#ApprovalCard .tp-approval-card__action--primary {
+#ChatWindow .native {
+  height: 280px;
+}
+#CitationPreview .cell {
+  /* The inline preview uses the gallery cell as its overlay boundary. */
+  --chat-overlay-width: 100%;
+}
+#Timeline chat-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#Timeline [aria-pressed='true'] {
+  background: var(--ds-accent-surface);
+  border-color: var(--ds-accent);
+}
+:is(#ApprovalCard, #ApprovalDialog, #InterruptPanel)
+  .tp-approval-card__action--primary {
   --tp-chat-text: var(--ds-accent);
   --tp-chat-surface: var(--ds-bg);
 }

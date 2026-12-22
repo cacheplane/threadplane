@@ -92,7 +92,12 @@ def delete_backups(
         )
 
     targets = [by_id[i] for i in ids]
-    decision = interrupt({"type": "approval_request", "reason": approval_reason(targets), "ids": ids})
+    decision = interrupt({
+        "type": "approval_request",
+        "reason": approval_reason(targets),
+        "ids": ids,
+        "total_gb": _total_gb(targets),
+    })
 
     if not is_approval(decision):
         ...
@@ -141,7 +146,12 @@ def delete_backups(
     ...
 ) -> Command:
     ...
-    decision = interrupt({"type": "approval_request", "reason": approval_reason(targets), "ids": ids})
+    decision = interrupt({
+        "type": "approval_request",
+        "reason": approval_reason(targets),
+        "ids": ids,
+        "total_gb": _total_gb(targets),
+    })
 
     if not is_approval(decision):
         ...

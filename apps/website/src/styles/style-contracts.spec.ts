@@ -925,9 +925,7 @@ describe('style contracts', () => {
 
     /**
      * Match the 390x988 capture (shipped 585x1482) so cover crops nothing.
-     * The height places the transcript's top edge in the gap above the backup
-     * table with the current replay chrome. Keep the stage, recorder viewport,
-     * and HeroDemo.tsx dimensions synchronized.
+     * Keep the stage, recorder viewport, and HeroDemo.tsx dimensions synchronized.
      */
     it('holds the phone poster ratio below the breakpoint', () => {
       expect(declarationsFor(phone, '.hero-demo-stage')).toMatch(/aspect-ratio:\s*195\s*\/\s*494/);

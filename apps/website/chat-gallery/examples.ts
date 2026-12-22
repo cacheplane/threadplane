@@ -1,6 +1,7 @@
 import {
   completeDelivery,
   type Message,
+  type ThreadDirectory,
   type Citation,
   type AgentError,
 } from '@threadplane/core';
@@ -37,6 +38,12 @@ import {
   CheckCheck,
   AppWindow,
   ClipboardList,
+  CirclePause,
+  MessageSquareWarning,
+  Search,
+  GitFork,
+  SquareMenu,
+  LayoutPanelTop,
 } from 'lucide-react';
 
 const groups = {
@@ -45,6 +52,7 @@ const groups = {
     ChatInput: Send,
     MessageList: List,
     ApprovalCard: BadgeCheck,
+    ApprovalDialog: SquareMenu,
   },
   Composition: {
     Welcome: Sparkles,
@@ -63,20 +71,32 @@ const groups = {
     Reasoning: Lightbulb,
     Trace: Layers,
     ToolActivity: Wrench,
+    ToolCallCard: FileJson,
+    ToolCalls: ListChecks,
     ToolActivityGroup: ClipboardList,
     ToolObservation: FileJson,
     SubagentCard: Bot,
+    Subagents: Bot,
   },
-  Sources: { Citations: BookOpen, CitationCard: Link },
+  Sources: { Citations: BookOpen, CitationCard: Link, CitationPreview: Search },
   Feedback: {
     TypingIndicator: Ellipsis,
     GenerativeUiSkeleton: LoaderCircle,
     StatusPanel: Info,
+    Interrupt: CirclePause,
+    InterruptPanel: MessageSquareWarning,
     ChatError: CircleAlert,
     ScrollBubble: SquareArrowDown,
   },
   Navigation: {
+    ChatWindow: LayoutPanelTop,
+    ChatSidenav: PanelsTopLeft,
     ThreadList: PanelsTopLeft,
+    ThreadSidebar: PanelRight,
+    HistorySearchPalette: Search,
+    OverflowMenu: Ellipsis,
+    Timeline: History,
+    TimelineSlider: GitFork,
     ProjectList: Folder,
     ConfirmDialog: CheckCheck,
     LauncherButton: MessageSquarePlus,
@@ -103,15 +123,30 @@ export const catalog = {
   providers: [],
 };
 const angularAliases: Partial<Record<Name, string>> = {
+  ApprovalDialog: 'ChatApprovalCardComponent',
+  OverflowMenu: 'threads/ChatOverflowMenuComponent',
+  CitationPreview: 'citations/ChatCitationPreviewComponent',
   Select: 'select/ChatSelectComponent',
   Citations: 'citations/ChatCitationsComponent',
   CitationCard: 'citations/ChatCitationsCardComponent',
+  ChatSidenav: 'threads/ChatSidenavComponent',
   ThreadList: 'threads/ChatThreadListComponent',
+  ThreadSidebar: 'threads/ChatThreadSidebarComponent',
   ProjectList: 'threads/ChatProjectListComponent',
   ConfirmDialog: 'threads/ChatConfirmDialogComponent',
   TextTranscript: 'TextTranscriptComponent',
   ToolObservation: 'ToolObservationComponent',
   GenerativeUiSkeleton: 'ChatGenuiSkeletonComponent',
+};
+// Some Angular agent-bound views are composed from controlled components in React.
+const reactAliases: Partial<Record<Name, string>> = {
+  ApprovalDialog: 'ApprovalCard',
+  Interrupt: 'StatusPanel',
+  InterruptPanel: 'ApprovalCard',
+  TimelineSlider: 'Timeline',
+  ToolCallCard: 'ToolActivity',
+  ToolCalls: 'ToolActivityGroup',
+  Subagents: 'SubagentCard',
 };
 export function apiLink(name: Name, framework: 'angular' | 'react') {
   const angular =
@@ -121,7 +156,7 @@ export function apiLink(name: Name, framework: 'angular' | 'react') {
     '/docs/api/' +
     framework +
     '/chat/' +
-    (framework === 'angular' ? angular : name)
+    (framework === 'angular' ? angular : reactAliases[name] ?? name)
   );
 }
 
@@ -140,6 +175,49 @@ export const threads = [
   { id: 'porto', title: 'Trains to Porto' },
   { id: 'sintra', title: 'A day in Sintra' },
 ];
+// Static, read-only directory. Each preview owns its current selection.
+const directorySnapshot = {
+  status: 'idle',
+  threads: threads.map((thread, index) => ({
+    ...thread,
+    pinned: index === 0,
+    archived: false,
+    projectId: null,
+  })),
+  archived: [
+    {
+      id: 'belem',
+      title: 'An afternoon in Belém',
+      pinned: false,
+      archived: true,
+      projectId: null,
+    },
+  ],
+} as const;
+export const directory: ThreadDirectory = {
+  getSnapshot: () => directorySnapshot,
+  subscribe: () => () => undefined,
+  refresh: async () => undefined,
+  dispose: () => undefined,
+};
+export function searchThreads(query: string) {
+  const term = query.trim().toLowerCase();
+  return threads.filter((thread) => thread.title.toLowerCase().includes(term));
+}
+export const menu = [
+  { id: 'pin', label: 'Pin conversation' },
+  { id: 'archive', label: 'Archive conversation' },
+];
+export const checkpoints = [
+  { id: 'route', label: 'Found a route', values: {} },
+  { id: 'seats', label: 'Checked seats', values: {} },
+];
+export const review = 'Reserve two seats on the 09:30 train to Porto?';
+export function reviewResult(decision: string) {
+  if (decision === 'accept') return 'Accepted in this preview.';
+  if (decision === 'ignore') return 'Request ignored.';
+  return 'Response sent in this preview.';
+}
 export const projects = [
   { id: 'plans', name: 'Travel plans' },
   { id: 'notes', name: 'Field notes' },
@@ -163,6 +241,13 @@ export const activity = {
   resultText: '09:30 departure · 2 h 50 min',
   outcome: { text: 'Found a direct train at 09:30.' },
 } as const;
+export const toolCall = {
+  id: activity.id,
+  name: activity.name,
+  label: activity.label,
+  args: { from: 'Lisbon', to: 'Porto' },
+  result: activity.resultText,
+};
 export const activities = [
   activity,
   {
@@ -173,6 +258,18 @@ export const activities = [
     resultText: 'Two window seats available.',
   },
 ] as const;
+export const toolCalls = [
+  { ...toolCall, status: 'complete' },
+  {
+    id: 'seats',
+    name: 'check_seats',
+    args: { train: '09:30' },
+    status: 'complete',
+    result: activities[1].resultText,
+  },
+] as const;
+export const toolLabel = (name: string) =>
+  activities.find((activity) => activity.name === name)?.label;
 export const citations: Citation[] = [
   {
     id: 'lisbon',
@@ -216,6 +313,16 @@ export const child = {
   description: 'Compare train routes',
   status: 'complete',
 } as const;
+export const activeChildren = [
+  { ...child, status: 'running', messages: [] },
+  {
+    id: 'hotels',
+    name: 'Hotel finder',
+    description: 'Find rooms near the station',
+    status: 'pending',
+    messages: [],
+  },
+] as const;
 export const childReply =
   'The direct train to Porto takes 2 hours and 50 minutes.';
 export const chatSession: FakeAgentSessionInit = {

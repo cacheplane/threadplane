@@ -55,7 +55,7 @@ type ViewState = 'pending' | 'rows' | 'empty';
                   <code class="bt__id">{{ b.id }}</code>
                   @if (b.retain) { <span class="bt__retain">retain</span> }
                 </td>
-                <td class="bt__loc">{{ b.location }}</td>
+                <td class="bt__loc" [title]="b.location">{{ b.location }}</td>
                 <td>{{ b.created_at }}</td>
                 <td class="bt__num">{{ b.size_gb }} GB</td>
               </tr>
@@ -78,6 +78,10 @@ type ViewState = 'pending' | 'rows' | 'empty';
     .bt__loc { color: var(--tplane-chat-text-muted); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--tplane-chat-font-size-xs); word-break: break-all; }
     .bt__retain { margin-left: 6px; padding: 1px 6px; border-radius: 999px; background: color-mix(in srgb, var(--tplane-chat-warning-text) 14%, var(--tplane-chat-surface-alt)); color: var(--tplane-chat-warning-text); font-size: var(--tplane-chat-font-size-xs); font-weight: 600; }
     .bt__row--retain td { color: var(--tplane-chat-text-muted); }
+    @media (min-width: 480px) {
+      .bt__table td { white-space: nowrap; }
+      .bt__loc { width: 100%; max-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    }
 
     /* Phone layout. The four-column grid needs ~520px before the S3 path stops
        wrapping; below that word-break: break-all turns every row into five or
