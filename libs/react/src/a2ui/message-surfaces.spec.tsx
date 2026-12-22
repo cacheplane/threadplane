@@ -1,7 +1,7 @@
 import { basicCatalogId } from '@threadplane/a2ui';
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   completeDelivery,
@@ -9,7 +9,8 @@ import {
   type Message,
 } from '@threadplane/core';
 import { createMessageContent } from '@threadplane/content/messages';
-import { MessageList, type MessageGenerativeUi } from '../chat/index';
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { Chat, MessageList, type MessageGenerativeUi } from '../chat/index';
 import { A2uiMessageSurfaces, type A2uiMessageContent } from './index';
 
 afterEach(cleanup);
@@ -209,6 +210,63 @@ describe('A2uiMessageSurfaces', () => {
 });
 
 describe('A2UI surfaces in the transcript', () => {
+  it('hydrates a restored Chat form, retains edits through later lines and submits once', async () => {
+    const fake = createFakeAgentSession();
+    const message = (source: string, done = false): Message => ({
+      id: 'booking',
+      role: 'assistant',
+      content: '---a2ui_JSON---' + source,
+      delivery: done
+        ? completeDelivery('g', 'success')
+        : streamingDelivery('g'),
+    });
+    const restored = SOURCE + line({
+      updateDataModel: { surfaceId: 'trip', path: '/guest', value: 'Grace' },
+    });
+    fake.set({ messages: [message(restored)] });
+    const generativeUi: MessageGenerativeUi = {
+      renderA2ui: (content) => (
+        <A2uiMessageSurfaces
+          content={content}
+          onAction={(action) => fake.session.submit(JSON.stringify(action))}
+        />
+      ),
+    };
+    const chat = (
+      <StrictMode>
+        <Chat session={fake.session} generativeUi={generativeUi} />
+      </StrictMode>
+    );
+    const container = document.body.appendChild(document.createElement('div'));
+    container.innerHTML = renderToString(chat);
+    // The server snapshot is read-only. The live runtime owns a new generation.
+    const serverField = container.querySelector<HTMLInputElement>('.a2ui-surface input');
+    expect(serverField?.readOnly).toBe(true);
+    expect(serverField?.value).toBe('Grace');
+    const recover = vi.fn();
+    const view = render(chat, {
+      container,
+      hydrate: true,
+      onRecoverableError: recover,
+    });
+    const guest = view.getByLabelText('Guest') as HTMLInputElement;
+    expect(guest.readOnly).toBe(false);
+    expect(guest.value).toBe('Grace');
+    expect(recover).not.toHaveBeenCalled();
+    expect(fake.submits).toHaveLength(0);
+    fireEvent.change(guest, { target: { value: 'Ada' } });
+    act(() =>
+      fake.set({ messages: [message(restored + title('New itinerary'), true)] })
+    );
+    expect(view.container.textContent).toContain('New itinerary');
+    expect(view.getByLabelText('Guest')).toBe(guest);
+    expect(guest.value).toBe('Ada');
+    await act(async () => {
+      fireEvent.click(view.getByRole('button', { name: 'Book' }));
+    });
+    expect(fake.submits).toHaveLength(1);
+    expect(recover).not.toHaveBeenCalled();
+  });
   it('renders a message carrying A2UI as a surface, with the skeleton until it is live', () => {
     const onAction = vi.fn();
     const generativeUi: MessageGenerativeUi = {
