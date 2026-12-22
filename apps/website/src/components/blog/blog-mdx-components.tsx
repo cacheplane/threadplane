@@ -4,6 +4,9 @@ import { BeforeAfter } from './figures/BeforeAfter';
 import { Figure } from './figures/Figure';
 import { TrialGrid } from './figures/TrialGrid';
 import { PromptTrialsFigure } from './figures/traces/PromptTrialsFigure';
+// Batch 7 (Releases and trust): server figures, no JavaScript
+import { ActivitySlotFigure } from './figures/release-0-3-0/ActivitySlotFigure';
+import { SignalSourcesFigure } from './figures/hvtrust/SignalSourcesFigure';
 
 // Client figures come from `lazy-figures`, which loads each on demand.
 import {
@@ -79,6 +82,14 @@ import {
   SubgraphStreamFigure,
 } from './figures/lazy-figures';
 
+// Batch 7 (Releases and trust): client figures, loaded on demand
+import {
+  FailureKindsFigure,
+  OneContractFigure,
+  RunEndingsFigure,
+  SignalPointsFigure,
+} from './figures/lazy-figures';
+
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
  * docs set when it renders with `variant="blog"`, so docs pages never see
@@ -145,4 +156,11 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   FixtureOrderFigure,
   MidStreamFigure,
   EndpointFigure,
+  // Batch 7 (Releases and trust)
+  OneContractFigure,
+  FailureKindsFigure,
+  RunEndingsFigure,
+  ActivitySlotFigure,
+  SignalPointsFigure,
+  SignalSourcesFigure,
 };

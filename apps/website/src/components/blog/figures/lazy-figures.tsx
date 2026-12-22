@@ -111,3 +111,12 @@ export const MidStreamFigure = dynamic(() => fixtureReplay().then((m) => m.MidSt
 // Debugging an Angular agent UI with AG-UI DevTools
 const devtools = () => import('./devtools');
 export const EndpointFigure = dynamic(() => devtools().then((m) => m.EndpointFigure));
+
+// Batch 7 (Releases and trust): the 0.1.0 and 0.3.0 release posts, and the HVTrust post
+const release010 = () => import('./release-0-1-0');
+export const OneContractFigure = dynamic(() => release010().then((m) => m.OneContractFigure));
+export const FailureKindsFigure = dynamic(() => release010().then((m) => m.FailureKindsFigure));
+const release030 = () => import('./release-0-3-0');
+export const RunEndingsFigure = dynamic(() => release030().then((m) => m.RunEndingsFigure));
+const hvtrust = () => import('./hvtrust');
+export const SignalPointsFigure = dynamic(() => hvtrust().then((m) => m.SignalPointsFigure));

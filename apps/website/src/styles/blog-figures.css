@@ -4502,3 +4502,389 @@
     grid-row: auto;
   }
 }
+
+/*
+ * Batch 7 (Releases and trust): the 0.1.0 and 0.3.0 release posts and the
+ * HVTrust post. Their radio choices share the kit's pill buttons.
+ */
+:is(.blog-contract, .blog-failures, .blog-endings, .blog-hvtrust) {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  font-size: 14px;
+}
+:is(.blog-contract-choices, .blog-failures-choices, .blog-endings-choices, .blog-hvtrust-signals) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:is(.blog-contract-choices, .blog-failures-choices, .blog-endings-choices, .blog-hvtrust-signals) button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 1px solid #c8ccd3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-accent);
+  font: 600 14px/1 var(--font-sans);
+  cursor: pointer;
+}
+:is(.blog-contract-choices, .blog-failures-choices, .blog-endings-choices, .blog-hvtrust-signals)
+  button[aria-checked='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #fff;
+}
+:is(.blog-contract-choices, .blog-failures-choices, .blog-endings-choices, .blog-hvtrust-signals)
+  button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+/* A white card for each pane, a dark block for each listing. */
+:is(.blog-contract-file, .blog-failures-pane, .blog-endings-pane) {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.08);
+}
+.editorial-page :is(.blog-failures-pane-label, .blog-endings-pane-label) {
+  color: var(--color-text-muted);
+  font: 600 11px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.editorial-page :is(.blog-failures-pane-label, .blog-endings-pane-label) code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: none;
+}
+.editorial-page :is(.blog-contract-file, .blog-failures-pane, .blog-endings-pane) pre {
+  margin: 0;
+  overflow-x: auto;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #15253e;
+  color: #dfe6f3;
+  font: 12px/1.6 var(--font-mono);
+}
+.editorial-page :is(.blog-contract-file, .blog-failures-pane, .blog-endings-pane) pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+:is(.blog-failures-panes, .blog-endings-panes) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* 0.1.0 release post, Figure 1: one component over two adapters */
+/* One column: the config's longest line needs the figure's full width. */
+.blog-contract-files {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.editorial-page .blog-contract-file-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.editorial-page .blog-contract-file-name code {
+  padding: 0;
+  background: none;
+  color: var(--color-text-secondary);
+  font: 600 12px/1.3 var(--font-mono);
+}
+.editorial-page .blog-contract-tag {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font: 600 11px/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.blog-contract-file[data-changed='true'] .blog-contract-tag {
+  background: rgb(225 161 0 / 0.16);
+  color: #7a5700;
+}
+.blog-contract-file[data-changed='false'] .blog-contract-tag {
+  background: rgb(63 138 90 / 0.12);
+  color: #2c6b43;
+}
+.blog-contract-line {
+  display: block;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  white-space: pre;
+}
+.blog-contract-line[data-hl='true'] {
+  background: rgb(225 161 0 / 0.16);
+  box-shadow: inset 3px 0 #e1a100;
+}
+.blog-contract-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+}
+.blog-contract-members > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+.editorial-page .blog-contract-members dt {
+  color: var(--color-text-muted);
+  font: 600 11px/1.3 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.blog-contract-members dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.editorial-page .blog-contract-members code {
+  font-size: 12px;
+}
+
+/* 0.1.0 release post, Figure 2: what toAgentError makes of each failure */
+.blog-failures-result,
+.blog-endings-reads {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+.blog-failures-result > div,
+.blog-endings-reads > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.editorial-page :is(.blog-failures-result, .blog-endings-reads) dt {
+  color: var(--color-text-muted);
+  font: 600 11px/1.3 var(--font-mono);
+  letter-spacing: 0.06em;
+}
+.editorial-page :is(.blog-failures-result, .blog-endings-reads) dt code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.blog-failures-result dd,
+.blog-endings-reads dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.editorial-page .blog-failures-result code[data-tone='ok'] {
+  background: rgb(63 138 90 / 0.12);
+  color: #2c6b43;
+}
+.editorial-page .blog-failures-result code[data-tone='warn'] {
+  background: rgb(200 85 61 / 0.12);
+  color: #9a3a26;
+}
+
+/* 0.3.0 release post, Figure 1: how a 1.0 run ends */
+.editorial-page .blog-endings-reads code[data-tone='quiet'] {
+  color: var(--color-text-muted);
+}
+.editorial-page .blog-endings-reads dd code {
+  font-size: 12px;
+}
+
+/* 0.3.0 release post, Figure 2: what the activity slot replaces */
+.blog-slot-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.blog-slot-region {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(21 37 62 / 0.08);
+  font-size: 14px;
+}
+.blog-slot-region[data-replaced='true'] {
+  background: rgb(225 161 0 / 0.12);
+  box-shadow: 0 0 0 1px rgb(225 161 0 / 0.5);
+}
+.blog-slot-region[data-slot='true'] {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 16px 12px;
+  background: rgb(21 37 62 / 0.06);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+.editorial-page .blog-slot-label {
+  color: #1c1c1c;
+  font-weight: 600;
+}
+.blog-slot-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.editorial-page .blog-slot-region code {
+  font-size: 12px;
+}
+
+/* HVTrust post, Figure 1: the points each signal earned */
+.blog-hvtrust-signals button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  text-align: left;
+}
+.blog-hvtrust-signal-reading {
+  font-size: 12px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.blog-hvtrust-dimensions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.blog-hvtrust-dimension {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.editorial-page .blog-hvtrust-dimension-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.editorial-page .blog-hvtrust-dimension-name {
+  color: #1c1c1c;
+  font-weight: 600;
+}
+.editorial-page .blog-hvtrust-dimension-score {
+  color: var(--color-text-secondary);
+  font: 600 13px/1.5 var(--font-mono);
+}
+/* The track is as wide as its weight; each part as wide as its points. */
+.blog-hvtrust-track {
+  display: flex;
+  width: var(--share);
+  min-height: 32px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #e3e5e9;
+}
+.blog-hvtrust-part {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--share);
+  min-width: 0;
+  border-right: 2px solid #f6f7f9;
+  background: #b9c2d0;
+  color: #15253e;
+  font: 600 12px/1 var(--font-mono);
+}
+.blog-hvtrust-part[data-on='true'] {
+  background: var(--color-accent);
+  color: #fff;
+}
+.blog-hvtrust-part-points {
+  overflow: hidden;
+  white-space: nowrap;
+}
+.blog-hvtrust-dimension[data-rest='true'] .blog-hvtrust-dimension-name {
+  color: var(--color-text-secondary);
+}
+.editorial-page .blog-hvtrust-rest {
+  padding: 8px 12px;
+  border: 1px dashed #c8ccd3;
+  border-radius: 8px;
+  color: var(--color-text-muted);
+}
+.blog-hvtrust-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e3e5e9;
+}
+.editorial-page .blog-hvtrust-summary {
+  color: #1c1c1c;
+  font-weight: 600;
+}
+.editorial-page .blog-hvtrust-total {
+  color: var(--color-text-secondary);
+}
+
+/* HVTrust post, Figure 2: where each signal comes from */
+.blog-hvtrust-sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 24px;
+}
+.blog-hvtrust-source {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.08);
+  font-size: 14px;
+}
+.editorial-page .blog-hvtrust-source-signal {
+  color: #1c1c1c;
+  font-weight: 600;
+}
+.editorial-page .blog-hvtrust-source :is(.blog-hvtrust-source-file, .blog-hvtrust-source-evidence) code {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.editorial-page .blog-hvtrust-source-what {
+  color: var(--color-text-secondary);
+}
+.editorial-page .blog-hvtrust-source-check a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  :is(.blog-contract, .blog-failures, .blog-endings, .blog-hvtrust) {
+    padding: 16px;
+  }
+  :is(.blog-contract-files, .blog-failures-panes, .blog-endings-panes, .blog-hvtrust-sources) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .blog-hvtrust-sources {
+    padding: 16px;
+  }
+}

@@ -233,6 +233,8 @@ const ROUTES = [
   '/blog/langgraph-subgraphs-when-to-split',
   '/blog/what-fixture-replay-cant-catch',
   '/blog/debugging-angular-agent-ui-ag-ui-devtools',
+  // Batch 7 (Releases and trust); /blog/threadplane-0-3-0 is listed above
+  '/blog/threadplane-0-1-0', '/blog/threadplane-earns-grade-a-hvtrust',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
