@@ -8,7 +8,7 @@ Stream messages, show tool calls and request human approval in an Angular 20–2
 Install the Angular package in your app.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.5.0-rc.1
+npm install --save-exact @threadplane/angular@0.5.0-rc.2
 ```
 
 Import `ChatComponent` from `@threadplane/angular/chat`, an entry point inside
