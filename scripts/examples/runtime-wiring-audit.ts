@@ -1300,7 +1300,7 @@ function unwrapValue(expression: ts.Expression): ts.Expression {
 interface SessionFactoryShape {
   readonly arrow: ts.ArrowFunction;
   readonly call: ts.CallExpression;
-  readonly callee: ts.Identifier;
+  readonly binding: ExactImportBinding;
   readonly options: ts.ObjectLiteralExpression;
   /** `(context) => ...`: the parameter's name. */
   readonly contextName?: string;
@@ -1308,14 +1308,39 @@ interface SessionFactoryShape {
   readonly contextBindings?: ReadonlyMap<string, string>;
 }
 
-/**
- * Matches `(context) => factory({ ... })`, the only form in which a session
- * or directory factory receives the provider context. Returns a reason when
- * the member is something else.
- */
+/** Only a literal adapter import used directly as (await import(...)).createSession. */
+function deferredSessionBinding(
+  callee: ts.Expression
+): ExactImportBinding | undefined {
+  if (
+    !ts.isPropertyAccessExpression(callee) ||
+    callee.questionDotToken ||
+    callee.name.text !== 'createSession' ||
+    !ts.isParenthesizedExpression(callee.expression)
+  ) return;
+  const awaited = callee.expression.expression;
+  if (!ts.isAwaitExpression(awaited)) return;
+  const load = awaited.expression;
+  if (
+    !ts.isCallExpression(load) ||
+    load.expression.kind !== ts.SyntaxKind.ImportKeyword ||
+    load.arguments.length !== 1 ||
+    !ts.isStringLiteral(load.arguments[0]) ||
+    !providerAdapter(load.arguments[0].text)
+  ) return;
+  return {
+    identifier: callee.name.text,
+    importedName: callee.name.text,
+    moduleName: load.arguments[0].text,
+    canonical: true,
+  };
+}
+
+/** Require a direct factory call with inline options for both import forms. */
 function sessionFactoryShape(
   initializer: ts.Expression,
-  factoryName: string
+  factoryName: string,
+  exactBinding: (identifier: ts.Identifier) => ExactImportBinding
 ): SessionFactoryShape | string {
   if (!ts.isArrowFunction(initializer)) {
     return `must be an inline arrow function that calls ${factoryName}`;
@@ -1358,14 +1383,19 @@ function sessionFactoryShape(
     body = initializer.body;
   }
   while (body && ts.isParenthesizedExpression(body)) body = body.expression;
-  if (
-    !body ||
-    !ts.isCallExpression(body) ||
-    !ts.isIdentifier(body.expression) ||
-    body.expression.text !== factoryName
+  const invalid = `must return a direct ${factoryName}(...) call and nothing else`;
+  if (!body || !ts.isCallExpression(body) || body.questionDotToken) return invalid;
+  const callee = body.expression;
+  let binding: ExactImportBinding | undefined;
+  if (ts.isIdentifier(callee) && callee.text === factoryName) {
+    binding = exactBinding(callee);
+  } else if (
+    factoryName === 'createSession' &&
+    initializer.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword)
   ) {
-    return `must return a direct ${factoryName}(...) call and nothing else`;
+    binding = deferredSessionBinding(callee);
   }
+  if (!binding) return invalid;
   if (
     body.arguments.length !== 1 ||
     !ts.isObjectLiteralExpression(body.arguments[0])
@@ -1375,7 +1405,7 @@ function sessionFactoryShape(
   return {
     arrow: initializer,
     call: body,
-    callee: body.expression,
+    binding,
     options: body.arguments[0],
     ...(contextName ? { contextName } : {}),
     ...(contextBindings ? { contextBindings } : {}),
@@ -2361,13 +2391,13 @@ export function inspectRuntimeTargetSource(
     }
     const sessionMember = members.get('createSession');
     const shapeOrReason = sessionMember
-      ? sessionFactoryShape(sessionMember, 'createSession')
+      ? sessionFactoryShape(sessionMember, 'createSession', exactBinding)
       : undefined;
     const shape =
       shapeOrReason && typeof shapeOrReason !== 'string'
         ? shapeOrReason
         : undefined;
-    const createSessionBinding = shape ? exactBinding(shape.callee) : undefined;
+    const createSessionBinding = shape?.binding;
     const importedAdapter =
       createSessionBinding?.canonical &&
       createSessionBinding.importedName === 'createSession' &&
@@ -2667,15 +2697,13 @@ export function inspectRuntimeTargetSource(
     if (!returned) fail('directory factory must return a direct object literal');
     const directoryMember = members.get('createDirectory');
     const shapeOrReason = directoryMember
-      ? sessionFactoryShape(directoryMember, 'createLangGraphThreadDirectory')
+      ? sessionFactoryShape(directoryMember, 'createLangGraphThreadDirectory', exactBinding)
       : 'is missing';
     const shape = typeof shapeOrReason === 'string' ? undefined : shapeOrReason;
     if (typeof shapeOrReason === 'string') {
       fail(`thread directory config createDirectory ${shapeOrReason}`);
     }
-    const createDirectoryBinding = shape
-      ? exactBinding(shape.callee)
-      : undefined;
+    const createDirectoryBinding = shape?.binding;
     const stableFactory = hasExactImportBinding(
       createDirectoryBinding,
       '@threadplane/langgraph',
@@ -3111,6 +3139,18 @@ export function inspectRuntimeTargetSource(
     }
   }
   walk(sourceFile, (node) => {
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      deferredSessionBinding(node) &&
+      !(ts.isCallExpression(node.parent) &&
+        node.parent.expression === node &&
+        sanctionedFactoryCalls.has(node.parent))
+    ) {
+      report(
+        'session-outside-provider-factory',
+        'A deferred createSession must be called directly by its provider factory'
+      );
+    }
     if (
       !ts.isIdentifier(node) ||
       isDeclarationIdentifier(node) ||

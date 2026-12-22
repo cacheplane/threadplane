@@ -11,17 +11,15 @@ export const appConfig: ApplicationConfig = {
         throw new Error('incompatible runtime');
       }
       return {
-        createSession: async (context) => {
-          const { createSession } = await import('@threadplane/ag-ui');
-          return createSession({
+        createSession: async (context) =>
+          (await import('@threadplane/ag-ui')).createSession({
             a2uiRendererCapabilities: a2uiRendererCapabilities(),
             url: connection.url,
             threadId: context.threadId,
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
-          });
-        },
+          }),
       };
     }),
   ],

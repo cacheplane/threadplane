@@ -13,9 +13,8 @@ export const appConfig: ApplicationConfig = {
       return {
         // One session per thread: the agent asks for a new one on each
         // thread switch and hands it the thread to open.
-        createSession: async (context) => {
-          const { createSession } = await import('@threadplane/langgraph');
-          return createSession({
+        createSession: async (context) =>
+          (await import('@threadplane/langgraph')).createSession({
             a2uiRendererCapabilities: a2uiRendererCapabilities(),
             apiUrl: connection.apiUrl,
             assistantId: connection.assistantId,
@@ -27,8 +26,7 @@ export const appConfig: ApplicationConfig = {
             throttle: 16,
             // The graph also runs a background title model after each visible turn.
             transcriptNodeNames: ['build_form', 'search_flights', 'confirm_booking'],
-          });
-        },
+          }),
       };
     }),
   ],
