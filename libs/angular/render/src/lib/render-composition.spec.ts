@@ -4,7 +4,7 @@ import { createDirectiveRegistry, resolvePropValue, type Spec } from '@json-rend
 import { defineAngularRegistry, signalStateStore, type RenderConfig } from '@threadplane/angular/render/registry';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod/v4';
-import { injectRenderHost } from './contexts/render-host';
+import { injectRenderHost } from '@threadplane/angular/render/registry';
 import { provideRender } from './provide-render';
 import { RenderElementComponent } from './render-element.component';
 import type { RenderEvent } from './render-event';

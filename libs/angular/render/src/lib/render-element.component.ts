@@ -41,7 +41,7 @@ import type {
 } from '@json-render/core';
 
 import { RENDER_CONTEXT } from './contexts/render-context';
-import { RENDER_HOST, type RenderHost } from './contexts/render-host';
+import { RENDER_HOST, type RenderHost } from '@threadplane/angular/render/registry';
 import { REPEAT_SCOPE } from './contexts/repeat-scope';
 import type { RepeatScope } from './contexts/repeat-scope';
 import { buildPropResolutionContext } from './internals/prop-signal';

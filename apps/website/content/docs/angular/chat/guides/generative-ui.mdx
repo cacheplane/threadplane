@@ -79,11 +79,17 @@ A malformed decision with no executable calls can be saved as an honest no-op an
 
 ### The view registry and the shared store
 
-The component supplies the two things the specification needs. `views()` maps each `type` a specification can name to an Angular component, and `signalStateStore({})` is the store the `$state` bindings resolve against.
+The component creates its shared store at startup so it can receive state updates immediately. Chat waits for the first json-render spec before loading the renderer and the application's dashboard components.
 
 <ExampleCode file="generative-ui.component.ts" title="generative-ui.component.ts" />
 
-Both travel as inputs on `<chat>`: `[views]` for the registry and `[store]` for the store.
+The `[loadRender]` callback imports a module that exports a `views` map. Each key matches a spec element type. Chat shares the request across messages and keeps using the latest spec and store while the code loads.
+
+<ExampleCode file="dashboard.ts" title="dashboard.ts" />
+
+If your app uses custom expressions, export `directives` or `functions` from that same module. Keep runtime imports of `@json-render/core`, Zod and nested `RenderElementComponent` views there. A static import in the app shell can bring them into the initial bundle.
+
+For small views and tool cards, bind `[views]` directly. Import `views`, `signalStateStore` and `injectRenderHost` from `@threadplane/angular/chat`. Chat needs tool names immediately, so register tool cards in `[views]` even when you also use `[loadRender]`. An explicit view wins if both maps contain the same name.
 
 <Callout type="warning" title="Pass an explicit store or the data never lands">
 `<chat>` forwards only an explicit `[store]` to the generative-UI surface. Without one, the surface falls back to a private store seeded from the specification itself, so the `state_update` payloads never reach the bound props and every card stays a skeleton.

@@ -1,4 +1,4 @@
-import { InjectionToken, inject } from '@angular/core';
+import { inject, InjectionToken } from '@angular/core';
 
 /**
  * The element-scoped host a mounted view component talks back through.

@@ -3,7 +3,7 @@
 // The thread list, the model picker and inline citation markers load on
 // demand, from their own entry points. Each shows once its deferred block
 // resolves; until then nothing of it is loaded.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Component, signal } from '@angular/core';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import type { MarkdownCitationReferenceNode } from '@cacheplane/partial-markdown';
@@ -18,6 +18,46 @@ async function completeDeferBlocks(fixture: { getDeferBlocks(): Promise<{ render
 }
 
 describe('ChatComponent deferred features', () => {
+  it('loads the application catalog once for multiple specs and never for text', async () => {
+    @Component({ template: 'Lazy card' })
+    class Card {}
+    const load = vi.fn(async () => ({ views: { Card } }));
+    const fixture = TestBed.createComponent(ChatComponent);
+    const message = (id: string, content: string) => ({
+      id, content, role: 'assistant' as const, delivery: staticDelivery(id),
+    });
+    const agent = mockAgent({ messages: [message('a', 'Just text')] });
+    fixture.componentRef.setInput('agent', agent);
+    fixture.componentRef.setInput('loadRender', load);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(load).not.toHaveBeenCalled();
+    const spec = JSON.stringify({ root: 'card', elements: { card: { type: 'Card', props: {} } } });
+    agent.messages.set([message('b', spec), message('c', spec)]);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.nativeElement.textContent.match(/Lazy card/g)).toHaveLength(2));
+    expect(load).toHaveBeenCalledOnce();
+  });
+
+  it('isolates catalog failures and accepts a replacement loader', async () => {
+    @Component({ template: 'Recovered card' })
+    class Card {}
+    const fixture = TestBed.createComponent(ChatComponent);
+    const content = JSON.stringify({ root: 'card', elements: { card: { type: 'Card', props: {} } } });
+    fixture.componentRef.setInput('agent', mockAgent({ messages: [
+      { id: 'a', role: 'assistant', content, delivery: staticDelivery('a') },
+      { id: 'b', role: 'assistant', content: 'Still here', delivery: staticDelivery('b') },
+    ] }));
+    fixture.componentRef.setInput('loadRender', async () => { throw new Error('Offline'); });
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.nativeElement.textContent).toContain('Could not load the views'));
+    expect(fixture.nativeElement.textContent).toContain('Still here');
+    fixture.componentRef.setInput('loadRender', async () => ({ views: { Card } }));
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.nativeElement.textContent).toContain('Recovered card'));
+    expect(fixture.nativeElement.textContent).not.toContain('Could not load the views');
+  });
+
   it('renders the thread list once its deferred block loads', async () => {
     TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
     const fixture = TestBed.createComponent(ChatComponent);

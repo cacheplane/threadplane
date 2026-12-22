@@ -10,7 +10,7 @@ import {
   ChangeDetectionStrategy,
 } from '@angular/core';
 import type { Spec, StateStore } from '@json-render/core';
-import type { AngularRegistry, RenderEvent } from '@threadplane/angular/render';
+import type { AngularRegistry, RenderConfig, RenderEvent } from '@threadplane/angular/render';
 import { ɵRenderSpecCore as RenderSpecCore } from '@threadplane/angular/render/deferred';
 import { ɵRENDER_TELEMETRY as RENDER_TELEMETRY } from '@threadplane/angular/render/registry';
 import { createDevelopmentRuntime, DEVELOPMENT_COLLECTION_POLICY } from '@threadplane/telemetry/browser/development';
@@ -43,14 +43,27 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
   template: `
     @if (normalizedSpec()) {
       @defer (on immediate) {
-        <render-spec
-          [spec]="normalizedSpec()"
-          [registry]="registry()"
-          [store]="store()"
-          [handlers]="handlers()"
-          [loading]="loading()"
-          (events)="events.emit($event)"
-        />
+        @let loaded = catalog();
+        @if (loaded === 'error') {
+          <p class="chat-generative-ui__error" role="status">Could not load the views for this message.</p>
+        } @else if (loaded === 'loading') {
+          <span role="status">Loading views…</span>
+        } @else {
+          <render-spec
+            [spec]="normalizedSpec()"
+            [registry]="loaded?.registry ?? registry()"
+            [functions]="loaded?.functions"
+            [directives]="loaded?.directives"
+            [store]="store()"
+            [handlers]="handlers()"
+            [loading]="loading()"
+            (events)="events.emit($event)"
+          />
+        }
+      } @loading (after 150ms) {
+        <span role="status">Loading view…</span>
+      } @error {
+        <p class="chat-generative-ui__error" role="status">Could not load the renderer for this message.</p>
       }
     }
   `,
@@ -59,6 +72,8 @@ export class ChatGenerativeUiComponent {
   protected readonly chatRuntime = injectChatRuntime();
   readonly spec = input<Spec | null>(null);
   readonly registry = input<AngularRegistry | undefined>(undefined);
+  /** @internal */
+  readonly catalog = input<Pick<RenderConfig, 'registry' | 'functions' | 'directives'> | 'loading' | 'error'>();
   readonly store = input<StateStore | undefined>(undefined);
   readonly handlers = input<Record<string, (params: Record<string, unknown>) => unknown | Promise<unknown>> | undefined>(undefined);
   readonly loading = input<boolean>(false);

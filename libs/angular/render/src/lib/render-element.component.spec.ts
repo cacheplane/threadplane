@@ -495,7 +495,7 @@ describe('RenderElementComponent — fallback gate', () => {
 // --- RenderHost tests (Task 4) ---
 
 import { Component as HostCmp, inject as hostInject } from '@angular/core';
-import { injectRenderHost } from './contexts/render-host';
+import { injectRenderHost } from '@threadplane/angular/render/registry';
 import type { RenderEvent } from './render-event';
 
 @HostCmp({ standalone: true, template: '<button (click)="fire()">go</button>' })

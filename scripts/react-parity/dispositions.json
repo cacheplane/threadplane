@@ -2,6 +2,16 @@
   "schemaVersion": 1,
   "purpose": "Planning ownership for the reviewed migration scope. Existing task assignments are preserved; in-progress records identify bounded runtime/configuration subsets, not whole-task completion. Inventory validation is not React parity.",
   "rows": [
+    {"id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/chat-debug-panel.component.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Deferred Angular Devtools panel."},
+    {"id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/chat-debug-panel.component.ts#ChatDebugPanelComponent", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Deferred Angular Devtools panel."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#ChatRenderCatalog", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#injectRenderHost", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#signalStateStore", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/render/registry/public-api.ts#RENDER_HOST", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/render/registry/public-api.ts#RenderHost", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/render/registry/public-api.ts#injectRenderHost", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "asset:libs/angular/chat/debug/inspectors/ng-package.json", "taskIds": ["T27"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "source:libs/angular/chat/debug/inspectors-api.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Angular internal entry point for deferred Devtools tabs."},
     {"id": "asset:libs/a2ui/schemas/v1/booking.json", "taskIds": ["T19"], "treatment": "infrastructure", "status": "complete"},
     {"id": "asset:libs/a2ui/schemas/v1/foundation.json", "taskIds": ["T19"], "treatment": "infrastructure", "status": "complete"},
     {"id": "asset:libs/angular/a2ui/foundation/ng-package.json", "taskIds": ["T27"], "treatment": "infrastructure", "status": "complete"},
@@ -12970,7 +12980,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/render/src/lib/contexts/render-host.ts",
+      "id": "source:libs/angular/render/registry/src/render-host.ts",
       "taskIds": [
         "T25"
       ],

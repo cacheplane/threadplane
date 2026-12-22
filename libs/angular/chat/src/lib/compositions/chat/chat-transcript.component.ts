@@ -204,6 +204,7 @@ interface Row {
               <chat-generative-ui
                 [spec]="spec"
                 [registry]="ctx.host.renderRegistry()"
+                [catalog]="ctx.host.renderCatalog()"
                 [store]="ctx.host.store()"
                 [handlers]="config.handlers"
                 [loading]="ctx.running()"
