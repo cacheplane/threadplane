@@ -23,6 +23,13 @@ it.each([
   expect(readFileSync(file, 'utf8').split(/\r?\n/)).toContain(`npm install --save-exact ${command}`);
 });
 
+it.each(['angular', 'react'])('keeps the %s Strands adapter aligned with the A2UI candidate', framework => {
+  const docs = join(resolveWebsiteDir(), 'content/docs', framework);
+  const strands = join(docs, 'runtimes/aws-strands/quickstart.mdx');
+  expect(readFileSync(strands, 'utf8')).toContain(`@threadplane/ag-ui@${a2uiCandidate}`);
+  expect(readFileSync(join(docs, a2uiQuickstart), 'utf8')).toContain('/integrations/strands-agents#guest-form');
+});
+
 it.each([
   ['angular', ANGULAR_SDK_VERSION],
   ['react', REACT_SDK_VERSION],
