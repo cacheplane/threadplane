@@ -2135,6 +2135,13 @@
       "reason": "Native view. Labelled text, number, obscured and multi-line fields; each edit is written to the application-created surfaces store at the bound path; read-only without a store or with a literal value. Validation pattern and error text remain open with checks."
     },
     {
+      "id": "component:libs/angular/a2ui/src/catalog/text-field.component.ts#FieldValueDirective",
+      "taskIds": ["T27"],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Angular input synchronization preserves unfinished numeric edits. The native React input already preserves these drafts."
+    },
+    {
       "id": "component:libs/angular/a2ui/src/catalog/text.component.ts#A2uiTextComponent",
       "taskIds": [
         "T27"
