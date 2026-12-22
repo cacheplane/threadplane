@@ -51,15 +51,22 @@ async def test_graph_emits_the_requested_catalog_without_leaking_opt_in(monkeypa
     monkeypatch.setattr(chat, "ChatOpenAI", lambda **kwargs: Model())
     monkeypatch.setattr(chat, "bind_client_tools", lambda llm, tools, state: llm)
     monkeypatch.setattr(chat, "get_client", lambda **kwargs: None)
-    graph = chat._builder.compile(checkpointer=InMemorySaver())
+    graph = chat._compile_graph(checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": "shared"}}
     for capabilities, catalog in [
         ({"a2ui_renderer_capabilities": FOUNDATION}, FOUNDATION_CATALOG_ID),
         ({}, BASIC_CATALOG_ID),
     ]:
-        result = await graph.ainvoke(
-            {"messages": [HumanMessage(content="Show a form")], **capabilities}, config
-        )
+        checkpoints = [
+            event async for event in graph.astream(
+                {"messages": [HumanMessage(content="Show a form")], **capabilities},
+                config,
+                stream_mode="checkpoints",
+            )
+        ]
+        result = (await graph.aget_state(config)).values
+        assert checkpoints[-1]["values"] == result
+        assert "a2ui_renderer_capabilities" not in result
         answer = next(m for m in reversed(result["messages"]) if isinstance(m, AIMessage))
         marker, *lines = answer.content.splitlines()
         assert marker == chat.A2UI_PREFIX

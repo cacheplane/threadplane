@@ -853,6 +853,17 @@ _builder.add_edge("emit_generated_surface", "generate_title")
 _builder.add_edge("attach_citations", "generate_title")
 _builder.add_edge("generate_title", END)
 
-# LangGraph API manages persistence for the deployed graph; keep the
-# exported graph free of a custom checkpointer.
-graph = _builder.compile()
+
+def _compile_graph(*, checkpointer=None):
+    compiled = _builder.compile(checkpointer=checkpointer)
+    # UntrackedValue skips storage but still appears in checkpoint events.
+    # Regeneration verifies those events against the saved branch, so keep
+    # per-request renderer capabilities out of the stream as well.
+    compiled.stream_channels = [
+        key for key in compiled.stream_channels_list if key != "a2ui_renderer_capabilities"
+    ]
+    return compiled
+
+
+# LangGraph API manages persistence for the deployed graph.
+graph = _compile_graph()
