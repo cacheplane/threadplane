@@ -31,6 +31,12 @@ async function send(page: Page, text = 'Dispatch brief: KSFO to KASE') {
   await box.press('Enter');
 }
 const plan = (page: Page) => page.getByRole('complementary', { name: 'Plan' });
+// The confirming status shows before the app sends the checkpoint read, and a
+// release with nothing held does nothing: wait until the proxy holds the read.
+const heldCheckpoint = (request: APIRequestContext) =>
+  expect
+    .poll(async () => (await (await request.get('/__lifetime')).json()).activeState)
+    .toBe(true);
 for (const width of [375, 1280]) {
   test(`populated conversation scrolls independently of composer at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
@@ -90,6 +96,7 @@ test('mount is inert; the welcome suggestion sends and native live replacement b
   await expect(
     plan(page).getByText('Live plan · waiting for confirmation')
   ).toBeVisible();
+  await heldCheckpoint(request);
   await request.post('/__release-state');
   await request.post('/__release');
   await expect(page.getByText('Response saved.')).toBeVisible();
