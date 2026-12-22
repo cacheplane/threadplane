@@ -118,6 +118,13 @@ class BookingFormTests(unittest.TestCase):
             frames = [json.loads(line) for line in content.splitlines()[1:]]
             self.assertTrue(all(frame["version"] == "1.0" for frame in frames))
             self.assertIn("/v1_0/", frames[0]["createSurface"]["catalogId"])
+            for passengers in ("003", "3", 3):
+                booking = submit_frame({"origin": ["SFO"], "passengers": passengers, "fare_class": ["Business"]})
+                data = graph._parse_submit_payload(json.dumps(booking))
+                self.assertEqual(data["passengers"], 3)
+                self.assertEqual(graph._format_party(data), "3 passengers  •  Business")
+            for passengers in ("", "0", "2.5", "-4", "1e2", "9007199254740992", True):
+                self.assertFalse(graph._is_submit_event(json.dumps(submit_frame({"passengers": passengers}))))
             submit = submit_frame({"origin": ["SFO"]})
             self.assertTrue(graph._is_submit_event(json.dumps(submit)))
             self.assertEqual(graph._parse_submit_payload(json.dumps(submit)), {"origin": "SFO"})
