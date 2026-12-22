@@ -1,4 +1,5 @@
 import {
+  computed,
   createEnvironmentInjector,
   EnvironmentInjector,
   runInInjectionContext,
@@ -248,5 +249,79 @@ describe('createAgent with an async session factory', () => {
     await tick();
     // The fake session has no load: nothing else to wait for.
     expect(agent.isThreadLoading()).toBe(false);
+  });
+});
+
+/** A factory whose sessions resolve at once, each with or without `resume`. */
+function sessionsWith(...resumes: boolean[]) {
+  const fakes: FakeAgentSession[] = [];
+  const createSession = () => {
+    const fake = createFakeAgentSession();
+    fakes.push(fake);
+    const { resume, ...rest } = fake.session;
+    return Promise.resolve(
+      (resumes[fakes.length - 1] ? { ...rest, resume } : rest) as AgentSession
+    );
+  };
+  return { createSession, fakes };
+}
+
+describe('createAgent optional commands, read in a reactive context', () => {
+  it('recomputes a check of an optional command once the first session resolves', async () => {
+    const factory = deferredFactory();
+    const agent = runInInjectionContext(context(), () =>
+      createAgent({ createSession: factory.createSession })
+    );
+    const canResume = computed(() => (agent.resume ? 'yes' : 'no'));
+    const inAgent = computed(() => 'resume' in agent);
+    expect(canResume()).toBe('no');
+    expect(inAgent()).toBe(false);
+
+    factory.calls[0].resolve();
+    await tick();
+    expect(canResume()).toBe('yes');
+    expect(inAgent()).toBe(true);
+  });
+
+  it('follows an optional command across a thread switch, both ways', async () => {
+    const factory = sessionsWith(false, true, false);
+    const agent = runInInjectionContext(context(), () =>
+      createAgent({ createSession: factory.createSession })
+    );
+    const canResume = computed(() => (agent.resume ? 'yes' : 'no'));
+    await tick();
+    expect(canResume()).toBe('no');
+
+    agent.switchThread('a');
+    await tick();
+    expect(canResume()).toBe('yes');
+
+    agent.switchThread('b');
+    await tick();
+    expect(canResume()).toBe('no');
+  });
+
+  it('does not recompute a check of an optional command for snapshot changes or a like-for-like switch', async () => {
+    const factory = sessionsWith(true, true);
+    const agent = runInInjectionContext(context(), () =>
+      createAgent({ createSession: factory.createSession })
+    );
+    await tick();
+    let runs = 0;
+    const canResume = computed(() => {
+      runs++;
+      return agent.resume ? 'yes' : 'no';
+    });
+    expect(canResume()).toBe('yes');
+    expect(runs).toBe(1);
+
+    await agent.submit({ message: 'Hello' });
+    expect(agent.messages().length).toBeGreaterThan(0);
+    expect(canResume()).toBe('yes');
+    agent.switchThread('a');
+    await tick();
+    expect(factory.fakes).toHaveLength(2);
+    expect(canResume()).toBe('yes');
+    expect(runs).toBe(1);
   });
 });
