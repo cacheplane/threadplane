@@ -11,6 +11,8 @@ function lane(major, framework, cli, cdk, typescript) {
       '@angular/core': framework,
       '@angular/forms': framework,
       '@angular/platform-browser': framework,
+      '@angular/platform-server': framework,
+      '@angular/ssr': cli,
       '@angular/router': framework,
       '@angular/cdk': cdk,
       '@angular/google-maps': cdk,

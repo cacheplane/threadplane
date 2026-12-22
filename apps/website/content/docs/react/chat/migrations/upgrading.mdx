@@ -3,7 +3,15 @@ title: Upgrading
 description: Move a React app that imports Threadplane from a checkout to matching 0.4.0 packages and verify session cleanup.
 ---
 
-# Move a React app to 0.4.0
+# Upgrade a React app
+
+## Test the 0.5.0 candidate from 0.4.0
+
+Choose one exact candidate version and update all direct `@threadplane/*` dependencies together, including any adapters. Keep your existing session provider and CSS imports. The React package depends on `@json-render/core` 0.24.0. If your app imports that package directly, align its version and check the installed tree with `npm ls @json-render/core`.
+
+For A2UI, migrate the producer to 1.0 before testing the new renderer. For a server-rendered app, open a conversation by URL, check the console for hydration errors, then send two messages and switch threads. Verify that each reply appears once in the right thread.
+
+## Move from a checkout to 0.4.0
 
 If you've been importing React chat directly from a checkout, let's move those imports to the package entry points.
 

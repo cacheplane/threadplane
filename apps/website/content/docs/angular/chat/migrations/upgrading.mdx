@@ -4,6 +4,16 @@ description: Upgrade Angular integrations deliberately, move to provideAgent({ c
 
 # Upgrade an integration
 
+## Test the 0.5.0 candidate from 0.4.0
+
+Keep your session provider. Choose one exact candidate version and update every direct `@threadplane/*` dependency, including your adapter, in the same install. Angular now requires `@json-render/core@^0.24.0`. If your app pins 0.16, update it in that install too. An older pin can cause npm to report `ERESOLVE`. Keep peer checks enabled and verify the result with `npm ls @json-render/core`.
+
+If you use A2UI, upgrade the producer and renderer together. The [message protocol guide](/docs/angular/a2ui/guides/message-protocol) covers the switch to 1.0 and the Basic catalog.
+
+For server-rendered apps, keep `provideClientHydration()` enabled. Earlier builds could report `NG0502` and leave the composer inactive when either `chatInputFooter` or `chatWelcomeSuggestions` was absent. With the fix, both slots remain optional. Remove any placeholder content or `ngSkipHydration` added solely for this issue. Reload a prerendered page directly, send a message from the welcome screen, then send another from the transcript. Check that both replies appear without hydration errors.
+
+## Upgrade to the stable release
+
 This guide walks you through upgrading an Angular app from 0.3.7 to **0.4.0**. If you need to keep the current providers for now, use the [0.3.7 setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
 
 ## Identify the integration first
@@ -347,7 +357,7 @@ The AG-UI package's move from the 0.0.x protocol packages to the 1.x line requir
 
 ## Upgrade A2UI producers and renderers together
 
-This release accepts only `version: "1.0"`. Send the canonical Basic catalog ID from `basicCatalogId`. Move bindings to `@path`, functions to `@call`, validation to `@checks` and button display text to `event.userMessage`. Put theme overrides in host CSS. Update the state key to `a2ui_renderer_capabilities` with catalog IDs under `"1.0"`.
+The 0.5.0 renderer accepts only `version: "1.0"`. Send the canonical Basic catalog ID from `basicCatalogId`. Move bindings to `@path`, functions to `@call`, validation to `@checks` and button display text to `event.userMessage`. Put theme overrides in host CSS. Update the state key to `a2ui_renderer_capabilities` with catalog IDs under `"1.0"`.
 
 Keep older generated history as plain text or regenerate it from the originating data. See the [wire migration guide](/docs/angular/a2ui/guides/message-protocol).
 

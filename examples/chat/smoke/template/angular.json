@@ -20,6 +20,14 @@
             "styles": ["src/styles.css"]
           },
           "configurations": {
+            "hydration": {
+              "outputPath": "dist/hydration",
+              "browser": "src/hydration/main.ts",
+              "server": "src/hydration/main.server.ts",
+              "index": "src/hydration/index.html",
+              "outputMode": "static",
+              "styles": []
+            },
             "production": {
               "budgets": [
                 { "type": "initial", "maximumWarning": "500kB", "maximumError": "2MB" },

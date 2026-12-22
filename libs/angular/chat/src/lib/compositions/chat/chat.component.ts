@@ -282,13 +282,10 @@ export function isPinned(
               }
             </ng-container>
           }
-          <ng-container ngProjectAs="[chatInputFooter]">
-            <ng-container [ngTemplateOutlet]="inputFooter" />
-          </ng-container>
+          <!-- Project the outlet itself so empty slots retain their hydration anchor. -->
+          <ng-container ngProjectAs="[chatInputFooter]" [ngTemplateOutlet]="inputFooter" />
         </chat-input>
-        <ng-container ngProjectAs="[chatWelcomeSuggestions]">
-          <ng-container [ngTemplateOutlet]="welcomeSuggestions" />
-        </ng-container>
+        <ng-container ngProjectAs="[chatWelcomeSuggestions]" [ngTemplateOutlet]="welcomeSuggestions" />
       </chat-welcome>
     } @else {
     <div class="chat-shell">
@@ -403,9 +400,7 @@ export function isPinned(
                   <ng-content select="[chatInputModelSelect]" />
                 </ng-container>
               }
-              <ng-container ngProjectAs="[chatInputFooter]">
-                <ng-container [ngTemplateOutlet]="inputFooter" />
-              </ng-container>
+              <ng-container ngProjectAs="[chatInputFooter]" [ngTemplateOutlet]="inputFooter" />
             </chat-input>
             <ng-content select="[chatFooterStatus]" />
           </div>

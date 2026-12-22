@@ -558,6 +558,11 @@ jobs:
           --local-dist-root dist/libs
           --angular-major "${{ matrix.angular }}"
           --install --build --runtime
+      - name: Hydrate prerendered Chat with optional projected content
+        run: |
+          target="${{ runner.temp }}/threadplane-angular-${{ matrix.angular }}"
+          npm --prefix "$target" run ng -- build --configuration hydration
+          node examples/chat/smoke/hydration.mjs "$target/dist/hydration/browser"
       - name: Upload compatibility diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
