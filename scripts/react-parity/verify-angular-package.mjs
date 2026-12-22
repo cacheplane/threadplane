@@ -205,6 +205,7 @@ export async function verifyAngularPackage(root = process.cwd()) {
     });
     assertAngularMarkdownExports(Object.values(markdownProbe.metafile.outputs)[0].exports);
     prepareInstalledTypes(root, consumer, 'angular');
+    runConsumer(process.execPath, ['compile-chat.mjs'], consumer);
     verifyRejectedTranscriptTemplates(consumer);
     const contracts = join(consumer, 'installed-types.ts');
     writeFileSync(contracts, readFileSync(contracts, 'utf8') + '\n' + specifiers.map((specifier, index) => `import type * as entry${index} from ${JSON.stringify(specifier)};\nexport type Entry${index} = typeof entry${index};`).join('\n'));

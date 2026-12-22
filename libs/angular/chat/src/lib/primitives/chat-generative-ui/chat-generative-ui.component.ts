@@ -11,7 +11,8 @@ import {
 } from '@angular/core';
 import type { Spec, StateStore } from '@json-render/core';
 import type { AngularRegistry, RenderConfig, RenderEvent } from '@threadplane/angular/render';
-import { ɵRenderSpecCore as RenderSpecCore } from '@threadplane/angular/render/deferred';
+// Keep the exported name for Angular's deferred TestBed metadata.
+import { ɵRenderSpecCore } from '@threadplane/angular/render/deferred';
 import { ɵRENDER_TELEMETRY as RENDER_TELEMETRY } from '@threadplane/angular/render/registry';
 import { createDevelopmentRuntime, DEVELOPMENT_COLLECTION_POLICY } from '@threadplane/telemetry/browser/development';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
@@ -24,7 +25,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
 @Component({
   selector: 'chat-generative-ui',
   standalone: true,
-  imports: [RenderSpecCore],
+  imports: [ɵRenderSpecCore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [CHAT_HOST_TOKENS, CHAT_GENERATIVE_UI_STYLES],
   // The renderer loads on demand without its telemetry bridge; this supplies
