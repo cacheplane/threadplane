@@ -157,7 +157,7 @@ for (const entry of ['angular', 'angular-chat', 'angular-chat-shared', 'angular-
 
 // Chat defers its renderer through @threadplane/angular/render/deferred. A
 // deferred import keeps every export of its target, so that entry point must
-// name the telemetry-free renderer alone: one more export, such as
+// expose only the telemetry-free renderer and its binding pipe. Adding
 // RenderSpecComponent with its telemetry bridge, would put telemetry's runtime
 // in the startup chunk of every application that uses chat, spec or no spec.
 {
@@ -174,13 +174,13 @@ for (const entry of ['angular', 'angular-chat', 'angular-chat-shared', 'angular-
   const [output] = Object.values(metafile.outputs);
   assert.deepEqual(
     output.exports,
-    ['\u0275RenderSpecCore'],
-    'render/deferred exports more than the telemetry-free renderer',
+    ['\u0275NormalizeJsonRenderSpecPipe', '\u0275RenderSpecCore'],
+    'render/deferred must expose only the telemetry-free renderer and binding pipe',
   );
   assert.deepEqual(
-    output.imports.map((entry) => entry.path),
-    ['@threadplane/angular/render'],
-    'render/deferred imports more than the renderer',
+    new Set(output.imports.map((entry) => entry.path)),
+    new Set(['@angular/core', '@threadplane/angular/render']),
+    'render/deferred must import only Angular core and the renderer',
   );
 }
 
