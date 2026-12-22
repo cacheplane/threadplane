@@ -29,6 +29,51 @@ function render(source: string) {
   return fixture;
 }
 
+it('never executes transcript RPC on mount, options refresh or history remount', () => {
+  const run = vi.fn(() => 6);
+  const send = vi.fn();
+  const runtime = {
+    send,
+    rendererFunctions: [
+      {
+        catalogId: 'example.tools',
+        name: 'double',
+        allowedCallers: 'agentOnly' as const,
+        acceptArgs: () => true,
+        acceptResult: () => true,
+        run,
+      },
+    ],
+  };
+  const request = {
+    version: '1.0',
+    callRendererFunction: {
+      functionCallId: 'once',
+      callFunction: {
+        catalogId: 'example.tools',
+        '@call': 'double',
+        args: { n: 3 },
+      },
+    },
+  };
+  for (const streaming of [true, false]) {
+    const fixture = TestBed.createComponent(A2uiMessageSurfacesComponent);
+    fixture.componentRef.setInput('options', { runtime });
+    fixture.componentRef.setInput('streaming', streaming);
+    fixture.componentRef.setInput(
+      'source',
+      surface('s', 'Hello') + JSON.stringify(request) + '\n'
+    );
+    fixture.detectChanges();
+    fixture.componentRef.setInput('options', { runtime: { ...runtime } });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Hello');
+    fixture.destroy();
+  }
+  expect(run).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+});
+
 describe('A2uiMessageSurfacesComponent', () => {
   it('parses the message source and renders one surface per surface id', () => {
     const fixture = render(surface('s1', 'Hello') + surface('s2', 'World'));

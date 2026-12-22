@@ -81,6 +81,81 @@ it('rejects model sharing without permission and publishes metadata separately',
   );
   store.dispose();
 });
+it('validates RPC in message text without invoking a transport, while live sessions respond once', async () => {
+  const run = vi.fn(() => 6);
+  const send = vi.fn();
+  const runtime = {
+    send,
+    rendererFunctions: [
+      {
+        catalogId: 'example.tools',
+        name: 'double',
+        allowedCallers: 'agentOnly' as const,
+        acceptArgs: () => true,
+        acceptResult: () => true,
+        run,
+      },
+    ],
+  };
+  const request = {
+    version: '1.0',
+    callRendererFunction: {
+      functionCallId: 'once',
+      callFunction: {
+        catalogId: 'example.tools',
+        '@call': 'double',
+        args: { n: 3 },
+      },
+    },
+  };
+  const line = JSON.stringify(request) + '\n';
+  for (const options of [runtime, { ...runtime, send: undefined }]) {
+    const reader = createA2uiMessageReader(options);
+    expect(reader.read(line, true).rejected).toBe(false);
+    const response = {
+      version: '1.0',
+      agentFunctionResponse: { functionCallId: 'old', value: 6 },
+    };
+    const result = reader.read(
+      line + JSON.stringify(response) + '\n' + JSON.stringify(create),
+      false
+    );
+    expect(result.rejected).toBe(false);
+    expect(result.store.getSnapshot().surfaces).toHaveLength(1);
+    expect(
+      reader.read(
+        JSON.stringify({ version: '1.0', callRendererFunction: {} }),
+        false
+      ).rejected
+    ).toBe(true);
+    reader.dispose();
+  }
+  expect(run).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+  const disconnected = createA2uiSurfaces({ ...runtime, send: undefined });
+  expect(() => disconnected.apply(request)).toThrow('No A2UI return channel');
+  expect(run).not.toHaveBeenCalled();
+  disconnected.dispose();
+  const live = createA2uiSurfaces(runtime);
+  live.apply(request);
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(() => live.apply(request)).toThrow();
+  expect(run).toHaveBeenCalledTimes(1);
+  live.dispose();
+});
+
+it('retains edits on callback changes and releases the store when edit permissions change', () => {
+  const reader = createA2uiMessageReader();
+  const source = JSON.stringify(create);
+  const { store } = reader.read(source, false);
+  store.setValue(surfaceId, '/name', 'Grace');
+  expect(reader.read(source, false, { send: vi.fn() }).store).toBe(store);
+  const history = reader.read(source, false, { readOnly: true }).store;
+  expect(history.runtime.surface(surfaceId)?.root?.editable).toBe(false);
+  expect(() => store.apply(create)).toThrow();
+  reader.dispose();
+});
+
 it('consumes complete lines exactly once and replaces sessions on rewrite', () => {
   const reader = createA2uiMessageReader();
   const line = JSON.stringify(create);

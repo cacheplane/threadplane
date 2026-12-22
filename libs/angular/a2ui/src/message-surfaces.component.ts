@@ -1,7 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
+  DestroyRef,
+  inject,
   effect,
   input,
   signal,
@@ -62,27 +63,25 @@ export class A2uiMessageSurfacesComponent {
   protected readonly store = signal<A2uiSurfaces | undefined>(undefined);
   protected readonly ids = signal<string[]>([]);
   protected readonly rejected = signal(false);
-  private readonly reader = computed(() => {
+  private runtimeOptions(): RuntimeOptions {
     const runtime = this.options()?.runtime;
-    return createA2uiMessageReader({
+    return {
       ...runtime,
       send: (frame, metadata) => {
         if (runtime?.send) runtime.send(frame, metadata);
         else if ('action' in frame) this.submitAction()(frame);
       },
-    });
-  });
+    };
+  }
   constructor() {
-    effect((cleanup) => {
-      const reader = this.reader();
-      cleanup(() => reader.dispose());
-    });
+    const reader = createA2uiMessageReader();
+    inject(DestroyRef).onDestroy(() => reader.dispose());
     effect(() => {
-      const source = this.source(),
-        streaming = this.streaming(),
-        reader = this.reader();
+      const source = this.source();
+      const streaming = this.streaming();
+      const runtime = this.runtimeOptions();
       untracked(() => {
-        const { store, rejected } = reader.read(source, streaming);
+        const { store, rejected } = reader.read(source, streaming, runtime);
         this.store.set(rejected ? undefined : store);
         this.rejected.set(rejected);
         this.ids.set(store.getSnapshot().surfaces.map((s) => s.surfaceId));
