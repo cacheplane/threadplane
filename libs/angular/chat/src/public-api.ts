@@ -194,8 +194,8 @@ export type { ContentClassifier, ContentType } from './lib/streaming/content-cla
 export { createParseTreeStore } from './lib/streaming/parse-tree-store';
 export type { ParseTreeStore, ElementAccumulationState } from './lib/streaming/parse-tree-store';
 
-// A2UI: `<chat [a2ui]>` takes a renderer; `@threadplane/angular/a2ui` has it,
-// with the surface, the catalog and the A2UI helpers.
+// Build the lazy [a2ui] renderer with @threadplane/angular/chat/a2ui.
+// The Chat entry point has no dependency on the A2UI engine.
 export type { ChatA2uiRenderer, ChatA2uiInputs } from './lib/compositions/chat/chat-a2ui';
 
 // Client tools (declaration API — tools/action/view/ask + JSON-schema derivation)

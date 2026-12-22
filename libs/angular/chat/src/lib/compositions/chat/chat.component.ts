@@ -424,7 +424,7 @@ export class ChatComponent {
   readonly views = input<ViewRegistry | undefined>(undefined);
   /**
    * Renders A2UI content: a message that starts with `---a2ui_JSON---`. Pass
-   * `a2uiRenderer()` from `@threadplane/angular/a2ui`. Without it, that content
+   * `a2uiRenderer()` from `@threadplane/angular/chat/a2ui`. Without it, that content
    * shows as text, and the chat UI bundles none of the A2UI code.
    */
   readonly a2ui = input<ChatA2uiRenderer | undefined>(undefined);

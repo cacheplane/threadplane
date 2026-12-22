@@ -10,14 +10,18 @@ The flight demo lets you edit the route, date and passenger count before asking 
 
 ## Connect the renderer
 
+For builds after `0.5.0-rc.0`, use the Chat entry point to load the native renderer on the first interactive message. If you use `0.5.0-rc.0` or need server-rendered forms, import the same two functions from `@threadplane/angular/a2ui` for eager rendering.
+
 ```ts
-import { a2uiRenderer, a2uiRendererCapabilities } from '@threadplane/angular/a2ui';
+import { a2uiRenderer, a2uiRendererCapabilities } from '@threadplane/angular/chat/a2ui';
 
 const renderer = a2uiRenderer();
 const capabilities = a2uiRendererCapabilities();
 ```
 
 Pass `capabilities` as `a2uiRendererCapabilities` in the LangGraph session options. Expose the renderer on your component and bind `<chat [agent]="agent" [a2ui]="renderer" />`. Without a renderer, chat displays the source as text. The default advertises only Basic. See [catalogs](/docs/angular/chat/a2ui/catalog) for experimental Foundation.
+
+Chat keeps the latest message while the renderer downloads. Ordinary text replies never start the download. To keep Basic out of the initial bundle, let the renderer supply the catalog. Importing `a2uiBasicCatalog()` or a standalone surface in your startup code can pull those dependencies back in.
 
 ## Streaming and actions
 

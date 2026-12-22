@@ -1,8 +1,7 @@
-import { flightCapabilities } from '../../../../../shared/deferred-a2ui.component';
+import { a2uiRendererCapabilities } from '@threadplane/angular/chat/a2ui';
 import { injectCockpitRuntimeConnection } from '@threadplane/cockpit-telemetry';
 import { ApplicationConfig } from '@angular/core';
 import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/ag-ui';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -13,8 +12,8 @@ export const appConfig: ApplicationConfig = {
       }
       return {
         createSession: async (context) =>
-          createSession({
-            a2uiRendererCapabilities: flightCapabilities,
+          (await import('@threadplane/ag-ui')).createSession({
+            a2uiRendererCapabilities: a2uiRendererCapabilities(),
             url: connection.url,
             threadId: context.threadId,
             onThreadId: context.onThreadId,

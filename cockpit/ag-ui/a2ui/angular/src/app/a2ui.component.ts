@@ -1,4 +1,4 @@
-import { deferredA2ui } from '../../../../../shared/deferred-a2ui.component';
+import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
 import { exampleToolLabel } from '../../../../../shared/tool-presentation';
 import { Component } from '@angular/core';
 import { ChatComponent, ChatWelcomeSuggestionComponent } from '@threadplane/angular/chat';
@@ -42,7 +42,7 @@ const WELCOME_SUGGESTIONS = [
 export class A2uiComponent {
   protected readonly toolLabel = exampleToolLabel;
   protected readonly agent = injectAgent();
-  protected readonly a2ui = deferredA2ui;
+  protected readonly a2ui = a2uiRenderer();
   protected readonly suggestions = WELCOME_SUGGESTIONS;
   protected send(text: string): void { void this.agent.submit({ message: text }); }
 }
