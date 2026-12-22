@@ -1,7 +1,6 @@
 // libs/angular/chat/src/lib/primitives/chat-generative-ui/chat-generative-ui.component.ts
 import {
   Component,
-  computed,
   effect,
   input,
   output,
@@ -12,12 +11,11 @@ import {
 import type { Spec, StateStore } from '@json-render/core';
 import type { AngularRegistry, RenderConfig, RenderEvent } from '@threadplane/angular/render';
 // Keep the exported name for Angular's deferred TestBed metadata.
-import { ɵRenderSpecCore } from '@threadplane/angular/render/deferred';
+import { ɵNormalizeJsonRenderSpecPipe, ɵRenderSpecCore } from '@threadplane/angular/render/deferred';
 import { ɵRENDER_TELEMETRY as RENDER_TELEMETRY } from '@threadplane/angular/render/registry';
 import { createDevelopmentRuntime, DEVELOPMENT_COLLECTION_POLICY } from '@threadplane/telemetry/browser/development';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import { CHAT_GENERATIVE_UI_STYLES } from '../../styles/chat-generative-ui.styles';
-import { normalizeJsonRenderSpec } from './normalize-json-render-spec';
 import { ɵprovideRenderDevtools } from '../../devtools/devtools-render-report';
 import { injectChatRuntime } from '../../styles/chat-runtime';
 
@@ -25,7 +23,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
 @Component({
   selector: 'chat-generative-ui',
   standalone: true,
-  imports: [ɵRenderSpecCore],
+  imports: [ɵRenderSpecCore, ɵNormalizeJsonRenderSpecPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [CHAT_HOST_TOKENS, CHAT_GENERATIVE_UI_STYLES],
   // The renderer loads on demand without its telemetry bridge; this supplies
@@ -42,7 +40,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
   // Development only: the AG-UI DevTools render report, as 'spec:' + root key.
   viewProviders: [ɵprovideRenderDevtools()],
   template: `
-    @if (normalizedSpec()) {
+    @if (spec(); as current) {
       @defer (on immediate) {
         @let loaded = catalog();
         @if (loaded === 'error') {
@@ -51,7 +49,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
           <span role="status">Loading views…</span>
         } @else {
           <render-spec
-            [spec]="normalizedSpec()"
+            [spec]="current | normalizeJsonRenderSpec"
             [registry]="loaded?.registry ?? registry()"
             [functions]="loaded?.functions"
             [directives]="loaded?.directives"
@@ -79,15 +77,6 @@ export class ChatGenerativeUiComponent {
   readonly handlers = input<Record<string, (params: Record<string, unknown>) => unknown | Promise<unknown>> | undefined>(undefined);
   readonly loading = input<boolean>(false);
   readonly events = output<RenderEvent>();
-
-  /** The bound spec with schema-documented `{ statePath }` prop refs
-   * rewritten to engine-native `{ $bindState }` + `_bindings` so values
-   * resolve against the state store instead of interpolating as
-   * "[object Object]" (F4). */
-  protected readonly normalizedSpec = computed(() => {
-    const s = this.spec();
-    return s ? normalizeJsonRenderSpec(s) : null;
-  });
 
   /** Last value this component seeded per state path. Lets the seeding
    * effect distinguish "still the value we wrote (possibly a partial

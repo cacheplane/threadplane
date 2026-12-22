@@ -8809,6 +8809,15 @@
       "reason": "Internal \u0275 seam: lets @threadplane/angular/chat load the renderer on demand without its telemetry bridge, so an app that renders no spec ships no telemetry runtime; not a public API and no React surface is promised."
     },
     {
+      "id": "export:libs/angular/render/deferred/public-api.ts#\u0275NormalizeJsonRenderSpecPipe",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Angular loads this internal pipe alongside the renderer to normalize Chat bindings on demand."
+    },
+    {
       "id": "export:libs/angular/render/deferred/public-api.ts#\u0275RenderSpecCore",
       "taskIds": [
         "T17"
@@ -10755,7 +10764,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/chat/src/lib/primitives/chat-generative-ui/normalize-json-render-spec.ts",
+      "id": "source:libs/angular/render/deferred/normalize-json-render-spec.ts",
       "taskIds": [
         "T20",
         "T25"
