@@ -12,9 +12,9 @@ If you use A2UI, upgrade the producer and renderer together. The [message protoc
 
 For server-rendered apps, keep `provideClientHydration()` enabled. Earlier builds could report `NG0502` and leave the composer inactive when either `chatInputFooter` or `chatWelcomeSuggestions` was absent. With the fix, both slots remain optional. Remove any placeholder content or `ngSkipHydration` added solely for this issue. Reload a prerendered page directly, send a message from the welcome screen, then send another from the transcript. Check that both replies appear without hydration errors.
 
-## Upgrade from 0.3.7 to 0.4.0
+## Upgrade to the stable release
 
-If you need to keep the current providers for now, use the [0.3.7 setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
+This guide walks you through upgrading an Angular app from 0.3.7 to **0.4.0**. If you need to keep the current providers for now, use the [0.3.7 setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
 
 ## Identify the integration first
 
