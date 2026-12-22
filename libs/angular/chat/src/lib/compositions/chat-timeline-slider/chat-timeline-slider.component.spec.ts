@@ -12,7 +12,7 @@ describe('ChatTimelineSliderComponent', () => {
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;
     // No history loaded yet: checkpoints() is undefined.
-    expect(root.querySelector('.timeline-slider__count')?.textContent).toBe('0 checkpoint(s)');
+    expect(root.querySelector('.timeline-slider__count')?.textContent).toBe('0 checkpoints');
     expect(root.querySelector('.timeline-slider__empty')?.textContent).toBe('No checkpoints yet.');
 
     // The agent reports its history oldest first: ck1 was saved before the
@@ -23,7 +23,7 @@ describe('ChatTimelineSliderComponent', () => {
     ]);
     fixture.detectChanges();
     expect(fixture.componentInstance.history()).toEqual([...(agent.checkpoints() ?? [])].reverse());
-    expect(root.querySelector('.timeline-slider__count')?.textContent).toBe('2 checkpoint(s)');
+    expect(root.querySelector('.timeline-slider__count')?.textContent).toBe('2 checkpoints');
     expect(root.querySelector('.timeline-slider__empty')).toBeNull();
     // Listed newest first. The newest has no label and takes its position's.
     const labels = Array.from(root.querySelectorAll('.timeline-slider__label')).map((el) => el.textContent);

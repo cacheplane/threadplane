@@ -7,6 +7,13 @@ import {
   ChatInput,
   MessageList,
   ApprovalCard,
+  Timeline,
+  CitationPreview,
+  OverflowMenu,
+  HistorySearchPalette,
+  ChatWindow,
+  ChatSidenav,
+  ChatSidenavScrim,
   Welcome,
   WelcomeSuggestion,
   Suggestions,
@@ -31,6 +38,7 @@ import {
   ChatError,
   ScrollBubble,
   ThreadList,
+  ThreadSidebar,
   ProjectList,
   ConfirmDialog,
   LauncherButton,
@@ -156,6 +164,131 @@ export function ReactExample({
           {data.details}
         </ApprovalCard>
       );
+    case 'ApprovalDialog':
+      return (
+        <>
+          <button className="demo-button" onClick={() => setOpen(true)}>
+            Review itinerary
+          </button>
+          {open && (
+            <ApprovalCard
+              presentation="dialog"
+              title={data.approval}
+              onDismiss={() => setOpen(false)}
+              actions={[
+                {
+                  id: 'approve',
+                  label: 'Save',
+                  onSelect: () => {
+                    setOpen(false);
+                    notify('Saved in this preview');
+                  },
+                },
+                {
+                  id: 'cancel',
+                  label: 'Cancel',
+                  onSelect: () => {
+                    setOpen(false);
+                    notify('Save canceled');
+                  },
+                },
+              ]}
+            >
+              {data.details}
+            </ApprovalCard>
+          )}
+        </>
+      );
+    case 'Interrupt':
+      return (
+        <StatusPanel tone="warning" lead="Agent paused.">
+          {data.review}
+        </StatusPanel>
+      );
+    case 'InterruptPanel':
+      if (selection === 'edit' || selection === 'respond') {
+        return (
+          <MessageEditor
+            content={selection === 'edit' ? data.review : ''}
+            onSend={(value) => {
+              notify(value);
+              select('sent');
+            }}
+            onCancel={() => select('')}
+          />
+        );
+      }
+      return selection ? (
+        <StatusPanel lead={data.reviewResult(selection)} />
+      ) : (
+        <ApprovalCard
+          autoFocus={false}
+          title="Agent paused. Review needed."
+          actions={['Accept', 'Edit', 'Respond', 'Ignore'].map((label) => ({
+            id: label.toLowerCase(),
+            label,
+            onSelect: () => select(label.toLowerCase()),
+          }))}
+        >
+          {data.review}
+        </ApprovalCard>
+      );
+    case 'ChatWindow':
+      return (
+        <ChatWindow header={<strong>Trip planner</strong>} footer={input}>
+          <ChatMessage role="user">{data.messages[0].content}</ChatMessage>
+        </ChatWindow>
+      );
+    case 'HistorySearchPalette':
+      return (
+        <>
+          <button className="demo-button" onClick={() => setOpen(true)}>
+            Search conversations
+          </button>
+          <HistorySearchPalette
+            open={open}
+            query={selection}
+            results={data.searchThreads(selection)}
+            onQueryChange={select}
+            onSelect={(id) => {
+              notify(id);
+              setOpen(false);
+            }}
+            onClose={() => setOpen(false)}
+          />
+        </>
+      );
+    case 'OverflowMenu':
+      return (
+        <OverflowMenu
+          label="Thread actions"
+          open={open}
+          items={data.menu}
+          onOpenChange={setOpen}
+          onSelect={notify}
+        />
+      );
+    case 'Timeline':
+    case 'TimelineSlider':
+      return (
+        <Timeline
+          items={[...data.checkpoints].reverse()}
+          selectedId={selection}
+          onSelect={select}
+          onReplay={
+            name === 'TimelineSlider'
+              ? (id) => notify('Replay ' + id)
+              : undefined
+          }
+          onFork={
+            name === 'TimelineSlider' ? (id) => notify('Fork ' + id) : undefined
+          }
+        />
+      );
+    case 'CitationPreview':
+      return <CitationPreview citation={data.citations[0]} />;
+    case 'ToolCallCard':
+      return <ToolActivity activity={data.activity} />;
     case 'Welcome':
       return <Welcome>{input}</Welcome>;
     case 'WelcomeSuggestion':
@@ -234,6 +367,7 @@ export function ReactExample({
       );
     case 'ToolActivity':
       return <ToolActivity activity={data.activity} />;
+    case 'ToolCalls':
     case 'ToolActivityGroup':
       return <ToolActivityGroup activities={data.activities} />;
     case 'ToolObservation':
@@ -243,6 +377,36 @@ export function ReactExample({
           argumentsText={data.activity.argumentsText}
           resultText={data.activity.resultText}
         />
+      );
+    case 'ChatSidenav':
+      return (
+        <>
+          <ChatSidenavScrim open={open} onDismiss={() => setOpen(false)} />
+          <ChatSidenav
+            mode="drawer"
+            open={open}
+            onOpenChange={setOpen}
+            onModeChange={() => undefined}
+          >
+            <ThreadList
+              threads={data.threads}
+              activeThreadId={selection || 'lisbon'}
+              onSelect={(id) => {
+                select(id);
+                setOpen(false);
+                notify(id);
+              }}
+            />
+          </ChatSidenav>
+        </>
+      );
+    case 'Subagents':
+      return (
+        <>
+          {data.activeChildren.map((child) => (
+            <SubagentCard key={child.id} subagent={child} />
+          ))}
+        </>
       );
     case 'SubagentCard':
       return (
@@ -278,6 +442,18 @@ export function ReactExample({
         <ScrollBubble
           mode="idle"
           onClick={() => notify('Jump to latest message')}
+        />
+      );
+    case 'ThreadSidebar':
+      return (
+        <ThreadSidebar
+          directory={data.directory}
+          activeThreadId={selection || 'lisbon'}
+          onSelect={select}
+          onNewChat={() => {
+            select('new');
+            notify('New chat');
+          }}
         />
       );
     case 'ThreadList':

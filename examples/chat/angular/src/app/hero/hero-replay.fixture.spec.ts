@@ -2,9 +2,11 @@
 // The app build type-checks src/**/*.ts with `types: []`; this spec is the one
 // file that reads from disk, so it pulls in the node globals it needs itself.
 import { describe, expect, it } from 'vitest';
+import { foundationCatalogId } from '@threadplane/a2ui/foundation';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { validateHeroRecording } from './hero-recording.types';
+import { HERO_PROMPTS } from './hero-script';
 
 const FIXTURE = resolve(__dirname, '../../../public/hero-replay.json');
 
@@ -38,10 +40,20 @@ describe('hero-replay.json', () => {
     expect(text.length).toBeGreaterThan(0);
     expect(text.length).toBeLessThan(1400);
   });
-  it('the genui run carries an A2UI payload', () => {
-    expect(JSON.stringify(rec.runs[2].events)).toMatch(/a2ui/i);
+  it('replays the scripted prompts and a complete A2UI 1.0 retention form', () => {
+    const final = rec.runs[2].events.filter(({ event }) => event.type === 'values').at(-1);
+    const messages = (final?.event.messages ?? []) as { type: string; content: unknown }[];
+    expect(messages.filter((m) => m.type === 'human').map((m) => m.content)).toEqual(HERO_PROMPTS);
+    const answer = messages.filter((m) => m.type === 'ai').at(-1)?.content;
+    expect(answer).toContain('---a2ui_JSON---');
+    expect(answer).toMatch(/"version":\s*"1\.0"/);
+    expect(answer).toContain('updateDataModel');
+    expect(answer).toContain(foundationCatalogId);
+    for (const component of ['Card', 'Slider', 'Switch', 'Button']) {
+      expect(answer).toContain(component);
+    }
   });
   it('never contains an API key or bearer token', () => {
-    expect(JSON.stringify(rec)).not.toMatch(/sk-[A-Za-z0-9]{10,}|Bearer /);
+    expect(JSON.stringify(rec)).not.toMatch(/sk-[A-Za-z0-9_-]{10,}|Bearer /);
   });
 });

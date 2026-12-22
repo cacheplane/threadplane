@@ -28,14 +28,7 @@
 .hero-heading-line {
   display: inline;
 }
-.hero-heading-aside {
-  font-size: 0.62em;
-  font-weight: 400;
-  color: var(--color-text-secondary);
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-/* Keep the headline to three readable lines on a 375px phone. The hero
+/* Keep the headline to two readable lines on a 375px phone. The hero
  * browser check also protects the demo's position below the new logo row. */
 @media (max-width: 767px) {
   .hero-heading {
@@ -820,6 +813,50 @@
 .hero-demo-frame {
   width: 100%;
 }
+@media (min-width: 768px) {
+  .hero-demo-frame [data-ui='browser-frame-titlebar'] {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 360px) 1fr;
+  }
+  .hero-demo-frame [data-ui='browser-frame-url'] { width: 100%; }
+  .hero-demo-theme { justify-self: end; }
+}
+.hero-demo-theme {
+  flex: none;
+  display: flex;
+  padding: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+}
+.hero-demo-theme button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 11px;
+  min-height: 32px;
+  font: 600 13px/1 var(--font-sans);
+  color: var(--color-text-secondary);
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+}
+.hero-demo-theme button:hover {
+  background: var(--color-surface-tinted);
+}
+.hero-demo-theme button[aria-pressed='true'] {
+  color: var(--color-surface);
+  background: var(--color-accent);
+}
+.hero-demo-theme button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+@media (max-width: 540px) {
+  .hero-demo-frame [data-ui='browser-frame-url'] { display: none; }
+  .hero-demo-theme { margin-left: auto; }
+}
 .hero-demo-stage {
   position: relative;
   aspect-ratio: 1200 / 720;
@@ -920,9 +957,7 @@
  * autoplay remains independent of viewport width. */
 @media (max-width: 767px) {
   .hero-demo-stage {
-    /* Match the 390x988 phone capture (shipped 585x1482). Its scroll edge
-       falls in the gap above the backup table with the current replay chrome.
-       Keep this ratio aligned with HeroDemo.tsx and the mobile recorder. */
+    /* Match the 390x988 approval capture (shipped 585x1482). */
     aspect-ratio: 195 / 494;
   }
   /* Keep the real page control near the phone stage's lower edge. Poster

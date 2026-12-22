@@ -57,7 +57,7 @@ const browser = await chromium.launch({});
 try {
   const page = await browser.newPage({
     viewport: { width: 540, height: 1150 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 3,
     colorScheme: 'light',
   });
   page.on('pageerror', (e) => console.error(e.message.slice(0, 240)));
@@ -69,9 +69,6 @@ try {
   await page.waitForFunction(() => !!window.draw);
   await page.addStyleTag({
     content: `
-    .tp-approval-card .flight-details {display:grid;grid-template-columns:repeat(3,1fr)}
-    .tp-approval-card {background:white;border-color:#e7e9ed}
-    .tp-approval-card .tp-status-panel__lead {color:#15253e}
     .tp-chat {--tp-chat-user-bg:#15253e}
   `,
   });
@@ -83,12 +80,9 @@ try {
     'answer',
     'tools',
     'chart',
-    'approve',
   ]) {
     await page.evaluate((name) => window.draw(name), step);
-    const target = page.locator(
-      step === 'approve' ? '.tp-approval-card' : '#frame'
-    );
+    const target = page.locator('#frame');
     if (step === 'tools') {
       await target.screenshot({ path: resolve(out, 'collapsed.png') });
       await page.locator('summary').first().click();
@@ -96,6 +90,25 @@ try {
     }
     await target.screenshot({ path: resolve(out, step + '.png') });
   }
+  await page.evaluate(() => window.draw('booking'));
+  const card = page.locator('.a2ui-foundation-card');
+  const toggle = page.getByRole('switch', { name: 'Nonstop only' });
+  const review = page.getByRole('button', { name: 'Review flight' });
+  const capture = async (target, name) => {
+    await page.mouse.move(0, 0);
+    await target.screenshot({
+      path: resolve(out, name + '.png'),
+      animations: 'disabled',
+    });
+  };
+  await capture(card, 'flight');
+  await toggle.check();
+  await capture(card, 'nonstop');
+  await review.click();
+  const dialog = page.getByRole('dialog', {
+    name: 'Book flight UA123 for $420?',
+  });
+  await capture(dialog, 'approve');
 } finally {
   await browser.close();
   await server.close();

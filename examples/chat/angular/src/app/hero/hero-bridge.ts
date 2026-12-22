@@ -22,7 +22,7 @@ export function isAllowedParentOrigin(origin: string): boolean {
 
 export interface HeroBridge {
   postState(state: HeroFrameState): void;
-  onVisibility(cb: (visible: boolean) => void): () => void;
+  onVisibility(cb: (visible: boolean, theme?: 'light' | 'dark') => void): () => void;
 }
 
 interface BridgeEnv {
@@ -64,13 +64,13 @@ export function createHeroBridge(env: BridgeEnv): HeroBridge {
       const handler = (e: MessageEvent) => {
         if (e.source !== env.parent) return;
         if (!isAllowedParentOrigin(e.origin)) return;
-        const d = e.data as { type?: string; visible?: unknown } | null;
+        const d = e.data as { type?: string; visible?: unknown; theme?: unknown } | null;
         if (!d || d.type !== HERO_MESSAGE_TYPE || typeof d.visible !== 'boolean') return;
         if (parentOrigin === null) {
           parentOrigin = e.origin;
           if (lastState !== null) post(lastState);
         }
-        cb(d.visible);
+        cb(d.visible, d.theme === 'light' || d.theme === 'dark' ? d.theme : undefined);
       };
       env.self.addEventListener('message', handler);
       return () => env.self.removeEventListener('message', handler);

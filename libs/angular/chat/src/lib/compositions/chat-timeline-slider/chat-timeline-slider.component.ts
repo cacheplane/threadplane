@@ -21,11 +21,9 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       padding: 0 var(--tplane-chat-space-1) var(--tplane-chat-space-2);
     }
     .timeline-slider__title {
-      font-size: var(--tplane-chat-font-size-xs);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--tplane-chat-text-muted);
+      font-size: var(--tplane-chat-font-size-sm);
+      font-weight: 500;
+      color: var(--tplane-chat-text);
       margin: 0;
     }
     .timeline-slider__count {
@@ -51,6 +49,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
       padding: 6px 8px;
       margin-left: -1px;
       border-left: 2px solid transparent;
@@ -82,7 +81,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       background: var(--tplane-chat-primary);
       color: var(--tplane-chat-on-primary);
     }
-    .timeline-slider__body { flex: 1; min-width: 0; }
+    .timeline-slider__body { flex: 1 1 8rem; min-width: 0; }
     .timeline-slider__label {
       font-weight: 500;
       color: var(--tplane-chat-text);
@@ -101,23 +100,27 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .timeline-slider__actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .timeline-slider__actions { display: flex; gap: 8px; flex-wrap: wrap; margin-inline-start: auto; }
     .timeline-slider__btn {
-      padding: 2px 8px;
+      min-height: 32px;
+      padding: 4px 12px;
+      font: inherit;
       font-size: var(--tplane-chat-font-size-xs);
       border-radius: var(--tplane-chat-radius-button);
       background: var(--tplane-chat-surface-alt);
       color: var(--tplane-chat-text);
-      border: 0;
+      border: 1px solid var(--tplane-chat-separator);
       cursor: pointer;
       transition: background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
     }
+    .timeline-slider__btn:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: 2px; }
+    @media (pointer: coarse) { .timeline-slider__btn { min-height: 44px; } }
     .timeline-slider__btn:hover { background: color-mix(in srgb, var(--tplane-chat-text) 8%, transparent); }
   `],
   template: `
     <div class="timeline-slider__header">
       <h3 class="timeline-slider__title">Timeline</h3>
-      <span class="timeline-slider__count">{{ history().length }} checkpoint(s)</span>
+      <span class="timeline-slider__count">{{ history().length }} {{ history().length === 1 ? 'checkpoint' : 'checkpoints' }}</span>
     </div>
 
     @if (history().length === 0) {

@@ -221,6 +221,20 @@ describe('ChatApprovalCardComponent', () => {
     expect(dialog.open).toBe(false);
   });
 
+  it('prefers Cancel when opening the modal focuses a projected control', () => {
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
+    dialog.showModal = () => {
+      dialog.open = true;
+      const field = document.createElement('input');
+      dialog.prepend(field);
+      field.focus();
+    };
+    host.agent.interrupts.set([{ id: 'review', value: { amount: 1 }, resumable: true }]);
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(dialog.querySelector('.btn-text'));
+  });
+
   it('respects an Escape consumed by a child before dismissing the approval', () => {
     host.agent.interrupts.set([{ id: 'nested', value: { amount: 1 }, resumable: true }]);
     fixture.detectChanges();

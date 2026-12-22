@@ -12,7 +12,7 @@ export function LaunchVideoFigure() {
     <Figure
       number={1}
       width="full"
-      caption="In 46 seconds, see how Threadplane keeps tool calls in sync with a streaming reply, renders a chart with your React components, and lets the user approve a booking."
+      caption="In 46 seconds, follow a streaming reply from a tool call to a React chart and a flight approval dialog. The booking form previews experimental A2UI Foundation controls added after 0.4.0."
     >
       <video
         className="blog-video"

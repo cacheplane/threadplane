@@ -5,9 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 const trackCtaClickMock = vi.hoisted(() => vi.fn());
 vi.mock('../../lib/analytics/client', () => ({ trackCtaClick: trackCtaClickMock, track: vi.fn() }));
-vi.mock('../ui/BrowserFrame', () => ({
-  BrowserFrame: ({ children }: { children: React.ReactNode }) => <div data-frame>{children}</div>,
-}));
+
 
 type IOCallback = (entries: { isIntersecting: boolean }[]) => void;
 let ioCallback: IOCallback | null = null;
@@ -73,7 +71,7 @@ describe('HeroDemo', () => {
     expect(img.getAttribute('loading')).toBe('eager');
     expect(img.getAttribute('fetchpriority')).toBe('high');
     expect(img.getAttribute('alt')).toBe(
-      'Threadplane chat replaying a recorded LangGraph run: a user prompt, a request_approval tool call, and the streamed three-step cleanup plan',
+      'Threadplane asks for approval before deleting three database backups older than 90 days.',
     );
     expect(container.querySelector('iframe')).toBeNull();
   });
@@ -102,7 +100,7 @@ describe('HeroDemo', () => {
     expect(source.getAttribute('media')).toBe('(max-width: 767px)');
     expect(HERO_POSTER_MOBILE_MEDIA).toBe('(max-width: 767px)');
     // The 390x988 capture ships at 1.5x, matching the 195:494 stage ratio.
-    // The recorder's top-edge guard keeps the backup table wholly in frame.
+    // The recorder checks that the entire inventory fits at the approval pause.
     expect(source.getAttribute('width')).toBe('585');
     expect(source.getAttribute('height')).toBe('1482');
     expect([...picture.children].map((el) => el.tagName)).toEqual(['SOURCE', 'IMG']);
@@ -119,16 +117,19 @@ describe('HeroDemo', () => {
    */
   const HERO_POSTER_MOBILE_MAX_BYTES = 36_000;
 
-  it('ships both posters, with the phone one inside its byte budget', async () => {
-    const { HERO_POSTER, HERO_POSTER_MOBILE } = await import('./HeroDemo');
+  it('ships both themes within the phone poster budget', async () => {
+    const { HERO_POSTER, HERO_POSTER_MOBILE, HERO_POSTER_LIGHT, HERO_POSTER_MOBILE_LIGHT } = await import('./HeroDemo');
     const { resolveWebsiteDir } = await import('../../lib/website-dir');
     const { statSync } = await import('node:fs');
     const { join } = await import('node:path');
     const sizeOf = (publicPath: string) =>
       statSync(join(resolveWebsiteDir(), 'public', publicPath)).size;
     expect(sizeOf(HERO_POSTER)).toBeGreaterThan(0);
-    expect(sizeOf(HERO_POSTER_MOBILE)).toBeGreaterThan(0);
-    expect(sizeOf(HERO_POSTER_MOBILE)).toBeLessThanOrEqual(HERO_POSTER_MOBILE_MAX_BYTES);
+    expect(sizeOf(HERO_POSTER_LIGHT)).toBeGreaterThan(0);
+    for (const poster of [HERO_POSTER_MOBILE, HERO_POSTER_MOBILE_LIGHT]) {
+      expect(sizeOf(poster)).toBeGreaterThan(0);
+      expect(sizeOf(poster)).toBeLessThanOrEqual(HERO_POSTER_MOBILE_MAX_BYTES);
+    }
   });
 
   /**
@@ -164,6 +165,26 @@ describe('HeroDemo', () => {
     expect(container.querySelector('[data-hero-demo]')?.getAttribute('data-state')).toBe('ready');
   });
 
+  it('switches both poster sizes before play and keeps the same live frame on theme changes', async () => {
+    installEnv({ reduced: true });
+    const { HeroDemo, HERO_POSTER_LIGHT, HERO_POSTER_MOBILE_LIGHT, HERO_DEMO_ORIGIN } = await import('./HeroDemo');
+    const { container } = render(<HeroDemo />);
+    act(() => ioCallback?.([{ isIntersecting: true }]));
+    fireEvent.click(screen.getByRole('button', { name: 'Light' }));
+    expect(container.querySelector('img')?.getAttribute('src')).toBe(HERO_POSTER_LIGHT);
+    expect(container.querySelector('source')?.getAttribute('srcset')).toBe(HERO_POSTER_MOBILE_LIGHT);
+    expect(container.querySelector('iframe')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Play walkthrough' }));
+    const frame = screen.getByTitle('Threadplane live demo') as HTMLIFrameElement;
+    const post = stubContentWindow(frame);
+    act(() => frameReady());
+    expect(post).toHaveBeenLastCalledWith({ type: 'tplane-hero', visible: true, theme: 'light' }, HERO_DEMO_ORIGIN);
+    fireEvent.click(screen.getByRole('button', { name: 'Dark' }));
+    expect(screen.getByRole('button', { name: 'Dark', pressed: true })).toBeTruthy();
+    expect(container.querySelector('iframe')).toBe(frame);
+    expect(post).toHaveBeenLastCalledWith({ type: 'tplane-hero', visible: true, theme: 'dark' }, HERO_DEMO_ORIGIN);
+  });
+
   it('posts visible: true to the demo origin when the iframe loads', async () => {
     installEnv();
     const { HeroDemo } = await import('./HeroDemo');
@@ -176,7 +197,7 @@ describe('HeroDemo', () => {
     act(() => {
       fireEvent.load(iframe);
     });
-    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true }, 'https://demo.threadplane.ai');
+    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true, theme: 'dark' }, 'https://demo.threadplane.ai');
   });
 
   /**
@@ -204,7 +225,7 @@ describe('HeroDemo', () => {
     act(() => {
       fireEvent.load(iframe);
     });
-    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true }, 'https://demo.threadplane.ai');
+    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true, theme: 'dark' }, 'https://demo.threadplane.ai');
   });
 
   /**
@@ -224,13 +245,13 @@ describe('HeroDemo', () => {
       frameReady();
     });
     // A `ready` proves the frame navigated, so the ack lands with no load event.
-    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true }, 'https://demo.threadplane.ai');
+    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true, theme: 'dark' }, 'https://demo.threadplane.ai');
 
     post.mockClear();
     act(() => {
       frameReady();
     });
-    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true }, 'https://demo.threadplane.ai');
+    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true, theme: 'dark' }, 'https://demo.threadplane.ai');
   });
 
   it('ignores ready from a foreign origin and falls back after the timeout', async () => {
@@ -276,7 +297,7 @@ describe('HeroDemo', () => {
     act(() => {
       ioCallback?.([{ isIntersecting: true }]);
     });
-    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true }, 'https://demo.threadplane.ai');
+    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true, theme: 'dark' }, 'https://demo.threadplane.ai');
   });
 
   /**
@@ -376,6 +397,6 @@ describe('HeroDemo', () => {
     act(() => {
       ioCallback?.([{ isIntersecting: false }]);
     });
-    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: false }, 'https://demo.threadplane.ai');
+    expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: false, theme: 'dark' }, 'https://demo.threadplane.ai');
   });
 });

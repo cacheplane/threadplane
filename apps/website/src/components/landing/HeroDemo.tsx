@@ -1,9 +1,13 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
 import { BrowserFrame } from '../ui/BrowserFrame';
 import { trackCtaClick } from '../../lib/analytics/client';
 
-export const HERO_DEMO_ORIGIN = 'https://demo.threadplane.ai';
+export const HERO_DEMO_ORIGIN =
+  process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_LOCAL_HERO === '1'
+    ? 'http://localhost:4200'
+    : 'https://demo.threadplane.ai';
 export const HERO_DEMO_URL = `${HERO_DEMO_ORIGIN}/hero`;
 export const HERO_POSTER = '/screenshots/hero-walkthrough-poster.webp';
 /**
@@ -11,9 +15,11 @@ export const HERO_POSTER = '/screenshots/hero-walkthrough-poster.webp';
  * a separate render, not a crop: the desktop poster shrunk to a ~348px phone
  * stage is an unreadable smudge, and cropping it slices the right edge off
  * every line of prose. Recorded by
- * `examples/chat/angular/e2e/record-hero-poster-mobile.record.ts`.
+ * `examples/chat/angular/e2e/record-hero-poster.record.ts`.
  */
 export const HERO_POSTER_MOBILE = '/screenshots/hero-walkthrough-poster-mobile.webp';
+export const HERO_POSTER_LIGHT = '/screenshots/hero-walkthrough-poster-light.webp';
+export const HERO_POSTER_MOBILE_LIGHT = '/screenshots/hero-walkthrough-poster-mobile-light.webp';
 const POSTER_W = 1200;
 const POSTER_H = 720;
 const POSTER_MOBILE_W = 585;
@@ -29,9 +35,7 @@ const READY_TIMEOUT_MS = 8000;
 const MIN_AUTOPLAY_WIDTH = 0;
 /**
  * Match the mobile stage in landing.css to the 390x988 capture, shipped at
- * 585x1482 (195:494), so the poster is uncropped. The recorder derives this
- * height from the gap above the backup table: scroll edge y=96 falls between
- * the preceding user message ending at y=87 and the table starting at y=111.
+ * 585x1482 (195:494), so the poster is uncropped. Both themes show the approval pause.
  * This ratio also sizes the live iframe; autoplay remains width-independent.
  */
 export const HERO_POSTER_MOBILE_MEDIA = '(max-width: 767px)';
@@ -52,6 +56,7 @@ function autoplayAllowed(): boolean {
  */
 export function HeroDemo() {
   const [state, setState] = useState<State>('poster');
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
   const [visible, setVisible] = useState(false);
   const [needsClick, setNeedsClick] = useState(false);
   /**
@@ -66,7 +71,7 @@ export function HeroDemo() {
   const rootRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const lastFrameState = useRef<string | null>(null);
-  /** Read by the message handler, which is registered once and never re-bound. */
+  /** Read by the message handler when the demo announces readiness. */
   const visibleRef = useRef(false);
 
   // Visibility.
@@ -96,8 +101,8 @@ export function HeroDemo() {
   }, [state]);
 
   const postVisibility = useCallback((v: boolean) => {
-    iframeRef.current?.contentWindow?.postMessage({ type: MESSAGE_TYPE, visible: v }, HERO_DEMO_ORIGIN);
-  }, []);
+    iframeRef.current?.contentWindow?.postMessage({ type: MESSAGE_TYPE, visible: v, theme }, HERO_DEMO_ORIGIN);
+  }, [theme]);
 
   // Frame → website messages.
   useEffect(() => {
@@ -146,7 +151,29 @@ export function HeroDemo() {
 
   return (
     <div ref={rootRef} className="hero-demo" data-hero-demo data-state={state}>
-      <BrowserFrame url="demo.threadplane.ai/hero" elevation="lg" className="hero-demo-frame">
+      <BrowserFrame
+        url="demo.threadplane.ai/hero"
+        elevation="lg"
+        className="hero-demo-frame"
+        actions={
+          <div className="hero-demo-theme" role="group" aria-label="Demo theme">
+            {(['light', 'dark'] as const).map((value) => {
+              const Icon = value === 'light' ? Sun : Moon;
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={theme === value}
+                  onClick={() => setTheme(value)}
+                >
+                  <Icon size={15} aria-hidden="true" />
+                  {value === 'light' ? 'Light' : 'Dark'}
+                </button>
+              );
+            })}
+          </div>
+        }
+      >
         <div className="hero-demo-stage">
           {/*
             A <picture> rather than srcset/sizes: the two posters are different
@@ -159,15 +186,15 @@ export function HeroDemo() {
           <picture>
             <source
               media={HERO_POSTER_MOBILE_MEDIA}
-              srcSet={HERO_POSTER_MOBILE}
+              srcSet={theme === 'light' ? HERO_POSTER_MOBILE_LIGHT : HERO_POSTER_MOBILE}
               width={POSTER_MOBILE_W}
               height={POSTER_MOBILE_H}
             />
             <img
-              src={HERO_POSTER}
+              src={theme === 'light' ? HERO_POSTER_LIGHT : HERO_POSTER}
               width={POSTER_W}
               height={POSTER_H}
-              alt="Threadplane chat replaying a recorded LangGraph run: a user prompt, a request_approval tool call, and the streamed three-step cleanup plan"
+              alt="Threadplane asks for approval before deleting three database backups older than 90 days."
               className="hero-demo-poster"
               loading="eager"
               decoding="async"

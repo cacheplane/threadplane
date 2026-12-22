@@ -14,9 +14,9 @@ test.describe('hero walkthrough', () => {
     await expect(page.locator('hero-cursor')).toHaveAttribute('data-visible', 'true', {
       timeout: 15_000,
     });
-    await expect(page.locator('chat-interrupt-panel')).toBeAttached({ timeout: 60_000 });
-    // Takeover via the pill.
-    await page.getByRole('button', { name: /take control/i }).click();
+    await expect(page.getByRole('dialog', { name: 'Delete database backups?' })).toBeVisible({ timeout: 60_000 });
+    // Cancel stops the recording before it can replay a successful deletion.
+    await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(pill).toContainText(/Live · LangGraph/);
     await expect(page.locator('[data-hero-banner]')).toContainText(/walkthrough was a recording/i);
     await expect(page.locator('hero-cursor')).toHaveAttribute('data-visible', 'false');
@@ -32,12 +32,15 @@ test.describe('hero walkthrough', () => {
     const hygiene = attachBrowserHygiene(page);
     await page.goto('/hero');
     const pill = page.locator('[data-hero-pill]');
-    await expect(page.locator('chat-interrupt-panel')).toBeAttached({ timeout: 60_000 });
+    await expect(page.getByRole('dialog', { name: 'Delete database backups?' })).toBeVisible({ timeout: 60_000 });
     // The pause comes from delete_backups, after list_backups has rendered its
     // registered tool view — the inventory the visitor is being asked about.
     await expect(page.locator('app-backup-table [data-state="rows"]')).toBeAttached();
-    // Accept is pressed by the script; the A2UI surface from run 3 renders.
-    await expect(page.locator('.a2ui-surface[data-surface-id]').first()).toBeAttached({ timeout: 90_000 });
+    // The script approves the dialog and the last response uses the native Foundation catalog.
+    await expect(page.locator('a2ui-foundation-card')).toBeVisible({ timeout: 90_000 });
+    await expect(page.getByRole('switch')).toBeChecked();
+    await expect(page.getByRole('slider')).toHaveValue('90');
+    await expect(page.locator('a2ui-foundation-button button')).toBeVisible();
     await expect(pill).toContainText(/recorded LangGraph run/i);
     expect(hygiene.consoleErrors).toEqual([]);
   });
