@@ -90,3 +90,24 @@ export const ThreadSwitchFigure = dynamic(() => injectAgentFigures().then((m) =>
 // AG-UI vs WebMCP
 const doorsFigures = () => import('./ag-ui-webmcp');
 export const DoorsFigure = dynamic(() => doorsFigures().then((m) => m.DoorsFigure));
+
+// ── Batch 6: production and testing posts ──
+// What is the best storage strategy for reinforcement learning?
+const rlStorage = () => import('./rl-storage');
+export const RewardClockFigure = dynamic(() => rlStorage().then((m) => m.RewardClockFigure));
+export const DenominatorFigure = dynamic(() => rlStorage().then((m) => m.DenominatorFigure));
+// Agentic UI in Angular: production patterns after the demo
+const production = () => import('./production');
+export const RunStateFigure = dynamic(() => production().then((m) => m.RunStateFigure));
+export const FailureFigure = dynamic(() => production().then((m) => m.FailureFigure));
+// LangGraph subgraphs: when to split a graph and when not to
+const subgraphs = () => import('./subgraphs');
+export const SubgraphStreamFigure = dynamic(() => subgraphs().then((m) => m.SubgraphStreamFigure));
+export const AttributionFigure = dynamic(() => subgraphs().then((m) => m.AttributionFigure));
+// What fixture replay can't catch
+const fixtureReplay = () => import('./fixture-replay');
+export const FixtureOrderFigure = dynamic(() => fixtureReplay().then((m) => m.FixtureOrderFigure));
+export const MidStreamFigure = dynamic(() => fixtureReplay().then((m) => m.MidStreamFigure));
+// Debugging an Angular agent UI with AG-UI DevTools
+const devtools = () => import('./devtools');
+export const EndpointFigure = dynamic(() => devtools().then((m) => m.EndpointFigure));

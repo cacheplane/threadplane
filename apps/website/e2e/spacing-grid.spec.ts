@@ -227,6 +227,12 @@ const ROUTES = [
   '/blog/one-agent-backend-two-frontends', '/blog/react-langgraph-agent-ui',
   // Batch 5: Contracts and APIs
   '/blog/json-render-vs-a2ui-choosing', '/blog/what-inject-agent-returns', '/blog/ag-ui-vs-webmcp',
+  // Batch 6: production and testing posts
+  '/blog/storage-for-reinforcement-learning',
+  '/blog/agentic-ui-in-angular-production-patterns',
+  '/blog/langgraph-subgraphs-when-to-split',
+  '/blog/what-fixture-replay-cant-catch',
+  '/blog/debugging-angular-agent-ui-ag-ui-devtools',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
