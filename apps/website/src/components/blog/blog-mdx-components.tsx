@@ -66,6 +66,19 @@ import {
   ThreadSwitchFigure,
 } from './figures/lazy-figures';
 
+// Batch 6: production and testing posts
+import {
+  AttributionFigure,
+  DenominatorFigure,
+  EndpointFigure,
+  FailureFigure,
+  FixtureOrderFigure,
+  MidStreamFigure,
+  RewardClockFigure,
+  RunStateFigure,
+  SubgraphStreamFigure,
+} from './figures/lazy-figures';
+
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
  * docs set when it renders with `variant="blog"`, so docs pages never see
@@ -122,4 +135,14 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   AgentTurnFigure,
   ThreadSwitchFigure,
   DoorsFigure,
+  // Batch 6: production and testing posts
+  RewardClockFigure,
+  DenominatorFigure,
+  RunStateFigure,
+  FailureFigure,
+  SubgraphStreamFigure,
+  AttributionFigure,
+  FixtureOrderFigure,
+  MidStreamFigure,
+  EndpointFigure,
 };

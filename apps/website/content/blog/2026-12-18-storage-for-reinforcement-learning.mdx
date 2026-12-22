@@ -1,20 +1,23 @@
 ---
 title: 'What Is the Best Storage Strategy for Reinforcement Learning?'
-description: 'A complaint arrives after we’ve scored a booking. How do we correct the reward and still reproduce the dataset we used last week?'
+description: 'A complaint arrives after we’ve scored a booking. Append outcomes with two timestamps to correct the reward and still rebuild last week’s dataset.'
 date: 2026-12-18
 tags: [architecture, reinforcement-learning, agentic-ui]
 author: brian
+next:
+  label: 'Read the trace for Friday’s search'
+  href: /blog/traces-vs-raw-message-history
 ---
+
+For a tool-using agent with delayed feedback, **I'd start with Postgres**. I'd store decisions and outcomes separately, give every outcome two timestamps and build each training set as of a cutoff. That lets me correct a reward and still reproduce the dataset we used last week. Here's why.
 
 Imagine I approve a flight to Portland on Friday. On Saturday I call support. I wanted Maine, and the agent booked me a flight to Oregon.
 
-Our training pipeline gets the complaint nine days after the booking. By then we've already given the agent credit for a successful trip.
+Suppose our training pipeline gets the complaint nine days after the booking. By then we've already given the agent credit for a successful trip.
 
 Which row do you update?
 
 I'd leave Friday's decision alone and append the complaint.
-
-**For a tool-using agent with delayed feedback, I'd start with Postgres.** I'd store decisions and outcomes separately, join them when I build a training set and give each export a version. That lets me correct the reward and still reproduce the dataset we used last week.
 
 ## What goes in a row?
 
@@ -22,7 +25,7 @@ In [the trace for that flight search](/blog/traces-vs-raw-message-history), the 
 
 That last detail is worth more to me than either HTTP span. I want to teach the app when to ask which Portland I mean. If I've already selected Oregon in the dropdown, asking me again is annoying. If I've left it blank, skipping the question could put me on the wrong coast.
 
-For two cities and a dropdown, I'd ship a conditional and call it a day. Let's use that small example to design for a harder problem, where the agent has to weigh clues from earlier turns and decide whether another question is worth asking. I might clarify. I might also give up and book the flight myself.
+For two cities and a dropdown, I'd ship a conditional and call it a day. Let's use that small example to design for a harder problem, where the agent has to weigh clues from earlier turns and decide whether another question is worth asking.
 
 For this one decision, the LLM acts as a router. The information it sees is its _observation_. The strategy it uses to choose an action is its _policy_. I'll call Friday's version of that policy `router-12`.
 
@@ -55,19 +58,11 @@ Suppose I keep just one `reward` column on the decision. On day eight I set it t
 
 Now I can tell you how I'd score that booking today. I've lost the evidence for why it made it into last week's batch as a success.
 
-Instead I'd keep an outcomes table. Each event gets the trip's tenant and episode IDs, a source, a source event ID and two timestamps. Here's the entire history we need for this example.
-
-| Event | Occurred | Received by our pipeline |
-| --- | --- | --- |
-| I clicked Approve | Day 0 | Day 0 |
-| The airline confirmed F42 | Day 0 | Day 0 |
-| I reported the wrong destination | Day 1 | Day 9 |
+Instead I'd keep an outcomes table. Each event gets the trip's tenant and episode IDs, a `kind`, a source, a source event ID and two timestamps: when it _occurred_ and when our pipeline _received_ it. Three events tell the whole story here. I clicked Approve on day 0, the airline confirmed F42 the same day, and I reported the wrong destination on day 1. That last one reached us on day 9.
 
 I'd enforce uniqueness on `(tenant_id, source, source_event_id)` and keep the first receipt time. That way a webhook retry on day 11 can't move the complaint out of the day-ten dataset.
 
 Here's a deliberately simple rule. Wait seven days after confirmation. If the traveler filed a wrong-destination complaint during those seven days, score the booking −1. Otherwise give it +1.
-
-`occurred_at` tells me whether the complaint qualifies. `received_at` tells me whether I knew about it when I built the dataset.
 
 ```python
 from datetime import timedelta
@@ -86,24 +81,25 @@ def score_trip(confirmed_at, events, cutoff):
     return -1 if wrong_destination else 1
 ```
 
+`occurred_at` tells me whether the complaint qualifies. `received_at` tells me whether I knew about it when I built the dataset.
+
 I pass in one trip's events and a confirmation we received before the cutoff. All timestamps are UTC. If the function returns `None`, the trip sits out this batch. I assign the score once, at the end of the episode. Giving every step the same bonus would reward the router for stretching out a successful trip.
 
-![Trip 83 starts with no selected city. The complaint filed on day one arrives on day nine. At the day-eight cutoff the reward is +1. At the day-ten cutoff it’s −1. The original decision stays the same.](/blog/diagrams/late-feedback.svg)
+Try it below. Pick an export, then change which dates the scoring reads.
+
+<RewardClockFigure />
 
 On day eight we had no record of a complaint. On day ten we knew I'd filed one on day one. **The observation stayed the same. The reward changed.**
 
-Use the filing date for both checks and the complaint sneaks into the day-eight export when we rebuild it. Use the receipt date for both and the complaint falls outside the seven-day window. We'd never count it.
+Now rebuild the day-eight export on day ten. With both dates, you get `+1` again, exactly what we trained on. Use the filing date for both checks and the complaint sneaks into the rebuilt export. Use the receipt date for both and the complaint lands outside the seven-day window. We'd never count it at all.
 
-## How to improve your score by making the app worse
+## Can a worse app earn a better score?
 
-There's a pretty big hole in that Python function. It only scores confirmed bookings.
+Yes, and there's a pretty big hole in that Python function that shows how. It only scores confirmed bookings.
 
-Suppose we try a router that asks everyone to confirm the airport, even people who already selected it. Here are some hypothetical numbers for 100 requests per group, with the same follow-up period.
+Suppose we try a router that asks everyone to confirm the airport, even people who already selected it. Here are some hypothetical numbers for 100 requests per router, with the same follow-up period. The original router confirms 90 bookings and 9 of them draw a complaint. The always-ask router confirms 60, with no complaints.
 
-| Router | Confirmed bookings | Bookings with a complaint | Bookings without a complaint |
-| --- | ---: | ---: | ---: |
-| Original | 90 | 9 | 81 |
-| Always ask | 60 | 0 | 60 |
+<DenominatorFigure />
 
 Among confirmed bookings, we went from 90% without a complaint to 100%. Ship it?
 
@@ -134,7 +130,7 @@ Two other training setups change what I'd keep close to the trainer.
 
 **Off-policy training** with [experience replay](https://spinningup.openai.com/en/latest/algorithms/ddpg.html) can sample past transitions repeatedly. I'd keep a bounded replay buffer and build its entries from the durable records. That gives me a way to rebuild the buffer when a score changes, even if trip 83 has already been evicted. It won't undo an update the trainer already made.
 
-## A test you can run without training a model
+## How do I know the storage works before I train anything?
 
 Export trip 83 on day eight. On day nine, deliver Saturday's complaint twice with the same event ID. Export again on day ten. Then rerun the day-eight query against the updated database with the original cutoff and scoring code.
 
@@ -147,3 +143,5 @@ assert decision["observation"]["known_destination"] is None
 ```
 
 If it says PWM, we've joined Friday's decision to today's traveler profile. We've given the router the answer to the very question we're trying to teach it to ask.
+
+That's the whole strategy, really. Append decisions, append outcomes with both timestamps, and build every dataset as of a cutoff you write down. If you're storing agent decisions for training today, I'd love to hear where it breaks for you. Let me know!
