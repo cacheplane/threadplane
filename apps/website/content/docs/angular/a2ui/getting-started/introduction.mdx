@@ -10,7 +10,7 @@ Try the native controls side by side in the [component gallery](/docs/angular/a2
 
 ## Connect the renderer
 
-For builds after `0.5.0-rc.0`, use the Chat entry point to load the native renderer on the first interactive message. If you use `0.5.0-rc.0` or need server-rendered forms, import the same two functions from `@threadplane/angular/a2ui` for eager rendering.
+Starting with `0.5.0-rc.1`, import both functions from `@threadplane/angular/chat/a2ui` to load the renderer on the first interactive message. For server rendering or `0.5.0-rc.0`, use the eager import from `@threadplane/angular/a2ui`.
 
 ```ts
 import { a2uiRenderer, a2uiRendererCapabilities } from '@threadplane/angular/chat/a2ui';
