@@ -1,7 +1,7 @@
 import { basicCatalogId } from '@threadplane/a2ui';
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   completeDelivery,
@@ -132,6 +132,64 @@ describe('A2uiMessageSurfaces', () => {
     expect((view.getByLabelText('Guest') as HTMLInputElement).value).toBe('');
   });
 
+  it.each(['onAction', 'send'])(
+    'holds async %s through settlement and releases on rejection',
+    async (channel) => {
+      let fail!: (reason: Error) => void;
+      const submit = vi.fn().mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            fail = reject;
+          })
+      );
+      const props =
+        channel === 'send'
+          ? { runtime: { send: submit } }
+          : { onAction: submit };
+      const view = render(
+        <StrictMode>
+          <A2uiMessageSurfaces content={content(SOURCE, false)} {...props} />
+        </StrictMode>
+      );
+      const button = view.getByRole('button', { name: 'Book' });
+      fireEvent.click(button);
+      fireEvent.click(button);
+      expect(submit).toHaveBeenCalledTimes(1);
+      expect(button.closest('[inert][aria-busy="true"]')).not.toBeNull();
+      await act(async () => fail(new Error('offline')));
+      expect(button.closest('[inert]')).toBeNull();
+      fireEvent.click(button);
+      expect(submit).toHaveBeenCalledTimes(2);
+    }
+  );
+
+  it('does not transfer a pending submission to a replacement message', async () => {
+    let finish!: () => void;
+    const submit = vi
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          })
+      )
+      .mockImplementationOnce(() => new Promise(() => undefined));
+    const ui = (id: string) => (
+      <A2uiMessageSurfaces
+        content={content(SOURCE, false, id)}
+        onAction={submit}
+      />
+    );
+    const view = render(ui('a'));
+    fireEvent.click(view.getByRole('button'));
+    view.rerender(ui('b'));
+    const button = view.getByRole('button');
+    fireEvent.click(button);
+    await act(async () => finish());
+    fireEvent.click(button);
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+
   it('starts over for another message with the same source', () => {
     const view = render(
       <A2uiMessageSurfaces content={content(SOURCE, false, 'a')} />
@@ -257,6 +315,15 @@ describe('A2UI surfaces in the transcript', () => {
     expect(surface.textContent).toContain('Lyon trip');
     expect(view.container.textContent).not.toContain('createSurface');
 
+    const rows = at(CONTENT.length, false);
+    view.rerender(
+      <MessageList rows={rows} generativeUi={generativeUi} running />
+    );
+    const button = view.getByRole('button', { name: 'Book' });
+    expect(button.closest('[inert]')).not.toBeNull();
+    fireEvent.click(button);
+    expect(onAction).not.toHaveBeenCalled();
+    view.rerender(<MessageList rows={rows} generativeUi={generativeUi} />);
     fireEvent.click(view.getByRole('button', { name: 'Book' }));
     expect(onAction).toHaveBeenCalledTimes(1);
     expect(onAction.mock.calls[0][0]).toMatchObject({

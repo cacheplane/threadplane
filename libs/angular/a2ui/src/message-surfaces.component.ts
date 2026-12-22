@@ -39,6 +39,8 @@ export interface A2uiRendererOptions {
     <a2ui-v1-surface
       [runtime]="session.runtime"
       [surfaceId]="id"
+      [attr.inert]="pending() ? '' : null"
+      [attr.aria-busy]="pending() ? 'true' : null"
       [catalog]="options()?.catalog ?? basic"
       [catalogs]="options()?.catalogs ?? {}"
     />
@@ -60,6 +62,7 @@ export class A2uiMessageSurfacesComponent {
   >(() => undefined);
   protected readonly basic = a2uiBasicCatalog();
   protected readonly store = signal<A2uiSurfaces | undefined>(undefined);
+  protected readonly pending = signal(false);
   protected readonly ids = signal<string[]>([]);
   protected readonly rejected = signal(false);
   private readonly reader = computed(() => {
@@ -67,8 +70,8 @@ export class A2uiMessageSurfacesComponent {
     return createA2uiMessageReader({
       ...runtime,
       send: (frame, metadata) => {
-        if (runtime?.send) runtime.send(frame, metadata);
-        else if ('action' in frame) this.submitAction()(frame);
+        if (runtime?.send) return runtime.send(frame, metadata);
+        if ('action' in frame) return this.submitAction()(frame);
       },
     });
   });
@@ -87,6 +90,13 @@ export class A2uiMessageSurfacesComponent {
         this.rejected.set(rejected);
         this.ids.set(store.getSnapshot().surfaces.map((s) => s.surfaceId));
       });
+    });
+    effect((cleanup) => {
+      const store = this.store();
+      const refresh = () =>
+        this.pending.set(store?.getSnapshot().actionPending === true);
+      refresh();
+      if (store) cleanup(store.subscribe(refresh));
     });
   }
 }

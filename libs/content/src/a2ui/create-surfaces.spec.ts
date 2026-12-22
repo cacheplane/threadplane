@@ -100,6 +100,52 @@ it('consumes complete lines exactly once and replaces sessions on rewrite', () =
   expect(() => store.apply(create)).toThrow();
   reader.dispose();
 });
+it('waits for all action recipients without blocking edits or retaining disposed listeners', async () => {
+  let finish!: () => void;
+  const send = vi.fn(async () => undefined);
+  const store = createA2uiSurfaces({ send });
+  const listener = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      })
+  );
+  store.listen(listener);
+  store.apply({
+    ...create,
+    createSurface: {
+      ...create.createSurface,
+      components: [
+        {
+          id: 'root',
+          component: 'Button',
+          child: 'text',
+          action: { event: { name: 'book' } },
+        },
+        { id: 'text', component: 'Text', text: 'Book' },
+      ],
+    },
+  });
+  const press = () => store.runtime.surface(surfaceId)?.root?.press();
+  await press();
+  await press();
+  expect(store.getSnapshot().actionPending).toBe(true);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(listener).toHaveBeenCalledTimes(1);
+  expect(store.setValue(surfaceId, '/name', 'Lin')).toBe(true);
+  finish();
+  await vi.waitFor(() => expect(store.getSnapshot().actionPending).toBeFalsy());
+  await press();
+  expect(listener).toHaveBeenCalledTimes(2);
+  const notify = vi.fn();
+  store.subscribe(notify);
+  store.dispose();
+  finish();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(notify).not.toHaveBeenCalled();
+});
+
 it('rejects oversized lines before and after the final newline', () => {
   const reader = createA2uiMessageReader();
   const oversized = ' '.repeat(1048576) + JSON.stringify(create);

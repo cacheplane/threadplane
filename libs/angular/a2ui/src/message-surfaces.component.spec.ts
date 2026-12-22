@@ -124,6 +124,52 @@ describe('A2uiMessageSurfacesComponent', () => {
       action: { name: 'book' },
     });
   });
+
+  it('holds custom async transports until they settle and allows a later action', async () => {
+    const fixture = TestBed.createComponent(A2uiMessageSurfacesComponent);
+    let finish!: () => void;
+    const send = vi.fn().mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+    );
+    fixture.componentRef.setInput('options', { runtime: { send } });
+    fixture.componentRef.setInput(
+      'source',
+      JSON.stringify({
+        version: '1.0',
+        createSurface: {
+          surfaceId: 's',
+          catalogId: basicCatalogId,
+          components: [
+            {
+              id: 'root',
+              component: 'Button',
+              child: 'label',
+              action: { event: { name: 'save' } },
+            },
+            { id: 'label', component: 'Text', text: 'Save' },
+          ],
+        },
+      })
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const button = fixture.nativeElement.querySelector('button');
+    button.click();
+    button.click();
+    fixture.detectChanges();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(button.closest('[inert]')).not.toBeNull();
+    finish();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(button.closest('[inert]')).toBeNull();
+    });
+    button.click();
+    expect(send).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('a2uiRenderer', () => {

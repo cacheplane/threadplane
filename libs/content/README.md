@@ -77,6 +77,8 @@ stop();
 store.dispose();
 ```
 
+For asynchronous actions, return your submission promise from `send` or a `store.listen` handler. The store ignores repeat actions for that message until all returned promises settle. Handle any errors in your callback. The snapshot exposes `actionPending` while a submission is outstanding. A synchronous callback completes immediately.
+
 Use `createA2uiMessageReader()` to consume cumulative chat text. Call `reader.read(source, streaming)` as the source grows. The result includes the store and a rejection flag. A replacement source releases the old store. Call `reader.dispose()` at the end of the session. Use `replayA2uiSurface(snapshot)` for detached read-only views.
 
 `/render-state` exports the runtime factory `createRenderState` and four readonly

@@ -11,6 +11,7 @@ import { createContentClassifier, type ContentClassifier } from '../../streaming
 import { mockAgent } from '../../testing/mock-agent';
 import { toRenderRegistry, views } from '@threadplane/angular/render';
 import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
+import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
 import { ChatGenerativeUiComponent } from '../../primitives/chat-generative-ui/chat-generative-ui.component';
 import { ChatMessageComponent } from '../../primitives/chat-message/chat-message.component';
 import { ChatStreamingMdComponent, markdownDocument } from '../../streaming/streaming-markdown.component';
@@ -321,21 +322,65 @@ describe('ChatComponent', () => {
 });
 
 describe('ChatComponent — onA2uiAction', () => {
-  it('submits the action message as a JSON string via Agent', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const agent = mockAgent();
-
-      // Instantiate a minimal ChatComponent-like object to test onA2uiAction logic
-      // without a full DOM fixture (the component requires [agent] input which can't
-      // be set before construction via TestBed.createComponent for required inputs).
-      // We test the logic directly mirroring the implementation.
-      const actionMessage = { type: 'button_click', payload: { id: 'btn-1' } } as any;
-      void agent.submit({ message: JSON.stringify(actionMessage) });
-
-      expect(agent.submitCalls).toHaveLength(1);
-      expect(agent.submitCalls[0].input).toEqual({ message: JSON.stringify(actionMessage) });
+  it('guards a real rendered button until the submission settles, including failure and retry', async () => {
+    const content = '---a2ui_JSON---' + JSON.stringify({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'booking', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
+        components: [
+          { id: 'root', component: 'Button', child: 'label', action: { event: { name: 'book' } } },
+          { id: 'label', component: 'Text', text: 'Book' },
+        ],
+      },
     });
+    const fixture = TestBed.createComponent(ChatComponent);
+    const agent = mockAgent({ messages: [{ id: 'a', role: 'assistant', content }] });
+    let fail!: (reason: Error) => void;
+    const submit = vi.spyOn(agent, 'submit').mockImplementationOnce(() => new Promise((_, reject) => { fail = reject; }));
+    fixture.componentRef.setInput('agent', agent);
+    fixture.componentRef.setInput('a2ui', a2uiRenderer());
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('a2ui-v1-surface button');
+    button.click();
+    button.click();
+    fixture.detectChanges();
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(JSON.parse((submit.mock.calls[0][0] as { message: string }).message)).toMatchObject({
+      version: '1.0', action: { name: 'book', surfaceId: 'booking' },
+    });
+    expect(button.closest('[inert][aria-busy="true"]')).not.toBeNull();
+    fail(new Error('offline'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(button.closest('[inert]')).toBeNull();
+    button.click();
+    expect(submit).toHaveBeenCalledTimes(2);
+  });
+
+  it('blocks running and interrupted agents, and scopes pending work to the current conversation', async () => {
+    const fixture = TestBed.createComponent(ChatComponent);
+    const agent = mockAgent({ status: 'running' });
+    fixture.componentRef.setInput('agent', agent);
+    const click = () => fixture.componentInstance.onA2uiAction({ version: '1.0' });
+    let finish!: () => void;
+    const submit = vi.spyOn(agent, 'submit')
+      .mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve('success'); }))
+      .mockImplementationOnce(() => new Promise(() => undefined));
+    click();
+    agent.status.set('idle');
+    agent.inputBlocked.set({ reason: 'interrupt' });
+    click();
+    expect(submit).not.toHaveBeenCalled();
+    agent.inputBlocked.set(undefined);
+    click();
+    agent.threadId.set('other');
+    click();
+    finish();
+    await Promise.resolve();
+    click();
+    expect(submit).toHaveBeenCalledTimes(2);
   });
 });
 

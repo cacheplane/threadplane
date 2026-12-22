@@ -23,11 +23,40 @@ export function createA2uiSurfaces(options: RuntimeOptions = {}): A2uiSurfaces {
   >();
   const subscribers = new Set<() => void>();
   const handlers = new Set<NonNullable<RuntimeOptions['send']>>();
+  let dispatching = false;
+  let actionPending = false;
+  let disposed = false;
   const engine = createA2uiRuntime({
     ...options,
     send(frame, metadata) {
-      options.send?.(frame, metadata);
-      for (const handler of handlers) handler(frame, metadata);
+      if (!('action' in frame)) {
+        options.send?.(frame, metadata);
+        for (const handler of handlers) handler(frame, metadata);
+        return;
+      }
+      if (dispatching || actionPending) return;
+      // Lock before calling the host, including synchronous re-entry. A void
+      // listener completes immediately. Wait for every asynchronous recipient.
+      dispatching = true;
+      const pending: Promise<unknown>[] = [];
+      function track(value: unknown) {
+        if (value && typeof (value as PromiseLike<unknown>).then === 'function')
+          pending.push(Promise.resolve(value));
+      }
+      try {
+        track(options.send?.(frame, metadata));
+        for (const handler of handlers) track(handler(frame, metadata));
+      } finally {
+        dispatching = false;
+        if (pending.length) {
+          actionPending = true;
+          void Promise.allSettled(pending).then(() => {
+            actionPending = false;
+            if (!disposed) publish();
+          });
+          if (!disposed) publish();
+        }
+      }
     },
   });
   let snapshot: A2uiSurfacesSnapshot = Object.freeze({
@@ -48,7 +77,10 @@ export function createA2uiSurfaces(options: RuntimeOptions = {}): A2uiSurfaces {
       });
     }
     if (!surfaces.length && !snapshot.surfaces.length) return;
-    snapshot = captureValue({ surfaces }) as unknown as A2uiSurfacesSnapshot;
+    snapshot = captureValue({
+      surfaces,
+      ...(actionPending && { actionPending: true }),
+    }) as unknown as A2uiSurfacesSnapshot;
     for (const notify of subscribers) notify();
   }
   const unsubscribe = engine.subscribe(publish);
@@ -75,6 +107,7 @@ export function createA2uiSurfaces(options: RuntimeOptions = {}): A2uiSurfaces {
     publish();
   }
   function dispose() {
+    disposed = true;
     unsubscribe();
     entries.clear();
     handlers.clear();
