@@ -285,6 +285,7 @@ function candidate() {
           reason:
             'Delete 1 backups (2.5 GB): proof-delete. This permanently removes them from storage and cannot be undone.',
           ids: ['proof-delete'],
+          total_gb: 2.5,
         },
       },
       restored: {
@@ -335,6 +336,12 @@ const mutations: [string, (value: ReturnType<typeof candidate>) => void][] = [
     (v) => {
       const index = v.requests.findIndex((q) => q.path === '/threads/search');
       v.requests.unshift(...v.requests.splice(index, 1));
+    },
+  ],
+  [
+    'incorrect approval size',
+    (v) => {
+      v.proof.cases[0].interrupt.value.total_gb = 3;
     },
   ],
   [
