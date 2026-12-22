@@ -7,4 +7,7 @@ export const CHAT_INTERRUPT_STYLES = `
     overflow-wrap: anywhere;
   }
   .chat-interrupt__body { margin: 0; white-space: pre-wrap; max-width: 100%; }
+  @media (forced-colors: active) {
+    .chat-interrupt { border-color: CanvasText; }
+  }
 `;
