@@ -279,14 +279,16 @@ describe('0.1.0 release figures, against today', () => {
       'apps/website/content/blog/2026-08-31-we-measured-the-runtime-swap.mdx'
     );
     expect(swap).toContain(
-      'Messages, tool calls, and shared state crossed three non-LangGraph runtimes with zero changes to the adapter.'
-    );
-    expect(swap).toContain('The Strands state test was partial.');
-    expect(swap).toContain(
-      'Testing approvals exposed two bugs in our adapter.'
+      'Messages, tool calls and shared state crossed without a single change to our adapter.'
     );
     expect(swap).toContain(
-      '### We keyed interrupts on a convention, not on the protocol'
+      'Shared state on Strands is the one cell that isn\'t a full "Yes."'
+    );
+    expect(swap).toContain(
+      'Approvals broke twice.\nBoth breaks were in our code'
+    );
+    expect(swap).toContain(
+      'Our adapter didn\'t read that outcome.\nIt watched for a `CUSTOM` event named `on_interrupt`'
     );
     expect(post).toContain(
       'Messages, tool calls and shared state crossed all three with no changes to the adapter, though Strands only sends state in part.'
