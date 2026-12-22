@@ -1,6 +1,7 @@
 import { basicCatalogId } from '@threadplane/a2ui';
 import { describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { ErrorHandler, inject, Injector } from '@angular/core';
 import {
   A2uiMessageSurfacesComponent,
   a2uiRenderer,
@@ -123,6 +124,133 @@ describe('A2uiMessageSurfacesComponent', () => {
       version: '1.0',
       action: { name: 'book' },
     });
+  });
+});
+
+describe('native action routing', () => {
+  function booking(options: object) {
+    const submit = vi.fn();
+    const emit = vi.fn();
+    const save = vi.fn(async () => {
+      expect(inject(Injector)).toBeDefined();
+      return 'Saved';
+    });
+    const fixture = TestBed.createComponent(A2uiMessageSurfacesComponent);
+    fixture.componentRef.setInput(
+      'source',
+      JSON.stringify({
+        version: '1.0',
+        createSurface: {
+          surfaceId: 'trip',
+          catalogId: basicCatalogId,
+          dataModel: { guest: 'Ada' },
+          components: [
+            {
+              id: 'root',
+              component: 'Button',
+              child: 'label',
+              action: {
+                event: {
+                  name: 'save',
+                  context: { guest: { '@path': '/guest' } },
+                },
+              },
+            },
+            { id: 'label', component: 'Text', text: 'Save' },
+          ],
+        },
+      })
+    );
+    fixture.componentRef.setInput('messageIndex', 4);
+    fixture.componentRef.setInput('options', options);
+    fixture.componentRef.setInput('handlers', { save });
+    fixture.componentRef.setInput('emitEvent', emit);
+    fixture.componentRef.setInput('submitAction', submit);
+    fixture.detectChanges();
+    const click = () => fixture.nativeElement.querySelector('button').click();
+    return { fixture, click, save, submit, emit };
+  }
+
+  it('only invokes explicitly local events and reports resolved results with their source', async () => {
+    const { click, save, submit, emit } = booking({ localEvents: ['save'] });
+    click();
+    await vi.waitFor(() =>
+      expect(emit).toHaveBeenCalledWith(
+        {
+          type: 'handler',
+          action: 'save',
+          params: { guest: 'Ada' },
+          result: 'Saved',
+        },
+        4,
+        'trip'
+      )
+    );
+    expect(save).toHaveBeenCalledExactlyOnceWith({ guest: 'Ada' });
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('keeps unrelated handlers isolated and gives a custom transport sole delivery', () => {
+    const normal = booking({});
+    normal.click();
+    expect(normal.submit).toHaveBeenCalledTimes(1);
+    expect(normal.save).not.toHaveBeenCalled();
+    const send = vi.fn();
+    const custom = booking({ localEvents: ['save'], runtime: { send } });
+    custom.click();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(custom.save).not.toHaveBeenCalled();
+    expect(custom.submit).not.toHaveBeenCalled();
+  });
+
+  it('reports a failed local handler without submitting the context to the agent', async () => {
+    const handleError = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [{ provide: ErrorHandler, useValue: { handleError } }],
+    });
+    const { click, emit, save, submit } = booking({ localEvents: ['save'] });
+    const error = Error('Preview failed');
+    save.mockRejectedValueOnce(error);
+    click();
+    await vi.waitFor(() => expect(handleError).toHaveBeenCalledWith(error));
+    expect(emit).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
+    click();
+    await vi.waitFor(() => expect(emit).toHaveBeenCalledTimes(1));
+  });
+
+  it('ignores a result after the message is destroyed', async () => {
+    const { fixture, click, emit, save } = booking({ localEvents: ['save'] });
+    click();
+    expect(save).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+    await Promise.resolve();
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('does not report an asynchronous result on a replacement surface', async () => {
+    const { fixture, click, emit, save } = booking({ localEvents: ['save'] });
+    let finish!: (result: string) => void;
+    const gate = new Promise<string>((resolve) => {
+      finish = resolve;
+    });
+    save.mockReturnValueOnce(gate);
+    click();
+    expect(save).toHaveBeenCalledTimes(1);
+    fixture.componentRef.setInput('source', surface('trip', 'Replacement'));
+    fixture.detectChanges();
+    finish('ready');
+    await gate;
+    expect(emit).not.toHaveBeenCalled();
+  });
+
+  it('never submits local actions when a handler is missing or inherited', () => {
+    const { click, save, submit, fixture } = booking({ localEvents: ['save'] });
+    fixture.componentRef.setInput('handlers', Object.create({ save }));
+    fixture.detectChanges();
+    click();
+    expect(save).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
   });
 });
 

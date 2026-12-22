@@ -1,6 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ErrorHandler,
+  Injector,
+  inject,
+  runInInjectionContext,
   computed,
   effect,
   input,
@@ -25,6 +29,8 @@ export interface A2uiRendererOptions {
   readonly catalog?: ViewRegistry;
   readonly catalogs?: A2uiV1Catalogs;
   readonly runtime?: RuntimeOptions;
+  /** Event names routed exclusively to the matching Chat handlers when no custom transport is set. */
+  readonly localEvents?: readonly string[];
 }
 
 /** Renders the completed 1.0 lines of one assistant message. */
@@ -58,6 +64,8 @@ export class A2uiMessageSurfacesComponent {
   readonly emitEvent = input<
     (event: RenderEvent, messageIndex: number, surfaceId: string) => void
   >(() => undefined);
+  private readonly injector = inject(Injector);
+  private readonly errors = inject(ErrorHandler);
   protected readonly basic = a2uiBasicCatalog();
   protected readonly store = signal<A2uiSurfaces | undefined>(undefined);
   protected readonly ids = signal<string[]>([]);
@@ -67,11 +75,49 @@ export class A2uiMessageSurfacesComponent {
     return createA2uiMessageReader({
       ...runtime,
       send: (frame, metadata) => {
-        if (runtime?.send) runtime.send(frame, metadata);
-        else if ('action' in frame) this.submitAction()(frame);
+        if (runtime?.send) return runtime.send(frame, metadata);
+        if ('action' in frame) return this.dispatchAction(frame);
       },
     });
   });
+  private dispatchAction(frame: A2uiActionMessage) {
+    const { name } = frame.action;
+    if (!this.options()?.localEvents?.includes(name))
+      return this.submitAction()(frame);
+    // Do not expose unrelated Chat handlers or send local parameters to the agent.
+    const handlers = this.handlers();
+    if (!Object.hasOwn(handlers, name) || typeof handlers[name] !== 'function')
+      return;
+    return this.runLocal(frame, handlers[name]);
+  }
+
+  private async runLocal(
+    frame: A2uiActionMessage,
+    handler: (params: Record<string, unknown>) => unknown
+  ) {
+    const { name, context, surfaceId } = frame.action;
+    const store = this.store();
+    const generation = store?.runtime.surface(surfaceId)?.generation;
+    const index = this.messageIndex();
+    try {
+      const result = await runInInjectionContext(this.injector, () =>
+        handler(context)
+      );
+      if (
+        this.store() === store &&
+        store?.runtime.surface(surfaceId)?.generation === generation
+      ) {
+        this.emitEvent()(
+          { type: 'handler', action: name, params: context, result },
+          index,
+          surfaceId
+        );
+      }
+    } catch (error) {
+      this.errors.handleError(error);
+    }
+  }
+
   constructor() {
     effect((cleanup) => {
       const reader = this.reader();
