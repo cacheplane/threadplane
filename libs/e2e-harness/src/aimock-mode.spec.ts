@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { backendModelEnv, resolveAimockLaunch } from './aimock-mode';
+import { backendModelEnv, decisionModelEnv, resolveAimockLaunch } from './aimock-mode';
 
 describe('resolveAimockLaunch', () => {
   const saved = { ...process.env };
@@ -107,5 +107,21 @@ describe('backendModelEnv', () => {
     const env = backendModelEnv(aimock, { openaiApiKey: 'sk-real', typesafeApiKey: undefined }, { PATH: '/bin' });
     expect('TYPESAFE_API_KEY' in env).toBe(false);
     expect(env['TYPESAFE_BASE_URL']).toBe('http://127.0.0.1:4010');
+  });
+});
+
+describe('decisionModelEnv', () => {
+  const aimock = { url: 'http://127.0.0.1:4010' };
+
+  it('holds only the decision model settings', () => {
+    expect(decisionModelEnv(aimock, { typesafeApiKey: 'test-not-used' })).toEqual({
+      TYPESAFE_BASE_URL: 'http://127.0.0.1:4010',
+      TYPESAFE_API_KEY: 'test-not-used',
+    });
+  });
+
+  it('has no key entry when record mode has none, so a spread adds nothing for it', () => {
+    const env = { ...decisionModelEnv(aimock, { typesafeApiKey: undefined }) };
+    expect(env).toEqual({ TYPESAFE_BASE_URL: 'http://127.0.0.1:4010' });
   });
 });

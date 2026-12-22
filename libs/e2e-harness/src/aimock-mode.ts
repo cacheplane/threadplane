@@ -56,12 +56,24 @@ export function backendModelEnv(
   launch: Pick<AimockLaunch, 'openaiApiKey' | 'typesafeApiKey'>,
   base: NodeJS.ProcessEnv = process.env,
 ): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {
+  return {
     ...base,
     OPENAI_BASE_URL: aimock.baseUrl,
     OPENAI_API_KEY: launch.openaiApiKey,
-    TYPESAFE_BASE_URL: aimock.url,
+    ...decisionModelEnv(aimock, launch),
   };
+}
+
+/**
+ * The decision model (System One) half of a spawned backend's environment.
+ * TYPESAFE_API_KEY is left out when record mode has no key, so the backend
+ * inherits nothing and chat-only recordings need no decision key.
+ */
+export function decisionModelEnv(
+  aimock: Pick<AimockHandle, 'url'>,
+  launch: Pick<AimockLaunch, 'typesafeApiKey'>,
+): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = { TYPESAFE_BASE_URL: aimock.url };
   if (launch.typesafeApiKey !== undefined) env['TYPESAFE_API_KEY'] = launch.typesafeApiKey;
   return env;
 }
