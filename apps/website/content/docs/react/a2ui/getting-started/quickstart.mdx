@@ -65,3 +65,5 @@ Call `createBooking()` once when starting the session and render `<Booking runti
 This form uses only Basic. See [catalogs and overrides](/docs/react/chat/a2ui/catalog) for the experimental Foundation extension.
 
 With a live agent, route the `send` callback back to the agent that created this surface. Feed subsequent responses to the same runtime using the [message protocol](/docs/react/a2ui/guides/message-protocol).
+
+To see a server handle the edited values, [try the Strands guest form](/integrations/strands-agents#guest-form). In the standalone starter, open `/guest-react.html`, edit the meeting details and request approval. Reload during the approval step to check that the same proposal returns.

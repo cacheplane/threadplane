@@ -1,7 +1,7 @@
 {
   "name": "@threadplane/angular",
   "version": "0.5.0-rc.1",
-  "description": "Open-source Angular AI chat UI for LangGraph and AG-UI. Stream replies, display tool calls and collect approvals with Angular Signals.",
+  "description": "Agent UI for Angular with Signals, streaming chat, tool approvals and A2UI forms for LangGraph and AG-UI sessions.",
   "keywords": [
     "angular",
     "angular-components",
@@ -11,7 +11,9 @@
     "generative-ui",
     "agent",
     "signals",
-    "threadplane"
+    "threadplane",
+    "a2ui",
+    "agent-ui"
   ],
   "license": "MIT",
   "repository": {
@@ -19,7 +21,7 @@
     "url": "https://github.com/cacheplane/threadplane.git",
     "directory": "libs/angular"
   },
-  "homepage": "https://threadplane.ai/chat",
+  "homepage": "https://threadplane.ai/angular",
   "bugs": {
     "url": "https://github.com/cacheplane/threadplane/issues"
   },
