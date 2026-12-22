@@ -130,6 +130,10 @@
 #ChatWindow .native {
   height: 280px;
 }
+#CitationPreview .cell {
+  /* The inline preview uses the gallery cell as its overlay boundary. */
+  --chat-overlay-width: 100%;
+}
 #Timeline chat-timeline {
   display: flex;
   flex-wrap: wrap;
