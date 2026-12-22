@@ -277,7 +277,7 @@ export class InteractiveChatComponent {
 
 ## A2UI Rendering
 
-Chat loads the Basic renderer on the first message prefixed with `---a2ui_JSON---`. The lazy import below requires a build after `0.5.0-rc.0`. For that candidate or for server rendering, use the eager import from `@threadplane/angular/a2ui`. See [A2UI in Angular Chat](/docs/angular/chat/a2ui/overview) for capability negotiation.
+Starting with `0.5.0-rc.1`, the Chat entry point loads the Basic renderer on the first message prefixed with `---a2ui_JSON---`. For server rendering or `0.5.0-rc.0`, use the eager import from `@threadplane/angular/a2ui`. See [A2UI in Angular Chat](/docs/angular/chat/a2ui/overview) for capability negotiation.
 
 ```typescript
 import { ChatComponent } from '@threadplane/angular/chat';
