@@ -341,8 +341,13 @@ describe('real API Extractor declaration generation', () => {
     expect(() => readFileSync(path.join(output, 'obsolete.json'))).toThrow();
   }, 120000);
 });
-it('reconciles all 9 SDK projects and 44 typed import entrypoints', () => {
-  expect(SDK_ENTRYPOINTS).toHaveLength(44);
+it('reconciles all 9 SDK projects and 45 typed import entrypoints', () => {
+  expect(SDK_ENTRYPOINTS).toHaveLength(45);
+  expect(SDK_ENTRYPOINTS.find((entry) => entry.id === 'angular/chat/a2ui')).toMatchObject({
+    importPath: '@threadplane/angular/chat/a2ui',
+    framework: 'angular',
+    docLibrary: 'chat',
+  });
   expect(new Set(SDK_ENTRYPOINTS.map((entry) => entry.project)).size).toBe(9);
   expect(() => validateRegistry(root, SDK_ENTRYPOINTS)).not.toThrow();
   expect(() =>

@@ -51,6 +51,25 @@ test('shipped inputs follow the entry through static and dynamic imports and ski
   ]);
   assert.throws(() => angularVerifier.shippedInputs({ outputs: { 'orphan.js': stats.outputs['orphan.js'] } }), /main entry/);
 });
+test('A2UI must be reachable on demand and absent from every startup chunk', () => {
+  const engine = 'node_modules/@threadplane/a2ui/src/v1/engine.generated.js';
+  const outputs = {
+    'main.js': { entryPoint: 'src/main.ts', imports: [
+      { path: 'shared.js', kind: 'import-statement' },
+      { path: 'form.js', kind: 'dynamic-import' },
+    ] },
+    'shared.js': { inputs: {} },
+    'form.js': { inputs: { [engine]: { bytesInOutput: 10 } } },
+  };
+  angularVerifier.assertDeferredA2ui({ outputs });
+  outputs['shared.js'].inputs['node_modules/zod/index.js'] = { bytesInOutput: 1 };
+  assert.throws(() => angularVerifier.assertDeferredA2ui({ outputs }), /Eager A2UI/);
+  outputs['shared.js'].inputs = {};
+  outputs['main.js'].imports[1].kind = 'import-statement';
+  assert.throws(() => angularVerifier.assertDeferredA2ui({ outputs }), /Eager A2UI/);
+  outputs['main.js'].imports.pop();
+  assert.throws(() => angularVerifier.assertDeferredA2ui({ outputs }), /Missing reachable/);
+});
 test('Angular consumer pins runtime and tool versions from the root lock, not smoke lanes', () => {
   assert.equal(typeof angularVerifier.lockedAngularManifest, 'function');
   const result = angularVerifier.lockedAngularManifest({ private: true }, lock());

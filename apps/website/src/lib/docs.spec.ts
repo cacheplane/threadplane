@@ -478,6 +478,7 @@ describe('website docs bindings', () => {
       '@threadplane/angular/a2ui',
       '@threadplane/angular/a2ui/foundation',
       '@threadplane/angular/chat',
+      '@threadplane/angular/chat/a2ui',
       '@threadplane/angular/chat/debug',
       '@threadplane/angular/chat/math',
       '@threadplane/angular/chat/threads',

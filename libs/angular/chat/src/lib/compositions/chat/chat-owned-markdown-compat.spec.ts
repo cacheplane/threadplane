@@ -16,8 +16,8 @@ import {
   A2uiMessageSurfacesComponent,
   A2uiV1SurfaceComponent,
   a2uiBasicCatalog,
-  a2uiRenderer,
 } from '@threadplane/angular/a2ui';
+import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
 import { ChatStreamingMdComponent, STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY, type StreamingMarkdownDocument } from '../../streaming/streaming-markdown.component';
 import { createContentClassifier, type ContentClassifier } from '../../streaming/content-classifier';
 import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
@@ -379,7 +379,7 @@ describe('Chat owned markdown compatibility', () => {
       view.fixture.componentRef.setInput('views', a2uiBasicCatalog());
       if (kind === 'a2ui') view.fixture.componentRef.setInput('a2ui', a2uiRenderer());
       await view.settle();
-      const richTag = kind === 'json-render' ? 'CHAT-GENERATIVE-UI' : 'A2UI-MESSAGE-SURFACES';
+      const richTag = kind === 'json-render' ? 'CHAT-GENERATIVE-UI' : 'CHAT-DEFERRED-A2UI';
       expect([...body.children].map(child => child.tagName)).toEqual([
         'CHAT-TOOL-CALLS', 'CHAT-TOOL-VIEWS', 'CHAT-STREAMING-MD', richTag, 'SPAN',
       ]);
@@ -451,7 +451,7 @@ describe('Chat owned markdown compatibility', () => {
     expect(renderer.handlers()).toBe(handlers);
     expect(update).not.toHaveBeenCalled();
     expect(body.lastElementChild?.className).toBe('chat-message__caret');
-    expect([...body.children].map(child => child.tagName)).toEqual(['CHAT-TOOL-CALLS', 'CHAT-TOOL-VIEWS', 'A2UI-MESSAGE-SURFACES', 'SPAN']);
+    expect([...body.children].map(child => child.tagName)).toEqual(['CHAT-TOOL-CALLS', 'CHAT-TOOL-VIEWS', 'CHAT-DEFERRED-A2UI', 'SPAN']);
     view.fixture.componentRef.setInput('a2ui', undefined); await view.settle();
     expect(body.querySelector('a2ui-v1-surface')).toBeNull();
     expect(body.querySelector('.chat-a2ui-source')?.textContent).toBe(content);

@@ -37,6 +37,11 @@ async function release(request: APIRequestContext) {
   await request.post('/__release-state');
   await request.post('/__release');
 }
+// The confirming status shows before the app sends the checkpoint read, and a
+// release with nothing held does nothing: wait until the proxy holds the read.
+async function heldCheckpoint(request: APIRequestContext) {
+  await expect.poll(async () => (await (await request.get('/__lifetime')).json()).activeState).toBe(true);
+}
 /** Server-sent events as the real server framed them (CRLF or LF). */
 function events(text: string) {
   return text.split(/\r?\n\r?\n/).filter(Boolean).map(block => {
@@ -86,6 +91,7 @@ test('literal genuine teach, same-thread edit, new-thread scoped prompt recall a
   await expect(page.getByRole('status')).toHaveText('Confirming saved conversation…', { timeout: 30000 });
   await expect(page.getByTestId('memory-source')).toHaveText('store observed during this run');
   await expect(page.getByTestId('memory-file').locator('pre')).toHaveText(literal, { useInnerText: false });
+  await heldCheckpoint(request);
   await release(request);
   await saved(page);
   await configure(request, 'teach');
@@ -224,6 +230,7 @@ test('active captured scope settles with warning and later replacement blocks fu
   await other.goto(base);
   await other.evaluate(k => localStorage.setItem(k, crypto.randomUUID()), key);
   await other.close();
+  await heldCheckpoint(request);
   await release(request);
   await expect(page.getByTestId('memory-scope-warning')).toBeVisible();
   await expect(page.getByTestId('memory-source')).toHaveText('confirmed checkpoint at read time');

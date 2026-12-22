@@ -2362,6 +2362,51 @@ describe('cockpit capability wiring', () => {
     return next;
   };
 
+  it.each(['langgraph', 'ag-ui'] as const)(
+    'checks the exact adapter and context for deferred %s sessions',
+    (adapter) => {
+      const moduleName = '@threadplane/' + adapter;
+      const direct = `(await import('${moduleName}')).createSession`;
+      const check = (callee: string, options = fixtureSessionOptions[adapter]) =>
+        inspectRuntimeTargetSource(
+          fixtureAppConfig(
+            adapter,
+            changed(fixtureProvider(adapter, options), '=> createSession(', `=> ${callee}(`),
+            changed(fixtureImports[adapter], `import { createSession } from '${moduleName}';`, '')
+          ),
+          'src/app/app.config.ts',
+          adapter
+        );
+      const result = check(direct);
+      expect(result.issues).toEqual([]);
+      expect(
+        hasExactImportBinding(
+          result.providerCalls[0].createSessionBinding,
+          moduleName,
+          'createSession'
+        )
+      ).toBe(true);
+      const outside = inspectRuntimeTargetSource(
+        `export const start = async () => ${direct}({});`,
+        'src/app/other.ts',
+        adapter
+      );
+      expect(kindsOf(outside.issues)).toContain('session-outside-provider-factory');
+      const other = adapter === 'langgraph' ? 'ag-ui' : 'langgraph';
+      for (const invalid of [
+        `(await import('@threadplane/${other}')).createSession`,
+        "(await import('./adapter')).createSession",
+        '(await import(moduleName)).createSession',
+        `(await load('${moduleName}')).createSession`,
+        `(await import('${moduleName}')).makeSession`,
+      ]) {
+        expect(kindsOf(check(invalid).issues)).toContain('noncanonical-provider-wiring');
+      }
+      const missing = changed(fixtureSessionOptions[adapter], 'threadId: context.threadId,', '');
+      expect(check(direct, missing).issues.some(issue => issue.detail.includes('threadId'))).toBe(true);
+    }
+  );
+
   it('accepts every correct form of the session wiring', () => {
     expect(sessionIssues('langgraph', langGraphOptions)).toEqual([]);
     expect(sessionIssues('ag-ui', agUiOptions)).toEqual([]);

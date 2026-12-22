@@ -18,6 +18,7 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ['ag-ui', 'shared', 'src/public-api.ts'],
   ['angular', 'angular', 'src/public-api.ts'],
   ['angular/chat', 'angular', 'chat/src/public-api.ts'],
+  ['angular/chat/a2ui', 'angular', 'chat/a2ui/public-api.ts'],
   ['angular/a2ui', 'angular', 'a2ui/public-api.ts'],
   ['angular/a2ui/v1', 'angular', 'a2ui/v1/public-api.ts'],
   ['angular/a2ui/foundation', 'angular', 'a2ui/foundation/public-api.ts'],
@@ -77,6 +78,7 @@ export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
     );
     const docLibrary = [
       'angular/chat',
+      'angular/chat/a2ui',
       'angular/chat/debug',
       'angular/chat/math',
       'angular/chat/citations',

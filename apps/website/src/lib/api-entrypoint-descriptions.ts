@@ -12,6 +12,7 @@ const descriptions: Record<string, string> = {
   'angular/a2ui': 'Render A2UI surfaces in Angular chat applications.',
   'angular/a2ui/v1': 'Render an A2UI Basic 1.0 surface in Angular.',
   'angular/chat': 'Conversation components for Angular applications.',
+  'angular/chat/a2ui': 'Load the native A2UI renderer when Chat receives an interactive message.',
   'angular/chat/debug': 'Inspect conversation state and runtime events.',
   'angular/chat/math': 'Render LaTeX math in chat with your application KaTeX.',
   'angular/chat/threads': 'List, organize and switch conversations.',

@@ -1,21 +1,20 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { A2uiMessageSurfacesComponent } from '@threadplane/angular/a2ui';
 import type { A2uiRendererOptions } from '@threadplane/angular/a2ui';
-import type { ChatA2uiInputs, ChatA2uiRenderer } from '@threadplane/angular/chat';
-import type { basicCatalogId } from '@threadplane/a2ui';
+import type {
+  ChatA2uiInputs,
+  ChatA2uiRenderer,
+} from '@threadplane/angular/chat';
 
-// Advertise Basic without importing the engine into the initial bundle.
-const basic: typeof basicCatalogId =
-  'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
-export const flightCapabilities = {
-  '1.0': { supportedCatalogIds: [basic] },
-};
+export { a2uiRendererCapabilities } from './capabilities';
+export type { A2uiRendererOptions } from '@threadplane/angular/a2ui';
 
 // Chat creates this host only for an A2UI message. Keep the latest streaming
 // inputs available while Angular downloads the protocol engine and Basic views.
 @Component({
-  selector: 'app-deferred-a2ui',
+  selector: 'chat-deferred-a2ui',
   standalone: true,
+  host: { style: 'display: contents' },
   imports: [A2uiMessageSurfacesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -29,8 +28,8 @@ export const flightCapabilities = {
         [submitAction]="submitAction()"
         [emitEvent]="emitEvent()"
       />
-    } @loading {
-      <span role="status">Loading form…</span>
+    } @loading (after 150ms) {
+      <span role="status">Loading interactive message…</span>
     } @error {
       <span role="status">This interactive message is unavailable.</span>
     }
@@ -46,6 +45,7 @@ class DeferredA2uiComponent {
   readonly emitEvent = input.required<ChatA2uiInputs['emitEvent']>();
 }
 
-export const deferredA2ui: ChatA2uiRenderer = {
-  component: DeferredA2uiComponent,
-};
+/** Load Basic on the first A2UI message. Pass experimentalFoundation() to opt in to Foundation. */
+export function a2uiRenderer(options?: A2uiRendererOptions): ChatA2uiRenderer {
+  return { component: DeferredA2uiComponent, options };
+}

@@ -14,6 +14,7 @@
   "include": [
     "src/**/*.ts",
     "chat/src/**/*.ts",
+    "chat/a2ui/**/*.ts",
     "a2ui/**/*.ts",
     "chat/debug/**/*.ts",
     "chat/math/**/*.ts",
@@ -35,6 +36,7 @@
     "src/**/*.type-test.ts",
     "src/**/*.type-spec.ts",
     "chat/src/**/*.spec.ts",
+    "chat/a2ui/**/*.spec.ts",
     "chat/src/**/*.test.ts",
     "chat/src/**/*.type-test.ts",
     "chat/src/**/*.type-spec.ts",

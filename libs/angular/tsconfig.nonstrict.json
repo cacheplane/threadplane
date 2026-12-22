@@ -5,6 +5,7 @@
   "extends": "../core/tsconfig.nonstrict.json",
   "files": [
     "chat/src/public-api.ts",
+    "chat/a2ui/public-api.ts",
     "a2ui/public-api.ts",
     "a2ui/v1/public-api.ts",
     "a2ui/foundation/public-api.ts",
