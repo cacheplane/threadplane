@@ -406,6 +406,12 @@ export function createAgent<TSession extends AgentSessionLike>(
   const threadId = signal<string | null>(initialThreadId);
   const isThreadLoading = signal(false);
   const sessionEpoch = signal(0);
+  /**
+   * The shown session, as a signal, so a reactive read of an optional member
+   * follows it. Commands still look the session up untracked, so calling one
+   * from an effect never makes the effect depend on which session is shown.
+   */
+  const shown = signal<AgentSessionLike | undefined>(undefined);
   const stopListeners = new Set<() => void>();
   const customEvents = signal<readonly AgentSessionCustomEvent[]>([]);
   const customListeners = new Set<(event: AgentSessionCustomEvent) => void>();
@@ -518,6 +524,7 @@ export function createAgent<TSession extends AgentSessionLike>(
       settle(() => old.dispose());
     }
     active = binding;
+    shown.set(session);
 
     let snapshot = session.getSnapshot();
     source.set(snapshot);
@@ -618,6 +625,7 @@ export function createAgent<TSession extends AgentSessionLike>(
     registry.unregister(lifecycle);
     const last = active;
     active = undefined;
+    shown.set(undefined);
     // A session still pending is disposed when it resolves.
     pending = undefined;
     const destroyedError = new Error('The agent was destroyed.');
@@ -674,6 +682,26 @@ export function createAgent<TSession extends AgentSessionLike>(
   };
   const commands = new Map<string, (...args: unknown[]) => unknown>();
   const fields = new Map<string, Signal<unknown>>();
+  const presence = new Map<string, Signal<boolean>>();
+
+  /**
+   * Whether the shown session or its snapshot holds an optional member, read
+   * reactively. The answer changes only when a session that has the member
+   * replaces one that lacks it, or back, so a `computed()` that checks one is
+   * recalculated then and not for each snapshot.
+   */
+  function present(key: string) {
+    let held = presence.get(key);
+    if (!held) {
+      held = computed(
+        () =>
+          holds((shown() ?? {}) as Members, key) ||
+          holds(source() as Members, key)
+      );
+      presence.set(key, held);
+    }
+    return held();
+  }
 
   function command(key: string) {
     if (key === 'onCustomEvent') return onCustomEvent;
@@ -738,6 +766,7 @@ export function createAgent<TSession extends AgentSessionLike>(
     if (Object.hasOwn(controls, key)) return true;
     if (PLUMBING.has(key)) return false;
     if (!active && REQUIRED_COMMANDS.has(key)) return true;
+    if (optionalCommands.has(key)) return present(key);
     return holds(session(), key) || holds(untracked(source), key);
   }
 
@@ -746,6 +775,9 @@ export function createAgent<TSession extends AgentSessionLike>(
     if (PLUMBING.has(key)) return undefined;
     // The commands every session has exist before the first one is adopted.
     if (!active && REQUIRED_COMMANDS.has(key)) return command(key);
+    // An optional member comes and goes with the session: read its presence
+    // reactively, so a check made before a session has it runs again after.
+    if (optionalCommands.has(key) && !present(key)) return undefined;
     const current = session();
     if (holds(current, key)) {
       const member = current[key];
