@@ -832,8 +832,8 @@
 .hero-demo-theme button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 0 11px;
+  gap: 4px;
+  padding: 0 12px;
   min-height: 32px;
   font: 600 13px/1 var(--font-sans);
   color: var(--color-text-secondary);
