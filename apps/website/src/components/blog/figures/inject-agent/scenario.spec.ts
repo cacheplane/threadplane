@@ -264,9 +264,12 @@ describe('injectAgent() figures scenario', () => {
     );
     expect(approval).toContain(`i.reason !== '${reason}'`);
     expect(server).toContain(
-      `"toolUse": {"toolUseId": str(uuid4()), "name": "${tool}"}`
+      `"calendar", ScriptedModel("${tool}", {"slot": "${slot}"}), ${tool}`
     );
-    expect(server).toContain(`json.dumps({"slot": "${slot}"})`);
+    expect(server).toContain(
+      '"toolUse": {"toolUseId": str(uuid4()), "name": self.name}'
+    );
+    expect(server).toContain('json.dumps(self.arguments)');
     expect(server).toContain(`tool_context.interrupt(\n        "${reason}"`);
     expect(server).toContain(`{"text": "${reply}"}`);
     expect(server).toContain(

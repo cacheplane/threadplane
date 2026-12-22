@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from ag_ui_strands import StrandsAgent, StrandsAgentConfig, add_strands_fastapi_endpoint
 from fastapi import FastAPI, HTTPException
+from guest import init_guests, review_meeting
 from strands import Agent, tool
 from strands.models.model import Model
 from strands.session import SnapshotSessionManager
@@ -18,6 +19,7 @@ DATA = Path(".sessions")
 DATA.mkdir(mode=0o700, exist_ok=True)
 DB = DATA / "calendar.db"
 with closing(sqlite3.connect(DB)) as db:
+    init_guests(db)
     db.execute("""CREATE TABLE IF NOT EXISTS decisions (
         thread TEXT PRIMARY KEY, decision TEXT UNIQUE, slot TEXT,
         status TEXT, reservation TEXT UNIQUE)""")
@@ -26,6 +28,10 @@ with closing(sqlite3.connect(DB)) as db:
 
 
 class ScriptedModel(Model):
+    def __init__(self, name, arguments):
+        self.name = name
+        self.arguments = arguments
+
     def get_config(self):
         return {"model_id": "local"}
 
@@ -44,12 +50,12 @@ class ScriptedModel(Model):
                 "contentBlockStart": {
                     "contentBlockIndex": 0,
                     "start": {
-                        "toolUse": {"toolUseId": str(uuid4()), "name": "reserve"}
+                        "toolUse": {"toolUseId": str(uuid4()), "name": self.name}
                     },
                 }
             }
             delta, stop = (
-                {"toolUse": {"input": json.dumps({"slot": "Tuesday 10:00"})}},
+                {"toolUse": {"input": json.dumps(self.arguments)}},
                 "tool_use",
             )
         yield {"contentBlockDelta": {"contentBlockIndex": 0, "delta": delta}}
@@ -121,23 +127,58 @@ def identify(request, data):
             raise ValueError
     except ValueError:
         raise HTTPException(400, "Expected a UUID thread")
-    return {"owner": data.thread_id}
+    return {"owner": data.thread_id, "database": str(DB)}
+
+
+def make_bridge(name, model, handler):
+    return StrandsAgent(
+        Agent(model=model, tools=[handler], callback_handler=None),
+        name=name,
+        config=StrandsAgentConfig(
+            thread_idle_timeout=900,
+            # Match template defaults with fresh per-thread state.
+            thread_agent_kwargs=lambda _: {
+                "sort_tools": False,
+                "conversation_manager": None,
+            },
+            session_manager_provider=lambda data: SnapshotSessionManager(
+                session_id=data.thread_id,
+                storage=LocalFileStorage(
+                    str(DATA if name == "calendar" else DATA / name)
+                ),
+            ),
+        ),
+    )
 
 
 app = FastAPI()
-bridge = StrandsAgent(
-    Agent(model=ScriptedModel(), tools=[reserve], callback_handler=None),
-    name="calendar",
-    config=StrandsAgentConfig(
-        thread_idle_timeout=900,
-        # Match the template defaults and let Strands create fresh per-thread state.
-        thread_agent_kwargs=lambda _: {"sort_tools": False, "conversation_manager": None},
-        session_manager_provider=lambda data: SnapshotSessionManager(
-            session_id=data.thread_id, storage=LocalFileStorage(str(DATA))
-        ),
-    ),
+bridge = make_bridge(
+    "calendar", ScriptedModel("reserve", {"slot": "Tuesday 10:00"}), reserve
+)
+guest_bridge = make_bridge("guest", ScriptedModel("review_meeting", {}), review_meeting)
+add_strands_fastapi_endpoint(
+    app, guest_bridge, "/guest-agent", invocation_state_provider=identify
 )
 add_strands_fastapi_endpoint(app, bridge, "/agent", invocation_state_provider=identify)
+
+
+@app.get("/guest-receipt/{thread}/{surface}")
+def guest_receipt(thread: UUID, surface: UUID):
+    with closing(sqlite3.connect(DB)) as db:
+        row = db.execute(
+            "SELECT guest, title, start_time, approved FROM meeting_reviews WHERE thread=? AND surface=?",
+            (str(thread), str(surface)),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "No guest receipt yet")
+    return dict(
+        threadId=str(thread),
+        surfaceId=str(surface),
+        guest=row[0],
+        title=row[1],
+        time=row[2],
+        approved=bool(row[3]),
+    )
 
 
 @app.get("/receipt/{thread}/{decision}")

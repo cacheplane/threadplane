@@ -74,3 +74,34 @@ button:hover {
   outline: 3px solid #3164de;
   outline-offset: 3px;
 }
+
+guest-app {
+  display: block;
+  overflow-wrap: anywhere;
+  --a2ui-input-bg: #fff;
+  --a2ui-surface: #fff;
+  --a2ui-surface-variant: #edf2fa;
+  --a2ui-on-surface: #15253e;
+  --a2ui-on-surface-variant: #52637c;
+  --a2ui-label: #465974;
+  --a2ui-error: #ab2420;
+  --a2ui-outline: #8090a6;
+  --a2ui-focus-ring-color: #3164de;
+  --a2ui-focus-ring-width: 3px;
+  --a2ui-spacing-1: 4px;
+  --a2ui-spacing-2: 8px;
+  --a2ui-spacing-3: 12px;
+  --a2ui-spacing-4: 16px;
+  --a2ui-spacing-5: 20px;
+  --a2ui-shape-small: 8px;
+  --a2ui-shape-medium: 10px;
+}
+
+guest-app input,
+guest-app button {
+  min-height: 44px;
+}
+
+guest-app button:disabled {
+  cursor: default;
+}

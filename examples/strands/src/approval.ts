@@ -1,8 +1,6 @@
-import {
-  createSession,
-  interruptSession,
-  type Session,
-} from '@threadplane/ag-ui';
+import { interruptSession, type Session } from '@threadplane/ag-ui';
+
+import { startSession } from './session';
 
 const object = (v: unknown) =>
   v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -81,27 +79,7 @@ function receipt(
 }
 
 type View = { message: string; actions: { label: string; run: () => void }[] };
-const key = 'scheduler:' + location.pathname;
-const threadId = sessionStorage.getItem(key) ?? crypto.randomUUID();
-sessionStorage.setItem(key, threadId);
-const session = createSession({
-  url: '/agent',
-  threadId,
-  persistence: {
-    namespace: 'scheduler',
-    store: {
-      async load(k) {
-        return JSON.parse(sessionStorage.getItem(k) ?? 'null');
-      },
-      async compareAndSwap(k, revision, next) {
-        const current = JSON.parse(sessionStorage.getItem(k) ?? 'null');
-        if ((current?.revision ?? null) !== revision) return false;
-        sessionStorage.setItem(k, JSON.stringify(next));
-        return true;
-      },
-    },
-  },
-});
+const { session, threadId, key } = startSession('/agent');
 
 let view: View = { message: 'Loading schedule…', actions: [] };
 const listeners = new Set<() => void>();
