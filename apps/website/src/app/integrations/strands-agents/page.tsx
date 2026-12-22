@@ -119,6 +119,29 @@ npm run dev`}</code>
           </p>
         </div>
       </section>
+      <section id="guest-form" className={styles.section}>
+        <h2>Send an A2UI 1.0 form through Strands</h2>
+        <div>
+          <p>
+            With the same servers running, open <code>/guest-angular.html</code>{' '}
+            or <code>/guest-react.html</code>. Choose{' '}
+            <strong>Request form</strong> and reload while the tool waits. Leave
+            Guest empty to see the required check. Enter Ada, change the meeting
+            title to Research and set Tuesday start to 14:30. Choose{' '}
+            <strong>Request approval</strong>.
+          </p>
+          <p>
+            The Strands tool sends a Basic form in the first interrupt. The{' '}
+            <a href={source + 'guest.ts'}>shared client</a> returns your edits
+            in the AG-UI resume payload. A second interrupt asks you to review{' '}
+            <strong>Research · Tuesday 14:30 · Ada</strong>. Reload, confirm the
+            details and choose Approve or Decline. The client verifies the
+            server receipt against the thread, surface, edited details and
+            decision. Use fictional names. The browser and local server store
+            the proposal.
+          </p>
+        </div>
+      </section>
       <section id="connect" className={styles.section}>
         <h2>Connect an existing agent</h2>
         <div>
@@ -130,8 +153,7 @@ npm run dev`}</code>
           <pre tabIndex={0} aria-label="Install the bridge">
             <code>
               uv pip install strands-agents==1.70.0 ag-ui-strands==1.2.0
-              ag-ui-protocol==1.0.0 fastapi==0.168.4
-              uvicorn==0.58.0
+              ag-ui-protocol==1.0.0 fastapi==0.168.4 uvicorn==0.58.0
             </code>
           </pre>
           <pre tabIndex={0} aria-label="FastAPI server.py">
@@ -149,9 +171,7 @@ add_strands_fastapi_endpoint(app, bridge, "/agent")`}</code>
             Keep credentials server-side and authorize every thread and receipt
             request.
           </p>
-          <p>
-            Install matching versions of the adapter and core package.
-          </p>
+          <p>Install matching versions of the adapter and core package.</p>
           <pre tabIndex={0} aria-label="Install the TypeScript session">
             <code>
               npm install --save-exact @threadplane/ag-ui@0.4.0
@@ -200,10 +220,13 @@ await session.submit('What can you help me with?');
           </p>
           <h3>An A2UI form is missing</h3>
           <p>
-            Check the renderer’s <code>a2ui_renderer_capabilities</code> state.
-            The Strands example emits <code>a2ui_operations</code> only when
-            the renderer advertises the 1.0 Basic catalog. Apply each versioned
-            operation to the session that requested it.
+            In the standalone guest example, check the interrupt reason on{' '}
+            <code>/guest-agent</code> for a Basic <code>createSurface</code>{' '}
+            frame. In the full scheduler, check the renderer’s{' '}
+            <code>a2ui_renderer_capabilities</code> state. The scheduler emits{' '}
+            <code>a2ui_operations</code> only when the renderer advertises the
+            1.0 Basic catalog. Apply each versioned operation to the session
+            that requested it.
           </p>
         </div>
       </section>
