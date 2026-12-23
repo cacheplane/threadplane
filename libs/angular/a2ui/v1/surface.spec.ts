@@ -134,6 +134,48 @@ it.each(['checkbox', 'chips'])(
     runtime.dispose();
   }
 );
+it('keeps the first tab selected when a removed selection returns', async () => {
+  const runtime = createA2uiRuntime();
+  const tabs = (ids: string[]) => ({
+    id: 'root', component: 'Tabs',
+    tabs: ids.map((child) => ({ title: child, child })),
+  });
+  const ids = ['a', 'b', 'c'];
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [tabs(ids), ...ids.map((id) => ({ id, component: 'Text', text: id }))],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  const host: HTMLElement = fixture.nativeElement;
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await refresh();
+  const update = async (remaining: string[]) => {
+    runtime.apply({
+      version: '1.0',
+      updateComponents: { surfaceId: 's', components: [tabs(remaining)] },
+    });
+    await refresh();
+  };
+  const selected = () => host.querySelector('[role=tab][aria-selected=true]')?.textContent;
+  host.querySelectorAll('button')[2].click();
+  await refresh();
+  expect(selected()).toBe('c');
+  await update(['a']);
+  expect(selected()).toBe('a');
+  await update(ids);
+  expect(selected()).toBe('a');
+  expect(host.querySelector('[role=tabpanel]')?.textContent).toBe('a');
+  runtime.dispose();
+});
+
 it('renders each templated list item with its own label and sends its own action', async () => {
   const send = vi.fn();
   const runtime = createA2uiRuntime({ send });
