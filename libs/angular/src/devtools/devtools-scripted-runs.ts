@@ -63,15 +63,17 @@ export const ARM_EVENT = 'threadplane:devtools:arm';
 export const DISARM_EVENT = 'threadplane:devtools:disarm';
 export const ACK_EVENT = 'threadplane:devtools:ack';
 
+// Plain literals: a bundler keeps an unused object whose values are computed,
+// which would leave this in production builds.
 export const SCRIPTED_RUN_LIMITS = {
   /** Runs per arm. */
   runs: 8,
   /** Frames (LangGraph) or events (AG-UI) per run. */
   itemsPerRun: 5_000,
-  /** UTF-8 bytes of the arm's JSON serialization. */
-  bytes: 2 * 1024 * 1024,
-  /** An arm not fully consumed by then is dropped and acknowledged `expired`. */
-  ttlMs: 10 * 60 * 1000,
+  /** UTF-8 bytes of the arm's JSON serialization: 2 MiB. */
+  bytes: 2_097_152,
+  /** An arm not fully consumed by then, ten minutes, is dropped and acknowledged `expired`. */
+  ttlMs: 600_000,
   /** Longest accepted armId. */
   armIdLength: 128,
   /** Longest accepted frame `event` / event `type`. */

@@ -86,6 +86,8 @@ const markers = [
   'kind:"render"',
   'unresolved:1',
   '__THREADPLANE_DEVTOOLS_DISABLED__',
+  // The scripted-run limits, a module constant nothing in production reads.
+  'itemsPerRun',
 ];
 
 const development = await bundle({});
