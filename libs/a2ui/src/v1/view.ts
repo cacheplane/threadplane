@@ -89,6 +89,33 @@ function malformedCheck(node: ComponentNode) {
   );
 }
 
+// Check against the entire authored option list, never a view's local filter.
+// Project only recoverable selections. The model changes on the next user edit.
+function choiceError(props: Record<string, unknown>): string {
+  const value = props['value'];
+  if (value == null || value === '') return '';
+  const options = props['options'];
+  const available = new Set(
+    Array.isArray(options)
+      ? options.flatMap((item) =>
+          record(item) && typeof item['value'] === 'string' ? [item['value']] : []
+        )
+      : []
+  );
+  const selected = Array.isArray(value)
+    ? value
+    : [typeof value === 'number' ? String(value) : value];
+  const valid = new Set<string>();
+  for (const item of selected)
+    if (typeof item === 'string' && available.has(item)) valid.add(item);
+  const single = props['variant'] !== 'multipleSelection';
+  if (valid.size === selected.length && (!single || valid.size <= 1)) return '';
+  // Conflicting radios cannot represent the model. Clear the projection so
+  // either choice can produce a change event, including the last checked one.
+  props['value'] = single ? [] : [...valid];
+  return single ? 'Choose one available option.' : 'Review the available options.';
+}
+
 // Native date/time strings are zero padded and normalized to local precision.
 // Keep optional empty fields valid. Required values still use authored checks.
 function dateBoundsError(props: Record<string, unknown>): string {
@@ -280,6 +307,16 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
   }
   const editable = !!writable('value');
   let fieldError = '';
+  if (isBasic && node.type === 'ChoicePicker') {
+    const binding = raw['value'];
+    if (binding instanceof WritableBinding && node.context) {
+      fieldError = choiceError(props);
+      if (fieldError)
+        options.invalidFields.add(
+          node.context.dataContext.resolvePath(binding.path)
+        );
+    }
+  }
   if (isBasic && node.type === 'DateTimeInput') {
     const binding = raw['value'];
     if (binding instanceof WritableBinding && node.context) {

@@ -277,6 +277,116 @@ it('fails closed on untyped check values and uses structured result precedence',
   expect(root().disabled).toBe(false);
   runtime.dispose();
 });
+it('keeps invalid seat values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      {
+        id: 'field',
+        component: 'ChoicePicker',
+        label: 'Seat',
+        value,
+        options: [
+          { label: 'Aisle', value: 'a' },
+          { label: 'Window', value: 'b' },
+        ],
+      },
+    ],
+    { answer: ['a'] }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)!.root!.children[0];
+  for (const input of [['a', 'b'], ['gone'], ['b', 'b'], ['a', 'gone']]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)!.root!.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of [[], ['a'], ['b'], 'a']) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)!.root!.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
+it('blocks a removed option, preserves the agent model and recovers when options return', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const seat = { '@path': '/seat' };
+  const aisle = { label: 'Aisle', value: 'a' };
+  const windowSeat = { label: 'Window', value: 'b' };
+  const picker = {
+    id: 'choice',
+    component: 'ChoicePicker',
+    variant: 'multipleSelection',
+    value: seat,
+    options: [aisle, windowSeat],
+  };
+  runtime.apply(
+    create(
+      [
+        {
+          id: 'root',
+          component: 'Column',
+          children: ['choice', 'save', 'cancel'],
+        },
+        picker,
+        {
+          ...button,
+          id: 'save',
+          action: { event: { name: 'save', context: { seat } } },
+        },
+        {
+          ...button,
+          id: 'cancel',
+          child: 'cancelLabel',
+          action: { event: { name: 'cancel' } },
+        },
+        label,
+        { ...label, id: 'cancelLabel', text: 'Cancel' },
+      ],
+      { seat: ['b'] }
+    )
+  );
+  const change = (options: typeof picker.options) =>
+    runtime.apply({
+      version,
+      updateComponents: {
+        surfaceId,
+        components: [{ ...picker, options }],
+      },
+    });
+  change([aisle]);
+  const children = runtime.surface(surfaceId)!.root!.children;
+  expect(children[0].props['value']).toEqual([]);
+  expect(runtime.model(surfaceId)).toEqual({ seat: ['b'] });
+  expect(children[1].disabled).toBe(true);
+  expect(children[2].disabled).toBe(false);
+  await children[1].press();
+  expect(send).not.toHaveBeenCalled();
+  change([aisle, windowSeat]);
+  await runtime.surface(surfaceId)!.root!.children[1].press();
+  expect(send.mock.calls[0][0].action.context).toEqual({ seat: ['b'] });
+  runtime.dispose();
+});
+
 it('writes typed values for each Basic input and fences history edits', () => {
   const fields = [
     { id: 'check', component: 'CheckBox', label: 'Agree' },

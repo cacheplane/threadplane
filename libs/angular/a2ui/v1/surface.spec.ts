@@ -43,6 +43,63 @@ const components = [
 const createSurface = { surfaceId: 's', catalogId: basicCatalogId };
 const dataModel = { guest: '', label: 'Guest name' };
 
+it('blocks an invalid seat until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'ChoicePicker',
+      label: 'Seat',
+      value,
+      options: [
+        { label: 'Aisle', value: 'a' },
+        { label: 'Window', value: 'b' },
+      ],
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: ['a', 'b'] },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    'available option'
+  );
+  expect(host.querySelector(':checked')).toBeNull();
+  input.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: ['a'] });
+  runtime.dispose();
+});
+
 it.each(['checkbox', 'chips'])(
   'disables read-only %s choices, including filtered results',
   async (displayStyle) => {
