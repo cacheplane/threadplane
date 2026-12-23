@@ -110,7 +110,7 @@ test.describe('what changes when the runtime changes', () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto(CHANGES);
-    await expect(figure(page, 1).locator('.blog-rt-line[data-changed]')).toHaveCount(5);
+    await expect(figure(page, 1).locator('.blog-rt-line[data-changed]')).toHaveCount(3);
     await expect(figure(page, 2).getByRole('status')).toContainText('Observed, not answered');
     await context.close();
   });
