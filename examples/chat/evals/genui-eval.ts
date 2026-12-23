@@ -1,5 +1,6 @@
 import {
-  createA2uiMessageParser,
+  createA2uiStream,
+  decodeA2ui,
   inspectA2uiMessage,
   type RuntimeOptions,
 } from '@threadplane/a2ui';
@@ -125,9 +126,12 @@ interface Group {
   readonly nodes: Node[];
 }
 
-function a2uiGroups(text: string): Group[] {
-  const parser = createA2uiMessageParser();
-  const messages = [...parser.push(text.slice(A2UI_PREFIX.length)), ...parser.end()];
+function a2uiGroups(text: string, runtime?: RuntimeOptions): Group[] {
+  // Decode with your app's options, as the runtime does, so that both accept the same text.
+  const messages: ReturnType<typeof decodeA2ui>[] = [];
+  const stream = createA2uiStream({ apply: (frame) => messages.push(decodeA2ui(frame, runtime)) });
+  stream.push(text.slice(A2UI_PREFIX.length));
+  stream.end();
 
   // Apply the messages the way the renderer does: a later update replaces a
   // component by its id, and a deleted surface is gone.
@@ -187,18 +191,23 @@ function jsonRenderGroups(text: string): Group[] {
   return [{ label: '', nodes }];
 }
 
-function readSurface(surface: Surface): Group[] {
-  return surface.kind === 'a2ui' ? a2uiGroups(surface.text) : jsonRenderGroups(surface.text);
+function readSurface(surface: Surface, runtime?: RuntimeOptions): Group[] {
+  return surface.kind === 'a2ui'
+    ? a2uiGroups(surface.text, runtime)
+    : jsonRenderGroups(surface.text);
 }
 
 /**
  * The components of a surface as the renderer ends up holding them, for
  * asserting on what a test can name: that a chart is there, or that a form has
  * exactly two inputs. A component that was updated counts once. Throws on text
- * that cannot be read, so call `validateSurface` first.
+ * that cannot be read, so call `validateSurface` first, with the same rules.
  */
-export function surfaceComponents(surface: Surface): SurfaceComponent[] {
-  return readSurface(surface).flatMap((group) => group.nodes);
+export function surfaceComponents(
+  surface: Surface,
+  { runtime }: SurfaceRules = {}
+): SurfaceComponent[] {
+  return readSurface(surface, runtime).flatMap((group) => group.nodes);
 }
 
 /** What your app allows, when it is more than the basic catalog. */
@@ -236,7 +245,7 @@ export function validateSurface(
       );
     // The inspector does not report the child of an empty list, or a loose
     // component whose id is also ordinary text, such as an icon named "search".
-    return a2uiGroups(surface.text).flatMap(attachmentProblems);
+    return a2uiGroups(surface.text, runtime).flatMap(attachmentProblems);
   }
 
   let groups: Group[];

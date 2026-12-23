@@ -149,6 +149,15 @@ describe('validateSurface on an A2UI surface', () => {
     ]);
   });
 
+  it('reads the surface with the options your app gives the runtime', () => {
+    const { version, createSurface } = create('s', FORM);
+    const surface = a2ui({ version, createSurface: { ...createSurface, theme: { primaryColor: '#000' } } });
+    const rules = { runtime: { strictMode: false } };
+    expect(validateSurface(surface, rules)).toEqual([]);
+    expect(surfaceComponents(surface, rules)).toHaveLength(4);
+    expect(validateSurface(surface)).toEqual([expect.stringMatching(/^error INVALID_FRAME · line 1 · /)]);
+  });
+
   it('reports the line the reader stopped at', () => {
     const surface = a2ui(create(), update(FORM));
     expect(validateSurface({ ...surface, text: `${surface.text}\n{"updateComponents":` })).toEqual([
