@@ -1,0 +1,277 @@
+{
+  "threadId": "01a2a43a-c65b-74ed-9f64-aa0b92a07694",
+  "paused": {
+    "outcome": "paused",
+    "interrupts": [
+      {
+        "value": {
+          "kind": "refund_approval",
+          "amount": 47.5,
+          "customer_id": "cus_a8x2k",
+          "reason": "Charged twice for the same order."
+        },
+        "id": "f1d245e480459a4e017217ec2143fb4b",
+        "response_schema": null
+      }
+    ],
+    "events": [
+      {"type":"metadata","data":{"run_id":"01a2a43a-c65f-732e-a6e7-c735921383aa","attempt":1},"sseId":"1798051645027-0"},
+      {"type":"values","data":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"3c6f3dfc-7df6-43f8-89ba-26c6922df17c"}]},"sseId":"1798051645030-0"},
+      {"type":"messages","messages":[{"content":"I’ve drafted ","additional_kwargs":{},"response_metadata":{},"type":"AIMessageChunk","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null,"tool_call_chunks":[],"chunk_position":null}],"messageMetadata":{"assistant_id":"cfd6efc0-e7dc-5742-a89a-9caeb3c33991","created_by":"system","run_attempt":1,"langgraph_version":"1.3.5","langgraph_api_version":"0.20.4","langgraph_plan":"enterprise","langgraph_host":"self-hosted","langgraph_api_url":"http://127.0.0.1:2126","langgraph_graph_load_ms":0.06,"run_id":"01a2a43a-c65f-732e-a6e7-c735921383aa","graph_id":"interrupts","thread_id":"01a2a43a-c65b-74ed-9f64-aa0b92a07694","ls_integration":"langchain_chat_model","langgraph_step":1,"langgraph_node":"draft","langgraph_triggers":["branch:to:draft"],"langgraph_path":["__pregel_pull","draft"],"langgraph_checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","ls_provider":"scripted","ls_model_type":"chat","lc_versions":{"langchain-core":"1.9.5"}},"sseId":"1798051645034-0"},
+      {"type":"messages","messages":[{"content":"the refund. ","additional_kwargs":{},"response_metadata":{},"type":"AIMessageChunk","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null,"tool_call_chunks":[],"chunk_position":null}],"messageMetadata":{"assistant_id":"cfd6efc0-e7dc-5742-a89a-9caeb3c33991","created_by":"system","run_attempt":1,"langgraph_version":"1.3.5","langgraph_api_version":"0.20.4","langgraph_plan":"enterprise","langgraph_host":"self-hosted","langgraph_api_url":"http://127.0.0.1:2126","langgraph_graph_load_ms":0.06,"run_id":"01a2a43a-c65f-732e-a6e7-c735921383aa","graph_id":"interrupts","thread_id":"01a2a43a-c65b-74ed-9f64-aa0b92a07694","ls_integration":"langchain_chat_model","langgraph_step":1,"langgraph_node":"draft","langgraph_triggers":["branch:to:draft"],"langgraph_path":["__pregel_pull","draft"],"langgraph_checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","ls_provider":"scripted","ls_model_type":"chat","lc_versions":{"langchain-core":"1.9.5"}},"sseId":"1798051645034-1"},
+      {"type":"messages","messages":[{"content":"It needs ","additional_kwargs":{},"response_metadata":{},"type":"AIMessageChunk","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null,"tool_call_chunks":[],"chunk_position":null}],"messageMetadata":{"assistant_id":"cfd6efc0-e7dc-5742-a89a-9caeb3c33991","created_by":"system","run_attempt":1,"langgraph_version":"1.3.5","langgraph_api_version":"0.20.4","langgraph_plan":"enterprise","langgraph_host":"self-hosted","langgraph_api_url":"http://127.0.0.1:2126","langgraph_graph_load_ms":0.06,"run_id":"01a2a43a-c65f-732e-a6e7-c735921383aa","graph_id":"interrupts","thread_id":"01a2a43a-c65b-74ed-9f64-aa0b92a07694","ls_integration":"langchain_chat_model","langgraph_step":1,"langgraph_node":"draft","langgraph_triggers":["branch:to:draft"],"langgraph_path":["__pregel_pull","draft"],"langgraph_checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","ls_provider":"scripted","ls_model_type":"chat","lc_versions":{"langchain-core":"1.9.5"}},"sseId":"1798051645035-0"},
+      {"type":"messages","messages":[{"content":"your approval.","additional_kwargs":{},"response_metadata":{},"type":"AIMessageChunk","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null,"tool_call_chunks":[],"chunk_position":null}],"messageMetadata":{"assistant_id":"cfd6efc0-e7dc-5742-a89a-9caeb3c33991","created_by":"system","run_attempt":1,"langgraph_version":"1.3.5","langgraph_api_version":"0.20.4","langgraph_plan":"enterprise","langgraph_host":"self-hosted","langgraph_api_url":"http://127.0.0.1:2126","langgraph_graph_load_ms":0.06,"run_id":"01a2a43a-c65f-732e-a6e7-c735921383aa","graph_id":"interrupts","thread_id":"01a2a43a-c65b-74ed-9f64-aa0b92a07694","ls_integration":"langchain_chat_model","langgraph_step":1,"langgraph_node":"draft","langgraph_triggers":["branch:to:draft"],"langgraph_path":["__pregel_pull","draft"],"langgraph_checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","ls_provider":"scripted","ls_model_type":"chat","lc_versions":{"langchain-core":"1.9.5"}},"sseId":"1798051645036-0"},
+      {"type":"messages","messages":[{"content":"","additional_kwargs":{},"response_metadata":{},"type":"AIMessageChunk","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null,"tool_call_chunks":[],"chunk_position":"last"}],"messageMetadata":{"assistant_id":"cfd6efc0-e7dc-5742-a89a-9caeb3c33991","created_by":"system","run_attempt":1,"langgraph_version":"1.3.5","langgraph_api_version":"0.20.4","langgraph_plan":"enterprise","langgraph_host":"self-hosted","langgraph_api_url":"http://127.0.0.1:2126","langgraph_graph_load_ms":0.06,"run_id":"01a2a43a-c65f-732e-a6e7-c735921383aa","graph_id":"interrupts","thread_id":"01a2a43a-c65b-74ed-9f64-aa0b92a07694","ls_integration":"langchain_chat_model","langgraph_step":1,"langgraph_node":"draft","langgraph_triggers":["branch:to:draft"],"langgraph_path":["__pregel_pull","draft"],"langgraph_checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","checkpoint_ns":"draft:4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c","ls_provider":"scripted","ls_model_type":"chat","lc_versions":{"langchain-core":"1.9.5"}},"sseId":"1798051645037-0"},
+      {"type":"updates","data":{"draft":{"messages":[{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},"sseId":"1798051645037-1"},
+      {"type":"values","data":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"3c6f3dfc-7df6-43f8-89ba-26c6922df17c"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."},"sseId":"1798051645039-0"},
+      {"type":"updates","data":{"__interrupt__":[{"value":{"kind":"refund_approval","amount":47.5,"customer_id":"cus_a8x2k","reason":"Charged twice for the same order."},"id":"f1d245e480459a4e017217ec2143fb4b","response_schema":null}]},"sseId":"1798051645040-0"},
+      {"type":"values","data":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"3c6f3dfc-7df6-43f8-89ba-26c6922df17c"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","__interrupt__":[{"value":{"kind":"refund_approval","amount":47.5,"customer_id":"cus_a8x2k","reason":"Charged twice for the same order."},"id":"f1d245e480459a4e017217ec2143fb4b","response_schema":null}]},"sseId":"1798051645041-0"},
+      {"type":"end","data":{"run_id":"01a2a43a-c65f-732e-a6e7-c735921383aa","status":"success"},"sseId":"1798051645041-0"}
+    ]
+  },
+  "reload": {
+    "history": [
+      {
+        "values": {
+          "messages": [
+            {"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"3c6f3dfc-7df6-43f8-89ba-26c6922df17c"},
+            {"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}
+          ],
+          "customer_id": "cus_a8x2k",
+          "amount": 47.5,
+          "reason": "Charged twice for the same order."
+        },
+        "next": [
+          "request_approval"
+        ],
+        "tasks": [
+          {
+            "id": "37bd357b-3a0e-dc7e-7423-c7748d6a3301",
+            "name": "request_approval",
+            "path": [
+              "__pregel_pull",
+              "request_approval"
+            ],
+            "error": null,
+            "interrupts": [
+              {
+                "id": "f1d245e480459a4e017217ec2143fb4b",
+                "value": {
+                  "kind": "refund_approval",
+                  "amount": 47.5,
+                  "customer_id": "cus_a8x2k",
+                  "reason": "Charged twice for the same order."
+                }
+              }
+            ],
+            "checkpoint": null,
+            "state": null,
+            "result": null
+          }
+        ],
+        "metadata": {
+          "step": 1,
+          "parents": {},
+          "assistant_id": "cfd6efc0-e7dc-5742-a89a-9caeb3c33991",
+          "langgraph_plan": "enterprise",
+          "thread_id": "01a2a43a-c65b-74ed-9f64-aa0b92a07694",
+          "created_by": "system",
+          "langgraph_graph_load_ms": 0.06,
+          "run_attempt": 1,
+          "langgraph_host": "self-hosted",
+          "graph_id": "interrupts",
+          "langgraph_api_url": "http://127.0.0.1:2126",
+          "langgraph_api_version": "0.20.4",
+          "langgraph_version": "1.3.5",
+          "user_id": "",
+          "source": "loop",
+          "run_id": "01a2a43a-c65f-732e-a6e7-c735921383aa"
+        },
+        "created_at": "2026-12-23T18:47:25.038375+00:00",
+        "checkpoint": {
+          "checkpoint_id": "1f1ff014-b687-6812-8001-b20c1cf25dde",
+          "thread_id": "01a2a43a-c65b-74ed-9f64-aa0b92a07694",
+          "checkpoint_ns": ""
+        },
+        "parent_checkpoint": {
+          "checkpoint_id": "1f1ff014-b673-60d8-8000-de5899c80ab1",
+          "thread_id": "01a2a43a-c65b-74ed-9f64-aa0b92a07694",
+          "checkpoint_ns": ""
+        },
+        "interrupts": [
+          {
+            "id": "f1d245e480459a4e017217ec2143fb4b",
+            "value": {
+              "kind": "refund_approval",
+              "amount": 47.5,
+              "customer_id": "cus_a8x2k",
+              "reason": "Charged twice for the same order."
+            }
+          }
+        ],
+        "checkpoint_id": "1f1ff014-b687-6812-8001-b20c1cf25dde",
+        "parent_checkpoint_id": "1f1ff014-b673-60d8-8000-de5899c80ab1"
+      },
+      {
+        "values": {
+          "messages": [
+            {"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"3c6f3dfc-7df6-43f8-89ba-26c6922df17c"}
+          ]
+        },
+        "next": [
+          "draft"
+        ],
+        "tasks": [
+          {
+            "id": "4e07c0d1-17dd-4c8d-f39d-4cd1d6c48c6c",
+            "name": "draft",
+            "path": [
+              "__pregel_pull",
+              "draft"
+            ],
+            "error": null,
+            "interrupts": [],
+            "checkpoint": null,
+            "state": null,
+            "result": {
+              "messages": [
+                {"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}
+              ],
+              "customer_id": "cus_a8x2k",
+              "amount": 47.5,
+              "reason": "Charged twice for the same order."
+            }
+          }
+        ],
+        "metadata": {
+          "step": 0,
+          "parents": {},
+          "assistant_id": "cfd6efc0-e7dc-5742-a89a-9caeb3c33991",
+          "langgraph_plan": "enterprise",
+          "langgraph_version": "1.3.5",
+          "created_by": "system",
+          "langgraph_graph_load_ms": 0.06,
+          "run_attempt": 1,
+          "graph_id": "interrupts",
+          "langgraph_host": "self-hosted",
+          "langgraph_api_version": "0.20.4",
+          "langgraph_api_url": "http://127.0.0.1:2126",
+          "thread_id": "01a2a43a-c65b-74ed-9f64-aa0b92a07694",
+          "user_id": "",
+          "source": "loop",
+          "run_id": "01a2a43a-c65f-732e-a6e7-c735921383aa"
+        },
+        "created_at": "2026-12-23T18:47:25.030004+00:00",
+        "checkpoint": {
+          "checkpoint_id": "1f1ff014-b673-60d8-8000-de5899c80ab1",
+          "thread_id": "01a2a43a-c65b-74ed-9f64-aa0b92a07694",
+          "checkpoint_ns": ""
+        },
+        "parent_checkpoint": {
+          "checkpoint_id": "1f1ff014-b66f-6d84-bfff-fe8ae0f0b5b4",
+          "thread_id": "01a2a43a-c65b-74ed-9f64-aa0b92a07694",
+          "checkpoint_ns": ""
+        },
+        "interrupts": [],
+        "checkpoint_id": "1f1ff014-b673-60d8-8000-de5899c80ab1",
+        "parent_checkpoint_id": "1f1ff014-b66f-6d84-bfff-fe8ae0f0b5b4"
+      },
+      {
+        "values": {
+          "messages": []
+        },
+        "next": [
+          "__start__"
+        ],
+        "tasks": [
+          {
+            "id": "6713c232-0c5d-2467-b38d-5a922f362d0b",
+            "name": "__start__",
+            "path": [
+              "__pregel_pull",
+              "__start__"
+            ],
+            "error": null,
+            "interrupts": [],
+            "checkpoint": null,
+            "state": null,
+            "result": {
+              "messages": [
+                {"type":"human","id":"3c6f3dfc-7df6-43f8-89ba-26c6922df17c","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."}
+              ]
+            }
+          }
+        ],
+        "metadata": {
+          "step": -1,
+          "parents": {},
+          "assistant_id": "cfd6efc0-e7dc-5742-a89a-9caeb3c33991",
+          "langgraph_plan": "enterprise",
+          "langgraph_version": "1.3.5",
+          "created_by": "system",
+          "thread_id": "01a2a43a-c65b-74ed-9f64-aa0b92a07694",
+          "run_attempt": 1,
+          "langgraph_host": "self-hosted",
+          "graph_id": "interrupts",
+          "langgraph_api_url": "http://127.0.0.1:2126",
+          "langgraph_graph_load_ms": 0.06,
+          "langgraph_api_version": "0.20.4",
+          "user_id": "",
+          "source": "input",
+          "run_id": "01a2a43a-c65f-732e-a6e7-c735921383aa"
+        },
+        "created_at": "2026-12-23T18:47:25.028694+00:00",
+        "checkpoint": {
+          "checkpoint_id": "1f1ff014-b66f-6d84-bfff-fe8ae0f0b5b4",
+          "thread_id": "01a2a43a-c65b-74ed-9f64-aa0b92a07694",
+          "checkpoint_ns": ""
+        },
+        "parent_checkpoint": null,
+        "interrupts": [],
+        "checkpoint_id": "1f1ff014-b66f-6d84-bfff-fe8ae0f0b5b4",
+        "parent_checkpoint_id": null
+      }
+    ],
+    "interrupts": [
+      {
+        "id": "f1d245e480459a4e017217ec2143fb4b",
+        "value": {
+          "kind": "refund_approval",
+          "amount": 47.5,
+          "customer_id": "cus_a8x2k",
+          "reason": "Charged twice for the same order."
+        }
+      }
+    ]
+  },
+  "late": {
+    "outcome": "success",
+    "last": "Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.",
+    "events": [
+      {"type":"metadata","data":{"run_id":"01a2a43a-c6b9-741f-8ad6-4e03cf0f2fe7","attempt":1},"sseId":"1798051645117-0"},
+      {"type":"values","data":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"3c6f3dfc-7df6-43f8-89ba-26c6922df17c"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c669-73fd-a37f-228c61526e15","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null},{"content":"Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_8ed1365e-b285-407c-b255-4585771900c2","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","decision_approved":true,"refund_id":"re_demo__a8x2k"},"sseId":"1798051645120-0"},
+      {"type":"end","data":{"run_id":"01a2a43a-c6b9-741f-8ad6-4e03cf0f2fe7","status":"success"},"sseId":"1798051645120-0"}
+    ]
+  },
+  "typedReply": {
+    "outcome": "paused",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+      },
+      {
+        "role": "assistant",
+        "content": "I’ve drafted the refund. It needs your approval."
+      },
+      {
+        "role": "user",
+        "content": "Yes, go ahead"
+      },
+      {
+        "role": "assistant",
+        "content": "I’ve drafted the refund. It needs your approval."
+      }
+    ]
+  }
+}

@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { TUTORIAL_THREADPLANE_VERSION } from '../tutorial-release';
 import { combinedScores, NO, trajectoryScenario as s, YES, type QuestionId } from './scenario';
 
 const post = readFileSync(
@@ -100,6 +101,13 @@ describe('the React and Angular examples', () => {
       expect(pane(label)).toContain('Save conversation');
     }
     expect(saved('evals/run-conversation.ts')).toContain(`assistantId: '${name}'`);
+  });
+
+  it('install the release the post targets', () => {
+    expect(post).toContain(`This version targets **Threadplane ${TUTORIAL_THREADPLANE_VERSION}**`);
+    const versions = [...post.matchAll(/@threadplane\/\w+@([\d.]+)/g)].map(([, version]) => version);
+    expect(versions).toHaveLength(4);
+    expect(new Set(versions)).toEqual(new Set([TUTORIAL_THREADPLANE_VERSION]));
   });
 
   it('name the saved files after a verdict the check can return', () => {

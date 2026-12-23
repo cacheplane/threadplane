@@ -89,6 +89,17 @@ import {
   RunEndingsFigure,
   SignalPointsFigure,
 } from './figures/lazy-figures';
+// Batch 8 (Foundations)
+import {
+  LangGraphStreamFigure,
+  BufferedProxyFigure,
+  RoundTripFigure,
+  ServerMistakesFigure,
+  RefundPlacementFigure,
+  ReturnFigure,
+  TwoWiresFigure,
+  AnswerOnceFigure,
+} from './figures/lazy-figures';
 
 // What is a trajectory model
 import { AskTheRunFigure, QuestionPickerFigure } from './figures/lazy-figures';
@@ -166,6 +177,15 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   ActivitySlotFigure,
   SignalPointsFigure,
   SignalSourcesFigure,
+  // Batch 8 (Foundations)
+  LangGraphStreamFigure,
+  BufferedProxyFigure,
+  RoundTripFigure,
+  ServerMistakesFigure,
+  RefundPlacementFigure,
+  ReturnFigure,
+  TwoWiresFigure,
+  AnswerOnceFigure,
   // What is a trajectory model
   AskTheRunFigure,
   QuestionPickerFigure,

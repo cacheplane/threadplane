@@ -4889,6 +4889,224 @@
   }
 }
 
+/* ── Batch 8 (Foundations): the four 2026-05 and 2026-06 tutorials ───────── */
+
+/* Full-stack AG-UI post, Figure 1: five stops beside what the open one held */
+.blog-trip {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  padding: 24px;
+  font-size: 14px;
+}
+.blog-trip-stops {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.blog-trip-stops button {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid #c8ccd3;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--color-accent);
+  font: 600 14px/1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+}
+.blog-trip-stops button[aria-checked='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #fff;
+}
+.blog-trip-stops button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+.blog-trip-where {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.blog-trip-stops button[aria-checked='true'] .blog-trip-where {
+  color: inherit;
+}
+.blog-trip-stop {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.08);
+}
+.editorial-page .blog-trip-stop pre {
+  margin: 0;
+  overflow-x: auto;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #15253e;
+  color: #dfe6f3;
+  font: 12px/1.6 var(--font-mono);
+}
+.editorial-page .blog-trip-stop pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+/* The event list lines up in columns, so it scrolls instead of wrapping. */
+.editorial-page .blog-trip-stop pre[data-stop='events'] code {
+  white-space: pre;
+}
+
+/* Full-stack AG-UI post, Figure 2: the line the server got wrong */
+.blog-stream-events li[data-wrong] {
+  background: rgb(200 85 61 / 0.12);
+  box-shadow: inset 2px 0 0 #9a3a26;
+}
+
+/* ChatRows (figures/ChatRows.tsx): the line an approval card leaves behind */
+.editorial-page .blog-chat-record {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* LangGraph approvals post, Figure 1: the refund's line, and the refunds issued */
+.editorial-page .blog-placement-code code > span {
+  display: block;
+  white-space: pre;
+}
+.editorial-page .blog-placement-code code > span[data-refund] {
+  margin-inline: -16px;
+  padding-inline: 16px;
+  background: rgb(255 175 0 / 0.24);
+  box-shadow: inset 4px 0 0 #ffaf00;
+}
+.blog-placement-result {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.blog-placement-result dl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.blog-placement-result dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.editorial-page .blog-placement-result dd {
+  flex: none;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.editorial-page .blog-placement-result dd[data-tone='ok'] {
+  background: rgb(63 138 90 / 0.12);
+  color: #2c6b43;
+}
+.editorial-page .blog-placement-result dd[data-tone='warn'] {
+  background: rgb(200 85 61 / 0.12);
+  color: #9a3a26;
+}
+
+/* LangGraph approvals post, Figure 2: a picture of the page, so its buttons aren't buttons */
+.editorial-page .blog-return-empty {
+  color: var(--color-text-muted);
+}
+.editorial-page .blog-return-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.blog-return-actions span {
+  padding: 8px 16px;
+  border: 1px solid #c8ccd3;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+.editorial-page .blog-return-server {
+  color: #1c1c1c;
+  font-weight: 600;
+}
+
+/* AG-UI approvals post, Figure 1: one graph behind two endpoints */
+.editorial-page .blog-wires-path code {
+  font-size: 14px;
+  font-weight: 600;
+}
+.editorial-page .blog-wires-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgb(63 138 90 / 0.12);
+  color: #1c1c1c;
+}
+
+/* AG-UI approvals post, Figure 2: what each press sent */
+.blog-answers {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(21 37 62 / 0.06), 0 0 0 1px rgb(21 37 62 / 0.06);
+}
+.editorial-page .blog-answers-count {
+  color: #1c1c1c;
+  font-size: 16px;
+  font-weight: 600;
+}
+.blog-answers ol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.blog-answers li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f1f2f4;
+}
+.blog-answers li[data-sent] {
+  background: rgb(63 138 90 / 0.12);
+}
+.blog-answers-press {
+  color: #1c1c1c;
+  font-weight: 600;
+}
+.blog-answers-why {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .blog-trip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+}
+
 /* What is a trajectory model, figure 1 (one run, three questions) and
    figure 2 (39 runs, one question at a time). */
 .blog-trajectory {
