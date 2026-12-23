@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { basicCatalogId, inspectA2uiMessage } from './index.js';
+import {
+  basicCatalogId,
+  inspectA2uiMessage,
+  type RuntimeOptions,
+} from './index.js';
 
 const v = '1.0';
 const create = (id = 's', extra: object = {}) => ({
@@ -58,6 +62,20 @@ describe('inspectA2uiMessage: rejections', () => {
       'VALIDATION_FAILED',
       '/updateComponents/components/1/text',
       't',
+    ],
+    [
+      'a missing required property',
+      update([col(['b']), { id: 'b', component: 'Button', child: 't' }]),
+      'VALIDATION_FAILED',
+      '/updateComponents/components/1/action',
+      'b',
+    ],
+    [
+      'several missing required properties',
+      update([col(['b']), { id: 'b', component: 'Button' }]),
+      'VALIDATION_FAILED',
+      '/updateComponents/components/1',
+      'b',
     ],
     [
       'a value outside an enum',
@@ -176,6 +194,96 @@ describe('inspectA2uiMessage: rejections', () => {
     ]);
   });
 
+  it('reports a malformed frame with its surface and only the keys it knows', () => {
+    const noValue = {
+      version: v,
+      updateDataModel: { surfaceId: 's', path: '/name' },
+    };
+    const mixedPath = {
+      version: v,
+      callRendererFunction: {
+        surfaceId: 's',
+        functionCallId: 'a',
+        callFunction: {
+          catalogId: 'example.tools',
+          '@call': 'double',
+          args: { n: { '@path': '/n', extra: 1 } },
+        },
+      },
+    };
+    const invalid = {
+      severity: 'error',
+      code: 'INVALID_FRAME',
+      line: 2,
+      surfaceId: 's',
+    };
+    expect(inspectA2uiMessage([create(), noValue])).toStrictEqual([
+      {
+        ...invalid,
+        path: '/updateDataModel/value',
+        fix: 'Missing value. Supply null for deletion.',
+      },
+    ]);
+    expect(inspectA2uiMessage([create(), mixedPath])).toStrictEqual([
+      {
+        ...invalid,
+        path: '/callRendererFunction/callFunction/args/n',
+        fix: 'Use @path alone with a string pointer.',
+      },
+    ]);
+  });
+
+  it('gives no finding a key without a value', () => {
+    const mixed = { '@path': '/n', extra: 1 };
+    const sources: [unknown[], RuntimeOptions?][] = [
+      [[]],
+      [[create()]],
+      [[create(), create()]],
+      [[{ createSurface: { surfaceId: 's' } }]],
+      [[create('s', { sendDataModel: true })]],
+      [[create(), update([col(['t']), { ...text('t'), foo: 1 }])]],
+      [[create(), update([col(['t']), { ...text('t'), text: mixed }])]],
+      [
+        [
+          create(),
+          {
+            version: v,
+            callRendererFunction: {
+              functionCallId: 'a',
+              callFunction: {
+                catalogId: 'example.tools',
+                '@call': 'double',
+                args: { n: mixed },
+              },
+            },
+          },
+        ],
+      ],
+      [[create(), update([col(['missing']), text('loose')])]],
+      [
+        [create(), update([{ id: 'root', component: 'LineChart' }])],
+        { renderFallbacks: true },
+      ],
+    ];
+    for (const [frames, options] of sources) {
+      const findings = inspectA2uiMessage(frames, options);
+      expect(findings).not.toEqual([]);
+      for (const finding of findings)
+        expect(Object.values(finding)).not.toContain(undefined);
+    }
+  });
+
+  it.each([
+    ['a single frame', create()],
+    ['undefined', undefined],
+  ])('throws for %s in place of a string or an array', (_name, source) => {
+    expect(() => inspectA2uiMessage(source as never)).toThrow(
+      new TypeError(
+        'inspectA2uiMessage expects a string or an array of frames.'
+      )
+    );
+  });
+
   it('skips the chat marker line and counts lines after it', () => {
     const source =
       '---a2ui_JSON---\n' +
@@ -255,6 +363,48 @@ describe('inspectA2uiMessage: rejections', () => {
     expect(send).not.toHaveBeenCalled();
   });
 
+  it('evaluates the catalog functions a drawn component binds, and sends nothing', () => {
+    const send = vi.fn();
+    const greet = vi.fn(() => 'Hello');
+    const catalogId = 'example.booking';
+    const catalog = {
+      protocolVersion: '1.0',
+      catalogId,
+      components: {},
+      functions: {
+        greet: {
+          type: 'object',
+          returnType: 'string',
+          properties: {
+            '@call': { const: 'greet' },
+            args: {
+              type: 'object',
+              properties: {
+                guest: { $ref: 'common_types.json#/$defs/DynamicString' },
+              },
+              required: ['guest'],
+            },
+          },
+          required: ['@call', 'args'],
+        },
+      },
+    };
+    const bound = {
+      id: 't',
+      component: 'Text',
+      text: { catalogId, '@call': 'greet', args: { guest: 'Ada' } },
+    };
+    expect(
+      inspectA2uiMessage([create(), update([col(['t']), bound])], {
+        send,
+        catalogs: [catalog],
+        catalogFunctions: { [catalogId]: { greet } },
+      })
+    ).toEqual([]);
+    expect(greet).toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+  });
+
   it('warns about function calls and responses without running them', () => {
     const send = vi.fn();
     const run = vi.fn(() => 6);
@@ -289,10 +439,10 @@ describe('inspectA2uiMessage: rejections', () => {
     expect(findings).toEqual(
       [3, 4].map((line) => ({
         severity: 'warning',
-        code: 'FUNCTION_CALL_NOT_CHECKED',
+        code: 'FUNCTION_CALL_IGNORED',
         line,
         path: '/',
-        fix: `Line ${line} is a function call or response. Inspection does not run it, so its outcome is not checked.`,
+        fix: `Line ${line} is a function call or response. A chat message never runs these, so the frame is ignored.`,
       }))
     );
     expect(run).not.toHaveBeenCalled();
@@ -318,7 +468,7 @@ describe('inspectA2uiMessage: end state', () => {
     const none = end(
       'NO_SURFACE',
       'error',
-      'The message creates no surface, so nothing is drawn.'
+      'The message leaves no surface, so nothing is drawn.'
     );
     expect(inspectA2uiMessage('')).toEqual([none]);
     expect(
@@ -450,7 +600,7 @@ describe('inspectA2uiMessage: end state', () => {
         },
       ])
     ).toMatchObject([
-      { code: 'FUNCTION_CALL_NOT_CHECKED', line: 3 },
+      { code: 'FUNCTION_CALL_IGNORED', line: 3 },
       { code: 'UNATTACHED_COMPONENT', componentId: 'loose' },
     ]);
   });

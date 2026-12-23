@@ -38,6 +38,7 @@ The runtime checks the catalog and lifecycle against the current session. A stru
 
 ```ts
 import { inspectA2uiMessage, type MessageFinding } from '@threadplane/a2ui';
+import { expect } from 'vitest';
 
 export function describeProblems(content: string): string[] {
   return inspectA2uiMessage(content).map(
@@ -45,13 +46,23 @@ export function describeProblems(content: string): string[] {
       `${severity} ${code}${line ? ` on line ${line}` : ''}: ${fix}`,
   );
 }
+
+export function expectReplyDraws(content: string) {
+  // Inspection also accepts text without the marker, but a chat does not.
+  expect(content).toMatch(/^\s*---a2ui_JSON---/);
+  expect(describeProblems(content)).toEqual([]);
+}
 ```
 
-`source` is JSONL text or an array of frames. Leading whitespace is skipped, and if the text then starts with the `---a2ui_JSON---` marker that the chat looks for, everything after the marker is inspected. A test can therefore pass `message.content` directly. Text without the marker is read as JSONL.
+`source` is JSONL text or an array of frame objects. An array of JSONL strings or of content blocks is not an array of frames. When `message.content` is an array of content blocks, pass its text. A source that is neither a string nor an array throws.
+
+Leading whitespace is skipped, and if the text then starts with the `---a2ui_JSON---` marker that the chat looks for, everything after the marker is inspected. A test can therefore pass `message.content` directly when it is a string.
+
+The presence of the marker is not checked. Text without it is still read as JSONL, but a chat only treats content that starts with the marker as A2UI. A reply that drops the marker is shown as text, or read as a render spec when it starts with `{`, even though inspection finds nothing. A test on a whole reply should assert the marker as well, as `expectReplyDraws` does above.
 
 `options` takes the same `RuntimeOptions` as `createA2uiRuntime`. Pass the catalogs, `allowDataModel`, `renderFallbacks` and other settings that your application uses, because they decide what is accepted. Options that cannot create a runtime throw.
 
-The inspection is read-only. Nothing is sent to the agent, no `callRendererFunction` request is run and no action is executed. Bindings are still resolved, which evaluates the catalog functions of the host as rendering does.
+The inspection is read-only. Nothing is sent to the agent, no function call or response frame is run and no action is executed. Bindings are still resolved, which evaluates the catalog functions of the host as rendering does.
 
 ### Finding fields
 
@@ -61,7 +72,7 @@ The inspection is read-only. Nothing is sent to the agent, no `callRendererFunct
 | `code` | The code of the rejection, or one of the codes below. |
 | `fix` | A sentence that describes the problem. |
 | `path` | For a rejected frame, a JSON pointer into that frame where one is known. Otherwise `/`. |
-| `line` | The 1-based number of the frame: its non-empty line in text, counted after the chat marker, when there is one, or its position in an array. Set for rejections and `FUNCTION_CALL_NOT_CHECKED`. |
+| `line` | The 1-based number of the frame: its non-empty line in text, counted after the chat marker, when there is one, or its position in an array. Set for rejections and `FUNCTION_CALL_IGNORED`. |
 | `surfaceId` | The surface, when known. |
 | `componentId` | The component, when known. |
 
@@ -81,20 +92,22 @@ The first refused frame ends the inspection, and that rejection is the only find
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `NO_SURFACE` | `error` | No surface remains, so nothing is drawn. |
+| `NO_SURFACE` | `error` | The message leaves no surface, so nothing is drawn. It creates none, or deletes every surface it creates. |
 | `NO_ROOT` | `error` | A surface has no component with the ID `root`. |
 | `UNKNOWN_COMPONENT_TYPE` | `error` | `root` has a type that no registered catalog defines, so nothing is drawn. |
 | `UNKNOWN_COMPONENT_TYPE` | `warning` | Another component has an unknown type. A placeholder is drawn. |
 | `CYCLIC_REFERENCE` | `warning` | A component contains itself. A placeholder is drawn. |
 | `UNDEFINED_CHILD` | `warning` | A component refers to a child that no message defines. Reported once for each component and missing child it refers to; `componentId` is the referring component. |
 | `UNATTACHED_COMPONENT` | `warning` | A defined component is not attached to `root`, so it is never drawn. |
-| `FUNCTION_CALL_NOT_CHECKED` | `warning` | The message holds a function call or response. Its outcome is not checked. |
+| `FUNCTION_CALL_IGNORED` | `warning` | The message holds a function call or response. Message text never runs function calls, so the frame is ignored. |
 
 `UNKNOWN_COMPONENT_TYPE` and `CYCLIC_REFERENCE` appear here only with `renderFallbacks`. Without it the runtime refuses the frame.
 
 ### Limits
 
 A list template that names a component no message defines is not reported while its list is empty. It is reported once the list has an item. A `@path` binding with no data behind it is not reported either.
+
+The check for unattached components is conservative. A component counts as attached when any string in the properties of a reachable component equals its ID. An ID that matches ordinary text or an icon name, such as `search` or `close`, can therefore hide an unattached component.
 
 ## Read a resolved component
 

@@ -18,8 +18,14 @@ export interface MessageFinding extends Finding {
   readonly severity: 'error' | 'warning';
   /** The runtime's code for a rejection, or an end-state code. */
   readonly code: string;
-  /** 1-based index of the non-empty line the finding is about. Absent for end-state findings. */
+  /** A sentence describing what is wrong. */
+  fix: string;
+  /**
+   * For a string source, the 1-based non-empty line, counted after the chat marker when there is one.
+   * For an array source, the 1-based index of the frame. Absent for end-state findings.
+   */
   readonly line?: number;
+  /** The surface the finding is about, when known. */
   readonly surfaceId?: string;
 }
 
@@ -64,15 +70,26 @@ function rejection(
       ...(typeof componentId === 'string' ? { componentId } : {}),
     };
   }
-  const invalid = { ...at, code: 'INVALID_FRAME' };
-  if (error instanceof FrameError) return { ...invalid, ...error.finding };
+  const invalid = {
+    ...at,
+    code: 'INVALID_FRAME',
+    ...(target ? { surfaceId: target } : {}),
+  };
+  if (error instanceof FrameError) {
+    const { path, fix, componentId } = error.finding;
+    return {
+      ...invalid,
+      path,
+      fix,
+      ...(componentId === undefined ? {} : { componentId }),
+    };
+  }
   if (error instanceof SyntaxError && frame === undefined)
     return { ...invalid, path: '/', fix: 'The line is not valid JSON.' };
   return {
     ...invalid,
     path: '/',
     fix: error instanceof Error ? error.message : String(error),
-    ...(target ? { surfaceId: target } : {}),
   };
 }
 
@@ -211,7 +228,7 @@ function endState(
         severity: 'error',
         code: 'NO_SURFACE',
         path: '/',
-        fix: 'The message creates no surface, so nothing is drawn.',
+        fix: 'The message leaves no surface, so nothing is drawn.',
       },
     ];
   return [...surfaces].flatMap(([id, definitions]) =>
@@ -220,17 +237,26 @@ function endState(
 }
 
 /**
- * Applies a finished message, as JSONL text or a list of frames, to a private read-only runtime and reports what it refuses.
+ * Applies a finished message, as JSONL text or an array of frame objects, to a private read-only runtime and reports what it refuses.
+ * An array of JSONL strings or of content blocks is not an array of frames. When `message.content` holds content blocks, pass its text.
+ * The `---a2ui_JSON---` marker is skipped when present, but its absence is not reported: text without it is still read as JSONL.
+ * A chat only treats content that starts with the marker as A2UI. It shows other content as text, or reads it as a render spec
+ * when it starts with `{`, so a test on a whole reply should assert the marker as well.
  * Inspection stops at the first refused frame, and that rejection is then the only finding.
  * When every frame is applied, it also reports what the live surfaces leave undrawn: no surface, no root or a root of an unknown type,
  * undefined, unknown or cyclic children, and components that are never attached to the root.
- * Nothing is sent to the agent, no `callRendererFunction` request is run and no action is executed.
- * Bindings are still resolved, which evaluates the host's catalog functions as rendering does. Host options that cannot create a runtime throw.
+ * Nothing is sent to the agent and no action is executed. Function call and response frames are reported as ignored, because a chat message never runs them.
+ * Bindings are still resolved, which evaluates the host's catalog functions as rendering does. Host options that cannot create a runtime throw,
+ * and so does a source that is neither a string nor an array.
  */
 export function inspectA2uiMessage(
   source: string | readonly unknown[],
   options?: RuntimeOptions
 ): MessageFinding[] {
+  if (typeof source !== 'string' && !Array.isArray(source))
+    throw new TypeError(
+      'inspectA2uiMessage expects a string or an array of frames.'
+    );
   const runtime = createA2uiRuntime({
     ...options,
     readOnly: true,
@@ -254,10 +280,10 @@ export function inspectA2uiMessage(
       )
         warnings.push({
           severity: 'warning',
-          code: 'FUNCTION_CALL_NOT_CHECKED',
+          code: 'FUNCTION_CALL_IGNORED',
           line: applied,
           path: '/',
-          fix: `Line ${applied} is a function call or response. Inspection does not run it, so its outcome is not checked.`,
+          fix: `Line ${applied} is a function call or response. A chat message never runs these, so the frame is ignored.`,
         });
     },
   };
