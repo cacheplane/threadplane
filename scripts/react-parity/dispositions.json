@@ -16252,7 +16252,7 @@
       ],
       "treatment": "shared",
       "status": "in-progress",
-      "reason": "Private incremental content factory on published json-stream 0.1.1; classification, rendering and SSR remain separate."
+      "reason": "Private incremental content factory on published json-stream 0.1.2; classification, rendering and SSR remain separate."
     },
     {
       "id": "source:libs/content/src/json/create-json.ts",
