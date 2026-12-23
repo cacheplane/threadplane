@@ -158,8 +158,10 @@ export interface AgentSessionContext {
    * Connects the session to the AG-UI DevTools browser extension. A
    * first-party session takes it as its `developmentTools` option and calls it
    * with the adapter it is. Every session of one agent is given the same
-   * function, so they all report as one agent. Absent in a production build,
-   * outside a browser, and on a page that opted out.
+   * function, so they all report as one agent. A factory that picks fields
+   * from the context must pass this one on, or DevTools is told nothing.
+   * Absent in a production build, outside a browser, and on a page that opted
+   * out.
    */
   readonly developmentTools?: AgentDevtoolsFactory;
 }

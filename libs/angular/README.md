@@ -282,15 +282,16 @@ While a session loads:
   commands reject with the same error.
 
 `createSession` runs in the agent's injection context each time, so it may call
-`inject()` before its first `await`. Its context has five fields: `threadId` (a string, or `null` for a
+`inject()` before its first `await`. Its context has six fields: `threadId` (a string, or `null` for a
 new thread), `onThreadId`, `clientOptions` from `AGENT_CLIENT_OPTIONS` (set with
 `provideAgentClientOptions`, otherwise `undefined`), `reportOperationFailure`
-(the host's operation failure reporter, otherwise `undefined`) and
-`developmentRuntime`. Each is an option of the LangGraph `createSession` under
-the same name, so `createSession({ assistantId, apiUrl, ...context })` passes
-all of them on with no cast. A factory that picks fields instead drops the ones
-it does not name. `clientOptions` is typed `object | undefined` because its
-shape belongs to the backend; the backend reads the fields it knows.
+(the host's operation failure reporter, otherwise `undefined`),
+`developmentRuntime` and, in development builds only, `developmentTools`. Each
+is an option of the LangGraph `createSession` under the same name, so
+`createSession({ assistantId, apiUrl, ...context })` passes all of them on with
+no cast. A factory that picks fields instead drops the ones it does not name.
+`clientOptions` is typed `object | undefined` because its shape belongs to the
+backend; the backend reads the fields it knows.
 
 ### Typed refs and several agents
 
@@ -357,6 +358,27 @@ the seam between a session and the collector:
 
 Collection happens only in an Angular development build running in a browser,
 and never after the opt-outs the telemetry package documents.
+
+#### AG-UI DevTools
+
+In an Angular development build running in a browser, each session factory call
+also receives `context.developmentTools`, which connects the session to the
+AG-UI DevTools browser extension:
+
+- The first-party sessions take it as their `developmentTools` option, so
+  `createSession({ ...context, ... })` passes it on. A factory that picks fields
+  from the context instead must pass
+  `developmentTools: context.developmentTools`, or the extension is told nothing.
+- The session reports which of its fields each event changed, by name and never
+  by value. A run armed in the extension's Simulate tab replaces the session's
+  next request. Every session of one agent reports as the same agent, so a
+  thread switch does not start a new one.
+- An explicit `devtools` option on the session wins. On a LangGraph session
+  `devtools` replaces the reports and `scriptedRuns` replaces the scripted runs,
+  each on its own.
+
+Set `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` before the application
+starts to turn all of it off. Production builds contain none of it.
 
 ### Replacing or wrapping a member
 

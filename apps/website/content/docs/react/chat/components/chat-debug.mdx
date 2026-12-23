@@ -1,6 +1,6 @@
 ---
 title: ChatDebug
-description: Inspect LangGraph checkpoints in React, compare two supplied states and report development updates with useAgentDevtools.
+description: Inspect LangGraph checkpoints in React, compare two supplied states and connect a session to AG-UI DevTools during development.
 ---
 
 # ChatDebug
@@ -80,7 +80,52 @@ Copy gives you the displayed JSON, including any truncation.
 These limits apply to the inspection view.
 The SDK decodes the server response before the app limits its size.
 
+## How do I connect AG-UI DevTools?
+
+Create the session in `AgentProvider` and spread the context into it.
+In development, the context carries a `developmentTools` factory that connects the session to the [AG-UI DevTools](/blog/debugging-angular-agent-ui-ag-ui-devtools) browser extension.
+
+~~~tsx
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/langgraph');
+  return adapter.createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+  });
+}
+
+export function Trip() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat placeholder="Where would you like to go?" />
+    </AgentProvider>
+  );
+}
+~~~
+
+The session reports which of its fields each event changed.
+It sends field names and timing, never the values.
+It also accepts scripted runs, which replace the next request with events you choose in the extension.
+The AG-UI adapter works the same way.
+
+If your factory picks fields from the context, add `developmentTools: context.developmentTools`.
+Without it, the session reports nothing and ignores scripted runs.
+
+AG-UI sessions send version 2 reports.
+An extension build that reads only version 1 ignores them.
+
+Set `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` before your app starts to turn this off.
+Production builds contain none of it.
+
 ## What does useAgentDevtools do?
+
+This hook is deprecated.
+Use it only for a session you create without `AgentProvider`.
 
 ~~~tsx
 import type { AgentSession } from '@threadplane/core';
@@ -92,9 +137,9 @@ export function TripReporter({ session }: { session: AgentSession }) {
 }
 ~~~
 
-This hook reports which snapshot fields changed to development tooling.
+It reports changes to status, messages, tool calls and errors, and it does not accept scripted runs.
 Use `adapter: 'ag-ui'` for that adapter.
-It reports changes to status, messages, tool calls and errors without opening a panel.
+When a provider session already reports for itself, the hook sends nothing.
 Keep inspection UI and its stylesheet in your development build and review the data you expose.
 
 For a reader-facing history picker, try [Timeline and Trace](/docs/react/chat/components/chat-trace).

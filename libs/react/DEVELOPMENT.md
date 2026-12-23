@@ -2080,35 +2080,54 @@ URL and an active response. Shared catalogs and full T29 parity remain open.
 
 ## DevTools reporting (development only)
 
-In development, React apps can feed the Threadplane DevTools browser extension
-the same `threadplane:devtools` reports the Angular adapters send. Both are
-opt-in, and production builds (`process.env.NODE_ENV === 'production'`) fold
-them away entirely.
+In development, React apps feed the AG-UI DevTools browser extension the same
+`threadplane:devtools` reports Angular apps send, and accept the scripted runs
+its Simulate tab arms. Production builds (`process.env.NODE_ENV ===
+'production'`) fold all of it away.
 
 ```tsx
-import { useAgentDevtools } from '@threadplane/react/debug';
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
 import { RenderDevtools, RenderSpec } from '@threadplane/react/render';
 
-function AgentPanel({ session }) {
-  // Names the adapter whose signal vocabulary the reports use.
-  useAgentDevtools(session, { adapter: 'langgraph' });
+async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/langgraph');
+  // The context carries `developmentTools`, which connects the session.
+  return adapter.createSession({ ...context, apiUrl: '/api', assistantId: 'chat' });
+}
+
+function AgentPanel() {
   return (
-    <RenderDevtools surface="trip-recap">
-      <RenderSpec spec={spec} registry={registry} state={state} />
-    </RenderDevtools>
+    <AgentProvider createSession={createSession}>
+      <RenderDevtools surface="trip-recap">
+        <RenderSpec spec={spec} registry={registry} state={state} />
+      </RenderDevtools>
+    </AgentProvider>
   );
 }
 ```
 
-`useAgentDevtools` reports, per snapshot change, which of `status`, `messages`,
-`toolCalls` and `error` changed, as `{ v, agent, adapter, seq, eventType, wrote,
-tMs }`. The event type is `run:start`, `run:end` or `snapshot`, because the
-core snapshot does not expose protocol events. `RenderDevtools` reports the
-registry names and each element of the `RenderSpec` inside it as `mounted`,
-`fallback`, `unresolved` or `hidden`, coalesced over 50 ms and only when the
-resolution changes. Reports carry names, keys, states and timing, never values.
-Set `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` to turn both off. The
-extension's scripted runs are not available in React.
+`AgentProvider` puts a `developmentTools` factory on the session context, and
+the LangGraph and AG-UI sessions take it as their `developmentTools` option. A
+factory that picks fields from the context must pass
+`developmentTools: context.developmentTools`, or the session reports nothing.
+The session then reports which of its fields each event changed, as `{ v, agent,
+adapter, seq, eventType, wrote, tMs }`, and an armed scripted run replaces its
+next request. LangGraph reports are version 1 and AG-UI reports are version 2.
+An explicit `devtools` option on the session wins; on a LangGraph session it
+replaces the reports only, and `scriptedRuns` replaces the scripted runs.
+
+`useAgentDevtools(session, { adapter })` from `@threadplane/react/debug` is
+deprecated. Use it only for a session created without a provider. It reports,
+per snapshot change, which of `status`, `messages`, `toolCalls` and `error`
+changed. Its event type is `run:start`, `run:end` or `snapshot`, because the
+core snapshot does not expose protocol events. It takes no scripted runs, and it
+sends nothing for a provider session that reports for itself.
+
+`RenderDevtools` is opt-in. It reports the registry names and each element of
+the `RenderSpec` inside it as `mounted`, `fallback`, `unresolved` or `hidden`,
+coalesced over 50 ms and only when the resolution changes. Reports carry names, keys, states and timing, never values.
+Set `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` to turn everything here
+off.
 
 ## A2UI surfaces
 

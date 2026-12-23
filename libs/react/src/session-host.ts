@@ -18,9 +18,10 @@ export interface AgentSessionFactoryContext {
   /**
    * Connects the session to the AG-UI DevTools browser extension. Pass it to
    * the session as its `developmentTools`, as spreading the context does.
-   * Every session of one provider is given the same function, so they all
-   * report as one agent. Absent in a production build and on a page that opted
-   * out.
+   * A factory that picks fields from the context must pass this one on, or
+   * DevTools is told nothing. Every session of one provider is given the same
+   * function, so they all report as one agent. Absent in a production build and
+   * on a page that opted out.
    */
   readonly developmentTools?: AgentDevtoolsFactory;
 }
