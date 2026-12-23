@@ -230,7 +230,8 @@ it('keeps invalid amount values out of actions and shared metadata without rewri
     version,
     createSurface: { ...frame.createSurface, sendDataModel: true },
   });
-  const retained = runtime.surface(surfaceId)!.root!.children[0];
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
   for (const input of [
     '12.5 USD',
     '0x10',
@@ -244,7 +245,7 @@ it('keeps invalid amount values out of actions and shared metadata without rewri
     runtime.apply(update('/answer', input));
     expect(runtime.model(surfaceId)).toEqual({ answer: input });
     expect(
-      runtime.surface(surfaceId)!.root!.children[1].errors.length
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
     ).toBeGreaterThan(0);
     expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
     await retained.press();
@@ -252,7 +253,7 @@ it('keeps invalid amount values out of actions and shared metadata without rewri
   }
   for (const input of ['', '0', 3, '-.5', '1e-2', '007', '-12.5']) {
     runtime.apply(update('/answer', input));
-    expect(runtime.surface(surfaceId)!.root!.children[0].disabled).toBe(false);
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
     expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
   }
   runtime.dispose();
