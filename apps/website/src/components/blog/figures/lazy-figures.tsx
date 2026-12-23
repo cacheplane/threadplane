@@ -120,3 +120,8 @@ const release030 = () => import('./release-0-3-0');
 export const RunEndingsFigure = dynamic(() => release030().then((m) => m.RunEndingsFigure));
 const hvtrust = () => import('./hvtrust');
 export const SignalPointsFigure = dynamic(() => hvtrust().then((m) => m.SignalPointsFigure));
+
+// What is a trajectory model
+const trajectoryModel = () => import('./trajectory-model');
+export const AskTheRunFigure = dynamic(() => trajectoryModel().then((m) => m.AskTheRunFigure));
+export const QuestionPickerFigure = dynamic(() => trajectoryModel().then((m) => m.QuestionPickerFigure));

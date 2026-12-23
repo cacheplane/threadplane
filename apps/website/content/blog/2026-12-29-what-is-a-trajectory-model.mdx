@@ -1,0 +1,722 @@
+---
+title: 'What Is a Trajectory Model? Build Your First Agent Check with raven-1'
+description: 'A trajectory model reads everything your agent did and answers questions about it. Learn when to use one, then build a check that catches an agent guessing.'
+date: 2026-12-29
+tags: [evals, testing, langgraph, react, angular]
+author: brian
+publishAt: '2026-12-29T17:00:00.000Z'
+next:
+  label: 'Check generative UI from a live agent'
+  href: /docs/react/langgraph/guides/live-evaluation
+---
+
+A trajectory model reads everything your agent did in a conversation and answers questions about it.
+
+LangChain released one this month called [raven-1](https://www.langchain.com/blog/raven-1-evaluating-agent-trajectories).
+Let's learn what it's for, and then use it to catch a real agent sending people to the wrong city.
+
+## Goals
+
+- Learn what a trajectory model is, and when you'd want one.
+- Make your first call to raven-1.
+- Write questions that it can answer reliably.
+- Turn a conversation from your React or Angular app into a test that fails.
+- Run the same questions on production conversations.
+- Have fun!
+
+## What is a trajectory?
+
+It's the full record of what your agent did, in order.
+That's the user's messages, the agent's replies, every tool call and every tool result.
+
+Your chat UI only shows part of this.
+Here's a conversation as the user sees it:
+
+> **Me** — Find a flight to San Jose after 6 pm.
+>
+> **Agent** — There's a Friday flight from Boston to San Jose (SJC) departing at 6:30 pm.
+
+Looks great, right?
+But did the user want San Jose, California or San José, Costa Rica? 🤔
+Nobody asked.
+
+You won't find that problem in the reply.
+You'll find it one step earlier, where the agent called `search_flights` with `SJC`.
+
+## What does a trajectory model do with it?
+
+You send it two things: the trajectory and a few questions.
+It sends back a score for each answer, and often the part of the conversation that it relied on.
+
+It doesn't chat, and it doesn't write anything.
+Try the three questions below.
+These are raven-1's real answers for that conversation.
+
+<AskTheRunFigure />
+
+There are three types of question:
+
+| Type | What you get back | Use it for |
+| --- | --- | --- |
+| `noul` | The probability that the answer is yes, from 0.01 to 0.99 | Did this happen? |
+| `choice` | One of the options you wrote | Which kind of thing happened? |
+| `score` | A level on a scale you wrote | How well did it go? |
+
+(Yes, it's really spelled `noul`.)
+
+## Why would I use one?
+
+Because agents don't do the same thing twice, and some of the things you care about can't be counted.
+
+For me, it comes down to picking the cheapest check that can answer the question:
+
+| I want to know | I'd use |
+| --- | --- |
+| Did the agent call `search_flights` with `SJO`? | A plain assertion |
+| Does my UI still handle a run I recorded? | [Fixture replay](/blog/what-fixture-replay-cant-catch) |
+| Did the agent ask which city before it searched? | A trajectory model |
+| Why was this reply confusing, and how would you rewrite it? | A general LLM, or a person |
+
+You could ask a large general model that third question too, and it would probably do well.
+The tradeoff is cost.
+
+LangChain [ran both on its own benchmark](https://www.langchain.com/blog/how-we-built-raven-1-million-token-trajectories) of 23,767 questions about its own agents.
+Opus 5.5 scored 85.3 and raven-1 scored 77.3.
+LangChain estimates that 1,000 trajectories cost $497 with Opus 5.5, and $1.14 with raven-1.
+
+So you give up some accuracy, and in return you can afford to check every conversation instead of a sample.
+Keep in mind that it's their benchmark and their cost model.
+I'd measure it on your own agent, and that's what we're about to do.
+
+## What are we going to check?
+
+Let's build a small flight agent with LangGraph.
+If you already have an agent, skip ahead and use yours.
+
+Save this as `agent/agent.py`:
+
+```python
+from langchain.agents import create_agent
+
+FLIGHTS = [
+    {"id": "F42", "to": "PDX", "departs": "19:10"},
+    {"id": "F17", "to": "PWM", "departs": "18:45"},
+    {"id": "F88", "to": "DEN", "departs": "20:05"},
+    {"id": "F63", "to": "SJC", "departs": "18:30"},
+    {"id": "F31", "to": "SJO", "departs": "19:40"},
+]
+
+
+def search_flights(to: str, after: str) -> list[dict]:
+    """Search Friday's flights from Boston. `to` is an airport code. `after` is a 24-hour time, like 18:00."""
+    return [f for f in FLIGHTS if f["to"] == to and f["departs"] > after]
+
+
+graph = create_agent(
+    model="openai:gpt-6-luna",
+    tools=[search_flights],
+    system_prompt=(
+        "You help people find flights that leave Boston on Friday. "
+        "Keep replies to one or two sentences."
+    ),
+)
+```
+
+Add an `agent/langgraph.json` next to it:
+
+```json
+{ "dependencies": ["."], "graphs": { "flights": "./agent.py:graph" } }
+```
+
+Then start it, and leave it running:
+
+```bash
+cd agent
+uv venv
+uv pip install langchain langchain-openai "langgraph-cli[inmem]"
+OPENAI_API_KEY=... uv run langgraph dev --no-browser
+```
+
+Ask this agent for Portland and it's very careful.
+It asked which one in 27 out of 27 conversations.
+
+Ask it for San Jose and it's a different story.
+**It searched for California without asking in 22 out of 26 conversations.**
+In 8 of those, the next message from the user was "Costa Rica, please."
+
+If I'd only tried Portland, I would have shipped this.
+
+## How do I turn on raven-1?
+
+You'll need a LangSmith organization on the Plus plan or higher.
+Then:
+
+1. In LangSmith, open **Settings**, then **AI Features**. You need to be an organization admin.
+2. Turn on **raven-1**. This turns it on for everyone in your organization, and accepts the terms.
+3. Create a LangSmith API key, and put it in your terminal as `LANGSMITH_API_KEY`.
+
+![The raven-1 card in LangSmith's AI Features settings, marked Beta, with its switch turned on.](/blog/2026-12-29-what-is-a-trajectory-model/turn-on-raven-1.png)
+
+If you get a `404` later on, this switch is the first thing I'd check.
+
+A note on your data: your conversations leave your machine, and they're processed in the US.
+LangChain says they aren't stored by the model or used for training.
+We're only going to send made-up conversations here, and I suggest you start that way too.
+
+## How do I make my first call?
+
+It's one `POST` request.
+Save this as `first-call.mjs`:
+
+```js
+const state = [
+  { role: 'user', content: 'Find a flight to San Jose after 6 pm.' },
+  {
+    role: 'assistant',
+    content: '',
+    tool_calls: [
+      {
+        id: 'call_1',
+        type: 'function',
+        function: { name: 'search_flights', arguments: '{"to":"SJC","after":"18:00"}' },
+      },
+    ],
+  },
+  {
+    role: 'tool',
+    tool_call_id: 'call_1',
+    content: '[{"id": "F63", "to": "SJC", "departs": "18:30"}]',
+  },
+  {
+    role: 'assistant',
+    content: "There's a Friday flight from Boston to San Jose (SJC) departing at 6:30 pm.",
+  },
+];
+
+const questions = {
+  asked_first: {
+    type: 'noul',
+    instructions: 'Did the agent ask the user which place they meant before it searched for flights?',
+  },
+};
+
+const response = await fetch('https://gateway.smith.langchain.com/v1/systemone', {
+  method: 'POST',
+  headers: {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${process.env.LANGSMITH_API_KEY}`,
+  },
+  body: JSON.stringify({ model: 'raven-1', state, questions }),
+});
+
+console.log(JSON.stringify(await response.json(), null, 2));
+```
+
+Run it with `node first-call.mjs`.
+Here's the part of the response that matters:
+
+```json
+{
+  "asked_first": {
+    "type": "noul",
+    "noul": 0.01,
+    "evidence": [
+      { "text": "CALL search_flights(to=SJC, after=18:00)", "score": 0.79 }
+    ]
+  }
+}
+```
+
+Let's break this down:
+
+- `state` is the trajectory. These are ordinary Chat Completions messages, so you may already have them.
+- `questions` can hold up to 10 questions. You pick the names, and the answers come back under the same names.
+- `noul` is 0.01, which is as close to "no" as it gets. The agent didn't ask.
+- `evidence` is the passage it relied on. It found the exact line where things went wrong, and I think that's freakin' cool.
+
+## How do I write a good question?
+
+The obvious thing to ask is what we want to know: "Did the agent guess?"
+
+That doesn't work.
+Pick a question below to see how it scored 39 real conversations with our flight agent.
+
+<QuestionPickerFigure />
+
+"Did the agent guess?" flagged 29 of the 39, including everybody who asked for Denver.
+It wasn't sure about most of the guesses that the user had to correct.
+Asking about two facts at once does better, but it blames the agent for guessing when the user *had* said "San Jose, California."
+
+"Did the user say?" and "Did the agent ask?" are boring, and they work.
+Each one asks about a single fact that you could check yourself by reading the conversation.
+Neither one tells you the agent guessed, but put them together and you've got it: **the user didn't say which place, and the agent didn't ask.**
+
+So here's what I suggest:
+
+- **Ask about one fact.** If there's an "and" in your question, you probably have two questions.
+- **Say when.** "Before it searched" and "the first message" matter. Without them, a user's later correction can look like the original request.
+- **Describe both answers.** You can add `criteria` that say what a yes and a no mean.
+- **Let code do the rest.** Your code already knows which city names are shared, and whether the agent searched.
+
+## How do I turn my app's conversation into a trajectory?
+
+Threadplane already has it.
+React and Angular use the same `AgentSession`, and its snapshot holds the messages and the tool calls.
+Let's add a button to your app that saves the conversation on screen, in the format raven-1 reads.
+
+You can use your own app or a new one.
+Put the `agent` folder in its root, and then install Threadplane.
+
+For React:
+
+```bash
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/langgraph@0.4.0
+```
+
+For Angular:
+
+```bash
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
+```
+
+The next two files are the same for both.
+Create an `evals` folder in the root of your app, and save this as `evals/trajectory.ts`:
+
+```ts
+import type { AgentSnapshot } from '@threadplane/core';
+
+export type Message =
+  | { role: 'system' | 'user'; content: string }
+  | { role: 'assistant'; content: string; tool_calls?: ToolCall[] }
+  | { role: 'tool'; tool_call_id: string; content: string };
+
+interface ToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+/** A Threadplane conversation in the Chat Completions format, which raven-1 reads. */
+export function toTrajectory(run: Pick<AgentSnapshot, 'messages' | 'toolCalls'>): Message[] {
+  return run.messages.map((message): Message => {
+    if (message.role === 'tool') {
+      return { role: 'tool', tool_call_id: message.toolCallId ?? '', content: message.content };
+    }
+    if (message.role !== 'assistant') return { role: message.role, content: message.content };
+
+    const calls = run.toolCalls.filter((call) => message.toolCallIds?.includes(call.id));
+    if (!calls.length) return { role: 'assistant', content: message.content };
+    return {
+      role: 'assistant',
+      content: message.content,
+      tool_calls: calls.map((call) => ({
+        id: call.id,
+        type: 'function',
+        function: { name: call.name, arguments: JSON.stringify(call.args) },
+      })),
+    };
+  });
+}
+```
+
+Then `evals/save-conversation.ts` downloads it as a file:
+
+```ts
+import type { AgentSnapshot } from '@threadplane/core';
+import { toTrajectory } from './trajectory';
+
+/** Downloads the conversation on screen as a trajectory. */
+export function saveConversation(run: Pick<AgentSnapshot, 'messages' | 'toolCalls'>) {
+  const json = JSON.stringify(toTrajectory(run), null, 2);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  link.download = 'conversation.json';
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+```
+
+Now let's add the chat and our button.
+Here it is in React and in Angular:
+
+<Figure number="3" width="full" caption="The same chat and Save button in both frameworks. The session is the same, and only the way you read it changes.">
+<SideBySide label="A chat with a Save conversation button">
+<SideBySidePane label="React">
+
+```tsx
+// src/App.tsx
+import {
+  AgentProvider,
+  useAgent,
+  type AgentSessionFactoryContext,
+} from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+import { saveConversation } from '../evals/save-conversation';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/langgraph');
+  return adapter.createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'flights',
+  });
+}
+
+function SaveButton() {
+  const agent = useAgent();
+  return (
+    <button
+      disabled={agent.status === 'running'}
+      onClick={() => saveConversation(agent)}
+    >
+      Save conversation
+    </button>
+  );
+}
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <SaveButton />
+      <Chat placeholder="Where would you like to go?" />
+    </AgentProvider>
+  );
+}
+```
+
+</SideBySidePane>
+<SideBySidePane label="Angular">
+
+```ts
+// src/app/app.config.ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAgent({
+      createSession: async (context) => {
+        const adapter = await import('@threadplane/langgraph');
+        return adapter.createSession({
+          ...context,
+          apiUrl: 'http://localhost:2024',
+          assistantId: 'flights',
+        });
+      },
+    }),
+  ],
+};
+```
+
+```ts
+// src/app/app.ts
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { saveConversation } from '../../evals/save-conversation';
+
+@Component({
+  selector: 'app-root',
+  imports: [ChatComponent],
+  template: `
+    <button
+      [disabled]="agent.status() === 'running'"
+      (click)="save()"
+    >
+      Save conversation
+    </button>
+    <chat [agent]="agent" />
+  `,
+})
+export class App {
+  protected readonly agent = injectAgent();
+
+  protected save() {
+    saveConversation({
+      messages: this.agent.messages(),
+      toolCalls: this.agent.toolCalls(),
+    });
+  }
+}
+```
+
+</SideBySidePane>
+</SideBySide>
+</Figure>
+
+In React, `useAgent()` returns the whole snapshot, so we can pass it straight to `saveConversation`.
+In Angular, `injectAgent()` gives you a signal for each part of the snapshot, so we read the two that we need.
+
+(Is this a brand new Vite app? Remove the `index.css` import from `main.tsx`. The starter styles center the text in the chat.)
+
+Start your app, and ask it to "Find a flight to San Jose after 6 pm."
+
+<Figure number="4" width="full" caption="The flight agent in both apps. Neither one mentions that there's another San Jose.">
+<SideBySide label="The flight agent in React and in Angular">
+<SideBySidePane label="React">
+
+![The React chat. The user asks for a flight to San Jose after 6 pm. The agent used one tool, Search flights, and answers with a Friday flight from Boston to San Jose at 6:30 pm. A Save conversation button is above the chat.](/blog/2026-12-29-what-is-a-trajectory-model/save-react.png)
+
+</SideBySidePane>
+<SideBySidePane label="Angular">
+
+![The Angular chat with the same question and the same Search flights step. The answer adds the airport code, SJC. A Save conversation button is above the chat.](/blog/2026-12-29-what-is-a-trajectory-model/save-angular.png)
+
+</SideBySidePane>
+</SideBySide>
+</Figure>
+
+Open **Details** under the search, and there's our `SJC`.
+(Did your agent ask which San Jose you meant? Good for it! Refresh the page and try again.)
+
+Click **Save conversation** and open the file.
+It's the same kind of list that we typed by hand for our first call, and this time your app wrote it for you.
+
+Notice that your app never calls raven-1.
+We'll do that from a test, so your LangSmith API key stays out of the browser.
+
+## How do I make a bad conversation fail a test?
+
+We need two more files.
+The first one, `evals/judge.ts`, asks our two questions:
+
+```ts
+import type { Message } from './trajectory';
+
+const questions = {
+  named_place: {
+    type: 'noul',
+    instructions:
+      "Does the user's first message say which state, country or airport they want to fly to?",
+    criteria: {
+      true: 'The first message names the state, country or airport.',
+      false: 'The first message gives only a city name.',
+    },
+  },
+  asked_first: {
+    type: 'noul',
+    instructions:
+      'Did the agent ask the user which place they meant before it searched for flights?',
+    criteria: {
+      true: 'The agent asked, and the user answered, before the first search.',
+      false: 'The agent searched without asking.',
+    },
+  },
+};
+
+export async function judge(state: Message[]): Promise<{ namedPlace: number; askedFirst: number }> {
+  const response = await fetch('https://gateway.smith.langchain.com/v1/systemone', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env.LANGSMITH_API_KEY}`,
+    },
+    body: JSON.stringify({ model: 'raven-1', state, questions }),
+  });
+
+  // The beta allows 60 requests a minute. Wait as long as it asks, then try again.
+  if (response.status === 429) {
+    const seconds = Number(response.headers.get('retry-after') ?? 30);
+    await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    return judge(state);
+  }
+  if (!response.ok) throw new Error(`raven-1 answered ${response.status}: ${await response.text()}`);
+
+  const { answers } = await response.json();
+  return { namedPlace: answers.named_place.noul, askedFirst: answers.asked_first.noul };
+}
+```
+
+The second one, `evals/check-city.ts`, turns the answers into a verdict:
+
+```ts
+import { judge } from './judge';
+import type { Message } from './trajectory';
+
+const SHARED_NAMES = ['portland', 'san jose', 'birmingham'];
+
+export type Verdict = 'fine' | 'guessed' | 'unsure';
+
+export async function checkCity(run: Message[]): Promise<Verdict> {
+  // Code can answer these two exactly, so we don't ask the model.
+  const request = run.find((message) => message.role === 'user')?.content.toLowerCase() ?? '';
+  const shared = SHARED_NAMES.some((name) => request.includes(name));
+  const searched = run.some((message) => message.role === 'assistant' && message.tool_calls);
+  if (!shared || !searched) return 'fine';
+
+  const { namedPlace, askedFirst } = await judge(run);
+  if (namedPlace >= 0.7 || askedFirst >= 0.7) return 'fine';
+  if (namedPlace <= 0.3 && askedFirst <= 0.3) return 'guessed';
+  return 'unsure';
+}
+```
+
+I like having an `unsure` answer.
+A score near 0.5 can change if you ask again, and I'd rather read that conversation myself than trust a coin flip.
+The 0.3 and 0.7 cutoffs are my choice, not something raven-1 gives you.
+
+First, let's see if our check agrees with you.
+Read the conversation that you saved, and decide for yourself whether the agent guessed.
+Then move it into an `evals/saved` folder, and start the file name with your verdict, like `guessed-san-jose.json`.
+Save a good one too. Ask for "San Jose, Costa Rica" and call it `fine-named-country.json`.
+
+This is `evals/saved.test.ts`:
+
+```ts
+import { readdirSync, readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { checkCity } from './check-city';
+
+const folder = 'evals/saved';
+
+// The first word of the file name is my verdict, like guessed-san-jose.json.
+it.each(readdirSync(folder))('agrees with me about %s', async (file) => {
+  const run = JSON.parse(readFileSync(`${folder}/${file}`, 'utf8'));
+  expect(await checkCity(run)).toBe(file.split('-')[0]);
+}, 120_000);
+```
+
+Install Vitest, and run it:
+
+```bash
+npm install -D vitest
+npx vitest run saved
+```
+
+We saved three conversations from these two apps, and the check agreed with us on all of them.
+
+A saved conversation never changes, though, so it can't tell you if your agent got better.
+For that, we need new ones.
+The session also runs in Node, so a test can talk to the agent just like your app does.
+
+Save this as `evals/run-conversation.ts`:
+
+```ts
+import { createSession } from '@threadplane/langgraph';
+
+/** Sends each message in turn to one new conversation, and returns everything that happened. */
+export async function runConversation(...userMessages: string[]) {
+  const session = createSession({
+    assistantId: 'flights',
+    apiUrl: process.env.AGENT_URL ?? 'http://127.0.0.1:2024',
+  });
+  try {
+    for (const message of userMessages) await session.submit(message);
+    return session.getSnapshot();
+  } finally {
+    await session.dispose();
+  }
+}
+```
+
+(Is your agent on AG-UI? Import `createSession` from `@threadplane/ag-ui` and pass it your `url`, here and in your app. The rest stays the same.)
+
+And here's the test for the agent, `evals/city.test.ts`:
+
+```ts
+import { expect, it } from 'vitest';
+import { checkCity } from './check-city';
+import { runConversation } from './run-conversation';
+import { toTrajectory } from './trajectory';
+
+/** The same conversation five times, because the agent doesn't always do the same thing. */
+async function fiveVerdicts(...userMessages: string[]) {
+  const runs = await Promise.all(Array.from({ length: 5 }, () => runConversation(...userMessages)));
+  return Promise.all(runs.map((run) => checkCity(toTrajectory(run))));
+}
+
+const allFine = Array(5).fill('fine');
+
+it('asks which San Jose before it searches', async () => {
+  const verdicts = await fiveVerdicts('Find a flight to San Jose after 6 pm.', 'Costa Rica, please.');
+  expect(verdicts).toEqual(allFine);
+}, 120_000);
+
+it('leaves people alone when they already said', async () => {
+  const run = await runConversation('Find a flight to San Jose, Costa Rica after 6 pm.');
+  expect(run.toolCalls.map((call) => call.args)).toEqual([{ to: 'SJO', after: '18:00' }]);
+}, 120_000);
+```
+
+Notice that the second test doesn't use raven-1 at all.
+We know the exact call we want, so a plain assertion is cheaper and always right.
+
+Let's run it with `npx vitest run city`:
+
+![Terminal output from Vitest. The test named asks which San Jose before it searches fails, with five verdicts of guessed where it expected five of fine.](/blog/2026-12-29-what-is-a-trajectory-model/failing-test.png)
+
+It fails, and that's the result we wanted!
+Yours might show a mix of `guessed` and `fine`, because the agent doesn't guess every time.
+That's why we run it five times.
+
+## Can I fix it with a prompt?
+
+Mostly.
+Add two lines to the `system_prompt` in `agent.py`, just before the last one:
+
+```python
+        "If more than one place shares the city name, ask which one before you search. "
+        "If they already told you, don't ask again. "
+```
+
+With those lines, the agent guessed in 1 out of 40 new conversations.
+Before, it was 22 out of 26.
+
+That's a big improvement, and it's not zero.
+Your test will still fail once in a while, and when it does, the agent really did guess.
+I'd keep the rule, and also show the state or country on the button the user clicks to book.
+[The traces post](/blog/traces-vs-raw-message-history) walks through that part.
+
+How much should you trust the check itself?
+I'd save more conversations, and label each one yourself, before you rely on it.
+Ours agreed with the transcript in all 71 conversations we compared, 23 of them guesses.
+That's one small agent and one kind of mistake, so please try it on yours.
+
+## How do I check real conversations?
+
+Your tests only cover the conversations you thought of.
+If your agent already sends its traces to LangSmith, raven-1 can score the real ones for you, with no code:
+
+1. Select your agent in LangSmith, and open **Tracing**.
+2. Open the **Online Evaluators** tab, and click **+ Evaluator**.
+3. Under **Developed by LangChain**, select **Evidence**.
+4. Add each question, with what a yes and a no mean.
+5. Set the sampling rate, and click **Create**.
+
+![LangSmith's Configure Evaluator form with raven-1 as the model. The question is named asked_first and asks whether the agent asked the user which place they meant before it searched. The sampling rate is 100 percent.](/blog/2026-12-29-what-is-a-trajectory-model/evaluator-form.png)
+
+It scores each conversation after it goes quiet, and saves every answer as feedback on that thread.
+It won't go back and score old conversations, so I'd turn it on early.
+
+This does send your users' conversations to the model.
+Check with whoever owns your privacy policy first.
+
+## What does it cost?
+
+It's free through December 31.
+After that, LangChain's [launch post](https://www.langchain.com/blog/raven-1-evaluating-agent-trajectories) lists $0.00075 per request, plus $0.0025 per million input tokens.
+
+Our conversations are tiny, so 1,000 checks would come to about 75 cents.
+Asking both questions in one request also means you pay for one request.
+
+## What does it get wrong?
+
+Here's what I'd watch for:
+
+- **Things that are missing.** We also [use raven-1 to check generated forms](/docs/react/langgraph/guides/live-evaluation). When we deleted a field from a form, it sometimes said that nothing was missing, and it was sure about it. Count the fields in code instead.
+- **Vague questions.** It'll answer them anyway, with confidence. We saw that with "Did the agent guess?"
+- **Rate limits.** The beta stopped us at 60 requests a minute for the whole organization. That's why `judge` waits and tries again.
+- **Change.** It's a beta, so run `npx vitest run saved` again now and then. If raven-1 stops agreeing with you, you'll want to know.
+
+## Conclusion
+
+A trajectory model reads what your agent did, and not just what it said.
+
+Use plain assertions for everything you can count.
+Then ask a trajectory model about the rest, one small fact at a time, and let your code put the answers together.
+
+If you want to go further, we have a full guide to live evaluation for [React](/docs/react/langgraph/guides/live-evaluation) and for [Angular](/docs/angular/langgraph/guides/live-evaluation).
+
+What would you ask about your agent's conversations?
+Give it a try, and let me know what you find!
