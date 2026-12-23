@@ -485,6 +485,27 @@ export interface RowPresentation {
 }
 
 /**
+ * @internal True when this row shows A2UI surfaces, the only content that is
+ * locked while a run is active or input is blocked. Reads the row's shared
+ * presentation, so it agrees with what the row renders.
+ */
+export function carriesA2ui(
+  row: MessageRow,
+  options: MessageGenerativeUi | undefined
+): boolean {
+  if (options?.renderA2ui === undefined || row.role !== 'assistant')
+    return false;
+  // A row built by hand may predate `presentation`.
+  const { presentation } = row as {
+    readonly presentation?: MessagePresentation;
+  };
+  return (
+    (presentation ?? presentMessage(row.message, row.markdown)).format ===
+    'a2ui'
+  );
+}
+
+/**
  * @internal The one decision for a row. A format is a surface only when its
  * renderer is configured and the row's presentation names it. A finished
  * spec candidate that is not settled (text that does not parse as JSON) is a
@@ -750,7 +771,9 @@ export function GenerativeUiContent({
   view,
   onSurfaceError,
   text,
+  locked,
 }: {
+  readonly locked?: boolean;
   readonly row: MessageRow;
   readonly options: MessageGenerativeUi;
   readonly view: GenerativeUiView;
@@ -793,6 +816,16 @@ export function GenerativeUiContent({
       <div
         className="tp-chat-generative-ui"
         data-kind="a2ui"
+        inert={locked || undefined}
+        aria-busy={locked || undefined}
+        onClickCapture={
+          locked
+            ? (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            : undefined
+        }
         data-streaming={String(streaming)}
       >
         <A2uiContent

@@ -28,6 +28,41 @@ const options = [
 ];
 const defaults = { options, value: ['eng'], _bindings: { value: '/team' } };
 
+it('shows every option after a stream turns filtering off', () => {
+  const { fixture, host } = mount({ ...defaults, filterable: true });
+  const filter = host.querySelector<HTMLInputElement>('input[type=text]')!;
+  filter.value = 'missing';
+  filter.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  expect(host.querySelectorAll('input[type=radio]')).toHaveLength(0);
+  fixture.componentRef.setInput('filterable', false);
+  fixture.detectChanges();
+  expect(host.querySelector('input[type=text]')).toBeNull();
+  expect(host.querySelectorAll('input[type=radio]')).toHaveLength(3);
+});
+
+it.each(['checkbox', 'chips'])(
+  'writes %s selections once in option order even with a hidden selection',
+  (displayStyle) => {
+    const { fixture, host, set } = mount({
+      ...defaults,
+      value: ['dsn'],
+      displayStyle,
+      variant: 'multipleSelection',
+      filterable: true,
+      options: [...options, options[0]],
+    });
+    const filter = host.querySelector<HTMLInputElement>('input[type=text]')!;
+    filter.value = 'Engineering';
+    filter.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const controls = host.querySelectorAll<HTMLElement>('input[type=checkbox],button');
+    expect(controls).toHaveLength(1);
+    controls[0].click();
+    expect(set).toHaveBeenCalledExactlyOnceWith('/team', ['eng', 'dsn']);
+  }
+);
+
 it('replaces the single selection with an array', () => {
   const { host, set } = mount(defaults);
   const radios = host.querySelectorAll<HTMLInputElement>('input[type=radio]');

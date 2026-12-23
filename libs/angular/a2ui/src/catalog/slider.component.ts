@@ -15,16 +15,19 @@ import { emitBinding } from './emit-binding';
       }
       <input
         [id]="_inputId"
+        [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
         type="range"
         class="a2ui-slider__input"
         [min]="min()"
         [max]="max()"
+        [step]="step()"
+        [attr.aria-label]="label() ? null : 'Value'"
         [value]="value()"
         (input)="onInput($event)"
       />
       @if (errorText()) {
-      <div class="a2ui-check-error" role="alert">{{ errorText() }}</div>
-    }
+        <div class="a2ui-check-error" role="alert" [id]="_inputId + '-error'">{{ errorText() }}</div>
+      }
     </div>
   `,
   styles: [`
@@ -58,6 +61,7 @@ export class A2uiSliderComponent {
   readonly min = input<number>(0);
   /** 1.0 prop: upper bound. */
   readonly max = input<number>(100);
+  readonly step = input<number | 'any'>('any');
   /** Live validation message written by the surface's check gate
    * (bound to /_a2uiChecks/<id>); empty when valid. */
   readonly errorText = input<string>('');

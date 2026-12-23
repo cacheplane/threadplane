@@ -113,8 +113,12 @@ Keep model credentials on the server.
 | `@threadplane/react/a2ui/v1` | `A2uiV1Surface` for A2UI Basic 1.0. Pass it a runtime from `@threadplane/a2ui/v1` and a `surfaceId`. |
 | `@threadplane/react/debug` | `ChatDebug`, a development panel for session state. |
 
+When using `A2uiMessageSurfaces`, return your submission promise from `onAction` and handle failures there. Returning `void` completes the callback immediately. Chat also blocks actions while the agent runs or refuses input.
+
 For [A2UI Basic 1.0](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10), create a separate runtime for each agent in a session.
 Keep the runtime across renders and call `runtime.dispose()` when the session ends.
+
+Chat validates RPC frames in assistant text without executing them. For renderer or agent functions, feed live frames directly to a host-owned `createA2uiRuntime()` session with a return channel. Keep replayed history separate. Chat forms still accept edits and user actions.
 
 Import the stylesheets you use once in your app.
 

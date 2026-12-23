@@ -51,6 +51,7 @@ import {
   type ApprovalRecordEntry,
 } from './approval-card.js';
 import {
+  carriesA2ui,
   GenerativeUiContent,
   InteractiveBlock,
   useRowPresentation,
@@ -490,7 +491,7 @@ function RowView<TRow extends MessageRow>({
   readonly pendingText?: string;
   /** This user row's versions entry. */
   readonly versions?: AgentMessageVersions;
-  /** A user row's edit and switcher are disabled: a run is active or input is blocked. */
+  /** The agent is running or blocking input. Applies to user controls and interactive A2UI. */
   readonly locked?: boolean;
   readonly a2uiActionLabels?: boolean;
   readonly renderMessageActivity?: (
@@ -829,6 +830,7 @@ function RowView<TRow extends MessageRow>({
           view={shown.view}
           onSurfaceError={shown.onSurfaceError}
           text={text}
+          locked={locked}
         />
       ) : (
         text
@@ -1328,6 +1330,7 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
                   messageActions={messageActions}
                   math={math}
                   generativeUi={generativeUi}
+                  locked={locked && carriesA2ui(row, generativeUi)}
                   markdownComponents={markdownComponents}
                   mergeReasoning={mergeReasoning !== false}
                   a2uiActionLabels={a2uiActionLabels}

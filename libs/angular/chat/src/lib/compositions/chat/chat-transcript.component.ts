@@ -68,6 +68,7 @@ interface Row {
   ],
   styles: [CHAT_HOST_TOKENS, CHAT_MESSAGE_LIST_STYLES, `
     .chat-a2ui-source { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--tplane-chat-font-mono, monospace); font-size: 13px; }
+    .chat-a2ui-message { display: contents; }
     .chat-plan-steps { margin: 0 0 20px; }
     .chat-plan-steps__step { margin: 12px 0 0; font-weight: 500; color: var(--tplane-chat-text-muted); }
     .chat-approval-record {
@@ -216,17 +217,20 @@ interface Row {
               <div class="chat-a2ui-source">{{ presentation.content }}</div>
             }
             @if (presentation.type === 'a2ui' && ctx.host.a2ui(); as renderer) {
-              <ng-container
-                *ngComponentOutlet="renderer.component; inputs: {
-                  source: presentation.a2uiSource,
-                  streaming: message.delivery.phase === 'streaming',
-                  options: renderer.options,
-                  handlers: config.handlers,
-                  messageIndex: i,
-                  submitAction: ctx.submitA2uiAction,
-                  emitEvent: ctx.emitA2uiEvent,
-                }"
-              />
+              <div class="chat-a2ui-message" [attr.inert]="ctx.a2uiDisabled() ? '' : null"
+                   [attr.aria-busy]="ctx.a2uiDisabled() ? 'true' : null">
+                <ng-container
+                  *ngComponentOutlet="renderer.component; inputs: {
+                    source: presentation.a2uiSource,
+                    streaming: message.delivery.phase === 'streaming',
+                    options: renderer.options,
+                    handlers: config.handlers,
+                    messageIndex: i,
+                    submitAction: ctx.submitA2uiAction,
+                    emitEvent: ctx.emitA2uiEvent,
+                  }"
+                />
+              </div>
             }
             </ng-container>
             <!-- Only show message actions when there is copyable assistant

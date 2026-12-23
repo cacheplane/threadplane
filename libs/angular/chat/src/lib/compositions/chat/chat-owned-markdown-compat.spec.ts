@@ -381,7 +381,8 @@ describe('Chat owned markdown compatibility', () => {
       view.fixture.componentRef.setInput('views', a2uiBasicCatalog());
       if (kind === 'a2ui') view.fixture.componentRef.setInput('a2ui', a2uiRenderer());
       await view.settle();
-      const richTag = kind === 'json-render' ? 'CHAT-GENERATIVE-UI' : 'CHAT-DEFERRED-A2UI';
+      const richTag = kind === 'json-render' ? 'CHAT-GENERATIVE-UI' : 'DIV';
+      if (kind === 'a2ui') expect(body.querySelector('.chat-a2ui-message > chat-deferred-a2ui')).not.toBeNull();
       expect([...body.children].map(child => child.tagName)).toEqual([
         'CHAT-TOOL-CALLS', 'CHAT-TOOL-VIEWS', 'CHAT-STREAMING-MD', richTag, 'SPAN',
       ]);
@@ -453,7 +454,8 @@ describe('Chat owned markdown compatibility', () => {
     expect(renderer.handlers()).toBe(handlers);
     expect(update).not.toHaveBeenCalled();
     expect(body.lastElementChild?.className).toBe('chat-message__caret');
-    expect([...body.children].map(child => child.tagName)).toEqual(['CHAT-TOOL-CALLS', 'CHAT-TOOL-VIEWS', 'CHAT-DEFERRED-A2UI', 'SPAN']);
+    expect([...body.children].map(child => child.tagName)).toEqual(['CHAT-TOOL-CALLS', 'CHAT-TOOL-VIEWS', 'DIV', 'SPAN']);
+    expect(body.querySelector('.chat-a2ui-message > chat-deferred-a2ui')).not.toBeNull();
     view.fixture.componentRef.setInput('a2ui', undefined); await view.settle();
     expect(body.querySelector('a2ui-v1-surface')).toBeNull();
     expect(body.querySelector('.chat-a2ui-source')?.textContent).toBe(content);

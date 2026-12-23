@@ -21,6 +21,8 @@ export type A2uiComponentSnapshot = Readonly<A2uiComponent>;
 export type A2uiSurfaceSnapshot = Readonly<A2uiSurface>;
 /** Ordered immutable collection of live surfaces that have both creation metadata and a root component. */
 export interface A2uiSurfacesSnapshot {
+  /** At least one action handler is still submitting this message. */
+  readonly actionPending?: boolean;
   readonly surfaces: readonly A2uiSurfaceSnapshot[];
 }
 

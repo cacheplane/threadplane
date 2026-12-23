@@ -77,6 +77,8 @@ describe('the basic catalog as a JSON Render registry', () => {
     expect(note.value).toBe('Gate change at B7');
     expect(view.getByText('Gate change at B7')).toBeTruthy();
 
+    // No surface projects a step here, so the slider keeps whole numbers.
+    expect(view.getByRole('slider').getAttribute('step')).toBeNull();
     fireEvent.change(view.getByRole('slider'), { target: { value: '7' } });
     fireEvent.click(view.getByRole('radio', { name: 'Newark' }));
     fireEvent.change(view.getByLabelText('Day'), {

@@ -24,6 +24,10 @@ export function A2uiSlider({
   const min = finite(props['min'], 0);
   const max = Math.max(min, finite(props['max'], 100));
   const value = Math.min(max, Math.max(min, finite(props['value'], min)));
+  // A2UI surfaces always project a step. Without one, as in a JSON Render
+  // spec, the native step of 1 applies.
+  const step =
+    props['step'] === 'any' ? 'any' : finite(props['step'], 0) || undefined;
   const label = typeof props['label'] === 'string' ? props['label'] : '';
   return (
     <div className="a2ui-slider">
@@ -38,6 +42,7 @@ export function A2uiSlider({
         className="a2ui-slider__input"
         min={min}
         max={max}
+        step={step}
         value={value}
         disabled={!editable || path === undefined}
         aria-label={label === '' ? 'Value' : undefined}

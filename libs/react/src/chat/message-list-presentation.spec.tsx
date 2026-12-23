@@ -24,6 +24,21 @@ import {
   type MessageGenerativeUi,
 } from './index';
 
+// JSON nested thousands of levels deep overflows the stack in the parser, after
+// seconds of work. This prop stands in for it; everything else parses for real.
+const TOO_DEEP = 'nests-too-deep';
+vi.mock('@threadplane/content/json', async (original) => {
+  const json = await original<typeof import('@threadplane/content/json')>();
+  return {
+    ...json,
+    createJson: (input: Parameters<typeof json.createJson>[0]) => {
+      if (input?.content.includes('nests-too-deep'))
+        throw new RangeError('Maximum call stack size exceeded');
+      return json.createJson(input);
+    },
+  };
+});
+
 // Handed the tracker, every projection here has its parts at once;
 // chat-lazy-parts.spec.tsx covers a projector that loads it.
 const createMessageContent = (options: MessageContentOptions = {}) =>
@@ -316,10 +331,7 @@ describe('MessageList presentation: JSON that starts with a brace', () => {
   });
 
   it('keeps the transcript when a spec candidate nests too deep to parse', () => {
-    // The JSON projection recurses once per level and overflows the stack.
-    const deep =
-      '{"root":"r","elements":{"r":{"type":"Card","props":{"title":' +
-      '['.repeat(2200);
+    const deep = `{"root":"r","elements":{"r":{"type":"Card","props":{"title":"${TOO_DEEP}`;
     for (const streaming of [true, false]) {
       const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const view = render(
@@ -338,8 +350,7 @@ describe('MessageList presentation: JSON that starts with a brace', () => {
       errors.mockRestore();
       cleanup();
     }
-    // Parsing this much nesting is slow before it fails.
-  }, 30_000);
+  });
 
   it('shows a truncated spec as text with actions when no registry is set', () => {
     const view = render(
@@ -950,5 +961,44 @@ describe('Chat intelligentUi', () => {
     expect(accepts).not.toHaveBeenCalled();
     expect(view.container.querySelector('[data-block]')).toBeNull();
     expect(view.container.querySelector('pre')?.textContent).toContain('function Answer');
+  });
+});
+
+describe('MessageList presentation: the A2UI lock', () => {
+  const generativeUi: MessageGenerativeUi = {
+    registry,
+    renderA2ui: () => <button type="button">Send</button>,
+  };
+  const show = (list: readonly MessageRow[], running: boolean) =>
+    render(<MessageList rows={list} running={running} generativeUi={generativeUi} />).container;
+  const surface = named('a2ui surface');
+
+  it('locks an A2UI surface while a run is active and frees it after', () => {
+    const list = project(surface);
+    const busy = show(list, true).querySelector('[data-kind="a2ui"]');
+    expect(busy?.hasAttribute('inert')).toBe(true);
+    expect(busy?.getAttribute('aria-busy')).toBe('true');
+    cleanup();
+    const idle = show(list, false).querySelector('[data-kind="a2ui"]');
+    expect(idle).not.toBeNull();
+    expect(idle?.hasAttribute('inert')).toBe(false);
+  });
+
+  it('locks a row built by hand without a presentation', () => {
+    const list = project(surface).map(
+      ({ presentation: _presentation, ...row }) => row as MessageRow
+    );
+    const node = show(list, true).querySelector('[data-kind="a2ui"]');
+    expect(node?.hasAttribute('inert')).toBe(true);
+  });
+
+  it('leaves a JSON Render surface and Markdown usable during a run', () => {
+    const spec = show(project(named('completed spec')), true);
+    expect(kinds(spec)).toEqual(['spec']);
+    expect(spec.querySelector('[inert]')).toBeNull();
+    cleanup();
+    const text = show(project(named('plain markdown')), true);
+    expect(text.textContent).toContain('Hello world.');
+    expect(text.querySelector('[inert]')).toBeNull();
   });
 });
