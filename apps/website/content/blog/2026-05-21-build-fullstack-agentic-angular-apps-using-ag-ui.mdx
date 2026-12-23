@@ -1,47 +1,79 @@
 ---
 title: "AG-UI in Angular — Build a Full-Stack Agent App"
-description: "Connect an AG-UI endpoint to Angular chat. Trace a real streamed reply from server events to signals and check when the run finishes."
+description: "Your AG-UI server owes Angular three things: one ID per message, events in order and an ending. Build both halves, then see what each mistake does to the chat."
 date: 2026-05-21
 tags: [tutorial, AG-UI, angular, agents, langgraph]
 author: brian
 featured: true
+next:
+  label: 'See how each event maps to a signal'
+  href: '/docs/angular/ag-ui/reference/event-mapping'
 ---
 
-To stream an agent's reply into Angular, point an AG-UI session at your backend and bind the injected agent to `<chat>`.
-The session assembles text fragments into messages. Angular reads those messages as signals.
-You can [try the Angular AI chat UI](/chat) before setting up the server.
+AG-UI is a small agreement between your agent server and your Angular app.
+The server keeps three promises: every message keeps one ID, events arrive in order, and every run says when it's over.
+Keep them and Angular can render an agent written in any framework.
 
-This walkthrough uses **Threadplane 0.4.0** for Angular 20–22.
-If you already use the 0.3 packages, follow the [provider and import migration](/docs/angular/chat/migrations/upgrading) first.
+Let's build both halves of that agreement, then break each promise and see what the reader sees.
 
-## What does the fullstack picture look like?
+This version targets **Threadplane 0.4.0** on Angular 20–22.
+Already on an older release? Start with the [migration guide](/docs/angular/chat/migrations/upgrading).
 
-<StackDiagram highlight="ag-ui" caption="An HTTP request starts the run. The server streams AG-UI events and Angular renders the conversation." />
+## Goals
 
-AG-UI stands for Agent-User Interaction Protocol. Here the backend accepts a POST to `/agent` and responds with Server-Sent Events (SSE).
-The server runs the model and its tools. It keeps the model credentials and decides which threads a user can access.
+- Serve a LangGraph agent over AG-UI with FastAPI.
+- Connect Angular chat to it.
+- Follow one question all the way there and back.
+- Learn to spot a server that breaks a promise.
+- Have fun!
 
-For example, the [Python streaming server](https://github.com/cacheplane/threadplane/blob/main/cockpit/ag-ui/streaming/python/src/server.py) exposes a LangGraph graph through FastAPI.
-Once you have a compiled graph and an AG-UI bridge, the HTTP route is small.
+## What happens to one question?
+
+AG-UI stands for Agent-User Interaction Protocol.
+The browser sends a POST that starts a run, and the server answers with a stream of events.
+
+Here's a recorded run of the app we're about to build, with a scripted model so the words stay the same.
+Pick a stop to see what it held.
+
+<RoundTripFigure />
+
+Two of the five stops are the protocol.
+Your component doesn't need to know which framework wrote the reply, and your graph doesn't need to know who's reading it.
+The model's credentials stay on the server the whole time.
+
+## How do I serve the agent?
+
+The [example project](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/streaming/python) has a one-node graph to start from.
+Clone the repository, open `cockpit/ag-ui/streaming/python` and save this as `src/chat.py`:
 
 ```python
-from fastapi import FastAPI
 from ag_ui_langgraph import add_langgraph_fastapi_endpoint
+from fastapi import FastAPI
+
 from .edit_forking_agent import EditForkingAgent
 from .graph import graph
 
-agent = EditForkingAgent(name="streaming", graph=graph)
-app = FastAPI(title="cockpit-ag-ui-streaming")
+agent = EditForkingAgent(name="chat", graph=graph, emit_raw_events=False)
+app = FastAPI()
 add_langgraph_fastapi_endpoint(app, agent, path="/agent")
 ```
 
-The two relative imports belong to the [example project](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/streaming/python). Its bridge handles edits to earlier messages.
-An existing AG-UI endpoint can serve the same Angular page. Route `/agent` to it through your app's proxy, with response buffering disabled.
+Then start it with your OpenAI key:
 
-## Connect Angular to the endpoint
+```bash
+OPENAI_API_KEY=your-key uv run uvicorn src.chat:app --port 8000
+```
 
-Use the [AG-UI installation guide](/docs/angular/ag-ui/getting-started/installation) for matching packages and peers.
-Add this provider to your application config, keeping any existing providers.
+`EditForkingAgent` is the bridge, plus one thing the example adds. The bridge turns what the graph does into AG-UI events.
+The addition matters because the chat has Regenerate and Edit buttons: it replaces the turn someone changed. The plain bridge would add a second answer below the first.
+
+Keep `emit_raw_events=False`.
+By default the bridge also streams a copy of LangGraph's own events, and those include your system prompt.
+Anyone with the network tab open could read it. 😲
+
+## How do I connect Angular?
+
+Install the packages from the [AG-UI installation guide](/docs/angular/ag-ui/getting-started/installation) and add this provider:
 
 ```ts
 import type { ApplicationConfig } from '@angular/core';
@@ -58,10 +90,16 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-`provideAgent` comes from Angular's Threadplane binding. It calls the async factory again when you change threads.
-Passing `...context` forwards the selected thread ID and the callback for a newly created one.
+`/agent` is a path on your own site, so the Angular dev server has to pass it on.
+Save this as `proxy.conf.json` and start Angular with `ng serve --proxy-config proxy.conf.json`:
 
-### Render the chat
+```json
+{
+  "/agent": { "target": "http://localhost:8000" }
+}
+```
+
+Then add a component to show it:
 
 ```ts
 import { Component } from '@angular/core';
@@ -78,23 +116,31 @@ export class ChatPageComponent {
 }
 ```
 
-Mount `ChatPageComponent` on a route in the app that uses `appConfig`.
-Send “Hello! What is 2+2?” and inspect the POST in the browser's Network panel.
+Send "Plan a weekend in Portland" and you have a full-stack agent app.
+That's it! 👍
 
-<figure>
-  <img
-    src="/blog/2026-05-21-build-fullstack-agentic-angular-apps-using-ag-ui/hero.png"
-    alt="The AG-UI streaming demo running in the browser. A user message reads 'What is Angular Agent Framework?' and the assistant has streamed back a multi-sentence response with regenerate, copy, and feedback controls underneath."
-    width="1280"
-    height="800"
-    style={{ width: '100%', height: 'auto', borderRadius: '0.5rem' }}
-  />
-  <figcaption>The original streaming demo used a scripted FakeAgent to show the completed reply.</figcaption>
-</figure>
+## What does the server owe the browser?
 
-## How do AG-UI events become signals?
+Some "Angular isn't rendering my agent" problems start on the server, and they can hide.
 
-Here is an excerpt from a [recorded Strands response](https://github.com/cacheplane/threadplane/blob/main/libs/ag-ui/fixtures/runtime-transcripts/strands-plain-chat.sse) to that question. Look at the IDs on the first three fragments.
+Let's take the reply we just recorded and let the server get one thing wrong at a time.
+
+<ServerMistakesFigure />
+
+**One ID per message.** The session groups text by `messageId`.
+A server that makes a new ID for each chunk gives you six little messages instead of one growing one.
+Then `MESSAGES_SNAPSHOT` arrives with the finished conversation and tidies everything up.
+If you only ever look at the finished screen, you'll never see it. Slow the model down and watch it stream.
+
+**Events in order.** Text is appended as it arrives, so swapped chunks give you scrambled words.
+Order also means structure: a message has to start before it has content. Skip the start and the run fails.
+
+**An ending.** `RUN_FINISHED` or `RUN_ERROR` tells the session how the run turned out.
+Without one, all the words are on screen and the session still can't say whether the work got done.
+So it says exactly that. [The DevTools post](/blog/debugging-angular-agent-ui-ag-ui-devtools) follows one of these through a tool call.
+
+Any framework that keeps these promises will do.
+Here's part of a [recorded reply](https://github.com/cacheplane/threadplane/blob/main/libs/ag-ui/fixtures/runtime-transcripts/strands-plain-chat.sse) from a Strands agent, asked what 2+2 is:
 
 ```text
 data: {"type":"TEXT_MESSAGE_START","messageId":"0b3ac57d-1c63-4443-b524-4182cc5920fb","role":"assistant"}
@@ -106,68 +152,62 @@ data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"0b3ac57d-1c63-4443-b524-4182cc
 data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"0b3ac57d-1c63-4443-b524-4182cc5920fb","delta":"2"}
 ```
 
-Those fragments share one `messageId`. A view reading `agent.messages()` can show one row growing from “2” to “2+” to “2+2”.
-The final snapshot includes the full text “2+2 equals 4.” under that same ID. Appending it again would duplicate the answer.
+A different framework and a different model, with the same start, the same ID and the same order.
 
-| Watch for | What it tells you |
-| --- | --- |
-| `RUN_STARTED` | The run has begun. Read `agent.status()` for its progress. |
-| `TEXT_MESSAGE_END` | One message has ended. A tool call or another message may still follow. |
-| `STATE_SNAPSHOT` or `STATE_DELTA` | The application state read through `agent.state()` can change independently of the transcript. |
-| `RUN_FINISHED` | Inspect the outcome. A successful answer and a pause for human input need different controls. |
-| `RUN_ERROR` | Show the failure reported by `agent.error()` and check what the server completed before retrying. |
+## How do I check my own server?
 
-If the answer arrives all at once, compare event timing at the backend and at the browser.
-If the backend sends separate chunks and the browser receives a single batch, check the proxy.
-If both receive a stream but the transcript stays empty, compare message IDs and event order against the [event mapping reference](/docs/angular/ag-ui/reference/event-mapping).
+Skip Angular and ask the server directly:
 
-## What about tool calls and interrupts?
-
-Say your agent can search a repository. It can announce the search before it has finished writing the arguments.
-That's useful for the person looking at the chat. They can tell the agent is looking something up even if the search takes a few seconds.
-
-### Display a server tool
-
-Here are the stages I'd look for in the stream.
-
-| Event | What the UI can show |
-| --- | --- |
-| `TOOL_CALL_START` | The name of the tool, such as `search_repo`. |
-| `TOOL_CALL_ARGS` | Progress as fragments arrive. The arguments may still be incomplete JSON. |
-| `TOOL_CALL_END` | The model has finished specifying the call. The search can still be running. |
-| `TOOL_CALL_RESULT` | The output associated with the tool-call ID. |
-
-The default tool card shows the work. For the search, I want a shorter status line.
-Add `ChatToolCallTemplateDirective` from `@threadplane/angular/chat` to the component's imports and replace the chat element in the template.
-
-```html
-<chat [agent]="agent">
-  <ng-template chatToolCallTemplate="search_repo" let-status="status">
-    @switch (status) {
-      @case ('complete') { <p>Repository search complete.</p> }
-      @case ('error') { <p>Repository search failed.</p> }
-      @default { <p>Searching the repository…</p> }
-    }
-  </ng-template>
-</chat>
+```bash
+curl -N http://localhost:8000/agent \
+  -H 'content-type: application/json' \
+  -H 'accept: text/event-stream' \
+  -d '{
+    "threadId": "check-1",
+    "runId": "run-1",
+    "state": {},
+    "messages": [{"id": "m1", "role": "user", "content": "Plan a weekend in Portland"}],
+    "tools": [],
+    "context": [],
+    "forwardedProps": {}
+  }'
 ```
 
-The [tool template](/docs/angular/chat/components/chat-tool-call-template) targets just `search_repo`. Other tools keep their default cards.
-To see this in your app, your server must actually offer that tool and return its result.
+Then read it with the three promises in mind.
+Does every `TEXT_MESSAGE_CONTENT` carry the ID from its `TEXT_MESSAGE_START`?
+Does the last event say how the run ended?
+Do the lines appear one by one, or all together?
 
-### Send an answer back
+All together here means the server itself isn't streaming.
+If it's fine here and lumpy through your public URL, a proxy is [holding the response](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph).
 
-A browser tool and a server approval both put work in the UI, but they send different answers.
+## Do tools follow the same rules?
 
-- A [browser tool](/blog/angular-chat-app-tutorial-with-ag-ui) returns a result associated with a tool-call ID. A follow-up run can use that result.
-- An [approval card](/blog/human-in-the-loop-ag-ui-agents-in-angular) answers a pending interrupt by ID. Check how the backend expects the decision before enabling the buttons.
+They do, with a tool call ID in place of a message ID:
 
-## What about threads and persistence?
+| Event | What Angular knows |
+| --- | --- |
+| `TOOL_CALL_START` | Which tool the model picked. |
+| `TOOL_CALL_ARGS` | Some of the arguments. They may not be valid JSON yet. |
+| `TOOL_CALL_END` | The whole request. The tool itself may still be running. |
+| `TOOL_CALL_RESULT` | What came back. |
 
-A `threadId` identifies a conversation. To restore it after a reload, keep the ID in the app and configure a backend replay source or session persistence.
-Test restoration with a fresh page and check that the original message appears before sending another.
+`<chat>` shows a card for each call without any extra code.
+From there, two things people usually want next have posts of their own: [tools that run in the browser](/blog/angular-chat-app-tutorial-with-ag-ui) and [asking a person first](/blog/human-in-the-loop-ag-ui-agents-in-angular).
 
-If you need a LangGraph thread directory or checkpoint history, compare the [two session factories](/blog/what-changes-when-the-runtime-changes).
-For a local UI test, [use a fake agent](/docs/angular/chat/getting-started/try-without-a-backend) and keep the same component.
+## What about yesterday's conversation?
 
-If you're building this inside an enterprise Angular app and want production assurance or delivery support, [talk to us](/contact?intent=enterprise&entry=blog_ag_ui_pillar).
+`threadId` names a conversation. It doesn't store one.
+The example graph keeps checkpoints in memory, so a restart forgets everything.
+Before you ship, give the graph a durable checkpointer, keep the thread ID in your app, and set up [replay or persistence](/docs/angular/ag-ui/guides/deployment#restoring-a-thread-from-the-server) so a fresh page can restore what the server knows.
+
+Check on the server that the signed-in user owns the thread, too.
+An ID in a request isn't permission.
+
+## Conclusion
+
+The nice thing about a protocol this small is that you can check it by eye.
+One ID, in order, with an ending.
+When a chat misbehaves, look at the stream before you look at the component.
+
+Have fun, and let me know which framework you put behind it!

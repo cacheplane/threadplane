@@ -89,6 +89,17 @@ import {
   RunEndingsFigure,
   SignalPointsFigure,
 } from './figures/lazy-figures';
+// Batch 8 (Foundations)
+import {
+  LangGraphStreamFigure,
+  BufferedProxyFigure,
+  RoundTripFigure,
+  ServerMistakesFigure,
+  RefundPlacementFigure,
+  ReturnFigure,
+  TwoWiresFigure,
+  AnswerOnceFigure,
+} from './figures/lazy-figures';
 
 /**
  * MDX components only blog posts get. `MdxRenderer` merges these over the
@@ -163,4 +174,13 @@ export const blogMdxComponents: Record<string, ComponentType<any>> = {
   ActivitySlotFigure,
   SignalPointsFigure,
   SignalSourcesFigure,
+  // Batch 8 (Foundations)
+  LangGraphStreamFigure,
+  BufferedProxyFigure,
+  RoundTripFigure,
+  ServerMistakesFigure,
+  RefundPlacementFigure,
+  ReturnFigure,
+  TwoWiresFigure,
+  AnswerOnceFigure,
 };
