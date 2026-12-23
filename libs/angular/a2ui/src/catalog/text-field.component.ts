@@ -47,6 +47,7 @@ export class FieldValueDirective implements OnChanges {
       @if (variant() === 'longText') {
         <textarea
           [id]="_inputId"
+          [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
           [value]="value()"
           [placeholder]="placeholder()"
           rows="4"
@@ -56,6 +57,7 @@ export class FieldValueDirective implements OnChanges {
       } @else {
         <input
           [id]="_inputId"
+          [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
           [type]="htmlInputType()"
           [a2uiFieldValue]="value()"
           [placeholder]="placeholder()"
@@ -65,7 +67,7 @@ export class FieldValueDirective implements OnChanges {
         />
       }
       @if (errorText()) {
-        <div class="a2ui-check-error" role="alert">{{ errorText() }}</div>
+        <div class="a2ui-check-error" role="alert" [id]="_inputId + '-error'">{{ errorText() }}</div>
       }
     </div>
   `,
