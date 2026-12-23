@@ -83,7 +83,7 @@ The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well a
 
 ## The A2UI tab
 
-In a development build, a chat that has an A2UI renderer, set with `[a2ui]="a2uiRenderer()"`, inspects each A2UI message when it finishes streaming, or as soon as the chat rejects it. Without a renderer, the content is shown as text and nothing is inspected. It prints one console line for each finding, with `console.error` for an error and `console.warn` for a warning. A rejected line prints like this:
+In a development build, a chat that has an A2UI renderer, set with `[a2ui]="a2ui"` where the component declares `a2ui = a2uiRenderer();`, inspects each A2UI message when it finishes streaming, or as soon as the chat rejects it. Without a renderer, the content is shown as text and nothing is inspected. It prints one console line for each finding, with `console.error` for an error and `console.warn` for a warning. A rejected line prints like this:
 
 ```text
 [threadplane] A2UI message not drawn: line 2, /updateComponents/components/1/foo ("t"): Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'
