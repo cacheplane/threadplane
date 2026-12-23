@@ -33,16 +33,18 @@ const clearReports = () => {
 // The component reports in development; the specs read the lines off these spies.
 let error: MockInstance<typeof console.error>;
 let warn: MockInstance<typeof console.warn>;
-beforeEach(() => {
-  clearReports();
-  error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-});
-afterEach(() => {
-  cleanup();
-  error.mockRestore();
-  warn.mockRestore();
-});
+function spyOnConsole() {
+  beforeEach(() => {
+    error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    error.mockRestore();
+    warn.mockRestore();
+  });
+}
+beforeEach(clearReports);
+afterEach(cleanup);
 
 const line = (value: object) =>
   JSON.stringify({ version: '1.0', ...value }) + '\n';
@@ -489,6 +491,7 @@ const BAD = lines(column('t'), {
 const BAD_LINE = `[threadplane] A2UI message not drawn: line 2, /updateComponents/components/1/foo ("t"): Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'`;
 
 describe('A2uiMessageSurfaces development findings', () => {
+  spyOnConsole();
   interface Inputs {
     source: string;
     streaming?: boolean;
@@ -788,6 +791,23 @@ describe('A2uiMessageSurfaces development findings', () => {
     expect(reports()).toEqual([]);
   });
 
+  it('keeps one entry per hydrated root', () => {
+    const ui = element({ source: text('s', 'Hello') });
+    const hydrate = () => {
+      const container = document.body.appendChild(
+        document.createElement('div')
+      );
+      container.innerHTML = renderToString(ui);
+      return render(ui, { container, hydrate: true });
+    };
+    const first = hydrate();
+    hydrate();
+    expect(reports()).toHaveLength(2);
+    const [, second] = reports();
+    first.unmount();
+    expect(reports()).toEqual([second]);
+  });
+
   it('prints and records nothing on the server', () => {
     const html = renderToString(
       <StrictMode>{element({ source: BAD })}</StrictMode>
@@ -800,6 +820,7 @@ describe('A2uiMessageSurfaces development findings', () => {
 });
 
 describe('A2uiMessageSurfaces in production', () => {
+  spyOnConsole();
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();

@@ -1,7 +1,6 @@
 'use client';
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type ReactNode,
@@ -53,6 +52,8 @@ interface LiveRead {
 
 // Inspection applies the message a second time, and very wide surfaces take seconds.
 const inspectionLimit = 200_000;
+// Not useId: separately hydrated roots give the same ID, and the record is per page.
+let reportCount = 0;
 
 /** Development only: says why a component's message was not drawn, on the console and in the record. */
 function createMessageReporter(key: string) {
@@ -152,8 +153,9 @@ type MessageReporter = ReturnType<typeof createMessageReporter>;
  * session, so a changed message ID relabels the entry instead of repeating it.
  */
 function useDevelopmentReporter(): MessageReporter {
-  const key = useId();
-  const [reporter] = useState(() => createMessageReporter(key));
+  const [reporter] = useState(() =>
+    createMessageReporter(`a2ui-message-${++reportCount}`)
+  );
   useEffect(() => reporter.dispose, [reporter]);
   return reporter;
 }
