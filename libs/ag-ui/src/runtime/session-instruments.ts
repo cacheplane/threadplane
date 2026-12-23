@@ -156,7 +156,7 @@ export interface InstrumentOptions {
    * A factory a framework binding passes through its session context. It is
    * called once, with `{ adapter: 'ag-ui' }`, unless `devtools` is given.
    */
-  readonly developmentTools?: SessionDevelopmentToolsFactory;
+  readonly developmentTools?: SessionDevelopmentToolsFactory | undefined;
 }
 
 /** What a protected session shows for any failure a server described. */

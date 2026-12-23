@@ -24,6 +24,8 @@ const markers = [
   'threadplane:devtools:arm',
   'threadplane:devtools:disarm',
   'threadplane:devtools:ack',
+  // The window key of the page's one store of them.
+  'threadplane:devtools:scripted-runs:v1',
   'itemsPerRun',
   'arm is malformed',
   // The signal vocabularies.

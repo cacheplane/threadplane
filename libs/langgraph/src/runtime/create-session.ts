@@ -415,7 +415,7 @@ export interface SessionOptions {
    * called once, with `{ adapter: 'langgraph' }`, and serves whichever of
    * `devtools` and `scriptedRuns` is not given.
    */
-  readonly developmentTools?: LangGraphDevelopmentToolsFactory;
+  readonly developmentTools?: LangGraphDevelopmentToolsFactory | undefined;
 }
 
 /**

@@ -38,8 +38,8 @@ describe('ɵcreateDevelopmentTools', () => {
 
   beforeEach(async () => {
     angular.devMode = true;
-    // The arm listeners are installed once per page and stay. A fresh module,
-    // with the last one's listeners removed, makes each test a new page.
+    // The arm listeners and their store are installed once per page and stay. A
+    // fresh module, with the last one's removed, makes each test a new page.
     const add = window.addEventListener.bind(window);
     const spy = vi.spyOn(window, 'addEventListener').mockImplementation(
       (type: string, listener: EventListenerOrEventListenerObject) => {
@@ -53,6 +53,10 @@ describe('ɵcreateDevelopmentTools', () => {
   });
   afterEach(() => {
     while (cleanups.length) cleanups.pop()!();
+    Reflect.deleteProperty(
+      window,
+      Symbol.for('threadplane:devtools:scripted-runs:v1')
+    );
     (globalThis as Global).ngDevMode = originalNgDevMode;
     delete page.__THREADPLANE_DEVTOOLS_DISABLED__;
   });

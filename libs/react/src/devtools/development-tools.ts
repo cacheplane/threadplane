@@ -73,7 +73,10 @@ function createFactory(): AgentDevtoolsFactory | undefined {
           agent,
           adapter,
           seq,
-          eventType: cause.slice(0, MAX_EVENT_TYPE_LENGTH),
+          eventType:
+            typeof cause === 'string'
+              ? cause.slice(0, MAX_EVENT_TYPE_LENGTH)
+              : '',
           wrote,
           tMs,
         });

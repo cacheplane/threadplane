@@ -119,7 +119,9 @@ function useProductionAgentDevtools(): void {
  * reporting off in development.
  *
  * A provider session whose backend was given `developmentTools` reports for
- * itself, and this hook then sends nothing for it.
+ * itself, and this hook then sends nothing for it. It also sends nothing for a
+ * LangGraph session that has its own `devtools` option and still receives the
+ * provider's factory, which then serves only its scripted runs.
  *
  * @deprecated Create the session in `AgentProvider`'s `createSession` and pass
  * the context's `developmentTools` to the backend, as

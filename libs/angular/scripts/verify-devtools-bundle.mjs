@@ -81,6 +81,8 @@ const markers = [
   'threadplane:devtools:arm',
   'threadplane:devtools:disarm',
   'threadplane:devtools:ack',
+  // The window key of the page's one store of scripted runs.
+  'threadplane:devtools:scripted-runs:v1',
   // The render report: chat's reporter builds `{ v: 1, kind: 'render', … }`;
   // render's element tracker ranks states in `{ …, unresolved: 1, … }`.
   'kind:"render"',

@@ -338,6 +338,14 @@ describe('scripted run store', () => {
   });
 });
 
+/**
+ * The key and shape `@threadplane/angular` shares; its spec pins the same two.
+ * A lint rule keeps the packages from importing each other, so two fresh copies
+ * of this module stand in for the two packages on one page.
+ */
+const STORE_KEY = Symbol.for('threadplane:devtools:scripted-runs:v1');
+const STORE_MEMBERS = ['dispose', 'take'];
+
 describe('ɵdevtoolsScriptedRuns gate', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -386,6 +394,122 @@ describe('ɵdevtoolsScriptedRuns gate', () => {
       expect(acks.map((a) => a.state)).toEqual(['armed', 'consumed']);
     } finally {
       window.removeEventListener('threadplane:devtools:ack', collect);
+      // Leave the next suite a page no store listens on.
+      for (const [type, listener] of added.mock.calls)
+        window.removeEventListener(type, listener);
+      Reflect.deleteProperty(window, STORE_KEY);
     }
+  });
+});
+
+describe('one store per page', () => {
+  const page = window as unknown as Record<symbol, unknown>;
+  const cleanups: Array<() => void> = [];
+
+  const loadCopy = async () => {
+    vi.resetModules();
+    return import('./scripted-runs');
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    acks.length = 0;
+    Reflect.deleteProperty(window, STORE_KEY);
+    const add = window.addEventListener.bind(window);
+    const spy = vi
+      .spyOn(window, 'addEventListener')
+      .mockImplementation(
+        (type: string, listener: EventListenerOrEventListenerObject) => {
+          add(type, listener);
+          cleanups.push(() => window.removeEventListener(type, listener));
+        }
+      );
+    cleanups.push(() => spy.mockRestore());
+    window.addEventListener('threadplane:devtools:ack', collect);
+  });
+  afterEach(() => {
+    while (cleanups.length) cleanups.pop()!();
+    Reflect.deleteProperty(window, STORE_KEY);
+    vi.useRealTimers();
+  });
+
+  const loadTwo = async () => {
+    const first = (await loadCopy()).ɵdevtoolsScriptedRuns('ag-ui')!;
+    const second = (await loadCopy()).ɵdevtoolsScriptedRuns('ag-ui')!;
+    return { first, second };
+  };
+
+  it('arms once and serves one take, whichever copy asks', async () => {
+    const { first, second } = await loadTwo();
+    arm({ v: 1, armId: 'a1', adapter: 'ag-ui', runs: [agRun('RUN_STARTED')] });
+    expect(first.take()).toEqual(agRun('RUN_STARTED'));
+    expect(second.take()).toBeNull();
+    arm({ v: 1, armId: 'a2', adapter: 'ag-ui', runs: [agRun('RUN_ERROR')] });
+    expect(second.take()).toEqual(agRun('RUN_ERROR'));
+    expect(first.take()).toBeNull();
+    expect(acks).toEqual([
+      { v: 1, armId: 'a1', state: 'armed' },
+      { v: 1, armId: 'a1', state: 'consumed', run: 0 },
+      { v: 1, armId: 'a2', state: 'armed' },
+      { v: 1, armId: 'a2', state: 'consumed', run: 0 },
+    ]);
+  });
+
+  it('disarms once for both copies', async () => {
+    const { first, second } = await loadTwo();
+    arm({ v: 1, armId: 'a1', adapter: 'ag-ui', runs: [agRun('RUN_STARTED')] });
+    disarm({ v: 1, armId: 'a1' });
+    expect([first.take(), second.take()]).toEqual([null, null]);
+    expect(acks.map((a) => a.state)).toEqual(['armed', 'disarmed']);
+  });
+
+  it('expires once for both copies', async () => {
+    const { first, second } = await loadTwo();
+    arm({ v: 1, armId: 'a1', adapter: 'ag-ui', runs: [agRun('RUN_STARTED')] });
+    vi.advanceTimersByTime(SCRIPTED_RUN_LIMITS.ttlMs);
+    expect([first.take(), second.take()]).toEqual([null, null]);
+    expect(acks.map((a) => a.state)).toEqual(['armed', 'expired']);
+  });
+
+  it('keeps the store on the window under the shared key and shape', async () => {
+    await loadTwo();
+    expect(Object.keys(page[STORE_KEY] as object).sort()).toEqual(
+      STORE_MEMBERS
+    );
+  });
+
+  it.each([
+    [
+      'a value that is not a store',
+      { value: { take: 'soon' }, configurable: true },
+    ],
+    [
+      'a getter that throws',
+      {
+        get: () => {
+          throw new Error('boom');
+        },
+        configurable: true,
+      },
+    ],
+  ])('replaces %s', async (_label, unusable) => {
+    Object.defineProperty(window, STORE_KEY, unusable);
+    const { first, second } = await loadTwo();
+    arm({ v: 1, armId: 'a1', adapter: 'ag-ui', runs: [agRun('RUN_STARTED')] });
+    expect(second.take()).toEqual(agRun('RUN_STARTED'));
+    expect(first.take()).toBeNull();
+    expect(acks.map((a) => a.state)).toEqual(['armed', 'consumed']);
+  });
+
+  // Last: a property like this one stays on the window.
+  it('keeps a store of its own when the window refuses one', async () => {
+    Object.defineProperty(window, STORE_KEY, { value: 'taken' });
+    const copy = await loadCopy();
+    const lg = copy.ɵdevtoolsScriptedRuns('langgraph')!;
+    const ag = copy.ɵdevtoolsScriptedRuns('ag-ui')!;
+    arm({ v: 1, armId: 'a1', adapter: 'ag-ui', runs: [agRun('RUN_STARTED')] });
+    expect(lg.take()).toBeNull();
+    expect(ag.take()).toEqual(agRun('RUN_STARTED'));
+    expect(acks.map((a) => a.state)).toEqual(['armed', 'consumed']);
   });
 });

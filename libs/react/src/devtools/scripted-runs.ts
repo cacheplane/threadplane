@@ -217,7 +217,41 @@ export function createScriptedRunStore(
   };
 }
 
+/**
+ * The window property, under `Symbol.for`, that holds the page's one store.
+ * `devtools-scripted-runs.ts` in `@threadplane/angular` reads the same key and
+ * expects the same `ScriptedRunStore` shape: whichever package, or copy of one,
+ * loads second reuses the first one's store. Change the shape only with the
+ * version.
+ */
+const STORE_KEY = 'threadplane:devtools:scripted-runs:v1';
+
 let pageStore: ScriptedRunStore | null = null;
+
+function sharedStore(target: Window): ScriptedRunStore {
+  const key = Symbol.for(STORE_KEY);
+  try {
+    const shared: unknown = Reflect.get(target, key);
+    if (isStore(shared)) return shared;
+  } catch {
+    // A getter that throws holds no store.
+  }
+  const store = createScriptedRunStore(target);
+  try {
+    Object.defineProperty(target, key, { value: store, configurable: true });
+  } catch {
+    // The page refuses the property, so this copy keeps a store of its own.
+  }
+  return store;
+}
+
+function isStore(value: unknown): value is ScriptedRunStore {
+  return (
+    isRecord(value) &&
+    typeof value['take'] === 'function' &&
+    typeof value['dispose'] === 'function'
+  );
+}
 
 /**
  * The development-only scripted-run source for one adapter, or `null` in
@@ -245,7 +279,7 @@ function developmentScriptedRuns(
   adapter: DevtoolsAdapter
 ): DevtoolsScriptedRuns | null {
   if (!devtoolsAvailable()) return null;
-  const store = (pageStore ??= createScriptedRunStore(window));
+  const store = (pageStore ??= sharedStore(window));
   return { take: () => store.take(adapter) as never };
 }
 

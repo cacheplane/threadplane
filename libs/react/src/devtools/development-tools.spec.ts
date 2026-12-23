@@ -45,8 +45,8 @@ describe('ɵcreateDevelopmentTools', () => {
     );
 
   beforeEach(async () => {
-    // The arm listeners are installed once per page and stay. A fresh module,
-    // with the last one's listeners removed, makes each test a new page.
+    // The arm listeners and their store are installed once per page and stay. A
+    // fresh module, with the last one's removed, makes each test a new page.
     const add = window.addEventListener.bind(window);
     const spy = vi
       .spyOn(window, 'addEventListener')
@@ -64,6 +64,10 @@ describe('ɵcreateDevelopmentTools', () => {
   });
   afterEach(() => {
     while (cleanups.length) cleanups.pop()!();
+    Reflect.deleteProperty(
+      window,
+      Symbol.for('threadplane:devtools:scripted-runs:v1')
+    );
     vi.unstubAllEnvs();
     delete page.__THREADPLANE_DEVTOOLS_DISABLED__;
   });
@@ -148,6 +152,17 @@ describe('ɵcreateDevelopmentTools', () => {
     const tools = createTools()!({ adapter: 'langgraph' })!;
     expect(() => tools.report('values', ['values'])).not.toThrow();
     expect(uncaught).toEqual([expect.stringContaining('listener failure')]);
+  });
+
+  it('reports a cause that is not a string as an empty event type', () => {
+    const reports = listen<Report>('threadplane:devtools');
+    const tools = createTools()!({ adapter: 'langgraph' })!;
+    expect(() =>
+      tools.report(undefined as unknown as string, ['values'])
+    ).not.toThrow();
+    expect(reports).toMatchObject([
+      { seq: 1, eventType: '', wrote: ['values'] },
+    ]);
   });
 
   it('takes the armed run for its own adapter only', () => {
