@@ -57,3 +57,24 @@ export type {
 } from './thread-directory';
 export { refreshOnRunEnd, refreshOnTransition } from './refresh-on';
 export type { RefreshTarget } from './refresh-on';
+// Development-only devtools hook: a session reports which fields each event
+// wrote (names and timing, never values), and the AG-UI DevTools run simulator
+// arms its next runs in place of the network. The ɵ names are an adapter seam, not API.
+export { ɵcreateDevelopmentTools } from './devtools/development-tools';
+export type {
+  AgentDevtoolsFactory,
+  AgentSessionDevtools,
+} from './devtools/development-tools';
+export { ɵcreateDevtoolsEmitter } from './devtools/devtools-emitter';
+export type {
+  DevtoolsEmitter as ɵDevtoolsEmitter,
+  DevtoolsPseudoEvent as ɵDevtoolsPseudoEvent,
+  LangGraphDevtoolsSignal as ɵLangGraphDevtoolsSignal,
+  AgUiDevtoolsSignal as ɵAgUiDevtoolsSignal,
+} from './devtools/devtools-emitter';
+export { ɵdevtoolsScriptedRuns } from './devtools/devtools-scripted-runs';
+export type {
+  DevtoolsScriptedRuns as ɵDevtoolsScriptedRuns,
+  LangGraphScriptedRun as ɵLangGraphScriptedRun,
+  AgUiScriptedRun as ɵAgUiScriptedRun,
+} from './devtools/devtools-scripted-runs';

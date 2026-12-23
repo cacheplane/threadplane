@@ -1931,7 +1931,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-debug.mdx",
-        "description": "Inspect LangGraph checkpoints in React, compare two supplied states and report development updates with useAgentDevtools.",
+        "description": "Inspect LangGraph checkpoints in React, compare two supplied states and connect a session to AG-UI DevTools during development.",
         "lessonId": "chat-debug-python-react",
         "apiEntrypointIds": [
           "react/chat",

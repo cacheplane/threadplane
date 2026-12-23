@@ -405,3 +405,88 @@ describe('Agent over an AG-UI session and the development collector', () => {
     ]);
   });
 });
+
+describe('Agent over an AG-UI session and the AG-UI DevTools', () => {
+  it('reports each publication to the page, and runs the scripted run it armed', async () => {
+    const reports: Record<string, unknown>[] = [];
+    const acks: Record<string, unknown>[] = [];
+    const onReport = (event: Event) =>
+      reports.push((event as CustomEvent).detail);
+    const onAck = (event: Event) => acks.push((event as CustomEvent).detail);
+    window.addEventListener('threadplane:devtools', onReport);
+    window.addEventListener('threadplane:devtools:ack', onAck);
+    try {
+      const server = endpoint();
+      TestBed.configureTestingModule({
+        providers: [
+          provideAgent(CHAT, {
+            threadId: 'thread-a',
+            // As an app writes it: async, with the context spread.
+            createSession: async (context) =>
+              createSession({
+                ...context,
+                url: 'https://agent.invalid/run',
+                fetch: server.fetch,
+              }),
+          }),
+        ],
+      });
+      const { agent } = TestBed.createComponent(Chat).componentInstance;
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+      window.dispatchEvent(
+        new CustomEvent('threadplane:devtools:arm', {
+          detail: {
+            v: 1,
+            armId: 'arm-1',
+            adapter: 'ag-ui',
+            runs: [
+              {
+                events: [
+                  { type: 'RUN_STARTED', threadId: 'x', runId: 'x' },
+                  { type: 'TEXT_MESSAGE_START', messageId: 's', role: 'assistant' },
+                  { type: 'TEXT_MESSAGE_CONTENT', messageId: 's', delta: 'Scripted' },
+                  { type: 'TEXT_MESSAGE_END', messageId: 's' },
+                  { type: 'RUN_FINISHED', threadId: 'x', runId: 'x' },
+                ],
+              },
+            ],
+          },
+        })
+      );
+      expect(acks).toEqual([{ v: 1, armId: 'arm-1', state: 'armed' }]);
+      expect(await agent.submit('Hello')).toBe('success');
+      expect(agent.messages().at(-1)?.content).toBe('Scripted');
+      expect(acks).toEqual([
+        { v: 1, armId: 'arm-1', state: 'armed' },
+        { v: 1, armId: 'arm-1', state: 'consumed', run: 0 },
+      ]);
+      expect(server.exchanges).toHaveLength(0);
+
+      // The run is taken once: the next submit is a request again.
+      const outcome = agent.submit('Again');
+      const exchange = await server.exchange(0);
+      answer(exchange, 'Hi there');
+      exchange.emit({ type: 'RUN_FINISHED' });
+      exchange.end();
+      expect(await outcome).toBe('success');
+
+      expect(reports.length).toBeGreaterThan(0);
+      for (const report of reports)
+        expect(report).toMatchObject({
+          v: 2,
+          adapter: 'ag-ui',
+          agent: reports[0]['agent'],
+        });
+      expect(reports.map((report) => report['seq'])).toEqual(
+        reports.map((_, index) => index + 1)
+      );
+      expect(reports.flatMap((report) => report['wrote'])).toEqual(
+        expect.arrayContaining(['status', 'messages'])
+      );
+    } finally {
+      window.removeEventListener('threadplane:devtools', onReport);
+      window.removeEventListener('threadplane:devtools:ack', onAck);
+    }
+  });
+});
