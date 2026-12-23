@@ -160,8 +160,15 @@ function usesInvalidField(
       return Object.values(value).some((item) => reads(item, parsed));
     const absolute = dataContext.resolvePath(path);
     if (paths.has(absolute) || absolute === '/') return true;
-    for (const field of paths)
-      if (field.startsWith(absolute + '/')) return true;
+    // An action can read the whole form or a single item of a selection.
+    for (const field of paths) {
+      if (
+        field === '/' ||
+        field.startsWith(absolute + '/') ||
+        absolute.startsWith(field + '/')
+      )
+        return true;
+    }
     return false;
   }
   return reads(action);
