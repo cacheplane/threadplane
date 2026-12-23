@@ -11933,6 +11933,16 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/e2e-harness/src/a2ui-booking.ts",
+      "taskIds": [
+        "T31",
+        "T36"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private browser helpers exercise booking edits and cancellation across the Angular LangGraph and AG-UI examples."
+    },
+    {
       "id": "source:libs/e2e-harness/src/ag-ui-global-setup-factory.ts",
       "taskIds": [
         "T31",
