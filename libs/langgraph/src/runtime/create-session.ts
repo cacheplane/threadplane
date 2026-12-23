@@ -41,11 +41,14 @@ import {
   convertEventMessages,
   convertSavedMessages,
   errorClass,
+  readScriptedRun,
+  resolveDevelopmentTools,
   safely,
   throttleListener,
   type A2uiRendererCapabilities,
   type LangGraphDevelopmentRuntime,
   type LangGraphDevelopmentRuntimeFactory,
+  type LangGraphDevelopmentToolsFactory,
   type LangGraphDevtoolsSink,
   type LangGraphScriptedRuns,
   type LangGraphTelemetryEvent,
@@ -56,6 +59,8 @@ export type {
   LangGraphDevelopmentInstall,
   LangGraphDevelopmentRuntime,
   LangGraphDevelopmentRuntimeFactory,
+  LangGraphDevelopmentTools,
+  LangGraphDevelopmentToolsFactory,
   LangGraphDevtoolsSignal,
   LangGraphDevtoolsSink,
   LangGraphScriptedRun,
@@ -405,6 +410,12 @@ export interface SessionOptions {
   readonly devtools?: LangGraphDevtoolsSink;
   /** Development only: a source of scripted runs that stand in for the network. */
   readonly scriptedRuns?: LangGraphScriptedRuns;
+  /**
+   * A factory a framework binding passes through its session context. It is
+   * called once, with `{ adapter: 'langgraph' }`, and serves whichever of
+   * `devtools` and `scriptedRuns` is not given.
+   */
+  readonly developmentTools?: LangGraphDevelopmentToolsFactory;
 }
 
 /**
@@ -963,8 +974,7 @@ export function createSession(
     typeof options.developmentRuntime === 'function'
       ? buildDevelopmentRuntime(options.developmentRuntime, developmentEnabled)
       : options.developmentRuntime;
-  const devtools = options.devtools;
-  const scriptedRuns = options.scriptedRuns;
+  const { devtools, scriptedRuns } = resolveDevelopmentTools(options);
   const a2uiRendererCapabilities = options.a2uiRendererCapabilities
     ? ownValue({
         '1.0': {supportedCatalogIds: options.a2uiRendererCapabilities['1.0'].supportedCatalogIds},
@@ -1030,8 +1040,7 @@ export function createSession(
   function takeScript() {
     if (!scriptedRuns) return null;
     try {
-      const script = scriptedRuns.take();
-      return script && Array.isArray(script.frames) ? script : null;
+      return readScriptedRun(scriptedRuns.take());
     } catch {
       return null;
     }
