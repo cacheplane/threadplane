@@ -114,6 +114,8 @@ export interface RuntimeOptions extends RpcOptions {
   readonly send?: (frame: Outbound, metadata: TransportMetadata) => void;
   readonly allowDataModel?: boolean;
   readonly readOnly?: boolean;
+  /** Validate but skip RPC frames and disable agent calls in replayable message text. User actions remain available. */
+  readonly disableRpc?: boolean;
 }
 function localExecutor(
   options: RuntimeOptions,
@@ -392,19 +394,15 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
       outboundListener: send,
     }
   );
-  const rpc = rpcSession(
-    processor,
-    options,
-    send,
-    !!options.send && !options.readOnly
-  );
+  const skipRpc = options.readOnly || options.disableRpc;
+  const rpc = rpcSession(processor, options, send, !!options.send && !skipRpc);
   function attach(id: string) {
     const surface = processor.getSurface(id);
     if (!surface) throw Error('Missing A2UI surface after create');
     // Install policy before resolving the first binding. The SDK owns
     // per-surface sharing, invalidation and cancellation of reactive calls.
     surface.agentFunctionCaller =
-      options.readOnly || !options.send
+      skipRpc || !options.send
         ? undefined
         : async (call) => {
             const catalog = catalogs.find((c) => c.id === call.catalogId);
@@ -476,11 +474,11 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
     if (disposed || applying) throw Error('Inactive or busy A2UI session');
     const frame = decodeA2ui(input, options);
     if ('callRendererFunction' in frame) {
-      if (options.readOnly) return;
+      if (skipRpc) return;
       return rpc.receive(frame.callRendererFunction);
     }
     if ('agentFunctionResponse' in frame) {
-      if (!options.readOnly) rpc.response(frame);
+      if (!skipRpc) rpc.response(frame);
       return;
     }
     if (

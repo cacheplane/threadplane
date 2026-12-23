@@ -130,6 +130,8 @@ const REEXPORTED_ENTRIES: Readonly<Record<string, string>> = {
     'libs/angular/render/registry/public-api.ts',
   '@threadplane/angular/render/deferred':
     'libs/angular/render/deferred/public-api.ts',
+  '@threadplane/angular/chat/debug/inspectors':
+    'libs/angular/chat/debug/inspectors-api.ts',
   '@threadplane/angular/chat/shared':
     'libs/angular/chat/shared/public-api.ts',
 };
@@ -149,6 +151,8 @@ export const EXCLUDED_EXPORTS = new Set([
   'angular/render/registry',
   // An internal entry point: chat loads the renderer on demand through it.
   'angular/render/deferred',
+  // Internal inspector components loaded when the Devtools panel opens.
+  'angular/chat/debug/inspectors',
   // Internal: what chat shares with the entry points it loads on demand;
   // `angular/chat` re-exports and documents what is public.
   'angular/chat/shared',

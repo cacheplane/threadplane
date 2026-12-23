@@ -10,7 +10,7 @@ import {
   isAgentInputBlocked, isAgentRunning,
   type Agent, type AgentPlanStep, type AgentSubagent, type Message, type MessageDelivery,
 } from '../../agent';
-import type { ViewRegistry, RenderEvent } from '@threadplane/angular/render';
+import type { ViewRegistry, RenderConfig, RenderEvent } from '@threadplane/angular/render';
 import type { StateStore } from '@json-render/core';
 import { toRenderRegistry, signalStateStore, withViews } from '@threadplane/angular/render/registry';
 import type { ClientToolRegistry } from '../../client-tools/tool-def';
@@ -54,6 +54,13 @@ import { ChatInterruptTemplateDirective, type ChatInterruptTemplateContext } fro
 import { CHAT_LIFECYCLE, type ChatLifecycle } from '../../lifecycle';
 import { CHAT_APPROVAL_RECORDS, ChatApprovalRecords, approvalRecordText, type ChatApprovalRecord } from '../chat-approval-card/approval-records';
 import { injectChatRuntime } from '../../styles/chat-runtime';
+
+/** Application code loaded for json-render messages, independently of tool views. */
+export interface ChatRenderCatalog {
+  views: ViewRegistry;
+  functions?: RenderConfig['functions'];
+  directives?: RenderConfig['directives'];
+}
 
 interface OwnedMarkdownPresentation {
   content: string;
@@ -418,6 +425,12 @@ export class ChatComponent {
   readonly agent = input.required<Agent>();
   readonly views = input<ViewRegistry | undefined>(undefined);
   /**
+   * Load application views, functions and directives on the first json-render
+   * message. Use a stable callback such as `() => import('./dashboard')`.
+   * Keep tool views in [views] so their names are known before a spec arrives.
+   */
+  readonly loadRender = input<(() => Promise<ChatRenderCatalog>) | undefined>(undefined);
+  /**
    * Renders A2UI content: a message that starts with `---a2ui_JSON---`. Pass
    * `a2uiRenderer()` from `@threadplane/angular/chat/a2ui`. Without it, that content
    * shows as text, and the chat UI bundles none of the A2UI code.
@@ -556,6 +569,33 @@ export class ChatComponent {
     const coord = this.coordinator();
     if (!coord) return base;
     return base ? withViews(base, coord.viewRegistry) : coord.viewRegistry;
+  });
+
+  // Only the spec branch of the transcript reads this computed. Share one
+  // request across messages, including while the first spec is streaming.
+  private readonly loadedCatalog = computed(() => {
+    const load = this.loadRender();
+    if (!load) return undefined;
+    // Each loader owns its result. A slow previous request cannot overwrite
+    // the current catalog when the host switches loaders.
+    const result = signal<ChatRenderCatalog | 'loading' | 'error'>('loading');
+    Promise.resolve().then(load).then(
+      catalog => result.set(catalog),
+      () => result.set('error'),
+    );
+    return result;
+  });
+
+  /** @internal */
+  readonly renderCatalog = computed(() => {
+    const loaded = this.loadedCatalog()?.();
+    if (!loaded || typeof loaded === 'string') return loaded;
+    const base = this.views();
+    return {
+      registry: toRenderRegistry(base ? withViews(base, loaded.views) : loaded.views),
+      functions: loaded.functions,
+      directives: loaded.directives,
+    };
   });
 
   readonly renderRegistry = computed(() => {
@@ -1752,9 +1792,27 @@ export class ChatComponent {
     coord.handleRenderEvent(agentRef, event);
   }
 
+  private readonly pendingA2ui = signal<{ agent: Agent; threadId: string | null } | undefined>(undefined);
+  private readonly a2uiDisabled = computed(() => {
+    const agent = this.agent();
+    const pending = this.pendingA2ui();
+    return isAgentRunning(agent) || isAgentInputBlocked(agent) ||
+      (pending?.agent === agent && pending.threadId === agent.threadId());
+  });
+
   onA2uiAction(message: object): void {
-    if (isAgentInputBlocked(this.agent())) return;
-    this.agent().submit({ message: JSON.stringify(message) }).catch(() => undefined);
+    if (this.a2uiDisabled()) return;
+    const agent = this.agent();
+    // Acquire before submit. The agent may publish its running state later.
+    const pending = { agent, threadId: agent.threadId() };
+    this.pendingA2ui.set(pending);
+    const release = () => this.pendingA2ui.update(current => current === pending ? undefined : current);
+    try {
+      void agent.submit({ message: JSON.stringify(message) }).then(release, release);
+    } catch (error) {
+      release();
+      throw error;
+    }
   }
 
   onA2uiEvent(event: RenderEvent, messageIndex: number, surfaceId: string): void {
@@ -1974,6 +2032,7 @@ export class ChatComponent {
     // Only the controls subscribe. A run transition must not refresh every row.
     actionsDisabled: computed(() => this.running() || this.inputBlocked()),
     trailingPlan: this.trailingPlan,
+    a2uiDisabled: this.a2uiDisabled,
     submitA2uiAction: this.submitA2uiAction,
     emitA2uiEvent: this.emitA2uiEvent,
     hasApprovalRecords: this.hasApprovalRecords,

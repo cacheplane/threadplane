@@ -139,7 +139,7 @@ no verified prior-history restoration signal; it does not claim `thread.persiste
 ## Install
 
 ```bash
-npm install --save-exact @threadplane/telemetry@0.5.0-rc.1
+npm install --save-exact @threadplane/telemetry@0.5.0-rc.2
 ```
 
 Both peer dependencies are optional:

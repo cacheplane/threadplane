@@ -14,7 +14,7 @@ The TypeScript runtime for [Threadplane](https://github.com/cacheplane/threadpla
 ## Installation
 
 ```bash
-npm install --save-exact @threadplane/a2ui@0.5.0-rc.1
+npm install --save-exact @threadplane/a2ui@0.5.0-rc.2
 ```
 
 Install the matching framework package for a native renderer. Import the surface from `@threadplane/angular/a2ui` or `@threadplane/react/a2ui`. React applications also import `@threadplane/react/a2ui/styles.css` once.

@@ -5,7 +5,7 @@ import type { Spec, StateStore } from '@json-render/core';
 import { signalStateStore, toRenderRegistry } from '@threadplane/angular/render';
 import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
 import { ChatGenerativeUiComponent } from './chat-generative-ui.component';
-import { normalizeJsonRenderSpec } from './normalize-json-render-spec';
+import { ɵNormalizeJsonRenderSpecPipe } from '@threadplane/angular/render/deferred';
 
 const makeSpec = (root = 'root'): Spec =>
   ({ root, elements: { root: { type: 'div', props: {} } } } as any);
@@ -253,6 +253,7 @@ describe('ChatGenerativeUiComponent — store isolation across instances', () =>
 });
 
 describe('normalizeJsonRenderSpec', () => {
+  const normalizeJsonRenderSpec = new ɵNormalizeJsonRenderSpecPipe().transform;
   it('rewrites { statePath } props to $bindState + _bindings', () => {
     const out = normalizeJsonRenderSpec(statePathSpec);
     const kpi = out.elements['kpi'] as { props: Record<string, unknown> };

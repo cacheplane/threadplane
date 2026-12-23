@@ -1,11 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ErrorHandler,
   Injector,
   inject,
   runInInjectionContext,
-  computed,
   effect,
   input,
   signal,
@@ -45,6 +45,8 @@ export interface A2uiRendererOptions {
     <a2ui-v1-surface
       [runtime]="session.runtime"
       [surfaceId]="id"
+      [attr.inert]="pending() ? '' : null"
+      [attr.aria-busy]="pending() ? 'true' : null"
       [catalog]="options()?.catalog ?? basic"
       [catalogs]="options()?.catalogs ?? {}"
     />
@@ -68,18 +70,20 @@ export class A2uiMessageSurfacesComponent {
   private readonly errors = inject(ErrorHandler);
   protected readonly basic = a2uiBasicCatalog();
   protected readonly store = signal<A2uiSurfaces | undefined>(undefined);
+  protected readonly pending = signal(false);
   protected readonly ids = signal<string[]>([]);
   protected readonly rejected = signal(false);
-  private readonly reader = computed(() => {
+  private runtimeOptions(): RuntimeOptions {
     const runtime = this.options()?.runtime;
-    return createA2uiMessageReader({
+    return {
       ...runtime,
       send: (frame, metadata) => {
         if (runtime?.send) return runtime.send(frame, metadata);
         if ('action' in frame) return this.dispatchAction(frame);
       },
-    });
-  });
+    };
+  }
+
   private dispatchAction(frame: A2uiActionMessage) {
     const { name } = frame.action;
     if (!this.options()?.localEvents?.includes(name))
@@ -119,20 +123,25 @@ export class A2uiMessageSurfacesComponent {
   }
 
   constructor() {
-    effect((cleanup) => {
-      const reader = this.reader();
-      cleanup(() => reader.dispose());
-    });
+    const reader = createA2uiMessageReader();
+    inject(DestroyRef).onDestroy(() => reader.dispose());
     effect(() => {
-      const source = this.source(),
-        streaming = this.streaming(),
-        reader = this.reader();
+      const source = this.source();
+      const streaming = this.streaming();
+      const runtime = this.runtimeOptions();
       untracked(() => {
-        const { store, rejected } = reader.read(source, streaming);
+        const { store, rejected } = reader.read(source, streaming, runtime);
         this.store.set(rejected ? undefined : store);
         this.rejected.set(rejected);
         this.ids.set(store.getSnapshot().surfaces.map((s) => s.surfaceId));
       });
+    });
+    effect((cleanup) => {
+      const store = this.store();
+      const refresh = () =>
+        this.pending.set(store?.getSnapshot().actionPending === true);
+      refresh();
+      if (store) cleanup(store.subscribe(refresh));
     });
   }
 }

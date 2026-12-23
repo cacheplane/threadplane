@@ -141,7 +141,9 @@ The footer button appears only when an agent is bound and the debug entry point 
 
 ## Production bundles
 
-The implementation lives under `@threadplane/angular/chat/debug`; the main `@threadplane/angular/chat` entry point does not export it. Importing it yourself, as the example does, always puts it in the bundle. The sidenav's lazy import is different: it is gated on an internal flag that is true whenever `ngDevMode` is true, and otherwise only when a `THREADPLANE_CHAT_DEBUG` compile-time constant is defined as `true`. The canonical Angular demo defines that constant per build configuration — `false` for `production`, and `true` for a separate `production-debug` configuration.
+Importing `ChatDebugComponent` from `@threadplane/angular/chat/debug` includes the launcher and saved preferences at startup. The first time the panel opens with an agent, Angular loads the dock controls and the Timeline, State and Decisions inspectors together. A saved open preference or `[defaultOpen]="true"` can trigger that request on page load.
+
+The sidenav also defers the launcher. It offers Devtools in development and in builds that explicitly define `THREADPLANE_CHAT_DEBUG` as `true`. The canonical Angular demo sets the flag to `false` for `production` and `true` for `production-debug`.
 
 Keep debug controls of your own outside the panel. The panel intentionally exposes a small fixed surface, so consumers do not expect application-specific controls to appear in it.
 

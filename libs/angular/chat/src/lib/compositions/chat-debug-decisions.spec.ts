@@ -207,7 +207,7 @@ describe('chat-debug decisions tab', () => {
   });
 
   describe('in the panel', () => {
-    it('shows no Decisions tab for a structural agent with no decisions member', () => {
+    it('shows no Decisions tab for a structural agent with no decisions member', async () => {
       @Component({
         standalone: true,
         imports: [ChatDebugComponent],
@@ -229,6 +229,7 @@ describe('chat-debug decisions tab', () => {
       }
       const fixture = TestBed.createComponent(BareHost);
       fixture.detectChanges();
+      await fixture.whenStable();
       const labels = Array.from(
         fixture.nativeElement.querySelectorAll('.panel__tab')
       ).map((el) => (el as HTMLElement).textContent?.trim());
@@ -249,9 +250,10 @@ describe('chat-debug decisions tab', () => {
       agent = mockAgent({ state: { ready: true }, checkpoints: [] });
     }
 
-    it('offers Decisions only when decisions() is a list, and falls back when it goes away', () => {
+    it('offers Decisions only when decisions() is a list, and falls back when it goes away', async () => {
       const fixture = TestBed.createComponent(Host);
       fixture.detectChanges();
+      await fixture.whenStable();
       const root = fixture.nativeElement as HTMLElement;
       const tabs = () =>
         Array.from(root.querySelectorAll('.panel__tab')).map((el) =>

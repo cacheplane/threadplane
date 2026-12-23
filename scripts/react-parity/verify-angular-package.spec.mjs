@@ -89,6 +89,23 @@ test('Angular consumer refuses missing or mixed-major toolchain entries', () => 
   mixed.packages['node_modules/@angular/build'].version = '22.0.0';
   assert.throws(() => angularVerifier.lockedAngularManifest({}, mixed), /major/);
 });
+test('configured Chat keeps inspectors and json-render reachable only through lazy chunks', () => {
+  const stats = { outputs: {
+    'main.js': { entryPoint: 'src/main.ts', imports: [{ path: 'optional.js', kind: 'dynamic-import' }], inputs: {} },
+    'optional.js': { inputs: {
+      'node_modules/@threadplane/angular/fesm2022/threadplane-angular-chat-debug-inspectors.mjs': { bytesInOutput: 20 },
+      'node_modules/@json-render/core/dist/index.mjs': { bytesInOutput: 5 },
+    } },
+  } };
+  angularVerifier.assertDeferredChatFeatures(stats);
+  for (const input of [...Object.keys(stats.outputs['optional.js'].inputs), 'node_modules/zod/v4/core/index.js']) {
+    stats.outputs['main.js'].inputs = { [input]: { bytesInOutput: 1 } };
+    assert.throws(() => angularVerifier.assertDeferredChatFeatures(stats), /Eager/);
+  }
+  stats.outputs['main.js'].inputs = {};
+  stats.outputs['main.js'].imports = [];
+  assert.throws(() => angularVerifier.assertDeferredChatFeatures(stats), /Missing/);
+});
 test('Angular consumer uses installed CLI build with actual bundle stats, never raw Node APF execution', () => {
   assert.equal(typeof angularVerifier.angularBuildCommand, 'function');
   assert.deepEqual(angularVerifier.angularBuildCommand('/tmp/consumer'), ['/tmp/consumer/node_modules/@angular/cli/bin/ng.js', 'build', '--configuration=production', '--stats-json']);
@@ -99,5 +116,7 @@ test('Angular fixture uses strict declarations and an application builder', () =
   assert.equal(config.compilerOptions.skipLibCheck, false);
   assert.equal(config.angularCompilerOptions.strictTemplates, true);
   const workspace = JSON.parse(readFileSync(`${base}angular.json`, 'utf8'));
-  assert.equal(workspace.projects.consumer.architect.build.builder, '@angular/build:application');
+  const build = workspace.projects.consumer.architect.build;
+  assert.equal(build.builder, '@angular/build:application');
+  assert.deepEqual(build.configurations.production.budgets, [{ type: 'initial', maximumError: '500kB' }]);
 });

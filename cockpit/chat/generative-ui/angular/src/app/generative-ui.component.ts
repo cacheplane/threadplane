@@ -1,26 +1,9 @@
 import { exampleToolLabel } from '../../../../../shared/tool-presentation';
 import { Component, computed, viewChild } from '@angular/core';
-import { ChatComponent, ChatWelcomeSuggestionComponent, views } from '@threadplane/angular/chat';
+import { ChatComponent, ChatWelcomeSuggestionComponent, signalStateStore } from '@threadplane/angular/chat';
 import { injectAgent } from '@threadplane/angular';
 import type { LangGraphSession } from '@threadplane/langgraph';
-import { signalStateStore } from '@threadplane/angular/render';
 import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
-
-import { StatCardComponent } from './views/stat-card.component';
-import { ContainerComponent } from './views/container.component';
-import { DashboardGridComponent } from './views/dashboard-grid.component';
-import { LineChartComponent } from './views/line-chart.component';
-import { BarChartComponent } from './views/bar-chart.component';
-import { DataGridComponent } from './views/data-grid.component';
-
-const dashboardViews = views({
-  stat_card: StatCardComponent,
-  container: ContainerComponent,
-  dashboard_grid: DashboardGridComponent,
-  line_chart: LineChartComponent,
-  bar_chart: BarChartComponent,
-  data_grid: DataGridComponent,
-});
 
 const WELCOME_SUGGESTIONS = [
   {
@@ -45,7 +28,7 @@ const WELCOME_SUGGESTIONS = [
       description="Explore airline operations with fixture data. Confirmed dashboards stay in the conversation and refresh together when a new update is saved."
     >
       <button headerActions type="button" (click)="newConversation()">New conversation</button>
-      <chat [groupRelatedTools]="true" [toolLabel]="toolLabel" placeholder="Ask about airline operations…" [welcomeDisabled]="true" main [agent]="agent" [views]="dashboardViews" [store]="dashStore" class="flex-1 min-w-0">
+      <chat [groupRelatedTools]="true" [toolLabel]="toolLabel" placeholder="Ask about airline operations…" [welcomeDisabled]="true" main [agent]="agent" [loadRender]="loadDashboard" [store]="dashStore" class="flex-1 min-w-0">
         <p chatInputFooter class="example-composer-help">Enter to send. Shift+Enter adds a new line.</p>
         <p chatFooterStatus role="status" class="example-submission-status">{{ isLoading() ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>
         <div chatWelcomeSuggestions>
@@ -68,7 +51,7 @@ export class GenerativeUiComponent {
   protected readonly agent = injectAgent<LangGraphSession>();
   /** True while a run streams: the agent has no separate loading flag. */
   protected readonly isLoading = computed(() => this.agent.status() === 'running');
-  protected readonly dashboardViews = dashboardViews;
+  protected readonly loadDashboard = () => import('./dashboard');
   protected readonly suggestions = WELCOME_SUGGESTIONS;
 
   /**

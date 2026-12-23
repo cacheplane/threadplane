@@ -1,6 +1,9 @@
 import type { Signal } from '@angular/core';
 import type { AgentDecision } from '@threadplane/core';
 
+/** The screen edge used to dock the chat debug panel. */
+export type DockPosition = 'right' | 'bottom' | 'left';
+
 /** One point in the agent's saved history, as the timeline reads it. */
 export interface DebugAgentCheckpoint {
   readonly id?: string;

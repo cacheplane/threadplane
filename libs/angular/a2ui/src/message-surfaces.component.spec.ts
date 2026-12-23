@@ -30,6 +30,51 @@ function render(source: string) {
   return fixture;
 }
 
+it('never executes transcript RPC on mount, options refresh or history remount', () => {
+  const run = vi.fn(() => 6);
+  const send = vi.fn();
+  const runtime = {
+    send,
+    rendererFunctions: [
+      {
+        catalogId: 'example.tools',
+        name: 'double',
+        allowedCallers: 'agentOnly' as const,
+        acceptArgs: () => true,
+        acceptResult: () => true,
+        run,
+      },
+    ],
+  };
+  const request = {
+    version: '1.0',
+    callRendererFunction: {
+      functionCallId: 'once',
+      callFunction: {
+        catalogId: 'example.tools',
+        '@call': 'double',
+        args: { n: 3 },
+      },
+    },
+  };
+  for (const streaming of [true, false]) {
+    const fixture = TestBed.createComponent(A2uiMessageSurfacesComponent);
+    fixture.componentRef.setInput('options', { runtime });
+    fixture.componentRef.setInput('streaming', streaming);
+    fixture.componentRef.setInput(
+      'source',
+      surface('s', 'Hello') + JSON.stringify(request) + '\n'
+    );
+    fixture.detectChanges();
+    fixture.componentRef.setInput('options', { runtime: { ...runtime } });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Hello');
+    fixture.destroy();
+  }
+  expect(run).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+});
+
 describe('A2uiMessageSurfacesComponent', () => {
   it('parses the message source and renders one surface per surface id', () => {
     const fixture = render(surface('s1', 'Hello') + surface('s2', 'World'));
@@ -125,6 +170,52 @@ describe('A2uiMessageSurfacesComponent', () => {
       action: { name: 'book' },
     });
   });
+
+  it('holds custom async transports until they settle and allows a later action', async () => {
+    const fixture = TestBed.createComponent(A2uiMessageSurfacesComponent);
+    let finish!: () => void;
+    const send = vi.fn().mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        })
+    );
+    fixture.componentRef.setInput('options', { runtime: { send } });
+    fixture.componentRef.setInput(
+      'source',
+      JSON.stringify({
+        version: '1.0',
+        createSurface: {
+          surfaceId: 's',
+          catalogId: basicCatalogId,
+          components: [
+            {
+              id: 'root',
+              component: 'Button',
+              child: 'label',
+              action: { event: { name: 'save' } },
+            },
+            { id: 'label', component: 'Text', text: 'Save' },
+          ],
+        },
+      })
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const button = fixture.nativeElement.querySelector('button');
+    button.click();
+    button.click();
+    fixture.detectChanges();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(button.closest('[inert]')).not.toBeNull();
+    finish();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(button.closest('[inert]')).toBeNull();
+    });
+    button.click();
+    expect(send).toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('native action routing', () => {
@@ -187,6 +278,35 @@ describe('native action routing', () => {
       )
     );
     expect(save).toHaveBeenCalledExactlyOnceWith({ guest: 'Ada' });
+    expect(submit).not.toHaveBeenCalled();
+  });
+
+  it('suppresses repeat clicks until the local handler settles', async () => {
+    const { fixture, click, save, submit, emit } = booking({
+      localEvents: ['save'],
+    });
+    let finish!: (result: string) => void;
+    save.mockImplementationOnce(
+      () => new Promise<string>((resolve) => { finish = resolve; })
+    );
+    const surface = fixture.nativeElement.querySelector('a2ui-v1-surface');
+    click();
+    click();
+    fixture.detectChanges();
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(surface.hasAttribute('inert')).toBe(true);
+    expect(surface.getAttribute('aria-busy')).toBe('true');
+    expect(emit).not.toHaveBeenCalled();
+    finish('Saved');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(surface.hasAttribute('inert')).toBe(false);
+      expect(surface.hasAttribute('aria-busy')).toBe(false);
+      expect(emit).toHaveBeenCalledTimes(1);
+    });
+    click();
+    await vi.waitFor(() => expect(emit).toHaveBeenCalledTimes(2));
+    expect(save).toHaveBeenCalledTimes(2);
     expect(submit).not.toHaveBeenCalled();
   });
 

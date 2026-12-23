@@ -8,7 +8,7 @@ import { RenderElementComponent } from './render-element.component';
 import { RENDER_CONTEXT } from './contexts/render-context';
 import { defineAngularRegistry } from '@threadplane/angular/render/registry';
 import { signalStateStore } from '@threadplane/angular/render/registry';
-import { injectRenderHost } from './contexts/render-host';
+import { injectRenderHost } from '@threadplane/angular/render/registry';
 import { REPEAT_SCOPE } from './contexts/repeat-scope';
 
 /** Fires `emit('click')` with no payload when its button is clicked. */

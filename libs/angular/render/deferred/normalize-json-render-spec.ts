@@ -1,4 +1,13 @@
 import type { Spec, UIElement } from '@json-render/core';
+import { Pipe, type PipeTransform } from '@angular/core';
+
+/** @internal Loaded with the renderer for Chat's schema-documented bindings. */
+@Pipe({ name: 'normalizeJsonRenderSpec', standalone: true })
+export class ɵNormalizeJsonRenderSpecPipe implements PipeTransform {
+  transform(spec: Spec): Spec {
+    return normalizeJsonRenderSpec(spec);
+  }
+}
 
 /**
  * The json-render schema prompt shipped with the example backends documents
