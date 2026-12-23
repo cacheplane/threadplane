@@ -1,0 +1,61 @@
+{
+  "name": "cockpit-render-intelligent-ui-react",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "cockpit/render/intelligent-ui/react/src",
+  "projectType": "application",
+  "tags": ["scope:cockpit-examples", "scope:cockpit-e2e", "framework:react"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node node_modules/typescript/bin/tsc -p cockpit/render/intelligent-ui/react/tsconfig.json && tsx cockpit/render/intelligent-ui/react/build.mts"
+      },
+      "cache": false,
+      "dependsOn": [
+        {
+          "target": "prepare-runtime",
+          "projects": ["cockpit-intelligent-ui-playback"]
+        }
+      ],
+      "outputs": ["{workspaceRoot}/dist/cockpit/render/intelligent-ui/react"]
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "dependsOn": ["build"],
+      "options": {
+        "command": "vite preview --outDir dist/cockpit/render/intelligent-ui/react --port 4650 --strictPort --host 127.0.0.1"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [
+        {
+          "target": "prepare-runtime",
+          "projects": ["cockpit-intelligent-ui-playback"]
+        }
+      ],
+      "options": {
+        "command": "node node_modules/typescript/bin/tsc -p cockpit/render/intelligent-ui/react/tsconfig.json",
+        "forwardAllArgs": false
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "e2e": {
+      "executor": "@nx/playwright:playwright",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "config": "cockpit/render/intelligent-ui/react/e2e/playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "smoke": {
+      "executor": "nx:noop",
+      "dependsOn": ["e2e"]
+    }
+  }
+}

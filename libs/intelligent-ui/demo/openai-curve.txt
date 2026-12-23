@@ -1,0 +1,55 @@
+:::jsx
+function Curve({ values, selected, choose, target }) {
+  const points = values.map((value, i) => [25 + 45 * i, 125 - value])
+  return (
+    <svg width={320} height={150} label="Seven day curve">
+      {target && <line x1={10} y1={65} x2={310} y2={65} stroke="muted" />}
+      <polyline points={points} stroke="ink" />
+      {values.map((value, i) => (
+        <circle
+          cx={25 + 45 * i}
+          cy={125 - value}
+          r={10}
+          fill={i === selected ? "signal" : "ink"}
+          label={"Day " + String(i + 1)}
+          onPress={() => choose(i)}
+        />
+      ))}
+    </svg>
+  )
+}
+function Controls({ value, setValue, target, setTarget }) {
+  return (
+    <stack>
+      <input type="range" label="Level" min={0} max={100} step={1} value={value} onChange={setValue} />
+      <input type="checkbox" label="Target" checked={target} onChange={setTarget} />
+    </stack>
+  )
+}
+function Answer() {
+  const initialValues = [30, 65, 40, 80, 55, 90, 45]
+  const [values, setValues] = useState(initialValues)
+  const [selected, setSelected] = useState(2)
+  const [target, setTarget] = useState(true)
+  const selectedValue = values[selected]
+  const total = values.reduce((sum, n) => sum + n, 0)
+  const choose = i => setSelected(i)
+  const setValue = n => setValues(values.map((value, i) => (i === selected ? n : value)))
+  const reset = () => {
+    setValues(initialValues)
+    setSelected(2)
+    setTarget(true)
+  }
+  return (
+    <stack>
+      <Curve values={values} selected={selected} choose={choose} target={target} />
+      <Controls value={selectedValue} setValue={setValue} target={target} setTarget={setTarget} />
+      <row>
+        <text>Day {selected + 1}</text>
+        <text>Sum {total}</text>
+        <button onPress={reset}>Reset</button>
+      </row>
+    </stack>
+  )
+}
+:::

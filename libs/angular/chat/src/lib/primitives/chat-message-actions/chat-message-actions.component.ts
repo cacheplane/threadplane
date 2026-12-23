@@ -61,6 +61,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       </svg>
     </button>
     }
+    @if (canCopy()) {
     <button
       type="button"
       class="chat-message-actions__btn"
@@ -78,6 +79,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
         </svg>
       }
     </button>
+    }
     <button
       type="button"
       class="chat-message-actions__btn"
@@ -135,6 +137,12 @@ export class ChatMessageActionsComponent {
    * with non-text content. Defaults to false.
    */
   readonly canEdit = input<boolean>(false);
+
+  /**
+   * Whether to offer Copy. Bind false when there is no text to copy, so no
+   * control is shown that would do nothing. Defaults to true.
+   */
+  readonly canCopy = input<boolean>(true);
 
   /** Emitted when the user clicks Edit. Open an editor for the message. */
   readonly edit = output<void>();

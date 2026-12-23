@@ -1,0 +1,43 @@
+:::jsx
+function Controls({ span, drop, guides, setSpan, setDrop, setGuides }) {
+  return (
+    <box>
+      <grid columns={2}>
+        <input type="range" label="Span" min={40} max={260} step={1} value={span} onChange={setSpan} />
+        <input type="range" label="Drop" min={40} max={160} step={1} value={drop} onChange={setDrop} />
+        <input type="checkbox" label="Show guides" checked={guides} onChange={setGuides} />
+      </grid>
+    </box>
+  )
+}
+
+function Kite({ span, drop, guides }) {
+  return (
+    <box>
+      <svg width={320} height={220} label="Symmetric kite">
+        <polygon points={[[160, 10], [160 - span / 2, 50], [160, 50 + drop]]} fill="ink" />
+        <polygon points={[[160, 10], [160 + span / 2, 50], [160, 50 + drop]]} fill="signal" />
+        {guides && <line x1={160} y1={10} x2={160} y2={50 + drop} stroke="muted" />}
+        {guides && <line x1={160 - span / 2} y1={50} x2={160 + span / 2} y2={50} stroke="muted" />}
+      </svg>
+    </box>
+  )
+}
+
+function Answer() {
+  const [span, setSpan] = useState(160)
+  const [drop, setDrop] = useState(100)
+  const [guides, setGuides] = useState(true)
+  const area = span * (40 + drop) / 2
+  return (
+    <stack>
+      <Controls span={span} drop={drop} guides={guides} setSpan={setSpan} setDrop={setDrop} setGuides={setGuides} />
+      <Kite span={span} drop={drop} guides={guides} />
+      <row>
+        <text>area = {String(area)}</text>
+        <button onPress={() => { setSpan(160); setDrop(100); setGuides(true) }}>Reset</button>
+      </row>
+    </stack>
+  )
+}
+:::

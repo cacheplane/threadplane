@@ -1,0 +1,13 @@
+:::logic
+const [people, setPeople] = useState(4)
+const [rooms, setRooms] = useState(3)
+:::
+<stack>
+<slider label="Rooms" min={1} max={people} value={rooms} onChange={setRooms} />
+<slider label={"People: " + people} min={2} max={10} value={people} onChange={setPeople} />
+<metric label="Nightly total" value={"$" + rooms * 100} />
+<chart kind="bar" title="Cost by stay" unit="$" points={[["1 night",rooms*100],["2 nights",rooms*200],["3 nights",rooms*300]]} />
+<resource name="availability" args={[rooms,people]} debounceMs={150} refreshMs={15000} />
+<command name="hold" resource="availability" />
+<timer command="hold" />
+</stack>

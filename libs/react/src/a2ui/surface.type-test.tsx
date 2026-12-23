@@ -1,6 +1,9 @@
 import { createA2uiRuntime } from '@threadplane/a2ui';
 import { createA2uiSurfaces } from '@threadplane/content/a2ui';
-import { A2uiSurface, A2uiMessageSurfaces } from './index.js';
+import { createRenderState } from '@threadplane/content/render-state';
+import { A2uiSurface, A2uiMessageSurfaces, a2uiBasicCatalog } from './index.js';
+import { RenderSpec } from '../render/index.js';
+import type { MessageGenerativeUi } from '../chat/index.js';
 import { experimentalFoundation } from './foundation/index.js';
 const extension = experimentalFoundation();
 const runtime = createA2uiRuntime(extension.runtime);
@@ -21,3 +24,18 @@ const surfaces = createA2uiSurfaces();
 <A2uiSurface />;
 // @ts-expect-error renderer functions must be explicitly registered in the runtime
 <A2uiSurface surface={surfaces.getSnapshot().surfaces[0]} functions={{}} />;
+
+// The basic catalog is also a registry for a JSON Render spec: with a store,
+// its inputs write through the view's `set`.
+<RenderSpec
+  spec={null}
+  registry={a2uiBasicCatalog()}
+  store={createRenderState({ note: '' })}
+/>;
+const transcript: MessageGenerativeUi = {
+  registry: a2uiBasicCatalog(),
+  handlers: {},
+};
+void transcript;
+// @ts-expect-error a tree is given read-only state or a writable store, not both
+<RenderSpec spec={null} registry={a2uiBasicCatalog()} state={{}} store={createRenderState()} />;

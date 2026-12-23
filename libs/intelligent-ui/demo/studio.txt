@@ -1,0 +1,22 @@
+:::logic
+const [copies, setCopies] = useState(30)
+const [designs, setDesigns] = useState(2)
+const [paper, setPaper] = useState(0)
+const [rush, setRush] = useState(0)
+:::
+<stack>
+<slider label="Copies" min={10} max={100} value={copies} onChange={setCopies} />
+<slider label="Designs" min={1} max={5} value={designs} onChange={setDesigns} />
+<select label="Paper" options={["Matte","Gloss"]} value={paper} onChange={setPaper} />
+<toggle label="Rush" value={rush} onChange={setRush} />
+:::logic
+const rate = paper === 0 ? 2 : 3
+const setup = designs * 15
+const extra = rush ? 25 : 0
+const fixed = setup + extra
+const print = copies * rate
+:::
+<metric label="Order total" value={"$" + (fixed + print)} />
+<chart kind="bar" title="Expense breakdown" unit="USD" points={[["Printing",print],["Setup",setup],["Rush",extra]]} />
+<chart kind="line" title="Total by print quantity" unit="USD" points={[["10 copies",fixed+10*rate],["30 copies",fixed+30*rate],["50 copies",fixed+50*rate],["70 copies",fixed+70*rate],["100 copies",fixed+100*rate]]} />
+</stack>

@@ -20,6 +20,7 @@ import type { ViewRegistry } from '@threadplane/angular/render';
 import type { MessageDelivery } from '../agent';
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
 import { MarkdownChildrenComponent } from '../markdown/markdown-children.component';
+import type { ɵOwnedIntelligentUi } from '@threadplane/angular/chat/intelligent-ui';
 import { MARKDOWN_VIEW_REGISTRY } from '../markdown/markdown-view-registry';
 import { cacheplaneMarkdownViews } from '../markdown/cacheplane-markdown-views';
 import { CHAT_MARKDOWN_STYLES } from '../styles/chat-markdown.styles';
@@ -115,7 +116,7 @@ function contractViolationReason(
   styles: CHAT_MARKDOWN_STYLES,
   template: `
     @if (root(); as r) {
-      <chat-md-children [parent]="r" />
+      <chat-md-children [parent]="r" [interactive]="interactive()" />
     }
   `,
   providers: [
@@ -128,6 +129,8 @@ function contractViolationReason(
 })
 export class ChatStreamingMdComponent {
   readonly document = input.required<StreamingMarkdownDocument>();
+  /** @internal The interactive blocks `<chat>` found in an authorized message. */
+  readonly interactive = input<ɵOwnedIntelligentUi>();
   readonly viewRegistry = input<ViewRegistry | undefined>(undefined);
 
   /**

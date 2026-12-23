@@ -816,6 +816,26 @@
     }
   },
   {
+    "id": "render/guides/intelligent-ui",
+    "title": "Intelligent UI",
+    "library": "render",
+    "section": "guides",
+    "slug": "intelligent-ui",
+    "order": 33,
+    "variants": {
+      "angular": {
+        "source": "angular/render/guides/intelligent-ui.mdx",
+        "description": "Put interactive blocks in an Angular chat answer, choose how much of the rendering you own, and learn what the isolated guest can reach.",
+        "lessonId": "render-intelligent-ui-angular"
+      },
+      "react": {
+        "source": "react/render/guides/intelligent-ui.mdx",
+        "description": "Put interactive blocks in a React chat answer, choose how much of the rendering you own, and learn what the isolated guest can reach.",
+        "lessonId": "render-intelligent-ui-react"
+      }
+    }
+  },
+  {
     "id": "render/concepts/json-render-vs-a2ui",
     "title": "JSON Render vs A2UI",
     "library": "render",
@@ -1133,7 +1153,7 @@
       },
       "react": {
         "source": "react/chat/guides/generative-ui.mdx",
-        "description": "Display a React dashboard inside chat and choose when to show Markdown, a Render spec or an A2UI surface.",
+        "description": "Display a React dashboard inside chat and mix Markdown, Render specs, A2UI surfaces and Intelligent UI blocks in one conversation.",
         "lessonId": "chat-generative-ui-python-react",
         "apiEntrypointIds": [
           "react/chat",

@@ -24,6 +24,13 @@ the [native Angular setup](native#setup-and-commands) in a second terminal
 using that same backend. For a [browser check without a key](../README.md#verify-react-locally),
 stop both servers first.
 
+## React generative UI
+
+[`react`](react) is a small stock `<Chat>` app on the same graph. One
+conversation holds an A2UI form, a JSON Render dashboard and an Intelligent
+UI simulator, chosen per turn with the same preference the Angular planner
+sends.
+
 ## Angular trip planner
 
 Full-stack demo of `@threadplane/angular/chat` against a LangGraph backend.
@@ -35,7 +42,8 @@ Here's what it exercises:
 - Streaming markdown, reasoning, regenerate and stop
 - Server tools with citations, and client tools that run in the browser
 - Interrupts with an approval panel
-- Generative UI with A2UI 1.0 chat surfaces and json-render specs
+- Generative UI in three formats, chosen per turn: A2UI 1.0 chat surfaces,
+  json-render specs and Intelligent UI blocks
 - A research subagent
 - Thread history and projects
 - A model picker, a reasoning effort picker, themes and the debug panel
@@ -76,6 +84,28 @@ App mode renders a Google Map, which needs a key.
 Add `GOOGLE_MAPS_API_KEY` (and optionally `GOOGLE_MAPS_MAP_ID`) to the
 repo-root `.env`; `angular/scripts/inject-env.mjs` reads it before the app
 builds. Without a key the map stays off and the rest of the demo still works.
+
+### Generative UI formats
+
+The palette's **Gen UI** control sets the format for the next turn. The shell
+sends it as `gen_ui_mode` in the run's input state, with one of `a2ui`,
+`json-render` or `intelligent-ui`, and the graph binds the tool or adds the
+instructions for that format only. Earlier answers keep the format they were
+produced in, so one conversation can hold all three. Regenerating an answer
+or editing a prompt sends no input state, so the shell sends the preference
+as that run's metadata and the answer comes back in the format chosen now.
+
+With **Intelligent UI** selected, the model writes small interactive blocks
+inside its Markdown answer. A block runs only in an answer the application
+authorizes. This demo authorizes by where an answer came from: the turn it
+sent in that mode, or the mark the graph puts on such an answer
+(`additional_kwargs.generative_ui_format`), which is what a reload reads. A
+fenced block in any other answer stays inert code. The rule and its limits
+are in `angular/src/app/shell/intelligent-ui-provenance.ts`. Rendering,
+reloading and editing a block never ask the model anything.
+
+The engine is a private workspace package. `nx build` and `nx serve` build it
+and stage its browser runtime under `intelligent-ui-runtime/`.
 
 ## Architecture
 

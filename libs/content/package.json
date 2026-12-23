@@ -50,6 +50,11 @@
       "import": "./src/messages/index.js",
       "default": "./src/messages/index.js"
     },
+    "./message-parts": {
+      "types": "./src/message-parts/index.d.ts",
+      "import": "./src/message-parts/index.js",
+      "default": "./src/message-parts/index.js"
+    },
     "./json": {
       "types": "./src/json/index.d.ts",
       "import": "./src/json/index.js",

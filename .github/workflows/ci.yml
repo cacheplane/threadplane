@@ -278,6 +278,9 @@ jobs:
       - name: Build and validate Angular and React packages
         if: matrix.lane == 'quality'
         run: npx nx run-many -t lint test type-tests build --projects=$FOUNDATIONS --parallel=2
+      - name: Verify the generative UI engine
+        if: matrix.lane == 'quality'
+        run: npx nx run-many -t lint test check-package --projects=intelligent-ui --parallel=1 --skip-nx-cache
       - name: Build SDK packages for isolated validation
         if: matrix.lane == 'native' || matrix.lane == 'packages'
         run: npx nx run-many -t build --projects=$FOUNDATIONS --parallel=2 --skip-nx-cache
@@ -846,6 +849,9 @@ jobs:
       - name: Smoke test React against the local LangGraph agent
         if: matrix.shard == 1
         run: npx nx run examples-chat:e2e-react
+      - name: Verify the React generative UI example
+        if: matrix.shard == 1
+        run: npx nx run-many -t lint test e2e --projects=examples-chat-react --skip-nx-cache
       - run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --shard=${{ matrix.shard }}/4
       - name: Configure bounded Ubuntu package downloads
         if: matrix.shard == 1
@@ -882,6 +888,7 @@ jobs:
           path: |
             test-results/
             examples/chat/angular/e2e/test-results/
+            examples/chat/react/e2e/test-results/
           retention-days: 7
 
   examples-chat-e2e-summary:

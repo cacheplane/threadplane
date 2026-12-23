@@ -2154,4 +2154,6 @@ export function renderMessage(content: MessageA2uiContent, send: (frame: Outboun
 
 Mount the standalone component on a stable session runtime. Use the message component for isolated JSONL sources in chat. It owns a reader per message, preserves local edits as lines arrive, and discards the session on replacement. Pass `runtime={{ readOnly: true }}` for history and keep the configuration stable across renders. Server rendering starts with a read-only snapshot. The client activates the live session after mounting.
 
+The basic catalog is also a registry for a JSON Render spec. Outside a surface, a catalog input writes through the view's `set`, which `RenderSpec` provides when it has a `store`; in a transcript, set `generativeUi.handlers`, `store` or `onRenderEvent`. Without a store the inputs are read-only. `useA2uiSurfaceWriter` stays the channel for a custom component inside a surface and is read-only outside one. A catalog `Button` sends only a surface's action; it does not fire a spec's `on` bindings.
+
 Run `npx nx test react --testFile=a2ui`. The [installed consumer guide](../a2ui/schemas/v1/README.md) covers browser, transport and bundle checks.

@@ -124,8 +124,11 @@ export {
   type MessageListScrollControls,
 } from './message-list.js';
 export type {
+  InteractivePartLabels,
+  InteractivePartProps,
   MessageA2uiContent,
   MessageGenerativeUi,
+  MessageIntelligentUi,
   MessageRenderEvent,
   MessageSourceLabels,
 } from './generative-ui.js';

@@ -1,0 +1,27 @@
+:::jsx
+function Stepper({ value, onChange, min, max }) {
+  return (
+    <row>
+      <button label="Remove seat" disabled={value <= min} onPress={() => onChange(value - 1)}>−</button>
+      <text size="large">{value} seats</text>
+      <button label="Add seat" disabled={value >= max} onPress={() => onChange(value + 1)}>+</button>
+    </row>
+  )
+}
+function Answer() {
+  const [seats, setSeats] = useState(3)
+  const subtotal = seats * 24
+  const discount = seats >= 5 ? subtotal * 0.2 : 0
+  const total = subtotal - discount
+  return (
+    <stack>
+      <Stepper value={seats} onChange={setSeats} min={1} max={12} />
+      <text tone="muted">$24 per seat · 20% off for teams of five or more</text>
+      <box>
+        <row><text>Team discount</text><text>−${discount.toFixed(2)}</text></row>
+        <row><text>Monthly total</text><text size="large">${total.toFixed(2)}</text></row>
+      </box>
+    </stack>
+  )
+}
+:::

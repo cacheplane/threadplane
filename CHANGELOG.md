@@ -4,6 +4,27 @@
 - **Signal reports from AG-UI sessions need an AG-UI DevTools version newer than 0.2.0.** They are now version 2 and use the session's own field names, such as `interrupts` and `plan`. AG-UI DevTools 0.2.0 accepts only version 1, so its Signals tab shows nothing for an AG-UI session connected through `developmentTools`. That includes React apps whose `useAgentDevtools` reports it showed before, because the hook now steps aside when the factory spreads the context. Where the hook still reports, 0.2.0 still reads it. LangGraph reports stay at version 1.
 - **`useAgentDevtools` is deprecated** in `@threadplane/react/debug`. Create the session in `AgentProvider` and pass the context on instead. The hook still reports for sessions created without a provider.
 
+### Generative UI (experimental)
+
+Experimental, and not released yet.
+
+- **Generative UI in one conversation.** JSON Render, A2UI 1.0 and Intelligent UI blocks can share a conversation in React Chat and Angular Chat. Both chats now classify each assistant message with one shared decision, `classifyMessageContent(content, phase)` in `@threadplane/content/messages`. A spec or an A2UI stream is placed as the whole message. Intelligent UI blocks are placed inline in a Markdown answer, which keeps its message actions. User, system and tool messages are always plain Markdown.
+- **`@threadplane/content/messages`** adds `classifyMessageContent`, `renderableSpec`, `a2uiMarker`, `presentMessage`, `interactiveEligible`, `interactiveLimits`, `loadMessageParts`, `MessageRow.presentation` and the `interactive` and `parts` options of `createMessageContent`. The tracker `createMessageParts` has its own entry point, `@threadplane/content/message-parts`, so a Markdown-only application does not download it. `MessageRow.presentation` is additive; code that builds a `MessageRow` by hand must add it.
+- **React Chat** adds `generativeUi.intelligentUi` (`{ accepts, render, parts?, labels? }`). `accepts` authorizes a message by trusted provenance, never by its text. A block that did not finish shows a labelled fallback, a renderer that throws is contained, and the prose and the other blocks stay usable.
+- **Angular Chat** adds `[intelligentUi]` and `[intelligentUiLabels]` on `<chat>`, `<chat-popup>` and `<chat-sidebar>`, the `ChatIntelligentUiRenderer` and `ChatIntelligentUiInputs` types, and `[canCopy]` on `<chat-message-actions>`. `ContentClassifier.update(content, phase)` takes the delivery phase as an optional second argument.
+- **Limits.** A message holds at most 4 `threadplane-ui-v1` blocks and 65,536 UTF-16 code units; read them from `interactiveLimits()`. A fifth block, an unclosed block and every block of a failed run are `incomplete`, and a broken block leaves its neighbours usable.
+- **Middleware.** `selectGenerativeUiFormat` and `intelligentUIAnswer` in `@threadplane/middleware/langgraph`, and `select_generative_ui_format` and `intelligent_ui_answer` in `threadplane-middleware`. See `libs/middleware/CHANGELOG.md`.
+- **`@threadplane/intelligent-ui` stays a private preview** and is not on npm. It holds the engine, the default renderer and the registrations `intelligentUi()` and `intelligentUiRenderer()`. The published chat packages do not depend on it.
+
+### Behavior changes
+
+- **Completed JSON that is not a renderable spec renders as Markdown with its message actions, in both frameworks.** For a completed `{"answer":42}` with a registry set, React Chat showed the text but removed the built-in actions, and Angular Chat entered the JSON Render path, downloaded the renderer and showed an empty bubble. A truncated spec that can still render keeps rendering.
+- **A completed A2UI marker prefix renders as Markdown in Angular Chat.** A completed message that is only `---`, or any strict prefix of `---a2ui_JSON---`, used to stay pending forever. React Chat already rendered it as Markdown.
+- **Text that starts with `{` but cannot be JSON is Markdown from its second character, in both frameworks.** While `{name} said hi` streamed with a registry set, React Chat showed the "Building UI…" placeholder and Angular Chat treated the message as a spec until it completed. A message is a streaming spec candidate only when the first character after `{` (skipping spaces, tabs and line breaks) is `"` or `}`.
+- **Only JSON whitespace may precede a spec.** In React Chat, a streaming message whose `{` came after other Unicode whitespace (a byte order mark, a no-break space, a form feed) showed the placeholder. It is now Markdown. Space, tab, line feed and carriage return are still skipped.
+- **`a2uiBasicCatalog()` inputs are editable when the catalog is used as a JSON Render `registry` in an interactive tree.** With `handlers`, `store` or `onRenderEvent` set on `generativeUi`, a bound input (text field, check box, choice picker, date and time input, slider) was read-only and now writes to the spec's state, also while the message is still streaming. Without those options the inputs stay read-only. A2UI surfaces are unchanged.
+- **Copy copies prose.** For a completed answer with rendered Intelligent UI blocks, Copy copies the text with each block removed, and React's `messageActions.onCopy` receives that text. Without a registered renderer the blocks show as code and Copy copies the content as it is. Angular Chat shows no Copy control for an answer that is only blocks.
+
 ## 0.5.0-rc.2 (2026-12-22)
 
 Pin the Threadplane packages you use to `0.5.0-rc.2` together. The candidate uses npm’s `next` tag. Stable remains `0.4.0`.

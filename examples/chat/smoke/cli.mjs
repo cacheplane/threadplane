@@ -35,6 +35,9 @@ const DEMO_ENVIRONMENTS_DIR = resolve(
   'src',
   'environments'
 );
+// Demo files that import a package which is not published. The consumer gets
+// these versions instead: it may only use what npm can install.
+const OVERRIDES_DIR = join(SCRIPT_DIR, 'overrides', 'app');
 const CHECKLIST = join(SCRIPT_DIR, 'CHECKLIST.md');
 const DEFAULT_TARGET = join(homedir(), 'tmp', 'threadplane');
 
@@ -200,6 +203,7 @@ async function main() {
     await cp(TEMPLATE_DIR, target, { recursive: true });
     console.log(`→ Copying app code from ${DEMO_APP_DIR} ...`);
     await cp(DEMO_APP_DIR, join(target, 'src', 'app'), { recursive: true });
+    await cp(OVERRIDES_DIR, join(target, 'src', 'app'), { recursive: true });
     console.log(`→ Copying environments from ${DEMO_ENVIRONMENTS_DIR} ...`);
     await cp(DEMO_ENVIRONMENTS_DIR, join(target, 'src', 'environments'), {
       recursive: true,

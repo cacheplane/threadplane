@@ -1,0 +1,327 @@
+{
+  "description": "Recorded turns asserted by content, React chat and Angular chat. `parts` lists presentation part types in order; `phases` and `reasons` list interactive parts in order. Keep the three consumers in step.",
+  "turns": [
+    {
+      "name": "plain markdown",
+      "role": "assistant",
+      "content": "Hello **world**.",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": false,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ],
+        "copyText": "Hello **world**."
+      }
+    },
+    {
+      "name": "completed non-spec json keeps actions",
+      "role": "assistant",
+      "content": "{\"answer\":42}",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": false,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ],
+        "copyText": "{\"answer\":42}"
+      }
+    },
+    {
+      "name": "streaming json candidate",
+      "role": "assistant",
+      "content": "{\"root\":\"card\",\"elem",
+      "phase": "streaming",
+      "authorized": false,
+      "expect": {
+        "format": "json-render",
+        "surface": true,
+        "parts": [
+          "json-render"
+        ]
+      }
+    },
+    {
+      "name": "brace prose is markdown at once",
+      "role": "assistant",
+      "content": "{name} said hello",
+      "phase": "streaming",
+      "authorized": false,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ]
+      }
+    },
+    {
+      "name": "completed spec",
+      "role": "assistant",
+      "content": "{\"root\":\"card\",\"elements\":{\"card\":{\"type\":\"Card\",\"props\":{\"title\":\"Ops\"},\"children\":[]}}}",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": false,
+      "expect": {
+        "format": "json-render",
+        "surface": true,
+        "parts": [
+          "json-render"
+        ],
+        "copyText": "{\"root\":\"card\",\"elements\":{\"card\":{\"type\":\"Card\",\"props\":{\"title\":\"Ops\"},\"children\":[]}}}"
+      }
+    },
+    {
+      "name": "completed horizontal rule",
+      "role": "assistant",
+      "content": "---",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": false,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ],
+        "copyText": "---"
+      }
+    },
+    {
+      "name": "streaming marker prefix is pending",
+      "role": "assistant",
+      "content": "---a2ui",
+      "phase": "streaming",
+      "authorized": false,
+      "expect": {
+        "format": "pending",
+        "surface": false,
+        "parts": []
+      }
+    },
+    {
+      "name": "completed marker prefix",
+      "role": "assistant",
+      "content": "---a2ui",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": false,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ]
+      }
+    },
+    {
+      "name": "a2ui surface",
+      "role": "assistant",
+      "content": "---a2ui_JSON---\n{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"alerts\",\"catalogId\":\"basic\"}}\n",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": false,
+      "expect": {
+        "format": "a2ui",
+        "surface": true,
+        "parts": [
+          "a2ui"
+        ],
+        "copyText": "---a2ui_JSON---\n{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"alerts\",\"catalogId\":\"basic\"}}\n"
+      }
+    },
+    {
+      "name": "tool result carrying the a2ui marker stays inert",
+      "role": "tool",
+      "content": "---a2ui_JSON---\n{\"version\":\"1.0\",\"createSurface\":{\"surfaceId\":\"alerts\",\"catalogId\":\"basic\"}}\n",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": true,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ]
+      }
+    },
+    {
+      "name": "user message carrying a spec stays inert",
+      "role": "user",
+      "content": "{\"root\":\"card\",\"elements\":{\"card\":{\"type\":\"Card\",\"props\":{\"title\":\"Ops\"},\"children\":[]}}}",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": true,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ]
+      }
+    },
+    {
+      "name": "user message carrying a fence stays inert",
+      "role": "user",
+      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": true,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ]
+      }
+    },
+    {
+      "name": "unauthorized fence is a code block",
+      "role": "assistant",
+      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": false,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ],
+        "copyText": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest."
+      }
+    },
+    {
+      "name": "authorized mixed answer",
+      "role": "assistant",
+      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": true,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown",
+          "interactive",
+          "markdown"
+        ],
+        "phases": [
+          "complete"
+        ],
+        "copyText": "You have **$650** saved.\n\nThis assumes no interest."
+      }
+    },
+    {
+      "name": "authorized two calculators",
+      "role": "assistant",
+      "content": "Fuel first.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Fuel</text></stack>)\n}\n```\n\nThen the hotel.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hotel</text></stack>)\n}\n```\n\nDone.",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": true,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown",
+          "interactive",
+          "markdown",
+          "interactive",
+          "markdown"
+        ],
+        "phases": [
+          "complete",
+          "complete"
+        ],
+        "copyText": "Fuel first.\n\nThen the hotel.\n\nDone."
+      }
+    },
+    {
+      "name": "authorized answer on a failed run",
+      "role": "assistant",
+      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "phase": "complete",
+      "outcome": "error",
+      "authorized": true,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown",
+          "interactive",
+          "markdown"
+        ],
+        "phases": [
+          "incomplete"
+        ],
+        "reasons": [
+          "delivery"
+        ]
+      }
+    },
+    {
+      "name": "authorized answer on a paused run",
+      "role": "assistant",
+      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "phase": "complete",
+      "outcome": "paused",
+      "authorized": true,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown",
+          "interactive",
+          "markdown"
+        ],
+        "phases": [
+          "complete"
+        ]
+      }
+    },
+    {
+      "name": "authorized tool-bearing assistant message",
+      "role": "assistant",
+      "content": "You have **$650** saved.\n\n```threadplane-ui-v1\nfunction Answer() {\n  return (<stack><text>Hi</text></stack>)\n}\n```\n\nThis assumes no interest.",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": true,
+      "toolCallIds": [
+        "call_1"
+      ],
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown",
+          "interactive",
+          "markdown"
+        ],
+        "phases": [
+          "complete"
+        ]
+      }
+    },
+    {
+      "name": "list-nested fence stays code",
+      "role": "assistant",
+      "content": "- item\n\n  ```threadplane-ui-v1\n  a\n  ```\n\nafter",
+      "phase": "complete",
+      "outcome": "success",
+      "authorized": true,
+      "expect": {
+        "format": "markdown",
+        "surface": false,
+        "parts": [
+          "markdown"
+        ]
+      }
+    }
+  ]
+}
