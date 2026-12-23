@@ -37,3 +37,17 @@ test('c-a2ui: SFO-SEA prompt also renders a2ui-surface', async ({ page }) => {
   await submitAndWaitForResponse(page, 'I want to fly SFO to SEA');
   await expect(page.locator('.a2ui-surface[data-surface-id]')).toBeVisible();
 });
+
+test('keeps the sign when replacing a populated numeric field', async ({ page }) => {
+  await submitAndWaitForResponse(page, 'I want to fly LAX to JFK');
+  const amount = page.locator('[data-a2ui-id="passengers"] input[type="number"]');
+  await amount.fill('7');
+  await amount.selectText();
+  await amount.press('-');
+  // Let Angular process the model echo before the user types the digit.
+  await page.evaluate(() => new Promise<void>(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+  ));
+  await amount.press('5');
+  await expect(amount).toHaveValue('-5');
+});
