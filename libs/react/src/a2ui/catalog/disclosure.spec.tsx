@@ -193,6 +193,50 @@ describe('A2UI Tabs', () => {
     expect(view.getByRole('tabpanel').textContent).toBe('Plan body');
   });
 
+  it('forgets a removed keyboard selection when the tabs return', () => {
+    const root = (ids: string[]) => ({
+      id: 'root',
+      component: 'Tabs',
+      tabs: ids.map((child) => ({ title: child, child })),
+    });
+    const surfaces = store([
+      root(['a', 'b', 'c']),
+      text('a', 'First'), text('b', 'Second'), text('c', 'Third'),
+    ]);
+    const view = render(<StrictMode><Host surfaces={surfaces} /></StrictMode>);
+    const update = (ids: string[]) => act(() => {
+      surfaces.apply({
+        version: '1.0',
+        updateComponents: { surfaceId: 's', components: [root(ids)] },
+      });
+    });
+    const selected = () => view.getByRole('tab', { selected: true });
+    selected().focus();
+    fireEvent.keyDown(selected(), { key: 'End' });
+    expect(selected().textContent).toBe('c');
+    update(['a']);
+    expect(selected().textContent).toBe('a');
+    update(['a', 'b', 'c']);
+    expect(selected().textContent).toBe('a');
+    expect(view.getByRole('tabpanel').textContent).toBe('First');
+    expect(view.getAllByRole('tab').map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
+    expect(document.activeElement).toBe(selected());
+    fireEvent.keyDown(selected(), { key: 'ArrowRight' });
+    expect(selected().textContent).toBe('b');
+    const outside = document.createElement('button');
+    view.container.after(outside);
+    try {
+      outside.focus();
+      update(['a']);
+      update(['a', 'b', 'c']);
+      expect(document.activeElement).toBe(outside);
+      expect(selected().textContent).toBe('a');
+    } finally {
+      outside.remove();
+      surfaces.dispose();
+    }
+  });
+
   it('rejects empty or malformed tabs', () => {
     for (const tabs of [[], 'x', [{ title: 'T' }]]) {
       expect(() =>
