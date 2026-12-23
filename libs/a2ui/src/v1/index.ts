@@ -56,6 +56,7 @@ export type {
 } from './protocol.js';
 export type { A2uiNode } from './contracts.js';
 export { bindA2uiAttributes } from './attributes.js';
+export { a2uiDateTimeInput } from './date-time.js';
 
 import { basicDefinitions } from './basic.js';
 const definitions = Catalog.fromJson({
