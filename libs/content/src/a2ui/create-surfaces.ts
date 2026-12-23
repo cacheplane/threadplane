@@ -54,6 +54,15 @@ export function createA2uiSurfaces(options: RuntimeOptions = {}): A2uiSurfaces {
   const unsubscribe = engine.subscribe(publish);
   function apply(input: unknown) {
     const frame = decodeA2ui(input, options);
+    // The internal fan-out callback alone is not a return channel.
+    if (
+      'callRendererFunction' in frame &&
+      !options.readOnly &&
+      !options.disableRpc &&
+      !options.send &&
+      !handlers.size
+    )
+      throw Error('No A2UI return channel');
     applying = true;
     try {
       engine.apply(frame);

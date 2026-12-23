@@ -618,6 +618,8 @@ component through an Angular deferred block or a lazy route.
 
 Pass `a2uiRenderer()` from `@threadplane/angular/chat/a2ui` to the `[a2ui]` input on `<chat>` to load the native renderer on the first A2UI 1.0 message. For standalone forms, use `createA2uiRuntime()` from `@threadplane/a2ui` with `<a2ui-surface>`. See the [Angular guest form](https://threadplane.ai/docs/angular/a2ui/getting-started/quickstart).
 
+Chat validates RPC frames in assistant text without executing them. For renderer or agent functions, feed live frames directly to a host-owned `createA2uiRuntime()` session with a return channel. Keep replayed history separate. Chat forms still accept edits and user actions.
+
 ## Installation collection
 
 This package includes automatic first-party installation collection, including CI.

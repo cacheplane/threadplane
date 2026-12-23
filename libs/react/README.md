@@ -111,6 +111,8 @@ Keep model credentials on the server.
 For [A2UI Basic 1.0](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10), create a separate runtime for each agent in a session.
 Keep the runtime across renders and call `runtime.dispose()` when the session ends.
 
+Chat validates RPC frames in assistant text without executing them. For renderer or agent functions, feed live frames directly to a host-owned `createA2uiRuntime()` session with a return channel. Keep replayed history separate. Chat forms still accept edits and user actions.
+
 Import the stylesheets you use once in your app.
 
 - `@threadplane/react/chat/styles.css`

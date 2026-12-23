@@ -66,6 +66,51 @@ const surfaceIds = (container: HTMLElement) =>
     node.getAttribute('data-surface-id')
   );
 
+it('keeps edits across equivalent options and never replays RPC in StrictMode or history', () => {
+  const run = vi.fn(() => 6);
+  const send = vi.fn();
+  const runtime = {
+    send,
+    rendererFunctions: [
+      {
+        catalogId: 'example.tools',
+        name: 'double',
+        allowedCallers: 'agentOnly' as const,
+        acceptArgs: () => true,
+        acceptResult: () => true,
+        run,
+      },
+    ],
+  };
+  const request = {
+    version: '1.0',
+    callRendererFunction: {
+      functionCallId: 'once',
+      callFunction: {
+        catalogId: 'example.tools',
+        '@call': 'double',
+        args: { n: 3 },
+      },
+    },
+  };
+  const ui = (streaming: boolean) => (
+    <StrictMode>
+      <A2uiMessageSurfaces
+        content={content(SOURCE + line(request), streaming)}
+        runtime={{ ...runtime }}
+      />
+    </StrictMode>
+  );
+  const view = render(ui(true));
+  fireEvent.change(view.getByLabelText('Guest'), { target: { value: 'Ada' } });
+  view.rerender(ui(false));
+  expect((view.getByLabelText('Guest') as HTMLInputElement).value).toBe('Ada');
+  view.unmount();
+  expect(render(ui(false)).getByRole('button')).toBeTruthy();
+  expect(run).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
+});
+
 describe('A2uiMessageSurfaces', () => {
   it('shows the skeleton while streaming until a surface is live', () => {
     const view = render(<A2uiMessageSurfaces content={content(CREATE)} />);
