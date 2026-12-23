@@ -9,7 +9,6 @@ import { CodeGroup } from './mdx/CodeGroup';
 import { Pre } from './mdx/CodeBlock';
 import { FeatureChips } from './mdx/FeatureChips';
 import { mdxHeadingComponents } from './mdx/headings';
-import { ArchFlowDiagram } from './ArchFlowDiagram';
 import { ComponentGallery } from './ComponentGallery';
 import { DocsDemoVideo } from './DocsDemoVideo';
 import { LearningWorkbenchEmbed } from '../workbench/LearningWorkbenchEmbed';
@@ -63,7 +62,6 @@ const mdxComponents = {
   Card,
   CardGroup,
   CodeGroup,
-  ArchFlowDiagram,
   DocsDemoVideo,
   ComponentGallery,
   LearningWorkbench: LearningWorkbenchEmbed,

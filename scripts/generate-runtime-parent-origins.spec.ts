@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   GENERATED_RUNTIME_PARENT_ORIGINS_MODULE,
+  exampleHeaderRoutes,
   generateRuntimeParentOriginPolicy,
   parseRuntimeParentPreviewOrigins,
 } from './generate-runtime-parent-origins';
@@ -193,7 +194,7 @@ describe('generate runtime parent origins', () => {
 
     expect(assembly).toContain('generateRuntimeParentOriginPolicy');
     expect(assembly).toContain('compiledChildModule');
-    expect(assembly).toContain('deploymentHeaders');
+    expect(assembly).toContain('...exampleHeaderRoutes(runtimeParentOriginPolicy)');
     expect(assembly).toContain('RUNTIME_PARENT_PREVIEW_ORIGINS');
     expect(scriptsProject).toContain('runtime-parent-origins.json');
     expect(scriptsProject).toContain('generate-runtime-parent-origins.ts');
@@ -204,6 +205,32 @@ describe('generate runtime parent origins', () => {
       '${{ steps.deploy_website.outputs.deployment_url }}'
     );
     expect(workflow).not.toContain('https://*.vercel.app');
+  });
+
+  it('allows WebAssembly only in the two Intelligent UI recording workers', () => {
+    const policy = generateRuntimeParentOriginPolicy(source, [
+      'https://website-pr-123.vercel.app',
+    ]);
+    const routes = exampleHeaderRoutes(policy);
+    const headers = (path: string) => {
+      const matches = routes.filter(route => new RegExp(route.src).test(path));
+      expect(matches, path).toHaveLength(1);
+      expect(matches[0].continue).toBe(true);
+      return matches[0].headers;
+    };
+    const base = policy.deploymentHeaders;
+    expect(base['Content-Security-Policy']).not.toContain('unsafe-eval');
+    for (const root of ['/render/intelligent-ui/', '/render/intelligent-ui/react/']) {
+      expect(headers(root + 'runtime/worker.js')).toEqual({
+        ...base,
+        'Content-Security-Policy': base['Content-Security-Policy'].replace(
+          "script-src 'self';", "script-src 'self' 'wasm-unsafe-eval';"
+        ),
+      });
+      for (const file of ['', 'index.html', 'runtime/index.js', 'runtime/workerXjs', 'runtime/worker.js/extra'])
+        expect(headers(root + file)).toEqual(base);
+    }
+    expect(headers('/chat/a2ui/runtime/worker.js')).toEqual(base);
   });
 
   it('lets every A2UI example load the icon font it links', () => {
