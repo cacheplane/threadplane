@@ -43,6 +43,60 @@ const components = [
 const createSurface = { surfaceId: 's', catalogId: basicCatalogId };
 const dataModel = { guest: '', label: 'Guest name' };
 
+it('links each invalid Basic control to its own alert and clears the links on recovery', async () => {
+  const runtime = createA2uiRuntime();
+  const fields = [
+    { id: 'amount', component: 'TextField', variant: 'number', label: 'Amount' },
+    { id: 'when', component: 'DateTimeInput', enableDate: true },
+    { id: 'rating', component: 'Slider', max: 5 },
+    { id: 'accept', component: 'CheckBox', label: 'Accept' },
+    { id: 'seat', component: 'ChoicePicker', options: [{ label: 'A', value: 'a' }] },
+    { id: 'notes', component: 'TextField', variant: 'longText', label: 'Notes', '@checks': checks },
+  ];
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [
+        { id: 'root', component: 'Column', children: fields.map(field => field.id) },
+        ...fields.map(field => ({
+          ...field,
+          value: field.id === 'notes' ? guest : { '@path': '/' + field.id },
+        })),
+      ],
+      dataModel: { amount: 'oops', when: '2027-02-30', rating: 6, accept: 'false', seat: ['b'], guest: '' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const controls = host.querySelectorAll('[aria-invalid=true]');
+  expect(controls).toHaveLength(fields.length);
+  const alerts = Array.from(host.querySelectorAll('[role=alert]'));
+  expect(alerts).toHaveLength(fields.length);
+  expect(new Set(alerts.map(alert => alert.id)).size).toBe(fields.length);
+  controls.forEach((control, index) => {
+    expect(alerts[index].id).toBeTruthy();
+    expect(control.getAttribute('aria-describedby')).toBe(alerts[index].id);
+  });
+
+  runtime.apply({
+    version: '1.0',
+    updateDataModel: {
+      surfaceId: 's',
+      path: '/',
+      value: { amount: '4', when: '2027-02-28', rating: 5, accept: false, seat: ['a'], guest: 'Ada' },
+    },
+  });
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(host.querySelector('[role=alert], [aria-invalid=true], [aria-describedby]')).toBeNull();
+  runtime.dispose();
+});
+
 it.each([
   ['12:30', 'time'],
   ['2027-02-28T12:30', 'datetime-local'],
