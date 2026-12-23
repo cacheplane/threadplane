@@ -24,8 +24,8 @@ absent.
 npm install @threadplane/middleware
 # peer deps:
 npm install @langchain/core @langchain/langgraph
-# for model decisions' questions and policy helpers (@threadplane/core/decisions):
-npm install @threadplane/core
+# for model decisions' questions and policy helpers (@threadplane/core/decisions, 0.5.0 or later):
+npm install @threadplane/core@^0.5.0-rc.1
 ```
 
 ## Usage
@@ -203,11 +203,11 @@ The receipt helpers `extractClientToolResultMessages`,
 remove those imports and any receipt-ingestion or message-filtering integration.
 There is no replacement receipt helper or compatibility alias.
 
-### Unreleased invocation ownership protocol
+### Invocation ownership protocol
 
-This source-tree change is unreleased. It does not imply that the currently published
-middleware version implements this contract. Upgrade the runtime, provider integration,
-and database together when adopting this code; no compatibility adapter is provided.
+Version 0.1.0 is the first npm release with the execution stores. Upgrade the runtime,
+provider integration, and database together when adopting them; no compatibility adapter
+is provided.
 
 The existing factory names now implement `acquire(key, invocation)` and
 `settle(key, { invocation, token, result })`. `claim`, `record`, `lookup`,
