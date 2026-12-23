@@ -348,8 +348,8 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
   };
   const views = new Map<string, SurfaceView>();
   // Every outbound event can include other surfaces' shared models.
-  // Withhold a model while its sliders disagree with the displayed values.
-  const invalidSliderPaths = new Map<string, Set<string>>();
+  // Withhold a model until its bound controls are in range.
+  const invalidFieldPaths = new Map<string, Set<string>>();
   const cleanups = new Map<string, () => void>();
   const listeners = new Set<() => void>();
   let disposed = false,
@@ -369,7 +369,7 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
   function metadata(): TransportMetadata {
     if (!options.allowDataModel) return {};
     const entries = Array.from(processor.getSurfaces())
-      .filter(([id, s]) => s.sendDataModel && !invalidSliderPaths.get(id)?.size)
+      .filter(([id, s]) => s.sendDataModel && !invalidFieldPaths.get(id)?.size)
       .map(([id, s]) => [id, copyModelValue(s.dataModel.get('/'))]);
     return entries.length
       ? {
@@ -456,13 +456,13 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
     );
     const resolver = new NodeResolver(surface);
     // Keep the guard local to this surface and current for retained callbacks.
-    const invalidSliders = new Set<string>();
-    invalidSliderPaths.set(id, invalidSliders);
-    const projection: ViewOptions = { ...viewOptions, invalidSliders };
+    const invalidFields = new Set<string>();
+    invalidFieldPaths.set(id, invalidFields);
+    const projection: ViewOptions = { ...viewOptions, invalidFields };
     const stop = effect(() => {
       const root = getValue(resolver.rootNode);
       const metadata = getValue(surface.metadataSignal);
-      invalidSliders.clear();
+      invalidFields.clear();
       views.set(id, {
         surfaceId: id,
         generation: current,
@@ -476,7 +476,7 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
       errors.unsubscribe();
       stop();
       resolver.dispose();
-      invalidSliderPaths.delete(id);
+      invalidFieldPaths.delete(id);
       views.delete(id);
     });
   }

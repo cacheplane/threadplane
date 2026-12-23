@@ -26,6 +26,117 @@ const button = {
   child: 'label',
   action: { event: { name: 'save' } },
 };
+it('guards date actions before the field, including retained actions and changing bounds', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const date = { '@path': '/day' };
+  runtime.apply(
+    create(
+      [
+        {
+          id: 'root',
+          component: 'Column',
+          children: ['save', 'date', 'cancel'],
+        },
+        {
+          ...button,
+          id: 'save',
+          action: { event: { name: 'save', context: { date } } },
+        },
+        {
+          id: 'date',
+          component: 'DateTimeInput',
+          value: date,
+          enableDate: true,
+          min: '2027-01-02',
+          max: { '@path': '/end' },
+        },
+        { ...button, id: 'cancel', action: { event: { name: 'cancel' } } },
+        label,
+      ],
+      { day: '2027-01-20', end: '2027-01-10' }
+    )
+  );
+  const nodes = () => runtime.surface(surfaceId)?.root?.children ?? [];
+  expect(nodes()[0].disabled).toBe(true);
+  expect(nodes()[0].hasAction()).toBe(false);
+  await nodes()[0].press();
+  expect(send).not.toHaveBeenCalled();
+  await nodes()[2].press();
+  expect(send.mock.calls[0][0].action.name).toBe('cancel');
+  expect(runtime.model(surfaceId)?.['day']).toBe('2027-01-20');
+  nodes()[1].edit('2027-01-10');
+  const save = nodes()[0];
+  expect(save.disabled).toBe(false);
+  await save.press();
+  expect(send.mock.calls[1][0].action.context).toEqual({ date: '2027-01-10' });
+  runtime.apply(update('/end', '2027-01-09'));
+  await save.press();
+  expect(send).toHaveBeenCalledTimes(2);
+  nodes()[1].edit('2027-01-01');
+  expect(nodes()[0].disabled).toBe(true);
+  nodes()[1].edit('2027-01-02');
+  expect(nodes()[0].disabled).toBe(false);
+  nodes()[1].edit('');
+  expect(nodes()[0].disabled).toBe(false);
+  expect(nodes()[1].errors).toEqual([]);
+  runtime.dispose();
+});
+
+it.each([
+  ['23:50', '22:00', '06:00', false, false],
+  ['01:00', '22:00', '06:00', false, false],
+  ['12:00', '22:00', '06:00', false, true],
+  ['12:00:01', '10:00', '12:00', false, true],
+  [
+    '2027-01-02T06:00:00+05:30',
+    '2027-01-02T00:30:00Z',
+    '2027-01-02T01:00:00Z',
+    true,
+    false,
+  ],
+  [
+    '2027-01-02T06:45:00+05:30',
+    '2027-01-02T00:30:00Z',
+    '2027-01-02T01:00:00Z',
+    true,
+    true,
+  ],
+] as const)(
+  'checks native time bounds for %s',
+  (value, min, max, enableDate, invalid) => {
+    const runtime = createA2uiRuntime({ send: vi.fn(), allowDataModel: true });
+    const frame = create(
+      [
+        { id: 'root', component: 'Column', children: ['time', 'save'] },
+        {
+          id: 'time',
+          component: 'DateTimeInput',
+          enableDate,
+          enableTime: true,
+          value: { '@path': '/time' },
+          min,
+          max,
+        },
+        { ...button, id: 'save' },
+        label,
+      ],
+      { time: value }
+    );
+    runtime.apply({
+      version,
+      createSurface: { ...frame.createSurface, sendDataModel: true },
+    });
+    const [time, save] = runtime.surface(surfaceId)?.root?.children ?? [];
+    expect(time.errors.length > 0).toBe(invalid);
+    expect(save.disabled).toBe(invalid);
+    expect(runtime.metadata().a2uiRendererDataModel === undefined).toBe(
+      invalid
+    );
+    runtime.dispose();
+  }
+);
+
 it('evaluates all non-privileged Basic functions in the submitted context', async () => {
   const calls = {
     required: { value: 'Ada' },
@@ -494,6 +605,50 @@ it('round trips a scoped binding only through an authorized RPC contract', async
   expect(run.mock.calls[0][0]).toEqual({ n: 'bound' });
   expect(run.mock.calls[1][0]).toEqual({ n: null });
   await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+  runtime.dispose();
+});
+
+it('requires both the slider and date to be in range before a shared submission', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const day = { '@path': '/day' };
+  const price = { '@path': '/price' };
+  runtime.apply(
+    create(
+      [
+        { id: 'root', component: 'Column', children: ['save', 'slider', 'day'] },
+        {
+          ...button,
+          id: 'save',
+          action: { event: { name: 'save', context: { day, price } } },
+        },
+        { id: 'slider', component: 'Slider', min: 10, max: 20, value: price },
+        {
+          id: 'day',
+          component: 'DateTimeInput',
+          enableDate: true,
+          max: '2027-01-10',
+          value: day,
+        },
+        label,
+      ],
+      { price: 75, day: '2027-01-20' }
+    )
+  );
+  const nodes = () => runtime.surface(surfaceId)?.root?.children ?? [];
+  expect(nodes()[0].disabled).toBe(true);
+  nodes()[1].edit(20);
+  expect(nodes()[0].disabled).toBe(true);
+  await nodes()[0].press();
+  expect(send).not.toHaveBeenCalled();
+  nodes()[2].edit('2027-01-10');
+  expect(nodes()[0].disabled).toBe(false);
+  await nodes()[0].press();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0].action.context).toEqual({
+    day: '2027-01-10',
+    price: 20,
+  });
   runtime.dispose();
 });
 

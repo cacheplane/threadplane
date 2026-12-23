@@ -18,6 +18,7 @@ import {
 } from './protocol.js';
 
 import type { A2uiNode, WritableFields } from './contracts.js';
+import { a2uiDateTimeInput } from './date-time.js';
 import { safeMediaUrl } from './media.js';
 import { consumeGesture } from './attributes.js';
 
@@ -106,7 +107,23 @@ function sliderValue(value: number, min: number, max: number, steps: unknown) {
   return Math.abs(value - snapped) <= tolerance ? value : snapped;
 }
 
-function usesInvalidSlider(
+// Native date/time strings are zero padded and normalized to local precision.
+// Keep optional empty fields valid. Required values still use authored checks.
+function dateBoundsError(props: Record<string, unknown>): string {
+  if (!props['value'] || (!props['min'] && !props['max'])) return '';
+  const { type, value, min, max } = a2uiDateTimeInput(props);
+  if (!value) return '';
+  // An inverted range on a native clock spans midnight.
+  if (type === 'time' && min && max && min > max)
+    return value < min && value > max
+      ? `Choose a time between ${min} and ${max}.`
+      : '';
+  if (min && value < min) return `Choose ${min} or later.`;
+  if (max && value > max) return `Choose ${max} or earlier.`;
+  return '';
+}
+
+function usesInvalidField(
   node: ComponentNode,
   action: unknown,
   paths: Set<string>
@@ -142,7 +159,7 @@ function usesInvalidSlider(
 }
 
 export interface ViewOptions {
-  invalidSliders: Set<string>;
+  invalidFields: Set<string>;
   interactive: boolean;
   canSend: boolean;
   ambiguous: ReadonlySet<string>;
@@ -280,7 +297,7 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
     return undefined;
   }
   const editable = !!writable('value');
-  let sliderError = '';
+  let fieldError = '';
   if (isBasic && node.type === 'Slider') {
     const { value, min = 0, max, steps } = props;
     if (typeof min === 'number' && typeof max === 'number') {
@@ -298,11 +315,21 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
         binding instanceof WritableBinding &&
         node.context
       ) {
-        options.invalidSliders.add(
+        options.invalidFields.add(
           node.context.dataContext.resolvePath(binding.path)
         );
-        sliderError = 'Choose a valid value on the slider.';
+        fieldError = 'Choose a valid value on the slider.';
       }
+    }
+  }
+  if (isBasic && node.type === 'DateTimeInput') {
+    const binding = raw['value'];
+    if (binding instanceof WritableBinding && node.context) {
+      fieldError = dateBoundsError(props);
+      if (fieldError)
+        options.invalidFields.add(
+          node.context.dataContext.resolvePath(binding.path)
+        );
     }
   }
   const invalid = malformedCheck(node);
@@ -329,17 +356,17 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
       return undefined;
     return { action, authored };
   }
-  // A button may precede its slider in the tree. Consult the completed
+  // A button may precede a field in the tree. Consult the completed
   // projection when rendering or dispatching, regardless of child order.
   const primary = available();
   function blocked(action: unknown) {
-    return usesInvalidSlider(node, action, options.invalidSliders);
+    return usesInvalidField(node, action, options.invalidFields);
   }
   const errors = Array.isArray(raw['validationErrors'])
     ? raw['validationErrors'].map(String)
     : [];
   if (invalid && !errors.length) errors.push('Validation failed');
-  if (sliderError && !errors.length) errors.push(sliderError);
+  if (fieldError && !errors.length) errors.push(fieldError);
   const accessibility = (unwrap(raw['@accessibility']) ??
     {}) as A2uiNode['accessibility'];
   const results = raw['validationResults'];
