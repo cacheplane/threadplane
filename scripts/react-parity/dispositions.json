@@ -12275,18 +12275,20 @@
       "taskIds": [
         "T17"
       ],
-      "treatment": "internal",
-      "status": "planned",
-      "reason": "Type of the development-only devtools factory a backend calls once per session; it has no production behavior."
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/devtools/development-tools.ts",
+      "reason": "Same type in both frameworks: the development-only devtools factory on the session context, which a backend calls once per session; it has no production behavior."
     },
     {
       "id": "export:libs/angular/src/public-api.ts#AgentSessionDevtools",
       "taskIds": [
         "T17"
       ],
-      "treatment": "internal",
-      "status": "planned",
-      "reason": "Type of the development-only devtools factory a backend calls once per session; it has no production behavior."
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/devtools/development-tools.ts",
+      "reason": "Same type in both frameworks: the development-only devtools factory on the session context, which a backend calls once per session; it has no production behavior."
     },
     {
       "id": "source:libs/angular/src/development-host.ts",
@@ -16756,7 +16758,7 @@
       ],
       "treatment": "react",
       "status": "in-progress",
-      "note": "Development-only useAgentDevtools reports which of status, messages, toolCalls and error each core snapshot change wrote, as the Angular adapters' devtools-emitter.ts reports do, under the caller's langgraph or ag-ui vocabulary. Scripted runs need the adapter transport and are not ported. Production builds fold it away."
+      "note": "Development-only useAgentDevtools reports which of status, messages, toolCalls and error each core snapshot change wrote, as the Angular adapters' devtools-emitter.ts reports do, under the caller's langgraph or ag-ui vocabulary. Deprecated for the session context's developmentTools, whose sessions report for themselves and take scripted runs; it sends nothing for those. Production builds fold it away."
     },
     {
       "id": "source:libs/react/src/devtools/protocol.ts",
@@ -16765,7 +16767,52 @@
       ],
       "treatment": "react",
       "status": "in-progress",
-      "note": "Shared page side of the threadplane:devtools wire protocol for the React signals and render reports: event name, report shapes and bounds, and the __THREADPLANE_DEVTOOLS_DISABLED__ opt-out."
+      "note": "Shared page side of the threadplane:devtools wire protocol for the React provider, signals and render reports: event name, signal vocabularies, report shapes and bounds, and the __THREADPLANE_DEVTOOLS_DISABLED__ opt-out."
+    },
+    {
+      "id": "source:libs/react/src/devtools/development-tools.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Development-only factory that gives each provider session its devtools reports and scripted runs under one agent id, mirroring Angular's development-tools.ts; stripped from production builds."
+    },
+    {
+      "id": "source:libs/react/src/devtools/scripted-runs.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Development-only scripted runs for the AG-UI DevTools run simulator (arm, disarm, ack), a copy of Angular's devtools-scripted-runs.ts; stripped from production builds."
+    },
+    {
+      "id": "source:libs/react/src/devtools/self-reporting.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Marks provider sessions whose backend reports for itself, so the deprecated useAgentDevtools does not report them twice."
+    },
+    {
+      "id": "export:libs/react/src/index.ts#AgentDevtoolsFactory",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Type of the development-only developmentTools factory AgentProvider hands each session, the counterpart of the Angular type of the same name. Verified with source specs over real LangGraph and AG-UI sessions."
+    },
+    {
+      "id": "export:libs/react/src/index.ts#AgentSessionDevtools",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Type of the development-only developmentTools factory AgentProvider hands each session, the counterpart of the Angular type of the same name. Verified with source specs over real LangGraph and AG-UI sessions."
     },
     {
       "id": "entry:libs/content/src/a2ui/index.ts",
