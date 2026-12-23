@@ -203,6 +203,61 @@ it('denies programmatic openUrl and reports exactly one error without the URL', 
   expect(JSON.stringify(send.mock.calls)).not.toContain('private');
   runtime.dispose();
 });
+it('keeps invalid amount values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      {
+        id: 'field',
+        component: 'TextField',
+        label: 'Amount',
+        value,
+        variant: 'number',
+      },
+    ],
+    { answer: '-12.5' }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)!.root!.children[0];
+  for (const input of [
+    '12.5 USD',
+    '0x10',
+    '1e999',
+    '1.',
+    '+2',
+    ' ',
+    '1e',
+    'NaN',
+  ]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)!.root!.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of ['', '0', 3, '-.5', '1e-2', '007', '-12.5']) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)!.root!.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
 it('omits absent optional bindings so readiness-aware catalogs can mount inputs', () => {
   const r = createA2uiRuntime();
   r.apply(
