@@ -348,6 +348,21 @@ describe('inspectA2uiMessage: end state', () => {
     ]);
   });
 
+  it('names the type of a root no catalog defines', () => {
+    const frames = [create(), update([{ id: 'root', component: 'LineChart' }])];
+    expect(inspectA2uiMessage(frames, { renderFallbacks: true })).toEqual([
+      end(
+        'UNKNOWN_COMPONENT_TYPE',
+        'error',
+        '"root" has the type "LineChart", which no registered catalog defines, so nothing is drawn.',
+        { surfaceId: 's', componentId: 'root' }
+      ),
+    ]);
+    expect(inspectA2uiMessage(frames)).toMatchObject([
+      { severity: 'error', code: 'VALIDATION_FAILED', line: 2 },
+    ]);
+  });
+
   it('reports a child no message defines, once', () => {
     expect(
       inspectA2uiMessage([create(), update([col(['t', 'missing']), text('t')])])
@@ -476,6 +491,28 @@ describe('inspectA2uiMessage: end state', () => {
         ]),
       ])
     ).toEqual([]);
+  });
+
+  it('reports an undefined list template only once the list has an item', () => {
+    const frames = [
+      create(),
+      update([
+        {
+          id: 'root',
+          component: 'List',
+          children: { path: '/items', componentId: 'row' },
+        },
+      ]),
+    ];
+    // A known limit: an empty list has no node for the missing template.
+    expect(inspectA2uiMessage(frames)).toEqual([]);
+    const item = {
+      version: v,
+      updateDataModel: { surfaceId: 's', path: '/items', value: ['one'] },
+    };
+    expect(inspectA2uiMessage([...frames, item])).toMatchObject([
+      { code: 'UNDEFINED_CHILD', componentId: 'root' },
+    ]);
   });
 
   it('honours a custom catalog', () => {

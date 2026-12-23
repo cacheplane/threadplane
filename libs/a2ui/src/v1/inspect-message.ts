@@ -144,11 +144,21 @@ function surfaceFindings(
     });
   }
   if (!root) {
-    report(
-      'error',
-      'NO_ROOT',
-      `Surface "${surfaceId}" has no component with the id "root", so nothing is drawn.`
-    );
+    // A root of an unknown type is only a placeholder, so the view omits it although it is defined.
+    const defined = definitions.get('root');
+    if (defined)
+      report(
+        'error',
+        'UNKNOWN_COMPONENT_TYPE',
+        `"root" has the type "${defined['component']}", which no registered catalog defines, so nothing is drawn.`,
+        'root'
+      );
+    else
+      report(
+        'error',
+        'NO_ROOT',
+        `Surface "${surfaceId}" has no component with the id "root", so nothing is drawn.`
+      );
     return findings;
   }
   function walk(node: A2uiNode, parentId: string) {
@@ -209,7 +219,7 @@ function endState(
 /**
  * Applies a finished message, as JSONL text or a list of frames, to a private read-only runtime and reports what it refuses.
  * Inspection stops at the first refused frame, and that rejection is then the only finding.
- * When every frame is applied, it also reports what the live surfaces leave undrawn: no surface, no root,
+ * When every frame is applied, it also reports what the live surfaces leave undrawn: no surface, no root or a root of an unknown type,
  * undefined, unknown or cyclic children, and components that are never attached to the root.
  * Nothing is sent to the agent, no `callRendererFunction` request is run and no action is executed.
  * Bindings are still resolved, which evaluates the host's catalog functions as rendering does. Host options that cannot create a runtime throw.
