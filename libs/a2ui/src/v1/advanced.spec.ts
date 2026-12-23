@@ -26,6 +26,59 @@ const button = {
   child: 'label',
   action: { event: { name: 'save' } },
 };
+it('keeps invalid day values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      {
+        id: 'field',
+        component: 'DateTimeInput',
+        label: 'Day',
+        value,
+        enableDate: true,
+      },
+    ],
+    { answer: '2027-02-28' }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of [
+    '2027-02-30',
+    '0000-01-01',
+    '2027-02-01T25:00',
+    'no date',
+    '  ',
+  ]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of ['', '2028-02-29', '2027-05-06T15:04:03Z']) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
 it('guards date actions before the field, including retained actions and changing bounds', async () => {
   const send = vi.fn();
   const runtime = createA2uiRuntime({ send });
