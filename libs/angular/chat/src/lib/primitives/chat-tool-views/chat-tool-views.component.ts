@@ -40,6 +40,8 @@ import { ChatGenerativeUiComponent } from '../chat-generative-ui/chat-generative
       />
     }
   `,
+  // Neighbors need a gap. `:host` stays unstyled so an empty list takes no space.
+  styles: `chat-generative-ui + chat-generative-ui { display: block; margin-top: 12px; }`,
 })
 export class ChatToolViewsComponent {
   readonly agent = input.required<Agent>();

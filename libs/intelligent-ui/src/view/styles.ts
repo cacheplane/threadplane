@@ -1,4 +1,4 @@
-// The look of the default renderer. Five tokens theme it. Each defaults to
+// The look of the default renderer. Six tokens theme it. Each defaults to
 // the chat theme of the page, React (`--tp-chat-*`) or Angular
 // (`--tplane-chat-*`), and then to Threadplane's own colors. Nothing a model
 // writes reaches a style sheet.
@@ -10,7 +10,8 @@ export const answerStyles = `
 .tp-answer, .tp-answer-view {
   --tp-answer-ink-used: ${token('ink', 'text', 'text', '#15253e')};
   --tp-answer-paper-used: ${token('paper', 'surface', 'surface', '#fff')};
-  --tp-answer-signal-used: ${token('signal', 'accent', 'primary', '#ffaf00')};
+  --tp-answer-signal-used: var(--tp-answer-signal, var(--tp-chat-accent, var(--a2ui-primary, var(--tplane-chat-primary, #ffaf00))));
+  --tp-answer-on-signal-used: var(--tp-answer-on-signal, var(--tp-chat-on-accent, var(--a2ui-on-primary, var(--tplane-chat-on-primary, #15253e))));
   --tp-answer-muted-used: ${token('muted', 'muted', 'text-muted', '#606e82')};
   --tp-answer-tint-used: ${token('tint', 'surface-alt', 'surface-alt', '#e6ebf2')};
 }
@@ -28,7 +29,7 @@ export const answerStyles = `
 .tp-answer-view label.choice { padding-block: 11px; grid-template-columns: minmax(0, 1fr) minmax(0, 48%); }
 .tp-answer-view output { font-size: 1.35em; }
 .tp-answer-view input[type='range'] {
-  grid-column: 1 / -1; width: 100%; height: 30px; margin: 0; cursor: pointer;
+  grid-column: 1 / -1; width: 100%; height: 30px; margin: 0; cursor: pointer; border-radius: 8px;
   accent-color: var(--tp-answer-signal-used);
 }
 .tp-answer-view .choice select, .tp-answer-view .choice input { justify-self: end; }
@@ -40,7 +41,7 @@ export const answerStyles = `
 .tp-answer-view button, .tp-answer__retry {
   font: inherit; font-weight: 600; min-height: 44px; min-width: 44px; padding: 10px 22px;
   border: 0; border-radius: 10px; cursor: pointer;
-  color: var(--tp-answer-ink-used); background: var(--tp-answer-signal-used);
+  color: var(--tp-answer-on-signal-used); background: var(--tp-answer-signal-used);
 }
 .tp-answer-view > [data-node] > button { width: auto; }
 .tp-answer-view button:disabled { opacity: 0.55; cursor: default; }
@@ -79,10 +80,14 @@ export const answerStyles = `
 .tp-answer-view [data-primitive='grid'] { display: grid; gap: 8px; }
 .tp-answer-view [data-primitive='row'], .tp-answer-view [data-primitive='stack'], .tp-answer-view [data-primitive='box'] { display: flex; flex-direction: column; gap: 12px; }
 .tp-answer-view [data-primitive='row'] { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+/* Buttons alone in a row are one set of choices: keep them together. */
+.tp-answer-view [data-primitive='row']:not(:has(> :not(button))) { justify-content: flex-start; gap: 8px; }
+/* The first plain button leads. The ones after it, such as Reset, step back. */
+.tp-answer-view [data-primitive='row'] > button:not([aria-pressed]) ~ button:not([aria-pressed]) { color: var(--tp-answer-ink-used); background: var(--tp-answer-tint-used); }
 .tp-answer-view [data-primitive='box'] { padding: 16px; border-radius: 14px; background: var(--tp-answer-tint-used); }
 .tp-answer-view [data-primitive='input'] { min-width: 0; margin: 0; padding: 10px 12px; gap: 6px; font-size: 14px; }
 .tp-answer-view [data-primitive='grid'] button { min-width: 0; width: 100%; padding: 8px 4px; }
-.tp-answer-view button[aria-pressed='false'] { background: var(--tp-answer-tint-used); }
+.tp-answer-view button[aria-pressed='false'] { color: var(--tp-answer-ink-used); background: var(--tp-answer-tint-used); }
 .tp-answer-view [data-size='large'] { font-size: clamp(20px, 3vw, 27px); font-weight: 650; letter-spacing: -0.025em; }
 .tp-answer-view [data-size='small'] { font-size: 13px; }
 .tp-answer-view .primitive-view svg { display: block; width: 100%; height: auto; max-height: 330px; }

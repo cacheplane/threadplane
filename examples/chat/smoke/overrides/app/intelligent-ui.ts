@@ -1,4 +1,8 @@
 import type { ChatIntelligentUiRenderer, Message } from '@threadplane/angular/chat';
+import type { DemoBlockSettings } from './shell/agent-ref';
+
+/** No block runs here, so there are never controls to report. */
+export const answerSettings = { read: (): DemoBlockSettings[] => [] };
 
 /**
  * Replaces the demo's `src/app/intelligent-ui.ts` in the generated consumer.

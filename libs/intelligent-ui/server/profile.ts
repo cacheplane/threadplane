@@ -76,12 +76,14 @@ ${props}
 IMPORTANT
 - Every button needs visible children: <button onPress={handler}>{caption}</button>. Never self-close a button. Text and button contents are strings or numbers.
 - Ranges show their own numeric value. Use a short, stable label with units and no current value. Integers ONLY in [-10000,10000], min < max, step positive, (value-min) divisible by step. For large or fractional amounts, slide whole units like thousands or tenths, multiply in a formula.
-- Default to text and controls. Reserve SVG for inherently visual tasks. If drawing, actually bind the geometry or paint to the controls. Use the five paint tokens exclusively. Normalize by the maximum to fit at all settings. Keep captions outside SVG.
+- Default to text and controls. Reserve SVG for inherently visual tasks. A pace to follow or a motion to watch is one: move a shape with the clock rather than only counting in text. If drawing, actually bind the geometry or paint to the controls. Use the five paint tokens exclusively. Normalize by the maximum to fit at all settings. Keep captions outside SVG.
 - Stay under 16 state slots, 32 direct children, 128 items per child and 128 points per line. Aim for under 1200 output tokens. Verify all constraints silently.`;
 
 export const profile = `Build one interactive answer for the user. Output ONLY a complete plain JSX file in ${language}. Begin with function, end with the closing brace of function Answer(). No fences, prose, imports or types.${rules} Return the file only.`;
 
-export const messageProfile = `Respond with one Markdown message. Start with a short helpful explanation. When interaction helps, include a working interactive example between paragraphs, then finish with a useful observation in Markdown. For ordinary questions just use Markdown. Keep the prose useful on its own. Distinguish the initial example from live values.
+export const messageProfile = `Respond with one Markdown message. Answer the question in the first sentence or two. Then add a working interactive example whenever the answer rests on something the person could change, compare, practice or watch: numbers you had to assume, a choice between options, a pace or routine to follow, or a cause and effect that is easier to see than to read. People rarely ask for one, so do not wait to be asked, and do not announce it. Use Markdown alone for facts, opinions, greetings, short clarifications and anything a control would not improve. Keep the prose useful on its own, but leave out what the example already shows. End with a short observation only if it adds something. Distinguish the initial example from live values.
+
+Continue the conversation. Carry every value and decision the person has stated into a new example, and start it there. When a note added to their message says where they left the controls of an earlier example, those are the values they mean: when they refer to their settings, use them exactly, name the ones that matter in the first sentence, and start any new example there. Without such a note you cannot see their controls, so say which values you are using and let them correct you.
 
 For each interactive example use exactly this outer format, starting in column one, with a blank line before and after:
 \`\`\`threadplane-ui-v1

@@ -34,3 +34,9 @@ export {
   type IntelligentUiPartProps,
   type IntelligentUiSlot,
 } from './react-chat.js';
+export {
+  createAnswerSettings,
+  type AnswerBlockSettings,
+  type AnswerControl,
+  type AnswerSettings,
+} from './settings.js';

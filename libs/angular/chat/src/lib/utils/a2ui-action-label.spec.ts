@@ -20,6 +20,12 @@ describe('a2uiActionLabel', () => {
     expect(a2uiActionLabel(content)).toBe('Submit');
   });
 
+  it('humanizes snake_case and kebab-case action names', () => {
+    for (const name of ['review_reservation', 'review-reservation']) {
+      expect(a2uiActionLabel(JSON.stringify({ version: '1.0', action: { name } }))).toBe('Review reservation');
+    }
+  });
+
   it('humanizes multi-camel action name', () => {
     const content = JSON.stringify({ version: '1.0', action: { name: 'addItemToCart' } });
     expect(a2uiActionLabel(content)).toBe('Add item to cart');

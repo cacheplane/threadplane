@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createElement, StrictMode, type ReactNode } from 'react';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { MessageGenerativeUi } from '@threadplane/react/chat';
 import type { Message } from '@threadplane/core';
@@ -13,6 +13,7 @@ import {
 import { createMessageParts } from '@threadplane/content/message-parts';
 import {
   AnswerView,
+  createAnswerSettings,
   IntelligentAnswer,
   intelligentUi,
   usePartAnswer,
@@ -643,3 +644,43 @@ test.each(recordedTurns)(
   },
   30000
 );
+
+test('a used block is listed with its values until it starts over or leaves, and nothing is sent', async () => {
+  const settings = createAnswerSettings();
+  const h = runtime();
+  const slot = intelligentUi<Message>({
+    accepts: () => true,
+    settings,
+    options: { loadRuntime: h.loadRuntime },
+  });
+  const row = (id: string) =>
+    createElement(
+      StrictMode,
+      null,
+      slot.render({
+        part: block('complete'),
+        message: { id } as Message,
+        labels: { incomplete: 'i', unavailable: 'u', retry: 'r' },
+      })
+    );
+  const { rerender, unmount } = render(row('a1'));
+  await screen.findByRole('slider', { name: 'Copies' }, slow);
+  expect(settings.read()).toEqual([]);
+  const use = () =>
+    fireEvent.input(screen.getByRole('slider', { name: 'Copies' }), {
+      target: { value: '40' },
+    });
+  use();
+  expect(settings.read()).toEqual([
+    { message: 'a1', block: 0, controls: [{ label: 'Copies', value: 30 }], shows: [] },
+  ]);
+  // The same key in another message is another block.
+  rerender(row('a2'));
+  await screen.findByRole('slider', { name: 'Copies' }, slow);
+  expect(settings.read()).toEqual([]);
+  use();
+  expect(settings.read().map((b) => b.message)).toEqual(['a2']);
+  unmount();
+  expect(settings.read()).toEqual([]);
+  expect(request).not.toHaveBeenCalled();
+});

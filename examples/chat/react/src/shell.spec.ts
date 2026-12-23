@@ -105,7 +105,7 @@ describe('the React chat shell', () => {
       void shell.getSnapshot().session.submit('Show me something');
       expect(opened[0].submit.mock.calls[0][0]).toEqual({
         message: 'Show me something',
-        state: { gen_ui_mode: mode },
+        state: { gen_ui_mode: mode, intelligent_ui_settings: [] },
       });
     }
   );
@@ -126,7 +126,36 @@ describe('the React chat shell', () => {
     });
     expect(opened[0].submit.mock.calls[0][0]).toEqual({
       message: 'Again',
-      state: { gen_ui_mode: 'intelligent-ui' },
+      state: { gen_ui_mode: 'intelligent-ui', intelligent_ui_settings: [] },
+    });
+  });
+
+  it('sends where the person left the controls with every kind of turn', () => {
+    const { shell, opened } = harness('intelligent-ui');
+    const { session } = shell.getSnapshot();
+    const used = { message: 'a1', block: 0, controls: [], shows: ['$42'] };
+    const forget = shell.settings.track(() => used);
+    expect(opened[0].submit).not.toHaveBeenCalled();
+    const sent = {
+      gen_ui_mode: 'intelligent-ui',
+      intelligent_ui_settings: [used],
+    };
+    void session.submit('With what I set there');
+    expect(opened[0].submit.mock.calls[0][0]).toEqual({
+      message: 'With what I set there',
+      state: sent,
+    });
+    void session.regenerate?.('a1');
+    expect(opened[0].regenerate).toHaveBeenCalledWith('a1', { metadata: sent });
+    void session.edit?.('u1', 'Again');
+    expect(opened[0].edit).toHaveBeenCalledWith('u1', 'Again', {
+      metadata: sent,
+    });
+    forget();
+    void session.submit('Next');
+    expect(opened[0].submit.mock.calls[1][0]).toEqual({
+      message: 'Next',
+      state: { gen_ui_mode: 'intelligent-ui', intelligent_ui_settings: [] },
     });
   });
 
@@ -144,7 +173,7 @@ describe('the React chat shell', () => {
     expect(opened[0].submit).toHaveBeenCalledTimes(1);
     expect(opened[0].submit.mock.calls[0][0]).toEqual({
       message: JSON.stringify(action),
-      state: { gen_ui_mode: 'json-render' },
+      state: { gen_ui_mode: 'json-render', intelligent_ui_settings: [] },
     });
   });
 
@@ -180,13 +209,13 @@ describe('the React chat shell', () => {
       void shell.getSnapshot().session.regenerate?.('a1');
       expect(opened[0].regenerate).toHaveBeenCalledTimes(1);
       expect(opened[0].regenerate).toHaveBeenCalledWith('a1', {
-        metadata: { gen_ui_mode: mode },
+        metadata: { gen_ui_mode: mode, intelligent_ui_settings: [] },
       });
       expect(opened[0].submit).not.toHaveBeenCalled();
     }
   );
 
-  it('sends an edited prompt in the preference chosen at that time, keeping the caller\'s run options', () => {
+  it("sends an edited prompt in the preference chosen at that time, keeping the caller's run options", () => {
     const { shell, opened } = harness('a2ui');
     const { session } = shell.getSnapshot();
     shell.setMode('intelligent-ui');
@@ -200,7 +229,11 @@ describe('the React chat shell', () => {
     expect(opened[0].edit).toHaveBeenCalledWith('u1', 'Simulate a delay', {
       signal,
       config,
-      metadata: { source: 'edit', gen_ui_mode: 'intelligent-ui' },
+      metadata: {
+        source: 'edit',
+        gen_ui_mode: 'intelligent-ui',
+        intelligent_ui_settings: [],
+      },
     });
   });
 

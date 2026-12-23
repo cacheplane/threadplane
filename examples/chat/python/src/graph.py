@@ -60,6 +60,7 @@ from src.generative_ui import (
     GENERATIVE_UI_FORMATS,
     intelligent_ui_instructions,
     select_generative_ui_format,
+    with_control_settings,
 )
 from src.streaming.a2ui_partial_handler import A2uiPartialHandler
 from src.streaming.envelope_tool import A2uiEnvelope, render_a2ui_surface
@@ -213,15 +214,22 @@ SYSTEM_PROMPT = (
     "settings card', 'show me a poll', 'make a contact form'. If the "
     "user is having a casual conversation or asking factual questions, "
     "do NOT dispatch the UI tool — only dispatch when they explicitly "
-    "ask for a UI / form / card / interactive surface."
+    "ask for a UI / form / card / interactive surface, or in the next case. "
+    "When the user asks you to arrange something that needs several details "
+    "from them, such as a booking or a request to someone, dispatch the tool "
+    "with one short form instead of asking for the details in prose. Fill in "
+    "everything the conversation already says, and say plainly what you can "
+    "and cannot do with it."
 )
 
 _PLANNER_FRAMING = (
     "\n\n--- APP MODE: TRIP PLANNER ---\n"
     "You are a trip-planning assistant driving a live map cockpit. When the user "
     "asks for a plan, RECOMMEND concrete places (a short note each) grouped into "
-    "days, and POPULATE the itinerary by calling `add_stop` for each recommendation "
-    "(then `day_card` to recap a day). Revise with `move_stop`/`reorder_stop`/`clear_day`. "
+    "days, and POPULATE the itinerary by calling `add_stop` for each recommendation. "
+    "Make every `add_stop` call of the plan together in one step. In the next step call "
+    "`day_card` exactly once per day, with that day's complete list, then finish with one "
+    "short sentence. Revise with `move_stop`/`reorder_stop`/`clear_day`. "
     "Do NOT just describe the plan in prose — call the tools so the map and panel update. "
     "Only add stops that are not already present. "
     "When the user asks for a recap/summary of the whole trip, finish by calling "
@@ -235,9 +243,9 @@ _PLANNER_FRAMING = (
 _INTELLIGENT_UI_FRAMING = (
     "\n\n--- INTELLIGENT UI ---\n"
     "No schema-generation tool is bound for this request, so the rule above "
-    "about dispatching one does not apply. When the user asks to see, build "
-    "or try something interactive, answer directly in one Markdown message "
-    "that follows the instructions below. Keep using the other tools as "
+    "about dispatching one does not apply. Answer directly in one Markdown "
+    "message that follows the instructions below, which also say when an "
+    "interactive example belongs in it. Keep using the other tools as "
     "described above.\n\n"
 )
 
@@ -503,6 +511,9 @@ class State(TypedDict):
     # The browser advertises its catalogs on each input. A new client opening
     # the same thread must not inherit the previous renderer's opt-in.
     a2ui_renderer_capabilities: Annotated[dict, UntrackedValue(dict)]
+    # Where the person left the controls of earlier interactive blocks when
+    # they sent this message. True only for this run, so it is never saved.
+    intelligent_ui_settings: Annotated[list, UntrackedValue(list)]
     # Frontend client-tool catalog. The @threadplane/langgraph SDK path
     # (mergeClientTools) sends the browser-declared tool stubs under
     # ``client_tools`` in the run payload; the threadplane-middleware
@@ -609,6 +620,14 @@ def _gen_ui_preference(state: State, config: RunnableConfig) -> object:
     return state.get("gen_ui_mode")
 
 
+def _control_settings(state: State, config: RunnableConfig) -> object:
+    """Where the person left the controls. It travels as ``gen_ui_mode`` does:
+    in the input state of a submitted turn, and in the run metadata of a
+    regenerated or edited one. Untrusted; ``with_control_settings`` decides."""
+    sent = ((config or {}).get("metadata") or {}).get("intelligent_ui_settings")
+    return sent if sent is not None else state.get("intelligent_ui_settings")
+
+
 async def generate(state: State, config: RunnableConfig) -> dict:
     model_name = state.get("model") or "gpt-6.1-terra"
     kwargs = {"model": model_name, "streaming": True}
@@ -668,7 +687,7 @@ async def generate(state: State, config: RunnableConfig) -> dict:
         a2ui_renderer_capabilities=state.get("a2ui_renderer_capabilities"),
     )
     messages = [SystemMessage(content=system)] + _close_unanswered_tool_calls(
-        state["messages"]
+        with_control_settings(state["messages"], _control_settings(state, config))
     )
     response = await llm.ainvoke(messages, config={"callbacks": callbacks})
     if gen_ui_format == "intelligent-ui":
@@ -926,9 +945,10 @@ def _compile_graph(*, checkpointer=None):
     compiled = _builder.compile(checkpointer=checkpointer)
     # UntrackedValue skips storage but still appears in checkpoint events.
     # Regeneration verifies those events against the saved branch, so keep
-    # per-request renderer capabilities out of the stream as well.
+    # per-request renderer capabilities and settings out of the stream as well.
     compiled.stream_channels = [
-        key for key in compiled.stream_channels_list if key != "a2ui_renderer_capabilities"
+        key for key in compiled.stream_channels_list
+        if key not in ("a2ui_renderer_capabilities", "intelligent_ui_settings")
     ]
     return compiled
 
