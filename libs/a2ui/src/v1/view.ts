@@ -1,6 +1,7 @@
 import {
   getValue,
   batchWrite,
+  ExpressionParser,
   isComponentNode,
   ResolvedBinding,
   WritableBinding,
@@ -17,6 +18,7 @@ import {
 } from './protocol.js';
 
 import type { A2uiNode, WritableFields } from './contracts.js';
+import { a2uiDateTimeInput } from './date-time.js';
 import { safeMediaUrl } from './media.js';
 import { consumeGesture } from './attributes.js';
 
@@ -87,7 +89,59 @@ function malformedCheck(node: ComponentNode) {
   );
 }
 
+// Native date/time strings are zero padded and normalized to local precision.
+// Keep optional empty fields valid. Required values still use authored checks.
+function dateBoundsError(props: Record<string, unknown>): string {
+  if (!props['value'] || (!props['min'] && !props['max'])) return '';
+  const { type, value, min, max } = a2uiDateTimeInput(props);
+  if (!value) return '';
+  // An inverted range on a native clock spans midnight.
+  if (type === 'time' && min && max && min > max)
+    return value < min && value > max
+      ? `Choose a time between ${min} and ${max}.`
+      : '';
+  if (min && value < min) return `Choose ${min} or later.`;
+  if (max && value > max) return `Choose ${max} or earlier.`;
+  return '';
+}
+
+function usesInvalidField(
+  node: ComponentNode,
+  action: unknown,
+  paths: Set<string>
+): boolean {
+  if (!paths.size || !node.context || !record(action)) return false;
+  const { dataContext } = node.context;
+  if (dataContext.surface?.sendDataModel && 'event' in action) return true;
+  function reads(value: unknown, parsed = false): boolean {
+    if (Array.isArray(value)) return value.some((item) => reads(item, parsed));
+    if (!record(value)) return false;
+    // The engine represents paths inside formatString as parsed 'path'
+    // nodes, distinct from ordinary user data with a property named path.
+    if (!parsed && value['@call'] === 'formatString') {
+      const args = value['args'];
+      if (record(args) && typeof args['value'] === 'string') {
+        try {
+          return reads(new ExpressionParser().parse(args['value']), true);
+        } catch {
+          return true;
+        }
+      }
+    }
+    const path = value[parsed ? 'path' : '@path'];
+    if (typeof path !== 'string')
+      return Object.values(value).some((item) => reads(item, parsed));
+    const absolute = dataContext.resolvePath(path);
+    if (paths.has(absolute) || absolute === '/') return true;
+    for (const field of paths)
+      if (field.startsWith(absolute + '/')) return true;
+    return false;
+  }
+  return reads(action);
+}
+
 export interface ViewOptions {
+  invalidFields: Set<string>;
   interactive: boolean;
   canSend: boolean;
   ambiguous: ReadonlySet<string>;
@@ -225,6 +279,17 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
     return undefined;
   }
   const editable = !!writable('value');
+  let fieldError = '';
+  if (isBasic && node.type === 'DateTimeInput') {
+    const binding = raw['value'];
+    if (binding instanceof WritableBinding && node.context) {
+      fieldError = dateBoundsError(props);
+      if (fieldError)
+        options.invalidFields.add(
+          node.context.dataContext.resolvePath(binding.path)
+        );
+    }
+  }
   const invalid = malformedCheck(node);
   function available(slot?: string, index?: number) {
     if (!interactive || node.disposed || malformedCheck(node)) return undefined;
@@ -249,11 +314,17 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
       return undefined;
     return { action, authored };
   }
-  const disabled = !available();
+  // A button may precede a field in the tree. Consult the completed
+  // projection when rendering or dispatching, regardless of child order.
+  const primary = available();
+  function blocked(action: unknown) {
+    return usesInvalidField(node, action, options.invalidFields);
+  }
   const errors = Array.isArray(raw['validationErrors'])
     ? raw['validationErrors'].map(String)
     : [];
   if (invalid && !errors.length) errors.push('Validation failed');
+  if (fieldError && !errors.length) errors.push(fieldError);
   const accessibility = (unwrap(raw['@accessibility']) ??
     {}) as A2uiNode['accessibility'];
   const results = raw['validationResults'];
@@ -281,7 +352,9 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
     props,
     accessibility,
     errors,
-    disabled,
+    get disabled() {
+      return !primary || blocked(primary.authored);
+    },
     editable,
     canEdit: (field) => !!writable(field),
     write(field, value) {
@@ -297,7 +370,10 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
           for (const edit of edits) edit.binding?.set(edit.value);
         });
     },
-    hasAction: (slot, index) => !!available(slot, index),
+    hasAction(slot, index) {
+      const selected = available(slot, index);
+      return !!selected && !blocked(selected.authored);
+    },
     edit(value) {
       if (
         isBasic &&
@@ -312,7 +388,7 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
     },
     async press(event, slot, index) {
       const selected = available(slot, index);
-      if (!selected) return;
+      if (!selected || blocked(selected.authored)) return;
       const { action, authored } = selected;
       const local = 'functionCall' in authored;
       // The SDK's bound NodeAction assumes every invocation is activated.

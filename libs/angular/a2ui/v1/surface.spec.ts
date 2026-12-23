@@ -139,6 +139,54 @@ it('renders each templated list item with its own label and sends its own action
   });
   runtime.dispose();
 });
+it('blocks out-of-range date edits without button checks and recovers on correction', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const day = { '@path': '/day' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['day', 'save'] },
+    { id: 'day', component: 'DateTimeInput', enableDate: true, label: 'Day',
+      value: day, min: '2027-01-02', max: '2027-01-10' },
+    { id: 'save', component: 'Button', child: 'caption',
+      action: { event: { name: 'save', context: { day } } } },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  runtime.apply({
+    version: '1.0',
+    createSurface: { ...createSurface, components: fields, dataModel: { day: '2027-01-05' } },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  const host: HTMLElement = fixture.nativeElement;
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await refresh();
+  const date = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!date || !save) throw Error('Date form missing');
+  const edit = async (value: string) => {
+    date.value = value;
+    date.dispatchEvent(new Event('change', { bubbles: true }));
+    await refresh();
+  };
+  await edit('2027-01-20');
+  expect(save.disabled).toBe(true);
+  expect(date.getAttribute('aria-invalid')).toBe('true');
+  expect(host.querySelector('[role=alert]')?.textContent).toContain('2027-01-10');
+  save.click();
+  expect(send).not.toHaveBeenCalled();
+  await edit('2027-01-10');
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ day: '2027-01-10' });
+  runtime.dispose();
+});
+
 it('binds a pending child only when its view mounts and retains its parent', async () => {
   const runtime = createA2uiRuntime({ send: vi.fn() });
   runtime.apply({

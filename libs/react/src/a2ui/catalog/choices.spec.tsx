@@ -326,6 +326,36 @@ describe('A2UI ChoicePicker', () => {
   });
 });
 
+it('blocks out-of-range date edits without button checks and recovers on correction', async () => {
+  const send = vi.fn();
+  const day = { '@path': '/day' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['day', 'save'] },
+    { id: 'day', component: 'DateTimeInput', enableDate: true, label: 'Day',
+      value: day, min: '2027-01-02', max: '2027-01-10' },
+    { id: 'save', component: 'Button', child: 'caption',
+      action: { event: { name: 'save', context: { day } } } },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const surfaces = store(fields, { day: '2027-01-05' }, { send });
+  const view = render(<Host surfaces={surfaces} />);
+  const date = view.getByLabelText('Day');
+  const save = view.getByRole('button') as HTMLButtonElement;
+  fireEvent.change(date, { target: { value: '2027-01-01' } });
+  expect(save.disabled).toBe(true);
+  expect(date.getAttribute('aria-invalid')).toBe('true');
+  expect(view.getByRole('alert').textContent).toContain('2027-01-02');
+  fireEvent.click(save);
+  expect(send).not.toHaveBeenCalled();
+  fireEvent.change(date, { target: { value: '2027-01-02' } });
+  expect(save.disabled).toBe(false);
+  expect(view.queryByRole('alert')).toBeNull();
+  fireEvent.click(save);
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ day: '2027-01-02' });
+  surfaces.dispose();
+});
+
 describe('A2UI DateTimeInput', () => {
   const input = (
     props: Record<string, unknown>,
