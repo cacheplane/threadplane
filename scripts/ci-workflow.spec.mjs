@@ -2746,6 +2746,17 @@ it('runs the Angular list wrapper regression in Firefox on the first chat shard'
   assert.ok(job.indexOf(install) < job.indexOf(regression));
 });
 
+it('verifies the generative UI engine in the Library quality lane', async () => {
+  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
+  const step = readNamedStep(job, 'Verify the generative UI engine');
+  assert.match(step, /if: matrix\.lane == 'quality'/);
+  assert.match(step, /npx nx run-many -t lint test check-package --projects=intelligent-ui --parallel=1 --skip-nx-cache\s*$/);
+  assert.doesNotMatch(step, /continue-on-error|\|\|\s*true|set\s+\+e/);
+  const project = JSON.parse(await readFile('libs/intelligent-ui/project.json', 'utf8'));
+  for (const target of ['lint', 'test', 'check-package']) assert.ok(project.targets[target], target);
+  assert.ok(project.tags.includes('scope:library'), 'a change to the engine must schedule this job');
+});
+
 it('verifies the React generative UI example on the first chat shard', async () => {
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
   const step = readNamedStep(job, 'Verify the React generative UI example');

@@ -621,7 +621,7 @@ Model output is never asserted byte for byte. Invariants are.
 2. `ag-ui-langgraph` renames some records in its final snapshot. Two recorded live runs kept the assistant message ID, so the block did not restart. Tool-bearing turns were not captured.
 3. On AG-UI a non-last assistant message is stamped `success` before the run outcome is known, so its blocks can reach `complete` in a run that later fails.
 4. Guest deadlines are wall-clock. A throttled device can reject a valid block.
-5. `@threadplane/intelligent-ui` is not in CI. Its tests run locally until the follow-up wires it in.
+5. CI runs the engine's lint, unit tests and package check in the Library quality lane. Its own browser suites and `verify-*` scripts still run locally only.
 6. Durable user edits are not restored.
 7. **Existing on main:** `@cacheplane/partial-markdown` 0.6.1 throws on any fenced code block whose opening line ends in a carriage return. One such message breaks the transcript in both chats, with or without this feature. It needs a parser fix or line-ending normalization.
 8. **Existing on main:** parsing a deeply nested JSON candidate is slow on the caller's thread (about 4.6 s at 3,000 levels). React chat contains the eventual failure; nothing caps the depth.

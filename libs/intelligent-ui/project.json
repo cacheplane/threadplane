@@ -3,7 +3,7 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "libs/intelligent-ui/src",
   "projectType": "library",
-  "tags": ["type:lib", "scope:experimental"],
+  "tags": ["type:lib", "scope:experimental", "scope:library"],
   "targets": {
     "build-wasm": {
       "executor": "nx:run-commands",

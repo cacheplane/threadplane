@@ -158,6 +158,8 @@ const PARITY_PREFIXES = [
   'fixtures/react-parity/',
   // verify-middleware-decisions.ts replays these and runs the Python package.
   'fixtures/decisions/',
+  // Recorded answers the content, React and engine suites replay.
+  'fixtures/generative-ui/',
   'packages/threadplane-middleware/',
   `${parityScope.docsRoot}/`,
   ...[...parityScope.libraries, ...foundationProjects]

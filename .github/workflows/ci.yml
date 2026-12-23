@@ -278,6 +278,9 @@ jobs:
       - name: Build and validate Angular and React packages
         if: matrix.lane == 'quality'
         run: npx nx run-many -t lint test type-tests build --projects=$FOUNDATIONS --parallel=2
+      - name: Verify the generative UI engine
+        if: matrix.lane == 'quality'
+        run: npx nx run-many -t lint test check-package --projects=intelligent-ui --parallel=1 --skip-nx-cache
       - name: Build SDK packages for isolated validation
         if: matrix.lane == 'native' || matrix.lane == 'packages'
         run: npx nx run-many -t build --projects=$FOUNDATIONS --parallel=2 --skip-nx-cache
