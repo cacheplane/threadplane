@@ -21,6 +21,7 @@ export const appConfig: ApplicationConfig = {
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             throttle: 16,
             // The debug dock's timeline and state inspector read each
             // checkpoint's saved state from agent.checkpoints().
