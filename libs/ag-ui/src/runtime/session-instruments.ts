@@ -105,6 +105,22 @@ export interface SessionDevtools {
   takeScriptedRun?(): ScriptedRun | null | undefined;
 }
 
+/** What a session asks of the development hooks a factory builds for it. */
+export interface SessionDevelopmentTools {
+  /** As `SessionDevtools.report`. */
+  report?(cause: string, changed: readonly string[]): void;
+  /**
+   * As `SessionDevtools.takeScriptedRun`. The session checks what it returns
+   * and sends the request when it is not a scripted run.
+   */
+  takeScriptedRun?(): unknown;
+}
+
+/** Builds the development hooks for one session, told which adapter it is. */
+export type SessionDevelopmentToolsFactory = (about: {
+  readonly adapter: string;
+}) => SessionDevelopmentTools | undefined;
+
 /** The options a session takes for observing and protecting its operation. */
 export interface InstrumentOptions {
   /**
@@ -136,6 +152,11 @@ export interface InstrumentOptions {
   readonly reportOperationFailure?: OperationFailureReporter | undefined;
   /** Development hooks that follow each publication or script a run. */
   readonly devtools?: SessionDevtools;
+  /**
+   * A factory a framework binding passes through its session context. It is
+   * called once, with `{ adapter: 'ag-ui' }`, unless `devtools` is given.
+   */
+  readonly developmentTools?: SessionDevelopmentToolsFactory;
 }
 
 /** What a protected session shows for any failure a server described. */
@@ -194,7 +215,14 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
  * when its option is absent, and none can fail a run.
  */
 export function createInstruments(options: InstrumentOptions) {
-  const { telemetry, reportOperationFailure, devtools } = options;
+  const { telemetry, reportOperationFailure } = options;
+  let devtools: SessionDevelopmentTools | undefined = options.devtools;
+  if (!devtools)
+    try {
+      devtools = options.developmentTools?.({ adapter: 'ag-ui' });
+    } catch {
+      /* Development tools cannot change what the session does. */
+    }
   const capabilities =
     options.a2uiRendererCapabilities === undefined
       ? undefined
@@ -297,15 +325,16 @@ export function createInstruments(options: InstrumentOptions) {
     },
     /** A scripted run a host armed for the next request, as that request's fetch. */
     scriptedFetch: (): HttpAgentConfig['fetch'] | undefined => {
-      let script: ScriptedRun | null | undefined;
+      let script: unknown;
       try {
         script = devtools?.takeScriptedRun?.();
       } catch {
         return undefined;
       }
-      if (!script || !Array.isArray(script.events)) return undefined;
+      if (!isRecord(script) || !Array.isArray(script['events']))
+        return undefined;
       scripted = true;
-      const events = script.events;
+      const events = script['events'] as ScriptedRun['events'];
       return async (_url, init) => {
         const input = JSON.parse(String(init?.body)) as {
           threadId: string;

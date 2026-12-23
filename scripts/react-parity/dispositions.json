@@ -21841,6 +21841,16 @@
       "note": "Public export of the framework-neutral @threadplane/ag-ui root since the packaging cutover: the package root is the session runtime, with no Angular code."
     },
     {
+      "id": "export:libs/ag-ui/src/public-api.ts#SessionDevelopmentTools",
+      "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
+    },
+    {
+      "id": "export:libs/ag-ui/src/public-api.ts#SessionDevelopmentToolsFactory",
+      "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
+    },
+    {
       "id": "export:libs/ag-ui/src/public-api.ts#SessionDevtools",
       "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/ag-ui root since the packaging cutover: the package root is the session runtime, with no Angular code."

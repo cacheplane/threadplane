@@ -756,6 +756,13 @@ const session = createSession({
   sends nothing itself: without the option nothing is collected, which is what
   a React app gets. In Angular, `provideAgent` supplies the factory as
   `context.developmentRuntime` and `@threadplane/angular/chat` supplies the collector.
+- `developmentTools` is a factory for the `devtools` hooks, for a framework
+  binding to pass through its session context. The session calls it once, at
+  creation, with `{ adapter: 'ag-ui' }`, and uses the `report` and
+  `takeScriptedRun` of what it returns as described below. It may return
+  `undefined`. A scripted run that has no `events` array is ignored. When
+  `devtools` is given, it is used alone and the factory is not called. A
+  factory that throws changes nothing.
 - `reportOperationFailure(code)` is told `unauthorized` for a 401 or 403 and
   `network_blocked` for a request that got no response. A request the session
   itself cancelled is not reported, and a reporter that throws changes

@@ -588,6 +588,138 @@ describe('devtools', () => {
   });
 });
 
+describe('developmentTools', () => {
+  const scriptedEvents = [
+    { type: 'RUN_STARTED', threadId: 'x', runId: 'x' },
+    { type: 'TEXT_MESSAGE_START', messageId: 's1', role: 'assistant' },
+    { type: 'TEXT_MESSAGE_CONTENT', messageId: 's1', delta: 'Scripted' },
+    { type: 'TEXT_MESSAGE_END', messageId: 's1' },
+    { type: 'RUN_FINISHED', threadId: 'x', runId: 'x' },
+  ];
+
+  it('developmentTools receives adapter ag-ui and gets reports', async () => {
+    const report = vi.fn();
+    const developmentTools = vi.fn(() => ({ report }));
+    const fixture = bindingFixture({ developmentTools });
+    try {
+      for (const [index, text] of ['Go', 'Again'].entries()) {
+        const run = fixture.session.submit(text);
+        finish(await fixture.started(index));
+        await run;
+      }
+      expect(developmentTools.mock.calls).toEqual([[{ adapter: 'ag-ui' }]]);
+      expect(report.mock.calls[0]?.[0]).toBe('run:start');
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it('developmentTools supplies scripted runs', async () => {
+    const scripts = [{ events: scriptedEvents }];
+    const fixture = bindingFixture({
+      developmentTools: () => ({
+        takeScriptedRun: (): unknown => scripts.shift() ?? null,
+      }),
+    });
+    try {
+      expect(await fixture.session.submit('Go')).toBe('success');
+      expect(fixture.exchanges).toHaveLength(0);
+      expect(fixture.session.getSnapshot().messages.at(-1)?.content).toBe(
+        'Scripted'
+      );
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it.each([42, 'run', {}, { events: 'none' }])(
+    'sends the request when developmentTools supplies %j',
+    async (script) => {
+      const fixture = bindingFixture({
+        developmentTools: () => ({ takeScriptedRun: () => script }),
+      });
+      try {
+        const run = fixture.session.submit('Go');
+        finish(await fixture.started());
+        expect(await run).toBe('success');
+      } finally {
+        await fixture.cleanup();
+      }
+    }
+  );
+
+  // A session with client tools is handed its instrument options one by one.
+  it('serves a session with client tools too', async () => {
+    const report = vi.fn();
+    const developmentTools = vi.fn(() => ({
+      report,
+      takeScriptedRun: () => ({ events: scriptedEvents }),
+    }));
+    const session = createSession(
+      {
+        url,
+        threadId: 't',
+        developmentTools,
+        fetch: async () => {
+          throw new Error('a scripted run uses no network');
+        },
+      },
+      { f: { description: 'f', handler: () => 1 } }
+    );
+    expect(await session.submit('Go')).toBe('success');
+    expect(developmentTools.mock.calls).toEqual([[{ adapter: 'ag-ui' }]]);
+    expect(report).toHaveBeenCalled();
+    await session.dispose();
+  });
+
+  it('an explicit devtools wins over developmentTools', async () => {
+    const report = vi.fn();
+    const developmentTools = vi.fn(() => ({
+      report: vi.fn(),
+      takeScriptedRun: () => ({ events: scriptedEvents }),
+    }));
+    const fixture = bindingFixture({ devtools: { report }, developmentTools });
+    try {
+      const run = fixture.session.submit('Go');
+      // The factory's scripted run is not used: the request is sent.
+      finish(await fixture.started());
+      expect(await run).toBe('success');
+      expect(report).toHaveBeenCalled();
+      expect(developmentTools).not.toHaveBeenCalled();
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it('a throwing developmentTools leaves the session working', async () => {
+    const developmentTools = vi.fn(() => {
+      throw new Error('panel closed');
+    });
+    const fixture = bindingFixture({ developmentTools });
+    try {
+      const run = fixture.session.submit('Go');
+      finish(await fixture.started());
+      expect(await run).toBe('success');
+      expect(developmentTools).toHaveBeenCalledTimes(1);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it('undefined from developmentTools reports nothing', async () => {
+    const developmentTools = vi.fn(() => undefined);
+    const fixture = bindingFixture({ developmentTools });
+    try {
+      const run = fixture.session.submit('Go');
+      finish(await fixture.started());
+      expect(await run).toBe('success');
+      expect(developmentTools).toHaveBeenCalledTimes(1);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+});
+
 describe('development collector', () => {
   const collector = () => ({
     touch: vi.fn(),
