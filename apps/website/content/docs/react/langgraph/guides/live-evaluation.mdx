@@ -378,7 +378,9 @@ it('asks a judge about the sign-up form', async () => {
     transcriptNodeNames: ['generate'],
   });
   try {
-    await session.submit('Give me a sign-up form with email and password only.');
+    expect(
+      await session.submit('Give me a sign-up form with email and password only.')
+    ).toBe('success');
     const { messages, toolCalls } = session.getSnapshot();
 
     // The run as chat-completion messages, one of the shapes the judge reads.
@@ -432,6 +434,7 @@ For this form it printed `complete 2.95 extras 0.01`.
 
 Let's break this down:
 
+- The test checks for `success` first, because `submit` doesn't throw when a run fails. Without that line, a run that never answered would still go to the judge, with nothing in it but your prompt.
 - A question is an instruction plus criteria.
 - `complete` is a score. Its criteria are the levels, lowest first, so 2.95 is very close to level 3, *Every requested item is present*.
 - `extras` is a yes/no question, which raven-1 calls `noul`. The answer is the probability of a yes, so 0.01 is a no.
@@ -583,6 +586,18 @@ The real ones aren't, so here's what happened when we broke those:
 - **A contact form with three fields.** We deleted one field at a time, over five runs. Eleven of the fifteen broken forms came back at level 2 and sure. One was unsure, and three stayed at 2.80, 2.77 and 2.94 and sure, which rounds to a pass.
 - **A dashboard with seven panels.** The judge didn't notice a missing chart. We removed it from the spec, the tool calls, and the reply, and `complete` stayed at 2.94 and sure.
 - **No form at all.** On a turn that answered in prose, the judge still scored `complete` at 2.89 and was sure. Check that there's a form before you ask about it.
+
+Leftover mentions aren't the only reason.
+Where the prompt names the field seems to matter too.
+We deleted one field at a time from the same sign-up form, and asked the judge five times for each:
+
+- **Password, which the prompt names last.** It was sure and wrong four times, and unsure once.
+- **Email, which the prompt names first.** It was sure and wrong once, and unsure four times.
+- **Email again, with the prompt swapped to name it last.** It was sure and wrong all five times.
+
+The contact form fits: all three of its sure misses were the last field in the prompt.
+The leftovers still count, because with the field's action and starting value gone as well, the judge usually caught it.
+That's what we saw in a few runs of one form, so don't read it as a rule about the model.
 
 This is why I put the counts first.
 Assert exactly on what you can name, and treat `complete` as something to read, never as the only check on a field you can count.

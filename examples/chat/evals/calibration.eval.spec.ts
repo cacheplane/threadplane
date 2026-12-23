@@ -43,12 +43,14 @@ it('says what the judge makes of a form with a field removed', async () => {
     transcriptNodeNames: ['generate'],
     apiUrl: server.url,
   });
-  await session.submit({
+  const outcome = await session.submit({
     message: 'Build a contact form with name, email, and message fields and a Send button.',
     state: { gen_ui_mode: 'json-render' } as never,
   });
   const run = session.getSnapshot();
   await session.dispose();
+  // A failed run resolves too, and there is nothing in it to judge.
+  expect(outcome).toBe('success');
 
   const surface = findSurface(run);
   expect(surface?.kind).toBe('json-render');
