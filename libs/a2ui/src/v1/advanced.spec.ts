@@ -307,12 +307,13 @@ it('keeps invalid seat values out of actions and shared metadata without rewriti
     version,
     createSurface: { ...frame.createSurface, sendDataModel: true },
   });
-  const retained = runtime.surface(surfaceId)!.root!.children[0];
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
   for (const input of [['a', 'b'], ['gone'], ['b', 'b'], ['a', 'gone']]) {
     runtime.apply(update('/answer', input));
     expect(runtime.model(surfaceId)).toEqual({ answer: input });
     expect(
-      runtime.surface(surfaceId)!.root!.children[1].errors.length
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
     ).toBeGreaterThan(0);
     expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
     await retained.press();
@@ -320,7 +321,7 @@ it('keeps invalid seat values out of actions and shared metadata without rewriti
   }
   for (const input of [[], ['a'], ['b'], 'a']) {
     runtime.apply(update('/answer', input));
-    expect(runtime.surface(surfaceId)!.root!.children[0].disabled).toBe(false);
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
     expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
   }
   runtime.dispose();
@@ -386,7 +387,8 @@ it.each([
         },
       });
     change([aisle]);
-    const children = runtime.surface(surfaceId)!.root!.children;
+    const children = runtime.surface(surfaceId)?.root?.children;
+    if (!children) throw Error('Missing controls');
     expect(children[0].props['value']).toEqual([]);
     expect(runtime.model(surfaceId)).toEqual({ seat: ['b'], seatId: '7' });
     expect(children[1].disabled).toBe(true);
@@ -394,7 +396,7 @@ it.each([
     await children[1].press();
     expect(send).not.toHaveBeenCalled();
     change([aisle, windowSeat]);
-    await runtime.surface(surfaceId)!.root!.children[1].press();
+    await runtime.surface(surfaceId)?.root?.children[1].press();
     expect(send.mock.calls[0][0].action.context).toEqual({ seat: expected });
     runtime.dispose();
   }
