@@ -21,12 +21,16 @@ export function isA2uiLineComplete(source: string, line: number): boolean {
   return messageLines(ended).length >= line;
 }
 
-/** The report rows for a finished message: the first 50 findings, and how many more there are. */
+/** The report rows for a finished message: the first 50 findings, errors before warnings, and how many more there are. */
 export function describeA2uiMessage(
   source: string,
   runtime?: RuntimeOptions
 ): { findings: A2uiReportFinding[]; omitted: number } {
-  const all = inspectA2uiMessage(source, runtime);
+  const inspected = inspectA2uiMessage(source, runtime);
+  const all = [
+    ...inspected.filter(({ severity }) => severity === 'error'),
+    ...inspected.filter(({ severity }) => severity === 'warning'),
+  ];
   const lines = all.length ? messageLines(source) : [];
   const findings = all
     .slice(0, findingLimit)

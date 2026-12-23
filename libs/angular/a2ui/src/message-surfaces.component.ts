@@ -1,3 +1,4 @@
+import { isPlatformBrowser } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -6,6 +7,7 @@ import {
   effect,
   input,
   isDevMode,
+  PLATFORM_ID,
   signal,
   untracked,
 } from '@angular/core';
@@ -13,6 +15,7 @@ import type { ChatA2uiRenderer } from '@threadplane/angular/chat';
 import type { RenderEvent, ViewRegistry } from '@threadplane/angular/render';
 import type { RuntimeOptions, A2uiActionMessage } from '@threadplane/a2ui';
 import {
+  ɵa2uiMessageReports,
   ɵremoveA2uiMessageReport,
   ɵwriteA2uiMessageReport,
 } from '@threadplane/angular/chat/shared';
@@ -34,51 +37,60 @@ import {
 declare const ngDevMode: boolean;
 
 // Inspection applies the message a second time, and very wide surfaces take seconds.
-const inspectionLimit = 200_000;
+const componentLimit = 500;
 let reportCount = 0;
+
+/** Whether the chat's reader keeps its session from one to the other. It compares them the same way. */
+function sameRuntime(a: RuntimeOptions, b: RuntimeOptions): boolean {
+  return (Object.keys({ ...a, ...b }) as (keyof RuntimeOptions)[]).every(
+    (key) => key === 'send' || Object.is(a[key], b[key])
+  );
+}
 
 /** Development only: says why a component's message was not drawn, on the console and in the record. */
 function createMessageReporter() {
   const key = `a2ui-message-${++reportCount}`;
-  // Only the last inspection is kept. It has no report when the source was too
-  // large or inspection threw.
+  // Only the last inspection is kept. It has no report when inspection threw.
   let last:
     | {
         source: string;
+        runtime: RuntimeOptions;
         /** A complete line was refused, so appended text changes nothing. */
         rejected: boolean;
         report: ReturnType<typeof describeA2uiMessage> | undefined;
+        /** Its console lines, as one string. */
+        printed: string;
       }
     | undefined;
+  /** The last source with too many components. Text that extends it has too many as well. */
+  let tooLarge: string | undefined;
 
   function inspect(source: string, runtime: RuntimeOptions) {
-    if (source.length > inspectionLimit) {
-      console.warn(
-        `[threadplane] A2UI message is too large to inspect in development (${source.length} characters).`
-      );
-      return undefined;
-    }
+    const lines: ['error' | 'warn', string][] = [];
+    let report: ReturnType<typeof describeA2uiMessage> | undefined;
     try {
-      const result = describeA2uiMessage(source, runtime);
-      for (const finding of result.findings)
-        console[finding.severity === 'error' ? 'error' : 'warn'](
-          a2uiConsoleLine(finding)
-        );
-      if (result.omitted)
-        console.warn(
-          `[threadplane] A2UI message: ${result.omitted} more ${
-            result.omitted === 1 ? 'finding' : 'findings'
-          } not shown.`
-        );
-      return result;
+      report = describeA2uiMessage(source, runtime);
+      for (const finding of report.findings)
+        lines.push([
+          finding.severity === 'error' ? 'error' : 'warn',
+          a2uiConsoleLine(finding),
+        ]);
+      if (report.omitted)
+        lines.push([
+          'warn',
+          `[threadplane] A2UI message: ${report.omitted} more ${
+            report.omitted === 1 ? 'finding' : 'findings'
+          } not shown.`,
+        ]);
     } catch (error) {
-      console.warn(
+      lines.push([
+        'warn',
         `[threadplane] A2UI message could not be inspected: ${
           error instanceof Error ? error.message : String(error)
-        }`
-      );
-      return undefined;
+        }`,
+      ]);
     }
+    return { report, lines };
   }
 
   return {
@@ -88,35 +100,58 @@ function createMessageReporter() {
       finished: boolean,
       runtime: RuntimeOptions
     ) {
-      if (!finished) {
-        ɵwriteA2uiMessageReport({
-          key,
-          label,
-          status: 'streaming',
-          findings: [],
-          omitted: 0,
-        });
+      if (tooLarge !== undefined && source.startsWith(tooLarge)) {
+        ɵremoveA2uiMessageReport(key);
         return;
       }
+      if (!finished) {
+        const entry = ɵa2uiMessageReports().find(
+          (report) => report.key === key
+        );
+        if (entry?.status !== 'streaming' || entry.label !== label)
+          ɵwriteA2uiMessageReport({
+            key,
+            label,
+            status: 'streaming',
+            findings: [],
+            omitted: 0,
+          });
+        return;
+      }
+      const previous = last;
       // A message that only grows past a complete bad line is refused there again.
-      if (
-        !last ||
+      const changed =
+        !previous ||
         !(
-          source === last.source ||
-          (last.rejected && source.startsWith(last.source))
-        )
-      ) {
-        const report = inspect(source, runtime);
+          source === previous.source ||
+          (previous.rejected && source.startsWith(previous.source))
+        );
+      // New options start a new session in the chat, which may read the message differently.
+      if (changed || !sameRuntime(previous.runtime, runtime)) {
+        const components = source.split('"component"').length - 1;
+        if (components > componentLimit) {
+          console.warn(
+            `[threadplane] A2UI message is too large to inspect in development (${components} components).`
+          );
+          tooLarge = source;
+          last = undefined;
+          ɵremoveA2uiMessageReport(key);
+          return;
+        }
+        const { report, lines } = inspect(source, runtime);
+        const printed = JSON.stringify(lines);
+        if (changed || printed !== previous.printed)
+          for (const [level, line] of lines) console[level](line);
         const rejected = !!report?.findings.some(
           ({ severity, line }) =>
             severity === 'error' &&
             line !== undefined &&
             isA2uiLineComplete(source, line)
         );
-        last = { source, rejected, report };
+        last = { source, runtime, rejected, report, printed };
       }
       // Written again because streaming may have replaced the entry.
-      if (last.report)
+      if (last?.report)
         ɵwriteA2uiMessageReport({
           key,
           label,
@@ -200,7 +235,11 @@ export class A2uiMessageSurfacesComponent {
       });
     });
     // Written out in full so that a production build drops the reporter.
-    if ((typeof ngDevMode === 'undefined' || ngDevMode) && isDevMode()) {
+    if (
+      (typeof ngDevMode === 'undefined' || ngDevMode) &&
+      isDevMode() &&
+      isPlatformBrowser(inject(PLATFORM_ID))
+    ) {
       const reporter = createMessageReporter();
       destroyRef.onDestroy(reporter.dispose);
       // Declared after the reader's effect, so `rejected` is about this source.
@@ -208,9 +247,8 @@ export class A2uiMessageSurfacesComponent {
         const source = this.source();
         const finished = !this.streaming() || this.rejected();
         const label = `Message ${this.messageIndex() + 1}`;
-        untracked(() =>
-          reporter.update(label, source, finished, this.runtimeOptions())
-        );
+        const runtime = this.runtimeOptions();
+        untracked(() => reporter.update(label, source, finished, runtime));
       });
     }
     effect((cleanup) => {

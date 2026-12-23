@@ -26,11 +26,13 @@ export interface ɵA2uiMessageReport {
 }
 
 const limit = 100;
-const reports = signal<readonly ɵA2uiMessageReport[]>([]);
+// Pure, so a bundler drops the record when unused: a top-level call counts as a side effect.
+const reports = /* @__PURE__ */ (() =>
+  signal<readonly ɵA2uiMessageReport[]>([]))();
 
 /** The reports of the message components on this page. Written in development builds only. */
 export const ɵa2uiMessageReports: Signal<readonly ɵA2uiMessageReport[]> =
-  reports.asReadonly();
+  /* @__PURE__ */ (() => reports.asReadonly())();
 
 /** Replaces the entry with the same key in place, else appends. Keeps the latest 100 entries. */
 export function ɵwriteA2uiMessageReport(report: ɵA2uiMessageReport): void {
@@ -42,5 +44,9 @@ export function ɵwriteA2uiMessageReport(report: ɵA2uiMessageReport): void {
 }
 
 export function ɵremoveA2uiMessageReport(key: string): void {
-  reports.update((current) => current.filter((entry) => entry.key !== key));
+  reports.update((current) =>
+    current.some((entry) => entry.key === key)
+      ? current.filter((entry) => entry.key !== key)
+      : current
+  );
 }

@@ -41,6 +41,13 @@ describe('A2UI message reports', () => {
     expect(keys()).toEqual(['b']);
   });
 
+  it('keeps the same value when there is nothing to remove', () => {
+    ɵwriteA2uiMessageReport(report('a'));
+    const before = ɵa2uiMessageReports();
+    ɵremoveA2uiMessageReport('b');
+    expect(ɵa2uiMessageReports()).toBe(before);
+  });
+
   it('keeps the latest 100 reports', () => {
     for (let index = 0; index < 101; index++)
       ɵwriteA2uiMessageReport(report(`k${index}`));

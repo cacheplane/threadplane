@@ -8,6 +8,7 @@ import {
   describe,
   expect,
   it,
+  onTestFinished,
   vi,
   type MockInstance,
 } from 'vitest';
@@ -45,6 +46,17 @@ function spyOnConsole() {
 }
 beforeEach(clearReports);
 afterEach(cleanup);
+
+/** For a test whose message is broken on purpose: silences the console method its finding prints to. */
+function expectFindings(method: 'error' | 'warn') {
+  const spy = vi.spyOn(console, method).mockImplementation(() => undefined);
+  onTestFinished(() => spy.mockRestore());
+  return (...expected: string[]) => {
+    for (const line of expected) expect(spy).toHaveBeenCalledWith(line);
+    for (const [line] of spy.mock.calls)
+      expect(line).toMatch(/^\[threadplane\] /);
+  };
+}
 
 const line = (value: object) =>
   JSON.stringify({ version: '1.0', ...value }) + '\n';
@@ -99,6 +111,7 @@ const surfaceIds = (container: HTMLElement) =>
   );
 
 it('keeps edits across equivalent options and never replays RPC in StrictMode or history', () => {
+  const expectWarnings = expectFindings('warn');
   const run = vi.fn(() => 6);
   const send = vi.fn();
   const runtime = {
@@ -141,6 +154,9 @@ it('keeps edits across equivalent options and never replays RPC in StrictMode or
   expect(render(ui(false)).getByRole('button')).toBeTruthy();
   expect(run).not.toHaveBeenCalled();
   expect(send).not.toHaveBeenCalled();
+  expectWarnings(
+    '[threadplane] A2UI message: Line 4 is a function call or response. A chat message never runs these, so the frame is ignored.'
+  );
 });
 
 describe('A2uiMessageSurfaces', () => {
@@ -171,10 +187,14 @@ describe('A2uiMessageSurfaces', () => {
   });
 
   it('renders nothing for a finished message with no surface', () => {
+    const expectErrors = expectFindings('error');
     const view = render(
       <A2uiMessageSurfaces content={content(CREATE, false)} />
     );
     expect(view.container.innerHTML).toBe('');
+    expectErrors(
+      '[threadplane] A2UI surface "trip" not drawn: Surface "trip" has no component with the id "root", so nothing is drawn.'
+    );
   });
 
   it('keeps an edit across later lines and drops it when the source is replaced', () => {
@@ -316,6 +336,7 @@ describe('A2uiMessageSurfaces', () => {
   });
 
   it('blocks unsupported or unversioned frames instead of applying later actions', () => {
+    const expectErrors = expectFindings('error');
     for (const version of ['v0.9', 'v0.9.1', undefined]) {
       const view = render(
         <A2uiMessageSurfaces
@@ -332,6 +353,9 @@ describe('A2uiMessageSurfaces', () => {
       expect(view.queryByRole('button')).toBeNull();
       cleanup();
     }
+    expectErrors(
+      '[threadplane] A2UI message not drawn: line 1, /: Invalid A2UI 1.0 frame. Check the operation and required fields.'
+    );
   });
 
   it('renders a finished surface on the server', () => {
@@ -732,19 +756,192 @@ describe('A2uiMessageSurfaces development findings', () => {
     ]);
   });
 
-  it('does not inspect a source that is too large, says so once and drops its entry', () => {
-    const source = text('s', 'x'.repeat(200_000));
-    const { set } = create({ streaming: true, source });
+  it('inspects again when a missing catalog is registered', () => {
+    const catalogId = 'https://example.com/late.json';
+    const source = [
+      {
+        createSurface: {
+          surfaceId: 's',
+          catalogId,
+          components: [
+            {
+              id: 'root',
+              component: 'Text',
+              text: 'Hello',
+              '@catalogId': basicCatalogId,
+            },
+          ],
+        },
+      },
+    ]
+      .map((frame) => JSON.stringify({ version: '1.0', ...frame }) + '\n')
+      .join('');
+    const { view, set } = create({ source });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(reports()).toMatchObject([
+      { findings: [{ code: 'CATALOG_NOT_FOUND' }] },
+    ]);
+    set({
+      runtime: {
+        catalogs: [
+          {
+            catalogId,
+            protocolVersion: '1.0',
+            components: {},
+          },
+        ],
+      },
+    });
+    expect(view.container.textContent).toContain('Hello');
+    expect(reports()).toMatchObject([{ status: 'checked', findings: [] }]);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('does not inspect again for new options with the same values', () => {
+    const catalogs: never[] = [];
+    const send = () => undefined;
+    const { set } = create({
+      source: BAD,
+      runtime: { catalogs, send },
+    });
+    const [{ findings }] = reports();
+    set({ runtime: { catalogs, send: () => undefined } });
+    // An inspection would make new findings.
+    expect(reports()[0].findings).toBe(findings);
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('prints the findings that an options change brings', () => {
+    const { set } = create({
+      source: lines(column('c'), { id: 'c', component: 'LineChart' }),
+      runtime: { renderFallbacks: true },
+    });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+    set({ runtime: { renderFallbacks: false } });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(reports()).toMatchObject([{ findings: [{ severity: 'error' }] }]);
+  });
+
+  it('inspects a grown rejected message under new options, without repeating its lines', () => {
+    const { set } = create({ streaming: true, source: BAD });
+    const [{ findings }] = reports();
+    set({ source: BAD + '{"version":', runtime: { renderFallbacks: false } });
+    expect(reports()[0].findings).not.toBe(findings);
+    expect(reports()[0].findings).toEqual(findings);
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists errors first, so that the cut to 50 keeps them', () => {
+    const spare = Array.from({ length: 60 }, (_, index) => ({
+      id: `spare${index}`,
+      component: 'Text',
+      text: 'x',
+    }));
+    create({
+      source:
+        lines({ id: 'root', component: 'Text', text: 'x' }, ...spare) +
+        JSON.stringify({
+          version: '1.0',
+          createSurface: { catalogId: basicCatalogId, surfaceId: 'empty' },
+        }) +
+        '\n',
+    });
+    const [report] = reports();
+    expect(report.findings).toHaveLength(50);
+    expect(report.omitted).toBe(11);
+    expect(report.findings[0]).toMatchObject({
+      severity: 'error',
+      code: 'NO_ROOT',
+      surfaceId: 'empty',
+    });
+    expect(
+      report.findings.slice(1).map((finding) => finding.componentId)
+    ).toEqual(spare.slice(0, 49).map(({ id }) => id));
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  it('changes the record once while a message streams', () => {
+    const source = text('s', 'Hello');
+    const { set } = create({ streaming: true, source: source.slice(0, 10) });
+    const before = reports();
+    expect(before).toMatchObject([{ status: 'streaming' }]);
+    for (let end = 20; end < 60; end += 10)
+      set({ source: source.slice(0, end) });
+    expect(reports()).toBe(before);
+    set({ streaming: false, source });
+    expect(reports()).toMatchObject([{ status: 'checked' }]);
+  });
+
+  it('says once that a message has too many components, and drops its entry', () => {
+    const { set } = create({ streaming: true, source: '' });
     expect(reports()).toMatchObject([{ status: 'streaming' }]);
+    // The refused first line keeps the chat from drawing the 501 components.
+    let source =
+      '{not json}\n' +
+      lines(
+        column(),
+        ...Array.from({ length: 500 }, (_, index) => ({
+          id: `t${index}`,
+          component: 'Text',
+          text: 'x',
+        }))
+      );
+    set({ source });
+    expect(reports()).toEqual([]);
+    for (let chunk = 0; chunk < 5; chunk++) {
+      set({ source: (source += '{"component":"Text"}\n') });
+      expect(reports()).toEqual([]);
+    }
     set({ streaming: false });
     expect(reports()).toEqual([]);
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      '[threadplane] A2UI message is too large to inspect in development (501 components).'
+    );
+  });
+
+  it('keeps a message that is too large out of the record while it streams on', () => {
+    const source =
+      text('s', 'Hello') +
+      JSON.stringify({
+        version: '1.0',
+        updateDataModel: {
+          surfaceId: 's',
+          value: { rows: Array(500).fill({ component: 1 }) },
+        },
+      }) +
+      '\n';
+    const { set } = create({ source });
+    expect(warn).toHaveBeenCalledTimes(1);
     set({ streaming: true });
+    expect(reports()).toEqual([]);
     set({ streaming: false });
     expect(reports()).toEqual([]);
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(
-      `[threadplane] A2UI message is too large to inspect in development (${source.length} characters).`
-    );
+  });
+
+  it('inspects a long message with few components', () => {
+    create({
+      source: lines(
+        column('a', 'missing'),
+        { id: 'a', component: 'Text', text: 'x'.repeat(300_000) },
+        { id: 'b', component: 'Text', text: 'x' }
+      ),
+    });
+    expect(reports()).toMatchObject([
+      {
+        status: 'checked',
+        findings: [
+          { code: 'UNDEFINED_CHILD' },
+          { code: 'UNATTACHED_COMPONENT' },
+        ],
+      },
+    ]);
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 
   it('drops its entry when the inspection itself throws', () => {
