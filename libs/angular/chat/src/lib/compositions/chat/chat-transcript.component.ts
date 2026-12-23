@@ -233,11 +233,13 @@ interface Row {
                  text. Content-less messages (a bare tool call or a subagent
                  delegation card) have nothing to copy/regenerate/rate, so the
                  actions panel is pure whitespace there — suppress it to keep
-                 the stream compact. -->
+                 the stream compact. An answer that is only interactive blocks
+                 has content but no prose: it keeps the row without Copy. -->
             @if (content.trim()) {
               <chat-message-actions
                 chatMessageControls
-                [content]="content"
+                [content]="presentation.copyText"
+                [canCopy]="!!presentation.copyText.trim()"
                 [canRegenerate]="!!currentAgent.regenerate"
                 (regenerate)="ctx.host.onRegenerate(i)"
                 (rate)="ctx.host.onRate(message, $event)"

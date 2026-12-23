@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { RenderViewProps } from '../../render/index.js';
-import { useA2uiSurfaceWriter } from '../surface-context.js';
+import { useA2uiInputWriter } from '../surface-context.js';
 import { useA2uiCheckError } from './check-error.js';
 
 type Kind = 'date' | 'time' | 'datetime-local';
@@ -58,10 +58,11 @@ export function A2uiDateTimeInput({
   props,
   bindings,
   elementKey,
+  set,
 }: RenderViewProps) {
   const id = useId();
   const error = useA2uiCheckError(elementKey);
-  const { editable, write } = useA2uiSurfaceWriter();
+  const { editable, write } = useA2uiInputWriter(set);
   const path = bindings?.['value'];
   const kind: Kind =
     props['enableTime'] !== true

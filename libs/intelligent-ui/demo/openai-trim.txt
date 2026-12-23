@@ -1,0 +1,55 @@
+:::jsx
+function Trim({ inX, outX, moveIn, moveOut }) {
+  function handleInKey(key) {
+    return key === "ArrowLeft" ? moveIn(inX - 10) : key === "ArrowRight" ? moveIn(inX + 10) : moveIn(inX)
+  }
+
+  function handleOutKey(key) {
+    return key === "ArrowLeft" ? moveOut(outX - 10) : key === "ArrowRight" ? moveOut(outX + 10) : moveOut(outX)
+  }
+
+  return (
+    <svg width={320} height={120} label="Clip trimmer">
+      <line x1={20} y1={60} x2={300} y2={60} stroke="muted" />
+      <rect x={inX} y={44} width={outX - inX} height={32} rx={4} fill="signal" />
+      <circle cx={inX} cy={60} r={13} fill="ink" label="In" onPointer={(x, y, phase) => moveIn(x)} onKey={key => handleInKey(key)} />
+      <circle cx={outX} cy={60} r={13} fill="ink" label="Out" onPointer={(x, y, phase) => moveOut(x)} onKey={key => handleOutKey(key)} />
+    </svg>
+  )
+}
+
+function Answer() {
+  const [inX, setInX] = useState(80)
+  const [outX, setOutX] = useState(240)
+
+  function snap(n) {
+    return Math.min(300, Math.max(20, Math.round(n / 10) * 10))
+  }
+
+  function moveIn(next) {
+    const snapped = snap(next)
+    setInX(snapped > outX - 20 ? outX - 20 : snapped)
+  }
+
+  function moveOut(next) {
+    const snapped = snap(next)
+    setOutX(snapped < inX + 20 ? inX + 20 : snapped)
+  }
+
+  function reset() {
+    setInX(80)
+    setOutX(240)
+  }
+
+  return (
+    <stack>
+      <Trim inX={inX} outX={outX} moveIn={moveIn} moveOut={moveOut} />
+      <row>
+        <text>Duration: {(outX - inX) / 10} seconds</text>
+        <button onPress={reset}>Reset</button>
+      </row>
+      <text size="small" tone="muted">Drag or use arrow keys. Snaps to 10 and keeps at least 20 apart.</text>
+    </stack>
+  )
+}
+:::

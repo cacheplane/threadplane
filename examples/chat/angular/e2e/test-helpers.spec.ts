@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { attachBrowserHygiene, openDemo } from './test-helpers';
+import { attachBrowserHygiene, journalRequestCount, MODEL_JOURNAL_CAPACITY, openDemo } from './test-helpers';
 
 test('openDemo clears storage before one app startup and preserves later reloads', async ({ page }) => {
   let appStarts = 0;
@@ -46,4 +46,14 @@ test('openDemo clears storage before one app startup and preserves later reloads
   await expect(page.locator('html')).toHaveAttribute('data-session', 'empty');
   expect(hygiene.consoleErrors).toEqual([]);
   expect(hygiene.failedRequests).toEqual([]);
+});
+
+test('journalRequestCount counts a journal that can still grow and refuses one that cannot', () => {
+  expect(journalRequestCount([])).toBe(0);
+  expect(journalRequestCount(new Array(102).fill({}))).toBe(102);
+  expect(journalRequestCount(new Array(MODEL_JOURNAL_CAPACITY - 1).fill({}))).toBe(MODEL_JOURNAL_CAPACITY - 1);
+  // A full journal drops its oldest entry for each new one: its length is
+  // the same before and after a model request.
+  expect(() => journalRequestCount(new Array(MODEL_JOURNAL_CAPACITY).fill({}))).toThrow(/journal is full/);
+  expect(() => journalRequestCount({ entries: [] })).toThrow(/not a list/);
 });

@@ -195,7 +195,7 @@ describe('ChatComponent historical render work', () => {
       });
   }, 60000);
 
-  it('does not push equal content again when only delivery phase changes within a generation', () => {
+  it('classifies equal content again when only delivery phase changes within a generation', () => {
     const component = TestBed.createComponent(ChatComponent).componentInstance;
     const classifier = component.classifyMessage('same answer', {
       id: 'answer', delivery: streamingDelivery('g1'),
@@ -206,7 +206,8 @@ describe('ChatComponent historical render work', () => {
       id: 'answer', delivery: completeDelivery('g1', 'success'),
     })).toBe(classifier);
     expect(classifier.markdown()).toBe('same answer');
-    expect(update).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(update).toHaveBeenCalledWith('same answer', 'complete');
   });
 
   it('replaces and disposes the classifier on a new generation even with identical content', () => {

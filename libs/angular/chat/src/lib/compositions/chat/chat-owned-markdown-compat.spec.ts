@@ -125,7 +125,9 @@ describe('Chat owned markdown compatibility', () => {
     view.agent.messages.set([raw]);
     await view.settle();
     expect(view.md().document().phase).toBe('complete');
-    expect(update).toHaveBeenCalledTimes(1);
+    // The appended content, then the completion: a phase change classifies again.
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenLastCalledWith(raw.content, 'complete');
     Object.assign(delivery, { generation: 'replacement', phase: 'streaming' });
     view.agent.messages.set([raw]);
     await view.settle();
@@ -167,7 +169,7 @@ describe('Chat owned markdown compatibility', () => {
     raw.content = content;
     view.agent.messages.set([raw]);
     expect(() => view.fixture.detectChanges()).toThrow(`contract violation: ${reason}`);
-    expect(update).toHaveBeenCalledWith(content);
+    expect(update).toHaveBeenCalledWith(content, raw.delivery.phase);
     expect(classifier.markdown()).toBe(content);
     expect(view.body().textContent).toBe(before);
   });

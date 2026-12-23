@@ -1,0 +1,224 @@
+{
+  "fixtures": [
+    {
+      "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "flight alert form for UA 328"
+      },
+      "response": {
+        "content": "Flight alert setup"
+      }
+    },
+    {
+      "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "source of a delay simulator block"
+      },
+      "response": {
+        "content": "Delay simulator source"
+      }
+    },
+    {
+      "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "two quick road trip calculators"
+      },
+      "response": {
+        "content": "Road trip calculators"
+      }
+    },
+    {
+      "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "fuel calculator with the tip splitter"
+      },
+      "response": {
+        "content": "Fuel and tip calculators"
+      }
+    },
+    {
+      "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "preview_alert"
+      },
+      "response": {
+        "content": "Flight alert preview"
+      }
+    },
+    {
+      "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "Take your time with two road trip calculators"
+      },
+      "response": {
+        "content": "Unhurried trip calculators"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "preview_alert"
+      },
+      "response": {
+        "content": "Preview ready: one text message if UA 328 is delayed."
+      }
+    },
+    {
+      "match": {
+        "userMessage": "flight alert form for UA 328"
+      },
+      "response": {
+        "toolCalls": [
+          {
+            "name": "render_a2ui_surface",
+            "arguments": {
+              "envelopes": [
+                {
+                  "version": "1.0",
+                  "createSurface": {
+                    "surfaceId": "flight-alert",
+                    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+                    "dataModel": {
+                      "flight": "UA 328",
+                      "phone": ""
+                    }
+                  }
+                },
+                {
+                  "version": "1.0",
+                  "updateComponents": {
+                    "surfaceId": "flight-alert",
+                    "components": [
+                      {
+                        "id": "root",
+                        "component": "Column",
+                        "children": [
+                          "form_title",
+                          "flight_field",
+                          "phone_field",
+                          "preview_button"
+                        ],
+                        "align": "start"
+                      },
+                      {
+                        "id": "form_title",
+                        "component": "Text",
+                        "text": "# Flight alert"
+                      },
+                      {
+                        "id": "flight_field",
+                        "component": "TextField",
+                        "label": "Flight number",
+                        "value": {
+                          "@path": "/flight"
+                        },
+                        "variant": "shortText"
+                      },
+                      {
+                        "id": "phone_field",
+                        "component": "TextField",
+                        "label": "Mobile number",
+                        "value": {
+                          "@path": "/phone"
+                        },
+                        "variant": "shortText"
+                      },
+                      {
+                        "id": "preview_button",
+                        "component": "Button",
+                        "child": "preview_text",
+                        "action": {
+                          "event": {
+                            "name": "preview_alert",
+                            "context": {
+                              "flight": {
+                                "@path": "/flight"
+                              },
+                              "phone": {
+                                "@path": "/phone"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "id": "preview_text",
+                        "component": "Text",
+                        "text": "Preview alert"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "systemMessage": "Generate a json-render Spec.",
+        "userMessage": "operations dashboard for today's departures"
+      },
+      "response": {
+        "content": "{\"root\": \"card\", \"elements\": {\"card\": {\"type\": \"Card\", \"children\": [\"body\"]}, \"body\": {\"type\": \"Column\", \"props\": {\"gap\": \"medium\"}, \"children\": [\"title\", \"ontime\", \"delayed\", \"onlyDelayed\", \"flights\", \"note\"]}, \"title\": {\"type\": \"Text\", \"props\": {\"text\": \"Operations dashboard\", \"variant\": \"h3\"}}, \"ontime\": {\"type\": \"Text\", \"props\": {\"text\": \"On-time departures: 87%\"}}, \"delayed\": {\"type\": \"Text\", \"props\": {\"text\": \"Delayed flights: 6 of 46\"}}, \"onlyDelayed\": {\"type\": \"CheckBox\", \"props\": {\"label\": \"Show delayed flights only\", \"value\": {\"statePath\": \"/onlyDelayed\"}}}, \"flights\": {\"type\": \"Column\", \"props\": {\"gap\": \"small\"}, \"children\": [\"flight1\", \"flight2\", \"flight3\", \"flight4\", \"flight5\"]}, \"flight1\": {\"type\": \"Text\", \"props\": {\"text\": \"UA 1187 to Chicago: delayed 40 min\"}}, \"flight2\": {\"type\": \"Text\", \"props\": {\"text\": \"UA 512 to Newark: on time\"}, \"visible\": {\"$state\": \"/onlyDelayed\", \"not\": true}}, \"flight3\": {\"type\": \"Text\", \"props\": {\"text\": \"UA 77 to Boston: delayed 15 min\"}}, \"flight4\": {\"type\": \"Text\", \"props\": {\"text\": \"UA 1440 to Seattle: on time\"}, \"visible\": {\"$state\": \"/onlyDelayed\", \"not\": true}}, \"flight5\": {\"type\": \"Text\", \"props\": {\"text\": \"UA 903 to Phoenix: on time\"}, \"visible\": {\"$state\": \"/onlyDelayed\", \"not\": true}}, \"note\": {\"type\": \"TextField\", \"props\": {\"label\": \"Shift note\", \"value\": {\"statePath\": \"/note\"}, \"variant\": \"shortText\"}}}, \"state\": {\"onlyDelayed\": false, \"note\": \"\"}}"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "operations dashboard for today's departures"
+      },
+      "response": {
+        "toolCalls": [
+          {
+            "name": "generate_json_render_spec",
+            "arguments": {
+              "request": "Show an operations dashboard for today's departures, with a way to filter to delayed flights only."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "userMessage": "Denver connection if UA 328 leaves late"
+      },
+      "response": {
+        "content": "UA 328 is scheduled into Denver 55 minutes before your connection boards, and the walk between concourses takes about 25 minutes. Slide the delay to see what is left.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [delay, setDelay] = useState(20)\n  const layover = 55\n  const walk = 25\n  const buffer = layover - delay - walk\n  const verdict = buffer >= 10 ? \"Comfortable\" : buffer >= 0 ? \"Tight\" : \"Missed\"\n  return (\n    <stack>\n      <input label=\"Departure delay (minutes)\" type=\"range\" min={0} max={90} step={5} value={delay} onChange={setDelay} />\n      <text size=\"large\">{\"Buffer at the gate: \" + buffer + \" min\"}</text>\n      <text tone=\"muted\">{\"Connection: \" + verdict}</text>\n      <button onPress={() => setDelay(20)}>Reset to 20 minutes</button>\n    </stack>\n  )\n}\n```\n\nThe 55 minute layover and the 25 minute walk are example values, not live airline data. Anything past a 30 minute delay misses the connection.\n"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "source of a delay simulator block"
+      },
+      "response": {
+        "content": "Here is the block as text.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [delay, setDelay] = useState(20)\n  const layover = 55\n  const walk = 25\n  const buffer = layover - delay - walk\n  const verdict = buffer >= 10 ? \"Comfortable\" : buffer >= 0 ? \"Tight\" : \"Missed\"\n  return (\n    <stack>\n      <input label=\"Departure delay (minutes)\" type=\"range\" min={0} max={90} step={5} value={delay} onChange={setDelay} />\n      <text size=\"large\">{\"Buffer at the gate: \" + buffer + \" min\"}</text>\n      <text tone=\"muted\">{\"Connection: \" + verdict}</text>\n      <button onPress={() => setDelay(20)}>Reset to 20 minutes</button>\n    </stack>\n  )\n}\n```\n\nThe 55 minute layover and the 25 minute walk are example values, not live airline data. Anything past a 30 minute delay misses the connection.\n"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "two quick road trip calculators"
+      },
+      "response": {
+        "content": "Here are two quick calculators for the drive. They are independent: change one and the other keeps its own numbers.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nFuel is usually the smaller surprise. Time is the bigger one.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [speed, setSpeed] = useState(60)\n  const hours = 300 / speed\n  return (\n    <stack>\n      <input label=\"Average speed (mph)\" type=\"range\" min={40} max={80} step={5} value={speed} onChange={setSpeed} />\n      <text size=\"large\">{\"Drive time: \" + hours.toFixed(1) + \" hours\"}</text>\n      <text tone=\"muted\">Assumes a 300 mile route with no stops.</text>\n    </stack>\n  )\n}\n```\n\nBoth use example numbers. Add your own stops to the drive time.\n"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "fuel calculator with the tip splitter"
+      },
+      "response": {
+        "content": "Here is the fuel calculator again, followed by a tip splitter.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nThe tip splitter divides the dinner bill between travelers.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [people, setPeople] = useState(2)\n  let share = 0\n  for (let i = 0; i < people; i++) { share = share + 60 / people }\n  return (\n    <stack>\n      <input label=\"Travelers\" type=\"range\" min={1} max={8} value={people} onChange={setPeople} />\n      <text size=\"large\">{\"Each pays $\" + share.toFixed(2)}</text>\n    </stack>\n  )\n}\n```\n\nUse the fuel calculator while the splitter is being fixed.\n"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "Take your time with two road trip calculators"
+      },
+      "response": {
+        "content": "Here are the two calculators, one after the other. They are independent: change one and the other keeps its own numbers.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [miles, setMiles] = useState(300)\n  const cost = miles / 30 * 4\n  return (\n    <stack>\n      <input label=\"Trip distance (miles)\" type=\"range\" min={100} max={900} step={50} value={miles} onChange={setMiles} />\n      <text size=\"large\">{\"Fuel cost: $\" + cost.toFixed(2)}</text>\n      <text tone=\"muted\">Assumes 30 miles per gallon at $4.00 per gallon.</text>\n    </stack>\n  )\n}\n```\n\nFuel is usually the smaller surprise. Time is the bigger one.\n\n```threadplane-ui-v1\nfunction Answer() {\n  const [speed, setSpeed] = useState(60)\n  const hours = 300 / speed\n  return (\n    <stack>\n      <input label=\"Average speed (mph)\" type=\"range\" min={40} max={80} step={5} value={speed} onChange={setSpeed} />\n      <text size=\"large\">{\"Drive time: \" + hours.toFixed(1) + \" hours\"}</text>\n      <text tone=\"muted\">Assumes a 300 mile route with no stops.</text>\n    </stack>\n  )\n}\n```\n\nBoth use example numbers. Add your own stops to the drive time.\n\nA few notes while you try them:\n\n- Fuel prices move every week, so check a station near the route before you leave.\n- Mountain passes and city traffic lower the average speed more than most drivers expect.\n- A full car and a roof box both raise fuel use, sometimes by a fifth.\n- Plan a stop every two hours; it adds time, and it is still the faster way to arrive rested.\n- Tolls, parking and snacks are not in either number.\n\nIf the trip crosses a time zone, the drive time is still the time spent on the road, not the difference between the two clocks. For a longer route, run the fuel calculator once per leg and add the results, because the distance slider stops at 900 miles. When two people share the driving, the drive time does not change, only how tired each of you is at the end of it. Weather is the one thing neither calculator knows about: snow or heavy rain can add an hour to a route like this one, so leave a margin on a winter trip and check the forecast the evening before you go.\n"
+      },
+      "chunkSize": 12,
+      "latency": 60
+    }
+  ]
+}

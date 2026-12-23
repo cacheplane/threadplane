@@ -1,0 +1,49 @@
+:::jsx
+function LaunchPause({ running, toggle }) {
+  return <button onPress={toggle}>{running ? "Pause" : "Launch"}</button>
+}
+
+function ResetButton({ reset }) {
+  return <button onPress={reset}>Reset</button>
+}
+
+function Flight({ height, y }) {
+  return (
+    <svg width={320} height={180} label="Flight">
+      <circle cx={160} cy={y} r={14} fill="signal" />
+      <line x1={20} y1={160} x2={300} y2={160} stroke="muted" />
+    </svg>
+  )
+}
+
+function Answer() {
+  const [running, setRunning] = useState(false)
+  const [tick, setTick] = useState(0)
+
+  useEffect(() => {
+    if (!running) return
+    return clock.every(50, () => setTick(t => t + 1))
+  }, [running])
+
+  const reset = () => {
+    setRunning(false)
+    setTick(0)
+  }
+
+  const phase = (tick * 50) / 1000
+  const t = phase % 2
+  const height = 4.9 * t * (2 - t)
+  const y = 160 - height * 20
+
+  return (
+    <stack>
+      <row>
+        <LaunchPause running={running} toggle={() => setRunning(r => !r)} />
+        <ResetButton reset={reset} />
+      </row>
+      <Flight height={height} y={y} />
+      <text>{height.toFixed(2) + "m"}</text>
+    </stack>
+  )
+}
+:::

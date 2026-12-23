@@ -284,6 +284,109 @@ for external effects. Do not filter graph history from these records. Two Postgr
 stores using the same database, table, and tenant share ownership. The removed receipt
 helpers have no replacement and no new receipt table is introduced.
 
+## Experimental generative UI format selection
+
+This helper is experimental and unreleased. Its signature may change before a release.
+
+`selectGenerativeUiFormat` picks the format of the next answer from three separate
+inputs: what the user or app asked for, what the client says it can render, and what this
+deployment may produce.
+
+```ts
+import { selectGenerativeUiFormat } from '@threadplane/middleware/langgraph';
+
+const format = selectGenerativeUiFormat({
+  preference: state.gen_ui_mode,       // untrusted, from submit state
+  supported: state.gen_ui_formats,     // app-owned list from the client, or undefined
+  allowed: ['a2ui', 'json-render'],    // server configuration
+  fallback: 'a2ui',                    // default 'markdown'
+});
+```
+
+The formats are `'a2ui'`, `'json-render'`, `'intelligent-ui'` and `'markdown'`
+(`GenerativeUiFormat`).
+
+- The result is `preference` when it is one of those four names, is in `allowed`, and
+  `supported` is undefined or contains it.
+- A `'markdown'` preference is always honored, whatever `allowed` and `supported` say,
+  because every client reads Markdown.
+- Otherwise the result is `fallback`. A missing or unknown preference is the fallback. It
+  is never silently another format.
+- An undefined (or `null`) `supported` means the client did not advertise, and the
+  preference and the fallback are trusted. A value that is not an array rules out every
+  format but `'markdown'`.
+- `fallback` must be `'markdown'` or in `allowed`. If it is neither, the result is
+  `'markdown'`. When `supported` is given and leaves the fallback out, the result is
+  `'markdown'` too. In the example above, a client that sends `['json-render']` and asks
+  for nothing gets `'markdown'`, not `'a2ui'`.
+- The result is never a format outside `allowed`, or one the client ruled out through
+  `supported`, except `'markdown'`.
+
+Names are matched exactly. `state.gen_ui_mode` and `state.gen_ui_formats` are your own
+state keys; the helper reads no state itself. Advertised support only stops the server
+producing something the client cannot read. It never authorizes execution on the client.
+The A2UI capability shape `{ '1.0': { supportedCatalogIds } }` is separate and unchanged.
+
+`select_generative_ui_format` in the Python package behaves the same. Both are tested
+against one shared case table.
+
+## Experimental interactive answers
+
+This node is experimental and unreleased. It works with `@threadplane/intelligent-ui`,
+which is a **private preview package that is not on npm yet**. You cannot install it from
+the registry, so the `@threadplane/intelligent-ui/compiler` import and the `threadplane-ui`
+command below work only inside the Threadplane repository for now. `intelligentUIAnswer`
+itself has no dependency on that package: `instructions` is a string and `compile` is any
+function you pass.
+
+For an application with the Intelligent UI preview, add a dedicated final node.
+Generate `answer-instructions.txt` with `threadplane-ui instructions --message` from
+the same compiler version at build time. Use an unbound chat model.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { intelligentUIAnswer } from '@threadplane/middleware/langgraph';
+// Private preview, not on npm yet.
+import { compileMessage } from '@threadplane/intelligent-ui/compiler';
+
+const instructions = readFileSync('answer-instructions.txt', 'utf8');
+const answer = intelligentUIAnswer(model, instructions, { compile: compileMessage });
+// Register answer as a node in a graph with a messages reducer.
+```
+
+The node invokes the model with the instructions and history and returns the
+original assistant message, so the message keeps the ID its tokens streamed under. The
+instructions are never checkpointed. The node adds one callback handler to the config it
+passes to the model, to learn the model's run ID. When the provider sent no message ID and
+the run is not streaming messages (`graph.invoke()`, or `values` or `updates` streaming
+only), `@langchain/core` returns the message with no ID, so the node sets it to
+`run-<run id>`, the ID LangGraph streams such a message under. The node binds no client tools. Route that node to
+END. Only select its output in an opted-in renderer. The same graph can be served through
+a bridge that streams AG-UI text messages.
+
+The node rejects, and nothing enters graph state, when the model result:
+
+- has tool calls or invalid tool calls,
+- has no text,
+- was truncated or withheld, as far as its `response_metadata` says so. The node reads
+  `finish_reason`, `stop_reason`, `done_reason`, `finishReason` and `stopReason`, and
+  rejects the values `length`, `max_tokens`, `max_output_tokens`,
+  `model_context_window_exceeded`, `content_filter`, `content_filtered`,
+  `guardrail_intervened`, `safety`, `recitation` and `refusal` in any letter case. It also
+  rejects `status: 'incomplete'` and a non-null `incomplete_details`. Every key is read, so
+  a normal or empty value under one does not hide a truncating value under another. A
+  provider that reports truncation under another key or value is not detected,
+- has no message ID. An empty or blank ID counts as none, and so does an `lc_` ID that is
+  not an `lc_run-` ID, which is one LangChain generated for a message built without an ID.
+  This still rejects a model wrapper that returns a message without an ID and runs no
+  chat model.
+
+The optional `compile` callback is validation only and may be sync or async. It runs after those checks and before
+the node returns, and a compilation failure rejects the node. The original Markdown
+carries each UI block in a versioned fence. Without `compile`, a broken block is contained
+on the client. With it, a rejected node ends the run with an error after its tokens
+streamed.
+
 ## Peer dependencies
 
 `@langchain/core` and `@langchain/langgraph`. The package has no runtime dependencies of its

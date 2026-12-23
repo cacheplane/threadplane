@@ -2746,6 +2746,22 @@ it('runs the Angular list wrapper regression in Firefox on the first chat shard'
   assert.ok(job.indexOf(install) < job.indexOf(regression));
 });
 
+it('verifies the React generative UI example on the first chat shard', async () => {
+  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
+  const step = readNamedStep(job, 'Verify the React generative UI example');
+  assert.match(step, /if: matrix\.shard == 1/);
+  assert.match(step, /npx nx run-many -t lint test e2e --projects=examples-chat-react --skip-nx-cache\s*$/);
+  assert.doesNotMatch(step, /continue-on-error|\|\|\s*true|set\s+\+e/);
+  // After Chromium and the Python environment, which the e2e target needs.
+  assert.ok(job.indexOf('uv sync') < job.indexOf(step));
+  assert.ok(job.indexOf('browser: chromium') < job.indexOf(step));
+  const project = JSON.parse(await readFile('examples/chat/react/project.json', 'utf8'));
+  assert.equal(project.targets.e2e.options.config, 'examples/chat/react/e2e/playwright.config.ts');
+  assert.equal(project.targets.e2e.options.skipInstall, true);
+  assert.ok(project.tags.includes('scope:examples-chat'), 'a change to the example must schedule this job');
+  assert.match(job, /examples\/chat\/react\/e2e\/test-results\//);
+});
+
 it('runs measured history in all three browsers on the first chat shard', async () => {
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
   const install = readNamedStep(job, 'Install WebKit for measured history');

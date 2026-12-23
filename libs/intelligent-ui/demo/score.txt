@@ -1,0 +1,22 @@
+:::hooks
+function useScore() {
+  const [points, setPoints] = useState([])
+  const home = points.filter(p => p === 1).length
+  const away = points.length - home
+  const lead = home === away ? "All square" : home > away ? "Home leads" : "Away leads"
+  function point(team) { setPoints(prev => prev.concat(team)) }
+  function undo() { setPoints(prev => prev.slice(0, -1)) }
+  function reset() { setPoints([]) }
+  return {points, point, undo, reset, home, away, lead}
+}
+const {points, point, undo, reset, home, away, lead} = useScore()
+:::
+<stack>
+<button label="Home +1" disabled={points.length >= 99} onPress={() => point(1)} />
+<button label="Away +1" disabled={points.length >= 99} onPress={() => point(0)} />
+<metric label="Score" value={home + " – " + away} />
+<text value={lead} />
+<button label="Undo" disabled={!points.length} onPress={undo} />
+<button label="Reset" disabled={!points.length} onPress={reset} />
+<text value={points.length ? "Last 8 · " + points.slice(-8).map(p => p ? "Home" : "Away").join(" · ") : "First point wins the lead"} />
+</stack>

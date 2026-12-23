@@ -278,6 +278,27 @@ describe('getWebsiteWorkspacePage', () => {
     );
   });
 
+  it.each(['angular', 'react'])(
+    'loads the static Intelligent UI example and renderer for %s',
+    async (framework) => {
+      const page = await getWebsiteWorkspacePage({
+        docsPath: `/docs/${framework}/render/guides/intelligent-ui`,
+        title: 'Intelligent UI',
+      });
+      expect(page.resolution.kind).toBe('mapped');
+      const sources = getExampleCodeContext(page)?.sources;
+      const view = framework === 'angular' ? 'answer-view.ts' : 'react.tsx';
+      expect(sources?.[`libs/intelligent-ui/demo/${view}`]).toContain('NodeView');
+      const entry = framework === 'angular' ? 'angular/src/app.ts' : 'react/src/main.tsx';
+      expect(sources?.[`cockpit/render/intelligent-ui/${entry}`]).toContain(
+        framework === 'angular' ? 'injectAnswer' : 'useAnswer'
+      );
+      expect(sources?.['cockpit/render/intelligent-ui/playback.ts']).toContain('ReadableStream');
+      expect(sources?.['libs/intelligent-ui/demo/room-service.ts']).toContain('createWorkflow');
+      expect(sources?.['cockpit/render/intelligent-ui/prepare.mts']).toContain('createCompiler');
+    }
+  );
+
   it('has no example-code context for a docs-only page', async () => {
     const model = await getWebsiteWorkspacePage({
       docsPath: '/docs/angular/langgraph/guides/testing',

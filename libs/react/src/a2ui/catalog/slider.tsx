@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { RenderViewProps } from '../../render/index.js';
-import { useA2uiSurfaceWriter } from '../surface-context.js';
+import { useA2uiInputWriter } from '../surface-context.js';
 import { useA2uiCheckError } from './check-error.js';
 
 const finite = (value: unknown, fallback: number) =>
@@ -11,10 +11,15 @@ const finite = (value: unknown, fallback: number) =>
  * movement is written as a number to the data model path its `value` is bound
  * to; a slider with a literal value, or in a read-only surface, is disabled.
  */
-export function A2uiSlider({ props, bindings, elementKey }: RenderViewProps) {
+export function A2uiSlider({
+  props,
+  bindings,
+  elementKey,
+  set,
+}: RenderViewProps) {
   const id = useId();
   const error = useA2uiCheckError(elementKey);
-  const { editable, write } = useA2uiSurfaceWriter();
+  const { editable, write } = useA2uiInputWriter(set);
   const path = bindings?.['value'];
   const min = finite(props['min'], 0);
   const max = Math.max(min, finite(props['max'], 100));

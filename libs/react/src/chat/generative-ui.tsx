@@ -5,12 +5,21 @@ import {
   useCallback,
   useMemo,
   useRef,
+  useState,
   type ComponentType,
   type ReactNode,
 } from 'react';
 import { createJson, type JsonNode } from '@threadplane/content/json';
 import { createRenderState } from '@threadplane/content/render-state';
-import type { MessageRow } from '@threadplane/content/messages';
+import type { Message } from '@threadplane/core';
+import {
+  presentMessage,
+  renderableSpec,
+  type InteractivePart,
+  type MessageParts,
+  type MessagePresentation,
+  type MessageRow,
+} from '@threadplane/content/messages';
 // A relative import would bypass the package's browser condition and break synchronous SSR or code splitting.
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import { RenderSpec } from '#chat-renderer';
@@ -57,6 +66,105 @@ export interface MessageSourceLabels {
   readonly spec?: string;
   /** Heading over A2UI source. Defaults to "Response source". */
   readonly a2ui?: string;
+  /** Heading over an Intelligent UI block's source. Defaults to "Block source". */
+  readonly intelligentUi?: string;
+}
+
+/**
+ * Text chat shows in place of an Intelligent UI block, and hands to
+ * `MessageIntelligentUi.render` for the states the renderer owns.
+ *
+ * @experimental
+ */
+export interface InteractivePartLabels {
+  /** Shown, with `role="status"`, for a block that never finished: unclosed, past a limit, or on a run that failed. */
+  readonly incomplete: string;
+  /** Shown, with `role="status"`, when rendering a block throws. */
+  readonly unavailable: string;
+  /** Names the renderer's own Retry control. Chat does not render one. */
+  readonly retry: string;
+}
+
+/**
+ * What `MessageIntelligentUi.render` receives for one interactive block.
+ *
+ * @experimental
+ */
+export interface InteractivePartProps {
+  /**
+   * The block: its untrusted `source`, its `phase`, and the `key`, `index`
+   * and `epoch` that identify it within the message. The same object is
+   * passed again while none of its fields changed.
+   */
+  readonly part: InteractivePart;
+  /** The assistant message that carries the block. */
+  readonly message: Message;
+  /** Localizable; defaults in English. */
+  readonly labels: InteractivePartLabels;
+}
+
+/**
+ * Renders the `threadplane-ui-v1` blocks of authorized assistant messages in
+ * place, between the Markdown around them. See `MessageGenerativeUi.intelligentUi`.
+ *
+ * @experimental
+ */
+export interface MessageIntelligentUi {
+  /**
+   * Authorizes a message by trusted provenance, for example an ID the
+   * application's own session produced. Never decide from the message text.
+   * `Chat` asks on every projection through its default projector, so an
+   * inline function is fine and the answer may change for the same message.
+   * `MessageList` alone, and `Chat` with its own `content` projector, do not
+   * call it: authorize there with `createMessageContent({ interactive })`.
+   *
+   * A projector made that way loads the block tracker on first use, so its
+   * first projection of an authorized message has the block's fence withheld
+   * and no block. `Chat` renders again when the tracker arrives. Rows that
+   * are projected once and passed to `MessageList` are never projected
+   * again, and their blocks never appear: for those, either project again
+   * when `content.subscribe` calls back, or pass the projector
+   * `parts: createMessageParts` from `@threadplane/content/message-parts`,
+   * which makes every projection complete.
+   */
+  readonly accepts: (message: Message) => boolean;
+  /**
+   * Makes the block tracker of one message: `createMessageParts` from
+   * `@threadplane/content/message-parts`. Leave it out and `Chat` loads the
+   * tracker the first time an authorized message names the block language,
+   * so a Markdown-only transcript never downloads it; the first render of
+   * such a message, on a server and in a browser alike, is then its prose
+   * with the fence withheld, and the block appears when the tracker arrives.
+   * Set it to have blocks in the first render, including a server render,
+   * at the cost of the tracker in the first download. Read once for each
+   * session by `Chat`'s default projector; `MessageList` alone, and `Chat`
+   * with its own `content` projector, ignore it.
+   *
+   * @example
+   * ```tsx
+   * import { createMessageParts } from '@threadplane/content/message-parts';
+   *
+   * <Chat
+   *   session={session}
+   *   generativeUi={{
+   *     intelligentUi: { accepts, render, parts: createMessageParts },
+   *   }}
+   * />
+   * ```
+   */
+  readonly parts?: () => MessageParts;
+  /**
+   * Renders one block. Called for every block whose phase is `streaming`,
+   * `closed` or `complete`, never for an `incomplete` one: chat removes the
+   * block and shows the `incomplete` label itself. A throw is contained: that
+   * block shows the `unavailable` label, the rest of the message stays, and
+   * the block is rendered again only when its phase changes or its source is
+   * replaced. A render that suspends, such as a `React.lazy` renderer, shows
+   * the transcript's placeholder in the block's place until it is ready.
+   */
+  readonly render: (props: InteractivePartProps) => ReactNode;
+  /** Replaces any of the three English labels. */
+  readonly labels?: Partial<InteractivePartLabels>;
 }
 
 /**
@@ -116,49 +224,23 @@ export interface MessageGenerativeUi {
    */
   readonly renderA2ui?: (content: MessageA2uiContent) => ReactNode;
   /**
-   * Adds a closed "Details" disclosure under each surface that shows the
-   * message content the surface was built from. Pass labels to replace its
-   * text. Off unless set.
+   * Renders Intelligent UI blocks inside Markdown answers. An authorized
+   * assistant message shows its Markdown and its blocks in order; such a
+   * message is still prose, so it keeps its built-in actions and Copy copies
+   * the text without the blocks' source. Without this, or for a message that
+   * is not authorized, a block's fence shows as an ordinary code block.
+   *
+   * @experimental
+   */
+  readonly intelligentUi?: MessageIntelligentUi;
+  /**
+   * Adds a closed "Details" disclosure under each surface, and under each
+   * Intelligent UI block, that shows the source it was built from. Pass
+   * labels to replace its text. Off unless set.
    */
   readonly sourceDetails?: boolean | MessageSourceLabels;
   /** Placeholder text while a surface is being built. Defaults to "Building UI…". */
   readonly skeletonLabel?: string;
-}
-
-const A2UI_MARKER = '---a2ui_JSON---';
-
-/** What an assistant message's content carries, judged from how it starts. */
-type ContentKind =
-  | { readonly kind: 'text' }
-  /** The start of the A2UI marker, not yet long enough to tell. */
-  | { readonly kind: 'undecided' }
-  | { readonly kind: 'spec' }
-  | { readonly kind: 'a2ui'; readonly source: string };
-
-const TEXT: ContentKind = { kind: 'text' };
-
-function contentKind(content: string): ContentKind {
-  const start = content.search(/\S/);
-  if (start === -1) return TEXT;
-  if (content[start] === '{') return { kind: 'spec' };
-  if (content.startsWith(A2UI_MARKER, start))
-    return { kind: 'a2ui', source: content.slice(start + A2UI_MARKER.length) };
-  return A2UI_MARKER.startsWith(content.slice(start))
-    ? { kind: 'undecided' }
-    : TEXT;
-}
-
-/** @internal True when this row's content is shown as a surface, so it has no text of its own to act on. */
-export function carriesGenerativeUi(
-  row: MessageRow,
-  options: MessageGenerativeUi | undefined
-): boolean {
-  if (options === undefined || row.role !== 'assistant') return false;
-  const { kind } = contentKind(row.message.content);
-  return (
-    (kind === 'spec' && options.registry !== undefined) ||
-    (kind === 'a2ui' && options.renderA2ui !== undefined)
-  );
 }
 
 type SpecState = NonNullable<RenderSpecProps['state']>;
@@ -316,7 +398,7 @@ function SourceDetails({
   content,
   options,
 }: {
-  readonly kind: 'spec' | 'a2ui';
+  readonly kind: 'spec' | 'a2ui' | 'intelligent-ui';
   readonly content: string;
   readonly options: MessageGenerativeUi;
 }) {
@@ -329,7 +411,9 @@ function SourceDetails({
       <p>
         {kind === 'spec'
           ? labels.spec ?? 'Layout source'
-          : labels.a2ui ?? 'Response source'}
+          : kind === 'a2ui'
+          ? labels.a2ui ?? 'Response source'
+          : labels.intelligentUi ?? 'Block source'}
       </p>
       <pre>{content}</pre>
     </details>
@@ -341,6 +425,8 @@ class SurfaceBoundary extends Component<
   {
     readonly source: string;
     readonly fallback: ReactNode;
+    /** Told once per failure, with the source that failed. */
+    readonly onError?: (source: string) => void;
     readonly children: ReactNode;
   },
   { readonly failed: boolean; readonly source: string }
@@ -358,38 +444,148 @@ class SurfaceBoundary extends Component<
       ? null
       : { failed: false, source: next.source };
   }
+  override componentDidCatch() {
+    this.props.onError?.(this.props.source);
+  }
   override render() {
     return this.state.failed ? this.props.fallback : this.props.children;
   }
+}
+
+type SpecTree = NonNullable<ReturnType<typeof renderable>>;
+
+/** @internal What one row's body is, decided once for its content, fallback and actions. */
+export type GenerativeUiView =
+  | { readonly kind: 'text' }
+  /** Half an A2UI marker while streaming: nothing to show yet. */
+  | { readonly kind: 'pending' }
+  /** A spec; `tree` is null while nothing of it can render yet. */
+  | { readonly kind: 'spec'; readonly tree: SpecTree | null }
+  | { readonly kind: 'a2ui'; readonly source: string };
+
+const TEXT: GenerativeUiView = { kind: 'text' };
+const PENDING: GenerativeUiView = { kind: 'pending' };
+
+/** @internal */
+export interface RowPresentation {
+  readonly presentation: MessagePresentation;
+  readonly view: GenerativeUiView;
+  /** A surface stands in for the text, so the row has no text of its own to act on. */
+  readonly surface: boolean;
+  /**
+   * The row's text is its ordered parts, Markdown slices and interactive
+   * blocks, from the first token: a row that switched to them when its first
+   * block arrived would remount the prose before it.
+   */
+  readonly inline: boolean;
+  /** What Copy copies: what the reader sees as text. */
+  readonly copyText: string;
+  /** Reports a surface that threw, so the row falls back to its text. */
+  readonly onSurfaceError: (source: string) => void;
+}
+
+/**
+ * @internal The one decision for a row. A format is a surface only when its
+ * renderer is configured and the row's presentation names it. A finished
+ * spec candidate that is not settled (text that does not parse as JSON) is a
+ * surface only when the tree the partial parser materialized can render.
+ */
+export function useRowPresentation(
+  row: MessageRow,
+  options: MessageGenerativeUi | undefined
+): RowPresentation {
+  // A row built by hand may predate `presentation`.
+  const presentation = useMemo(
+    () =>
+      (row as { readonly presentation?: MessagePresentation }).presentation ??
+      presentMessage(row.message, row.markdown),
+    [row]
+  );
+  const { content, delivery } = row.message;
+  const streaming = delivery.phase === 'streaming';
+  const assistant = row.role === 'assistant';
+  const part = assistant ? presentation.parts[0] : undefined;
+  const candidate =
+    options?.registry !== undefined && part?.type === 'json-render'
+      ? part
+      : undefined;
+  const wanted = candidate !== undefined;
+  const settled = candidate?.settled === true;
+  const progressive = options?.progressive === true;
+  // Parsed again per change: a spec is small, and the row re-renders only when it changes.
+  const tree = useMemo(() => {
+    if (!wanted) return null;
+    // This runs outside the surface's boundary, and content from the agent
+    // must not take the transcript down: JSON nested too deep to project
+    // throws, and is a placeholder while streaming and text when finished.
+    try {
+      const json = createJson({
+        generation: delivery.generation,
+        phase: delivery.phase,
+        content,
+      });
+      const { root } = json.getSnapshot();
+      json.dispose();
+      if (!streaming && !settled && !renderableSpec(root?.value)) return null;
+      return renderable(root, progressive);
+    } catch {
+      return null;
+    }
+  }, [
+    wanted,
+    settled,
+    streaming,
+    content,
+    delivery.generation,
+    delivery.phase,
+    progressive,
+  ]);
+  const [failed, setFailed] = useState<string>();
+  let view = TEXT;
+  // A finished surface that threw is text. While streaming, its boundary
+  // shows the placeholder and more content gets a new attempt.
+  if (!assistant || (failed === content && !streaming)) view = TEXT;
+  // Finished content that cannot render as a spec is ordinary text.
+  else if (candidate) view = streaming || tree ? { kind: 'spec', tree } : TEXT;
+  else if (options?.renderA2ui !== undefined) {
+    if (part?.type === 'a2ui') view = { kind: 'a2ui', source: part.source };
+    else if (presentation.format === 'pending' && content.trim() !== '')
+      view = PENDING;
+  }
+  const interactive = presentation.parts.some(
+    (each) => each.type === 'interactive'
+  );
+  const inline =
+    assistant &&
+    options?.intelligentUi !== undefined &&
+    presentation.format === 'markdown';
+  return {
+    presentation,
+    view,
+    surface: view.kind === 'spec' || view.kind === 'a2ui',
+    inline,
+    // A block that is shown as code is copied as code.
+    copyText: interactive && !inline ? content : presentation.copyText,
+    onSurfaceError: setFailed,
+  };
 }
 
 function SpecSurface({
   row,
   options,
   skeleton,
-  text,
+  tree,
 }: {
   readonly row: MessageRow;
   readonly options: MessageGenerativeUi & {
     readonly registry: ReactRenderRegistry;
   };
   readonly skeleton: ReactNode;
-  readonly text: ReactNode;
+  readonly tree: SpecTree | null;
 }) {
   const { content, delivery } = row.message;
   const streaming = delivery.phase === 'streaming';
   const progressive = options.progressive === true;
-  // Parsed again per change: a spec is small, and the row re-renders only when it changes.
-  const tree = useMemo(() => {
-    const json = createJson({
-      generation: delivery.generation,
-      phase: delivery.phase,
-      content,
-    });
-    const { root } = json.getSnapshot();
-    json.dispose();
-    return renderable(root, progressive);
-  }, [content, delivery.generation, delivery.phase, progressive]);
   const { handlers, onRenderEvent } = options;
   const interactive =
     handlers !== undefined ||
@@ -422,8 +618,7 @@ function SpecSurface({
     (event: RenderEvent) => onRenderEvent?.({ messageId, event }),
     [onRenderEvent, messageId]
   );
-  // Finished content that is not a spec after all is ordinary text.
-  if (tree === null) return streaming ? skeleton : text;
+  if (tree === null) return skeleton;
   const shared = {
     spec: tree.spec,
     registry: options.registry,
@@ -465,22 +660,105 @@ function A2uiContent({
   return <>{render(content)}</>;
 }
 
+const LABELS: InteractivePartLabels = Object.freeze({
+  incomplete: 'This interactive block did not finish.',
+  unavailable: 'This interactive block is unavailable.',
+  retry: 'Retry',
+});
+
+function InteractiveContent({
+  render,
+  ...props
+}: InteractivePartProps & {
+  readonly render: MessageIntelligentUi['render'];
+}) {
+  return <>{render(props)}</>;
+}
+
 /**
- * @internal The body of one assistant row: its generated UI when `options`
- * covers what the content carries, otherwise `text`, the row's Markdown.
+ * @internal One interactive block of an authorized message. An incomplete
+ * block is a labelled status and is never rendered; a block that throws gives
+ * way to its own status and leaves the message around it alone.
+ */
+export function InteractiveBlock({
+  part,
+  message,
+  options,
+}: {
+  readonly part: InteractivePart;
+  readonly message: Message;
+  readonly options: MessageGenerativeUi & {
+    readonly intelligentUi: MessageIntelligentUi;
+  };
+}) {
+  const { render, labels: custom } = options.intelligentUi;
+  // One object per set of labels, so a memoized renderer keeps its props.
+  const labels = useMemo(() => ({ ...LABELS, ...custom }), [custom]);
+  const status = (text: string) => (
+    <p
+      className="tp-chat-generative-ui__status"
+      role="status"
+      data-kind="intelligent-ui"
+      data-phase={part.phase}
+      data-reason={part.reason}
+    >
+      {text}
+    </p>
+  );
+  if (part.phase === 'incomplete') return status(labels.incomplete);
+  return (
+    <>
+      {/* A new epoch is a new key and so a new boundary. Within one, a block
+          that threw is tried again when its phase changes, not for every
+          token: each attempt can cost the renderer a compile and a worker. */}
+      <SurfaceBoundary source={part.phase} fallback={status(labels.unavailable)}>
+        <div
+          className="tp-chat-generative-ui"
+          data-kind="intelligent-ui"
+          data-phase={part.phase}
+        >
+          {/* A renderer that loads on its first block must not suspend the transcript. */}
+          <Suspense
+            fallback={<GenerativeUiSkeleton label={options.skeletonLabel} />}
+          >
+            <InteractiveContent
+              render={render}
+              part={part}
+              message={message}
+              labels={labels}
+            />
+          </Suspense>
+        </div>
+      </SurfaceBoundary>
+      {/* Outside the boundary, so the source stays readable when the block fails. */}
+      <SourceDetails
+        kind="intelligent-ui"
+        content={part.source}
+        options={options}
+      />
+    </>
+  );
+}
+
+/**
+ * @internal The body of one assistant row: its generated UI when `view` says
+ * a configured renderer owns the content, otherwise `text`.
  */
 export function GenerativeUiContent({
   row,
   options,
+  view,
+  onSurfaceError,
   text,
 }: {
   readonly row: MessageRow;
   readonly options: MessageGenerativeUi;
+  readonly view: GenerativeUiView;
+  readonly onSurfaceError: (source: string) => void;
   readonly text: ReactNode;
 }) {
   const { content, delivery } = row.message;
   const streaming = delivery.phase === 'streaming';
-  const found = contentKind(content);
   const skeleton = (
     <div className="tp-chat-generative-ui" data-kind="skeleton">
       <GenerativeUiSkeleton label={options.skeletonLabel} />
@@ -488,23 +766,30 @@ export function GenerativeUiContent({
   );
   // A surface that failed while streaming may still recover with more content.
   const fallback = streaming ? skeleton : text;
-  if (found.kind === 'spec' && options.registry !== undefined)
+  if (view.kind === 'spec' && options.registry !== undefined)
     return (
-      <SurfaceBoundary source={content} fallback={fallback}>
+      <SurfaceBoundary
+        source={content}
+        fallback={fallback}
+        onError={onSurfaceError}
+      >
         <SpecSurface
           row={row}
           options={{ ...options, registry: options.registry }}
           skeleton={skeleton}
-          text={text}
+          tree={view.tree}
         />
       </SurfaceBoundary>
     );
-  if (options.renderA2ui === undefined) return text;
   // Half a marker is not text to show; it settles within a few characters.
-  if (found.kind === 'undecided' && streaming) return null;
-  if (found.kind !== 'a2ui') return text;
+  if (view.kind === 'pending') return null;
+  if (view.kind !== 'a2ui' || options.renderA2ui === undefined) return text;
   return (
-    <SurfaceBoundary source={content} fallback={fallback}>
+    <SurfaceBoundary
+      source={content}
+      fallback={fallback}
+      onError={onSurfaceError}
+    >
       <div
         className="tp-chat-generative-ui"
         data-kind="a2ui"
@@ -514,7 +799,7 @@ export function GenerativeUiContent({
           render={options.renderA2ui}
           content={{
             messageId: row.message.id,
-            source: found.source,
+            source: view.source,
             streaming,
             skeleton: <GenerativeUiSkeleton label={options.skeletonLabel} />,
           }}

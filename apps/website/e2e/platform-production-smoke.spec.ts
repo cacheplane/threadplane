@@ -105,6 +105,7 @@ const RENDER_CAPABILITIES = [
   'render/registry',
   'render/repeat-loops',
   'render/computed-functions',
+  'render/intelligent-ui',
 ] as const;
 
 /**

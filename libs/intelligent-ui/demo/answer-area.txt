@@ -1,0 +1,51 @@
+function Answer() {
+  const [shift, setShift] = useState(0)
+  const base = 180
+  const height = 100
+  const area = base * height / 2
+  const leftX = 50
+  const rightX = leftX + base
+  const baseY = 190
+  const topY = baseY - height
+  const apexX = 140 + shift
+  const altitudeX = 140
+
+  function trianglePoints() {
+    return [
+      [leftX, baseY],
+      [rightX, baseY],
+      [apexX, topY]
+    ]
+  }
+
+  function altitudePoints() {
+    return [
+      [altitudeX, baseY],
+      [altitudeX, topY]
+    ]
+  }
+
+  return (
+    <stack>
+      <input
+        label={"Top shift (px)"}
+        type="range"
+        min={-60}
+        max={60}
+        step={1}
+        value={shift}
+        onChange={setShift}
+      />
+      <svg width={280} height={220} label={"Triangle with sideways-moving top"}>
+        <line x1={40} y1={baseY} x2={240} y2={baseY} stroke="muted" strokeWidth={2} />
+        <line x1={altitudeX} y1={baseY} x2={altitudeX} y2={topY} stroke="tint" strokeWidth={2} />
+        <polygon points={trianglePoints()} fill="signal" stroke="ink" strokeWidth={2} />
+        <circle cx={apexX} cy={topY} r={4} fill="ink" />
+        <text x={140} y={208} size="small">{"base = " + base + " px"}</text>
+      </svg>
+      <text size="large">{area + " square px"}</text>
+      <text>{"The base and height stay fixed, so area = base × height ÷ 2 stays the same."}</text>
+      <text>{"Only the top slides left or right; the vertical height does not change."}</text>
+    </stack>
+  )
+}

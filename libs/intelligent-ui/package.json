@@ -1,0 +1,56 @@
+{
+  "name": "@threadplane/intelligent-ui",
+  "version": "0.1.0-preview.0",
+  "description": "Experimental streaming interactive answers for Threadplane",
+  "license": "MIT",
+  "exports": {
+    "./effects": "./src/effects.ts",
+    "./effect": "./src/effect.ts",
+    ".": "./src/index.ts",
+    "./angular": "./src/angular.ts",
+    "./angular/chat": "./src/angular-chat.ts",
+    "./messages": "./src/messages.ts",
+    "./react": "./src/react.ts",
+    "./react/chat": "./src/react-chat.ts",
+    "./compiler": "./src/compiler-api.ts"
+  },
+  "peerDependencies": {
+    "@threadplane/core": "0.5.0-rc.2",
+    "effect": "^4.2.1",
+    "@angular/core": "^20.0.0 || ^21.0.0 || ^22.0.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
+  },
+  "peerDependenciesMeta": {
+    "@threadplane/core": {
+      "optional": true
+    },
+    "effect": {
+      "optional": true
+    },
+    "@angular/core": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@babel/parser": "7.29.21",
+    "@babel/types": "7.29.20",
+    "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
+    "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
+    "openai": "7.10.0",
+    "quickjs-emscripten-core": "0.32.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@threadplane/content": "0.5.0-rc.2",
+    "effect": "4.2.1"
+  }
+}

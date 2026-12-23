@@ -1,11 +1,16 @@
 // libs/angular/chat/src/lib/compositions/chat/chat.component.ts
 import {
   Component, ChangeDetectionStrategy, input, model, output, computed, contentChild, contentChildren, effect, signal, untracked, viewChild,
-  ElementRef, DestroyRef, inject, Injector, runInInjectionContext, DOCUMENT, ChangeDetectorRef, afterNextRender, type EffectRef,
+  ElementRef, DestroyRef, inject, Injector, runInInjectionContext, DOCUMENT, ChangeDetectorRef, afterNextRender, type EffectRef, type Signal,
 } from '@angular/core';
 import { onAgentStateUpdate, ɵsameMessageHistory } from '@threadplane/core';
 import { DEVELOPMENT_COLLECTION_POLICY, isDevelopmentRuntimeEnabled } from '@threadplane/telemetry/browser/development';
 import { NgTemplateOutlet } from '@angular/common';
+import { renderableSpec } from '@threadplane/content/messages';
+import type { ɵIntelligentUiRow, ɵOwnedIntelligentUi } from '@threadplane/angular/chat/intelligent-ui';
+import {
+  hostsIntelligentUi, intelligentUiRuntime, loadIntelligentUi, pendingIntelligentUi,
+} from '../../markdown/intelligent-ui-runtime';
 import {
   isAgentInputBlocked, isAgentRunning,
   type Agent, type AgentPlanStep, type AgentSubagent, type Message, type MessageDelivery,
@@ -41,9 +46,12 @@ import { offersToolRetry, repeatsToolFailure } from '../../primitives/chat-tool-
 import { ChatWelcomeComponent } from '../../primitives/chat-welcome/chat-welcome.component';
 import { ChatSelectComponent, type ChatSelectOption } from '@threadplane/angular/chat/select';
 import { ChatScrollBubbleComponent } from '../../primitives/chat-scroll-bubble/chat-scroll-bubble.component';
-import { createContentClassifier, type ContentClassifier } from '../../streaming/content-classifier';
+import {
+  createContentClassifier, createPlainContentClassifier, type ContentClassifier,
+} from '../../streaming/content-classifier';
 import { a2uiActionLabel } from '../../utils/a2ui-action-label';
 import type { ChatA2uiRenderer } from './chat-a2ui';
+import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from './chat-intelligent-ui';
 import { messageContent } from '../shared/message-utils';
 import { formatDuration } from '../../utils/format-duration';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
@@ -67,7 +75,13 @@ interface OwnedMarkdownPresentation {
   type: ReturnType<ContentClassifier['type']>;
   spec: ReturnType<ContentClassifier['spec']>;
   a2uiSource: ReturnType<ContentClassifier['a2uiSource']>;
+  /** What Copy copies: the content, or the prose of an answer with interactive blocks. */
+  copyText: string;
 }
+
+// The marks that open a fenced code block. A message without them has no
+// interactive block, and none arriving.
+const FENCE = /```|~~~/;
 
 interface OwnedMarkdownRowContext extends OwnedMarkdownContext {
   presentation: OwnedMarkdownPresentation;
@@ -436,6 +450,23 @@ export class ChatComponent {
    * shows as text, and the chat UI bundles none of the A2UI code.
    */
   readonly a2ui = input<ChatA2uiRenderer | undefined>(undefined);
+  /**
+   * Renders interactive blocks inside a Markdown answer: root-level fenced
+   * code blocks in the `threadplane-ui-v1` language, in assistant messages the
+   * renderer's `accepts` authorizes. Without it, or for any other message, the
+   * fence shows as a code block. For an answer with blocks, Copy copies the
+   * prose and leaves out the blocks' source.
+   *
+   * @experimental
+   */
+  readonly intelligentUi = input<ChatIntelligentUiRenderer | undefined>(undefined);
+  /**
+   * Replaces the English strings shown for an interactive block that did not
+   * finish or could not be rendered, and the name of its retry control.
+   *
+   * @experimental
+   */
+  readonly intelligentUiLabels = input<Partial<ChatIntelligentUiInputs['labels']> | undefined>(undefined);
   /**
    * Client-declared tools (`view`/`ask`/`function`) the model may call. When
    * provided, a coordinator ships their catalog to the agent, runs `function`
@@ -918,7 +949,7 @@ export class ChatComponent {
 
   private readonly classifiers = new Map<
     string,
-    { generation: string; classifier: ContentClassifier; content?: string }
+    { generation: string; plain: boolean; classifier: ContentClassifier; content?: string; phase?: MessageDelivery['phase'] }
   >();
   private readonly markdownDocuments = new Map<string, StreamingMarkdownDocument>();
   private readonly ownedMarkdownBodies = new Map<string, {
@@ -926,8 +957,11 @@ export class ChatComponent {
     classifier: ReturnType<typeof signal<ContentClassifier>>;
     content: ReturnType<typeof signal<string>>;
     delivery: ReturnType<typeof signal<Pick<Message, 'id' | 'delivery'>>>;
+    message: ReturnType<typeof signal<Message>>;
     generation: string;
     classifiedContent: string;
+    classifiedPhase: MessageDelivery['phase'];
+    classifiedRole: Message['role'];
     bridge?: EffectRef;
   }>();
   private ownedMarkdownAgent?: Agent;
@@ -1014,7 +1048,14 @@ export class ChatComponent {
     return last?.role === 'assistant' && last.delivery.phase === 'streaming';
   });
 
+  /**
+   * True once this chat has rendered in a browser; never on a server.
+   * Interactive blocks are placed only after it; see `ownedIntelligentUi`.
+   */
+  private readonly renderedOnce = signal(false);
+
   constructor() {
+    afterNextRender(() => this.renderedOnce.set(true));
     // Answering an approval removes its panel and the focused button with it;
     // continue in the composer instead of dropping focus to <body>. The run that
     // follows the answer may keep the composer disabled, so focus stays owed
@@ -1639,21 +1680,26 @@ export class ChatComponent {
       liveIds?.add(id);
       const content = messageContent(message);
       const generation = message.delivery.generation;
+      const phase = message.delivery.phase;
       let entry = this.ownedMarkdownBodies.get(id);
       if (!entry) {
         const classifier = signal(this.classifyMessage(content, message));
         const contentSignal = signal(content);
         const delivery = signal<Pick<Message, 'id' | 'delivery'>>({ id, delivery: { ...message.delivery } });
+        // A mutable adapter can publish the same object again.
+        const current = signal(message, { equal: () => false });
+        const interactive = this.ownedIntelligentUi(current);
         const document = computed(() => {
           const markdown = classifier().markdown();
           return markdown ? this.markdownDocumentFor(markdown, delivery()) : null;
         });
         entry = {
           context: {
-            classifier, content: contentSignal, document,
-            presentation: this.ownedMarkdownPresentation(content, classifier()),
+            classifier, content: contentSignal, document, interactive,
+            presentation: this.ownedMarkdownPresentation(content, classifier(), interactive()),
           },
-          classifier, content: contentSignal, delivery, generation, classifiedContent: content,
+          classifier, content: contentSignal, delivery, message: current, generation,
+          classifiedContent: content, classifiedPhase: phase, classifiedRole: message.role,
         };
         this.ownedMarkdownBodies.set(id, entry);
         this.transcript()?.invalidate(id);
@@ -1668,19 +1714,27 @@ export class ChatComponent {
           }
         }, { injector: this.injector, manualCleanup: true });
       } else {
-        if (entry.generation !== generation || entry.classifiedContent !== content) {
+        // The last streaming update and the completion usually carry the same
+        // content, so the phase is part of the witness.
+        const reclassify = entry.generation !== generation || entry.classifiedContent !== content ||
+          entry.classifiedPhase !== phase || entry.classifiedRole !== message.role;
+        if (reclassify) {
           const classifier = this.classifyMessage(content, message);
           entry.classifier.set(classifier);
           entry.content.set(content);
           // Commit the witness only after classifier.update has succeeded.
           entry.generation = generation;
           entry.classifiedContent = content;
+          entry.classifiedPhase = phase;
+          entry.classifiedRole = message.role;
         }
         const prior = entry.delivery();
-        if (prior.delivery.generation !== generation || prior.delivery.phase !== message.delivery.phase) {
+        const delivered = prior.delivery.generation !== generation || prior.delivery.phase !== phase;
+        if (delivered) {
           entry.delivery.set({ id, delivery: { ...message.delivery } });
           this.transcript()?.invalidate(id);
         }
+        if (reclassify || delivered || untracked(entry.message) !== message) entry.message.set(message);
         // Normal message updates already check this template. Commit first so
         // the scheduled bridge does not mark it again for the same snapshot.
         if (this.refreshOwnedMarkdownPresentation(entry.context, content, entry.classifier())) {
@@ -1696,18 +1750,67 @@ export class ChatComponent {
     this.markdownMessages = messages;
   }
 
-  private ownedMarkdownPresentation(content: string, classifier: ContentClassifier): OwnedMarkdownPresentation {
+  /**
+   * The interactive blocks of one row. A message is looked at only while a
+   * renderer is set and its content has a fenced code block. It hosts blocks
+   * when it is an assistant message that names the block language (or, while
+   * it streams, ends in a fence that may still name it) and the application
+   * accepts it. Only then is anything withheld, and only those fences: any
+   * other code block is code from the first paint. The code that finds and
+   * hosts blocks loads the first time a message that names the language is
+   * accepted, so a chat with no renderer, and answers with ordinary code,
+   * never load it.
+   *
+   * A chat's first render never places a block, and a server never loads the
+   * code: what a row shows first depends on its message alone, not on what
+   * the page loaded before, so server markup and a browser's first render
+   * agree. The blocks follow that render.
+   */
+  private ownedIntelligentUi(message: () => Message): Signal<ɵOwnedIntelligentUi | undefined> {
+    let row: ɵIntelligentUiRow | undefined;
+    return computed(() => {
+      const renderer = this.intelligentUi();
+      const current = message();
+      const content: unknown = current.content;
+      if (!renderer || typeof content !== 'string' || !FENCE.test(content)) {
+        // A message looked at again starts over, as its renderers do.
+        row = undefined;
+        return undefined;
+      }
+      const rendered = this.renderedOnce();
+      const runtime = rendered ? intelligentUiRuntime() : undefined;
+      // The loaded code asks the application itself.
+      if (runtime) return (row ??= runtime())(renderer, current, this.intelligentUiLabels());
+      row = undefined;
+      // Without the code a fence stays ordinary code.
+      if (runtime === null) return undefined;
+      const hosts = hostsIntelligentUi(current, content, renderer);
+      if (!hosts) return undefined;
+      if (rendered && hosts === 'named') void loadIntelligentUi();
+      return pendingIntelligentUi(content);
+    });
+  }
+
+  private ownedMarkdownPresentation(
+    content: string, classifier: ContentClassifier, interactive: ɵOwnedIntelligentUi | undefined,
+  ): OwnedMarkdownPresentation {
+    const type = classifier.type();
+    const spec = classifier.spec();
     return {
-      content, type: classifier.type(), spec: classifier.spec(),
+      content, type,
+      // Only a tree whose root element has a type reaches the template, so
+      // JSON that is not a spec never asks for the renderer or the catalog.
+      spec: renderableSpec(spec) ? spec : null,
       a2uiSource: classifier.a2uiSource(),
+      copyText: interactive ? interactive.copyText : content,
     };
   }
 
   private refreshOwnedMarkdownPresentation(context: OwnedMarkdownRowContext, content: string, classifier: ContentClassifier): boolean {
-    const next = this.ownedMarkdownPresentation(content, classifier);
+    const next = this.ownedMarkdownPresentation(content, classifier, context.interactive?.());
     const prior = context.presentation;
     if (prior.content === next.content && prior.type === next.type && prior.spec === next.spec
-      && prior.a2uiSource === next.a2uiSource) return false;
+      && prior.a2uiSource === next.a2uiSource && prior.copyText === next.copyText) return false;
     Object.assign(prior, next);
     return true;
   }
@@ -1727,20 +1830,33 @@ export class ChatComponent {
     return row.context.presentation;
   }
 
+  /**
+   * The classifier that decides how a message's content is shown. Only an
+   * assistant message is classified. Pass the message's `role`: with any
+   * other role the content is plain Markdown whatever it holds, so text the
+   * assistant did not write can never become a surface. Without a role the
+   * message is taken to be the assistant's.
+   */
   classifyMessage(
     content: string,
-    message: Pick<Message, 'id' | 'delivery'>,
+    message: Pick<Message, 'id' | 'delivery'> & { readonly role?: Message['role'] },
   ): ContentClassifier {
     const generation = message.delivery.generation;
+    const plain = message.role !== undefined && message.role !== 'assistant';
     let entry = this.classifiers.get(message.id);
-    if (!entry || entry.generation !== generation) {
+    if (!entry || entry.generation !== generation || entry.plain !== plain) {
       entry?.classifier.dispose();
-      entry = { generation, classifier: createContentClassifier() };
+      entry = {
+        generation, plain,
+        classifier: plain ? createPlainContentClassifier() : createContentClassifier(),
+      };
       this.classifiers.set(message.id, entry);
     }
-    if (entry.content !== content) {
-      entry.classifier.update(content);
+    const phase = message.delivery.phase;
+    if (entry.content !== content || entry.phase !== phase) {
+      entry.classifier.update(content, phase);
       entry.content = content;
+      entry.phase = phase;
     }
     return entry.classifier;
   }

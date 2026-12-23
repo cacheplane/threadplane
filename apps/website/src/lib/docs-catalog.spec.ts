@@ -48,7 +48,7 @@ describe('explicit narrative document catalog', () => {
     }
     expect(new Set(documentCatalog.map(doc => doc.id)).size).toBe(documentCatalog.length);
     const variants = getNarrativeDocuments();
-    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(120);
+    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(121);
     expect(getDocumentVariant('runtimes/aws-strands/agentcore', 'react')?.href)
       .toBe('/docs/react/runtimes/aws-strands/agentcore');
     expect(getDocumentVariant('chat/components/chat', 'react')?.title).toBe('Chat');
@@ -56,7 +56,7 @@ describe('explicit narrative document catalog', () => {
     const lessons = (scope: 'angular' | 'react') =>
       variants.filter(doc => doc.scope === scope && doc.lessonId).map(doc => doc.id);
     expect(lessons('react')).toEqual(lessons('angular'));
-    expect(lessons('react')).toHaveLength(41);
+    expect(lessons('react')).toHaveLength(42);
     expect(getDocumentVariant('chat/components/chat-message', 'react')).toMatchObject({
       source: 'react/chat/components/chat-message.mdx',
       apiEntrypointIds: ['react/chat'],
