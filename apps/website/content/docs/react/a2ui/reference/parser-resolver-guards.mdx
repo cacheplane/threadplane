@@ -5,12 +5,13 @@ description: "Read JSONL, diagnose invalid frames and inspect resolved nodes in 
 
 # Parsing and inspecting frames
 
-The package root exposes both streaming and single-frame APIs. All accept only A2UI 1.0.
+The package root exposes streaming, single-frame and whole-message APIs. All accept only A2UI 1.0.
 
 | API | When to use it |
 | --- | --- |
 | `decodeA2ui(value)` | Check a single unknown value and return an owned frame. Throws for invalid structure. |
 | `inspectA2ui(value)` | Get local diagnostics for a producer, including paths and suggested fixes. |
+| `inspectA2uiMessage(source, options?)` | Check a finished message for what is refused or left undrawn. |
 | `createA2uiMessageParser()` | Consume chunks with `push` and receive arrays of complete typed frames. Flush the final line with `end()`. |
 | `createA2uiStream(runtime)` | Apply newline-delimited frames directly to a runtime. |
 | `negotiateA2ui(peer)` | Check whether the peer advertises 1.0 Basic support. |
@@ -30,6 +31,70 @@ export function receive(input: unknown) {
 ```
 
 The runtime checks the catalog and lifecycle against the current session. A structurally valid frame can still fail, for example when it targets a deleted surface. Handle errors at the transport boundary. JSONL readers limit each line to 1,048,576 UTF-16 code units by default.
+
+## Inspect a finished message
+
+`inspectA2uiMessage(source, options?)` answers whether a whole message draws. It applies the message to a private runtime and returns a `MessageFinding[]`. An empty array means that it found no problem, within the limits listed below. Use it in tests, in evaluations and when you debug a saved reply.
+
+```ts
+import { inspectA2uiMessage, type MessageFinding } from '@threadplane/a2ui';
+
+export function describeProblems(content: string): string[] {
+  return inspectA2uiMessage(content).map(
+    ({ severity, code, line, fix }: MessageFinding) =>
+      `${severity} ${code}${line ? ` on line ${line}` : ''}: ${fix}`,
+  );
+}
+```
+
+`source` is JSONL text or an array of frames. Leading whitespace is skipped, and if the text then starts with the `---a2ui_JSON---` marker that the chat looks for, everything after the marker is inspected. A test can therefore pass `message.content` directly. Text without the marker is read as JSONL.
+
+`options` takes the same `RuntimeOptions` as `createA2uiRuntime`. Pass the catalogs, `allowDataModel`, `renderFallbacks` and other settings that your application uses, because they decide what is accepted. Options that cannot create a runtime throw.
+
+The inspection is read-only. Nothing is sent to the agent, no `callRendererFunction` request is run and no action is executed. Bindings are still resolved, which evaluates the catalog functions of the host as rendering does.
+
+### Finding fields
+
+| Field | Meaning |
+| --- | --- |
+| `severity` | `'error'` means that the chat does not draw the message, or a whole surface of it. `'warning'` means that the message draws, with something missing, a placeholder or something ignored. |
+| `code` | The code of the rejection, or one of the codes below. |
+| `fix` | A sentence that describes the problem. |
+| `path` | For a rejected frame, a JSON pointer into that frame where one is known. Otherwise `/`. |
+| `line` | The 1-based number of the frame: its non-empty line in text, or its position in an array. Set for rejections and `FUNCTION_CALL_NOT_CHECKED`. |
+| `surfaceId` | The surface, when known. |
+| `componentId` | The component, when known. |
+
+### Rejections
+
+The first refused frame ends the inspection, and that rejection is the only finding returned, because the chat stops there too. Every rejection is an `error`. These are common codes; the runtime can report others.
+
+| Code | Example cause |
+| --- | --- |
+| `INVALID_FRAME` | A line that is not JSON or is over the line limit, a frame without `version: "1.0"`, or `sendDataModel` without `allowDataModel`. |
+| `VALIDATION_FAILED` | An unrecognized property, a wrong value type, an unknown component type or an unknown function. |
+| `INTEGRITY_ERROR` | An update before its surface exists, or a second `createSurface` for one ID. |
+| `CATALOG_NOT_FOUND` | A catalog that the host did not register. |
+| `RECURSION_LIMIT_EXCEEDED` | A component that contains itself. |
+
+### Findings after every frame is applied
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `NO_SURFACE` | `error` | No surface remains, so nothing is drawn. |
+| `NO_ROOT` | `error` | A surface has no component with the ID `root`. |
+| `UNKNOWN_COMPONENT_TYPE` | `error` | `root` has a type that no registered catalog defines, so nothing is drawn. |
+| `UNKNOWN_COMPONENT_TYPE` | `warning` | Another component has an unknown type. A placeholder is drawn. |
+| `CYCLIC_REFERENCE` | `warning` | A component contains itself. A placeholder is drawn. |
+| `UNDEFINED_CHILD` | `warning` | A component refers to a child that no message defines. Reported once for each missing child. |
+| `UNATTACHED_COMPONENT` | `warning` | A defined component is not attached to `root`, so it is never drawn. |
+| `FUNCTION_CALL_NOT_CHECKED` | `warning` | The message holds a function call or response. Its outcome is not checked. |
+
+`UNKNOWN_COMPONENT_TYPE` and `CYCLIC_REFERENCE` appear here only with `renderFallbacks`. Without it the runtime refuses the frame.
+
+### Limits
+
+A list template that names a component no message defines is not reported while its list is empty. It is reported once the list has an item. A `@path` binding with no data behind it is not reported either.
 
 ## Read a resolved component
 
