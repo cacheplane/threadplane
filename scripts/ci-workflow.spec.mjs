@@ -2754,7 +2754,7 @@ it('verifies the generative UI engine in the Library quality lane', async () => 
   assert.doesNotMatch(step, /continue-on-error|\|\|\s*true|set\s+\+e/);
   const project = JSON.parse(await readFile('libs/intelligent-ui/project.json', 'utf8'));
   for (const target of ['lint', 'test', 'check-package']) assert.ok(project.targets[target], target);
-  assert.ok(project.tags.includes('scope:library'), 'a change to the engine must schedule this job');
+  assert.ok(!project.tags.includes('scope:library'), 'the tag would require an API reference; ci-scope.mjs schedules this job by path');
 });
 
 it('verifies the React generative UI example on the first chat shard', async () => {

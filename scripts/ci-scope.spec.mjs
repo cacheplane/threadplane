@@ -346,6 +346,7 @@ describe('decisions compatibility gate', () => {
   for (const file of [
     'fixtures/decisions/systemone/decisions/placeholder.json',
     'fixtures/generative-ui/turns.json',
+    'libs/intelligent-ui/src/runtime.ts',
     'packages/threadplane-middleware/uv.lock',
   ])
     it(`requires library for ${file}`, () => {

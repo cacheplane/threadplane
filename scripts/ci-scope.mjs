@@ -160,6 +160,9 @@ const PARITY_PREFIXES = [
   'fixtures/decisions/',
   // Recorded answers the content, React and engine suites replay.
   'fixtures/generative-ui/',
+  // The library lane tests this private engine. The scope:library tag is for
+  // published libraries, which must have an API reference.
+  'libs/intelligent-ui/',
   'packages/threadplane-middleware/',
   `${parityScope.docsRoot}/`,
   ...[...parityScope.libraries, ...foundationProjects]
