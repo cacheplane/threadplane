@@ -105,7 +105,7 @@ interface ReportRow {
         font-family: var(--tplane-chat-debug-font-mono);
       }
       .a2ui__path {
-        color: var(--tplane-chat-debug-text-subtle);
+        color: var(--tplane-chat-debug-text-muted);
       }
       .a2ui__source {
         margin: 4px 0 0;
