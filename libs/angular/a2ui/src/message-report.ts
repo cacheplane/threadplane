@@ -15,6 +15,12 @@ function messageLines(source: string): string[] {
   return text.split(/\r?\n/).filter((line) => line.trim());
 }
 
+/** Whether a newline follows the `line`-th non-empty line, so no more text can change it. */
+export function isA2uiLineComplete(source: string, line: number): boolean {
+  const ended = source.slice(0, source.lastIndexOf('\n') + 1);
+  return messageLines(ended).length >= line;
+}
+
 /** The report rows for a finished message: the first 50 findings, and how many more there are. */
 export function describeA2uiMessage(
   source: string,

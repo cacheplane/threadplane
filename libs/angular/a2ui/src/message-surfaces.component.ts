@@ -25,7 +25,11 @@ import {
   type A2uiV1Catalogs,
 } from './native-surface.component';
 import { a2uiBasicCatalog } from './catalog/index';
-import { a2uiConsoleLine, describeA2uiMessage } from './message-report';
+import {
+  a2uiConsoleLine,
+  describeA2uiMessage,
+  isA2uiLineComplete,
+} from './message-report';
 
 declare const ngDevMode: boolean;
 
@@ -41,6 +45,7 @@ function createMessageReporter() {
   let last:
     | {
         source: string;
+        /** A complete line was refused, so appended text changes nothing. */
         rejected: boolean;
         report: ReturnType<typeof describeA2uiMessage> | undefined;
       }
@@ -93,7 +98,7 @@ function createMessageReporter() {
         });
         return;
       }
-      // A rejected message that only grows is refused at the same frame.
+      // A message that only grows past a complete bad line is refused there again.
       if (
         !last ||
         !(
@@ -103,7 +108,10 @@ function createMessageReporter() {
       ) {
         const report = inspect(source, runtime);
         const rejected = !!report?.findings.some(
-          ({ severity, line }) => severity === 'error' && line !== undefined
+          ({ severity, line }) =>
+            severity === 'error' &&
+            line !== undefined &&
+            isA2uiLineComplete(source, line)
         );
         last = { source, rejected, report };
       }
@@ -199,13 +207,9 @@ export class A2uiMessageSurfacesComponent {
       effect(() => {
         const source = this.source();
         const finished = !this.streaming() || this.rejected();
+        const label = `Message ${this.messageIndex() + 1}`;
         untracked(() =>
-          reporter.update(
-            `Message ${this.messageIndex() + 1}`,
-            source,
-            finished,
-            this.runtimeOptions()
-          )
+          reporter.update(label, source, finished, this.runtimeOptions())
         );
       });
     }

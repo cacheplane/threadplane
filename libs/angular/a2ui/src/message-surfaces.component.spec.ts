@@ -377,6 +377,15 @@ describe('A2uiMessageSurfacesComponent development findings', () => {
     expect(ɵa2uiMessageReports()[0].label).toBe('Message 3');
   });
 
+  it('relabels its report when the message moves, without printing again', () => {
+    const { set } = create({ source: BAD });
+    set({ messageIndex: 4 });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(ɵa2uiMessageReports()).toMatchObject([
+      { label: 'Message 5', findings: [{ code: 'VALIDATION_FAILED' }] },
+    ]);
+  });
+
   it('removes its report when destroyed', () => {
     const { fixture } = create({ source: BAD });
     create({ source: surface('s', 'Hello') });
@@ -432,6 +441,32 @@ describe('A2uiMessageSurfacesComponent development findings', () => {
     expect(error).toHaveBeenCalledWith(BAD_LINE);
     expect(ɵa2uiMessageReports()).toMatchObject([
       { status: 'checked', findings: [{ code: 'VALIDATION_FAILED' }] },
+    ]);
+  });
+
+  it('inspects again when an unfinished rejected line completes', () => {
+    const source = surface('s', 'Hello');
+    const { fixture, set } = create({ source: source.slice(0, -20) });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(
+      '[threadplane] A2UI message not drawn: line 2, /: The line is not valid JSON.'
+    );
+    set({ source });
+    expect(fixture.nativeElement.textContent).toContain('Hello');
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+    expect(ɵa2uiMessageReports()).toMatchObject([
+      { status: 'checked', findings: [] },
+    ]);
+  });
+
+  it('prints what is wrong with the line once it completes', () => {
+    const { set } = create({ source: BAD.slice(0, -20) });
+    set({ source: BAD });
+    expect(error).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenLastCalledWith(BAD_LINE);
+    expect(ɵa2uiMessageReports()).toMatchObject([
+      { findings: [{ code: 'VALIDATION_FAILED' }] },
     ]);
   });
 
@@ -492,5 +527,26 @@ describe('A2uiMessageSurfacesComponent development findings', () => {
       '[threadplane] A2UI message could not be inspected: No second runtime'
     );
     expect(fixture.nativeElement.textContent).toContain('Hello');
+  });
+});
+
+describe('A2uiMessageSurfacesComponent with ngDevMode false', () => {
+  type Global = typeof globalThis & { ngDevMode?: unknown };
+  // Angular's test environment defines the global itself and reads it while
+  // resetting TestBed, so restore it rather than deleting it.
+  const original = (globalThis as Global).ngDevMode;
+  afterEach(() => {
+    (globalThis as Global).ngDevMode = original;
+  });
+
+  it('renders the message, and prints and records nothing', () => {
+    (globalThis as Global).ngDevMode = false;
+    const fixture = render(surface('s', 'Hello') + '{"version":"1.0"}\n');
+    render(surface('s', 'Drawn'));
+    expect(fixture.nativeElement.textContent).toContain('unavailable');
+    expect(document.body.textContent).toContain('Drawn');
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    expect(ɵa2uiMessageReports()).toEqual([]);
   });
 });
