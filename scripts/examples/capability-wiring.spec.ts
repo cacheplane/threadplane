@@ -872,7 +872,7 @@ describe('cockpit capability wiring', () => {
     expect(orphans).toEqual([]);
   });
 
-  it('mirrors explicit runtime adapters for exactly 35 configurable and six static Angular applications', () => {
+  it('mirrors explicit runtime adapters for exactly 35 configurable and seven static Angular applications', () => {
     const filesystemProjects = readdirSync(cockpitRoot, {
       withFileTypes: true,
     })
@@ -933,7 +933,7 @@ describe('cockpit capability wiring', () => {
     ).toHaveLength(35);
     expect(
       registryAdapters.filter((adapter) => adapter === 'none')
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     expect(registryAdapters).not.toContain(undefined);
     expect(mismatches).toEqual([]);
   });
@@ -4444,7 +4444,7 @@ describe('cockpit capability wiring', () => {
         : [{ project: capability.angularProject, forbidden }];
     });
 
-    expect(staticCapabilities).toHaveLength(6);
+    expect(staticCapabilities).toHaveLength(7);
     expect(violations).toEqual([]);
   });
 

@@ -176,7 +176,8 @@ describe('Chat owned default markdown body', () => {
       historicalHelperVisits: historicalVisits.length, historicalVisitsById, historicalClassifierUpdates: historicalUpdates, tailClassifierUpdates: tailUpdates })}\n`);
     // These counts measure different operations; none is a total-work or timing claim.
     expect(historicalUpdates, 'unchanged historical classifier bodies').toBe(0);
-    expect(tailUpdates, 'changed tail reaches the actual classifier').toBe(1);
+    // Once for the delta and once for the completion, which classifies again.
+    expect(tailUpdates, 'changed tail reaches the actual classifier').toBe(2);
     expect(view.markdown('tail').document().phase).toBe('complete');
     expect(historicalVisits, 'historical markdownDocumentFor visits after creation').toHaveLength(0);
     for (const [id, count] of Object.entries(historicalVisitsById)) expect(count, `${id} markdownDocumentFor visits after creation`).toBe(0);

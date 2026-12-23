@@ -1,6 +1,6 @@
 ---
 title: Generative UI
-description: Display a React dashboard inside chat and choose when to show Markdown, a Render spec or an A2UI surface.
+description: Display a React dashboard inside chat and mix Markdown, Render specs, A2UI surfaces and Intelligent UI blocks in one conversation.
 ---
 
 # Show a dashboard inside a React conversation
@@ -12,6 +12,7 @@ Let's ask an agent for an airline dashboard and then change the data without rep
 1. Choose a renderer for an assistant message.
 2. Display only components your app knows.
 3. Keep a layout and its data in sync.
+4. Use JSON Render, A2UI and Intelligent UI in one conversation.
 
 ## How does Chat choose a renderer?
 
@@ -39,11 +40,13 @@ export function Dashboard({ session }: { session: AgentSession }) {
 ~~~
 
 An opening `{` after whitespace starts a possible Render spec when you supply a registry.
+Once the message is complete, it is a spec only if its root element has a type.
 A `---a2ui_JSON---` marker sends the remaining lines to `renderA2ui`.
 The `MessageA2uiContent` object contains the message ID, source, streaming flag and placeholder.
 The [A2UI 1.0 reader](/docs/react/chat/a2ui/surface-component) tracks surfaces for that message.
 Other text keeps its Markdown.
 Enable only the formats your agent produces.
+[Three formats in one conversation](#three-formats-in-one-conversation) adds the third one, Intelligent UI blocks inside a Markdown answer.
 
 `sourceDetails` adds a closed disclosure under a surface.
 Use a `MessageSourceLabels` object to change the summary and headings.
@@ -90,6 +93,115 @@ One LangGraph target handles the thread, streaming and checkpoint reads.
 Reloading clears the local view.
 
 <ExampleCode file="cockpit/chat/generative-ui/react/src/connection.ts" />
+
+## Three formats in one conversation
+
+One conversation can hold a Render spec, an A2UI surface and a Markdown answer with Intelligent UI blocks.
+Chat decides from the content of each assistant message, so an earlier answer keeps its format when the next answer uses another one.
+
+| Format | The agent sends | Your application supplies | Local state lives in |
+| --- | --- | --- | --- |
+| JSON Render | A spec with `root` and `elements` as the whole message | `registry`, and optionally `store` and `handlers` | Your store, or a store for that message |
+| A2UI 1.0 | `---a2ui_JSON---` followed by JSONL envelopes as the whole message | `renderA2ui` and a catalog | The A2UI surface model |
+| Intelligent UI | Markdown with up to four `threadplane-ui-v1` fences | `intelligentUi` with an `accepts` predicate | An isolated QuickJS guest for each block |
+
+Picture one airline thread.
+A traveler asks which flight delays to be told about, and a form fits: A2UI.
+The traveler asks for the operations dashboard and then filters it to cancellations, which updates views your application registered: JSON Render.
+The traveler asks what connection time is left if the first flight is 25 minutes late, and the model writes a small calculation with a slider: Intelligent UI.
+Moving that slider sends no request.
+
+<Callout type="warning" title="Intelligent UI is a private preview">
+`@threadplane/intelligent-ui` is not published to npm, so the third format cannot be installed yet.
+JSON Render and A2UI do not depend on it.
+</Callout>
+
+### Is placement the same as format?
+
+No.
+Format is what the message is.
+Placement is where it renders.
+
+A Render spec or an A2UI stream is placed as the whole message: one surface in place of the text.
+Chat hides the built-in message actions on a surface, because there is no prose to copy.
+An A2UI message can publish several surfaces, and they all belong to that one message.
+
+Intelligent UI blocks are placed inline.
+The message stays Markdown, the blocks render between the prose in order, and the message keeps its actions because the prose is the answer.
+JSON Render and A2UI have no inline form in this release.
+
+### How do I enable each format?
+
+Each key of `generativeUi` turns on one format.
+
+```jsx
+import { Chat } from '@threadplane/react/chat';
+import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
+import { intelligentUi } from '@threadplane/intelligent-ui/react/chat';
+
+// Create the registration once, outside render.
+const answers = intelligentUi({
+  accepts: (message) => trustedIds.has(message.id),
+});
+
+const ui = {
+  registry, // JSON Render
+  renderA2ui: (content) => <A2uiMessageSurfaces content={content} />, // A2UI 1.0
+  intelligentUi: answers, // Intelligent UI
+};
+
+export function Conversation({ session }) {
+  return <Chat session={session} generativeUi={ui} />;
+}
+```
+
+`trustedIds` stands for a set your application keeps: the IDs of the answers its own session received from a route it trusts.
+A message is treated as a surface only when its renderer is configured.
+Without `registry`, a spec shows as text.
+Without `renderA2ui`, an A2UI message shows as its source.
+Without `intelligentUi`, or for a message that `accepts` refuses, a block shows as an ordinary code block.
+
+### How does Chat classify a message?
+
+Only assistant messages are classified.
+A user message or a tool result is plain Markdown whatever it contains, so fetched text never reaches your handlers or your store.
+React chat and Angular chat share one decision, `classifyMessageContent` from `@threadplane/content/messages`.
+
+| Content | While streaming | When complete |
+| --- | --- | --- |
+| Empty | Nothing yet | Markdown |
+| Starts with `---a2ui_JSON---` | A2UI | A2UI |
+| A strict prefix of that marker, such as `---` | Nothing yet | Markdown |
+| Starts with `{` followed by `"` or `}` | A possible spec, shown as a placeholder | A spec if its root element has a type, otherwise Markdown |
+| Anything else, including `{name} said hello` | Markdown | Markdown |
+
+<Callout type="info" title="Two behaviors changed on purpose">
+A completed JSON message that is not a renderable spec, such as `{"answer":42}`, now renders as Markdown and keeps its message actions.
+Before, React showed the text and removed the actions.
+A truncated spec that can still render keeps rendering.
+
+A completed message that is only a prefix of the A2UI marker, such as `---`, renders as Markdown.
+React already did this.
+Angular chat now does the same instead of waiting forever.
+</Callout>
+
+### What does Copy copy?
+
+Copy copies prose.
+For a completed answer with rendered blocks, Copy copies the text with each block removed, and `messageActions.onCopy` receives that text.
+Program source is never copied in place of the explanation.
+Without `intelligentUi`, the blocks show as code and Copy copies the content as it is.
+
+### What does an Intelligent UI block need?
+
+Three things, and the [Intelligent UI guide](/docs/react/render/guides/intelligent-ui) covers each one in depth.
+
+- **Authorization by trusted provenance.** `accepts` returns `true` only for a message your own session received from a route you trust. The fence only locates a block. Never decide from the text.
+- **Limits.** A message can hold 4 blocks and 65,536 UTF-16 code units. A block over a limit, an unclosed block and every block of a failed run show a labelled fallback, and a broken block leaves its neighbors usable.
+- **Isolation.** A block runs in a QuickJS guest in a worker with no DOM, no network and no access to your handlers or store. The language is a restricted subset of JSX. Unrestricted browser JavaScript is not supported.
+
+`intelligentUi({ accepts })` is the ready-made level, `components: { range }` replaces a control, and `usePartAnswer` is headless.
+The same guide has the [server helpers](/docs/react/render/guides/intelligent-ui#prompt-and-validate-on-the-server) for TypeScript and Python and the [transports table](/docs/react/render/guides/intelligent-ui#which-transports-carry-it).
 
 ## Conclusion
 

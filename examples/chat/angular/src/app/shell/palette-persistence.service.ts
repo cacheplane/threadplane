@@ -26,7 +26,7 @@ export type PaletteKey = keyof PaletteState;
 const ALLOWED = {
   model:       new Set(['gpt-6.2-sol', 'gpt-6.1-terra', 'gpt-6-luna']),
   effort:      new Set(['default', 'none', 'low', 'medium', 'high']),
-  genUiMode:   new Set(['a2ui', 'json-render']),
+  genUiMode:   new Set(['a2ui', 'json-render', 'intelligent-ui']),
   theme:       new Set(['default-dark', 'default-light', 'material-dark', 'material-light']),
   colorScheme: new Set<string>(['light', 'dark']),
   sidenavMode: new Set<string>(['expanded', 'collapsed']),

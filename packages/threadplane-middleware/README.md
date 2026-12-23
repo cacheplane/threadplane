@@ -250,6 +250,111 @@ decision model's full input on its own run in LangSmith.
 `pick_many` and `band` are uncalibrated. Check them against labelled examples
 from your own traffic before you rely on them.
 
+## Experimental generative UI format selection
+
+This helper is experimental and unreleased. Its signature may change before a release.
+
+`select_generative_ui_format` picks the format of the next answer from three
+separate inputs: what the user or app asked for, what the client says it can
+render, and what this deployment may produce.
+
+```python
+from threadplane.middleware.langgraph import select_generative_ui_format
+
+fmt = select_generative_ui_format(
+    preference=state.get("gen_ui_mode"),      # untrusted, from submit state
+    supported=state.get("gen_ui_formats"),    # app-owned list from the client, or None
+    allowed=["a2ui", "json-render"],          # server configuration
+    fallback="a2ui",                          # default "markdown"
+)
+```
+
+The formats are `"a2ui"`, `"json-render"`, `"intelligent-ui"` and `"markdown"`
+(`GenerativeUiFormat`). `allowed` and `fallback` are keyword-only.
+
+- The result is `preference` when it is one of those four names, is in
+  `allowed`, and `supported` is `None` or contains it.
+- A `"markdown"` preference is always honored, whatever `allowed` and
+  `supported` say, because every client reads Markdown.
+- Otherwise the result is `fallback`. A missing or unknown preference is the
+  fallback. It is never silently another format.
+- `supported=None` means the client did not advertise, and the preference and
+  the fallback are trusted.
+- `supported` and `allowed` take any sized collection, such as a list, tuple,
+  set, deque or dict keys view. A string, bytes, mapping, iterator or other
+  value is not a collection of formats: as `supported` it rules out every
+  format but `"markdown"`, and as `allowed` it allows nothing, so the result is
+  `"markdown"`.
+- `fallback` must be `"markdown"` or in `allowed`. If it is neither, the result
+  is `"markdown"`. When `supported` is given and leaves the fallback out, the
+  result is `"markdown"` too. In the example above, a client that sends
+  `["json-render"]` and asks for nothing gets `"markdown"`, not `"a2ui"`.
+- The result is never a format outside `allowed`, or one the client ruled out
+  through `supported`, except `"markdown"`. It is
+  always a plain `str`, also when the preference is a `str` subclass or enum.
+
+Names are matched exactly. `gen_ui_mode` and `gen_ui_formats` are your own state
+keys; the helper reads no state itself. Advertised support only stops the server
+producing something the client cannot read. It never authorizes execution on
+the client. `a2ui_renderer_capabilities` is separate and unchanged.
+
+`selectGenerativeUiFormat` in `@threadplane/middleware/langgraph` behaves the
+same. Both are tested against one shared case table.
+
+## Experimental interactive answers
+
+This node is experimental and unreleased. It works with
+`@threadplane/intelligent-ui`, which is a **private preview package that is not
+on npm yet**. You cannot install it from the registry, so the `threadplane-ui`
+command below works only inside the Threadplane repository for now.
+`intelligent_ui_answer` itself has no dependency on that package:
+`instructions` is a string and `compile_message` is any function you pass.
+
+For an application with the Intelligent UI preview, generate
+`answer-instructions.txt` with `threadplane-ui instructions --message` from the matching
+compiler at build time. Use an unbound chat model and a messages reducer.
+
+```python
+from pathlib import Path
+from threadplane.middleware.langgraph import intelligent_ui_answer
+
+instructions = Path("answer-instructions.txt").read_text(encoding="utf-8")
+graph.add_node("answer", intelligent_ui_answer(model, instructions))
+```
+
+Route this async node to END. It returns the original assistant message, so the
+message keeps the ID its tokens streamed under, and it never checkpoints the
+format instructions. Use the same node behind `ag-ui-langgraph`. Set
+`emit_raw_events=False` on `LangGraphAgent` to keep raw model inputs off the
+wire. Only select its output in an opted-in renderer. The host owns compilation
+and rendering. Client tools are independent.
+
+The node raises `ValueError`, and nothing enters graph state, when the model
+result:
+
+- has tool calls or invalid tool calls,
+- has no text,
+- was truncated or withheld, as far as its `response_metadata` says so. The
+  node reads `finish_reason`, `stop_reason`, `done_reason`, `finishReason` and
+  `stopReason`, and rejects the values `length`, `max_tokens`,
+  `max_output_tokens`, `model_context_window_exceeded`, `content_filter`,
+  `content_filtered`, `guardrail_intervened`, `safety`, `recitation` and
+  `refusal` in any letter case. It also rejects `status` `incomplete` and an
+  `incomplete_details` that is not `None`. Every key is read, so a normal or
+  empty value under one does not hide a truncating value under another. A
+  provider that reports truncation under another key or value is not detected,
+- has no message ID. An empty or blank ID counts as none, and so does an `lc_` ID that is
+  not an `lc_run-` ID, which is the one `langchain-core` generates for a message
+  built without an ID. A chat model replaces that with the provider's ID or
+  `lc_run--<run id>`.
+
+For server validation pass `compile_message=validate`, where `validate` is
+a sync or async function that accepts the Markdown and raises on a compiler failure.
+It is validation only and runs after the checks above. The matching preview CLI
+reads the message from stdin with `threadplane-ui check-message -`. Run it with
+a process timeout and no shell. This option needs Node at runtime. Without it
+the caller owns compilation, and a broken block is contained on the client.
+
 ## Development
 
 ```bash

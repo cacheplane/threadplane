@@ -9,7 +9,15 @@ import {
   FakeStreamTransport,
   type AgentTransport,
 } from '@threadplane/langgraph';
-import { DemoShell, shouldSyncCheckpoint, extractItinerary, isConflict } from './demo-shell.component';
+import {
+  DemoShell,
+  shouldSyncCheckpoint,
+  extractItinerary,
+  isConflict,
+  withRerunPreference,
+  withSubmitState,
+} from './demo-shell.component';
+import type { DemoAgent } from './agent-ref';
 import { DEMO_AGENT_REF, type DemoSession } from './agent-ref';
 import type { DemoThreadDirectory } from './demo-threads';
 import { ItineraryStore, type ItineraryStop } from '../itinerary-store';
@@ -525,6 +533,20 @@ describe('DemoShell — URL knob hydration', () => {
     expect(cmp.theme()).not.toBe('retired');
   });
 
+  it('offers Intelligent UI beside A2UI and json-render, and hydrates it from the URL', async () => {
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/embed?genui=intelligent-ui');
+    const fx = TestBed.createComponent(DemoShell);
+    fx.detectChanges();
+
+    const cmp = fx.componentInstance as unknown as {
+      genUiMode: () => string;
+      genUiOptions: () => readonly { value: string; label: string }[];
+    };
+    expect(cmp.genUiOptions().map((option) => option.value)).toEqual(['a2ui', 'json-render', 'intelligent-ui']);
+    expect(cmp.genUiMode()).toBe('intelligent-ui');
+  });
+
   it('does NOT write to localStorage when hydrating from URL (ephemeral semantics)', async () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/embed?theme=material-dark');
@@ -910,6 +932,49 @@ describe('DemoShell — submit injects itinerary into state', () => {
     expect(payload.model).toBe(shell.model());
   });
 
+  it('sends the chosen format as state.gen_ui_mode, one of the three values', async () => {
+    const capturing = new CapturingTransport();
+    TestBed.overrideComponent(DemoShell, {
+      set: { providers: [ItineraryStore, ...capturingAgent(capturing)] },
+    });
+
+    const fx = TestBed.createComponent(DemoShell);
+    fx.detectChanges();
+    const shell = fx.componentInstance;
+
+    expect(shell.genUiMode()).toBe('a2ui');
+    for (const mode of ['a2ui', 'json-render', 'intelligent-ui']) {
+      shell.genUiMode.set(mode);
+      await shell.agent.submit({ message: `in ${mode}` });
+      expect((capturing.lastPayload as { gen_ui_mode?: unknown }).gen_ui_mode).toBe(mode);
+    }
+  });
+
+  it('passes one Intelligent UI registration to every surface, and it refuses a bare fence', () => {
+    TestBed.overrideComponent(DemoShell, {
+      set: { providers: [ItineraryStore, ...capturingAgent(new CapturingTransport())] },
+    });
+    const fx = TestBed.createComponent(DemoShell);
+    fx.detectChanges();
+    const { answers } = fx.componentInstance;
+
+    expect(typeof answers.component).toBe('function');
+    // Text alone never authorizes: no turn of this shell and no mark from the graph.
+    expect(answers.accepts({
+      id: 'restored',
+      role: 'assistant',
+      content: '```threadplane-ui-v1\nfunction Answer() { return <stack><text>x</text></stack> }\n```',
+      delivery: { generation: 'restored', phase: 'complete', outcome: 'success' },
+    })).toBe(false);
+    expect(answers.accepts({
+      id: 'marked',
+      role: 'assistant',
+      content: 'x',
+      delivery: { generation: 'marked', phase: 'complete', outcome: 'success' },
+      extra: { additional_kwargs: { generative_ui_format: 'intelligent-ui' } },
+    })).toBe(true);
+  });
+
   it('sends reasoning_effort null by default and the explicit choice otherwise', async () => {
     const capturing = new CapturingTransport();
     TestBed.overrideComponent(DemoShell, {
@@ -933,5 +998,150 @@ describe('DemoShell — submit injects itinerary into state', () => {
     shell.effort.set('high');
     await shell.agent.submit({ message: 'again' });
     expect((capturing.lastPayload as { reasoning_effort?: unknown }).reasoning_effort).toBe('high');
+  });
+});
+
+describe('withSubmitState — turn record', () => {
+  function fakeAgent() {
+    const sent: unknown[] = [];
+    let settle: (outcome: 'success') => void = () => undefined;
+    const agent = {
+      submit: (input: unknown) => {
+        sent.push(input);
+        return new Promise<'success'>((resolve) => (settle = resolve));
+      },
+    } as unknown as DemoAgent;
+    return { agent, sent, settle: () => settle('success') };
+  }
+
+  it('tells the record what the turn is sent with before the run starts, and ends it when the run ends', async () => {
+    const { agent, sent, settle } = fakeAgent();
+    const events: string[] = [];
+    const derived = withSubmitState(
+      agent,
+      () => ({ gen_ui_mode: 'intelligent-ui' }),
+      (state) => {
+        events.push(`sent:${state.gen_ui_mode}:${sent.length}`);
+        return () => events.push('ended');
+      },
+    );
+
+    const run = derived.submit('simulate a delay');
+    // Recorded before the agent saw the turn, and still open while it runs.
+    expect(events).toEqual(['sent:intelligent-ui:0']);
+    expect(sent).toEqual([{ message: 'simulate a delay', state: { gen_ui_mode: 'intelligent-ui' } }]);
+    settle();
+    await run;
+    await Promise.resolve();
+    expect(events).toEqual(['sent:intelligent-ui:0', 'ended']);
+  });
+
+  it('records nothing for a run with no message', () => {
+    const { agent, sent } = fakeAgent();
+    const onTurn = vi.fn(() => () => undefined);
+    void withSubmitState(agent, () => ({ gen_ui_mode: 'intelligent-ui' }), onTurn).submit(null as never);
+    expect(onTurn).not.toHaveBeenCalled();
+    expect(sent).toEqual([null]);
+  });
+});
+
+describe('withRerunPreference — regenerate and edit', () => {
+  // Both restart a turn from the checkpoint saved before its prompt and
+  // resend only text. That checkpoint holds an earlier turn's Gen UI mode, or
+  // none, so the preference travels as the run's metadata.
+  const message = (id: string, role: 'user' | 'assistant') => ({ id, role, content: id });
+  function fakeSession(branching = true) {
+    let settle: (outcome: 'success') => void = () => undefined;
+    const run = () => new Promise<'success'>((resolve) => (settle = resolve));
+    const regenerate = vi.fn<(messageId: string, options?: unknown) => Promise<'success'>>(run);
+    const edit = vi.fn<(messageId: string, content: string, options?: unknown) => Promise<'success'>>(run);
+    const submit = vi.fn(run);
+    const session = {
+      get threadId() {
+        return 'thread-1';
+      },
+      getSnapshot: () => ({
+        messages: [message('u1', 'user'), message('a1', 'assistant'), message('u2', 'user'), message('a2', 'assistant')],
+      }),
+      submit,
+      ...(branching ? { regenerate, edit } : {}),
+    } as unknown as DemoSession;
+    return { session, regenerate, edit, submit, settle: () => settle('success') };
+  }
+
+  it('regenerates in the preference chosen at that time, sent as run metadata', () => {
+    const { session, regenerate } = fakeSession();
+    let mode = 'a2ui';
+    const derived = withRerunPreference(session, () => mode);
+    mode = 'intelligent-ui';
+    void derived.regenerate?.('a2');
+    expect(regenerate).toHaveBeenCalledWith('a2', { metadata: { gen_ui_mode: 'intelligent-ui' } });
+  });
+
+  it('sends an edit the same way and keeps the run options it was given', () => {
+    const { session, edit } = fakeSession();
+    const signal = new AbortController().signal;
+    const config = { tags: ['demo'], configurable: { tenant: 't1' } };
+    void withRerunPreference(session, () => 'json-render').edit?.('u2', 'Another dashboard', {
+      signal,
+      config,
+      metadata: { source: 'edit', gen_ui_mode: 'x' },
+    });
+    expect(edit).toHaveBeenCalledWith('u2', 'Another dashboard', {
+      signal,
+      config,
+      metadata: { source: 'edit', gen_ui_mode: 'json-render' },
+    });
+  });
+
+  it('tells the record which turn is open, without the prompt that turn sends again, and ends it with the run', async () => {
+    const { session, settle } = fakeSession();
+    const events: string[] = [];
+    const derived = withRerunPreference(session, () => 'intelligent-ui', (mode, transcript) => {
+      events.push(`${mode}:${transcript.join(',')}`);
+      return () => events.push('ended');
+    });
+
+    // The prompt behind a2 is u2: the record must see it as this turn's.
+    const regenerated = derived.regenerate?.('a2');
+    expect(events).toEqual(['intelligent-ui:u1,a1,a2']);
+    settle();
+    await regenerated;
+    await Promise.resolve();
+    expect(events).toEqual(['intelligent-ui:u1,a1,a2', 'ended']);
+
+    const edited = derived.edit?.('u1', 'Edited');
+    expect(events.at(-1)).toBe('intelligent-ui:a1,u2,a2');
+    settle();
+    await edited;
+    await Promise.resolve();
+    expect(events.at(-1)).toBe('ended');
+  });
+
+  it('ends the turn when the session refuses the command', async () => {
+    const { session, regenerate } = fakeSession();
+    regenerate.mockRejectedValueOnce(new Error('running'));
+    const ended = vi.fn();
+    const derived = withRerunPreference(session, () => 'intelligent-ui', () => ended);
+    await expect(derived.regenerate?.('a2')).rejects.toThrow('running');
+    await Promise.resolve();
+    expect(ended).toHaveBeenCalledTimes(1);
+  });
+
+  it('adds nothing when no preference is known yet', () => {
+    const { session, regenerate } = fakeSession();
+    const options = { metadata: { a: 1 } };
+    void withRerunPreference(session, () => undefined).regenerate?.('a2', options);
+    expect(regenerate).toHaveBeenCalledWith('a2', options);
+  });
+
+  it('keeps every other member, and offers the two commands only when the session has them', () => {
+    const { session, submit } = fakeSession(false);
+    const derived = withRerunPreference(session, () => 'intelligent-ui');
+    expect(derived.regenerate).toBeUndefined();
+    expect(derived.edit).toBeUndefined();
+    expect('regenerate' in derived).toBe(false);
+    expect(derived.threadId).toBe('thread-1');
+    expect(derived.submit).toBe(submit);
   });
 });

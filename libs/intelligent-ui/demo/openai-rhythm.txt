@@ -1,0 +1,77 @@
+:::jsx
+function Pads({ pads, toggle }) {
+  return (
+    <grid columns={4}>
+      {pads.map((n, i) => (
+        <button label={"Step " + (i + 1)} pressed={n === 1} onPress={() => toggle(i)}>
+          {i + 1}
+        </button>
+      ))}
+    </grid>
+  )
+}
+
+function Transport({ running, toggleRun, clear }) {
+  return (
+    <row>
+      <button onPress={toggleRun}>{running ? "Pause" : "Play"}</button>
+      <button onPress={clear}>Clear</button>
+    </row>
+  )
+}
+
+function Strip({ pads, current }) {
+  const positions = [20, 58, 96, 134, 172, 210, 248, 286]
+  return (
+    <stack>
+      <svg width={320} height={70} label="Sequencer strip">
+        {positions.map((x, i) => (
+          <rect x={x} y={18} width={26} height={24} rx={4} fill={pads[i] === 1 ? "signal" : "tint"} />
+        ))}
+        {positions.map((x, i) => (
+          <circle cx={x + 13} cy={56} r={4} fill={i === current ? "ink" : "paper"} />
+        ))}
+      </svg>
+    </stack>
+  )
+}
+
+function Status({ pads, current }) {
+  const activeCount = pads.reduce((a, n) => a + n, 0)
+  return <text>Active steps: {activeCount} Current step: {current + 1}</text>
+}
+
+function Answer() {
+  const [pads, setPads] = useState([1, 0, 1, 0, 0, 1, 0, 0])
+  const [running, setRunning] = useState(false)
+  const [current, setCurrent] = useState(0)
+
+  useEffect(() => {
+    if (!running) return
+    return clock.every(250, () => setCurrent(i => (i + 1) % 8))
+  }, [running])
+
+  function toggle(i) {
+    setPads(pads.map((n, j) => (j === i ? (n === 1 ? 0 : 1) : n)))
+  }
+
+  function toggleRun() {
+    setRunning(r => !r)
+  }
+
+  function clear() {
+    setRunning(false)
+    setPads([0, 0, 0, 0, 0, 0, 0, 0])
+    setCurrent(0)
+  }
+
+  return (
+    <stack>
+      <Pads pads={pads} toggle={toggle} />
+      <Transport running={running} toggleRun={toggleRun} clear={clear} />
+      <Strip pads={pads} current={current} />
+      <Status pads={pads} current={current} />
+    </stack>
+  )
+}
+:::

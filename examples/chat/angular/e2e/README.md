@@ -31,6 +31,20 @@ Replay-only. No `OPENAI_API_KEY` needed. Reads committed fixtures from `fixtures
 - `browser-hygiene.spec.ts` — pilot automation for repeated mode-switch hygiene.
 - `visual-polish.spec.ts` — responsive overflow checks at checklist widths.
 - `a2ui-single-bubble.spec.ts`, `interrupt-approval.spec.ts`, `research-subagent.spec.ts` — capability smoke coverage for GenUI, HITL, and subagents.
+- `generative-ui-coexistence.spec.ts` — one conversation with an A2UI form, a JSON Render dashboard and an Intelligent UI simulator: all three stay interactive, the form's button sends exactly one action turn, all three survive a reload and a popup remount with no model request, and the simulator is inert code when its answer is not authorized. A second test checks the dashboard's "delayed only" filter: the on-time rows leave the same surface and return when it is unchecked, with no request to the graph or a model.
+- `intelligent-ui-blocks.spec.ts` — two Intelligent UI blocks in one message keep independent state, take input while the answer is still streaming, and are left out of Copy; a block that does not compile shows the labelled fallback and leaves its neighbor usable.
+- `intelligent-ui-regenerate.spec.ts` — a regenerated Intelligent UI answer comes back as controls, on a first turn and after a turn in another format; one asked for in another format stays code.
+
+Specs that prove a step asked no model anything read the fixture server's
+journal through `modelRequestCount()` in `test-helpers.ts`. Global setup
+exports the server's address as `EXAMPLES_CHAT_AIMOCK_URL`. The journal keeps
+its newest 1000 requests, so the helper throws once it is full instead of
+reporting a count that can no longer change.
+
+The fixtures in `fixtures/generative-ui.json` hold Intelligent UI programs.
+Check an edited answer with
+`node dist/packages/intelligent-ui/cli.js check-message <file>` after
+`npx nx run intelligent-ui:package`.
 
 ## Checklist coverage
 

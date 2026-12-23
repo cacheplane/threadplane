@@ -3535,6 +3535,12 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* Stands in for an Intelligent UI block that did not finish or could not render. */
+.tp-chat-generative-ui__status {
+  margin-block: 12px;
+  color: var(--tp-chat-muted, var(--ds-text-secondary, GrayText));
+  font-size: 13px;
+}
 
 .tp-genui-skeleton {
   display: block;

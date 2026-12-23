@@ -1,0 +1,24 @@
+:::jsx
+function Stepper({ count, removeSeat, addSeat, canRemove, canAdd }) {
+  return (
+    <row>
+      <button onPress={removeSeat} label="Remove seat" disabled={!canRemove}>-</button>
+      <text>{count}</text>
+      <button onPress={addSeat} label="Add seat" disabled={!canAdd}>+</button>
+    </row>
+  )
+}
+function Answer() {
+  const [count, setCount] = useState(3)
+  const removeSeat = () => setCount(c => (c > 1 ? c - 1 : c))
+  const addSeat = () => setCount(c => (c < 12 ? c + 1 : c))
+  const discount = count >= 5 ? 0.8 : 1
+  const total = count * 24 * discount
+  return (
+    <stack>
+      <Stepper count={count} removeSeat={removeSeat} addSeat={addSeat} canRemove={count > 1} canAdd={count < 12} />
+      <text>{"$" + total.toFixed(2)}</text>
+    </stack>
+  )
+}
+:::

@@ -38,6 +38,7 @@ export default defineConfig({
             'chat/src/lib/**/*.spec.ts',
             'chat/src/packaging/**/*.spec.ts',
             'chat/a2ui/**/*.spec.ts',
+            'chat/intelligent-ui/src/**/*.spec.ts',
             'chat/math/src/**/*.spec.ts',
             'chat/shared/src/**/*.spec.ts',
             'chat/citations/src/**/*.spec.ts',

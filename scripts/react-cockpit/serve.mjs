@@ -115,7 +115,7 @@ const server = createServer(async (request, response) => {
   }
   response.writeHead(200, {
     'content-type':
-      { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' }[
+      { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.json': 'application/json' }[
         extname(file)
       ] ?? 'application/octet-stream',
   });

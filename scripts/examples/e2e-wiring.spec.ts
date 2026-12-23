@@ -176,6 +176,19 @@ function activeCockpitE2eWiring(): E2eWiring[] {
         Boolean(project.targets?.['e2e'])
       );
     })
+    // A static demo with no backend (no adapter and no backend directory in
+    // the registry) serves a built page in its e2e: it has no backend cwd,
+    // proxy or recorder to keep aligned. Its ports are still checked against
+    // cockpit/ports.mjs below.
+    .filter(({ project }) => {
+      const capability = capabilities.find(
+        (c) => c.angularProject === project.name
+      );
+      return !(
+        capability?.runtimeAdapter === 'none' &&
+        capability.pythonDir === undefined
+      );
+    })
     .map(({ project, projectJsonPath }) => {
       const projectRoot = dirname(projectJsonPath);
       const globalSetupPath = join(projectRoot, 'e2e/global-setup-impl.ts');

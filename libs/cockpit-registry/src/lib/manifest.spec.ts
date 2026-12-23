@@ -44,6 +44,7 @@ const expectedTopics = {
     ['core-capabilities', 'registry'],
     ['core-capabilities', 'repeat-loops'],
     ['core-capabilities', 'computed-functions'],
+    ['core-capabilities', 'intelligent-ui'],
   ],
   chat: [
     ['getting-started', 'overview'],
@@ -110,7 +111,7 @@ describe('cockpitManifest', () => {
       (entry) => entry.entryKind === 'capability'
     );
 
-    expect(capabilityEntries).toHaveLength(41);
+    expect(capabilityEntries).toHaveLength(42);
 
     for (const entry of capabilityEntries) {
       expect(entry.supportedLanguages).toEqual(['python']);

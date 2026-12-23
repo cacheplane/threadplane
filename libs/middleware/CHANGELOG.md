@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+Experimental. Nothing in this section is released, and no version is assigned yet.
+
+### Added
+
+- `selectGenerativeUiFormat({ preference?, supported?, allowed, fallback? })` and the `GenerativeUiFormat` type (`'a2ui' | 'json-render' | 'intelligent-ui' | 'markdown'`) in `@threadplane/middleware/langgraph`. The result is the preference when it is a known format, is in `allowed`, and `supported` is undefined or contains it; otherwise the fallback (default `'markdown'`). A missing or unknown preference is the fallback. A `'markdown'` preference is always honored, whatever `allowed` and `supported` say. When `supported` is given and leaves the fallback out, the result is `'markdown'`; an undefined `supported` trusts the preference and the fallback. The result is never outside `allowed`, and never a format the client ruled out through `supported`, except `'markdown'`. The Python package's `select_generative_ui_format(preference=None, supported=None, *, allowed, fallback="markdown")` behaves the same, and both are tested against one shared case table.
+- `intelligentUIAnswer(model, instructions, { compile? })`, an experimental final node for a dedicated interactive answer route, and `intelligent_ui_answer(model, instructions, *, compile_message=None)` in the Python package. The node returns the model's original message so the streamed assistant ID is preserved, and never checkpoints the instructions. It rejects a result with tool calls, no text, a truncating reason in `response_metadata`, or no message ID (empty, blank, or a LangChain auto-generated `lc_` ID that is not an `lc_run-` ID). Truncation is read from `finish_reason`, `stop_reason`, `done_reason`, `finishReason` and `stopReason` (values `length`, `max_tokens`, `max_output_tokens`, `model_context_window_exceeded`, `content_filter`, `content_filtered`, `guardrail_intervened`, `safety`, `recitation`, `refusal`, in any letter case; every key is read, so one never hides another), from `status: 'incomplete'`, and from a non-null `incomplete_details`; other spellings are not detected. In TypeScript, a chat model result that has no ID because the run did not stream messages is given `run-<run id>`, so the node works under `graph.invoke()` as the Python node does. It is meant for `@threadplane/intelligent-ui`, a private preview package that is not on npm yet; the node itself does not depend on it.
+
 ## [0.1.0]
 
 ### Added

@@ -1,0 +1,1 @@
+Build a print quote with sliders for copies and designs, a matte or gloss paper selector, and a rush toggle. Charge $2 per matte copy or $3 per gloss copy, $15 per design and $25 for rush. Show the total, a breakdown by expense and a line chart of totals at five fixed quantities. Put the controls first so I can edit them as the answer streams.

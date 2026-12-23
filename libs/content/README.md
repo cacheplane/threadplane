@@ -181,6 +181,62 @@ disposing the projection releases all owners once and makes later projections
 inert. Previously returned rows remain readable. Keep this owner outside views
 and dispose it at the application transcript lifetime boundary.
 
+Every row carries `row.presentation`: its `format` (`pending`, `markdown`, `json-render` or `a2ui`), its `placement`, its ordered `parts`, whether a `surface` rather than prose is what the reader sees, and the `copyText` for Copy. A presentation describes the content, not the host: a framework treats a format as a surface only when the matching renderer is configured, and otherwise renders `row.markdown` with the normal actions. Every message the assistant did not write is plain Markdown, whatever its text.
+
+Text that starts with `{` follows the JSON Render rule. If the first character after the brace is neither `"` nor `}`, it is Markdown at once, so `{name} said` is prose. Otherwise it is a `json-render` candidate while it streams. When complete, text that parses is `json-render` and settled if `renderableSpec` accepts it (a plain object whose `root` names an own key of `elements` holding an object with a string `type`), and Markdown if not. Complete text that does not parse, such as a truncated spec or a spec followed by prose, stays an unsettled candidate with `surface: false`: a framework resolves it by applying `renderableSpec` to the tree its own partial parser built, and shows an unrenderable one as Markdown with actions.
+
+An application can supply `createMessageContent({ interactive: selectMessage })` to opt trusted assistant messages into interactive rendering. The predicate is asked on every projection, for each assistant message whose content names the `threadplane-ui-v1` language or, while it streams, ends in a line of fence marks that may still name it. A message selected later gains its parts and one no longer selected renders as plain Markdown. For a selected message, `row.presentation.parts` preserves the order of Markdown slices and interactive blocks.
+
+A block is a root-level `threadplane-ui-v1` code fence with no other info whose opening line starts at column 0; an indented fence, such as one under a list item, stays ordinary code. The Markdown parser decides the first half and a scan of the raw lines confirms the second. When the scan and the parser count a different number of designated fences, as they do when one sits inside an HTML block, no block in that message is interactive and Copy returns the raw content: pairing the two lists by position could attach authority to the wrong fence. A fence of four or more backticks is not recognised by the Markdown parser, so a block quoted inside one is still found.
+
+While an authorized message streams, a last fence that may still become a block is withheld from its Markdown slice, so the reader never sees an empty code block, or one labelled `thread`, turn into a block. That covers a last line that is only the fence marks (three backticks or tildes, with or without spaces after them), and an empty fence whose info string is a prefix of the language. Once the opening line ends without the language, or with another one, the fence is ordinary code. A message that is not authorized withholds nothing.
+
+Each interactive part includes its `key`, `index`, `position` (its child index in the Markdown root), `epoch`, untrusted JSX source and phase. The key is `${index}:${epoch}`. For each index the tracker keeps the epoch, the longest source seen in it, and whether a snapshot in it finished (`closed` or `complete`) or failed (`incomplete` for a reason other than `limit`). A new source keeps the epoch when:
+
+- the longest source starts with it, which covers a parser that withholds a line that may still close the fence and identical text streamed again from a prefix under a new generation;
+- it starts with the longest source and the epoch has neither finished nor failed, which is token streaming;
+- it equals the longest source, which is a reload.
+
+Anything else starts a new epoch. So does any change after a failure, a finished block that grows past the source it finished with, and every later block in a message once an earlier one changed epoch. An epoch is never reset. Two cases follow these rules and nothing else:
+
+- **A block over the limit has not failed.** `incomplete` with reason `limit` does not mark the epoch failed, so a fifth block, or any block in a message over the size limit, keeps one key while it streams.
+- **A block that goes away and comes back is compared, not bumped.** While it is absent it has no part. When it returns it keeps its epoch if its source is prefix-comparable with the longest source of that epoch, and starts a new one otherwise. Identical text streamed again from an empty prefix keeps its key from the first token to the last. The key is what is kept: while the block has no part a chat unmounts its renderer, so the block that returns starts from its authored defaults.
+
+Unchanged parts, and Markdown slices whose nodes did not change, keep their identity. `delivery.generation` is not part of a key.
+
+Only a complete delivery with an explicit closing fence can produce a complete answer; a `paused` delivery counts as a successful one. A closed fence during streaming stays provisional. A block is `incomplete` with a `reason` when it has no closing fence (`unclosed`), is past the limits from `interactiveLimits()` (`limit`) or belongs to a delivery that ended as `error`, `aborted` or `interrupted` (`delivery`); the other blocks stay usable. `copyText` is the raw content while a message streams. When it is complete and has interactive blocks, `copyText` is the prose with each block removed, from its opening line through its closing line or the end of the content, with one blank line left at the seam. The result is read again: if a block cannot be found, one would remain, or the number removed differs from the number of parts, it is the raw content. The original `row.markdown` remains available. Without opt-in, ordinary code, reasoning, tools and user content remain inert. Use a trusted route or stored association for selection, never the presence of a fence alone.
+
+The tracker, the fence scanner and the block locator load on first use, so an application whose messages are all plain Markdown never downloads them. The first time a selected message names the language, the projector starts loading them. Until they arrive that row's presentation is one Markdown part with every designated fence withheld, and its `copyText` is the raw content; program source is never shown as code in between. `content.subscribe(listener)` calls `listener` when projecting the same snapshot again would return different rows, which is that arrival.
+
+**A projector made this way does not return the blocks from one call.** The first projection of a selected message is always the withheld row, in every process and whatever was loaded before, so a server and a browser render the same thing. A caller that projects once and never listens (a server render, an export, a transport that delivers one final snapshot) gets neither code nor a part for the block. Such a caller hands the projector the tracker, and every projection is then complete and synchronous:
+
+```ts
+import { createMessageContent } from '@threadplane/content/messages';
+import { createMessageParts } from '@threadplane/content/message-parts';
+
+const content = createMessageContent({
+  interactive: (message) => trusted.has(message.id),
+  parts: createMessageParts,
+});
+const rows = content.project(snapshot); // interactive parts included
+```
+
+Importing `createMessageParts` puts the tracker in the application's first download. To keep it out and still project synchronously later, pass what `loadMessageParts()` resolves to: `createMessageContent({ interactive, parts: await loadMessageParts() })`.
+
+If loading fails, selected messages render as ordinary Markdown with a code block.
+
+`classifyMessageContent`, `renderableSpec` and `presentMessage` expose the same decisions to a host that does not use the projector. The tracker itself is `createMessageParts`, exported with the low-level `interactiveAnswerBlocks` locator from their own entry point, which loads them up front:
+
+```ts
+import { presentMessage } from '@threadplane/content/messages';
+import { createMessageParts } from '@threadplane/content/message-parts';
+
+const parts = createMessageParts(); // one per message
+const presentation = presentMessage(message, markdown, parts);
+```
+
+`/messages` exports their types and never the two functions: a bundler keeps a lazily loaded module out of an application's initial JavaScript only when nothing the application loads up front imports it, a re-export included. Passing a tracker to `presentMessage` authorizes interactive blocks for that message. Copy text without the blocks comes from the tracker's optional `prose(content, parts)` method, which the trackers of `createMessageParts` and `loadMessageParts` have; with a tracker that has none, Copy copies the raw content. This surface is experimental.
+
 The same `/messages` entry exports pure citation display helpers:
 `deriveDomain`, `deriveSourceType`, `deriveMonogram`, `monogramHue`,
 `monogramColor`, `formatPublished`, `citationTypeMeta`, `citationTypeLabel`, and
