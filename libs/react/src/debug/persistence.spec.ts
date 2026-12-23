@@ -27,6 +27,15 @@ describe('debug UI preferences', () => {
     );
     expect(prefs.restore()).toEqual(saved);
   });
+  it('restores a stored A2UI tab and writes it back', () => {
+    const saved = { open: true, dock: 'right', tab: 'a2ui' } as const;
+    const store = storage({ one: JSON.stringify(saved) });
+    const prefs = createDebugPreferences('one', store);
+    expect(prefs.restore()).toEqual(saved);
+    store.values.delete('one');
+    prefs.write(saved);
+    expect(JSON.parse(store.values.get('one')!)).toEqual(saved);
+  });
   it('uses deterministic defaults with missing storage and defaultOpen', () => {
     expect(createDebugPreferences('one').restore()).toEqual(defaults);
     expect(createDebugPreferences('one', undefined, true).restore().open).toBe(

@@ -1,5 +1,5 @@
 export type DebugDock = 'left' | 'right' | 'bottom';
-export type DebugTab = 'state' | 'timeline' | 'decisions';
+export type DebugTab = 'state' | 'timeline' | 'decisions' | 'a2ui';
 export interface DebugPreferences {
   readonly open: boolean;
   readonly dock: DebugDock;
@@ -63,7 +63,8 @@ function validPreferences(value: unknown): value is DebugPreferences {
       prefs.dock === 'bottom') &&
     (prefs.tab === 'state' ||
       prefs.tab === 'timeline' ||
-      prefs.tab === 'decisions')
+      prefs.tab === 'decisions' ||
+      prefs.tab === 'a2ui')
   );
 }
 

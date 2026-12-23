@@ -1,8 +1,20 @@
 'use client';
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+} from 'react';
 import { projectDebugValue } from './bounded-value.js';
 import { useChatViewport } from '../chat/internal/use-chat-viewport.js';
 import { useIsomorphicLayoutEffect } from '../chat/internal/isomorphic-layout-effect.js';
+import {
+  a2uiMessageReports,
+  type A2uiMessageReport,
+} from '../devtools/a2ui-message-reports.js';
+import { DebugA2ui } from './debug-a2ui.js';
 import { DebugDecisions } from './debug-decisions.js';
 import { StateDiff } from './debug-state-diff.js';
 import {
@@ -16,6 +28,10 @@ const sameSelection = (a: DebugSelection, b: DebugSelection) =>
   a.contextKey === b.contextKey &&
   a.pageGeneration === b.pageGeneration &&
   a.rowKey === b.rowKey;
+
+/** The server has no record; hydration starts from the same empty list. */
+const noReports: readonly A2uiMessageReport[] = Object.freeze([]);
+const serverReports = () => noReports;
 
 /** A passive data view. Application code owns reads, selection and resource lifetime. */
 export function ChatDebug(props: ChatDebugProps) {
@@ -147,12 +163,19 @@ export function ChatDebug(props: ChatDebugProps) {
       document.removeEventListener('click', outside, true);
     };
   }, [ui, props.closeOnOutsideClick]);
-  const tabs: readonly DebugTab[] =
-    props.decisions === undefined
-      ? ['state', 'timeline']
-      : ['state', 'timeline', 'decisions'];
-  // A stored tab that is not offered (Decisions without the prop) shows the
-  // first tab; rendering never rewrites the stored choice.
+  const reports = useSyncExternalStore(
+    a2uiMessageReports.subscribe,
+    a2uiMessageReports.getSnapshot,
+    serverReports
+  );
+  const tabs: readonly DebugTab[] = [
+    'state',
+    'timeline',
+    ...(props.decisions === undefined ? [] : (['decisions'] as const)),
+    ...(reports.length === 0 ? [] : (['a2ui'] as const)),
+  ];
+  // A stored tab that is not offered (Decisions without the prop, A2UI without
+  // a report) shows the first tab; rendering never rewrites the stored choice.
   const activeTab: DebugTab = tabs.includes(ui.tab) ? ui.tab : tabs[0];
   const tabKey = (event: KeyboardEvent<HTMLButtonElement>, from: DebugTab) => {
     const at = tabs.indexOf(from);
@@ -169,6 +192,15 @@ export function ChatDebug(props: ChatDebugProps) {
     root.current
       ?.querySelector<HTMLButtonElement>(`[data-tab="${tab}"]`)
       ?.focus();
+  };
+  const rejected = reports.filter((report) =>
+    report.findings.some(({ severity }) => severity === 'error')
+  ).length;
+  const tabLabels: Record<DebugTab, string> = {
+    state: 'State',
+    timeline: 'Timeline',
+    decisions: 'Decisions',
+    a2ui: rejected ? `A2UI · ${rejected}` : 'A2UI',
   };
   const page =
     props.checkpointPage?.contextKey === props.contextKey
@@ -291,11 +323,7 @@ export function ChatDebug(props: ChatDebugProps) {
                   onKeyDown={(event) => tabKey(event, tab)}
                   onClick={() => change({ ...ui, tab })}
                 >
-                  {tab === 'state'
-                    ? 'State'
-                    : tab === 'timeline'
-                    ? 'Timeline'
-                    : 'Decisions'}
+                  {tabLabels[tab]}
                 </button>
               ))}
             </div>
@@ -324,6 +352,7 @@ export function ChatDebug(props: ChatDebugProps) {
                 {...props}
                 checkpointPage={page}
                 tab={activeTab}
+                reports={reports}
               />
             </div>
           </div>
@@ -333,7 +362,12 @@ export function ChatDebug(props: ChatDebugProps) {
   );
 }
 
-function DebugContent(props: ChatDebugProps & { readonly tab: DebugTab }) {
+function DebugContent(
+  props: ChatDebugProps & {
+    readonly tab: DebugTab;
+    readonly reports: readonly A2uiMessageReport[];
+  }
+) {
   const page = props.checkpointPage;
   const selection = props.selection;
   const row =
@@ -359,6 +393,7 @@ function DebugContent(props: ChatDebugProps & { readonly tab: DebugTab }) {
         <DebugDecisions decisions={props.decisions ?? []} />
       </>
     );
+  if (props.tab === 'a2ui') return <DebugA2ui reports={props.reports} />;
   if (props.tab === 'timeline')
     return (
       <>

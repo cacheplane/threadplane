@@ -875,6 +875,17 @@ describe('A2uiMessageSurfaces development findings', () => {
     expect(reports()).toMatchObject([{ status: 'checked' }]);
   });
 
+  it('keeps the record when new runtime options hold the same values', () => {
+    const { set } = create({ source: BAD });
+    const before = reports();
+    expect(before).toMatchObject([{ status: 'checked' }]);
+    set({ runtime: {} });
+    set({ runtime: {} });
+    expect(reports()).toBe(before);
+    set({ messageId: 'm9' });
+    expect(reports()).toMatchObject([{ label: 'Message m9' }]);
+  });
+
   it('says once that a message has too many components, and drops its entry', () => {
     const { set } = create({ streaming: true, source: '' });
     expect(reports()).toMatchObject([{ status: 'streaming' }]);
