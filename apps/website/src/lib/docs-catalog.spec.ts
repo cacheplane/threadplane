@@ -91,11 +91,12 @@ describe('explicit narrative document catalog', () => {
     expect(resolveNarrativeDocument('/docs/angular/langgraph/guides/streaming?frontend=react')?.scope).toBe('angular');
   });
 
-  it('exposes shared middleware once and includes it in each framework inventory', () => {
+  it('includes shared middleware and the A2UI archive once in both inventories', () => {
     const shared = getNarrativeDocuments('shared');
-    expect(shared).toHaveLength(4);
+    expect(shared.filter(doc => doc.library === 'middleware')).toHaveLength(4);
+    expect(shared.filter(doc => doc.library !== 'middleware').map(doc => doc.id))
+      .toEqual(['a2ui/reference/sdk-0-4-0']);
     for (const doc of shared) {
-      expect(doc.library).toBe('middleware');
       expect(doc.href).toBe(`/docs/shared/${doc.id}`);
       expect(getDocumentVariant(doc.id, 'angular')).toBeUndefined();
       expect(getDocumentVariant(doc.id, 'react')).toBeUndefined();

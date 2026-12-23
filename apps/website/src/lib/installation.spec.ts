@@ -11,6 +11,25 @@ import {
 } from './installation';
 import { resolveWebsiteDir } from './website-dir';
 
+const a2uiQuickstart = join('a2ui', 'getting-started', 'quickstart.mdx');
+const a2uiCandidate = '0.5.0-rc.2';
+
+it.each([
+  ['angular', ['angular', 'a2ui']],
+  ['react', ['react', 'core', 'content', 'a2ui']],
+] as const)('installs the verified A2UI 1.0 candidate together in the %s quickstart', (framework, packages) => {
+  const file = join(resolveWebsiteDir(), 'content/docs', framework, a2uiQuickstart);
+  const command = packages.map(name => `@threadplane/${name}@${a2uiCandidate}`).join(' ');
+  expect(readFileSync(file, 'utf8').split(/\r?\n/)).toContain(`npm install --save-exact ${command}`);
+});
+
+it.each(['angular', 'react'])('keeps the %s Strands adapter aligned with the A2UI candidate', framework => {
+  const docs = join(resolveWebsiteDir(), 'content/docs', framework);
+  const strands = join(docs, 'runtimes/aws-strands/quickstart.mdx');
+  expect(readFileSync(strands, 'utf8')).toContain(`@threadplane/ag-ui@${a2uiCandidate}`);
+  expect(readFileSync(join(docs, a2uiQuickstart), 'utf8')).toContain('/integrations/strands-agents#guest-form');
+});
+
 it.each([
   ['angular', ANGULAR_SDK_VERSION],
   ['react', REACT_SDK_VERSION],
@@ -28,7 +47,8 @@ it.each([
         line === 'npm install --save-exact @threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7'
       ) continue;
       for (const [spec, name] of line.matchAll(/(@threadplane\/[\w-]+)(?:@\S+)?/g)) {
-        expect(spec, `${file}: ${line}`).toBe(`${name}@${version}`);
+        const expected = file === a2uiQuickstart ? a2uiCandidate : version;
+        expect(spec, `${file}: ${line}`).toBe(`${name}@${expected}`);
       }
     }
   }

@@ -9,10 +9,10 @@ import { satisfies } from 'semver';
 import ts from 'typescript';
 import { lockedVendorGraph, vendorOverrides } from './langgraph-package.mjs';
 
-export function runMiddlewareConsumer(command, args, cwd) {
+export function runMiddlewareConsumer(command, args, cwd, env = {}) {
   const result = spawnSync(command, args, {
     cwd, encoding: 'utf8', timeout: 180_000, maxBuffer: 10 * 1024 * 1024,
-    env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '', npm_config_legacy_peer_deps: 'false', NPM_CONFIG_LEGACY_PEER_DEPS: 'false' },
+    env: { ...process.env, NODE_PATH: '', NODE_OPTIONS: '', npm_config_legacy_peer_deps: 'false', NPM_CONFIG_LEGACY_PEER_DEPS: 'false', ...env },
   });
   if (result.error || result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed (${result.status}): ${result.error ?? ''}\n${result.stdout ?? ''}${result.stderr ?? ''}`);
   return result.stdout;
@@ -104,24 +104,40 @@ export function auditMiddlewarePackage(directory) {
   return errors;
 }
 
-export async function verifyMiddlewarePackage(root = process.cwd()) {
-  root = realpathSync(resolve(root));
-  const temporary = realpathSync(mkdtempSync(join(tmpdir(), 'threadplane-middleware-consumer-')));
+/** A fresh temporary folder outside `root` with no `node_modules` in any ancestor. */
+export function isolatedMiddlewareTemp(root, prefix = 'threadplane-middleware-consumer-') {
+  const temporary = realpathSync(mkdtempSync(join(tmpdir(), prefix)));
   try {
     if (temporary.startsWith(root + sep)) throw new Error('Consumer must be outside the workspace');
     for (let ancestor = dirname(temporary); ; ancestor = dirname(ancestor)) {
       if (existsSync(join(ancestor, 'node_modules'))) throw new Error(`Consumer has ancestor node_modules: ${ancestor}`);
       if (ancestor === dirname(ancestor)) break;
     }
-    const packed = JSON.parse(runMiddlewareConsumer('npm', ['pack', join(root, 'dist/libs/middleware'), '--ignore-scripts', '--json', '--pack-destination', temporary], temporary));
-    const tarball = join(temporary, packed[0].filename);
-    const unpacked = join(temporary, 'packed');
-    mkdirSync(unpacked);
-    runMiddlewareConsumer('tar', ['-xzf', tarball, '-C', unpacked], temporary);
-    const artifact = join(unpacked, 'package');
-    const errors = auditMiddlewarePackage(artifact);
-    if (errors.length) throw new Error(errors.join('\n'));
-    const packageManifest = JSON.parse(readFileSync(join(artifact, 'package.json'), 'utf8'));
+  } catch (error) {
+    rmSync(temporary, { recursive: true, force: true });
+    throw error;
+  }
+  return temporary;
+}
+
+/** Packs the built `dist/libs/middleware` into `temporary` and audits the unpacked artifact. */
+export function packMiddleware(root, temporary) {
+  const packed = JSON.parse(runMiddlewareConsumer('npm', ['pack', join(root, 'dist/libs/middleware'), '--ignore-scripts', '--json', '--pack-destination', temporary], temporary));
+  const tarball = join(temporary, packed[0].filename);
+  const unpacked = join(temporary, 'packed');
+  mkdirSync(unpacked);
+  runMiddlewareConsumer('tar', ['-xzf', tarball, '-C', unpacked], temporary);
+  const artifact = join(unpacked, 'package');
+  const errors = auditMiddlewarePackage(artifact);
+  if (errors.length) throw new Error(errors.join('\n'));
+  return { tarball, artifact, manifest: JSON.parse(readFileSync(join(artifact, 'package.json'), 'utf8')) };
+}
+
+export async function verifyMiddlewarePackage(root = process.cwd()) {
+  root = realpathSync(resolve(root));
+  const temporary = isolatedMiddlewareTemp(root);
+  try {
+    const { tarball, manifest: packageManifest } = packMiddleware(root, temporary);
     const rootLock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8'));
     const manifest = lockedMiddlewareManifest(packageManifest, rootLock);
     manifest.dependencies['@threadplane/middleware'] = `file:${tarball}`;
@@ -156,4 +172,11 @@ export async function verifyMiddlewarePackage(root = process.cwd()) {
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await verifyMiddlewarePackage();
+/** Whether this module is the script node was asked to run, comparing real paths so a symlinked checkout still runs it. */
+function isEntryPoint() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); }
+  catch { return false; }
+}
+
+if (isEntryPoint()) await verifyMiddlewarePackage();

@@ -34,6 +34,7 @@ import type {
   AgentInterrupt,
   AgentInterruptResponse,
 } from '../contracts/interrupt.js';
+import type { AgentDecision } from '../contracts/decision.js';
 import type { AgentPlanStep } from '../contracts/plan.js';
 import type {
   AgentSubagent,
@@ -86,6 +87,7 @@ export interface FakeAgentSnapshotPatch<
   readonly toolCalls?: readonly ToolCall<TTools>[];
   readonly error?: AgentError;
   readonly plan?: readonly AgentPlanStep[];
+  readonly decisions?: readonly AgentDecision[];
   readonly state?: NoInfer<TState> | DeepReadonly<NoInfer<TState>>;
   readonly interrupts?: readonly AgentInterrupt[];
   readonly subagents?: readonly FakeSubagentInput[];
@@ -475,6 +477,7 @@ export function createFakeAgentSession<
     readonly toolCalls: readonly ToolCall<TTools>[];
     readonly error?: AgentError;
     readonly plan?: readonly AgentPlanStep[];
+    readonly decisions?: readonly AgentDecision[];
     readonly state?: DeepReadonly<TState>;
     readonly interrupts?: readonly AgentInterrupt[];
     readonly subagents?: readonly AgentSubagent[];
@@ -544,6 +547,8 @@ export function createFakeAgentSession<
       next.errorDiagnostic = projectErrorDiagnostic(errorDiagnostic);
     const plan = 'plan' in patch ? patch.plan : base?.plan;
     if (plan) next.plan = own(plan);
+    const decisions = 'decisions' in patch ? patch.decisions : base?.decisions;
+    if (decisions) next.decisions = own(decisions);
     const state =
       'state' in patch
         ? patch.state === undefined

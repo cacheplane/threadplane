@@ -2,9 +2,23 @@
   "schemaVersion": 1,
   "purpose": "Planning ownership for the reviewed migration scope. Existing task assignments are preserved; in-progress records identify bounded runtime/configuration subsets, not whole-task completion. Inventory validation is not React parity.",
   "rows": [
+    {"id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/chat-debug-panel.component.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Deferred Angular Devtools panel."},
+    {"id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/chat-debug-panel.component.ts#ChatDebugPanelComponent", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Deferred Angular Devtools panel."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#ChatRenderCatalog", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#injectRenderHost", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#signalStateStore", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/render/registry/public-api.ts#RENDER_HOST", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/render/registry/public-api.ts#RenderHost", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/render/registry/public-api.ts#injectRenderHost", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "asset:libs/angular/chat/debug/inspectors/ng-package.json", "taskIds": ["T27"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "source:libs/angular/chat/debug/inspectors-api.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Angular internal entry point for deferred Devtools tabs."},
     {"id": "asset:libs/a2ui/schemas/v1/booking.json", "taskIds": ["T19"], "treatment": "infrastructure", "status": "complete"},
     {"id": "asset:libs/a2ui/schemas/v1/foundation.json", "taskIds": ["T19"], "treatment": "infrastructure", "status": "complete"},
     {"id": "asset:libs/angular/a2ui/foundation/ng-package.json", "taskIds": ["T27"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "asset:libs/angular/chat/a2ui/ng-package.json", "taskIds": ["T27"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "component:libs/angular/chat/a2ui/public-api.ts#DeferredA2uiComponent", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Angular @defer host for the native A2UI message surfaces."},
+    {"id": "source:libs/angular/chat/a2ui/capabilities.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Keep Angular capability negotiation independent of the deferred runtime."},
+    {"id": "source:libs/angular/chat/a2ui/public-api.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Angular secondary entry point for lazy A2UI in Chat."},
     {"id": "asset:libs/react/src/a2ui/foundation/styles.css", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "component:libs/angular/a2ui/foundation/buttons.ts#Button", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "component:libs/angular/a2ui/foundation/buttons.ts#Toggle", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
@@ -32,6 +46,7 @@
     {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#A2uiV1SurfaceComponent", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#FormattedText", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#NodeView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/shared/a2ui/reference/sdk-0-4-0.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
     {"id": "doc:apps/website/content/docs/angular/a2ui/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
     {"id": "doc:apps/website/content/docs/angular/chat/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
     {"id": "doc:apps/website/content/docs/angular/render/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
@@ -57,6 +72,7 @@
     {"id": "export:libs/a2ui/src/index.ts#RuntimeOptions", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#SurfaceView", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#TransportMetadata", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#a2uiDateTimeInput", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#basicCatalogId", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#bindA2uiAttributes", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#createA2uiRuntime", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
@@ -81,6 +97,7 @@
     {"id": "source:libs/a2ui/src/foundation/index.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "source:libs/a2ui/src/foundation/schema.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "source:libs/a2ui/src/foundation/tokens.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/v1/date-time.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "source:libs/a2ui/src/v1/media.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "source:libs/angular/a2ui/foundation/buttons.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "source:libs/angular/a2ui/foundation/choices.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
@@ -1940,6 +1957,16 @@
       "reason": "Internal debug view. Internal state tree; safe rendering and bounded large-value display."
     },
     {
+      "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/decisions-inspector.component.ts#DecisionsInspectorComponent",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/debug/debug-decisions.tsx",
+      "reason": "Passive Decisions tab: ChatDebug shows the snapshot decisions prop newest first, with the same row text as the Angular tab and the same defensive reading of stored records."
+    },
+    {
       "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/state-inspector.component.ts#StateInspectorComponent",
       "taskIds": [
         "T29"
@@ -2118,6 +2145,13 @@
       "status": "in-progress",
       "target": "libs/react/src/a2ui/catalog/text-field.tsx",
       "reason": "Native view. Labelled text, number, obscured and multi-line fields; each edit is written to the application-created surfaces store at the bound path; read-only without a store or with a literal value. Validation pattern and error text remain open with checks."
+    },
+    {
+      "id": "component:libs/angular/a2ui/src/catalog/text-field.component.ts#FieldValueDirective",
+      "taskIds": ["T27"],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Angular input synchronization preserves unfinished numeric edits. The native React input already preserves these drafts."
     },
     {
       "id": "component:libs/angular/a2ui/src/catalog/text.component.ts#A2uiTextComponent",
@@ -7744,6 +7778,14 @@
       "note": "Reviewed declaration/import text drift from private runtime extraction; legacy export name and Angular root remain unchanged. This is not completion of the assigned migration task."
     },
     {
+      "id": "export:libs/middleware/src/langgraph/index.ts#AnswersOf",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
       "id": "export:libs/middleware/src/langgraph/index.ts#BaseMessage",
       "taskIds": [
         "T16"
@@ -7805,6 +7847,78 @@
     },
     {
       "id": "export:libs/middleware/src/langgraph/index.ts#ClientToolsState",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#ConversationMessage",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecideOptions",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecideResult",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionAnswer",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionDefinitionLike",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionModel",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionOutcome",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionQuestion",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionRecord",
       "taskIds": [
         "T16"
       ],
@@ -7902,6 +8016,22 @@
       "status": "planned"
     },
     {
+      "id": "export:libs/middleware/src/langgraph/index.ts#compileQuestions",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#conversationState",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
       "id": "export:libs/middleware/src/langgraph/index.ts#createInMemoryClientToolExecutionStore",
       "taskIds": [
         "T16"
@@ -7911,6 +8041,22 @@
     },
     {
       "id": "export:libs/middleware/src/langgraph/index.ts#createPostgresClientToolExecutionStore",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#decide",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#decisionsChannel",
       "taskIds": [
         "T16"
       ],
@@ -7935,6 +8081,22 @@
     },
     {
       "id": "export:libs/middleware/src/langgraph/index.ts#lastMessage",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#readAnswers",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#reduceDecisions",
       "taskIds": [
         "T16"
       ],
@@ -8663,6 +8825,15 @@
       "treatment": "internal",
       "status": "planned",
       "reason": "Internal \u0275 seam: lets @threadplane/angular/chat load the renderer on demand without its telemetry bridge, so an app that renders no spec ships no telemetry runtime; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/render/deferred/public-api.ts#\u0275NormalizeJsonRenderSpecPipe",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Angular loads this internal pipe alongside the renderer to normalize Chat bindings on demand."
     },
     {
       "id": "export:libs/angular/render/deferred/public-api.ts#\u0275RenderSpecCore",
@@ -9625,6 +9796,14 @@
       ],
       "treatment": "shared",
       "status": "planned"
+    },
+    {
+      "id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/decisions-inspector.component.ts",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress"
     },
     {
       "id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/state-inspector.component.ts",
@@ -10603,7 +10782,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/chat/src/lib/primitives/chat-generative-ui/normalize-json-render-spec.ts",
+      "id": "source:libs/angular/render/deferred/normalize-json-render-spec.ts",
       "taskIds": [
         "T20",
         "T25"
@@ -11772,6 +11951,16 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/e2e-harness/src/a2ui-booking.ts",
+      "taskIds": [
+        "T31",
+        "T36"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private browser helpers exercise booking edits and cancellation across the Angular LangGraph and AG-UI examples."
+    },
+    {
       "id": "source:libs/e2e-harness/src/ag-ui-global-setup-factory.ts",
       "taskIds": [
         "T31",
@@ -11793,6 +11982,16 @@
     },
     {
       "id": "source:libs/e2e-harness/src/aimock-runner.ts",
+      "taskIds": [
+        "T31",
+        "T36"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private cockpit, example, or test infrastructure; adapt for React scenarios without adding a public package API."
+    },
+    {
+      "id": "source:libs/e2e-harness/src/decision-mount.ts",
       "taskIds": [
         "T31",
         "T36"
@@ -12709,6 +12908,46 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/middleware/src/langgraph/decisions/channel.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/compile.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/conversation-state.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/decide.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/types.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
       "id": "source:libs/middleware/src/langgraph/index.ts",
       "taskIds": [
         "T16"
@@ -12778,7 +13017,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/render/src/lib/contexts/render-host.ts",
+      "id": "source:libs/angular/render/registry/src/render-host.ts",
       "taskIds": [
         "T25"
       ],
@@ -16383,6 +16622,15 @@
       "treatment": "react",
       "status": "in-progress",
       "note": "Private passive StateDiff and readonly props; literal bounded JSON and distinct unavailable notices, no reads, effects, clipboard or execution."
+    },
+    {
+      "id": "source:libs/react/src/debug/debug-decisions.tsx",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Private passive list of recorded model decisions, newest first, behind the ChatDebug decisions prop; malformed stored records render as text and never throw."
     },
     {
       "id": "source:libs/react/src/debug/index.ts",

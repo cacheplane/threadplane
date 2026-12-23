@@ -211,9 +211,9 @@ Citation display helpers derive the visible source type badge from `sourceType` 
 
 ### A2UI surfaces
 
-Import `a2uiRenderer` from `@threadplane/angular/a2ui`. Set `readonly renderer = a2uiRenderer()` on your component and use `<chat [agent]="agent" [a2ui]="renderer" />`. This activates the native Basic catalog for versioned 1.0 frames after the `---a2ui_JSON---` marker. Actions return to the agent as structured messages.
+Import `a2uiRenderer` from `@threadplane/angular/chat/a2ui`. Set `readonly renderer = a2uiRenderer()` on your component and use `<chat [agent]="agent" [a2ui]="renderer" />`. Chat loads the native Basic catalog and protocol engine on the first `---a2ui_JSON---` message. Use `a2uiRendererCapabilities()` from the same entry point to advertise support before the first turn. Actions return to the agent as structured messages.
 
-Use `<a2ui-surface [runtime]="runtime" surfaceId="booking" />` for a session outside chat. For experimental Foundation, import `experimentalFoundation` from `@threadplane/angular/a2ui/foundation` and pass `experimentalFoundation()` to `a2uiRenderer`. See the [protocol guide](../../a2ui/README.md) for the full setup. Load Material Symbols Outlined for built-in icons.
+The original `@threadplane/angular/a2ui` import loads the renderer eagerly. Use it for server-rendered messages or `<a2ui-surface [runtime]="runtime" surfaceId="booking" />` for a session outside chat. For experimental Foundation, import `experimentalFoundation` from `@threadplane/angular/a2ui/foundation` and pass `experimentalFoundation()` to `a2uiRenderer`. See the [protocol guide](../../a2ui/README.md) for the full setup. Load Material Symbols Outlined for built-in icons.
 
 ### Streaming markdown
 

@@ -18,6 +18,7 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ['ag-ui', 'shared', 'src/public-api.ts'],
   ['angular', 'angular', 'src/public-api.ts'],
   ['angular/chat', 'angular', 'chat/src/public-api.ts'],
+  ['angular/chat/a2ui', 'angular', 'chat/a2ui/public-api.ts'],
   ['angular/a2ui', 'angular', 'a2ui/public-api.ts'],
   ['angular/a2ui/v1', 'angular', 'a2ui/v1/public-api.ts'],
   ['angular/a2ui/foundation', 'angular', 'a2ui/foundation/public-api.ts'],
@@ -42,6 +43,7 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ),
   ['core', 'shared', 'src/index.ts'],
   ['core/tools', 'shared', 'src/tools/index.ts'],
+  ['core/decisions', 'shared', 'src/decisions/index.ts'],
   ['core/testing', 'shared', 'src/testing/index.ts'],
   ['langgraph', 'shared', 'src/public-api.ts'],
   ['middleware/langgraph', 'backend', 'src/langgraph/index.ts'],
@@ -76,6 +78,7 @@ export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
     );
     const docLibrary = [
       'angular/chat',
+      'angular/chat/a2ui',
       'angular/chat/debug',
       'angular/chat/math',
       'angular/chat/citations',
@@ -127,6 +130,8 @@ const REEXPORTED_ENTRIES: Readonly<Record<string, string>> = {
     'libs/angular/render/registry/public-api.ts',
   '@threadplane/angular/render/deferred':
     'libs/angular/render/deferred/public-api.ts',
+  '@threadplane/angular/chat/debug/inspectors':
+    'libs/angular/chat/debug/inspectors-api.ts',
   '@threadplane/angular/chat/shared':
     'libs/angular/chat/shared/public-api.ts',
 };
@@ -146,6 +151,8 @@ export const EXCLUDED_EXPORTS = new Set([
   'angular/render/registry',
   // An internal entry point: chat loads the renderer on demand through it.
   'angular/render/deferred',
+  // Internal inspector components loaded when the Devtools panel opens.
+  'angular/chat/debug/inspectors',
   // Internal: what chat shares with the entry points it loads on demand;
   // `angular/chat` re-exports and documents what is public.
   'angular/chat/shared',

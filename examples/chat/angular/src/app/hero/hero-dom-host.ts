@@ -24,10 +24,10 @@ export function sendButtonOf(root: HTMLElement): HTMLButtonElement | null {
   return root.querySelector('button[aria-label="Send message"]');
 }
 
-/** The interrupt panel's Accept button, matched on its visible label. */
+/** Match the action label rather than relying on the dialog's button order. */
 export function acceptButtonOf(root: HTMLElement): HTMLButtonElement | null {
-  const buttons = Array.from(root.querySelectorAll<HTMLButtonElement>('chat-interrupt-panel button'));
-  return buttons.find((b) => /accept/i.test(b.textContent ?? '')) ?? null;
+  const buttons = root.querySelectorAll<HTMLButtonElement>('chat-approval-card dialog button');
+  return Array.from(buttons).find((button) => /^(Delete \d+ backups?|Approve)$/.test(button.textContent?.trim() ?? '')) ?? null;
 }
 
 /**

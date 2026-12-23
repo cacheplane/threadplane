@@ -20,7 +20,7 @@ Use the framework-neutral session directly or connect it to [Angular](https://th
 Install the same version of the Angular and LangGraph packages. npm installs the required peers.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.1-rc.0 @threadplane/langgraph@0.4.1-rc.0
+npm install --save-exact @threadplane/angular@0.5.0-rc.2 @threadplane/langgraph@0.5.0-rc.2
 ```
 
 If Angular's development server reports `Failed to resolve import "ws"` while loading LangSmith, run `npm install --save-dev ws@8.21.3` in the app and restart the server. Vite resolves this optional import before LangSmith can use its HTTP fallback.

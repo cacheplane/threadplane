@@ -56,6 +56,7 @@ export type {
 } from './protocol.js';
 export type { A2uiNode } from './contracts.js';
 export { bindA2uiAttributes } from './attributes.js';
+export { a2uiDateTimeInput } from './date-time.js';
 
 import { basicDefinitions } from './basic.js';
 const definitions = Catalog.fromJson({
@@ -114,6 +115,8 @@ export interface RuntimeOptions extends RpcOptions {
   readonly send?: (frame: Outbound, metadata: TransportMetadata) => void;
   readonly allowDataModel?: boolean;
   readonly readOnly?: boolean;
+  /** Validate but skip RPC frames and disable agent calls in replayable message text. User actions remain available. */
+  readonly disableRpc?: boolean;
 }
 function localExecutor(
   options: RuntimeOptions,
@@ -337,13 +340,16 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
     return catalog.withEntries([...catalog.components.values()], functions);
   });
   if (registrations.length) throw Error('Unknown or duplicate catalog action');
-  const viewOptions: ViewOptions = {
+  const viewOptions = {
     interactive: !options.readOnly,
     canSend: !!options.send,
     ambiguous,
     writableFields: options.writableFields,
   };
   const views = new Map<string, SurfaceView>();
+  // Every outbound event can include other surfaces' shared models.
+  // Withhold a model until its bound controls are in range.
+  const invalidFieldPaths = new Map<string, Set<string>>();
   const cleanups = new Map<string, () => void>();
   const listeners = new Set<() => void>();
   let disposed = false,
@@ -363,7 +369,7 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
   function metadata(): TransportMetadata {
     if (!options.allowDataModel) return {};
     const entries = Array.from(processor.getSurfaces())
-      .filter(([, s]) => s.sendDataModel)
+      .filter(([id, s]) => s.sendDataModel && !invalidFieldPaths.get(id)?.size)
       .map(([id, s]) => [id, copyModelValue(s.dataModel.get('/'))]);
     return entries.length
       ? {
@@ -392,19 +398,15 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
       outboundListener: send,
     }
   );
-  const rpc = rpcSession(
-    processor,
-    options,
-    send,
-    !!options.send && !options.readOnly
-  );
+  const skipRpc = options.readOnly || options.disableRpc;
+  const rpc = rpcSession(processor, options, send, !!options.send && !skipRpc);
   function attach(id: string) {
     const surface = processor.getSurface(id);
     if (!surface) throw Error('Missing A2UI surface after create');
     // Install policy before resolving the first binding. The SDK owns
     // per-surface sharing, invalidation and cancellation of reactive calls.
     surface.agentFunctionCaller =
-      options.readOnly || !options.send
+      skipRpc || !options.send
         ? undefined
         : async (call) => {
             const catalog = catalogs.find((c) => c.id === call.catalogId);
@@ -453,15 +455,24 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
       }
     );
     const resolver = new NodeResolver(surface);
+    // Keep the guard local to this surface and current for retained callbacks.
+    const invalidFields = new Set<string>();
+    invalidFieldPaths.set(id, invalidFields);
+    const projection: ViewOptions = {
+      ...viewOptions,
+      invalidFields,
+      implicitClocks: new WeakSet(),
+    };
     const stop = effect(() => {
       const root = getValue(resolver.rootNode);
       const metadata = getValue(surface.metadataSignal);
+      invalidFields.clear();
       views.set(id, {
         surfaceId: id,
         generation: current,
         metadata: metadata ? (copyJson(metadata) as Model) : undefined,
         root:
-          root && !root.isPlaceholder ? project(root, viewOptions) : undefined,
+          root && !root.isPlaceholder ? project(root, projection) : undefined,
       });
       if (!applying) notify();
     });
@@ -469,6 +480,7 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
       errors.unsubscribe();
       stop();
       resolver.dispose();
+      invalidFieldPaths.delete(id);
       views.delete(id);
     });
   }
@@ -476,11 +488,11 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
     if (disposed || applying) throw Error('Inactive or busy A2UI session');
     const frame = decodeA2ui(input, options);
     if ('callRendererFunction' in frame) {
-      if (options.readOnly) return;
+      if (skipRpc) return;
       return rpc.receive(frame.callRendererFunction);
     }
     if ('agentFunctionResponse' in frame) {
-      if (!options.readOnly) rpc.response(frame);
+      if (!skipRpc) rpc.response(frame);
       return;
     }
     if (

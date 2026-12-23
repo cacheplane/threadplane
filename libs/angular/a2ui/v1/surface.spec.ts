@@ -43,6 +43,196 @@ const components = [
 const createSurface = { surfaceId: 's', catalogId: basicCatalogId };
 const dataModel = { guest: '', label: 'Guest name' };
 
+it('links each invalid Basic control to its own alert and clears the links on recovery', async () => {
+  const runtime = createA2uiRuntime();
+  const fields = [
+    { id: 'amount', component: 'TextField', variant: 'number', label: 'Amount' },
+    { id: 'when', component: 'DateTimeInput', enableDate: true },
+    { id: 'rating', component: 'Slider', max: 5 },
+    { id: 'accept', component: 'CheckBox', label: 'Accept' },
+    { id: 'seat', component: 'ChoicePicker', options: [{ label: 'A', value: 'a' }] },
+    { id: 'notes', component: 'TextField', variant: 'longText', label: 'Notes', '@checks': checks },
+  ];
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [
+        { id: 'root', component: 'Column', children: fields.map(field => field.id) },
+        ...fields.map(field => ({
+          ...field,
+          value: field.id === 'notes' ? guest : { '@path': '/' + field.id },
+        })),
+      ],
+      dataModel: { amount: 'oops', when: '2027-02-30', rating: 6, accept: 'false', seat: ['b'], guest: '' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const controls = host.querySelectorAll('[aria-invalid=true]');
+  expect(controls).toHaveLength(fields.length);
+  const alerts = Array.from(host.querySelectorAll('[role=alert]'));
+  expect(alerts).toHaveLength(fields.length);
+  expect(new Set(alerts.map(alert => alert.id)).size).toBe(fields.length);
+  controls.forEach((control, index) => {
+    expect(alerts[index].id).toBeTruthy();
+    expect(control.getAttribute('aria-describedby')).toBe(alerts[index].id);
+  });
+
+  runtime.apply({
+    version: '1.0',
+    updateDataModel: {
+      surfaceId: 's',
+      path: '/',
+      value: { amount: '4', when: '2027-02-28', rating: 5, accept: false, seat: ['a'], guest: 'Ada' },
+    },
+  });
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(host.querySelector('[role=alert], [aria-invalid=true], [aria-describedby]')).toBeNull();
+  runtime.dispose();
+});
+
+it.each([
+  ['12:30', 'time'],
+  ['2027-02-28T12:30', 'datetime-local'],
+])('keeps the inferred input type after clearing %s', async (when, type) => {
+  const runtime = createA2uiRuntime();
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      dataModel: { when },
+      components: [
+        {
+          id: 'root',
+          component: 'DateTimeInput',
+          enableTime: true,
+          value: { '@path': '/when' },
+        },
+      ],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const field = host.querySelector('input')!;
+  expect(field.type).toBe(type);
+  field.value = '';
+  field.dispatchEvent(new Event('input'));
+  field.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  expect(runtime.model('s')).toEqual({ when: '' });
+  expect(host.querySelector('input')?.type).toBe(type);
+  runtime.dispose();
+});
+
+it('drops rejected audio sources and restores the named player on recovery', async () => {
+  const runtime = createA2uiRuntime();
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [{
+        id: 'root', component: 'AudioPlayer',
+        url: { '@path': '/clip' }, description: 'Voice note',
+      }],
+      dataModel: { clip: '/first.mp3' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  const host: HTMLElement = fixture.nativeElement;
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await refresh();
+  const audio = () => host.querySelector('audio');
+  const update = async (value: string) => {
+    runtime.apply({
+      version: '1.0',
+      updateDataModel: { surfaceId: 's', path: '/clip', value },
+    });
+    await refresh();
+  };
+  expect(audio()?.getAttribute('src')).toBe('/first.mp3');
+  for (const value of ['//invalid.example/bad.mp3', '', '   ']) {
+    await update(value);
+    expect(audio()).toBeNull();
+  }
+  await update('/recovered.mp3');
+  expect(audio()?.getAttribute('src')).toBe('/recovered.mp3');
+  expect(audio()?.getAttribute('aria-label')).toBe('Voice note');
+  expect(audio()?.controls).toBe(true);
+  runtime.dispose();
+});
+
+it('blocks an invalid seat until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'ChoicePicker',
+      label: 'Seat',
+      value,
+      options: [
+        { label: 'Aisle', value: 'a' },
+        { label: 'Window', value: 'b' },
+      ],
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: ['a', 'b'] },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    'available option'
+  );
+  expect(host.querySelector(':checked')).toBeNull();
+  input.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: ['a'] });
+  runtime.dispose();
+});
+
 it.each(['checkbox', 'chips'])(
   'disables read-only %s choices, including filtered results',
   async (displayStyle) => {
@@ -92,6 +282,255 @@ it.each(['checkbox', 'chips'])(
     runtime.dispose();
   }
 );
+it('blocks an invalid amount until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'TextField',
+      label: 'Amount',
+      value,
+      variant: 'number',
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: '12.5 USD' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    'valid number'
+  );
+  expect(input.value).toBe('');
+  input.value = '-12.5';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: '-12.5' });
+  runtime.dispose();
+});
+
+it('keeps the first tab selected when a removed selection returns', async () => {
+  const runtime = createA2uiRuntime();
+  const tabs = (ids: string[]) => ({
+    id: 'root', component: 'Tabs',
+    tabs: ids.map((child) => ({ title: child, child })),
+  });
+  const ids = ['a', 'b', 'c'];
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [tabs(ids), ...ids.map((id) => ({ id, component: 'Text', text: id }))],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  const host: HTMLElement = fixture.nativeElement;
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await refresh();
+  const update = async (remaining: string[]) => {
+    runtime.apply({
+      version: '1.0',
+      updateComponents: { surfaceId: 's', components: [tabs(remaining)] },
+    });
+    await refresh();
+  };
+  const selected = () => host.querySelector('[role=tab][aria-selected=true]')?.textContent;
+  host.querySelectorAll('button')[2].click();
+  await refresh();
+  expect(selected()).toBe('c');
+  await update(['a']);
+  expect(selected()).toBe('a');
+  await update(ids);
+  expect(selected()).toBe('a');
+  expect(host.querySelector('[role=tabpanel]')?.textContent).toBe('a');
+  runtime.dispose();
+});
+
+it('renders each templated list item with its own label and sends its own action', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      dataModel: { items: [{ name: 'A' }, { name: 'B' }] },
+      components: [
+        {
+          id: 'root',
+          component: 'List',
+          children: { componentId: 'row', path: '/items' },
+        },
+        {
+          id: 'row',
+          component: 'Button',
+          child: 'label',
+          action: {
+            event: { name: 'pick', context: { name: { '@path': 'name' } } },
+          },
+        },
+        { id: 'label', component: 'Text', text: { '@path': 'name' } },
+      ],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const buttons = Array.from(
+    (fixture.nativeElement as HTMLElement).querySelectorAll('button')
+  );
+  expect(buttons.map((button) => button.textContent?.trim())).toEqual([
+    'A',
+    'B',
+  ]);
+  buttons[1].click();
+  await fixture.whenStable();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0]).toMatchObject({
+    version: '1.0',
+    action: { name: 'pick', sourceComponentId: 'row', context: { name: 'B' } },
+  });
+  runtime.dispose();
+});
+it('blocks an invalid day until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'DateTimeInput',
+      label: 'Day',
+      value,
+      enableDate: true,
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: '2027-02-30' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    'valid date'
+  );
+  expect(input.value).toBe('');
+  input.value = '2027-02-28';
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({
+    answer: '2027-02-28',
+  });
+  runtime.dispose();
+});
+
+it('blocks out-of-range date edits without button checks and recovers on correction', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const day = { '@path': '/day' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['day', 'save'] },
+    { id: 'day', component: 'DateTimeInput', enableDate: true, label: 'Day',
+      value: day, min: '2027-01-02', max: '2027-01-10' },
+    { id: 'save', component: 'Button', child: 'caption',
+      action: { event: { name: 'save', context: { day } } } },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  runtime.apply({
+    version: '1.0',
+    createSurface: { ...createSurface, components: fields, dataModel: { day: '2027-01-05' } },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  const host: HTMLElement = fixture.nativeElement;
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await refresh();
+  const date = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!date || !save) throw Error('Date form missing');
+  const edit = async (value: string) => {
+    date.value = value;
+    date.dispatchEvent(new Event('change', { bubbles: true }));
+    await refresh();
+  };
+  await edit('2027-01-20');
+  expect(save.disabled).toBe(true);
+  expect(date.getAttribute('aria-invalid')).toBe('true');
+  expect(host.querySelector('[role=alert]')?.textContent).toContain('2027-01-10');
+  save.click();
+  expect(send).not.toHaveBeenCalled();
+  await edit('2027-01-10');
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ day: '2027-01-10' });
+  runtime.dispose();
+});
+
 it('binds a pending child only when its view mounts and retains its parent', async () => {
   const runtime = createA2uiRuntime({ send: vi.fn() });
   runtime.apply({
@@ -303,6 +742,52 @@ it('keeps live and hidden attributes current on an overridden native view', asyn
   runtime.dispose();
 });
 
+it('blocks a non-boolean checkbox value until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    { id: 'field', component: 'CheckBox', label: 'Consent', value },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: 'false' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain('checkbox');
+  expect(host.querySelector(':checked')).toBeNull();
+  input.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: true });
+  runtime.dispose();
+});
+
 it('renders formatted text with escaped HTML and filtered links', async () => {
   const runtime = createA2uiRuntime();
   runtime.apply({
@@ -352,3 +837,40 @@ for (const name of Object.keys(examples)) {
     runtime.dispose();
   });
 }
+
+it('shows the snapped value and waits for a slider correction before submitting', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const price = { '@path': '/price' };
+  runtime.apply({ version: '1.0', createSurface: {
+    surfaceId: 's', catalogId: basicCatalogId, dataModel: { price: 3.2 },
+    components: [
+      { id: 'root', component: 'Column', children: ['price', 'save'] },
+      { id: 'price', component: 'Slider', label: 'Price', min: 0, max: 10, steps: 4, value: price },
+      { id: 'save', component: 'Button', child: 'title', action: { event: { name: 'save', context: { price } } } },
+      { id: 'title', component: 'Text', text: 'Save' },
+    ]
+  } });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const slider = host.querySelector('input')!;
+  const save = host.querySelector('button')!;
+  expect([slider.value, slider.step]).toEqual(['2.5', '2.5']);
+  expect(host.querySelector('label')?.textContent).toContain('Price: 2.5');
+  expect(host.querySelector('[role=alert]')).not.toBeNull();
+  expect(save.disabled).toBe(true);
+  slider.value = '5';
+  slider.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  expect(save.disabled).toBe(false);
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ price: 5 });
+  runtime.dispose();
+});

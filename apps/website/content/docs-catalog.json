@@ -2734,6 +2734,20 @@
     }
   },
   {
+    "id": "a2ui/reference/sdk-0-4-0",
+    "title": "A2UI APIs in Threadplane 0.4.0",
+    "library": "a2ui",
+    "section": "reference",
+    "slug": "sdk-0-4-0",
+    "order": 109,
+    "variants": {
+      "shared": {
+        "source": "shared/a2ui/reference/sdk-0-4-0.mdx",
+        "description": "Look up Threadplane 0.4.0 bindings, client functions, validation and catalog negotiation before moving to A2UI 1.0."
+      }
+    }
+  },
+  {
     "id": "middleware/getting-started/introduction",
     "title": "Introduction",
     "library": "middleware",

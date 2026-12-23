@@ -1,0 +1,159 @@
+{
+  "decisions": [
+    {
+      "match": {
+        "questionIds": [
+          "urgent"
+        ],
+        "state": [
+          {
+            "role": "user",
+            "content": "Our checkout page has been down for an hour and customers cannot pay. Please help now."
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "requestId": "req_01a2967920b7728a9222ce12ba57daa9",
+        "body": {
+          "model": "jev-1.16.0",
+          "answers": {
+            "urgent": {
+              "type": "noul",
+              "noul": 0.99
+            }
+          },
+          "usage": {
+            "input_tokens": 337,
+            "output_tokens": 20
+          }
+        }
+      }
+    },
+    {
+      "match": {
+        "questionIds": [
+          "topic"
+        ],
+        "state": [
+          {
+            "role": "user",
+            "content": "Hi, I was charged twice for my subscription this month."
+          },
+          {
+            "role": "assistant",
+            "content": "Sorry about that. Can you tell me the date of the second charge?"
+          },
+          {
+            "role": "user",
+            "content": "It was on the 3rd, same amount as the first one. I want the extra charge refunded."
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "requestId": "req_01a29679213274b89c3d77eddbde0924",
+        "body": {
+          "model": "jev-1.16.0",
+          "answers": {
+            "topic": {
+              "type": "choice",
+              "choice": "billing",
+              "confidence": 1,
+              "probabilities": {
+                "billing": 1,
+                "bug": 0,
+                "other": 0
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 433,
+            "output_tokens": 38
+          }
+        }
+      }
+    },
+    {
+      "match": {
+        "questionIds": [
+          "depth"
+        ],
+        "state": [
+          {
+            "role": "user",
+            "content": "Can you walk me through how to migrate our database from version 12 to 16, including the rollback plan and how to test each step?"
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "requestId": "req_01a2967921be75dfa44185bc6ac47361",
+        "body": {
+          "model": "jev-1.16.0",
+          "answers": {
+            "depth": {
+              "type": "score",
+              "score": 2,
+              "confidence": 1,
+              "legend": {
+                "0": "brief",
+                "1": "moderate",
+                "2": "thorough"
+              },
+              "probabilities": {
+                "0": 0,
+                "1": 0,
+                "2": 1
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 348,
+            "output_tokens": 17
+          }
+        }
+      }
+    },
+    {
+      "match": {
+        "questionIds": [
+          "chart",
+          "layout"
+        ],
+        "state": [
+          {
+            "role": "user",
+            "content": "Show me our monthly revenue for each of the last six months so I can compare them."
+          }
+        ]
+      },
+      "response": {
+        "status": 200,
+        "requestId": "req_01a296792248711a9f19ca1655d0c993",
+        "body": {
+          "model": "jev-1.16.0",
+          "answers": {
+            "chart": {
+              "type": "noul",
+              "noul": 0.97
+            },
+            "layout": {
+              "type": "choice",
+              "choice": "table",
+              "confidence": 1,
+              "probabilities": {
+                "table": 1,
+                "summary": 0
+              }
+            }
+          },
+          "usage": {
+            "input_tokens": 368,
+            "output_tokens": 47
+          }
+        }
+      }
+    }
+  ]
+}

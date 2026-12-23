@@ -434,6 +434,7 @@ async function booking(browser, js, styles, custom) {
     { ...sent[0].action, timestamp: undefined },
     {
       surfaceId: 'booking',
+      catalogId: bookingFixture.catalog.catalogId,
       sourceComponentId: 'confirm',
       name: 'confirmBudget',
       context: { minBudget: 120, maxBudget: 310 },
@@ -699,7 +700,7 @@ async function consumer(browser, tarballs, major) {
     'utf8'
   );
   for (const notice of [
-    '@a2ui/web_core 0.18.0',
+    '@a2ui/web_core 0.19.0',
     'zod 4.6.7',
     '@preact/signals-core ',
     'zod-to-json-schema ',

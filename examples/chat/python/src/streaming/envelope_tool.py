@@ -13,7 +13,7 @@ from typing import Literal, Optional
 from langchain_core.tools import tool
 from pydantic import BaseModel, Field, model_validator
 
-from src.schemas.a2ui_v1 import BASIC_CATALOG_ID
+from src.schemas.a2ui_v1 import BASIC_CATALOG_ID, FOUNDATION_CATALOG_ID
 
 
 class A2uiEnvelope(BaseModel):
@@ -66,9 +66,9 @@ class A2uiEnvelope(BaseModel):
         if not isinstance(body.get("surfaceId"), str) or not body["surfaceId"]:
             raise ValueError("A surfaceId is required")
         if self.createSurface is not None and (
-            body.get("catalogId") != BASIC_CATALOG_ID or "theme" in body
+            body.get("catalogId") not in (BASIC_CATALOG_ID, FOUNDATION_CATALOG_ID) or "theme" in body
         ):
-            raise ValueError("Use the A2UI 1.0 Basic catalog")
+            raise ValueError("Use the negotiated A2UI 1.0 catalog without a theme override")
         if self.updateDataModel is not None and "value" not in body:
             raise ValueError("updateDataModel requires a value")
         if self.updateComponents is not None and not isinstance(body.get("components"), list):

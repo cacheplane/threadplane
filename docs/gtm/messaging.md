@@ -14,7 +14,7 @@ Introduce frameworks on [Angular](https://threadplane.ai/angular) and [React](ht
 
 ## Homepage and discovery
 
-Lead with **The open source (and free) threadplane for agents**. Keep the homepage focused on what people can do across frameworks and runtimes. Link to both the [React quickstart](https://threadplane.ai/docs/react/getting-started/quickstart) and the [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart). Explain React’s source-build requirements in setup guidance. Use [Angular AI chat UI](https://threadplane.ai/chat) for that specific product search.
+Lead with **The open source threadplane for agents**. Keep the homepage focused on what people can do across frameworks and runtimes. Link to both the [React quickstart](https://threadplane.ai/docs/react/getting-started/quickstart) and the [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart). Explain React’s source-build requirements in setup guidance. Use [Angular AI chat UI](https://threadplane.ai/chat) for that specific product search.
 
 The homepage install dialog and the generative UI demo follow the selected framework. The Angular tab shows versioned commands. The React tab explains how to build from source. Shared copy lives in `apps/website/src/lib/positioning.ts` and install commands in `apps/website/src/lib/installation.ts`.
 

@@ -33,6 +33,7 @@ The two reference posts are `apps/website/content/blog/2026-12-18-traces-vs-raw-
 - Running text sits in a 600px column. Code, tables and media get 720px. Figures can be `text` (600px), `wide` (860px) or `full` (the whole article column). The widths are tokens in `apps/website/src/styles/blog-post.css`.
 - Aim for a figure every 400 to 700 words where there is something to see. Use interactivity only where there is behaviour to feel; a static figure is fine when the point is a structure.
 - End with something the reader can do: a link to run the example, a docs page, or `next` in the frontmatter.
+- Give every component prop in MDX as a string, like `<Figure number="2">`. The MDX renderer removes every `{…}` expression, in blog posts and docs pages alike, so `number={2}` arrives as nothing and the figure reads "Figure .". Unit specs don't see it; only a built page does. Code fences are unaffected.
 
 ## 4. The figure kit
 
@@ -46,6 +47,7 @@ Everything lives in `apps/website/src/components/blog/figures/`. Styles live in 
 | `BeforeAfter` | Two states side by side. Server component, no JavaScript. |
 | `TrialGrid` | Many runs of the same prompt as a grid of outcomes. Server component. |
 | `CodeResult` | Code beside its result, switched by a radio group of cases, with highlight bands on the lines that matter. |
+| `SideBySide` | Labelled panes, such as the React and Angular versions of the same code, side by side when the figure is wide and stacked below. Server component; put each fence in a `SideBySidePane`, and wrap it in a `Figure` written in the post, like `<Figure number="2" width="full" caption="…">`. |
 | `useRadioGroup` | A radio group with one tab stop and arrow keys. Takes an `initial` choice, which is also the no-JavaScript state. |
 | `useReplay` | Step-through state for a figure that plays a sequence. |
 | `leadFigure` | Frontmatter key for a figure that opens the post above the contents rail, registered in `apps/website/src/components/blog/figures/lead-figures.tsx`. |
@@ -104,7 +106,7 @@ Run these, read the output, and report what you ran.
 2. A production build, which is the only step that typechecks: delete `apps/website/.next/dev`, then `GROWTH_FORM_POLICY=growth_v1 npx nx build website --skip-nx-cache`.
 3. Serve it: from `dist/apps/website`, `GROWTH_FORM_POLICY=growth_v1 npx next start -p 3100`.
 4. Browser tests against that server, from `apps/website`: `BASE_URL=http://localhost:3100 npx playwright test e2e/blog.spec.ts e2e/spacing-grid.spec.ts e2e/blog-figure-loading.spec.ts` plus the post's own spec (see `apps/website/e2e/blog-release-post.spec.ts` for the shape: figures in order at 320, 768 and 1440, each interaction, and the no-JavaScript reading).
-5. Weight: `node apps/website/scripts/measure-blog-weight.mjs http://localhost:3100 /blog/<slug> /blog/agent-ui-beyond-chat /docs`. Measure "before" on a production build of the commit your branch started from, then "after" on yours. It's a regression if a plain post or a docs page loads more than before, or if a figured post loads anything beyond its own figure chunks.
+5. Weight: `node apps/website/scripts/measure-blog-weight.mjs http://localhost:3100 /blog/<slug> /blog/build-a-streaming-chat-ui-in-angular-with-langgraph /docs`. The middle path is a plain post, one with no figures; another post's figures would hide what yours add. Measure "before" on a production build of the commit your branch started from, then "after" on yours. It's a regression if a docs page loads more than before, if a plain post loads any figure code, or if a figured post loads anything beyond its own figure chunks. A plain post does grow a little with each figure you register, because the shared registry and the MDX map gain an entry. That growth is expected, and it should stay small.
 6. Look at the post at 320, 1024 and 1440 wide, and at its share card at `/blog/<slug>/opengraph-image`.
 
 Two traps:

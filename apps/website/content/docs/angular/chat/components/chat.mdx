@@ -88,13 +88,14 @@ Every input, output, and projection slot below is declared on `ChatComponent` it
 | Input | Type | Default | Description |
 |-------|------|---------|-------------|
 | `agent` | `Agent` | **Required** | The agent providing streaming state: the instance `injectAgent()` from `@threadplane/angular` returns, over any backend session. |
-| `views` | `ViewRegistry \| undefined` | `undefined` | View registry for json-render generative UI. Maps spec type names to Angular components. Created with `views()` from `@threadplane/angular/render`. |
-| `a2ui` | `ChatA2uiRenderer \| undefined` | `undefined` | Renders A2UI content: a message that starts with `---a2ui_JSON---`. Created with `a2uiRenderer()` from `@threadplane/angular/a2ui`. Without it, that content shows as text, and the chat UI bundles none of the A2UI code. See [A2UI Rendering](#a2ui-rendering). |
+| `views` | `ViewRegistry \| undefined` | `undefined` | Map spec types and tool names to components with `views()` from `@threadplane/angular/chat`. |
+| `loadRender` | `() => Promise<ChatRenderCatalog>` | `undefined` | Load additional views, directives and functions on the first json-render message. |
+| `a2ui` | `ChatA2uiRenderer \| undefined` | `undefined` | Renders A2UI content: a message that starts with `---a2ui_JSON---`. Created with `a2uiRenderer()` from `@threadplane/angular/chat/a2ui`. Without it, that content shows as text, and the chat UI bundles none of the A2UI code. See [A2UI Rendering](#a2ui-rendering). |
 | `clientTools` | `ClientToolRegistry \| undefined` | `undefined` | Client-declared `view` / `ask` / `function` tools the model may call. When set, the composition ships their catalog to the agent, runs `function` tools in the browser, and renders `view` / `ask` tools through the tool-views pipeline. See [Client Tools](/docs/angular/chat/guides/client-tools). |
 | `clientToolExecutionGuard` | `ClientToolExecutionGuard \| undefined` | `undefined` | Opt-in claim-before-execute guard. Takes a `threadId` and a `ClientToolExecutionStore` so a non-idempotent tool is not executed twice across reloads. |
 | `clientToolContinuationPolicy` | `ClientToolContinuationPolicy \| undefined` | `undefined` | Caps automatic client-tool continuations per user turn (`maxTurns`, default 10; `0` for unlimited) and supplies an `onLimit` callback. |
 | `store` | `StateStore \| undefined` | `undefined` | Shared render store for interactive generative-UI specs. Without one, each json-render surface self-seeds from its own spec `state`. |
-| `handlers` | `Record<string, (params: Record<string, unknown>) => unknown \| Promise<unknown>>` | `{}` | Event handlers for generative UI specs and consumer-owned A2UI local actions. Handlers run in Angular injection context — `inject()` is available inside handler functions. |
+| `handlers` | `Record<string, (params: Record<string, unknown>) => unknown \| Promise<unknown>>` | `{}` | Event handlers for generative UI specs and A2UI events listed in [`localEvents`](/docs/angular/chat/a2ui/overview#handle-an-event-locally). Handlers run in Angular injection context — `inject()` is available inside handler functions. |
 | `threads` | `Thread[]` | `[]` | Threads to display in the sidebar. Each thread must have an `id` property. |
 | `activeThreadId` | `string` | `''` | The ID of the currently active thread, used for highlighting in the sidebar. |
 | `welcomeDisabled` | `boolean` | `false` | When `true`, suppresses the welcome screen shown for an empty conversation. |
@@ -250,15 +251,18 @@ const myViews = views({
 
 AI messages containing JSON are parsed character-by-character as tokens stream. Components render incrementally — string props grow visibly as tokens arrive. See the [Generative UI guide](/docs/angular/chat/guides/generative-ui) for full setup.
 
+### Loading a catalog on demand
+
+Chat loads the json-render engine when it has a spec to display. To defer your own components too, pass a stable callback such as `readonly loadDashboard = () => import('./dashboard')` to `[loadRender]`. The module exports a `views` map and optional `directives` and `functions`. See the [dashboard example](/docs/angular/chat/guides/generative-ui#the-view-registry-and-the-shared-store).
+
 ### Interactive specs and `[store]`
 
-A **`StateStore`** is the shared reactive state that interactive generative-UI specs read from and write to. When a spec uses `$state` / `$bindState` prop expressions — for forms, selections, toggles — those bindings resolve against the store you pass via `[store]`. Read-only specs (a weather card, a chart) do not need one; reach for `[store]` only when a spec is interactive, or when several surfaces must share live values. Create it with `signalStateStore()` from `@threadplane/angular/render`:
+A **`StateStore`** is the shared reactive state that interactive generative-UI specs read from and write to. When a spec uses `$state` / `$bindState` prop expressions — for forms, selections, toggles — those bindings resolve against the store you pass via `[store]`. Read-only specs (a weather card, a chart) do not need one; reach for `[store]` only when a spec is interactive, or when several surfaces must share live values. Create it with `signalStateStore()` from `@threadplane/angular/chat`.
 
 ```typescript
 import { Component } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
-import { ChatComponent } from '@threadplane/angular/chat';
-import { signalStateStore } from '@threadplane/angular/render';
+import { ChatComponent, signalStateStore } from '@threadplane/angular/chat';
 
 @Component({
   selector: 'app-interactive-chat',
@@ -277,11 +281,11 @@ export class InteractiveChatComponent {
 
 ## A2UI Rendering
 
-When AI messages contain A2UI content (prefixed with `---a2ui_JSON---`), the component auto-detects A2UI mode. Pass a renderer from `a2uiRenderer()` to `[a2ui]` to render it. The renderer uses the built-in `a2uiBasicCatalog()` unless you pass `a2uiRenderer({ catalog })`:
+Starting with `0.5.0-rc.1`, the Chat entry point loads the Basic renderer on the first message prefixed with `---a2ui_JSON---`. For server rendering or `0.5.0-rc.0`, use the eager import from `@threadplane/angular/a2ui`. See [A2UI in Angular Chat](/docs/angular/chat/a2ui/overview) for capability negotiation.
 
 ```typescript
 import { ChatComponent } from '@threadplane/angular/chat';
-import { a2uiRenderer } from '@threadplane/angular/a2ui';
+import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
 
 a2ui = a2uiRenderer();
 ```

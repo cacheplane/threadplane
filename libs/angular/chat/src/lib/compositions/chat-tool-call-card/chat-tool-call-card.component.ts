@@ -46,21 +46,22 @@ export interface ToolCallInfo {
       border-radius: var(--tplane-chat-radius-launcher);
       background: var(--tplane-chat-surface-alt);
       color: var(--tplane-chat-text-muted);
-      font-size: 10px;
+      font-size: var(--tplane-chat-font-size-xs);
       font-weight: 500;
       margin-left: 6px;
       line-height: 1.4;
     }
     .tcc__pill svg { width: 10px; height: 10px; }
     .tcc__pill[data-status="running"] svg { animation: tcc-spin 0.8s linear infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      .tcc__pill[data-status="running"] svg { animation: none; }
+    }
     @keyframes tcc-spin { to { transform: rotate(360deg); } }
     .tcc__section { padding: 8px 0; }
     .tcc__section + .tcc__section { border-top: 1px solid var(--tplane-chat-separator); }
     .tcc__section-label {
       font-size: var(--tplane-chat-font-size-xs);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      font-weight: 500;
       color: var(--tplane-chat-text-muted);
       margin: 0 0 4px;
     }

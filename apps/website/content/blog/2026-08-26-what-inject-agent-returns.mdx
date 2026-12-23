@@ -1,68 +1,220 @@
 ---
 title: 'What injectAgent() Actually Returns'
-description: "Read messages and run status as Angular signals, send a message and see which commands are available from the provided agent session."
+description: 'injectAgent() returns one stable object: a signal per snapshot field, the session’s commands, and controls that outlive a session. Step through a real turn.'
 date: 2026-08-26
-tags: [langgraph, angular, signals, agentic-ui]
+tags: [langgraph, ag-ui, angular, react, signals, agentic-ui]
 author: brian
 featured: false
 draft: false
+next: { label: 'Start with the Angular quickstart', href: '/docs/angular/getting-started/quickstart' }
 ---
 
-`injectAgent()` from `@threadplane/angular` returns an `Agent`. It exposes session data as Angular signals, plus commands such as `submit()` and `stop()`.
-Call it in an Angular injection context, for example a component field initializer, beneath a matching `provideAgent()`.
+`injectAgent()` from `@threadplane/angular` returns one object that stays the same for the life of its injector.
+It holds a signal for every field of the session's snapshot, the session's own commands, and a few controls that outlive any one session.
+Once you see those three parts, the API is easy to predict.
 
-This is the **0.4.0** API. The [migration table](/docs/angular/chat/migrations/upgrading) maps the older adapter imports and member names.
+Let's step through a real approval turn and watch what each signal holds.
+Then we'll switch threads and see what changes underneath, and what doesn't.
 
-## What are the signals?
+## Where does the agent come from?
 
-| Read | Use it for |
-| --- | --- |
-| `messages()` | Render one row per message, tracked by ID as text arrives. |
-| `status()` | Decide whether to show progress for a running agent. |
-| `error()` | Show the reported failure. |
-| `toolCalls()` | List the work the model requested. |
-| `state()` | Read application data supplied by the backend. |
-| `interrupts()` | Look for decisions the user still needs to make. |
-| `threadId()` and `isThreadLoading()` | Identify the conversation and distinguish loading history from running a new turn. |
-
-An optional snapshot field still has a signal. For instance, `agent.interrupts()?.[0]` can be undefined when nothing is pending.
-
-## What are the methods?
-
-`submit('Hello')` starts a turn. Await its outcome if your next action depends on how the run ended.
-`stop()` requests cancellation. `switchThread(id)` replaces the session underneath the agent.
-
-The available commands depend on the session.
-Check for `resume` before offering an approval, `retry` before offering a retry, and `regenerate` before offering to replace a reply. Regeneration takes the message ID.
-
-## What does this look like in a component?
-
-Start with the [Angular quickstart](/docs/angular/getting-started/quickstart) provider. This small transcript reads the same agent as the [complete chat component](/docs/angular/chat/components/chat).
+You provide an agent once with `provideAgent()`, at the application root or in a component's `providers`.
+Its config has a `createSession` factory, which builds the session for a thread.
+Then any component below it calls `injectAgent()` in an injection context, usually a field initializer:
 
 ```ts
 import { Component } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
 
 @Component({
-  selector: 'app-support',
+  selector: 'app-schedule',
   template: `
-    @for (message of chat.messages(); track message.id) {
-      <p>{{ message.content }}</p>
+    @for (message of agent.messages(); track message.id) {
+      @if (message.role !== 'tool' && message.content) {
+        <p>{{ message.content }}</p>
+      }
     }
-    @if (chat.status() === 'running') {
-      <p>Thinking…</p>
+    @if (agent.status() === 'running') {
+      <p>Working…</p>
     }
   `,
 })
-export class SupportComponent {
-  readonly chat = injectAgent();
+export class ScheduleComponent {
+  readonly agent = injectAgent();
 }
 ```
 
+`createSession` is asynchronous, so the backend package can load on demand.
+Until the first session resolves, the agent shows an empty, idle conversation.
+A command you call in the meantime waits for the session and then runs on it.
+Your template never has to handle a missing agent.
+
+## What do the signals hold during a turn?
+
+The [Strands example](https://github.com/cacheplane/threadplane/tree/main/examples/strands) books a design review.
+The app submits **Reserve Tuesday at 10:00**, the model calls a `reserve` tool, and the tool pauses for a person to approve before anything is booked.
+Here's that turn, read through `injectAgent()`.
+Pick a step.
+
+<AgentTurnFigure />
+
+A few things are worth noticing.
+
+`status()` is `'idle'` while the run is paused.
+That's part of the session contract, not an accident: a paused session must be idle.
+So `status() === 'running'` is the right test for a spinner, and `interrupts()` is the right test for an approval card.
+
+`submit()` resolves when the run settles, and it tells you how.
+Its outcome is one of `'success'`, `'error'`, `'aborted'`, `'interrupted'` or `'paused'`.
+Here it resolves `'paused'`, and the `resume()` that answers the pause resolves `'success'` once the booking is done.
+Await the outcome when your next step depends on how the run ended.
+
+`toolCalls()` follows the `reserve` call through the turn.
+It's `'running'` while the model asks for it, `'pending'` while the run is paused on the decision, `'running'` again after `resume()`, and `'complete'` once the booking returns.
+A tool card can read that status directly, without digging through messages.
+
+`messages()` holds more than the chat bubbles you'd draw.
+The model's call arrives as an assistant message with no text, and the booking comes back as a `tool` message before the reply.
+Skip both when you render bubbles, and show the call from `toolCalls()` instead.
+
+Each signal is its own computed value, so it notifies only when its own field changes.
+A streaming reply updates `messages()` token by token, but a `computed()` that reads only `status()` isn't recalculated for every token.
+
+## Why do some commands return undefined?
+
+The agent's type comes from the session.
+`submit()` and `stop()` are part of every session, so they're always there.
+Everything else depends on the backend: `resume`, `retry`, `regenerate`, `edit`, `runWithoutMessage` and the rest are optional in the contract.
+A session that can't pause has no `resume`.
+
+So ask before you offer a control:
+
+```ts
+readonly pause = computed(() => {
+  const pending = this.agent.interrupts()?.[0];
+  return this.agent.resume ? pending : undefined;
+});
+
+async answer(interruptId: string, approved: boolean) {
+  const outcome = await this.agent.resume?.([
+    { interruptId, status: 'resolved', value: { approved } },
+  ]);
+  if (outcome === 'paused') {
+    // Another decision is waiting.
+  }
+}
+```
+
+Read `interrupts()` before you check `resume`.
+Until the session arrives, `resume` is undefined and checking it reads no signal, so a `computed()` that stopped there would never run again.
+
+The `value` is whatever your backend expects back.
+The Strands example also sends the decision id it was shown, so a stale card can't approve a newer request.
+
+Optional fields work the same way.
+`interrupts()`, `state()` and `error()` are signals on every agent, but their values can be `undefined` when the session holds nothing for them.
+That's why the sample reads `interrupts()?.[0]`.
+
+## What changes when I switch threads?
+
+`switchThread(id)` moves the agent to a saved thread, and `switchThread(null)` starts a new empty one.
+Under the hood, the agent asks `createSession` for a new session, then stops and disposes the old one.
+If the factory fails, the agent stays where it was.
+`stop()` is the one command that never waits: it goes straight to the current session, even in the middle of a switch.
+
+<ThreadSwitchFigure />
+
+The agent you injected doesn't change.
+`agent.messages` is the same function before and after, and the figure's test checks exactly that.
+Your templates and `computed()` values keep working, and they follow the new thread.
+
+Three controls belong to the agent rather than to any session:
+
+- `threadId()` is the thread the agent is on, or `null` before one exists. When a backend creates a thread on the first submit, the agent picks up the id the session reports.
+- `isThreadLoading()` is `true` while a saved thread's history is read. That's different from `status() === 'running'`, which means a turn is in progress. I'd show a skeleton for one and a typing indicator for the other.
+- `sessionEpoch()` counts how many times the session underneath was replaced. Read it in an effect to redo work that belongs to one session.
+
+If you pass `threadId` as a signal in the config, the agent follows it and switches for you.
+Only the latest switch is adopted, so clicking quickly through a thread list doesn't leave you on the wrong thread.
+
 ## When does the session type matter?
 
-The default type covers the shared session contract.
-If your view needs LangGraph checkpoint data, pass a typed agent reference to both the provider and the injection site, then enable history in the session.
-The [LangGraph quickstart](/docs/angular/langgraph/getting-started/quickstart) shows the typed reference and the [API reference](/docs/api/angular/injectAgent) lists the overloads.
+`injectAgent()` with no arguments is typed by the core contract.
+That's what you want for views that should run on any backend.
 
-Keep views that can run on either backend on the shared contract. Compare [what changes when switching adapters](/blog/what-changes-when-the-runtime-changes) before relying on session-specific fields.
+When a view needs what only one backend has, create a typed ref and pass it to both ends:
+
+```ts
+export const TRIP = createAgentRef<TripSession>('trip');
+
+// app.config.ts
+provideAgent(TRIP, { createSession: async (context) => createSession({ ...context, apiUrl, assistantId: 'chat' }) });
+
+// A component
+readonly agent = injectAgent(TRIP); // Agent<TripSession>
+```
+
+Now the extra snapshot fields and commands of that session type appear on the agent, as signals and methods, without Threadplane naming them.
+The [LangGraph quickstart](/docs/angular/langgraph/getting-started/quickstart) shows a full `TripSession` with typed `state()`.
+Keep views that should work with either adapter on the core contract, and compare [what changes when the runtime changes](/blog/what-changes-when-the-runtime-changes) before you rely on backend-only fields.
+
+## What does React get?
+
+The same session contract, read the React way.
+`<AgentProvider>` plays the part of `provideAgent()`: it takes the same kind of `createSession` factory and holds the session for everything below it.
+
+```tsx
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
+
+async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession({ ...context, url: '/agent' });
+}
+
+export function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Schedule />
+    </AgentProvider>
+  );
+}
+```
+
+Inside it, `useAgent()` returns the current snapshot and re-renders when the session publishes a new one.
+`useAgentSession()` returns the session, which is where the commands live.
+Both throw if there's no `<AgentProvider>` above them.
+
+```tsx
+import { useAgent, useAgentSession } from '@threadplane/react';
+
+function Schedule() {
+  const { status, messages, interrupts } = useAgent();
+  const session = useAgentSession();
+  const pause = session.resume ? interrupts?.[0] : undefined;
+  return (
+    <>
+      {messages
+        .filter((message) => message.role !== 'tool' && message.content)
+        .map((message) => <p key={message.id}>{message.content}</p>)}
+      {status === 'running' && <p>Working…</p>}
+      {pause && (
+        <button onClick={() => void session.resume?.([{ interruptId: pause.id, status: 'resolved', value: { approved: true } }])}>
+          Approve
+        </button>
+      )}
+    </>
+  );
+}
+```
+
+Angular reads `agent.status()`.
+React reads `snapshot.status`.
+Both read the same field from the same session, so a backend that works for one works for the other.
+
+## Conclusion
+
+In summary, `injectAgent()` returns a stable signal view of a session.
+Read its fields like a snapshot, ask before using an optional command, and let `switchThread()` swap the session while your components keep their references.
+
+Try the [Angular quickstart](/docs/angular/getting-started/quickstart), then open the [API reference](/docs/api/angular/injectAgent) for the overloads.
+If a signal ever surprises you, let me know which one and what you expected 👍

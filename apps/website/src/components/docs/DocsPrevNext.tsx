@@ -1,3 +1,4 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { Card } from '../ui/Card';
 import { Eyebrow } from '../ui/Eyebrow';
@@ -20,7 +21,9 @@ export function DocsPrevNext({ document }: { document: DocumentVariant }) {
       {prev ? (
         <Link href={prev.href} className="docs-prevnext-link">
           <Card padding="md" hoverable className="docs-prevnext-card">
-            <Eyebrow className="docs-prevnext-eyebrow">← Previous</Eyebrow>
+            <Eyebrow className="docs-prevnext-eyebrow">
+              <ArrowLeft size={14} aria-hidden="true" /> Previous
+            </Eyebrow>
             <div className="docs-prevnext-title">{prev.title}</div>
           </Card>
         </Link>
@@ -34,7 +37,9 @@ export function DocsPrevNext({ document }: { document: DocumentVariant }) {
             hoverable
             className="docs-prevnext-card docs-prevnext-card--next"
           >
-            <Eyebrow className="docs-prevnext-eyebrow">Next →</Eyebrow>
+            <Eyebrow className="docs-prevnext-eyebrow">
+              Next <ArrowRight size={14} aria-hidden="true" />
+            </Eyebrow>
             <div className="docs-prevnext-title">{next.title}</div>
           </Card>
         </Link>

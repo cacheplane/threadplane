@@ -195,6 +195,12 @@ function partialProps(node: JsonNode | undefined): JsonValue {
   return ready;
 }
 
+function partialChildren(node: JsonNode | undefined): JsonValue {
+  return node?.kind === 'array'
+    ? node.children.filter(finished).map((child) => child.value)
+    : undefined;
+}
+
 /**
  * The part of a streaming element that may render now, or null while its type
  * or an open `visible` or `repeat` would change what it is. Its `on` bindings
@@ -204,20 +210,32 @@ function partialElement(
   node: Extract<JsonNode, { kind: 'object' }>
 ): Readonly<Record<string, JsonValue>> | null {
   if (finished(node)) return node.value;
-  const { type, props, children, visible, repeat } = node.children;
+  const { type, props, children, slots, visible, repeat } = node.children;
   if (type?.kind !== 'string' || !finished(type)) return null;
   if ((visible && !finished(visible)) || (repeat && !finished(repeat)))
     return null;
   return {
     type: type.value,
     props: partialProps(props),
-    children:
-      children?.kind === 'array'
-        ? children.children.filter(finished).map((child) => child.value)
+    children: partialChildren(children),
+    slots:
+      slots?.kind === 'object'
+        ? Object.fromEntries(
+            Object.entries(slots.children).map(([name, group]) => [
+              name,
+              partialChildren(group),
+            ])
+          )
         : undefined,
     ...(visible ? { visible: visible.value } : {}),
     ...(repeat ? { repeat: repeat.value } : {}),
   };
+}
+
+function childIds(value: unknown): string[] {
+  return Array.isArray(value)
+    ? [...new Set(value.filter((child) => typeof child === 'string'))]
+    : [];
 }
 
 /** The top-level `state` entries whose values have finished, in arrival order. */
@@ -260,16 +278,21 @@ function renderable(
       ? node.value
       : null;
     if (value === null) continue;
-    const { type, children, visible, repeat, on } = value;
+    const { type, children, slots, visible, repeat, on } = value;
     if (typeof type !== 'string') continue;
+    const path = record(repeat) ? repeat['statePath'] : undefined;
     elements[id] = {
       type,
       props: props(value['props']),
-      children: Array.isArray(children)
-        ? [...new Set(children.filter((child) => typeof child === 'string'))]
-        : [],
+      children: childIds(children),
+      slots: record(slots)
+        ? Object.fromEntries(
+            Object.entries(slots).map(([name, group]) => [name, childIds(group)])
+          )
+        : undefined,
       ...(visible === undefined ? {} : { visible }),
-      ...(record(repeat) && typeof repeat['statePath'] === 'string'
+      ...(typeof path === 'string' ||
+      (record(path) && typeof path['$item'] === 'string')
         ? { repeat }
         : {}),
       ...(record(on) ? { on } : {}),
@@ -450,7 +473,9 @@ export function GenerativeUiContent({
   row,
   options,
   text,
+  locked,
 }: {
+  readonly locked?: boolean;
   readonly row: MessageRow;
   readonly options: MessageGenerativeUi;
   readonly text: ReactNode;
@@ -485,6 +510,16 @@ export function GenerativeUiContent({
       <div
         className="tp-chat-generative-ui"
         data-kind="a2ui"
+        inert={locked || undefined}
+        aria-busy={locked || undefined}
+        onClickCapture={
+          locked
+            ? (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            : undefined
+        }
         data-streaming={String(streaming)}
       >
         <A2uiContent

@@ -45,6 +45,157 @@ export const snippets = {
   {details}
 </ApprovalCard>`,
   },
+  ApprovalDialog: {
+    angular: `<chat-approval-card
+  [agent]="agent"
+  [request]="request"
+  presentation="dialog"
+  title="Save this itinerary?"
+  (action)="decide($event)"
+>
+  <ng-template #body>{{ details }}</ng-template>
+</chat-approval-card>`,
+    react: `<ApprovalCard
+  presentation="dialog"
+  title="Save this itinerary?"
+  actions={actions}
+  onDismiss={close}
+>
+  {details}
+</ApprovalCard>`,
+  },
+  Interrupt: {
+    angular: '<chat-interrupt [agent]="agent" />',
+    react:
+      '<StatusPanel tone="warning" lead="Agent paused.">{reason}</StatusPanel>',
+  },
+  InterruptPanel: {
+    angular: `<chat-interrupt-panel
+  [agent]="agent"
+  (action)="review($event)"
+/>`,
+    react: `<ApprovalCard
+  title="Agent paused. Review needed."
+  actions={['Accept', 'Edit', 'Respond', 'Ignore'].map(label => ({
+    id: label.toLowerCase(),
+    label,
+    onSelect: () => review(label.toLowerCase()),
+  }))}
+>
+  {reason}
+</ApprovalCard>`,
+  },
+  ToolCalls: {
+    angular: '<chat-tool-calls [agent]="agent" [toolLabel]="toolLabel" />',
+    react: '<ToolActivityGroup activities={activities} />',
+  },
+  Subagents: {
+    angular: '<chat-subagents [agent]="agent" />',
+    react: `{activeChildren.map(child => (
+  <SubagentCard key={child.id} subagent={child} />
+))}`,
+  },
+  ChatSidenav: {
+    angular: `<chat-sidenav-scrim [open]="open()" (dismiss)="open.set(false)" />
+<chat-sidenav
+  mode="drawer"
+  [open]="open()"
+  (openChange)="open.set($event)"
+  [threads]="threads"
+  (threadSelected)="selectThread($event)"
+  (newChat)="newChat()"
+  (searchOpened)="search()"
+/>`,
+    react: `<>
+  <ChatSidenavScrim open={open} onDismiss={() => setOpen(false)} />
+  <ChatSidenav
+    mode="drawer"
+    open={open}
+    onOpenChange={setOpen}
+    onModeChange={setMode}
+  >
+    <ThreadList threads={threads} onSelect={selectThread} />
+  </ChatSidenav>
+</>`,
+  },
+  ChatWindow: {
+    angular: `<chat-window>
+  <strong chatHeader>Trip planner</strong>
+  <chat-message chatBody role="user">{{ question }}</chat-message>
+  <chat-input chatFooter [agent]="agent" />
+</chat-window>`,
+    react: `<ChatWindow
+  header={<strong>Trip planner</strong>}
+  footer={<ChatInput onSubmit={sendMessage} />}
+>
+  <ChatMessage role="user">{question}</ChatMessage>
+</ChatWindow>`,
+  },
+  HistorySearchPalette: {
+    angular: `<chat-history-search-palette
+  [open]="open()"
+  (closed)="open.set(false)"
+  [(query)]="query"
+  [results]="searchThreads(query())"
+  (threadSelected)="selectThread($event)"
+/>`,
+    react: `<HistorySearchPalette
+  open={open}
+  query={query}
+  results={searchThreads(query)}
+  onSelect={selectThread}
+  onQueryChange={setQuery}
+  onClose={() => setOpen(false)}
+/>`,
+  },
+  OverflowMenu: {
+    angular: `<button #trigger (click)="open.set(true)">Thread actions</button>
+<chat-overflow-menu
+  [anchor]="trigger"
+  [open]="open()"
+  [items]="items"
+  (itemSelected)="choose($event)"
+  (closed)="open.set(false)"
+/>`,
+    react: `<OverflowMenu
+  label="Thread actions"
+  open={open}
+  items={items}
+  onOpenChange={setOpen}
+  onSelect={choose}
+/>`,
+  },
+  Timeline: {
+    angular: `<chat-timeline #timeline [agent]="agent" (checkpointSelected)="select($event)">
+  <ng-template let-checkpoint>
+    <button (click)="timeline.selectCheckpoint(checkpoint)">{{ checkpoint.label }}</button>
+  </ng-template>
+</chat-timeline>`,
+    react:
+      '<Timeline items={checkpoints} selectedId={selected} onSelect={select} />',
+  },
+  TimelineSlider: {
+    angular: `<chat-timeline-slider
+  [agent]="agent"
+  (replayRequested)="replay($event)"
+  (forkRequested)="fork($event)"
+/>`,
+    react: `<Timeline
+  items={checkpoints}
+  selectedId={selected}
+  onSelect={select}
+  onReplay={replay}
+  onFork={fork}
+/>`,
+  },
+  ToolCallCard: {
+    angular: '<chat-tool-call-card [toolCall]="toolCall" />',
+    react: '<ToolActivity activity={activity} />',
+  },
+  CitationPreview: {
+    angular: '<chat-citation-preview [citation]="citation" />',
+    react: '<CitationPreview citation={citation} />',
+  },
   Welcome: {
     angular: `<chat-welcome>
   <chat-input chatWelcomeInput [agent]="agent" />
@@ -202,6 +353,20 @@ export const snippets = {
   ScrollBubble: {
     angular: '<chat-scroll-bubble mode="idle" (clicked)="scrollToEnd()" />',
     react: '<ScrollBubble mode="idle" onClick={scrollToEnd} />',
+  },
+  ThreadSidebar: {
+    angular: `<chat-thread-sidebar
+  [directory]="directory"
+  [activeThreadId]="activeThread()"
+  (threadSelected)="activeThread.set($event)"
+  (newChat)="newChat()"
+/>`,
+    react: `<ThreadSidebar
+  directory={directory}
+  activeThreadId={activeThread}
+  onSelect={setActiveThread}
+  onNewChat={newChat}
+/>`,
   },
   ThreadList: {
     angular: `<chat-thread-list

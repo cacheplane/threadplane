@@ -1,4 +1,5 @@
 import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
+import { a2uiDateTimeInput } from '@threadplane/a2ui/v1';
 import type { Spec } from '@json-render/core';
 import { injectRenderHost } from '@threadplane/angular/render';
 import { emitBinding } from './emit-binding';
@@ -15,16 +16,19 @@ import { emitBinding } from './emit-binding';
       }
       <input
         [id]="_inputId"
-        [type]="htmlInputType()"
-        [value]="value()"
-        [attr.min]="min() || null"
-        [attr.max]="max() || null"
+        [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
+        [type]="native().type"
+        [attr.step]="native().type === 'date' ? null : 'any'"
+        [value]="native().value"
+        [attr.min]="native().min ?? null"
+        [attr.max]="native().max ?? null"
+        [attr.aria-label]="label() ? null : names[native().type]"
         class="a2ui-dti__input"
         (change)="onChange($event)"
       />
       @if (errorText()) {
-      <div class="a2ui-check-error" role="alert">{{ errorText() }}</div>
-    }
+        <div class="a2ui-check-error" role="alert" [id]="_inputId + '-error'">{{ errorText() }}</div>
+      }
     </div>
   `,
   styles: [`
@@ -65,7 +69,7 @@ export class A2uiDateTimeInputComponent {
   /** 1.0 prop: ISO 8601 value (resolved DynamicString). Still renders when absent. */
   readonly value = input<string>('');
   /** 1.0 prop: enableDate — include date portion. */
-  readonly enableDate = input<boolean>(true);
+  readonly enableDate = input<boolean>();
   /** 1.0 prop: enableTime — include time portion. */
   readonly enableTime = input<boolean>(false);
   /** 1.0 prop: ISO lower bound mapped to the native input's min. */
@@ -82,14 +86,11 @@ export class A2uiDateTimeInputComponent {
   readonly childKeys = input<string[]>([]);
   readonly spec = input<Spec | undefined>(undefined);
 
-  /** Derives HTML input type from enableDate + enableTime. */
-  protected readonly htmlInputType = computed<string>(() => {
-    const d = this.enableDate();
-    const t = this.enableTime();
-    if (d && t) return 'datetime-local';
-    if (t) return 'time';
-    return 'date';
-  });
+  protected readonly names = { date: 'Date', time: 'Time', 'datetime-local': 'Date and time' };
+  protected readonly native = computed(() => a2uiDateTimeInput({
+    enableDate: this.enableDate(), enableTime: this.enableTime(),
+    value: this.value(), min: this.min(), max: this.max(),
+  }));
 
   onChange(event: Event): void {
     const val = (event.target as HTMLInputElement).value;

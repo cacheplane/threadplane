@@ -11,6 +11,50 @@ import { getCanonicalUrl, getSitemapRoutes } from './src/lib/site-metadata';
 const mirrors = ['/docs/', '/api/markdown/'];
 
 describe('published documentation links', () => {
+  it('preserves the 0.4.0 A2UI references in HTML and Markdown', async () => {
+    const archive = 'shared/a2ui/reference/sdk-0-4-0';
+    const routes = new Set(getSitemapRoutes());
+    expect(routes.has('/docs/' + archive)).toBe(true);
+    const body = getDocByPath('/docs/' + archive)?.body ?? '';
+    const headings = extractHeadings(body);
+    const lines = body.split('\n');
+    const sections = new Map(headings.map(({ id, line }, index) => [
+      id, lines.slice(line, headings[index + 1]?.line).join('\n'),
+    ]));
+    const entries = {
+      a2ui: [
+        'A2uiClientCapabilities', 'A2uiClientDataModel', 'A2uiTheme',
+        'A2uiFunctionContext', 'A2uiFunctionImpl', 'A2uiFunctionRegistry',
+        'createA2uiFunctionRegistry', 'A2uiScope', 'isFunctionCall',
+        'isPathRef', 'resolveDynamic',
+      ],
+      'content/a2ui': [
+        'A2uiCheckFailure', 'A2uiValidationErrorMessage',
+        'createA2uiActionMessage', 'evaluateA2uiChecks', 'resolveA2uiValue',
+      ],
+      langgraph: ['A2uiClientCapabilities'],
+      'react/a2ui': ['a2uiClientCapabilities'],
+    };
+    for (const [entry, names] of Object.entries(entries)) {
+      for (const name of names) {
+        const source = `api/${entry}/${name}`;
+        expect(routes.has('/docs/' + source), source).toBe(false);
+        for (const prefix of mirrors) {
+          const response = await unstable_getResponseFromNextConfig({
+            url: getCanonicalUrl(prefix + source),
+            nextConfig,
+          });
+          expect(response.status, source).toBe(308);
+          const target = new URL(response.headers.get('location') ?? '');
+          expect(target.pathname).toBe(prefix + archive);
+          const section = sections.get(target.hash.slice(1));
+          expect(section, source).toContain('@threadplane/' + entry);
+          expect(section, source).toContain(name);
+        }
+      }
+    }
+  });
+
   it.each([
     [
       'langgraph/getting-started/quickstart',
@@ -110,18 +154,23 @@ describe('published documentation links', () => {
       )
         continue;
       expect(routes.has(source), source).toBe(false);
-      expect(routes.has(destination), destination).toBe(true);
+      const [canonical, fragment] = destination.split('#');
+      expect(routes.has(canonical), destination).toBe(true);
       expect(permanent, source).toBe(true);
-      expect(bySource.has(destination), destination).toBe(false);
+      expect(bySource.has(canonical), destination).toBe(false);
       const mirror = source.replace('/docs/', '/api/markdown/');
       expect(bySource.get(mirror), mirror).toMatchObject({
         permanent: true,
         destination: destination.replace('/docs/', '/api/markdown/'),
       });
       if (!destination.startsWith('/docs/api/')) {
-        expect(getDocMetadataByPath(destination)?.alternates?.canonical).toBe(
-          destination
+        expect(getDocMetadataByPath(canonical)?.alternates?.canonical).toBe(
+          canonical
         );
+        if (fragment) {
+          const headings = extractHeadings(getDocByPath(canonical)?.body ?? '');
+          expect(headings.map(({ id }) => id)).toContain(fragment);
+        }
       }
     }
   });

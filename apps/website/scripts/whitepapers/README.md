@@ -7,12 +7,12 @@ The four papers are authored in `apps/website/content/whitepapers`. Their HTML a
 `evidence.json` records the **14 December 2026** external review for the overview and the **7 November 2026** review for the other three papers. The 0.4.0 installation commands and example versions were checked against `8f912379e` on **18 December 2026**.
 Each paper record lists the source URLs and the hash of the current Markdown.
 
-On **21 December 2026** we checked the package manifests and lockfile for the `0.4.1-rc.0` candidate.
-All eight packages in the release group use `0.4.1-rc.0`. React requires that exact version of core and content and declares A2UI as an optional peer at the same version.
+On **22 December 2026** we checked the package manifests and lockfile for the `0.5.0-rc.2` candidate.
+All eight packages in the release group use `0.5.0-rc.2`. React requires that exact version of core and content and declares A2UI as an optional peer at the same version.
 The React examples use locally built packages. The ledger checks versions in the checkout. It doesn't verify availability on npm.
 This package review leaves the external research dates unchanged.
 
-On **19 December 2026** we checked A2UI and json-render in the Angular and render papers against `c1149d58b`, the A2UI v0.9.1 and 1.0 specifications, and the json-render changelog. The workspace uses `@json-render/core@0.24.0`. Built-in chat uses v0.9 and both standalone renderers support Basic 1.0. This targeted check leaves the original research dates and review deadlines unchanged.
+On **19 December 2026** we checked A2UI and json-render in the Angular and render papers against `c1149d58b`, the A2UI v0.9.1 and 1.0 specifications, and the json-render changelog. On **21 December 2026** we checked the local claims against `41c7bd981`. The workspace uses `@json-render/core@0.24.0`. Angular and React use A2UI 1.0 in Chat and standalone surfaces. This targeted check leaves the original research dates and review deadlines unchanged.
 
 Run from the repository root:
 

@@ -111,8 +111,11 @@ test.describe('Docs slug page', () => {
       const context = page.getByRole('navigation', { name: 'Documentation section', exact: true });
       await expect(context).toContainText('LangGraph');
       await expect(context).toContainText('Getting Started');
-      // Prev/Next: introduction is the first page, so a "Next →" card is present
-      await expect(page.getByText('Next →').first()).toBeVisible();
+      const pagination = page.getByRole('navigation', { name: 'Previous and next page' });
+      const next = pagination.getByRole('link', { name: /^Next / });
+      await expect(next).toBeVisible();
+      await expect(next.locator('svg[aria-hidden="true"]')).toBeVisible();
+      await expect(page.locator('.docs-index-search-button [data-ui="pill"]')).toBeVisible();
       // Per-page LLM actions live in the workspace header menu, the only
       // three-dot menu on the page.
       await expect(page.locator('button[aria-label="Page actions"]')).toHaveCount(0);
@@ -549,9 +552,9 @@ test('Chat gallery opens at the conversation and supports keyboard search and de
     .getByRole('link', { name: 'Browse the Chat component gallery' })
     .click();
   await expect(page).toHaveURL(/\/docs\/galleries\/chat$/);
-  await expect(page.locator('#list > section')).toHaveCount(32);
+  await expect(page.locator('#list > section')).toHaveCount(galleries.chat.count);
   await expect(page.locator('#Chat')).toBeInViewport();
-  await expect(page.locator('.references a')).toHaveCount(64);
+  await expect(page.locator('.references a')).toHaveCount(galleries.chat.count * 2);
   await page.keyboard.press('/');
   await expect(page.getByRole('searchbox')).toBeFocused();
   await page.keyboard.type('message versions');
@@ -578,6 +581,60 @@ test('Chat gallery opens at the conversation and supports keyboard search and de
 });
 
 for (const framework of ['angular', 'react']) {
+  test(`Chat gallery reviews interrupts and opens dialogs in ${framework}`, async ({ page }) => {
+    await page.goto('/docs/galleries/chat#InterruptPanel');
+    const panel = page.locator('#InterruptPanel .' + framework);
+    await expect(panel).toContainText('Agent paused');
+    const reference = framework === 'angular' ? 'ChatInterruptPanelComponent' : 'ApprovalCard';
+    await expect(page.locator(`#InterruptPanel .references a[href*="/${framework}/"]`)).toHaveAttribute(
+      'href',
+      `/docs/api/${framework}/chat/${reference}`
+    );
+    await panel.getByRole('button', { name: 'Edit', exact: true }).click();
+    await expect(panel.getByRole('textbox')).toHaveValue(/09:30/);
+    await panel.getByRole('button', { name: 'Cancel' }).click();
+    await panel.getByRole('button', { name: 'Respond' }).click();
+    const reply = panel.getByRole('textbox');
+    await expect(reply).toHaveValue('');
+    await reply.fill('Try a later train.');
+    await panel.getByRole('button', { name: 'Send' }).click();
+    await expect(panel).toContainText('Response sent in this preview.');
+    await page
+      .locator('#ApprovalDialog .' + framework)
+      .getByRole('button', { name: 'Review itinerary' })
+      .click();
+    await expect(page.getByRole('dialog')).toContainText('Lisbon');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await page
+      .locator('#HistorySearchPalette .' + framework)
+      .getByRole('button', { name: 'Search conversations' })
+      .click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toContainText('A weekend in Lisbon');
+    await page.keyboard.type('Porto');
+    await expect(dialog).not.toContainText('A weekend in Lisbon');
+    await expect(dialog).toContainText('Trains to Porto');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+  });
+
+  test(`Chat gallery navigation works on mobile in ${framework}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 810 });
+    await page.goto('/docs/galleries/chat#ThreadSidebar');
+    const sidebar = page.locator('#ThreadSidebar .' + framework);
+    await sidebar.getByRole('button', { name: 'Archived' }).click();
+    await expect(sidebar).toContainText('An afternoon in Belém');
+    const drawer = page.locator('#ChatSidenav .' + framework);
+    await drawer.getByRole('button', { name: 'Open conversations' }).click();
+    await drawer.getByText('Trains to Porto', { exact: true }).click();
+    await expect(drawer.getByRole('button', { name: 'Open conversations' })).toBeVisible();
+    const menu = page.locator('#OverflowMenu .' + framework);
+    await menu.getByRole('button', { name: 'Thread actions' }).click();
+    await page.getByText('Pin conversation', { exact: true }).click();
+    await expect(page.getByText('Pin conversation', { exact: true })).toBeHidden();
+  });
+
   test(`Chat gallery in the ${framework} guide streams replies and resets independent examples`, async ({
     page,
   }) => {
@@ -593,7 +650,7 @@ for (const framework of ['angular', 'react']) {
       'Alfama'
     );
     await expect(frame.locator('#list > section .' + framework)).toHaveCount(
-      32
+      galleries.chat.count
     );
     const box = chat.getByRole('textbox');
     await box.fill('What about the afternoon?');

@@ -156,6 +156,9 @@ const PARITY_PREFIXES = [
   'examples/chat/native/',
   'scripts/react-parity/',
   'fixtures/react-parity/',
+  // verify-middleware-decisions.ts replays these and runs the Python package.
+  'fixtures/decisions/',
+  'packages/threadplane-middleware/',
   `${parityScope.docsRoot}/`,
   ...[...parityScope.libraries, ...foundationProjects]
     .map((name) => `libs/${name}/`),

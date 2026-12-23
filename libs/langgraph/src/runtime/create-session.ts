@@ -1,4 +1,5 @@
 import {
+  agentDecisionsFromState,
   agentPlanFromState,
   completeDelivery,
   projectErrorDiagnostic,
@@ -1604,6 +1605,7 @@ export function createSession(
     const inputBlocked = submissionBlock();
     const versions = currentVersions();
     const plan = agentPlanFromState(values);
+    const decisions = agentDecisionsFromState(values);
     lifecycle.observe({
       error,
       interrupts,
@@ -1659,6 +1661,7 @@ export function createSession(
       state: reading.state,
       ...(reading.issues ? { stateIssues: reading.issues } : {}),
       ...(plan ? { plan } : {}),
+      ...(decisions ? { decisions } : {}),
       interrupts: identifyInterrupts(interrupts),
       subgraphs: withStreamingCalls(
         relateSubgraphs(

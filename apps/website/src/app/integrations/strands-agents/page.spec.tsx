@@ -28,7 +28,15 @@ it('exposes a canonical Strands guide with runnable clients and a FastAPI path',
   expect(screen.getByLabelText('FastAPI server.py').textContent).toContain(
     'add_strands_fastapi_endpoint'
   );
+  for (const path of ['/guest-angular.html', '/guest-react.html']) {
+    expect(screen.getByText(path).closest('section')?.id).toBe('guest-form');
+  }
+  expect(
+    screen.getByRole('link', { name: 'shared client' }).getAttribute('href')
+  ).toMatch(/examples\/strands\/src\/guest\.ts$/);
   expect(
     screen.getByLabelText('Install the TypeScript session').textContent
-  ).toBe('npm install --save-exact @threadplane/ag-ui@0.4.0 @threadplane/core@0.4.0');
+  ).toBe(
+    'npm install --save-exact @threadplane/ag-ui@0.4.0 @threadplane/core@0.4.0'
+  );
 });

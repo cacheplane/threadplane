@@ -40,6 +40,18 @@ bash tools/cli/setup.sh npm node examples/chat/smoke/cli.mjs --non-interactive -
 Install its browser locally first when needed with `npx playwright install chromium`.
 Use `--runtime --port 4567` to override the runtime server’s default port of `4300`.
 
+CI also prerenders four Chat instances with every combination of the optional
+footer and welcome suggestions. To reproduce the hydration check from the
+workspace root, set `target` to the installed consumer directory and run
+
+```bash
+npm --prefix "$target" run ng -- build --configuration hydration
+node examples/chat/smoke/hydration.mjs "$target/dist/hydration/browser"
+```
+
+The check verifies server markup, browser errors and two sends across the
+transition from the welcome screen to the transcript.
+
 ## Flow
 
 1. Prompts for target directory (default: `~/tmp/threadplane`).

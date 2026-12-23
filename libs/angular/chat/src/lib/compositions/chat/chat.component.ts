@@ -10,7 +10,7 @@ import {
   isAgentInputBlocked, isAgentRunning,
   type Agent, type AgentPlanStep, type AgentSubagent, type Message, type MessageDelivery,
 } from '../../agent';
-import type { ViewRegistry, RenderEvent } from '@threadplane/angular/render';
+import type { ViewRegistry, RenderConfig, RenderEvent } from '@threadplane/angular/render';
 import type { StateStore } from '@json-render/core';
 import { toRenderRegistry, signalStateStore, withViews } from '@threadplane/angular/render/registry';
 import type { ClientToolRegistry } from '../../client-tools/tool-def';
@@ -54,6 +54,13 @@ import { ChatInterruptTemplateDirective, type ChatInterruptTemplateContext } fro
 import { CHAT_LIFECYCLE, type ChatLifecycle } from '../../lifecycle';
 import { CHAT_APPROVAL_RECORDS, ChatApprovalRecords, approvalRecordText, type ChatApprovalRecord } from '../chat-approval-card/approval-records';
 import { injectChatRuntime } from '../../styles/chat-runtime';
+
+/** Application code loaded for json-render messages, independently of tool views. */
+export interface ChatRenderCatalog {
+  views: ViewRegistry;
+  functions?: RenderConfig['functions'];
+  directives?: RenderConfig['directives'];
+}
 
 interface OwnedMarkdownPresentation {
   content: string;
@@ -184,21 +191,6 @@ export function isPinned(
     }
     @media (min-width: 768px) { .chat-shell__sidebar { display: block; } }
     .chat-shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
-    .chat-empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 60px 20px;
-      color: var(--tplane-chat-text-muted);
-      text-align: center;
-      flex: 1;
-      min-height: 0;
-    }
-    .chat-empty[hidden] { display: none; }
-    .chat-empty__title { font-size: 1.125rem; font-weight: 500; color: var(--tplane-chat-text); margin: 0; }
-    .chat-empty__sub { margin: 0; font-size: var(--tplane-chat-font-size-sm); }
     .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-top: var(--tplane-chat-edge-pad); }
     .chat-scroll::-webkit-scrollbar { width: 6px; }
     .chat-scroll::-webkit-scrollbar-thumb { background: var(--tplane-chat-separator); border-radius: var(--tplane-chat-radius-launcher); }
@@ -207,46 +199,30 @@ export function isPinned(
     }
     .chat-footer-wrap { position: relative; }
     .chat-run-activity, .chat-interrupt-region { display: block; }
-    /* A pending approval sits in the transcript column, not edge to edge. */
-    .chat-interrupt-region {
-      box-sizing: border-box;
-      width: 100%;
-      max-width: var(--tplane-chat-max-width);
-      margin: 0 auto;
-      padding: 0 var(--tplane-chat-space-6);
-    }
     .chat-scroll:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -2px; }
     .chat-stopped-notice {
       display: flex;
       align-items: center;
       gap: var(--tplane-chat-space-2);
-      box-sizing: border-box;
-      width: 100%;
-      max-width: var(--tplane-chat-max-width);
-      margin: 0 auto;
-      /* Same column and inset as chat-message-list, so it aligns with replies. */
-      padding: 0 var(--tplane-chat-space-6);
-      color: var(--tplane-chat-text-muted);
-      font-size: var(--tplane-chat-font-size-sm);
-      line-height: var(--tplane-chat-line-height-tight);
     }
     .chat-stopped-notice svg { width: 12px; height: 12px; flex: none; }
-    /* An answered inline approval, shrunk to one muted line. */
-    .chat-approval-record {
-      margin: 0;
-      /* The assistant body's own inset, so the record lines up with the reply text. */
-      padding-inline-start: 4px;
+    .chat-stopped-notice, .chat-approval-record {
       color: var(--tplane-chat-text-muted);
       font-size: var(--tplane-chat-font-size-sm);
       line-height: var(--tplane-chat-line-height-tight);
     }
     .chat-approval-record[data-verdict='approved']::before { content: '✓ ' / ''; }
-    .chat-approval-record--floor {
+    /* Keep notices and approvals aligned with the transcript column. */
+    .chat-interrupt-region, .chat-stopped-notice, .chat-approval-record--floor {
       box-sizing: border-box;
       width: 100%;
       max-width: var(--tplane-chat-max-width);
       margin: 0 auto;
-      padding: 0 var(--tplane-chat-space-6) 0 calc(var(--tplane-chat-space-6) + 4px);
+      padding: 0 var(--tplane-chat-space-6);
+    }
+    .chat-approval-record--floor {
+      /* Match the extra inset of the assistant reply text. */
+      padding-left: calc(var(--tplane-chat-space-6) + 4px);
     }
     .chat-sr-only {
       position: absolute;
@@ -282,13 +258,10 @@ export function isPinned(
               }
             </ng-container>
           }
-          <ng-container ngProjectAs="[chatInputFooter]">
-            <ng-container [ngTemplateOutlet]="inputFooter" />
-          </ng-container>
+          <!-- Project the outlet itself so empty slots retain their hydration anchor. -->
+          <ng-container ngProjectAs="[chatInputFooter]" [ngTemplateOutlet]="inputFooter" />
         </chat-input>
-        <ng-container ngProjectAs="[chatWelcomeSuggestions]">
-          <ng-container [ngTemplateOutlet]="welcomeSuggestions" />
-        </ng-container>
+        <ng-container ngProjectAs="[chatWelcomeSuggestions]" [ngTemplateOutlet]="welcomeSuggestions" />
       </chat-welcome>
     } @else {
     <div class="chat-shell">
@@ -403,9 +376,7 @@ export function isPinned(
                   <ng-content select="[chatInputModelSelect]" />
                 </ng-container>
               }
-              <ng-container ngProjectAs="[chatInputFooter]">
-                <ng-container [ngTemplateOutlet]="inputFooter" />
-              </ng-container>
+              <ng-container ngProjectAs="[chatInputFooter]" [ngTemplateOutlet]="inputFooter" />
             </chat-input>
             <ng-content select="[chatFooterStatus]" />
           </div>
@@ -423,8 +394,14 @@ export class ChatComponent {
   readonly agent = input.required<Agent>();
   readonly views = input<ViewRegistry | undefined>(undefined);
   /**
+   * Load application views, functions and directives on the first json-render
+   * message. Use a stable callback such as `() => import('./dashboard')`.
+   * Keep tool views in [views] so their names are known before a spec arrives.
+   */
+  readonly loadRender = input<(() => Promise<ChatRenderCatalog>) | undefined>(undefined);
+  /**
    * Renders A2UI content: a message that starts with `---a2ui_JSON---`. Pass
-   * `a2uiRenderer()` from `@threadplane/angular/a2ui`. Without it, that content
+   * `a2uiRenderer()` from `@threadplane/angular/chat/a2ui`. Without it, that content
    * shows as text, and the chat UI bundles none of the A2UI code.
    */
   readonly a2ui = input<ChatA2uiRenderer | undefined>(undefined);
@@ -561,6 +538,33 @@ export class ChatComponent {
     const coord = this.coordinator();
     if (!coord) return base;
     return base ? withViews(base, coord.viewRegistry) : coord.viewRegistry;
+  });
+
+  // Only the spec branch of the transcript reads this computed. Share one
+  // request across messages, including while the first spec is streaming.
+  private readonly loadedCatalog = computed(() => {
+    const load = this.loadRender();
+    if (!load) return undefined;
+    // Each loader owns its result. A slow previous request cannot overwrite
+    // the current catalog when the host switches loaders.
+    const result = signal<ChatRenderCatalog | 'loading' | 'error'>('loading');
+    Promise.resolve().then(load).then(
+      catalog => result.set(catalog),
+      () => result.set('error'),
+    );
+    return result;
+  });
+
+  /** @internal */
+  readonly renderCatalog = computed(() => {
+    const loaded = this.loadedCatalog()?.();
+    if (!loaded || typeof loaded === 'string') return loaded;
+    const base = this.views();
+    return {
+      registry: toRenderRegistry(base ? withViews(base, loaded.views) : loaded.views),
+      functions: loaded.functions,
+      directives: loaded.directives,
+    };
   });
 
   readonly renderRegistry = computed(() => {
@@ -1223,7 +1227,7 @@ export class ChatComponent {
       }
       if (!this.wasLoading) return;
       this.wasLoading = false;
-      if (this.pinned()) {
+      if (this.pinned() && typeof requestAnimationFrame === 'function') {
         // Defer one frame so message-actions have rendered.
         requestAnimationFrame(() => this.followIfPinned());
       }
@@ -1238,7 +1242,7 @@ export class ChatComponent {
         this.runActivityRegion()?.nativeElement,
         this.interruptRegion()?.nativeElement,
       ].filter((el): el is HTMLElement => !!el);
-      if (regions.length === 0) return;
+      if (regions.length === 0 || typeof requestAnimationFrame !== 'function') return;
       if (typeof ResizeObserver === 'undefined') {
         requestAnimationFrame(() => this.followIfPinned());
         return;
@@ -1369,7 +1373,9 @@ export class ChatComponent {
 
   /** Scrolls to the newest content when the view is pinned to the bottom. */
   private followIfPinned(): void {
-    if (!untracked(() => this.pinned())) return;
+    // Prerendered history has a scroll container but no browser frame to
+    // release the programmatic scroll guard.
+    if (typeof requestAnimationFrame !== 'function' || !untracked(() => this.pinned())) return;
     const el = this.scrollContainer()?.nativeElement;
     if (!el) return;
     const intent = this.upwardWheel;
@@ -1411,6 +1417,7 @@ export class ChatComponent {
 
   /** After the current render, focuses the composer if focus fell to <body>. */
   private continueInComposer(): void {
+    if (typeof requestAnimationFrame !== 'function') return;
     requestAnimationFrame(() => {
       const active = this.composerDocument.activeElement;
       if (!active || active === this.composerDocument.body) this.composer()?.focusTextarea();
@@ -1757,9 +1764,27 @@ export class ChatComponent {
     coord.handleRenderEvent(agentRef, event);
   }
 
+  private readonly pendingA2ui = signal<{ agent: Agent; threadId: string | null } | undefined>(undefined);
+  private readonly a2uiDisabled = computed(() => {
+    const agent = this.agent();
+    const pending = this.pendingA2ui();
+    return isAgentRunning(agent) || isAgentInputBlocked(agent) ||
+      (pending?.agent === agent && pending.threadId === agent.threadId());
+  });
+
   onA2uiAction(message: object): void {
-    if (isAgentInputBlocked(this.agent())) return;
-    this.agent().submit({ message: JSON.stringify(message) }).catch(() => undefined);
+    if (this.a2uiDisabled()) return;
+    const agent = this.agent();
+    // Acquire before submit. The agent may publish its running state later.
+    const pending = { agent, threadId: agent.threadId() };
+    this.pendingA2ui.set(pending);
+    const release = () => this.pendingA2ui.update(current => current === pending ? undefined : current);
+    try {
+      void agent.submit({ message: JSON.stringify(message) }).then(release, release);
+    } catch (error) {
+      release();
+      throw error;
+    }
   }
 
   onA2uiEvent(event: RenderEvent, messageIndex: number, surfaceId: string): void {
@@ -1979,6 +2004,7 @@ export class ChatComponent {
     // Only the controls subscribe. A run transition must not refresh every row.
     actionsDisabled: computed(() => this.running() || this.inputBlocked()),
     trailingPlan: this.trailingPlan,
+    a2uiDisabled: this.a2uiDisabled,
     submitA2uiAction: this.submitA2uiAction,
     emitA2uiEvent: this.emitA2uiEvent,
     hasApprovalRecords: this.hasApprovalRecords,

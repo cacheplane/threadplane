@@ -1,0 +1,164 @@
+{
+  "cases": [
+    {
+      "name": "yesNo without criteria",
+      "neutral": { "urgent": { "type": "yesNo", "ask": "Is this urgent?" } },
+      "compiled": { "urgent": { "type": "noul", "instructions": "Is this urgent?" } },
+      "providerAnswers": { "urgent": { "type": "noul", "noul": 0.75 } },
+      "answers": { "urgent": { "type": "yesNo", "probability": 0.75 } }
+    },
+    {
+      "name": "yesNo with criteria",
+      "neutral": { "urgent": { "type": "yesNo", "ask": "Is this urgent?", "yes": "Needs action today", "no": "Can wait" } },
+      "compiled": {
+        "urgent": {
+          "type": "noul",
+          "instructions": "Is this urgent?",
+          "criteria": { "true": "Needs action today", "false": "Can wait" }
+        }
+      },
+      "providerAnswers": { "urgent": { "type": "noul", "noul": 0.1 } },
+      "answers": { "urgent": { "type": "yesNo", "probability": 0.1 } }
+    },
+    {
+      "name": "choice",
+      "neutral": { "kind": { "type": "choice", "ask": "What is it about?", "options": { "billing": "Money questions", "bug": "Something is broken" } } },
+      "compiled": {
+        "kind": {
+          "type": "choice",
+          "instructions": "What is it about?",
+          "criteria": { "billing": "Money questions", "bug": "Something is broken" }
+        }
+      },
+      "providerAnswers": {
+        "kind": { "type": "choice", "choice": "bug", "probabilities": { "billing": 0.2, "bug": 0.8 }, "confidence": 0.9 }
+      },
+      "answers": {
+        "kind": { "type": "choice", "choice": "bug", "probabilities": { "billing": 0.2, "bug": 0.8 }, "confidence": 0.9 }
+      }
+    },
+    {
+      "name": "score",
+      "neutral": { "depth": { "type": "score", "ask": "How deep is the question?", "levels": ["shallow", "medium", "deep"] } },
+      "compiled": {
+        "depth": {
+          "type": "score",
+          "instructions": "How deep is the question?",
+          "criteria": ["shallow", "medium", "deep"]
+        }
+      },
+      "providerAnswers": {
+        "depth": { "type": "score", "score": 1.4, "legend": { "0": "shallow", "1": "medium", "2": "deep" }, "probabilities": { "0": 0.1, "1": 0.4, "2": 0.5 }, "confidence": 0.6 }
+      },
+      "answers": {
+        "depth": { "type": "score", "score": 1.4, "probabilities": { "0": 0.1, "1": 0.4, "2": 0.5 }, "confidence": 0.6 }
+      }
+    },
+    {
+      "name": "several questions keep their order",
+      "neutral": {
+        "b": { "type": "yesNo", "ask": "B?" },
+        "a": { "type": "score", "ask": "A?", "levels": ["lo", "hi"] }
+      },
+      "compiled": {
+        "b": { "type": "noul", "instructions": "B?" },
+        "a": { "type": "score", "instructions": "A?", "criteria": ["lo", "hi"] }
+      }
+    },
+    {
+      "name": "a question id that is an object-prototype name",
+      "neutral": {
+        "__proto__": { "type": "yesNo", "ask": "Is this urgent?" }
+      },
+      "compiled": {
+        "__proto__": { "type": "noul", "instructions": "Is this urgent?" }
+      },
+      "providerAnswers": {
+        "__proto__": { "type": "noul", "noul": 0.75 }
+      },
+      "answers": {
+        "__proto__": { "type": "yesNo", "probability": 0.75 }
+      }
+    }
+  ],
+  "invalidAnswers": {
+    "note": "Provider answers readAnswers / read_answers must reject. The strings \"NaN\", \"Infinity\" and \"-Infinity\" are read as those numbers; JSON has no spelling for them. error is a substring of the message.",
+    "cases": [
+      {
+        "name": "a NaN yes/no probability",
+        "neutral": { "u": { "type": "yesNo", "ask": "U?" } },
+        "providerAnswers": { "u": { "type": "noul", "noul": "NaN" } },
+        "error": "has no finite numeric noul"
+      },
+      {
+        "name": "an infinite yes/no probability",
+        "neutral": { "u": { "type": "yesNo", "ask": "U?" } },
+        "providerAnswers": { "u": { "type": "noul", "noul": "Infinity" } },
+        "error": "has no finite numeric noul"
+      },
+      {
+        "name": "an infinite option probability",
+        "neutral": { "k": { "type": "choice", "ask": "K?", "options": { "a": "A", "b": "B" } } },
+        "providerAnswers": { "k": { "type": "choice", "choice": "a", "probabilities": { "a": "Infinity", "b": 0 } } },
+        "error": "has a probability for \"a\" that is not a finite number"
+      },
+      {
+        "name": "a NaN option probability on an option not chosen",
+        "neutral": { "k": { "type": "choice", "ask": "K?", "options": { "a": "A", "b": "B" } } },
+        "providerAnswers": { "k": { "type": "choice", "choice": "a", "probabilities": { "a": 0.9, "b": "NaN" } } },
+        "error": "has a probability for \"b\" that is not a finite number"
+      },
+      {
+        "name": "a text option probability",
+        "neutral": { "k": { "type": "choice", "ask": "K?", "options": { "a": "A", "b": "B" } } },
+        "providerAnswers": { "k": { "type": "choice", "choice": "a", "probabilities": { "a": "0.9", "b": 0.1 } } },
+        "error": "has a probability for \"a\" that is not a finite number"
+      },
+      {
+        "name": "a negative infinite score",
+        "neutral": { "d": { "type": "score", "ask": "D?", "levels": ["lo", "hi"] } },
+        "providerAnswers": { "d": { "type": "score", "score": "-Infinity", "probabilities": { "0": 0.5, "1": 0.5 } } },
+        "error": "has no finite numeric score"
+      },
+      {
+        "name": "a NaN level probability",
+        "neutral": { "d": { "type": "score", "ask": "D?", "levels": ["lo", "hi"] } },
+        "providerAnswers": { "d": { "type": "score", "score": 0.5, "probabilities": { "0": "NaN", "1": 0.5 } } },
+        "error": "has a probability for \"0\" that is not a finite number"
+      }
+    ]
+  },
+  "invalidDefinitions": {
+    "note": "Definitions defineDecision / define_decision must reject. error is a substring of the message.",
+    "cases": [
+      {
+        "name": "an unknown question type",
+        "questions": { "q": { "type": "multi", "ask": "Q?" } },
+        "error": "question \"q\" has unknown type \"multi\""
+      },
+      {
+        "name": "a question with no type",
+        "questions": { "q": { "ask": "Q?" } },
+        "error": "question \"q\" has unknown type"
+      },
+      {
+        "name": "a question id that is zero",
+        "questions": { "0": { "type": "yesNo", "ask": "Q?" } },
+        "error": "ids must not be whole numbers"
+      },
+      {
+        "name": "a question id that is a whole number",
+        "questions": { "a": { "type": "yesNo", "ask": "A?" }, "12": { "type": "yesNo", "ask": "Q?" } },
+        "error": "ids must not be whole numbers"
+      },
+      {
+        "name": "an option id that is a whole number",
+        "questions": { "k": { "type": "choice", "ask": "K?", "options": { "b": "B", "1": "One" } } },
+        "error": "ids must not be whole numbers"
+      }
+    ],
+    "accepted": [
+      { "name": "ids that only look numeric", "questions": { "01": { "type": "yesNo", "ask": "Q?" }, "-1": { "type": "yesNo", "ask": "Q?" }, "1e3": { "type": "yesNo", "ask": "Q?" }, "k": { "type": "choice", "ask": "K?", "options": { "01": "A", " 1": "B" } } } }
+    ]
+  }
+}

@@ -12,6 +12,7 @@
   "include": [
     "src/**/*.ts",
     "chat/src/**/*.ts",
+    "chat/a2ui/**/*.ts",
     "a2ui/**/*.ts",
     "chat/debug/**/*.ts",
     "render/registry/**/*.ts",

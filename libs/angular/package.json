@@ -1,7 +1,7 @@
 {
   "name": "@threadplane/angular",
-  "version": "0.4.1-rc.0",
-  "description": "Open-source Angular AI chat UI for LangGraph and AG-UI. Stream replies, display tool calls and collect approvals with Angular Signals.",
+  "version": "0.5.0-rc.2",
+  "description": "Agent UI for Angular with Signals, streaming chat, tool approvals and A2UI forms for LangGraph and AG-UI sessions.",
   "keywords": [
     "angular",
     "angular-components",
@@ -11,7 +11,9 @@
     "generative-ui",
     "agent",
     "signals",
-    "threadplane"
+    "threadplane",
+    "a2ui",
+    "agent-ui"
   ],
   "license": "MIT",
   "repository": {
@@ -19,7 +21,7 @@
     "url": "https://github.com/cacheplane/threadplane.git",
     "directory": "libs/angular"
   },
-  "homepage": "https://threadplane.ai/chat",
+  "homepage": "https://threadplane.ai/angular",
   "bugs": {
     "url": "https://github.com/cacheplane/threadplane/issues"
   },
@@ -57,10 +59,10 @@
     "@angular/platform-browser": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "@angular/router": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "@json-render/core": "^0.24.0",
-    "@threadplane/a2ui": "0.4.1-rc.0",
-    "@threadplane/content": "0.4.1-rc.0",
-    "@threadplane/core": "0.4.1-rc.0",
-    "@threadplane/telemetry": "^0.4.1-rc.0",
+    "@threadplane/a2ui": "0.5.0-rc.2",
+    "@threadplane/content": "0.5.0-rc.2",
+    "@threadplane/core": "0.5.0-rc.2",
+    "@threadplane/telemetry": "^0.5.0-rc.2",
     "marked": "^15.0.0 || ^16.0.0",
     "rxjs": "~7.8.0",
     "zod": "^4.2.0"
@@ -83,6 +85,7 @@
     "a2ui/v1/package.json",
     "a2ui/foundation/package.json",
     "chat/debug/package.json",
+    "chat/debug/inspectors/package.json",
     "render/registry/package.json",
     "render/deferred/package.json",
     "chat/math/package.json",

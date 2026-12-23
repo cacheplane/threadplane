@@ -18,7 +18,7 @@ Pass a `usage` function to the shell for every gallery. Return a short Angular t
 
 ### Chat
 
-Register a row in [examples.ts](chat-gallery/examples.ts) and implement the matching cases in [angular.html](chat-gallery/angular.html) and [react.tsx](chat-gallery/react.tsx). Add the matching pair to [snippets.ts](chat-gallery/snippets.ts). Each row links to both public API symbols. Add an Angular alias for a secondary entry point or a nonstandard component name. The Angular compiler checks templates during the gallery build. Both columns use independent in-memory sessions with the same scripted replies.
+Register a row in [examples.ts](chat-gallery/examples.ts) and implement the matching cases in [angular.html](chat-gallery/angular.html) and [react.tsx](chat-gallery/react.tsx). Add the matching pair to [snippets.ts](chat-gallery/snippets.ts). Each row links to both public API symbols. Use the alias maps for secondary entry points and examples built with a different public component in the other framework. For example, Angular's `ChatInterruptPanelComponent` maps to a React `ApprovalCard` with four actions. The Angular compiler checks templates during the gallery build. Both columns use independent in-memory sessions with the same scripted replies.
 
 ### A2UI
 

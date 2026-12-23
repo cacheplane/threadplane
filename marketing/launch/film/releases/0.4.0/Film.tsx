@@ -742,7 +742,7 @@ const Chart = () => {
   const f = F(),
     t = f - T.chart,
     g = settle(t, -5, 8),
-    end = settle(t, 88, 8);
+    end = settle(t, 78, 6);
   const a = Math.min(1, Math.max(0, (f - T.draw + 12) / 67)),
     amount = a * a * (3 - 2 * a);
   const samples = [76, 79, 77, 82, 80, 84.2],
@@ -754,7 +754,7 @@ const Chart = () => {
         style={{
           ...abs(
             960,
-            541 - 63 * end,
+            541 - 20 * end,
             'perspective(1800px) rotateX(' +
               (1 - g) * 12 +
               'deg) ' +
@@ -870,99 +870,115 @@ const Chart = () => {
           <ChevronRight size={33} />
           View chart data
         </div>
-      </div>
-      <div
-        style={{
-          ...abs(960, 956 + 46 * (1 - end)),
-          opacity: end,
-          ...word(48),
-          color: sub,
-        }}
-      >
-        Vercel json-render　 /　 Google A2UI Basic 1.0
+        <div
+          style={{
+            position: 'absolute',
+            right: 68,
+            bottom: 46,
+            ...word(34),
+            color: sub,
+          }}
+        >
+          Vercel json-render
+        </div>
       </div>
     </AbsoluteFill>
   );
 };
-const Approve = () => {
-  const t = F() - T.approve,
-    p = settle(t, T.zoom - T.approve, 10),
-    s = approach(t, -3, 12);
+
+// 3× captures of the same React session. Keep the pointer in capture
+// coordinates so the push toward each control preserves contact.
+const Booking = () => {
+  const f = F();
+  const t = f - T.foundation;
+  const open = approach(f, T.approve, 4);
+  const push = settle(f, T.zoom, 16);
+  const enter = approach(t, 0, 12);
+  const formScale = logMix(enter, 0.82, 0.91) + 0.055 * settle(t, 35, 26);
+  const dialogScale = logMix(open, 0.68, 1.05) + 0.15 * push;
+  const press = (at: number) => Math.exp(-Math.pow((f - at) / 3, 2));
+  const x = follow(
+    f,
+    [
+      [T.foundation, 1030],
+      [T.foundation + 12, 147],
+      [T.nonstop + 9, 858],
+    ],
+    6
+  );
+  const y = follow(
+    f,
+    [
+      [T.foundation, 390],
+      [T.foundation + 12, 520],
+      [T.nonstop + 12, 682],
+    ],
+    5
+  );
+  const aim = settle(f, T.approve + 12, 11);
+  const formX = 960 + (x - 660) * formScale;
+  const formY = 543 + (y - 405) * formScale;
   return (
     <AbsoluteFill style={stage}>
       <div
         style={{
-          ...abs(
-            960 + 472 * p,
-            543 - 344 * p,
-            'perspective(2800px) rotateX(' +
-              (1 - s) * 9 +
-              'deg) ' +
-              scale(
-                logMix(s, 0.85, 1.01) + 0.525 * p + 0.048 * settle(t, 85, 18)
-              )
-          ),
-          width: 1460,
-          height: 884,
-          borderRadius: 31,
-          overflow: 'hidden',
-          boxShadow: light,
+          ...abs(960, 105 + 20 * (1 - enter) + 255 * open),
+          ...word(54),
+          color: ink,
+          opacity: approach(t, 8, 3),
         }}
       >
-        <Img src={staticFile('approve.png')} width={1460} />
-        <div
+        A2UI Foundation preview
+      </div>
+      <div
+        style={{
+          ...abs(
+            960,
+            543 - 20 * open,
+            scale(formScale * (1 - 0.46 * open - 0.012 * press(T.review)))
+          ),
+          width: 1320,
+          height: 810,
+          borderRadius: 48,
+          boxShadow: light,
+          overflow: 'hidden',
+        }}
+      >
+        <Img src={staticFile('flight.png')} width={1320} />
+        <Img
+          src={staticFile('nonstop.png')}
+          width={1320}
           style={{
             position: 'absolute',
-            left: 4,
-            top: 692,
-            background: '#f9f1eb',
-            width: 740,
-            height: 174,
-            borderRadius: 20,
+            inset: 0,
+            opacity: f >= T.nonstop ? 1 : 0,
           }}
-        >
-          {['Book flight', 'Don’t book'].map((label, i) => (
-            <div
-              key={label}
-              style={{
-                ...row,
-                ...word(42, 520),
-                position: 'absolute',
-                top: 56,
-                left: 36 + i * 292,
-                width: 269,
-                height: 99,
-                background: i ? 'white' : '#171717',
-                border: '2px solid ' + (i ? edge : '#171717'),
-                color: i ? ink : 'white',
-                borderRadius: 14,
-              }}
-            >
-              {label}
-            </div>
-          ))}
-        </div>
+        />
+      </div>
+      {f > T.approve && (
+        <>
+          <AbsoluteFill
+            style={{ background: '#15253e', opacity: open * 0.32 }}
+          />
+          <div
+            style={{
+              ...abs(960, 523 + 184 * (1 - open), scale(dialogScale)),
+              width: 1320,
+              height: 498,
+              borderRadius: 48,
+              overflow: 'hidden',
+              boxShadow: '0 36px 94px -16px #0e1e3470',
+            }}
+          >
+            <Img src={staticFile('approve.png')} width={1320} />
+          </div>
+        </>
+      )}
+      <div style={{ opacity: approach(t, 9, 3) }}>
         <Cursor
-          x={follow(
-            t,
-            [
-              [0, 1350],
-              [16, 925],
-              [58, 512],
-              [83, 271],
-            ],
-            9
-          )}
-          y={follow(
-            t,
-            [
-              [0, 742],
-              [16, 453],
-              [55, 643],
-              [77, 817],
-            ],
-            8
-          )}
+          x={formX + aim * (960 - 380 * dialogScale - formX)}
+          y={formY + aim * (523 + 182 * dialogScale - formY)}
+          press={press(T.nonstop) + press(T.review)}
         />
       </div>
     </AbsoluteFill>
@@ -1073,10 +1089,19 @@ export const Film = () => {
         />
       ) : f < T.chart ? (
         <Chat />
-      ) : f < T.approve ? (
-        <Chart />
+      ) : f < T.foundation + 12 ? (
+        <GrowIris
+          from={<Chart />}
+          to={<Booking />}
+          at={T.foundation}
+          x={1450}
+          y={275}
+          dur={12}
+          inner={0.94}
+          r0={18}
+        />
       ) : f < T.ag ? (
-        <Approve />
+        <Booking />
       ) : f < T.free ? (
         <Linkage second />
       ) : (

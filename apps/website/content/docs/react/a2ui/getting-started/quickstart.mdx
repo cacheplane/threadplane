@@ -5,7 +5,13 @@ description: "Render an editable Basic 1.0 form in React and inspect the action 
 
 # Build a guest form in React
 
-This example needs no backend. Start with the [React installation guide](/docs/react/chat/getting-started/installation). Install `@threadplane/a2ui` from the same release as `@threadplane/react`.
+Try A2UI 1.0 without a backend using the **0.5.0-rc.2 prerelease**. Start with an existing React app that meets the [framework requirements](/docs/react/chat/getting-started/installation). Install the matching packages together.
+
+```sh
+npm install --save-exact @threadplane/react@0.5.0-rc.2 @threadplane/core@0.5.0-rc.2 @threadplane/content@0.5.0-rc.2 @threadplane/a2ui@0.5.0-rc.2
+```
+
+If your app already uses other Threadplane packages, including LangGraph or AG-UI, pin them to `0.5.0-rc.2` too. The stable `0.4.0` packages expose standalone Basic 1.0 forms through the `/v1` imports. For the new entry points and Chat, [review the breaking changes](/docs/react/a2ui/guides/message-protocol).
 
 Explore the other native controls in the [component gallery](/docs/react/a2ui/guides/component-gallery).
 
@@ -59,3 +65,5 @@ Call `createBooking()` once when starting the session and render `<Booking runti
 This form uses only Basic. See [catalogs and overrides](/docs/react/chat/a2ui/catalog) for the experimental Foundation extension.
 
 With a live agent, route the `send` callback back to the agent that created this surface. Feed subsequent responses to the same runtime using the [message protocol](/docs/react/a2ui/guides/message-protocol).
+
+To see a server handle the edited values, [try the Strands guest form](/integrations/strands-agents#guest-form). In the standalone starter, open `/guest-react.html`, edit the meeting details and request approval. Reload during the approval step to check that the same proposal returns.

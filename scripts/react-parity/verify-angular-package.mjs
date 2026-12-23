@@ -57,14 +57,16 @@ export function assertA2uiFreeInputs(inputs) {
  * from its main entry, through static or dynamic imports. esbuild also writes
  * a chunk, with its own `entryPoint`, for each dynamic import it parses in code
  * it then drops; nothing loads those chunks, so their inputs are not shipped.
+ * Exclude dynamic imports to walk just the initial JavaScript.
  */
-export function shippedInputs(stats, main = /(?:^|\/)main\.ts$/) {
+export function shippedInputs(stats, main = /(?:^|\/)main\.ts$/, includeDynamic = true) {
   const outputs = stats?.outputs ?? {};
   const reachable = new Set();
   const visit = (path) => {
     if (reachable.has(path) || !outputs[path]) return;
     reachable.add(path);
-    for (const edge of outputs[path].imports ?? []) visit(edge.path);
+    for (const edge of outputs[path].imports ?? [])
+      if (includeDynamic || edge.kind !== 'dynamic-import') visit(edge.path);
   };
   for (const [path, output] of Object.entries(outputs))
     if (main.test(output.entryPoint ?? '')) visit(path);
@@ -74,6 +76,32 @@ export function shippedInputs(stats, main = /(?:^|\/)main\.ts$/) {
     for (const [input, info] of Object.entries(outputs[path].inputs ?? {}))
       if (info.bytesInOutput > 0) shipped[input] = info;
   return shipped;
+}
+
+/** Check the linked app, since a source-level defer block alone cannot prove code splitting. */
+export function assertDeferredA2ui(stats) {
+  const paths = (inputs) => Object.keys(inputs).map(path => path.replaceAll('\\', '/'));
+  const initial = paths(shippedInputs(stats, undefined, false));
+  const all = paths(shippedInputs(stats));
+  const engine = /@threadplane\/a2ui\/.*engine\.generated\.js$/;
+  assert.ok(all.some(path => engine.test(path)), 'Missing reachable A2UI engine');
+  const eager = initial.filter(path => engine.test(path) ||
+    path.includes('/zod/') || path.endsWith('threadplane-angular-a2ui.mjs'));
+  assert.equal(eager.length, 0, `Eager A2UI dependencies: ${eager.slice(0, 4).join(', ')}`);
+  assert.ok(!all.some(path => path.endsWith('threadplane-angular-a2ui-foundation.mjs') ||
+    path.includes('@threadplane/a2ui/src/foundation/')), 'Basic chat loaded Foundation');
+}
+
+export function assertDeferredChatFeatures(stats) {
+  const paths = (inputs) => Object.keys(inputs).map(path => path.replaceAll('\\', '/'));
+  const initial = paths(shippedInputs(stats, undefined, false));
+  const all = paths(shippedInputs(stats));
+  const inspectors = 'threadplane-angular-chat-debug-inspectors.mjs';
+  assert.ok(all.some(path => path.endsWith(inspectors)), 'Missing reachable Devtools inspectors');
+  assert.ok(all.some(path => path.includes('@json-render/core/')), 'Missing reachable json-render runtime');
+  const eager = initial.filter(path => path.endsWith(inspectors) ||
+    path.includes('@json-render/core/') || path.includes('/zod/'));
+  assert.equal(eager.length, 0, `Eager Chat dependencies: ${eager.slice(0, 4).join(', ')}`);
 }
 
 export function assertAngularMarkdownExports(names) {
@@ -177,6 +205,7 @@ export async function verifyAngularPackage(root = process.cwd()) {
     });
     assertAngularMarkdownExports(Object.values(markdownProbe.metafile.outputs)[0].exports);
     prepareInstalledTypes(root, consumer, 'angular');
+    runConsumer(process.execPath, ['compile-chat.mjs'], consumer);
     verifyRejectedTranscriptTemplates(consumer);
     const contracts = join(consumer, 'installed-types.ts');
     writeFileSync(contracts, readFileSync(contracts, 'utf8') + '\n' + specifiers.map((specifier, index) => `import type * as entry${index} from ${JSON.stringify(specifier)};\nexport type Entry${index} = typeof entry${index};`).join('\n'));
@@ -191,6 +220,37 @@ export async function verifyAngularPackage(root = process.cwd()) {
     if (!Object.keys(stats.inputs).some((path) => path.includes('node_modules/@threadplane/angular/fesm2022/threadplane-angular-chat.mjs'))) throw new Error('Angular app did not include the installed chat component');
     console.log(`Angular runtime consumer bundle (app, binding and staged SDK): ${Object.keys(stats.inputs).length} inputs, no content parsers. Threadplane inputs: ${Object.keys(stats.inputs).filter((path) => path.includes('node_modules/@threadplane/')).join(', ')}.`);
     await runRuntimeScenarios(join(consumer, 'dist/consumer/browser'), 'Angular');
+    // Exercise the public imports an app uses to configure all three optional features.
+    writeFileSync(join(consumer, 'src/main.ts'), `
+import { Component } from '@angular/core';
+import { bootstrapApplication } from '@angular/platform-browser';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent, injectRenderHost, signalStateStore, views } from '@threadplane/angular/chat';
+import { a2uiRenderer, a2uiRendererCapabilities } from '@threadplane/angular/chat/a2ui';
+import { ChatDebugComponent } from '@threadplane/angular/chat/debug';
+import { provideFakeAgent } from '@threadplane/angular/testing';
+
+@Component({ template: 'Example' })
+class Example { readonly host = injectRenderHost(); }
+
+@Component({
+  selector: 'app-root',
+  imports: [ChatComponent, ChatDebugComponent],
+  template: '<chat [agent]="agent" [a2ui]="renderer" [views]="views" [store]="store" /><chat-debug [agent]="agent" />',
+})
+class App {
+  readonly agent = injectAgent();
+  readonly renderer = a2uiRenderer();
+  readonly views = views({ Example });
+  readonly store = signalStateStore({});
+}
+console.log(a2uiRendererCapabilities());
+bootstrapApplication(App, { providers: [provideFakeAgent({ tokens: ['Hello'] })] });
+`);
+    console.log(runConsumer(process.execPath, angularBuildCommand(consumer), consumer));
+    const configured = JSON.parse(readFileSync(join(consumer, 'dist/consumer/stats.json'), 'utf8'));
+    assertDeferredChatFeatures(configured);
+    assertDeferredA2ui(configured);
     console.log(`Verified ${specifiers.length} Angular APF exports through CLI compilation/linking with skipLibCheck:false, precise heterogeneous tool contracts, and a production-built installed Angular consumer.`);
   } finally { rmSync(temporary, { recursive: true, force: true }); }
 }

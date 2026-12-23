@@ -61,3 +61,40 @@ it('adds and removes ISO bounds', () => {
   expect(control.hasAttribute('min')).toBe(false);
   expect(control.hasAttribute('max')).toBe(false);
 });
+
+it('maps UTC and offsets to local values and bounds without writing on display', () => {
+  const start = '2027-01-02T02:30:00Z';
+  const min = '2027-01-01T02:00:00+05:30';
+  const max = '2027-01-03T02:30:00-04:00';
+  const local = (iso: string) => {
+    const instant = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${instant.getFullYear()}-${pad(instant.getMonth() + 1)}-${pad(instant.getDate())}T${pad(instant.getHours())}:${pad(instant.getMinutes())}`;
+  };
+  const { host, fixture, set } = mount({
+    enableDate: true, enableTime: true, value: start, min, max, _bindings: { value: '/when' },
+  });
+  const field = host.querySelector('input')!;
+  expect([field.value, field.min, field.max]).toEqual([start, min, max].map(local));
+  expect(field.validity.valid).toBe(true);
+  fixture.componentRef.setInput('enableDate', false);
+  fixture.detectChanges();
+  expect(field.value).toBe(local(start).slice(11));
+  fixture.componentRef.setInput('enableTime', false);
+  fixture.componentRef.setInput('enableDate', true);
+  fixture.detectChanges();
+  expect(field.value).toBe(local(start).slice(0, 10));
+  fixture.componentRef.setInput('value', '2027-02-03T08:45:00');
+  fixture.componentRef.setInput('min', 'not-a-date');
+  fixture.detectChanges();
+  expect(field.value).toBe('2027-02-03');
+  expect(field.hasAttribute('min')).toBe(false);
+  expect(set).not.toHaveBeenCalled();
+});
+
+it('accepts a time with seconds without a minute step mismatch', () => {
+  const { host } = mount({ enableTime: true, enableDate: false, value: '12:34:22' });
+  const field = host.querySelector('input')!;
+  expect(field.value).toBe('12:34:22');
+  expect(field.validity.stepMismatch).toBe(false);
+});

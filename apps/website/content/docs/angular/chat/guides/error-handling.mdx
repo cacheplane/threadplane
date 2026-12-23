@@ -35,11 +35,11 @@ interface AgentError {
 |---|---|---|
 | `connection` | Offline / DNS / connection refused / `fetch` failed | when `recovery` is `retry` |
 | `auth` | `401` / `403` — credentials or API key are wrong | `false` |
-| `server` | `5xx` (retryable) or a non-auth `4xx` like `400`/`404`/`429` (not retryable) | varies |
+| `server` | The backend answered with an error: a `5xx`, a non-auth `4xx` like `400`/`404`/`429`, or a failure it reported on the stream | varies |
 | `interrupted` | The stream closed mid-response after a run had started | only when `recovery` is `retry` |
 | `aborted` | A request the caller cancelled. Pressing stop settles the run with the `'aborted'` outcome and leaves `error()` empty | `false` |
 
-The `retryable` flag is the value to branch on for UI: `server` (5xx) errors are retryable; `auth`, `aborted`, and non-auth `4xx` are not. A `connection` error is retryable when the session can prove the request never reached the server, and it then reports `recovery: 'retry'`; when it cannot prove that, sending again could repeat work, so the error is not retryable. An `interrupted` error is retryable only when its `recovery` is `retry`, because replaying a request the server may already have received could duplicate a tool call or a booking.
+The `retryable` flag is the value to branch on for UI. An HTTP status alone never makes an error retryable: a `5xx` means the backend received the request, and it may already have done the work. A `server` error is retryable only when the session knows that sending again cannot repeat anything. On AG-UI, that is a run the backend ended with its own `RUN_ERROR` event. On LangGraph, that is a failure creating the thread, before any run started. Any other `server` error is not retryable. On LangGraph it reports `recovery: 'check'` instead, so `<chat-error>` offers **Check status**; on AG-UI it reports `recovery: 'none'`. `auth` and `aborted` errors are never retryable. A `connection` error is retryable when the session can prove the request never reached the server, and it then reports `recovery: 'retry'`; when it cannot prove that, sending again could repeat work, so the error is not retryable. An `interrupted` error is retryable only when its `recovery` is `retry`, because replaying a request the server may already have received could duplicate a tool call or a booking.
 
 ## Recovering from an interruption
 

@@ -188,6 +188,7 @@ def test_delete_without_approval_interrupts_and_deletes_nothing():
     for bid in _OLD_DELETABLE:
         assert bid in value["reason"]
     assert value["ids"] == _OLD_DELETABLE
+    assert value["total_gb"] == 86.5
 
     # Nothing was written: no ToolMessage, and the inventory is still whole.
     assert not any(isinstance(m, ToolMessage) for m in g.get_state(cfg).values["messages"])

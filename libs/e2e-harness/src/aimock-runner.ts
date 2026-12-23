@@ -1,12 +1,20 @@
 // The aimock package is declared via an npm alias in the root package.json so
 // application code refers to it by its neutral name only.
 import { LLMock } from 'aimock';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  createDecisionMount,
+  loadDecisionFixtures,
+  type DecisionFixture,
+  type DecisionRequestInfo,
+} from './decision-mount';
 
 export interface AimockHandle {
   /** Port the mock server is listening on. */
   readonly port: number;
+  /** Server root, without `/v1` or a trailing slash (System One clients append `/v1/systemone`). */
+  readonly url: string;
   /** Full base URL the OpenAI SDK should target (includes /v1 suffix). */
   readonly baseUrl: string;
   /** Tear down the server. Safe to call multiple times. */
@@ -24,6 +32,24 @@ export interface AimockStartOptions {
    * (`GET /__aimock/journal`). Default: any free port.
    */
   port?: number;
+  /** Record: where System One requests are forwarded. Default: https://api.typesafe.ai. */
+  decisionUpstream?: string;
+  /** Replay, test-only: observes each decision request's question ids and whether it matched. */
+  onDecisionRequest?: (info: DecisionRequestInfo) => void;
+}
+
+/** Path of the System One decision endpoint on the mock server. */
+const DECISION_PATH = '/v1/systemone';
+
+/**
+ * Replay: decision fixtures live in a `decisions/` subfolder of a fixture
+ * directory. A single fixture file, or a directory without the subfolder,
+ * has none, so every decision request answers the 404 miss.
+ */
+function loadDecisionEntries(fixturePath: string): DecisionFixture[] {
+  if (!statSync(fixturePath).isDirectory()) return [];
+  const dir = join(fixturePath, 'decisions');
+  return existsSync(dir) ? loadDecisionFixtures(dir) : [];
 }
 
 // Raw JSON entry shape passes through to aimock's FixtureFileEntry — the
@@ -68,6 +94,14 @@ export async function startAimock(opts: AimockStartOptions): Promise<AimockHandl
         fixturePath: opts.recordDir,
       },
     });
+    mock.mount(
+      DECISION_PATH,
+      createDecisionMount({
+        mode: 'record',
+        upstream: opts.decisionUpstream,
+        recordFile: join(opts.recordDir, 'decisions', 'recorded.json'),
+      }),
+    );
   } else {
     if (!opts.fixturePath) throw new Error('[aimock-harness] replay mode requires fixturePath');
     const entries = loadFixtureEntries(opts.fixturePath);
@@ -82,15 +116,27 @@ export async function startAimock(opts: AimockStartOptions): Promise<AimockHandl
     if (entries.length > 0) {
       mock.addFixturesFromJSON(entries as never);
     }
+    // The chat loader above reads only names ending in `.json`, so it never
+    // reads the `decisions/` subfolder.
+    mock.mount(
+      DECISION_PATH,
+      createDecisionMount({
+        mode: 'replay',
+        fixtures: loadDecisionEntries(opts.fixturePath),
+        onRequest: opts.onDecisionRequest,
+      }),
+    );
   }
   await mock.start();
 
   const port = mock.port;
-  const baseUrl = `${mock.url}/v1`;
+  const url = mock.url.replace(/\/+$/, '');
+  const baseUrl = `${url}/v1`;
   let stopped = false;
 
   return {
     port,
+    url,
     baseUrl,
     async stop() {
       if (stopped) return;

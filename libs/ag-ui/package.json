@@ -1,18 +1,22 @@
 {
   "name": "@threadplane/ag-ui",
-  "version": "0.4.1-rc.0",
-  "description": "AG-UI sessions for Threadplane. Stream messages and tool calls from an AG-UI endpoint to Angular AI chat or a custom UI.",
+  "version": "0.5.0-rc.2",
+  "description": "AG-UI sessions for TypeScript, Angular and React. Stream agent messages and tool calls, handle interrupts and resume approvals.",
   "keywords": [
     "ag-ui",
     "chat-ui",
     "angular",
     "agent",
     "session",
-    "threadplane"
+    "threadplane",
+    "typescript",
+    "react",
+    "strands-agents",
+    "human-in-the-loop"
   ],
   "type": "module",
   "peerDependencies": {
-    "@threadplane/core": "0.4.1-rc.0",
+    "@threadplane/core": "0.5.0-rc.2",
     "@ag-ui/client": "^1.0.4",
     "rxjs": "~7.8.0"
   },

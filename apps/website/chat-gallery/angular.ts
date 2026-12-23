@@ -13,6 +13,15 @@ import {
   MessageTemplateDirective,
   ChatStreamingMdComponent,
   ChatApprovalCardComponent,
+  ChatInterruptPanelComponent,
+  ChatInterruptComponent,
+  ChatWindowComponent,
+  ChatHistorySearchPaletteComponent,
+  ChatTimelineComponent,
+  ChatTimelineSliderComponent,
+  ChatToolCallCardComponent,
+  ChatToolCallsComponent,
+  ChatSubagentsComponent,
   ChatWelcomeComponent,
   ChatWelcomeSuggestionComponent,
   ChatSuggestionsComponent,
@@ -42,12 +51,17 @@ import {
 import { ChatSelectComponent } from '@threadplane/angular/chat/select';
 import {
   ChatThreadListComponent,
+  ChatThreadSidebarComponent,
   ChatProjectListComponent,
   ChatConfirmDialogComponent,
+  ChatOverflowMenuComponent,
+  ChatSidenavComponent,
+  ChatSidenavScrimComponent,
 } from '@threadplane/angular/chat/threads';
 import {
   ChatCitationsComponent,
   ChatCitationsCardComponent,
+  ChatCitationPreviewComponent,
 } from '@threadplane/angular/chat/citations';
 import * as data from './examples';
 
@@ -61,6 +75,15 @@ import * as data from './examples';
     MessageTemplateDirective,
     ChatStreamingMdComponent,
     ChatApprovalCardComponent,
+    ChatInterruptPanelComponent,
+    ChatInterruptComponent,
+    ChatWindowComponent,
+    ChatHistorySearchPaletteComponent,
+    ChatTimelineComponent,
+    ChatTimelineSliderComponent,
+    ChatToolCallCardComponent,
+    ChatToolCallsComponent,
+    ChatSubagentsComponent,
     ChatWelcomeComponent,
     ChatWelcomeSuggestionComponent,
     ChatSuggestionsComponent,
@@ -85,10 +108,15 @@ import * as data from './examples';
     ChatSidebarComponent,
     ChatSelectComponent,
     ChatThreadListComponent,
+    ChatThreadSidebarComponent,
     ChatProjectListComponent,
     ChatConfirmDialogComponent,
+    ChatOverflowMenuComponent,
+    ChatSidenavComponent,
+    ChatSidenavScrimComponent,
     ChatCitationsComponent,
     ChatCitationsCardComponent,
+    ChatCitationPreviewComponent,
   ],
   templateUrl: './angular.html',
 })
@@ -100,6 +128,8 @@ export class AngularExample implements OnInit, OnDestroy {
     data.messages[1].content,
     data.messages[1].delivery
   );
+  readonly searchOpen = signal(false);
+  readonly query = signal('');
   readonly decision = signal('');
   readonly draft = signal(data.versions[1]);
   readonly editing = signal(false);
@@ -123,6 +153,22 @@ export class AngularExample implements OnInit, OnDestroy {
       case 'ChatSidebar':
       case 'MessageList':
         this.agent = mockAgent({ ...data.chatSession, commands: [] });
+        break;
+      case 'Subagents':
+        this.agent = mockAgent({ subagents: data.activeChildren });
+        break;
+      case 'ToolCalls':
+        this.agent = mockAgent({ toolCalls: data.toolCalls });
+        break;
+      case 'Interrupt':
+      case 'InterruptPanel':
+        this.agent = mockAgent({
+          interrupts: [{ id: 'train', value: data.review }],
+        });
+        break;
+      case 'Timeline':
+      case 'TimelineSlider':
+        this.agent = mockAgent({ checkpoints: data.checkpoints });
         break;
       case 'TypingIndicator':
         this.agent = mockAgent({ status: 'running' });

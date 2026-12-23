@@ -68,7 +68,7 @@
       "lanes": [
         "native"
       ],
-      "sha256": "00ad6a2e55612f21a5b92ae59fc7cbae515548ed617fa6f4e3a1485b8e12bb4b"
+      "sha256": "29127cde7accbcea557ff8a2724cfd84b732afa1d3aacd5fb1f62003ff627654"
     },
     {
       "step": "- name: Set up pinned Python for native approval proof",
@@ -252,6 +252,13 @@
         "packages"
       ],
       "sha256": "305c23d400b96e4f4521e6554f9e9af1d5b61becfec167a50a7d07d39da1f07f"
+    },
+    {
+      "step": "- name: Verify decide with the real classifier packages in JavaScript and Python",
+      "lanes": [
+        "packages"
+      ],
+      "sha256": "d3a00e66588046c99c153634b46011e151e007077bb545ba21870847bf270754"
     },
     {
       "step": "- run: node scripts/verify-release-versions.mjs",

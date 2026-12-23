@@ -5,6 +5,24 @@ description: Review the React chat APIs for 0.4.0 and follow the examples for se
 
 # React chat changelog
 
+## 0.5.0-rc.2
+
+The React package stays aligned with the Angular release. Update React, core, content and any adapters together. The json-render and A2UI entry points are unchanged from RC.1.
+
+See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.2) and [upgrade guidance](/docs/react/chat/migrations/upgrading).
+
+## 0.5.0-rc.1
+
+Chat now preserves named slots and nested `$item` repeats in json-render 0.24. In progressive mode, a slot renders each child once its full ID arrives.
+
+The [0.5.0-rc.1 prerelease](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.1) also updates A2UI 1.0 and adds a Decisions tab to Chat Devtools. Basic is the default catalog. Foundation remains experimental and opt-in. [Install the matching packages](/docs/react/a2ui/getting-started/quickstart).
+
+## 0.5.0-rc.0
+
+The [0.5.0 prerelease](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.0) adds native A2UI 1.0 to [React Chat](/docs/react/chat/a2ui/overview). Try the [guest form](/docs/react/a2ui/getting-started/quickstart) without a backend.
+
+**Breaking change.** The runtime requires `version: "1.0"` on each frame. Chat displays an inactive notice for older messages. Follow the [migration guide](/docs/react/a2ui/guides/message-protocol) to update capability negotiation and regenerate existing surfaces.
+
 ## What's in 0.4.0?
 
 Let's [install the React SDK](/docs/react/chat/getting-started/installation) and send a message. You can start with a simulated reply and switch to LangGraph or AG-UI by changing the session factory.

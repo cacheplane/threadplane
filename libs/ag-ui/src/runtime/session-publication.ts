@@ -1,5 +1,7 @@
 import {
+  agentDecisionsFromState,
   agentPlanFromState,
+  type AgentDecision,
   type AgentPlanStep,
   type AgentSessionCustomEvent,
 } from '@threadplane/core';
@@ -40,6 +42,54 @@ function withPlan<T extends Observation>(
   return Object.freeze(plan ? { ...rest, plan } : rest) as T;
 }
 
+type Decisions = readonly AgentDecision[];
+
+/** Reuses each unchanged record, and the whole list when none changed. */
+function shareDecisions(
+  next: Decisions | undefined,
+  previous: Decisions | undefined
+) {
+  if (!next) return undefined;
+  if (!previous) return Object.freeze(next.map(freezeRecord));
+  let changed = next.length !== previous.length;
+  const records = next.map((record, index) => {
+    const before = previous[index];
+    if (
+      before &&
+      before.id === record.id &&
+      JSON.stringify(before) === JSON.stringify(record)
+    )
+      return before;
+    changed = true;
+    return freezeRecord(record);
+  });
+  return changed ? Object.freeze(records) : previous;
+}
+const freezeRecord = (record: AgentDecision) => Object.freeze({ ...record });
+
+/**
+ * Fills `decisions` from the `decisions` key of the published state, the same
+ * way `withPlan` fills `plan`. The state is already a deep-frozen copy, made
+ * when it entered the session (`ownState`); each changed record is copied and
+ * frozen again so the list belongs to the snapshot. The caller's own objects
+ * are never frozen. Unchanged state keeps the previous list reference.
+ */
+function withDecisions<T extends Observation>(
+  next: T,
+  previous: Observation | undefined
+): T {
+  const decisions =
+    previous && Object.is(next.state, previous.state)
+      ? previous.decisions
+      : shareDecisions(
+          agentDecisionsFromState(next.state),
+          previous?.decisions
+        );
+  if (next.decisions === decisions) return next;
+  const { decisions: _stale, ...rest } = next;
+  return Object.freeze(decisions ? { ...rest, decisions } : rest) as T;
+}
+
 /**
  * Owns the session's observation and tells subscribers when it changes.
  * `present` turns an observation into the snapshot the session publishes; it
@@ -49,7 +99,7 @@ export function createPublication<TSnapshot>(
   initial: Observation,
   present: (observation: Observation) => TSnapshot
 ) {
-  let current = withPlan(initial, undefined);
+  let current = withDecisions(withPlan(initial, undefined), undefined);
   const listeners = new Set<{ notify: () => void }>();
   const eventListeners = new Set<{
     listener: (event: AgentSessionCustomEvent) => void;
@@ -76,7 +126,7 @@ export function createPublication<TSnapshot>(
       return;
     }
     if (next === current) return;
-    current = withPlan(next, current);
+    current = withDecisions(withPlan(next, current), current);
     notifying = true;
     try {
       for (const registration of [...listeners]) {

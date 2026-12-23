@@ -8,7 +8,7 @@ import { RenderElementComponent } from './render-element.component';
 import { RENDER_CONTEXT } from './contexts/render-context';
 import { defineAngularRegistry } from '@threadplane/angular/render/registry';
 import { signalStateStore } from '@threadplane/angular/render/registry';
-import { injectRenderHost } from './contexts/render-host';
+import { injectRenderHost } from '@threadplane/angular/render/registry';
 import type { AngularRegistry } from '@threadplane/angular/render/registry';
 
 /** Renders a plain `content` prop, so a repeated element only shows text when

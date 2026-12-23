@@ -1,0 +1,43 @@
+name: Test standalone Strands example
+
+on:
+  pull_request:
+    paths:
+      - 'examples/strands/**'
+      - '.github/workflows/test-strands-example.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'examples/strands/**'
+      - '.github/workflows/test-strands-example.yml'
+
+permissions:
+  contents: read
+
+env:
+  DO_NOT_TRACK: '1'
+
+jobs:
+  test:
+    name: Strands starter with published packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: examples/strands
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: examples/strands/package-lock.json
+      - uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
+        with:
+          python-version: '3.12'
+          enable-cache: false
+      - run: npm ci
+      - run: npm run build
+      - run: uv run --no-project --python 3.12 --with-requirements requirements.txt python -m unittest
+      - run: npx playwright install --with-deps chromium
+      - run: npm test

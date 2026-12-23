@@ -239,3 +239,27 @@
   .tp-debug button { min-height: 2.75rem; }
   .tp-debug header button { min-width: 44px; min-height: 44px; }
 }
+.tp-debug .tp-debug__decisions,
+.tp-debug .tp-debug__decision-answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tp-debug__decision-name,
+.tp-debug__decision-status {
+  font-weight: 600;
+}
+.tp-debug__decision-outcome,
+.tp-debug__decision-qid,
+.tp-debug__decision-meta {
+  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
+}
+.tp-debug__decision-status { color: inherit; }
+.tp-debug__decision-answers {
+  margin-top: 0.4rem;
+}
+.tp-debug__decision-answers li { margin-bottom: 0; }
+.tp-debug__decision-meta {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+}

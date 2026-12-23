@@ -51,6 +51,25 @@ test('shipped inputs follow the entry through static and dynamic imports and ski
   ]);
   assert.throws(() => angularVerifier.shippedInputs({ outputs: { 'orphan.js': stats.outputs['orphan.js'] } }), /main entry/);
 });
+test('A2UI must be reachable on demand and absent from every startup chunk', () => {
+  const engine = 'node_modules/@threadplane/a2ui/src/v1/engine.generated.js';
+  const outputs = {
+    'main.js': { entryPoint: 'src/main.ts', imports: [
+      { path: 'shared.js', kind: 'import-statement' },
+      { path: 'form.js', kind: 'dynamic-import' },
+    ] },
+    'shared.js': { inputs: {} },
+    'form.js': { inputs: { [engine]: { bytesInOutput: 10 } } },
+  };
+  angularVerifier.assertDeferredA2ui({ outputs });
+  outputs['shared.js'].inputs['node_modules/zod/index.js'] = { bytesInOutput: 1 };
+  assert.throws(() => angularVerifier.assertDeferredA2ui({ outputs }), /Eager A2UI/);
+  outputs['shared.js'].inputs = {};
+  outputs['main.js'].imports[1].kind = 'import-statement';
+  assert.throws(() => angularVerifier.assertDeferredA2ui({ outputs }), /Eager A2UI/);
+  outputs['main.js'].imports.pop();
+  assert.throws(() => angularVerifier.assertDeferredA2ui({ outputs }), /Missing reachable/);
+});
 test('Angular consumer pins runtime and tool versions from the root lock, not smoke lanes', () => {
   assert.equal(typeof angularVerifier.lockedAngularManifest, 'function');
   const result = angularVerifier.lockedAngularManifest({ private: true }, lock());
@@ -70,6 +89,23 @@ test('Angular consumer refuses missing or mixed-major toolchain entries', () => 
   mixed.packages['node_modules/@angular/build'].version = '22.0.0';
   assert.throws(() => angularVerifier.lockedAngularManifest({}, mixed), /major/);
 });
+test('configured Chat keeps inspectors and json-render reachable only through lazy chunks', () => {
+  const stats = { outputs: {
+    'main.js': { entryPoint: 'src/main.ts', imports: [{ path: 'optional.js', kind: 'dynamic-import' }], inputs: {} },
+    'optional.js': { inputs: {
+      'node_modules/@threadplane/angular/fesm2022/threadplane-angular-chat-debug-inspectors.mjs': { bytesInOutput: 20 },
+      'node_modules/@json-render/core/dist/index.mjs': { bytesInOutput: 5 },
+    } },
+  } };
+  angularVerifier.assertDeferredChatFeatures(stats);
+  for (const input of [...Object.keys(stats.outputs['optional.js'].inputs), 'node_modules/zod/v4/core/index.js']) {
+    stats.outputs['main.js'].inputs = { [input]: { bytesInOutput: 1 } };
+    assert.throws(() => angularVerifier.assertDeferredChatFeatures(stats), /Eager/);
+  }
+  stats.outputs['main.js'].inputs = {};
+  stats.outputs['main.js'].imports = [];
+  assert.throws(() => angularVerifier.assertDeferredChatFeatures(stats), /Missing/);
+});
 test('Angular consumer uses installed CLI build with actual bundle stats, never raw Node APF execution', () => {
   assert.equal(typeof angularVerifier.angularBuildCommand, 'function');
   assert.deepEqual(angularVerifier.angularBuildCommand('/tmp/consumer'), ['/tmp/consumer/node_modules/@angular/cli/bin/ng.js', 'build', '--configuration=production', '--stats-json']);
@@ -80,5 +116,7 @@ test('Angular fixture uses strict declarations and an application builder', () =
   assert.equal(config.compilerOptions.skipLibCheck, false);
   assert.equal(config.angularCompilerOptions.strictTemplates, true);
   const workspace = JSON.parse(readFileSync(`${base}angular.json`, 'utf8'));
-  assert.equal(workspace.projects.consumer.architect.build.builder, '@angular/build:application');
+  const build = workspace.projects.consumer.architect.build;
+  assert.equal(build.builder, '@angular/build:application');
+  assert.deepEqual(build.configurations.production.budgets, [{ type: 'initial', maximumError: '500kB' }]);
 });

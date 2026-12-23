@@ -1,4 +1,5 @@
-import { a2uiRenderer } from '@threadplane/angular/a2ui';
+import { a2uiRenderer, a2uiRendererCapabilities } from '@threadplane/angular/a2ui';
+import { experimentalFoundation } from '@threadplane/angular/a2ui/foundation';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -14,8 +15,8 @@ import {
 } from '@angular/core';
 import {
   ChatComponent,
-  ChatInterruptPanelComponent,
-  type InterruptAction,
+  ChatApprovalCardComponent,
+  type ChatApprovalAction,
 } from '@threadplane/angular/chat';
 import { injectAgent, provideAgent } from '@threadplane/angular';
 import { FetchStreamTransport, type LangGraphClientOptions } from '@threadplane/langgraph';
@@ -44,6 +45,8 @@ import {
   type CursorTarget,
   type HeroScriptHost,
 } from './hero-script';
+
+const heroFoundation = experimentalFoundation();
 
 export type HeroModeKind = 'replay' | 'live';
 
@@ -104,7 +107,11 @@ function heroProviders(replay?: HeroReplayTransport): Provider[] {
       const transport = inject(HeroReplayTransport);
       return {
         createSession: async (context) =>
-          createDemoSession(context, { assistantId: 'hero-replay', transport }),
+          createDemoSession(context, {
+            assistantId: 'hero-replay',
+            transport,
+            a2uiRendererCapabilities: a2uiRendererCapabilities(heroFoundation),
+          }),
       };
     }),
     provideAgent(HERO_LIVE_REF, () => {
@@ -128,6 +135,7 @@ function heroProviders(replay?: HeroReplayTransport): Provider[] {
           return createDemoSession(context, {
             // At most one render per frame while tokens stream.
             throttle: 16,
+            a2uiRendererCapabilities: a2uiRendererCapabilities(heroFoundation),
             ...(recorder ? { transport: recorder } : {}),
           });
         },
@@ -139,7 +147,7 @@ function heroProviders(replay?: HeroReplayTransport): Provider[] {
 @Component({
   selector: 'hero-mode',
   standalone: true,
-  imports: [ChatComponent, ChatInterruptPanelComponent, WelcomeSuggestionsComponent, HeroCursorComponent],
+  imports: [ChatComponent, ChatApprovalCardComponent, WelcomeSuggestionsComponent, HeroCursorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: heroProviders(),
   template: `
@@ -164,18 +172,37 @@ function heroProviders(replay?: HeroReplayTransport): Provider[] {
             </button>
           </p>
         }
-        @if (hasInterrupt()) {
-          <div class="hero__interrupt" role="region" aria-label="Approval required">
-            <chat-interrupt-panel [agent]="activeAgent()" (action)="onInterruptAction($event)" />
-          </div>
-        }
         <chat [agent]="activeAgent()" [views]="catalog" [a2ui]="a2ui">
           @if (mode() === 'live') {
             <welcome-suggestions chatWelcomeSuggestions (selected)="sendLive($event)" />
           }
         </chat>
-        <hero-cursor [x]="cursorX()" [y]="cursorY()" [visible]="cursorVisible()" [pressed]="cursorPressed()" />
+        <hero-cursor [x]="cursorX()" [y]="cursorY()" [visible]="cursorVisible() && !hasInterrupt()" [pressed]="cursorPressed()" />
       </div>
+      <!-- A modal focuses Cancel on open. Keep it outside the takeover surface. -->
+      @if (approval(); as pending) {
+        <chat-approval-card
+          [agent]="activeAgent()"
+          presentation="dialog"
+          [title]="pending.backups.length ? 'Delete database backups?' : 'Approval required'"
+          [destructive]="pending.backups.length > 0"
+          [approveLabel]="pending.backups.length ? 'Delete ' + pending.backups.length + (pending.backups.length === 1 ? ' backup' : ' backups') : 'Approve'"
+          (action)="onApproval($event)"
+        >
+          <ng-template #body>
+            @if (pending.backups.length) {
+              <p class="hero__summary">{{ pending.summary }}</p>
+              <ul class="hero__backups">
+                @for (id of pending.backups; track id) { <li><code>{{ id }}</code></li> }
+              </ul>
+            } @else {
+              {{ pending.summary }}
+            }
+            <!-- The browser's top layer covers the main scripted cursor. -->
+            <hero-cursor [x]="dialogX()" [y]="dialogY()" [visible]="dialogCursor()" [pressed]="cursorPressed()" />
+          </ng-template>
+        </chat-approval-card>
+      }
       @if (mode() === 'replay' && !replayOnly) {
         <button type="button" class="hero__take" data-hero-take-control (click)="takeControl()">
           Take control ↗
@@ -189,20 +216,29 @@ function heroProviders(replay?: HeroReplayTransport): Provider[] {
       .hero { position: relative; display: flex; flex-direction: column; height: 100%; }
       .hero__bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 12px; font: 12px/1.3 system-ui, sans-serif; border-bottom: 1px solid rgba(128,128,128,.25); }
       .hero__url { opacity: .6; }
-      .hero__pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid #b5731a; color: #b5731a; }
-      .hero__pill[data-live='true'] { border-color: #2f6f4f; color: #2f6f4f; }
+      .hero__pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; color: #f0bb6a; }
+      .hero__pill[data-live='true'] { color: #80d7ac; }
+      :host-context([data-color-scheme="light"]) .hero__pill { color: #89510c; }
+      :host-context([data-color-scheme="light"]) .hero__pill[data-live='true'] { color: #2f6f4f; }
+      @media (max-width: 480px) {
+        .hero__url { display: none; }
+        .hero__bar { justify-content: center; }
+      }
       .hero__dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
       .hero__surface { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
       .hero__surface > chat { flex: 1; min-height: 0; }
       .hero[data-replay-only] .hero__surface { pointer-events: none; }
-      .hero__interrupt { padding: 8px 12px 0; }
+      .hero__summary { margin: 0 0 12px; }
+      .hero__backups { list-style: none; margin: 0; padding: 0; border: 1px solid var(--tplane-chat-separator); border-radius: var(--tplane-chat-radius-card); }
+      .hero__backups li { padding: 8px 12px; font-size: 13px; }
+      .hero__backups li + li { border-top: 1px solid var(--tplane-chat-separator); }
       .hero__banner { margin: 0; padding: 8px 12px; font: 13px/1.4 system-ui, sans-serif; background: rgba(47,111,79,.08); border-bottom: 1px solid rgba(47,111,79,.3); }
       .hero__link { margin-left: 8px; background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
       /* In normal flow, NOT absolutely positioned: floating it over the surface
          put it on top of the streaming answer at 768px and on top of the empty
          welcome copy at 390px, and it half-covered the composer's send button. */
-      .hero__take { flex: none; align-self: center; margin: 8px 12px 12px; padding: 8px 14px; border-radius: 999px; border: 0; background: #111; color: #fff; font: 600 13px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
-      .hero__take:focus-visible, .hero__link:focus-visible { outline: 2px solid var(--tplane-chat-text); outline-offset: 3px; }
+      .hero__take { flex: none; align-self: center; margin: 8px 12px 12px; padding: 8px 14px; border-radius: 999px; border: 0; background: var(--demo-page-text); color: var(--demo-page-bg); font: 600 13px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+      .hero__take:focus-visible, .hero__link:focus-visible { outline: 2px solid var(--demo-page-text); outline-offset: 3px; }
       @media (forced-colors: active) {
         .hero__take, .hero__link { border: 1px solid ButtonText; }
         .hero__take:focus-visible, .hero__link:focus-visible { outline-color: Highlight; }
@@ -245,7 +281,23 @@ export class HeroMode implements HeroScriptHost {
     this.mode() === 'live' ? this.liveAgent : this.replayAgent,
   );
   protected readonly catalog = demoViews();
-  protected readonly a2ui = a2uiRenderer({ catalog: this.catalog });
+  protected readonly a2ui = a2uiRenderer({ catalog: this.catalog, ...heroFoundation });
+  protected readonly dialogCursor = signal(false);
+  protected readonly dialogX = signal(0);
+  protected readonly dialogY = signal(0);
+  protected readonly approval = computed(() => {
+    const pending = this.activeAgent().interrupts()[0];
+    if (!pending) return null;
+    const request = pending.value as { reason?: string; ids?: string[]; total_gb?: number } | undefined;
+    const reason = request?.reason ?? pending.message ?? String(pending.value);
+    // Only the demo's delete_backups tool provides the inventory and byte total.
+    const size = request?.total_gb;
+    const backups = typeof size === 'number' && Array.isArray(request?.ids) ? request.ids : [];
+    return {
+      backups,
+      summary: backups.length ? `Permanently remove ${size} GB from storage.` : reason,
+    };
+  });
   readonly cursorX = signal(0);
   readonly cursorY = signal(0);
   readonly cursorVisible = signal(false);
@@ -295,7 +347,17 @@ export class HeroMode implements HeroScriptHost {
   /** Public so a spec can boot explicitly with `autoBoot` disabled. */
   async boot(): Promise<void> {
     try {
-      const off = this.bridge.onVisibility((v) => this.setEmbedVisible(v));
+      const off = this.bridge.onVisibility((visible, theme) => {
+        if (theme) {
+          // The hero route bypasses DemoShell. Keep its three theme selectors
+          // in sync without changing the visitor's saved demo preferences.
+          const root = document.documentElement;
+          root.setAttribute('data-color-scheme', theme);
+          root.setAttribute('data-threadplane-chat-theme', theme);
+          root.setAttribute('data-theme', `default-${theme}`);
+        }
+        this.setEmbedVisible(visible);
+      });
       this.destroyRef.onDestroy(off);
       const onDocVis = () => {
         this.docVisible.set(!document.hidden);
@@ -351,7 +413,8 @@ export class HeroMode implements HeroScriptHost {
     this.runner = new HeroScriptRunner(this);
     this.runner.setVisible(this.visible());
     this.bridge.postState(this.visible() ? 'scripted' : 'paused');
-    void this.runner.loop();
+    if (isRecordMode()) void this.runner.start();
+    else void this.runner.loop();
   }
 
   /**
@@ -451,35 +514,27 @@ export class HeroMode implements HeroScriptHost {
     void this.liveAgent.submit({ message: text });
   }
 
-  protected async onInterruptAction(action: InterruptAction): Promise<void> {
+  protected async onApproval(action: ChatApprovalAction): Promise<void> {
     const agent = this.activeAgent();
     const interrupt = agent.interrupts()[0];
     if (!interrupt) return;
-
-    let resume: string;
-    switch (action) {
-      case 'accept':
-        resume = 'approved';
-        break;
-      case 'edit': {
-        const reason = (interrupt.value as { reason?: string })?.reason ?? '';
-        const edited = window.prompt(`Edit your response (current proposal: "${reason}"):`, 'approved');
-        if (edited == null) return;
-        resume = edited;
-        break;
+    this.dialogCursor.set(false);
+    if (this.mode() === 'replay' && action === 'cancel') {
+      // The recording has no declined branch. Never play its success after Cancel.
+      if (this.replayOnly) {
+        this.runner?.stop();
+        await this.restartReplay();
+        this.startRunner();
+      } else {
+        this.takeControl();
       }
-      case 'respond': {
-        const text = window.prompt('Respond to the agent:', '');
-        if (text == null) return;
-        resume = text;
-        break;
-      }
-      case 'ignore':
-        resume = 'denied';
-        break;
+      return;
     }
-
-    await agent.resume([{ interruptId: interrupt.id, status: 'resolved', value: resume }]);
+    await agent.resume([{
+      interruptId: interrupt.id,
+      status: 'resolved',
+      value: action === 'approve' ? 'approved' : 'denied',
+    }]);
   }
 
   // ── HeroScriptHost ────────────────────────────────────────────────────────
@@ -502,20 +557,22 @@ export class HeroMode implements HeroScriptHost {
   }
 
   async acceptInterrupt(): Promise<void> {
-    await this.driving(async () => {
-      // The visual press is cosmetic; the resume is resolved directly so a
-      // relabelled Accept button cannot silently stall the walkthrough.
-      this.cursorPressed.set(true);
-      await sleep(this.reducedMotion ? 0 : 120);
-      this.cursorPressed.set(false);
-      await this.onInterruptAction('accept');
-    });
+    await this.driving(() => this.pressWithCursor(acceptButtonOf(this.host.nativeElement)));
   }
 
   async moveCursor(target: CursorTarget): Promise<void> {
     const root = this.surface();
-    const el =
-      target === 'composer' ? composerOf(root) : target === 'send' ? sendButtonOf(root) : acceptButtonOf(root);
+    const el = target === 'composer' ? composerOf(root)
+      : target === 'send' ? sendButtonOf(root) : acceptButtonOf(this.host.nativeElement);
+    if (target === 'accept') {
+      const dialog = el?.closest('dialog');
+      if (!dialog) return;
+      const local = cursorPointFor(dialog, el);
+      if (!local) return;
+      this.dialogX.set(local.x);
+      this.dialogY.set(local.y);
+      this.dialogCursor.set(true);
+    }
     const point = cursorPointFor(root, el);
     if (!point) return;
     this.cursorX.set(point.x);

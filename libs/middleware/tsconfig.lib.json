@@ -2,5 +2,5 @@
   "extends": "./tsconfig.json",
   "compilerOptions": { "outDir": "../../dist/out-tsc", "rootDir": "src", "declaration": true, "emitDeclarationOnly": false },
   "include": ["src/langgraph/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts"]
+  "exclude": ["src/**/*.spec.ts", "src/**/*.type-test.ts"]
 }

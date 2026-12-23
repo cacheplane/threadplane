@@ -855,8 +855,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 }
 .mdx-card-arrow {
   color: var(--color-text-muted);
-  font-size: 0.9rem;
-  margin-top: 2px;
+  flex-shrink: 0;
+  margin-top: 4px;
 }
 .mdx-card-body {
   font-family: var(--font-sans);
@@ -1369,7 +1369,8 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   line-height: 16px;
 }
 @media (pointer: coarse) {
-  .docs-control-plane-search-kbd {
+  .docs-control-plane-search-kbd,
+  .docs-index-search-button [data-ui="pill"] {
     display: none;
   }
 }
@@ -1868,7 +1869,13 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   text-align: right;
 }
 .docs-prevnext-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin-bottom: 8px;
+}
+.docs-prevnext-card--next .docs-prevnext-eyebrow {
+  justify-content: flex-end;
 }
 .docs-prevnext-title {
   font-family: var(--font-sans);

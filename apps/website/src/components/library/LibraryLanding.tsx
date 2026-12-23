@@ -37,7 +37,7 @@ interface LibraryLandingProps {
   features: LibraryFeature[];
   panes: MediumPane[];
   code?: ReactNode;
-  technicalNote: string;
+  technicalNote: ReactNode;
   demoHref: string;
   guideHref: string;
   reactGuideHref?: string;

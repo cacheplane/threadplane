@@ -5,9 +5,22 @@ export default defineConfig({
   server: {
     port: 5492,
     strictPort: true,
-    proxy: { '/agent': backend, '/receipt': backend },
+    proxy: {
+      '/guest-agent': backend,
+      '/guest-receipt': backend,
+      '/agent': backend,
+      '/receipt': backend,
+    },
   },
   build: {
-    rollupOptions: { input: ['index.html', 'angular.html', 'react.html'] },
+    rollupOptions: {
+      input: [
+        'index.html',
+        'angular.html',
+        'react.html',
+        'guest-angular.html',
+        'guest-react.html',
+      ],
+    },
   },
 });

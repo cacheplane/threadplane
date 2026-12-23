@@ -11,11 +11,11 @@ For a local example without an API key, [run the TypeScript, React or Angular st
 
 ## Expose an existing agent
 
-In a Python 3.12+ environment, install the versions from the [scheduler requirements](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/requirements.txt).
-Keep the model provider dependencies your agent already uses. These pins reproduce the scheduler. The [1.x bridge](https://pypi.org/project/ag-ui-strands/1.2.0/) requires Strands 1.55.0 or newer. Test saved sessions and interrupt recovery before upgrading the pair.
+In a Python 3.12+ environment, install the versions from the [standalone starter requirements](https://github.com/cacheplane/threadplane/blob/main/examples/strands/requirements.txt).
+Keep the model provider dependencies your agent already uses. The [1.x bridge](https://pypi.org/project/ag-ui-strands/1.2.0/) requires Strands 1.55.0 or newer. Test saved sessions and interrupt recovery before upgrading the pair.
 
 ```bash
-uv pip install strands-agents==1.70.0 ag-ui-strands==1.2.0 ag-ui-protocol==1.0.0 fastapi==0.139.2 uvicorn==0.52.4
+uv pip install strands-agents==1.70.0 ag-ui-strands==1.2.0 ag-ui-protocol==1.0.0 fastapi==0.168.4 uvicorn==0.58.0
 ```
 
 Create `server.py`. Replace the `my_agent` import with your configured Strands `Agent` instance.
@@ -41,6 +41,8 @@ For [session persistence](https://strandsagents.com/docs/user-guide/sdk/agents/s
 Both clients use the same adapter. Install `@threadplane/ag-ui` and the Angular package at the same version.
 
 **Angular** — Install the binding and adapter, then add the provider to your application config.
+
+If you started with the [A2UI guest form](/docs/angular/a2ui/getting-started/quickstart), add `@threadplane/ag-ui@0.5.0-rc.2` to that app and skip the stable command below. Keep all Threadplane packages on the same version. The [standalone meeting example](/integrations/strands-agents#guest-form) uses its own lockfile.
 
 ```bash
 npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0

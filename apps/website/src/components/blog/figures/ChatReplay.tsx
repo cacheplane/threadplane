@@ -46,6 +46,10 @@ export function ChatReplay({
 
   // A choice usually replaces or disables the button that was pressed. Move
   // focus to what replaced it so keyboard and screen-reader users stay here.
+  // Each result is announced once (guide §6): moving focus to `after` reads
+  // it, so `after` is not a live region. A result that lands in the log is
+  // read by the log's live region, so focus goes to the chat itself rather
+  // than into the log, which would read it a second time.
   useEffect(() => {
     if (!keepFocus.current) return;
     keepFocus.current = false;
@@ -54,13 +58,14 @@ export function ChatReplay({
       chat?.querySelector<HTMLElement>('.blog-chat-decision button:not(:disabled)') ??
       (chat?.querySelector('.blog-chat-after')?.childElementCount
         ? chat.querySelector<HTMLElement>('.blog-chat-after')
-        : chat?.querySelector<HTMLElement>('.blog-chat-log'));
+        : chat);
     target?.focus();
   });
 
   return (
-    <div ref={root} className="blog-chat" role="group" aria-label={label}>
-      <ol className="blog-chat-log" aria-live="polite" tabIndex={-1}>
+    <div ref={root} className="blog-chat" role="group" aria-label={label} tabIndex={-1}>
+      {/* Live for playback, when focus stays on the figure's own controls. */}
+      <ol className="blog-chat-log" aria-live="polite">
         {turns.slice(0, shown).map((turn) => (
           <li key={turn.id} className="blog-chat-turn" data-role={turn.role} data-busy={turn.busy ? '' : undefined}>
             {SPEAKER[turn.role] ? <span className="blog-chat-speaker">{SPEAKER[turn.role]}</span> : null}
@@ -92,7 +97,8 @@ export function ChatReplay({
           {decision.note ? <p className="blog-chat-decision-note">{decision.note}</p> : null}
         </div>
       ) : null}
-      <div className="blog-chat-after" aria-live="polite" tabIndex={-1}>
+      {/* Fills only after a decision, which moves focus here. */}
+      <div className="blog-chat-after" tabIndex={-1}>
         {after}
       </div>
     </div>

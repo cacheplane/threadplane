@@ -290,6 +290,7 @@ jobs:
           npx nx run ag-ui:runtime-quality
           npx nx run ag-ui:runtime-type-tests
           npx nx run ag-ui:type-tests
+          npx nx run middleware:type-tests
       - name: Set up pinned Python for native approval proof
         if: matrix.lane == 'native' || matrix.lane == 'packages'
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57
@@ -453,6 +454,13 @@ jobs:
           node scripts/react-parity/verify-angular-package.mjs
           node scripts/react-parity/verify-middleware-package.mjs
           node scripts/react-parity/verify-middleware-conformance.mjs
+      - name: Verify decide with the real classifier packages in JavaScript and Python
+        if: matrix.lane == 'packages'
+        timeout-minutes: 10
+        # Replays fixtures/decisions/systemone; uses the uv and Python set up above.
+        # --require-all: every case must replay a real recording, made by the
+        # hand-run scripts/decisions/live-check.ts.
+        run: node node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.base.json scripts/react-parity/verify-middleware-decisions.ts --require-all
       - name: Verify initial-load size budgets
         if: matrix.lane == 'packages'
         # Minimal Angular and React chat apps built from the packed packages;
@@ -550,6 +558,11 @@ jobs:
           --local-dist-root dist/libs
           --angular-major "${{ matrix.angular }}"
           --install --build --runtime
+      - name: Hydrate prerendered Chat with optional projected content
+        run: |
+          target="${{ runner.temp }}/threadplane-angular-${{ matrix.angular }}"
+          npm --prefix "$target" run ng -- build --configuration hydration
+          node examples/chat/smoke/hydration.mjs "$target/dist/hydration/browser"
       - name: Upload compatibility diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -582,6 +595,8 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || github.sha }}
+          # The release posts' specs read the code at their release tags.
+          fetch-depth: 0
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: 22

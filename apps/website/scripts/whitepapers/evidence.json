@@ -135,56 +135,56 @@
       "pointer": [
         "version"
       ],
-      "value": "0.4.1-rc.0"
+      "value": "0.5.0-rc.2"
     },
     {
       "file": "libs/content/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.1-rc.0"
+      "value": "0.5.0-rc.2"
     },
     {
       "file": "libs/angular/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.1-rc.0"
+      "value": "0.5.0-rc.2"
     },
     {
       "file": "libs/react/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.1-rc.0"
+      "value": "0.5.0-rc.2"
     },
     {
       "file": "libs/langgraph/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.1-rc.0"
+      "value": "0.5.0-rc.2"
     },
     {
       "file": "libs/ag-ui/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.1-rc.0"
+      "value": "0.5.0-rc.2"
     },
     {
       "file": "libs/a2ui/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.4.1-rc.0"
+      "value": "0.5.0-rc.2"
     },
     {
       "file": "libs/middleware/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.0.2"
+      "value": "0.1.0"
     },
     {
       "file": "package-lock.json",
@@ -246,7 +246,7 @@
         "peerDependencies",
         "@threadplane/core"
       ],
-      "value": "0.4.1-rc.0"
+      "value": "0.5.0-rc.2"
     },
     {
       "file": "libs/react/package.json",
@@ -254,7 +254,7 @@
         "peerDependencies",
         "@threadplane/content"
       ],
-      "value": "0.4.1-rc.0"
+      "value": "0.5.0-rc.2"
     },
     {
       "file": "libs/react/package.json",

@@ -16,7 +16,13 @@
             "tsConfig": "tsconfig.app.json",
             "outputPath": "dist/consumer"
           },
-          "configurations": { "production": { "optimization": true, "outputHashing": "all" } },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "budgets": [{ "type": "initial", "maximumError": "500kB" }]
+            }
+          },
           "defaultConfiguration": "production"
         }
       }

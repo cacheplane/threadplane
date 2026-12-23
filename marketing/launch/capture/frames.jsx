@@ -5,7 +5,14 @@ import { createMessageContent } from '@threadplane/content/messages';
 import { renderMessage } from '../../../cockpit/chat/generative-ui/react/src/app';
 import { dashboardSpec } from '../../../cockpit/chat/generative-ui/react/src/dashboard-spec';
 import { message } from '../../../cockpit/chat/generative-ui/react/src/evidence.testing';
-import { InterruptsDemo } from '../../../cockpit/chat/interrupts/react/src/app';
+import { useState } from 'react';
+import { ApprovalCard } from '@threadplane/react/chat';
+import { createA2uiRuntime } from '@threadplane/a2ui';
+import { foundationCatalogId } from '@threadplane/a2ui/foundation';
+import { A2uiSurface } from '@threadplane/react/a2ui';
+import { experimentalFoundation } from '@threadplane/react/a2ui/foundation';
+import '../../../libs/react/src/a2ui/styles.css';
+import '../../../libs/react/src/a2ui/foundation/styles.css';
 import '@threadplane/react/chat/styles.css';
 import '../../../cockpit/chat/generative-ui/react/src/styles.css';
 import '../../../cockpit/chat/interrupts/react/src/styles.css';
@@ -30,36 +37,95 @@ const spec = dashboardSpec({
     },
   },
 });
-const snapshot = {
-  rows: [],
-  activity: 'idle',
-  busy: false,
-  canSubmit: false,
-  viewGeneration: 0,
-  decision: {
-    approval: {
-      summary: 'Reserve this flight?',
-      flight: {
-        flight_number: 'UA123',
-        airline: 'UA',
-        from: 'LAX',
-        to: 'JFK',
-        depart_local: '08:00',
-        aircraft: 'Boeing 787',
+// Use the React renderer and its real action dispatch for the booking shots.
+const foundation = experimentalFoundation();
+function Booking() {
+  const [review, setReview] = useState(false);
+  const [runtime] = useState(() => {
+    const session = createA2uiRuntime({
+      ...foundation.runtime,
+      send(message) {
+        if (message.action?.name === 'review') setReview(true);
       },
-    },
-  },
-};
-window.fixture = {
-  getSnapshot: () => snapshot,
-  subscribe: () => () => {},
-  dispose: () => {},
-};
+    });
+    session.apply({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'flight',
+        catalogId: foundationCatalogId,
+        dataModel: { fare: 450, nonstop: false },
+        components: [
+          {
+            id: 'root',
+            component: 'Card',
+            title: 'Los Angeles → New York',
+            variant: 'outlined',
+            padding: 'roomy',
+            spacing: 'medium',
+            children: ['fare', 'nonstop', 'review'],
+          },
+          {
+            id: 'fare',
+            component: 'Slider',
+            min: 200,
+            max: 600,
+            step: 25,
+            value: { '@path': '/fare' },
+            '@accessibility': { label: 'Maximum fare (USD)' },
+          },
+          {
+            id: 'nonstop',
+            component: 'Switch',
+            label: 'Nonstop only',
+            checked: { '@path': '/nonstop' },
+          },
+          {
+            id: 'review',
+            component: 'Button',
+            labelText: 'Review flight',
+            variant: 'filled',
+            action: {
+              event: {
+                name: 'review',
+                context: {
+                  fare: { '@path': '/fare' },
+                  nonstop: { '@path': '/nonstop' },
+                },
+              },
+            },
+          },
+        ],
+      },
+    });
+    return session;
+  });
+  const close = () => setReview(false);
+  return (
+    <div className="tp-chat" style={{ width: 440 }}>
+      <A2uiSurface
+        runtime={runtime}
+        catalogs={foundation.catalogs}
+        surfaceId="flight"
+      />
+      {review && (
+        <ApprovalCard
+          presentation="dialog"
+          title="Book flight UA123 for $420?"
+          onDismiss={close}
+          actions={[
+            { id: 'book', label: 'Book flight', onSelect: close },
+            { id: 'cancel', label: 'Cancel', onSelect: close },
+          ]}
+        >
+          Los Angeles → New York · 8:00 AM · Nonstop
+        </ApprovalCard>
+      )}
+    </div>
+  );
+}
+
 window.draw = (step) => {
-  if (step === 'approve')
-    return flushSync(() =>
-      root.render(<InterruptsDemo connection={{}} onReady={() => {}} />)
-    );
+  if (step === 'booking') return flushSync(() => root.render(<Booking />));
   const tools =
     step === 'tools'
       ? [
