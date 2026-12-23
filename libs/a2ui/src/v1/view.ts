@@ -210,6 +210,7 @@ function usesInvalidField(
 
 export interface ViewOptions {
   invalidFields: Set<string>;
+  implicitClocks: WeakSet<ComponentNode>;
   interactive: boolean;
   canSend: boolean;
   ambiguous: ReadonlySet<string>;
@@ -397,6 +398,24 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
     }
   }
   if (isBasic && node.type === 'DateTimeInput') {
+    // An empty value loses the only clue that an implicit clock is time-only.
+    // Retain that inference for this node until new data or explicit flags arrive.
+    const { implicitClocks } = options;
+    const implicit =
+      props['enableTime'] === true &&
+      props['enableDate'] === undefined &&
+      !props['min'] &&
+      !props['max'];
+    const empty = props['value'] == null || props['value'] === '';
+    if (
+      implicit &&
+      (empty ? implicitClocks.has(node) : a2uiDateTimeInput(props).type === 'time')
+    ) {
+      implicitClocks.add(node);
+      props['enableDate'] = false;
+    } else {
+      implicitClocks.delete(node);
+    }
     const binding = raw['value'];
     if (binding instanceof WritableBinding && node.context) {
       fieldError = dateInputError(props);

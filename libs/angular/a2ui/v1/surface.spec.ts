@@ -43,6 +43,43 @@ const components = [
 const createSurface = { surfaceId: 's', catalogId: basicCatalogId };
 const dataModel = { guest: '', label: 'Guest name' };
 
+it.each([
+  ['12:30', 'time'],
+  ['2027-02-28T12:30', 'datetime-local'],
+])('keeps the inferred input type after clearing %s', async (when, type) => {
+  const runtime = createA2uiRuntime();
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      dataModel: { when },
+      components: [
+        {
+          id: 'root',
+          component: 'DateTimeInput',
+          enableTime: true,
+          value: { '@path': '/when' },
+        },
+      ],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const field = host.querySelector('input')!;
+  expect(field.type).toBe(type);
+  field.value = '';
+  field.dispatchEvent(new Event('input'));
+  field.dispatchEvent(new Event('change'));
+  await fixture.whenStable();
+  expect(runtime.model('s')).toEqual({ when: '' });
+  expect(host.querySelector('input')?.type).toBe(type);
+  runtime.dispose();
+});
+
 it('drops rejected audio sources and restores the named player on recovery', async () => {
   const runtime = createA2uiRuntime();
   runtime.apply({

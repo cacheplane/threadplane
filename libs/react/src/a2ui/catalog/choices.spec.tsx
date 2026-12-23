@@ -561,6 +561,19 @@ describe('A2UI DateTimeInput', () => {
     expect(shown({}, '09:30')[1]).toBe('');
   });
 
+  it.each([
+    ['12:30', 'time'],
+    ['2027-02-28T12:30', 'datetime-local'],
+  ])('keeps the inferred input type after clearing %s', (value, type) => {
+    const { surfaces, element } = input({ enableTime: true }, value);
+    expect(element.type).toBe(type);
+    fireEvent.change(element, { target: { value: '' } });
+    expect(model(surfaces)).toEqual({ when: '', other: 'kept' });
+    expect(element.type).toBe(type);
+    fireEvent.change(element, { target: { value } });
+    expect(model(surfaces)).toEqual({ when: value, other: 'kept' });
+  });
+
   it('writes the native value to the store', () => {
     const { surfaces, element } = input({}, '2026-03-04');
     const notify = vi.fn();
