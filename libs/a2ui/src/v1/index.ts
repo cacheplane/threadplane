@@ -12,6 +12,7 @@ import {
   type ComponentApi,
 } from './engine.generated.js';
 import {
+  A2uiRejection,
   basicCatalogId,
   copyJson,
   copyModelValue,
@@ -490,8 +491,7 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
     applying = true;
     try {
       const [failure] = processor.processMessagesWithErrors(frame);
-      if (failure)
-        throw Error(failure.error.code + ': ' + failure.error.message);
+      if (failure) throw new A2uiRejection(failure.error);
       if ('createSurface' in frame) attach(frame.createSurface.surfaceId);
       if ('deleteSurface' in frame) {
         const id = frame.deleteSurface.surfaceId;
