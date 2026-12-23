@@ -29,7 +29,12 @@ const ui: MessageGenerativeUi = {
   registry: {
     Heading: ({ props }) => <h2>{String(props['title'] ?? '')}</h2>,
   },
-  renderA2ui: content => <A2uiMessageSurfaces content={content} />,
+  renderA2ui: content => (
+    <A2uiMessageSurfaces
+      content={content}
+      onAction={message => console.log(message)}
+    />
+  ),
   sourceDetails: true,
 };
 
@@ -42,6 +47,7 @@ An opening `{` after whitespace starts a possible Render spec when you supply a 
 A `---a2ui_JSON---` marker sends the remaining lines to `renderA2ui`.
 The `MessageA2uiContent` object contains the message ID, source, streaming flag and placeholder.
 The [A2UI 1.0 reader](/docs/react/chat/a2ui/surface-component) tracks surfaces for that message.
+This example imports the renderer up front and logs actions locally. For chat that starts with text, [load the renderer on the first A2UI message](/docs/react/chat/a2ui/overview).
 Other text keeps its Markdown.
 Enable only the formats your agent produces.
 
