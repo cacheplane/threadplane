@@ -12,7 +12,7 @@ import {
 import { resolveWebsiteDir } from './website-dir';
 
 const a2uiQuickstart = join('a2ui', 'getting-started', 'quickstart.mdx');
-const a2uiCandidate = '0.5.0-rc.1';
+const a2uiCandidate = '0.5.0-rc.2';
 
 it.each([
   ['angular', ['angular', 'a2ui']],

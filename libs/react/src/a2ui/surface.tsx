@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import type {
   A2uiActionMessage,
   A2uiErrorMessage,
@@ -14,6 +14,7 @@ import { A2uiV1Surface, type A2uiV1SurfaceProps } from './v1/index.js';
 
 export interface SurfaceOptions
   extends Pick<A2uiV1SurfaceProps, 'className' | 'catalog' | 'catalogs'> {
+  /** Return the submission promise to prevent repeat actions until it settles. Handle errors in the host. */
   readonly onAction?: (
     message: A2uiActionMessage,
     metadata: TransportMetadata
@@ -28,6 +29,8 @@ export type A2uiSurfaceProps =
       readonly surfaces?: A2uiSurfaces;
     });
 
+const noSubscription = () => () => undefined;
+
 function SnapshotSurface({
   surface,
   surfaces,
@@ -40,17 +43,30 @@ function SnapshotSurface({
     [surfaces, surface]
   );
   const id = surface.surfaceId;
+  const readPending = () => surfaces?.getSnapshot().actionPending === true;
+  const pending = useSyncExternalStore(
+    surfaces?.subscribe ?? noSubscription,
+    readPending,
+    readPending
+  );
   useEffect(
     () =>
       surfaces?.listen((message, metadata) => {
         if ('action' in message && message.action.surfaceId === id)
-          onAction?.(message, metadata);
+          return onAction?.(message, metadata);
         if ('error' in message && message.error.surfaceId === id)
           onValidationError?.(message);
       }),
     [id, surfaces, onAction, onValidationError]
   );
-  return <A2uiV1Surface {...view} runtime={session} surfaceId={id} />;
+  return (
+    <A2uiV1Surface
+      {...view}
+      runtime={session}
+      surfaceId={id}
+      pending={pending}
+    />
+  );
 }
 /** Render a live runtime by ID or a published snapshot. A detached snapshot is read-only. */
 /** Detached surface descriptors and data for store consumers and read-only replay. */

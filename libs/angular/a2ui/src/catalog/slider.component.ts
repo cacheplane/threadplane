@@ -19,6 +19,8 @@ import { emitBinding } from './emit-binding';
         class="a2ui-slider__input"
         [min]="min()"
         [max]="max()"
+        [step]="step()"
+        [attr.aria-label]="label() ? null : 'Value'"
         [value]="value()"
         (input)="onInput($event)"
       />
@@ -58,6 +60,7 @@ export class A2uiSliderComponent {
   readonly min = input<number>(0);
   /** 1.0 prop: upper bound. */
   readonly max = input<number>(100);
+  readonly step = input<number | 'any'>('any');
   /** Live validation message written by the surface's check gate
    * (bound to /_a2uiChecks/<id>); empty when valid. */
   readonly errorText = input<string>('');

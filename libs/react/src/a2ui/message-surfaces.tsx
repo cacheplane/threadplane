@@ -49,15 +49,16 @@ function Surfaces({
     }).read(source, streaming)
   );
   useEffect(() => {
-    const current = createA2uiMessageReader(runtime);
+    const current = createA2uiMessageReader();
     reader.current = current;
     return () => {
       current.dispose();
       reader.current = null;
     };
-  }, [runtime]);
+  }, []);
   useEffect(() => {
-    if (reader.current) setResult(reader.current.read(source, streaming));
+    if (reader.current)
+      setResult(reader.current.read(source, streaming, runtime ?? {}));
   }, [source, streaming, runtime]);
   if (result?.rejected)
     return <span role="status">This interactive message is unavailable.</span>;
