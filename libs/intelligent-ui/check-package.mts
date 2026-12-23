@@ -94,7 +94,7 @@ try {
     const text = await readFile(resolve(out, file), 'utf8');
     assert.ok(text.includes('import("' + view + '")'), file + ' is not lazy');
     assert.ok(
-      !new RegExp('from\\s*["\']' + view.replace(/[./]/g, '\\$&')).test(text),
+      !new RegExp('from\\s*["\']' + view.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')).test(text),
       file + ' imports the renderer eagerly'
     );
   }

@@ -1,6 +1,7 @@
 import type { Node, Statement, JSXOpeningElement } from '@babel/types';
 import { jsxElement } from './jsx-element';
 import { mathConstants, mathMethods } from './js-math';
+import { jsLiteral } from './js-literal';
 
 // A separate, opt-in language. Emit only known AST forms and compiler-owned
 // identifiers. No arbitrary property access, global lookups or host callbacks.
@@ -130,7 +131,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
       case 'StringLiteral':
       case 'NumericLiteral':
       case 'BooleanLiteral':
-        return JSON.stringify(n.value);
+        return jsLiteral(n.value);
       case 'Identifier': {
         // Earlier file-level helpers live in the init factory. Appended
         // children instead resolve their stable s.componentN bindings.
@@ -172,7 +173,7 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
           n.quasis
             .map(
               (q, i) =>
-                JSON.stringify(q.value.cooked) +
+                jsLiteral(q.value.cooked) +
                 (i < n.expressions.length
                   ? ' + ' + child(n.expressions[i])
                   : '')

@@ -2,6 +2,7 @@ import { selectiveBootstrap, hookBootstrap } from './selective';
 import { atomBootstrap, createAtomGraph } from './atom-runtime';
 import { clock } from './clock';
 import { inlineVariant } from './inline';
+import { jsLiteral } from './js-literal';
 import external from '@jitl/quickjs-wasmfile-release-sync';
 import {
   newVariant,
@@ -48,7 +49,7 @@ function stage(
   const graph = next.atoms ? createAtomGraph() : undefined;
   function startAtoms() {
     const factory = context.evalCode(
-      `(track,local)=>(${atomBootstrap})(${JSON.stringify(state)},(${
+      `(track,local)=>(${atomBootstrap})(${jsLiteral(state)},(${
         next.source
       }),track,local)`
     );
@@ -93,8 +94,8 @@ function stage(
         next.selective
           ? `(${
               next.hooks ? hookBootstrap : selectiveBootstrap
-            })(${JSON.stringify(state)},(${next.source}))`
-          : `(${next.source})(${JSON.stringify(state)})`
+            })(${jsLiteral(state)},(${next.source}))`
+          : `(${next.source})(${jsLiteral(state)})`
       );
   if (evaluated.error) {
     graph?.dispose();

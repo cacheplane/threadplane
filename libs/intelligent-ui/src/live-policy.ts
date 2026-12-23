@@ -1,4 +1,5 @@
 import type { Node, Statement, JSXOpeningElement } from '@babel/types';
+import { jsLiteral } from './js-literal';
 
 // Opt-in compiler policy for live responses. Emit code from recognized AST
 // nodes only. Source ranges and user-chosen identifiers never become code.
@@ -27,7 +28,7 @@ export function livePolicy(incremental: boolean, selective: boolean) {
       case 'NumericLiteral':
       case 'StringLiteral':
       case 'BooleanLiteral':
-        return JSON.stringify(n.value);
+        return jsLiteral(n.value);
       case 'Identifier': {
         const local = names.get(n.name);
         if (local) return selective ? `s.${local}()` : prefix + local;
@@ -41,7 +42,7 @@ export function livePolicy(incremental: boolean, selective: boolean) {
           n.quasis
             .map(
               (q, i) =>
-                JSON.stringify(q.value.cooked) +
+                jsLiteral(q.value.cooked) +
                 (i < n.expressions.length
                   ? ' + ' + child(n.expressions[i])
                   : '')

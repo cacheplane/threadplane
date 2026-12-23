@@ -9,6 +9,7 @@ import { livePolicy } from './live-policy';
 import { hookPolicy } from './hook-policy';
 import { jsxStream } from './jsx';
 import { controlPrefix, completeControls } from './early-control';
+import { jsLiteral } from './js-literal';
 
 const catalog = {
   button: ['label', 'disabled', 'onPress'],
@@ -41,7 +42,7 @@ function element(
   if (name.name === 'button' && !hooks) throw Error('Button requires hooks');
   if (hooks && ['resource', 'command', 'timer'].includes(name.name))
     throw Error('Expected a local component');
-  const props = [`type:${JSON.stringify(name.name)}`];
+  const props = [`type:${jsLiteral(name.name)}`];
   for (const attr of attributes) {
     if (
       attr.type !== 'JSXAttribute' ||
@@ -52,7 +53,7 @@ function element(
     if (policy) continue;
     const value = attr.value;
     if (value?.type === 'StringLiteral')
-      props.push(`${attr.name.name}:${JSON.stringify(value.value)}`);
+      props.push(`${attr.name.name}:${jsLiteral(value.value)}`);
     else if (
       value?.type === 'JSXExpressionContainer' &&
       value.expression.type !== 'JSXEmptyExpression'
