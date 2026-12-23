@@ -79,17 +79,17 @@ The example passes the same agent from `injectAgent()` to `<chat>` and `<chat-de
 
 <ExampleCode file="debug.component.ts" />
 
-The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well as `state()`. The Timeline tab appears whenever the agent can report checkpoints. A LangGraph session created with `historyState: true` publishes an empty list from the start, so the tab shows its empty state before the first turn and fills as the thread saves states. While `checkpoints()` is `undefined`, as it stays on a session created without `historyState` and on a backend that keeps no history, the panel shows the State tab alone.
+The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well as `state()`. The Timeline tab appears whenever the agent can report checkpoints. A LangGraph session created with `historyState: true` publishes an empty list from the start, so the tab shows its empty state before the first turn and fills as the thread saves states. While `checkpoints()` is `undefined`, as it stays on a session created without `historyState` and on a backend that keeps no history, the panel has no Timeline tab.
 
 ## The A2UI tab
 
-In a development build, the chat inspects each A2UI message when it finishes streaming, or as soon as the chat rejects it. It prints one console line for each finding, with `console.error` for an error and `console.warn` for a warning. A rejected line prints like this:
+In a development build, a chat that has an A2UI renderer, set with `[a2ui]="a2uiRenderer()"`, inspects each A2UI message when it finishes streaming, or as soon as the chat rejects it. Without a renderer, the content is shown as text and nothing is inspected. It prints one console line for each finding, with `console.error` for an error and `console.warn` for a warning. A rejected line prints like this:
 
 ```text
 [threadplane] A2UI message not drawn: line 2, /updateComponents/components/1/foo ("t"): Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'
 ```
 
-While the page has at least one A2UI message report, the panel adds an `A2UI` tab after the other tabs. It reads `A2UI · n` when `n` messages have an error. The console line does not name the message, but each row of the tab does: `Message 2` is the second entry in the agent's `messages()`, a count that includes tool messages. Rows are newest first, and each one shows an outcome:
+While the page has at least one A2UI message report, the panel adds an `A2UI` tab after the other tabs. It reads `A2UI · n` when `n` messages have an error. The console line does not name the message, but each row of the tab does: `Message 2` is the second entry in the agent's `messages()`, a count that includes tool messages. The tab lists only the A2UI messages that the page is rendering now, so rows go away when you switch conversations. Rows are newest first, and each one shows an outcome:
 
 | Outcome | Meaning |
 | --- | --- |
@@ -99,7 +99,7 @@ While the page has at least one A2UI message report, the panel adds an `A2UI` ta
 | `Drawn, 1 warning`, `Drawn, n warnings` | The message is drawn, with warnings to read. |
 | `Drawn` | No problems were found. |
 
-Under the outcome, each finding lists `Error` or `Warning`, its code and text, and, where they are known, the line, surface, component, path and offending source line. A report keeps the first 50 findings, errors first, and says how many more there are. A message with more than 500 components is not inspected, and one console warning says so. If a runtime option changes on a finished message, such as a catalog that your app registers late, the message is inspected again and its row is updated.
+Under the outcome, each finding lists `Error` or `Warning`, its code and text, and, where they are known, the line, surface, component, path and offending source line. The console and the tab both stop at the first 50 findings of a message, errors first, and then say in one more line how many are left. A message with more than 500 components is not inspected, and one console warning says so. If a runtime option changes on a finished message, such as a catalog that your app registers late, the message is inspected again and its row is updated.
 
 Production builds do not inspect, print or record anything, so the tab never appears there. Server rendering prints and records nothing either. A test or story that renders a rejected A2UI message on purpose now prints a `console.error` in development, and no option turns these lines off. If your suite fails on console errors, assert that line for such a fixture.
 

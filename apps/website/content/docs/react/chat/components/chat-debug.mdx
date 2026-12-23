@@ -88,7 +88,7 @@ In a development build, `A2uiMessageSurfaces` inspects its message when it finis
 [threadplane] A2UI message not drawn: line 2, /updateComponents/components/1/foo ("t"): Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'
 ```
 
-While the page has at least one A2UI message report, the debug panel adds an `A2UI` tab after the other tabs. It reads `A2UI · n` when `n` messages have an error. The console line does not name the message, but each row of the tab does: it reads `Message` followed by the message ID, or `A2UI message` when there is no ID. Rows are newest first, and each one shows an outcome:
+While the page has at least one A2UI message report, the debug panel adds an `A2UI` tab after the other tabs. It reads `A2UI · n` when `n` messages have an error. The console line does not name the message, but each row of the tab does: it reads `Message` followed by the message ID, or `A2UI message` when there is no ID. The tab lists only the A2UI messages that the page is rendering now, so rows go away when you switch conversations. Rows are newest first, and each one shows an outcome:
 
 | Outcome | Meaning |
 | --- | --- |
@@ -98,7 +98,7 @@ While the page has at least one A2UI message report, the debug panel adds an `A2
 | `Drawn, 1 warning`, `Drawn, n warnings` | The message is drawn, with warnings to read. |
 | `Drawn` | No problems were found. |
 
-Under the outcome, each finding lists `Error` or `Warning`, its code and text, and, where they are known, the line, surface, component, path and offending source line. A report keeps the first 50 findings, errors first, and says how many more there are. A message with more than 500 components is not inspected, and one console warning says so. If a runtime option changes on a finished message, such as a catalog that your app registers late, the message is inspected again and its row is updated.
+Under the outcome, each finding lists `Error` or `Warning`, its code and text, and, where they are known, the line, surface, component, path and offending source line. The console and the tab both stop at the first 50 findings of a message, errors first, and then say in one more line how many are left. A message with more than 500 components is not inspected, and one console warning says so. If a runtime option changes on a finished message, such as a catalog that your app registers late, the message is inspected again and its row is updated.
 
 Production builds do not inspect, print or record anything, so the tab never appears there. Server rendering prints and records nothing either. A test or story that renders a rejected A2UI message on purpose now prints a `console.error` in development, and no option turns these lines off. If your suite fails on console errors, assert that line for such a fixture.
 
