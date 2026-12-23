@@ -86,6 +86,8 @@ export interface AgUiTopic {
 }
 
 const STOCK_LANGGRAPH_AGENT = 'LangGraphAgent';
+/** Raw events repeat the model input, system prompt included. Never send them. */
+const NO_RAW_EVENTS = 'emit_raw_events=False';
 
 /**
  * Parse a topic's `src/server.py` for a mounted `LangGraphAgent` subclass.
@@ -202,7 +204,7 @@ const FRAMEWORK_ADAPTERS: Record<PythonHostedFramework, FrameworkAdapter> = {
         `    app,\n` +
         `    ${
           t.bridgeAgent ? boundName(t.bridgeAgent) : STOCK_LANGGRAPH_AGENT
-        }(name="${topic}", graph=${mod}_graph),\n` +
+        }(name="${topic}", graph=${mod}_graph, ${NO_RAW_EVENTS}),\n` +
         `    path="/agent/${topic}",\n` +
         `)`;
       if (!t.nativeBridgeAgent) return ordinary;
@@ -213,7 +215,7 @@ const FRAMEWORK_ADAPTERS: Record<PythonHostedFramework, FrameworkAdapter> = {
         `    app,\n` +
         `    ${boundName(
           t.nativeBridgeAgent
-        )}(name="${topic}", graph=${mod}_graph),\n` +
+        )}(name="${topic}", graph=${mod}_graph, ${NO_RAW_EVENTS}),\n` +
         `    path="/agent/${topic}/native",\n` +
         `)`
       );

@@ -121,6 +121,45 @@ class RefundEndpointTests(unittest.IsolatedAsyncioTestCase):
                 terminal = next(event for event in reversed(completed) if event['type'] == 'RUN_FINISHED')
                 self.assertNotIn('outcome', terminal)
 
+    async def test_only_a_real_true_issues_the_refund(self):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=self.app_factory()), base_url='http://example.test', headers=self.headers,
+        ) as client:
+            for index, answer in enumerate(['false', 'true', 1, None]):
+                with self.subTest(approved=answer):
+                    thread = f'answer-http-{index}'
+                    human = {'id': f'answer-human-{index}', 'role': 'user', 'content': 'Draft a fictional refund.'}
+                    paused = decode(await client.post(self.native_path, json=request(
+                        thread, f'answer-run-{index}', [human],
+                    ).model_dump(by_alias=True, exclude_none=True)))
+                    finish = next(event for event in reversed(paused) if event['type'] == 'RUN_FINISHED')
+                    resumed = decode(await client.post(self.native_path, json=request(
+                        thread, f'answer-resume-{index}', final_messages(paused), resume=[{
+                            'interruptId': finish['outcome']['interrupts'][0]['id'], 'status': 'resolved',
+                            'payload': {'approved': answer},
+                        }],
+                    ).model_dump(by_alias=True)))
+                    self.assertIn('Refund cancelled', final_messages(resumed)[-1]['content'])
+
+    async def test_endpoints_keep_the_model_input_on_the_server(self):
+        prompt = (Path(__file__).resolve().parents[1] / 'prompts/interrupts.md').read_text().strip()
+        excerpt = json.dumps(prompt.splitlines()[0])[1:-1]
+        self.assertGreater(len(excerpt), 10)
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=self.app_factory()), base_url='http://example.test', headers=self.headers,
+        ) as client:
+            for path in [self.ordinary_path, self.native_path]:
+                with self.subTest(path=path):
+                    human = {'id': 'private-human', 'role': 'user', 'content': 'Draft a fictional refund.'}
+                    response = await client.post(path, json=request(
+                        f'private-{path}', 'private-run', [human],
+                    ).model_dump(by_alias=True, exclude_none=True))
+                    wire = decode(response)
+                    self.assertEqual(final_messages(wire)[-1]['role'], 'assistant')
+                    self.assertNotIn(excerpt, response.text, 'The system prompt reached the browser')
+                    self.assertFalse(any(event['type'] == 'RAW' for event in wire))
+                    self.assertFalse(any(event.get('rawEvent') for event in wire))
+
 
 class GeneratedRefundEndpointTests(RefundEndpointTests):
     app_factory = staticmethod(generated_refund_app)
