@@ -156,7 +156,8 @@ interface ReportRow {
         </ul>
         } @if (row.report.omitted > 0) {
         <p class="a2ui__omitted">
-          {{ row.report.omitted }} more findings not shown.
+          {{ row.report.omitted }} more
+          {{ row.report.omitted === 1 ? 'finding' : 'findings' }} not shown.
         </p>
         }
       </li>

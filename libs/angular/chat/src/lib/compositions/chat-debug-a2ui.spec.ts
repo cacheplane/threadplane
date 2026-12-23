@@ -102,6 +102,10 @@ describe('chat-debug A2UI tab', () => {
   it('says how many findings are left out', () => {
     const el = render([report({ findings: [warning], omitted: 10 })]);
     expect(el.textContent).toContain('10 more findings not shown.');
+    const one = render([report({ findings: [warning], omitted: 1 })]);
+    expect(clean(one.querySelector('.a2ui__omitted'))).toBe(
+      '1 more finding not shown.'
+    );
   });
 
   it('lists reports newest first without mutating the input', () => {
