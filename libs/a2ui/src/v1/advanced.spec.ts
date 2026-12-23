@@ -256,6 +256,38 @@ it('denies programmatic openUrl and reports exactly one error without the URL', 
   expect(JSON.stringify(send.mock.calls)).not.toContain('private');
   runtime.dispose();
 });
+it.each(['shortText', 'obscured', 'longText'])(
+  'guards hidden line breaks in %s without changing the model',
+  async (variant) => {
+    const send = vi.fn();
+    const runtime = createA2uiRuntime({ send, allowDataModel: true });
+    const guest = { '@path': '/guest' };
+    const frame = create([
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      { ...button, id: 'save', action: { event: { name: 'save', context: { guest } } } },
+      label,
+      { id: 'field', component: 'TextField', variant, label: 'Guest', value: guest },
+    ], { guest: 'Ada' });
+    runtime.apply({ version, createSurface: { ...frame.createSurface, sendDataModel: true } });
+    const save = runtime.surface(surfaceId)?.root?.children[0];
+    if (!save) throw Error('Missing save button');
+    for (const name of ['Ada\nLovelace', 'Ada\rLovelace', 'Ada\r\nLovelace']) {
+      runtime.apply(update('/guest', name));
+      const blocked = variant !== 'longText';
+      expect(runtime.model(surfaceId)).toEqual({ guest: name });
+      expect(save.disabled).toBe(blocked);
+      expect(!!runtime.metadata().a2uiRendererDataModel).toBe(!blocked);
+      await save.press();
+      expect(send).toHaveBeenCalledTimes(blocked ? 0 : 1);
+      send.mockClear();
+    }
+    runtime.apply(update('/guest', 'Ada Lovelace'));
+    await save.press();
+    expect(send.mock.calls[0][0].action.context).toEqual({ guest: 'Ada Lovelace' });
+    runtime.dispose();
+  }
+);
+
 it('keeps invalid amount values out of actions and shared metadata without rewriting the model', async () => {
   const send = vi.fn();
   const runtime = createA2uiRuntime({ send, allowDataModel: true });
