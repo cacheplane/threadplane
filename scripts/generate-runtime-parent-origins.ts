@@ -18,6 +18,24 @@ export interface RuntimeParentOriginPolicy {
     'Content-Security-Policy': string;
     'Referrer-Policy': 'origin';
   }>;
+  readonly recordingWorkerHeaders: RuntimeParentOriginPolicy['deploymentHeaders'];
+}
+
+/** The recording workers compile QuickJS. Keep the page and worker policies disjoint. */
+export function exampleHeaderRoutes(policy: RuntimeParentOriginPolicy) {
+  const worker = 'render/intelligent-ui/(?:react/)?runtime/worker\\.js$';
+  return [
+    {
+      src: `^/${worker}`,
+      headers: policy.recordingWorkerHeaders,
+      continue: true,
+    },
+    {
+      src: `^/(?!${worker})(langgraph|deep-agents|render|chat|ag-ui|runtimes)(/.*)?$`,
+      headers: policy.deploymentHeaders,
+      continue: true,
+    },
+  ];
 }
 
 function isSourceRecord(
@@ -92,10 +110,10 @@ export function generateRuntimeParentOriginPolicy(
 
     const childAllowedParentOrigins = Object.freeze([...complete]);
     const cspFrameAncestors = Object.freeze([...complete]);
-    const deploymentHeaders = Object.freeze({
+    const headers = (recordingWorker: boolean) => Object.freeze({
       'Content-Security-Policy': [
         "default-src 'self'",
-        "script-src 'self'",
+        recordingWorker ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'",
         // The A2UI examples draw icons with Material Symbols, from Google
         // Fonts. Angular inlines the stylesheet at build time and fetches only
         // the font file; the React examples link the stylesheet, which Vite
@@ -113,7 +131,8 @@ export function generateRuntimeParentOriginPolicy(
       childAllowedParentOrigins,
       cspFrameAncestors,
       compiledChildModule: renderCompiledChildModule(childAllowedParentOrigins),
-      deploymentHeaders,
+      deploymentHeaders: headers(false),
+      recordingWorkerHeaders: headers(true),
     });
   } catch {
     return invalidPolicy();
