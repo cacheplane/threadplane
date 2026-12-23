@@ -95,16 +95,7 @@ export function bindA2uiAttributes(
     ['TextField', 'CheckBox', 'Slider', 'DateTimeInput'].includes(node.type)
   )
     bind(target, 'disabled', '');
-  if (node.type === 'Slider') {
-    const { min = 0, max = 100, steps } = node.props;
-    bind(
-      target,
-      'step',
-      typeof steps === 'number' && steps > 0
-        ? (Number(max) - Number(min)) / steps
-        : 'any'
-    );
-  }
+  if (node.type === 'Slider') bind(target, 'step', node.props['step']);
   const poster = node.props['posterUrl'];
   if (
     node.type === 'Video' &&

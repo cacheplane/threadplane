@@ -4,6 +4,12 @@ description: Follow Angular chat releases from 0.0.19 through the move to @threa
 
 # Changelog
 
+## 0.5.0-rc.2
+
+Chat hydrates when the footer or welcome suggestions are absent. The optional `[loadRender]` input loads a json-render catalog on demand. TestBed can now compile the installed Chat component.
+
+See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.2) and [upgrade guidance](/docs/angular/chat/migrations/upgrading).
+
 ## 0.5.0-rc.1
 
 Import `a2uiRenderer` and `a2uiRendererCapabilities` from `@threadplane/angular/chat/a2ui` to load the renderer on the first interactive message. Use `@threadplane/angular/a2ui` for server rendering. Reactive checks for optional commands such as `resume` now update when the session arrives or the thread changes.
