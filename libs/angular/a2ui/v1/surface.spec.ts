@@ -651,6 +651,52 @@ it('keeps live and hidden attributes current on an overridden native view', asyn
   runtime.dispose();
 });
 
+it('blocks a non-boolean checkbox value until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    { id: 'field', component: 'CheckBox', label: 'Consent', value },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: 'false' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain('checkbox');
+  expect(host.querySelector(':checked')).toBeNull();
+  input.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: true });
+  runtime.dispose();
+});
+
 it('renders formatted text with escaped HTML and filtered links', async () => {
   const runtime = createA2uiRuntime();
   runtime.apply({

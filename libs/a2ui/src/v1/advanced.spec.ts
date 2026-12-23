@@ -330,6 +330,47 @@ it('omits absent optional bindings so readiness-aware catalogs can mount inputs'
   expect(r.surface(surfaceId)?.root?.props).not.toHaveProperty('placeholder');
   r.dispose();
 });
+it('keeps invalid consent values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      { id: 'field', component: 'CheckBox', label: 'Consent', value },
+    ],
+    { answer: true }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of ['false', 'true', 0, 1, 'yes', [], { approved: true }]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of [false, true]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
 it('maps a simple Markdown heading to native typography without HTML', () => {
   const runtime = createA2uiRuntime();
   runtime.apply(

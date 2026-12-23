@@ -410,3 +410,33 @@ describe('A2UI input components', () => {
     expect(html).toContain('Party: 2');
   });
 });
+
+it('blocks a non-boolean checkbox value until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    { id: 'field', component: 'CheckBox', label: 'Consent', value },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const surfaces = store(fields, { answer: 'false' }, { send });
+  const view = render(<Host surfaces={surfaces} />);
+  const input = view.getByLabelText('Consent') as HTMLInputElement;
+  const save = view.getByRole('button') as HTMLButtonElement;
+  expect(save.disabled).toBe(true);
+  expect(view.getByRole('alert').textContent).toContain('checkbox');
+  expect(view.container.querySelector(':checked')).toBeNull();
+  fireEvent.click(input);
+  expect(save.disabled).toBe(false);
+  expect(view.queryByRole('alert')).toBeNull();
+  fireEvent.click(save);
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: true });
+  surfaces.dispose();
+});

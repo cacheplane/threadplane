@@ -348,6 +348,20 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
   }
   const editable = !!writable('value');
   let fieldError = '';
+  if (isBasic && node.type === 'CheckBox') {
+    const binding = raw['value'];
+    if (binding instanceof WritableBinding && node.context) {
+      // The engine coerces a bound value for display. An action reads the
+      // original model instead, where even the string "false" is truthy.
+      const { dataContext } = node.context;
+      const path = dataContext.resolvePath(binding.path);
+      const original = getValue(dataContext.dataModel.getSignal(path));
+      if (original != null && typeof original !== 'boolean') {
+        fieldError = 'Choose a valid checkbox value.';
+        options.invalidFields.add(path);
+      }
+    }
+  }
   if (isBasic && node.type === 'Slider') {
     const { value, min = 0, max, steps } = props;
     if (typeof min === 'number' && typeof max === 'number') {
