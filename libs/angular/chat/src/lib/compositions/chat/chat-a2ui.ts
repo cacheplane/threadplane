@@ -34,7 +34,7 @@ export interface ChatA2uiInputs {
   readonly streaming: boolean;
   /** The renderer's own `options`. */
   readonly options: unknown;
-  /** The chat's `[handlers]`, for actions a surface runs locally. */
+  /** Chat handlers. The native renderer invokes only explicitly listed local events. */
   readonly handlers: Record<
     string,
     (params: Record<string, unknown>) => unknown | Promise<unknown>

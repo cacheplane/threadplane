@@ -34,6 +34,8 @@ export type A2uiV1Catalogs = Readonly<
 
 /** Selects one surface from a host-owned runtime and optionally supplies a native React view registry. */
 export interface A2uiV1SurfaceProps {
+  /** Prevent interaction while an action is being submitted. */
+  readonly pending?: boolean;
   readonly runtime: A2uiRuntime;
   readonly surfaceId: string;
   readonly className?: string;
@@ -167,6 +169,7 @@ function NodeView({
 
 /** Renders a live A2UI 1.0 surface in React. The host manages the lifetime of the runtime across renders. */
 export function A2uiV1Surface({
+  pending,
   runtime,
   surfaceId,
   className,
@@ -179,6 +182,8 @@ export function A2uiV1Surface({
     <div
       className={className ? 'a2ui-surface ' + className : 'a2ui-surface'}
       data-surface-id={surfaceId}
+      inert={pending || undefined}
+      aria-busy={pending || undefined}
     >
       <NodeView
         key={surface.generation}

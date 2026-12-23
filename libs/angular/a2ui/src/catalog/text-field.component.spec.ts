@@ -49,3 +49,36 @@ it.each([
   input.dispatchEvent(new Event('input'));
   expect(set).toHaveBeenCalledTimes(2);
 });
+
+it('does not overwrite an in-progress numeric edit on a model echo', () => {
+  const { host, fixture, set } = mount({
+    variant: 'number', value: '7', _bindings: { value: '/amount' },
+  });
+  const field = host.querySelector('input')!;
+  expect(field.value).toBe('7');
+  // Browsers expose an unfinished minus sign as an empty value. Writing
+  // that same value back erases the draft before the next digit.
+  field.value = '';
+  const write = vi.spyOn(field, 'value', 'set');
+  field.dispatchEvent(new Event('input'));
+  expect(set).toHaveBeenCalledWith('/amount', '');
+  fixture.componentRef.setInput('value', '');
+  fixture.detectChanges();
+  expect(write).not.toHaveBeenCalled();
+  field.value = '-5';
+  field.dispatchEvent(new Event('input'));
+  expect(set).toHaveBeenLastCalledWith('/amount', '-5');
+  fixture.componentRef.setInput('value', '12');
+  fixture.detectChanges();
+  expect(field.value).toBe('12');
+});
+
+it('omits an absent pattern and preserves an explicit one', () => {
+  const { host, fixture } = mount({ value: 'Ada' });
+  const field = host.querySelector('input')!;
+  expect(field.hasAttribute('pattern')).toBe(false);
+  expect(field.validity.valid).toBe(true);
+  fixture.componentRef.setInput('validationRegexp', '[0-9]+');
+  fixture.detectChanges();
+  expect(field.validity.patternMismatch).toBe(true);
+});

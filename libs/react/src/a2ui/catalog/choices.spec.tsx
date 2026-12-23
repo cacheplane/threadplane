@@ -448,6 +448,7 @@ describe('A2UI DateTimeInput', () => {
       'datetime-local',
       '2026-03-04T09:30',
     ]);
+    expect(shown({ enableTime: true }, '09:30')).toEqual(['time', '09:30']);
     expect(shown({ enableDate: false, enableTime: true }, '09:30')).toEqual([
       'time',
       '09:30',
@@ -491,6 +492,16 @@ describe('A2UI DateTimeInput', () => {
         `${at.date}T${at.time}`,
       ]);
     }
+  });
+
+  it('converts zoned bounds with the same local clock as the value', () => {
+    const min = '2027-01-01T02:00:00+05:30';
+    const max = '2027-01-03T02:30:00-04:00';
+    const { element } = input({ enableDate: true, enableTime: true, min, max }, '2027-01-02T02:30:22Z');
+    expect(element.min).toBe(`${local(min).date}T${local(min).time}`);
+    expect(element.max).toBe(`${local(max).date}T${local(max).time}`);
+    expect(element.validity.stepMismatch).toBe(false);
+    expect(element.validity.valid).toBe(true);
   });
 
   it('shows nothing for a value that is not an ISO date or time', () => {

@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/angular",
-  "version": "0.5.0-rc.1",
+  "version": "0.5.0-rc.2",
   "description": "Agent UI for Angular with Signals, streaming chat, tool approvals and A2UI forms for LangGraph and AG-UI sessions.",
   "keywords": [
     "angular",
@@ -59,10 +59,10 @@
     "@angular/platform-browser": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "@angular/router": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "@json-render/core": "^0.24.0",
-    "@threadplane/a2ui": "0.5.0-rc.1",
-    "@threadplane/content": "0.5.0-rc.1",
-    "@threadplane/core": "0.5.0-rc.1",
-    "@threadplane/telemetry": "^0.5.0-rc.1",
+    "@threadplane/a2ui": "0.5.0-rc.2",
+    "@threadplane/content": "0.5.0-rc.2",
+    "@threadplane/core": "0.5.0-rc.2",
+    "@threadplane/telemetry": "^0.5.0-rc.2",
     "marked": "^15.0.0 || ^16.0.0",
     "rxjs": "~7.8.0",
     "zod": "^4.2.0"

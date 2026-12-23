@@ -1,7 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
+  DestroyRef,
+  ErrorHandler,
+  Injector,
+  inject,
+  runInInjectionContext,
   effect,
   input,
   signal,
@@ -25,6 +29,8 @@ export interface A2uiRendererOptions {
   readonly catalog?: ViewRegistry;
   readonly catalogs?: A2uiV1Catalogs;
   readonly runtime?: RuntimeOptions;
+  /** Event names routed exclusively to the matching Chat handlers when no custom transport is set. */
+  readonly localEvents?: readonly string[];
 }
 
 /** Renders the completed 1.0 lines of one assistant message. */
@@ -39,6 +45,8 @@ export interface A2uiRendererOptions {
     <a2ui-v1-surface
       [runtime]="session.runtime"
       [surfaceId]="id"
+      [attr.inert]="pending() ? '' : null"
+      [attr.aria-busy]="pending() ? 'true' : null"
       [catalog]="options()?.catalog ?? basic"
       [catalogs]="options()?.catalogs ?? {}"
     />
@@ -58,35 +66,82 @@ export class A2uiMessageSurfacesComponent {
   readonly emitEvent = input<
     (event: RenderEvent, messageIndex: number, surfaceId: string) => void
   >(() => undefined);
+  private readonly injector = inject(Injector);
+  private readonly errors = inject(ErrorHandler);
   protected readonly basic = a2uiBasicCatalog();
   protected readonly store = signal<A2uiSurfaces | undefined>(undefined);
+  protected readonly pending = signal(false);
   protected readonly ids = signal<string[]>([]);
   protected readonly rejected = signal(false);
-  private readonly reader = computed(() => {
+  private runtimeOptions(): RuntimeOptions {
     const runtime = this.options()?.runtime;
-    return createA2uiMessageReader({
+    return {
       ...runtime,
       send: (frame, metadata) => {
-        if (runtime?.send) runtime.send(frame, metadata);
-        else if ('action' in frame) this.submitAction()(frame);
+        if (runtime?.send) return runtime.send(frame, metadata);
+        if ('action' in frame) return this.dispatchAction(frame);
       },
-    });
-  });
+    };
+  }
+
+  private dispatchAction(frame: A2uiActionMessage) {
+    const { name } = frame.action;
+    if (!this.options()?.localEvents?.includes(name))
+      return this.submitAction()(frame);
+    // Do not expose unrelated Chat handlers or send local parameters to the agent.
+    const handlers = this.handlers();
+    if (!Object.hasOwn(handlers, name) || typeof handlers[name] !== 'function')
+      return;
+    return this.runLocal(frame, handlers[name]);
+  }
+
+  private async runLocal(
+    frame: A2uiActionMessage,
+    handler: (params: Record<string, unknown>) => unknown
+  ) {
+    const { name, context, surfaceId } = frame.action;
+    const store = this.store();
+    const generation = store?.runtime.surface(surfaceId)?.generation;
+    const index = this.messageIndex();
+    try {
+      const result = await runInInjectionContext(this.injector, () =>
+        handler(context)
+      );
+      if (
+        this.store() === store &&
+        store?.runtime.surface(surfaceId)?.generation === generation
+      ) {
+        this.emitEvent()(
+          { type: 'handler', action: name, params: context, result },
+          index,
+          surfaceId
+        );
+      }
+    } catch (error) {
+      this.errors.handleError(error);
+    }
+  }
+
   constructor() {
-    effect((cleanup) => {
-      const reader = this.reader();
-      cleanup(() => reader.dispose());
-    });
+    const reader = createA2uiMessageReader();
+    inject(DestroyRef).onDestroy(() => reader.dispose());
     effect(() => {
-      const source = this.source(),
-        streaming = this.streaming(),
-        reader = this.reader();
+      const source = this.source();
+      const streaming = this.streaming();
+      const runtime = this.runtimeOptions();
       untracked(() => {
-        const { store, rejected } = reader.read(source, streaming);
+        const { store, rejected } = reader.read(source, streaming, runtime);
         this.store.set(rejected ? undefined : store);
         this.rejected.set(rejected);
         this.ids.set(store.getSnapshot().surfaces.map((s) => s.surfaceId));
       });
+    });
+    effect((cleanup) => {
+      const store = this.store();
+      const refresh = () =>
+        this.pending.set(store?.getSnapshot().actionPending === true);
+      refresh();
+      if (store) cleanup(store.subscribe(refresh));
     });
   }
 }
