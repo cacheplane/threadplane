@@ -80,6 +80,30 @@ Copy gives you the displayed JSON, including any truncation.
 These limits apply to the inspection view.
 The SDK decodes the server response before the app limits its size.
 
+## Why was an A2UI message not drawn?
+
+In a development build, `A2uiMessageSurfaces` inspects its message when it finishes streaming, or as soon as it rejects it. It prints one console line for each finding, with `console.error` for an error and `console.warn` for a warning. A rejected line prints like this:
+
+```text
+[threadplane] A2UI message not drawn: line 2, /updateComponents/components/1/foo ("t"): Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'
+```
+
+While the page has at least one A2UI message report, the debug panel adds an `A2UI` tab after the other tabs. It reads `A2UI · n` when `n` messages have an error. The console line does not name the message, but each row of the tab does: it reads `Message` followed by the message ID, or `A2UI message` when there is no ID. Rows are newest first, and each one shows an outcome:
+
+| Outcome | Meaning |
+| --- | --- |
+| `Streaming…` | The message is still arriving. |
+| `Not drawn` | The chat draws none of the message. |
+| `1 surface not drawn`, `n surfaces not drawn` | An error stops those surfaces from being drawn. |
+| `Drawn, 1 warning`, `Drawn, n warnings` | The message is drawn, with warnings to read. |
+| `Drawn` | No problems were found. |
+
+Under the outcome, each finding lists `Error` or `Warning`, its code and text, and, where they are known, the line, surface, component, path and offending source line. A report keeps the first 50 findings, errors first, and says how many more there are. A message with more than 500 components is not inspected, and one console warning says so. If a runtime option changes on a finished message, such as a catalog that your app registers late, the message is inspected again and its row is updated.
+
+Production builds do not inspect, print or record anything, so the tab never appears there. Server rendering prints and records nothing either. A test or story that renders a rejected A2UI message on purpose now prints a `console.error` in development, and no option turns these lines off. If your suite fails on console errors, assert that line for such a fixture.
+
+To check a message in a test or an evaluation without rendering it, call `inspectA2uiMessage` from `@threadplane/a2ui`. It returns the findings for a message string. See [Parsing and inspecting frames](/docs/react/a2ui/reference/parser-resolver-guards).
+
 ## What does useAgentDevtools do?
 
 ~~~tsx
