@@ -4,7 +4,7 @@ description: "Follow a flight search from LangGraph to a native Angular form usi
 
 # A2UI in Angular chat
 
-For native A2UI 1.0 in Chat, install the [0.5.0-rc.1 packages](/docs/angular/a2ui/getting-started/quickstart). Upgrade the session adapter and producer together. [Regenerate saved 0.9 and 0.9.1 surfaces](/docs/angular/a2ui/guides/message-protocol) to keep them interactive.
+For native A2UI 1.0 in Chat, install the [0.5.0-rc.2 packages](/docs/angular/a2ui/getting-started/quickstart). Upgrade the session adapter and producer together. [Regenerate saved 0.9 and 0.9.1 surfaces](/docs/angular/a2ui/guides/message-protocol) to keep them interactive.
 
 The flight demo lets you edit the route, date and passenger count before asking the agent to search. Choose a flight in the results to send its identifier back to the agent. The agent owns the booking state. The native Angular controls use the Threadplane theme.
 
@@ -30,6 +30,19 @@ The classifier recognizes `---a2ui_JSON---` at the start of a message. Each comp
 <A2uiMessageFlow />
 
 A local edit changes the model. A button event resolves its context at activation and submits a structured action to the agent. Supply a custom `runtime.send` in the renderer options to own delivery. For updates across multiple messages, keep a [session store](/docs/angular/chat/a2ui/surface-store) in your application.
+
+### Handle an event locally
+
+With the upcoming renderer, opt specific event names into the chat's `[handlers]` map. This is useful for a local preview that should never send a turn to the agent.
+
+```ts
+readonly renderer = a2uiRenderer({ localEvents: ['preview'] });
+readonly handlers = {
+  preview: (context: Record<string, unknown>) => this.showPreview(context),
+};
+```
+
+Bind both `[a2ui]="renderer"` and `[handlers]="handlers"` on `<chat>`. The handler receives the resolved action context. Validate it before use. When the handler succeeds, `(renderEvent)` reports the result, message index and surface ID. A missing local handler leaves the event unsent. Other event names still go to the agent. A custom `runtime.send` takes precedence over both routes.
 
 ## Follow the example
 
