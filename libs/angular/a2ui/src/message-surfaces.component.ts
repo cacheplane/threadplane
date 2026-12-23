@@ -36,11 +36,15 @@ let reportCount = 0;
 /** Development only: says why a component's message was not drawn, on the console and in the record. */
 function createMessageReporter() {
   const key = `a2ui-message-${++reportCount}`;
-  // Each source is inspected once. No value: it was too large or inspection threw.
-  const inspected = new Map<
-    string,
-    ReturnType<typeof describeA2uiMessage> | undefined
-  >();
+  // Only the last inspection is kept. It has no report when the source was too
+  // large or inspection threw.
+  let last:
+    | {
+        source: string;
+        rejected: boolean;
+        report: ReturnType<typeof describeA2uiMessage> | undefined;
+      }
+    | undefined;
 
   function inspect(source: string, runtime: RuntimeOptions) {
     if (source.length > inspectionLimit) {
@@ -54,6 +58,12 @@ function createMessageReporter() {
       for (const finding of result.findings)
         console[finding.severity === 'error' ? 'error' : 'warn'](
           a2uiConsoleLine(finding)
+        );
+      if (result.omitted)
+        console.warn(
+          `[threadplane] A2UI message: ${result.omitted} more ${
+            result.omitted === 1 ? 'finding' : 'findings'
+          } not shown.`
         );
       return result;
     } catch (error) {
@@ -83,11 +93,29 @@ function createMessageReporter() {
         });
         return;
       }
-      if (!inspected.has(source))
-        inspected.set(source, inspect(source, runtime));
-      const result = inspected.get(source);
-      if (result)
-        ɵwriteA2uiMessageReport({ key, label, status: 'checked', ...result });
+      // A rejected message that only grows is refused at the same frame.
+      if (
+        !last ||
+        !(
+          source === last.source ||
+          (last.rejected && source.startsWith(last.source))
+        )
+      ) {
+        const report = inspect(source, runtime);
+        const rejected = !!report?.findings.some(
+          ({ severity, line }) => severity === 'error' && line !== undefined
+        );
+        last = { source, rejected, report };
+      }
+      // Written again because streaming may have replaced the entry.
+      if (last.report)
+        ɵwriteA2uiMessageReport({
+          key,
+          label,
+          status: 'checked',
+          ...last.report,
+        });
+      else ɵremoveA2uiMessageReport(key);
     },
     dispose: () => ɵremoveA2uiMessageReport(key),
   };

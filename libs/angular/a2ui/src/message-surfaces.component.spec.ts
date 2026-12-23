@@ -398,30 +398,99 @@ describe('A2uiMessageSurfacesComponent development findings', () => {
     );
   });
 
-  it('keeps the first 50 findings and counts the rest', () => {
-    const spare = Array.from({ length: 60 }, (_, index) => ({
-      id: `spare${index}`,
-      component: 'Text',
-      text: 'x',
-    }));
-    create({
-      source: lines({ id: 'root', component: 'Text', text: 'x' }, ...spare),
-    });
-    const [report] = ɵa2uiMessageReports();
-    expect(report.findings).toHaveLength(50);
-    expect(report.omitted).toBe(10);
-    expect(warn).toHaveBeenCalledTimes(50);
+  it.each([
+    [60, '10 more findings not shown.'],
+    [51, '1 more finding not shown.'],
+  ])(
+    'prints and records the first 50 of %i findings, then counts the rest',
+    (count, closing) => {
+      const spare = Array.from({ length: count }, (_, index) => ({
+        id: `spare${index}`,
+        component: 'Text',
+        text: 'x',
+      }));
+      create({
+        source: lines({ id: 'root', component: 'Text', text: 'x' }, ...spare),
+      });
+      const [report] = ɵa2uiMessageReports();
+      expect(report.findings).toHaveLength(50);
+      expect(report.omitted).toBe(count - 50);
+      expect(warn).toHaveBeenCalledTimes(51);
+      expect(warn).toHaveBeenLastCalledWith(
+        `[threadplane] A2UI message: ${closing}`
+      );
+    }
+  );
+
+  it('prints a rejection once while its message keeps streaming', () => {
+    let source = BAD;
+    const { set } = create({ streaming: true, source });
+    for (let chunk = 0; chunk < 5; chunk++)
+      set({ source: (source += '{"version":') });
+    set({ streaming: false });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(BAD_LINE);
+    expect(ɵa2uiMessageReports()).toMatchObject([
+      { status: 'checked', findings: [{ code: 'VALIDATION_FAILED' }] },
+    ]);
   });
 
-  it('does not inspect a source that is too large, and says so once', () => {
-    const source = surface('s', 'x'.repeat(200_000));
+  it('inspects a source that does not extend the rejected one', () => {
+    const { set } = create({ streaming: true, source: BAD });
+    set({ source: '{not json}\n' });
+    expect(error).toHaveBeenCalledTimes(2);
+    expect(ɵa2uiMessageReports()).toMatchObject([
+      { status: 'checked', findings: [{ code: 'INVALID_FRAME' }] },
+    ]);
+  });
+
+  it('inspects a clean message again when its source grows', () => {
+    const source = surface('s', 'Hello');
     const { set } = create({ source });
+    set({ source: source + '{not json}\n' });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(ɵa2uiMessageReports()).toMatchObject([
+      { findings: [{ code: 'INVALID_FRAME' }] },
+    ]);
+  });
+
+  it('does not inspect a source that is too large, says so once and drops its entry', () => {
+    const source = surface('s', 'x'.repeat(200_000));
+    const { set } = create({ streaming: true, source });
+    expect(ɵa2uiMessageReports()).toMatchObject([{ status: 'streaming' }]);
+    set({ streaming: false });
+    expect(ɵa2uiMessageReports()).toEqual([]);
     set({ streaming: true });
     set({ streaming: false });
+    expect(ɵa2uiMessageReports()).toEqual([]);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledWith(
       `[threadplane] A2UI message is too large to inspect in development (${source.length} characters).`
     );
-    expect(ɵa2uiMessageReports()).toMatchObject([{ status: 'streaming' }]);
+  });
+
+  it('drops its entry when the inspection itself throws', () => {
+    // The reader builds one runtime with these catalogs; the inspection builds the next.
+    const catalogs: never[] = [];
+    let builds = 0;
+    Object.defineProperty(catalogs, 'map', {
+      value: () => {
+        if (builds++) throw Error('No second runtime');
+        return [];
+      },
+    });
+    const { fixture, set } = create({
+      options: { runtime: { catalogs } },
+      streaming: true,
+      source: surface('s', 'Hello'),
+    });
+    expect(ɵa2uiMessageReports()).toHaveLength(1);
+    set({ streaming: false });
+    expect(ɵa2uiMessageReports()).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      '[threadplane] A2UI message could not be inspected: No second runtime'
+    );
+    expect(fixture.nativeElement.textContent).toContain('Hello');
   });
 });
