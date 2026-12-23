@@ -14,6 +14,8 @@ An Angular LangGraph app has three test doubles to choose from, smallest setup f
 None of these touch the network, the LLM, or server state. Every test run produces identical results.
 </Callout>
 
+They also stop where the model starts. To check that the real agent builds the form your user asked for, [evaluate a live run](/docs/angular/langgraph/guides/live-evaluation).
+
 See [Choosing an adapter → Testing](/docs/choosing-an-adapter#testing) for when to use each test double.
 
 Every spec on this page is written for Vitest with `TestBed`. Swap `describe`/`it`/`expect` for Jasmine if that is your runner; the TestBed wiring is identical.
@@ -685,6 +687,9 @@ describe('ChatComponent', () => {
 ## What's Next
 
 <CardGroup cols={2}>
+  <Card title="Live Evaluation" href="/docs/angular/langgraph/guides/live-evaluation">
+    Run a real turn from a test and check the interface that the model built.
+  </Card>
   <Card title="Streaming" href="/docs/angular/langgraph/guides/streaming">
     Understand the SSE event model your tests simulate.
   </Card>

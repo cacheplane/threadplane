@@ -131,6 +131,11 @@ export const docsConfig: DocsLibrary[] = [
             slug: 'live-evaluation',
             section: 'guides',
           },
+          {
+            title: 'Trajectory Judge',
+            slug: 'trajectory-judge',
+            section: 'guides',
+          },
           { title: 'Deployment', slug: 'deployment', section: 'guides' },
           { title: 'Lifecycle Signals', slug: 'lifecycle', section: 'guides' },
         ],

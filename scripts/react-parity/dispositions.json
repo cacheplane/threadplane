@@ -18061,6 +18061,15 @@
       "reason": "Run a real LangGraph turn from a Vitest test, count the fields of a generated form and ask a trajectory judge what a count can't tell you."
     },
     {
+      "id": "doc:apps/website/content/docs/shared/langgraph/guides/trajectory-judge.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
       "id": "doc:apps/website/content/docs/react/render/concepts/json-render-vs-a2ui.mdx",
       "taskIds": [
         "T34",

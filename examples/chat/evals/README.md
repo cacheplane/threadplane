@@ -1,7 +1,8 @@
 # Live generative UI evaluation
 
 A small suite that runs real turns against the `examples/chat` agent and checks the generative UI it publishes.
-It is the runnable companion to the [Live Evaluation guide](../../../apps/website/content/docs/angular/langgraph/guides/live-evaluation.mdx).
+It is the runnable companion to the Live Evaluation guide, for [Angular](https://threadplane.ai/docs/angular/langgraph/guides/live-evaluation) and [React](https://threadplane.ai/docs/react/langgraph/guides/live-evaluation).
+The [Trajectory Judge page](https://threadplane.ai/docs/shared/langgraph/guides/trajectory-judge) covers the judge on its own.
 
 It calls a paid model and a hosted judge, so it is not part of `test`, `lint` or any CI job.
 

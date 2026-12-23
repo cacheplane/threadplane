@@ -340,6 +340,20 @@
     }
   },
   {
+    "id": "langgraph/guides/trajectory-judge",
+    "title": "Trajectory Judge",
+    "library": "langgraph",
+    "section": "guides",
+    "slug": "trajectory-judge",
+    "order": 12,
+    "variants": {
+      "shared": {
+        "source": "shared/langgraph/guides/trajectory-judge.mdx",
+        "description": "Call LangChain's raven-1 trajectory model from a test: setup, run formats, question types, answers, evidence, errors, limits and cost."
+      }
+    }
+  },
+  {
     "id": "langgraph/guides/deployment",
     "title": "Deployment",
     "library": "langgraph",

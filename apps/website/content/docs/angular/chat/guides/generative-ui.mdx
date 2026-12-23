@@ -189,6 +189,8 @@ An element wires it as `"on": { "click": { "action": "submitForm", "params": {} 
 
 For agents that emit A2UI 1.0 payloads, the same classifier detects content prefixed with `---a2ui_JSON---` and hands it to the A2UI renderer instead. Pass `a2uiRenderer()` from `@threadplane/angular/a2ui` to `<chat [a2ui]>` to draw those surfaces with the built-in components, or `a2uiRenderer({ catalog })` for a custom catalog. Without `[a2ui]`, the content shows as its A2UI source text.
 
+A surface can be valid and still miss a field that the user asked for. [Live Evaluation](/docs/angular/langgraph/guides/live-evaluation) shows how to catch that from a test, for both A2UI and json-render.
+
 
 ## Classifying streamed content
 
@@ -278,5 +280,8 @@ The `spec` signal uses structural sharing. When a new token updates one element,
   </Card>
   <Card title="A2UI protocol" href="/docs/angular/chat/a2ui/overview">
     Render A2UI surfaces with the built-in component catalog.
+  </Card>
+  <Card title="Live Evaluation" href="/docs/angular/langgraph/guides/live-evaluation">
+    Check from a test that the real model builds what the user asked for.
   </Card>
 </CardGroup>

@@ -164,6 +164,9 @@ The live pass is unglamorous.
 Anything whose failure mode is mid-stream gets driven against a real model in a real browser before it ships.
 Replay is for final-state facts, and mid-stream behaviour isn't one.
 
+If your agent builds UI, you can also run a live check without a browser: ask the real model for a form, and count its fields.
+We wrote a guide to it for [Angular](/docs/angular/langgraph/guides/live-evaluation) and [React](/docs/react/langgraph/guides/live-evaluation).
+
 For drift, a scheduled workflow reruns the `examples/chat` specs tagged `@drift` every Monday with `AIMOCK_MODE=record`, which turns the mock into a proxy to the live provider, and opens an issue when one goes red (it's advisory, never a merge gate).
 Re-recording and diffing the bytes would only tell us a response changed size, so the drift run reuses assertions we already trust.
 The one rule is that a tagged assertion depends on structure or on the prompt's own terms (the reply to "hi" matches `/hi/i`), never on a canned response's words.

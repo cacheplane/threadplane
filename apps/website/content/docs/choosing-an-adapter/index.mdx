@@ -175,6 +175,8 @@ Four layers of test doubles, smallest scope first:
 
 Reach for the smallest layer that covers your test. Do not stand up aimock when a `mockAgent` unit test suffices, and do not hand-roll a session when `provideFakeAgent` exists.
 
+All four replace the model. To check what the real one builds, add a live evaluation, in [Angular](/docs/angular/langgraph/guides/live-evaluation) or [React](/docs/react/langgraph/guides/live-evaluation).
+
 ## Measured runtime support
 
 The AG-UI adapter is protocol-first, so "any AG-UI backend plugs in" is a claim that can be tested rather than asserted.
