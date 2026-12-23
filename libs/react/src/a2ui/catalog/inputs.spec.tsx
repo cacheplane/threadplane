@@ -42,6 +42,42 @@ const form = [
 ];
 const initial = { form: { name: 'Ada', agree: false }, size: 2, other: 'kept' };
 
+it('blocks an invalid amount until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'TextField',
+      label: 'Amount',
+      value,
+      variant: 'number',
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const surfaces = store(fields, { answer: '12.5 USD' }, { send });
+  const view = render(<Host surfaces={surfaces} />);
+  const input = view.getByLabelText('Amount') as HTMLInputElement;
+  const save = view.getByRole('button') as HTMLButtonElement;
+  expect(save.disabled).toBe(true);
+  expect(view.getByRole('alert').textContent).toContain('valid number');
+  expect(input.value).toBe('');
+  fireEvent.change(input, { target: { value: '-12.5' } });
+  expect(save.disabled).toBe(false);
+  expect(view.queryByRole('alert')).toBeNull();
+  fireEvent.click(save);
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: '-12.5' });
+  surfaces.dispose();
+});
+
 describe('A2UI input components', () => {
   it('writes each keystroke to the store and updates a sibling bound to the same path', () => {
     const surfaces = store(form, initial);

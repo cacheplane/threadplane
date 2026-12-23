@@ -134,6 +134,61 @@ it.each(['checkbox', 'chips'])(
     runtime.dispose();
   }
 );
+it('blocks an invalid amount until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'TextField',
+      label: 'Amount',
+      value,
+      variant: 'number',
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: '12.5 USD' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    'valid number'
+  );
+  expect(input.value).toBe('');
+  input.value = '-12.5';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: '-12.5' });
+  runtime.dispose();
+});
+
 it('keeps the first tab selected when a removed selection returns', async () => {
   const runtime = createA2uiRuntime();
   const tabs = (ids: string[]) => ({

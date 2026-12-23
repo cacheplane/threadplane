@@ -127,6 +127,18 @@ function dateInputError(props: Record<string, unknown>): string {
   return '';
 }
 
+// A native number control sanitizes malformed strings to an empty input.
+// Check the wire value before that happens, preserving valid numeric strings.
+function validNumber(value: unknown): boolean {
+  if (value == null || value === '') return true;
+  if (typeof value === 'number') return Number.isFinite(value);
+  return (
+    typeof value === 'string' &&
+    /^-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(value) &&
+    Number.isFinite(Number(value))
+  );
+}
+
 function usesInvalidField(
   node: ComponentNode,
   action: unknown,
@@ -334,6 +346,19 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
         options.invalidFields.add(
           node.context.dataContext.resolvePath(binding.path)
         );
+    }
+  }
+  if (isBasic && node.type === 'TextField' && props['variant'] === 'number') {
+    const binding = raw['value'];
+    if (
+      binding instanceof WritableBinding &&
+      node.context &&
+      !validNumber(props['value'])
+    ) {
+      fieldError = 'Enter a valid number.';
+      options.invalidFields.add(
+        node.context.dataContext.resolvePath(binding.path)
+      );
     }
   }
   const invalid = malformedCheck(node);
