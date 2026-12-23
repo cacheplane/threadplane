@@ -1258,7 +1258,7 @@ export class ChatComponent {
       }
       if (!this.wasLoading) return;
       this.wasLoading = false;
-      if (this.pinned()) {
+      if (this.pinned() && typeof requestAnimationFrame === 'function') {
         // Defer one frame so message-actions have rendered.
         requestAnimationFrame(() => this.followIfPinned());
       }
@@ -1273,7 +1273,7 @@ export class ChatComponent {
         this.runActivityRegion()?.nativeElement,
         this.interruptRegion()?.nativeElement,
       ].filter((el): el is HTMLElement => !!el);
-      if (regions.length === 0) return;
+      if (regions.length === 0 || typeof requestAnimationFrame !== 'function') return;
       if (typeof ResizeObserver === 'undefined') {
         requestAnimationFrame(() => this.followIfPinned());
         return;
@@ -1404,7 +1404,9 @@ export class ChatComponent {
 
   /** Scrolls to the newest content when the view is pinned to the bottom. */
   private followIfPinned(): void {
-    if (!untracked(() => this.pinned())) return;
+    // Prerendered history has a scroll container but no browser frame to
+    // release the programmatic scroll guard.
+    if (typeof requestAnimationFrame !== 'function' || !untracked(() => this.pinned())) return;
     const el = this.scrollContainer()?.nativeElement;
     if (!el) return;
     const intent = this.upwardWheel;
@@ -1446,6 +1448,7 @@ export class ChatComponent {
 
   /** After the current render, focuses the composer if focus fell to <body>. */
   private continueInComposer(): void {
+    if (typeof requestAnimationFrame !== 'function') return;
     requestAnimationFrame(() => {
       const active = this.composerDocument.activeElement;
       if (!active || active === this.composerDocument.body) this.composer()?.focusTextarea();

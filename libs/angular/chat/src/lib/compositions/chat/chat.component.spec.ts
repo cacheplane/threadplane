@@ -1300,6 +1300,27 @@ class ScrollActivityHost {
 
 describe('ChatComponent — scrollToBottom', () => {
   const afterWheelDispatch = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  it('renders restored history without browser animation frames or resize observers', () => {
+    TestBed.configureTestingModule({});
+    const fx = TestBed.createComponent(ChatComponent);
+    const agent = mockAgent({
+      status: 'running',
+      messages: [{ id: 'history', role: 'assistant', content: 'Restored message', delivery: staticDelivery('history') }],
+    });
+    fx.componentRef.setInput('agent', agent);
+    vi.stubGlobal('requestAnimationFrame', undefined);
+    vi.stubGlobal('ResizeObserver', undefined);
+    try {
+      fx.detectChanges();
+      expect(fx.nativeElement.textContent).toContain('Restored message');
+      agent.status.set('idle');
+      fx.detectChanges();
+      fx.componentInstance.scrollToBottom();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   function holdFrames() {
     const callbacks: FrameRequestCallback[] = [];
     const spy = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((callback) => {
