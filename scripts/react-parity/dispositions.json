@@ -10093,6 +10093,62 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/angular/a2ui/src/message-report.ts",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/angular/chat/shared/src/a2ui-message-reports.ts",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵA2uiMessageReport",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵA2uiReportFinding",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵa2uiMessageReports",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵremoveA2uiMessageReport",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵwriteA2uiMessageReport",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "planned"
+    },
+    {
       "id": "source:libs/angular/a2ui/src/message-surfaces.component.ts",
       "taskIds": [
         "T27"

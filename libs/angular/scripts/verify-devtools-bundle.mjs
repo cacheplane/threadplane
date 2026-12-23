@@ -6,7 +6,7 @@
 // `ngDevMode = false` — and asserts that nothing of the
 // hook survives: not its report event, not the scripted-run arm/disarm/ack
 // events, not the render report (chat's reporter and render's element
-// tracker), not its opt-out flag. The same bundle with
+// tracker), not its opt-out flag, not the A2UI message findings. The same bundle with
 // `ngDevMode` left to the runtime must contain them all, so the check cannot pass by
 // bundling the wrong thing. Run after building angular, langgraph and ag-ui.
 import assert from 'node:assert/strict';
@@ -41,7 +41,7 @@ const entry = `
     ɵprovideRenderDevtools,
     ChatGenerativeUiComponent,
   } from '@threadplane/angular/chat';
-  export { A2uiSurfaceComponent } from '@threadplane/angular/a2ui';
+  export { A2uiSurfaceComponent, A2uiMessageSurfacesComponent } from '@threadplane/angular/a2ui';
   export { RenderSpecComponent, RenderElementComponent } from '@threadplane/angular/render';
 `;
 
@@ -82,6 +82,8 @@ const markers = [
   'kind:"render"',
   'unresolved:1',
   '__THREADPLANE_DEVTOOLS_DISABLED__',
+  // The console lines that say why an A2UI message was not drawn.
+  'A2UI message not drawn',
 ];
 
 const development = await bundle({});

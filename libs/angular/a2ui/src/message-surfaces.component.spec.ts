@@ -1,6 +1,10 @@
 import { basicCatalogId } from '@threadplane/a2ui';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import {
+  ɵa2uiMessageReports,
+  ɵremoveA2uiMessageReport,
+} from '@threadplane/angular/chat/shared';
 import {
   A2uiMessageSurfacesComponent,
   a2uiRenderer,
@@ -28,6 +32,19 @@ function render(source: string) {
   fixture.detectChanges();
   return fixture;
 }
+
+// The component reports in development; the specs read the lines off these spies.
+let error: ReturnType<typeof vi.spyOn>;
+let warn: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  for (const { key } of ɵa2uiMessageReports()) ɵremoveA2uiMessageReport(key);
+  error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  error.mockRestore();
+  warn.mockRestore();
+});
 
 it('never executes transcript RPC on mount, options refresh or history remount', () => {
   const run = vi.fn(() => 6);
@@ -228,5 +245,183 @@ describe('a2uiRenderer', () => {
       component: A2uiMessageSurfacesComponent,
       options: { catalog },
     });
+  });
+});
+
+const lines = (...components: object[]) =>
+  [
+    { createSurface: { catalogId: basicCatalogId, surfaceId: 's' } },
+    { updateComponents: { surfaceId: 's', components } },
+  ]
+    .map((frame) => JSON.stringify({ version: '1.0', ...frame }) + '\n')
+    .join('');
+const column = (...children: string[]) => ({
+  id: 'root',
+  component: 'Column',
+  children,
+});
+const BAD = lines(column('t'), {
+  id: 't',
+  component: 'Text',
+  text: 'x',
+  foo: 1,
+});
+const BAD_LINE = `[threadplane] A2UI message not drawn: line 2, /updateComponents/components/1/foo ("t"): Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'`;
+
+describe('A2uiMessageSurfacesComponent development findings', () => {
+  function create(inputs: Record<string, unknown>) {
+    const fixture = TestBed.createComponent(A2uiMessageSurfacesComponent);
+    const set = (next: Record<string, unknown>) => {
+      for (const [name, value] of Object.entries(next))
+        fixture.componentRef.setInput(name, value);
+      fixture.detectChanges();
+    };
+    set(inputs);
+    return { fixture, set };
+  }
+
+  it('prints why a message was not drawn, once, and records it', () => {
+    const fixture = render(BAD);
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(BAD_LINE);
+    expect(warn).not.toHaveBeenCalled();
+    const [report] = ɵa2uiMessageReports();
+    expect(report).toMatchObject({
+      label: 'Message 1',
+      status: 'checked',
+      omitted: 0,
+    });
+    expect(report.findings).toMatchObject([
+      { severity: 'error', code: 'VALIDATION_FAILED', line: 2 },
+    ]);
+    expect(
+      report.findings[0].source?.startsWith(
+        '{"version":"1.0","updateComponents"'
+      )
+    ).toBe(true);
+  });
+
+  it('does not repeat the same source, and writes its report again', () => {
+    const { set } = create({ source: BAD });
+    set({ streaming: true });
+    set({ streaming: false });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(ɵa2uiMessageReports()).toMatchObject([
+      { status: 'checked', findings: [{ code: 'VALIDATION_FAILED' }] },
+    ]);
+  });
+
+  it('counts lines after the marker when the text still has it', () => {
+    create({ source: '\n---a2ui_JSON---\n' + BAD });
+    expect(error).toHaveBeenCalledWith(BAD_LINE);
+    expect(ɵa2uiMessageReports()[0].findings[0].source).toBe(
+      BAD.split('\n')[1]
+    );
+  });
+
+  it('warns about a child that no message defines', () => {
+    render(lines(column('missing')));
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      '[threadplane] A2UI surface "s": "root" refers to "missing", which no message defines.'
+    );
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('names the surface that is not drawn, and a message that leaves none', () => {
+    render(lines({ id: 't', component: 'Text', text: 'x' }));
+    expect(error).toHaveBeenCalledWith(
+      '[threadplane] A2UI surface "s" not drawn: Surface "s" has no component with the id "root", so nothing is drawn.'
+    );
+    render('');
+    expect(error).toHaveBeenCalledWith(
+      '[threadplane] A2UI message not drawn: The message leaves no surface, so nothing is drawn.'
+    );
+  });
+
+  it('prints nothing while streaming, then records a clean message', () => {
+    const { set } = create({
+      streaming: true,
+      source: surface('s', 'Hello'),
+    });
+    expect(ɵa2uiMessageReports()).toMatchObject([
+      { status: 'streaming', findings: [], omitted: 0 },
+    ]);
+    set({ streaming: false });
+    expect(error).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    expect(ɵa2uiMessageReports()).toMatchObject([
+      { status: 'checked', findings: [] },
+    ]);
+  });
+
+  it('prints a rejection at once while still streaming', () => {
+    create({ streaming: true, source: BAD });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalledWith(BAD_LINE);
+    expect(ɵa2uiMessageReports()[0].status).toBe('checked');
+  });
+
+  it('inspects again when the source changes', () => {
+    const { set } = create({ source: surface('s', 'Hello') });
+    set({ source: BAD });
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(ɵa2uiMessageReports()).toHaveLength(1);
+    expect(ɵa2uiMessageReports()[0].findings).toHaveLength(1);
+  });
+
+  it('labels the report with the message position', () => {
+    create({ messageIndex: 2, source: surface('s', 'Hello') });
+    expect(ɵa2uiMessageReports()[0].label).toBe('Message 3');
+  });
+
+  it('removes its report when destroyed', () => {
+    const { fixture } = create({ source: BAD });
+    create({ source: surface('s', 'Hello') });
+    expect(ɵa2uiMessageReports()).toHaveLength(2);
+    fixture.destroy();
+    expect(ɵa2uiMessageReports()).toMatchObject([{ findings: [] }]);
+  });
+
+  it('cuts a long offending line to 500 characters', () => {
+    const source = lines(column('t'), {
+      id: 't',
+      component: 'Text',
+      text: 'x'.repeat(600),
+      foo: 1,
+    });
+    create({ source });
+    expect(ɵa2uiMessageReports()[0].findings[0].source).toBe(
+      source.split('\n')[1].slice(0, 500)
+    );
+  });
+
+  it('keeps the first 50 findings and counts the rest', () => {
+    const spare = Array.from({ length: 60 }, (_, index) => ({
+      id: `spare${index}`,
+      component: 'Text',
+      text: 'x',
+    }));
+    create({
+      source: lines({ id: 'root', component: 'Text', text: 'x' }, ...spare),
+    });
+    const [report] = ɵa2uiMessageReports();
+    expect(report.findings).toHaveLength(50);
+    expect(report.omitted).toBe(10);
+    expect(warn).toHaveBeenCalledTimes(50);
+  });
+
+  it('does not inspect a source that is too large, and says so once', () => {
+    const source = surface('s', 'x'.repeat(200_000));
+    const { set } = create({ source });
+    set({ streaming: true });
+    set({ streaming: false });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      `[threadplane] A2UI message is too large to inspect in development (${source.length} characters).`
+    );
+    expect(ɵa2uiMessageReports()).toMatchObject([{ status: 'streaming' }]);
   });
 });

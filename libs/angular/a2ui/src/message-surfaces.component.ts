@@ -5,12 +5,17 @@ import {
   inject,
   effect,
   input,
+  isDevMode,
   signal,
   untracked,
 } from '@angular/core';
 import type { ChatA2uiRenderer } from '@threadplane/angular/chat';
 import type { RenderEvent, ViewRegistry } from '@threadplane/angular/render';
 import type { RuntimeOptions, A2uiActionMessage } from '@threadplane/a2ui';
+import {
+  ɵremoveA2uiMessageReport,
+  ɵwriteA2uiMessageReport,
+} from '@threadplane/angular/chat/shared';
 import {
   createA2uiMessageReader,
   type A2uiSurfaces,
@@ -20,6 +25,73 @@ import {
   type A2uiV1Catalogs,
 } from './native-surface.component';
 import { a2uiBasicCatalog } from './catalog/index';
+import { a2uiConsoleLine, describeA2uiMessage } from './message-report';
+
+declare const ngDevMode: boolean;
+
+// Inspection applies the message a second time, and very wide surfaces take seconds.
+const inspectionLimit = 200_000;
+let reportCount = 0;
+
+/** Development only: says why a component's message was not drawn, on the console and in the record. */
+function createMessageReporter() {
+  const key = `a2ui-message-${++reportCount}`;
+  // Each source is inspected once. No value: it was too large or inspection threw.
+  const inspected = new Map<
+    string,
+    ReturnType<typeof describeA2uiMessage> | undefined
+  >();
+
+  function inspect(source: string, runtime: RuntimeOptions) {
+    if (source.length > inspectionLimit) {
+      console.warn(
+        `[threadplane] A2UI message is too large to inspect in development (${source.length} characters).`
+      );
+      return undefined;
+    }
+    try {
+      const result = describeA2uiMessage(source, runtime);
+      for (const finding of result.findings)
+        console[finding.severity === 'error' ? 'error' : 'warn'](
+          a2uiConsoleLine(finding)
+        );
+      return result;
+    } catch (error) {
+      console.warn(
+        `[threadplane] A2UI message could not be inspected: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
+      return undefined;
+    }
+  }
+
+  return {
+    update(
+      label: string,
+      source: string,
+      finished: boolean,
+      runtime: RuntimeOptions
+    ) {
+      if (!finished) {
+        ɵwriteA2uiMessageReport({
+          key,
+          label,
+          status: 'streaming',
+          findings: [],
+          omitted: 0,
+        });
+        return;
+      }
+      if (!inspected.has(source))
+        inspected.set(source, inspect(source, runtime));
+      const result = inspected.get(source);
+      if (result)
+        ɵwriteA2uiMessageReport({ key, label, status: 'checked', ...result });
+    },
+    dispose: () => ɵremoveA2uiMessageReport(key),
+  };
+}
 
 /** Basic overrides, explicitly registered extension views and session options for Angular chat. */
 export interface A2uiRendererOptions {
@@ -78,7 +150,8 @@ export class A2uiMessageSurfacesComponent {
   }
   constructor() {
     const reader = createA2uiMessageReader();
-    inject(DestroyRef).onDestroy(() => reader.dispose());
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(() => reader.dispose());
     effect(() => {
       const source = this.source();
       const streaming = this.streaming();
@@ -90,6 +163,24 @@ export class A2uiMessageSurfacesComponent {
         this.ids.set(store.getSnapshot().surfaces.map((s) => s.surfaceId));
       });
     });
+    // Written out in full so that a production build drops the reporter.
+    if ((typeof ngDevMode === 'undefined' || ngDevMode) && isDevMode()) {
+      const reporter = createMessageReporter();
+      destroyRef.onDestroy(reporter.dispose);
+      // Declared after the reader's effect, so `rejected` is about this source.
+      effect(() => {
+        const source = this.source();
+        const finished = !this.streaming() || this.rejected();
+        untracked(() =>
+          reporter.update(
+            `Message ${this.messageIndex() + 1}`,
+            source,
+            finished,
+            this.runtimeOptions()
+          )
+        );
+      });
+    }
     effect((cleanup) => {
       const store = this.store();
       const refresh = () =>
