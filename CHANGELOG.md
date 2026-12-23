@@ -1,7 +1,7 @@
 ## Unreleased
 
-- **AG-UI DevTools** gets signal reports and scripted runs again from apps that spread the session context, as `createSession({ ...context, url })` does. Both stopped for Angular in 0.4.0. Sessions created by React's `AgentProvider` now have them too. A factory that picks fields from the context must add `developmentTools: context.developmentTools`. Reports name the fields that changed, never their values, and production builds contain none of it.
-- **AG-UI reports are now version 2** and use the session's own field names, such as `interrupts` and `plan`. An extension build that reads only version 1 ignores them. LangGraph reports stay at version 1.
+- **AG-UI DevTools** connects again to apps that spread the session context, as `createSession({ ...context, url })` does. The connection stopped for Angular in 0.4.0. Sessions created by React's `AgentProvider` now have it too. With AG-UI DevTools 0.2.0, LangGraph sessions get signal reports and scripted runs, and AG-UI sessions get scripted runs only (see the next entry). A factory that picks fields from the context must add `developmentTools: context.developmentTools`. Reports name the parts of the session's state that changed, never their values, and production builds contain none of it.
+- **Signal reports from AG-UI sessions need an AG-UI DevTools version newer than 0.2.0.** They are now version 2 and use the session's own field names, such as `interrupts` and `plan`. AG-UI DevTools 0.2.0 accepts only version 1, so its Signals tab shows nothing for an AG-UI session. That includes React apps whose `useAgentDevtools` reports it showed before, because the hook now steps aside when the factory spreads the context. LangGraph reports stay at version 1.
 - **`useAgentDevtools` is deprecated** in `@threadplane/react/debug`. Create the session in `AgentProvider` and pass the context on instead. The hook still reports for sessions created without a provider.
 
 ## 0.5.0-rc.2 (2026-12-22)

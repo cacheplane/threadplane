@@ -92,7 +92,7 @@ test.describe('what changes when the runtime changes', () => {
     const before = await component.textContent();
     await fig.getByRole('radio', { name: 'AG-UI' }).click();
     await expect(fig.getByRole('region', { name: 'app.config.ts' })).toContainText("from '@threadplane/ag-ui'");
-    await expect(fig.getByText('3 lines differ')).toBeVisible();
+    await expect(fig.getByText('2 lines differ')).toBeVisible();
     expect(await component.textContent()).toBe(before);
   });
 

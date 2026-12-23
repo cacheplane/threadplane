@@ -369,10 +369,13 @@ AG-UI DevTools browser extension:
   `createSession({ ...context, ... })` passes it on. A factory that picks fields
   from the context instead must pass
   `developmentTools: context.developmentTools`, or the extension is told nothing.
-- The session reports which of its fields each event changed, by name and never
-  by value. A run armed in the extension's Simulate tab replaces the session's
-  next request. Every session of one agent reports as the same agent, so a
-  thread switch does not start a new one.
+- After each event the session reports which parts of its state changed, by name
+  and never by value. A run armed in the extension's Simulate tab replaces the
+  session's next request. Every session of one agent reports as the same agent,
+  so a thread switch does not start a new one.
+- Signal reports from AG-UI sessions need an AG-UI DevTools version newer than
+  0.2.0. In 0.2.0 the Signals tab shows nothing for them. That version does read
+  reports from LangGraph sessions, and it can script runs on both.
 - An explicit `devtools` option on the session wins. On a LangGraph session
   `devtools` replaces the reports and `scriptedRuns` replaces the scripted runs,
   each on its own.

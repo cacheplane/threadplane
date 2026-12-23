@@ -2110,11 +2110,16 @@ function AgentPanel() {
 the LangGraph and AG-UI sessions take it as their `developmentTools` option. A
 factory that picks fields from the context must pass
 `developmentTools: context.developmentTools`, or the session reports nothing.
-The session then reports which of its fields each event changed, as `{ v, agent,
-adapter, seq, eventType, wrote, tMs }`, and an armed scripted run replaces its
-next request. LangGraph reports are version 1 and AG-UI reports are version 2.
-An explicit `devtools` option on the session wins; on a LangGraph session it
-replaces the reports only, and `scriptedRuns` replaces the scripted runs.
+After each event the session then reports which parts of its state changed, as
+`{ v, agent, adapter, seq, eventType, wrote, tMs }`, and an armed scripted run
+replaces its next request. An explicit `devtools` option on the session wins; on
+a LangGraph session it replaces the reports only, and `scriptedRuns` replaces the
+scripted runs.
+
+LangGraph reports are version 1 and AG-UI reports are version 2. AG-UI DevTools
+0.2.0 accepts only version 1, so signal reports from AG-UI sessions need a newer
+version of it, and 0.2.0 shows none for them. Scripted runs work with 0.2.0 on
+both adapters.
 
 `useAgentDevtools(session, { adapter })` from `@threadplane/react/debug` is
 deprecated. Use it only for a session created without a provider. It reports,
@@ -2125,9 +2130,9 @@ sends nothing for a provider session that reports for itself.
 
 `RenderDevtools` is opt-in. It reports the registry names and each element of
 the `RenderSpec` inside it as `mounted`, `fallback`, `unresolved` or `hidden`,
-coalesced over 50 ms and only when the resolution changes. Reports carry names, keys, states and timing, never values.
-Set `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` to turn everything here
-off.
+coalesced over 50 ms and only when the resolution changes. Reports carry names,
+keys, states and timing, never values. Set
+`window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` to turn everything here off.
 
 ## A2UI surfaces
 

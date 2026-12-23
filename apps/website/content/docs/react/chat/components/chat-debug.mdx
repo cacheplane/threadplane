@@ -108,16 +108,17 @@ export function Trip() {
 }
 ~~~
 
-The session reports which of its fields each event changed.
-It sends field names and timing, never the values.
+After each event, the session reports which parts of its state changed.
+It sends names and timing, never the values.
 It also accepts scripted runs, which replace the next request with events you choose in the extension.
-The AG-UI adapter works the same way.
+The AG-UI adapter connects the same way.
 
 If your factory picks fields from the context, add `developmentTools: context.developmentTools`.
 Without it, the session reports nothing and ignores scripted runs.
 
-AG-UI sessions send version 2 reports.
-An extension build that reads only version 1 ignores them.
+Signal reports from AG-UI sessions need an AG-UI DevTools version newer than 0.2.0.
+In 0.2.0, the Signals tab shows nothing for an AG-UI session.
+That version does read reports from LangGraph sessions, and it can script runs on both adapters.
 
 Set `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` before your app starts to turn this off.
 Production builds contain none of it.
