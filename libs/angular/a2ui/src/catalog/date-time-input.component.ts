@@ -16,6 +16,7 @@ import { emitBinding } from './emit-binding';
       }
       <input
         [id]="_inputId"
+        [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
         [type]="native().type"
         [attr.step]="native().type === 'date' ? null : 'any'"
         [value]="native().value"
@@ -26,8 +27,8 @@ import { emitBinding } from './emit-binding';
         (change)="onChange($event)"
       />
       @if (errorText()) {
-      <div class="a2ui-check-error" role="alert">{{ errorText() }}</div>
-    }
+        <div class="a2ui-check-error" role="alert" [id]="_inputId + '-error'">{{ errorText() }}</div>
+      }
     </div>
   `,
   styles: [`

@@ -16,7 +16,7 @@ function format(value: unknown, kind: Kind): string {
     time = day;
     day = '';
   } else {
-    if (!date.test(day)) return '';
+    if (!date.test(day) || day.startsWith('0000-')) return '';
     const midnight = new Date(day + 'T00:00:00Z');
     if (
       Number.isNaN(midnight.getTime()) ||

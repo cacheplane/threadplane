@@ -853,6 +853,7 @@ export function createSession(
         telemetry: options.telemetry,
         reportOperationFailure: options.reportOperationFailure,
         devtools: options.devtools,
+        developmentTools: options.developmentTools,
       },
       catalog,
       store,

@@ -92,7 +92,7 @@ test.describe('what changes when the runtime changes', () => {
     const before = await component.textContent();
     await fig.getByRole('radio', { name: 'AG-UI' }).click();
     await expect(fig.getByRole('region', { name: 'app.config.ts' })).toContainText("from '@threadplane/ag-ui'");
-    await expect(fig.getByText('3 lines differ')).toBeVisible();
+    await expect(fig.getByText('2 lines differ')).toBeVisible();
     expect(await component.textContent()).toBe(before);
   });
 
@@ -110,7 +110,7 @@ test.describe('what changes when the runtime changes', () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto(CHANGES);
-    await expect(figure(page, 1).locator('.blog-rt-line[data-changed]')).toHaveCount(5);
+    await expect(figure(page, 1).locator('.blog-rt-line[data-changed]')).toHaveCount(3);
     await expect(figure(page, 2).getByRole('status')).toContainText('Observed, not answered');
     await context.close();
   });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ɵcreateDevtoolsEmitter } from './devtools-emitter';
+import { AG_UI_DEVTOOLS_SIGNALS, ɵcreateDevtoolsEmitter } from './devtools-emitter';
 
 const angular = vi.hoisted(() => ({ devMode: true }));
 vi.mock('@angular/core', async (importOriginal) => ({
@@ -12,7 +12,8 @@ vi.mock('@angular/core', async (importOriginal) => ({
  * repository). Kept here verbatim so a drift on this side fails a test.
  */
 interface ThreadplaneDevtoolsReport {
-  v: 1;
+  /** 1 for `langgraph`, 2 for `ag-ui`. */
+  v: 1 | 2;
   agent: string;
   adapter: 'langgraph' | 'ag-ui';
   seq: number;
@@ -72,13 +73,13 @@ describe('ɵcreateDevtoolsEmitter', () => {
     const a = ɵcreateDevtoolsEmitter('ag-ui')!;
     const b = ɵcreateDevtoolsEmitter('ag-ui')!;
     a.begin('RUN_STARTED');
-    a.wrote('status'); a.wrote('isLoading'); a.wrote('status'); a.wrote('error'); a.wrote('isLoading');
+    a.wrote('status'); a.wrote('plan'); a.wrote('status'); a.wrote('error'); a.wrote('plan');
     a.end();
     a.outside('submit', () => a.wrote('messages'));
     b.outside('submit', () => b.wrote('messages'));
 
     expect(reports.map(r => [r.seq, r.eventType, r.wrote])).toEqual([
-      [1, 'RUN_STARTED', ['status', 'isLoading', 'error']],
+      [1, 'RUN_STARTED', ['status', 'plan', 'error']],
       [2, 'submit', ['messages']],
       [1, 'submit', ['messages']],
     ]);
@@ -114,11 +115,37 @@ describe('ɵcreateDevtoolsEmitter', () => {
     (emitter.wrote as (name: string) => void)('messages');
     emitter.begin('STATE_DELTA');
     (emitter.wrote as (name: string) => void)('values'); // LangGraph-only
-    (emitter.wrote as (name: string) => void)('usage'); // not in the contract
+    (emitter.wrote as (name: string) => void)('isLoading'); // not in the contract
     emitter.wrote('state');
     emitter.end();
     emitter.end(); // unmatched: ignored
     expect(reports.map(r => r.wrote)).toEqual([['state']]);
+  });
+
+  it('sends ag-ui reports as v2 with every name the AG-UI session reports', () => {
+    const reports = listen();
+    const emitter = ɵcreateDevtoolsEmitter('ag-ui')!;
+    emitter.begin('RUN_FINISHED');
+    for (const name of AG_UI_DEVTOOLS_SIGNALS) emitter.wrote(name);
+    emitter.end();
+    expect(Object.keys(reports[0]).sort()).toEqual(REPORT_KEYS);
+    expect(reports[0]).toMatchObject({ v: 2, adapter: 'ag-ui' });
+    expect(reports[0].wrote).toEqual([
+      'messages', 'status', 'error', 'toolCalls', 'state', 'interrupts', 'subagents', 'plan',
+      'decisions', 'usage', 'decision', 'inputBlocked', 'clientTools',
+    ]);
+  });
+
+  it('reports under a shared identity when given one', () => {
+    const reports = listen();
+    let seq = 40;
+    const identity = { agent: 'shared', nextSeq: () => ++seq };
+    const a = ɵcreateDevtoolsEmitter('langgraph', identity)!;
+    const b = ɵcreateDevtoolsEmitter('langgraph', identity)!;
+    a.outside('submit', () => a.wrote('messages'));
+    b.outside('submit', () => undefined);
+    b.outside('submit', () => b.wrote('messages'));
+    expect(reports.map(r => [r.agent, r.seq])).toEqual([['shared', 41], ['shared', 42]]);
   });
 
   it('limits eventType to 128 characters', () => {

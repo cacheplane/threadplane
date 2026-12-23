@@ -1,8 +1,8 @@
 // Verify the development-only devtools hook is absent from production bundles.
 //
 // Bundles a consumer of the built packages the way an application build does —
-// the Angular provider, the backend packages' session factories and the chat
-// package's devtools hooks, with Angular's production constant
+// the Angular provider and its devtools hooks, the backend packages' session
+// factories and the chat package's render report, with Angular's production constant
 // `ngDevMode = false` — and asserts that nothing of the
 // hook survives: not its report event, not the scripted-run arm/disarm/ack
 // events, not the render report (chat's reporter and render's element
@@ -31,12 +31,16 @@ for (const file of Object.values(local)) {
 }
 
 const entry = `
-  export { provideAgent, injectAgent } from '@threadplane/angular';
+  export {
+    provideAgent,
+    injectAgent,
+    ɵcreateDevelopmentTools,
+    ɵcreateDevtoolsEmitter,
+    ɵdevtoolsScriptedRuns,
+  } from '@threadplane/angular';
   export { createSession as createLangGraphSession } from '@threadplane/langgraph';
   export { createSession as createAgUiSession, FakeAgent } from '@threadplane/ag-ui';
   export {
-    ɵcreateDevtoolsEmitter,
-    ɵdevtoolsScriptedRuns,
     ɵcreateRenderDevtoolsReporter,
     ɵprovideRenderDevtools,
     ChatGenerativeUiComponent,
@@ -77,11 +81,15 @@ const markers = [
   'threadplane:devtools:arm',
   'threadplane:devtools:disarm',
   'threadplane:devtools:ack',
+  // The window key of the page's one store of scripted runs.
+  'threadplane:devtools:scripted-runs:v1',
   // The render report: chat's reporter builds `{ v: 1, kind: 'render', … }`;
   // render's element tracker ranks states in `{ …, unresolved: 1, … }`.
   'kind:"render"',
   'unresolved:1',
   '__THREADPLANE_DEVTOOLS_DISABLED__',
+  // The scripted-run limits, a module constant nothing in production reads.
+  'itemsPerRun',
   // The console lines that say why an A2UI message was not drawn.
   'A2UI message not drawn',
 ];
