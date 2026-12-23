@@ -1,8 +1,9 @@
 /**
  * The page side of the Threadplane DevTools wire protocol, shared by the React
  * signals reporter (`@threadplane/react/debug`) and the render report
- * (`@threadplane/react/render`). It mirrors `@threadplane/angular/chat`'s
- * `devtools-emitter.ts` and `devtools-render-report.ts`: the same
+ * (`@threadplane/react/render`). It mirrors `devtools-emitter.ts` in
+ * `@threadplane/angular` and `devtools-render-report.ts` in
+ * `@threadplane/angular/chat`: the same
  * `threadplane:devtools` `CustomEvent` on `window`, the same report shapes and
  * bounds, and the same `window.__THREADPLANE_DEVTOOLS_DISABLED__` opt-out.
  * Names, keys, states and timing only, never values.

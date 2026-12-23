@@ -10393,7 +10393,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/chat/src/lib/devtools/devtools-emitter.ts",
+      "id": "source:libs/angular/src/devtools/devtools-emitter.ts",
       "taskIds": [
         "T17"
       ],
@@ -10411,7 +10411,7 @@
       "reason": "Development-only render report for the AG-UI DevTools UI tab (names, keys, types and states; never props); stripped from production builds."
     },
     {
-      "id": "source:libs/angular/chat/src/lib/devtools/devtools-scripted-runs.ts",
+      "id": "source:libs/angular/src/devtools/devtools-scripted-runs.ts",
       "taskIds": [
         "T17"
       ],
@@ -12170,6 +12170,123 @@
       "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevelopmentRuntimeFactory",
       "taskIds": ["T08"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/langgraph root since the packaging cutover: the package root is the session runtime, with no Angular code."
+    },
+    {
+      "id": "source:libs/angular/src/devtools/development-tools.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only factory that gives each session its devtools reports and scripted runs; stripped from production builds."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275AgUiDevtoolsSignal",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275DevtoolsEmitter",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275DevtoolsPseudoEvent",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275LangGraphDevtoolsSignal",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275createDevtoolsEmitter",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275AgUiScriptedRun",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275DevtoolsScriptedRuns",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275LangGraphScriptedRun",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275devtoolsScriptedRuns",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275createDevelopmentTools",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#AgentDevtoolsFactory",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Type of the development-only devtools factory a backend calls once per session; it has no production behavior."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#AgentSessionDevtools",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Type of the development-only devtools factory a backend calls once per session; it has no production behavior."
     },
     {
       "id": "source:libs/angular/src/development-host.ts",

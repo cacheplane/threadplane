@@ -1,5 +1,5 @@
 import { isDevMode } from '@angular/core';
-import type { DevtoolsAdapter } from './devtools-emitter';
+import { DEVTOOLS_ADAPTERS, type DevtoolsAdapter } from './devtools-emitter';
 declare const ngDevMode: boolean;
 
 /**
@@ -79,8 +79,6 @@ export const SCRIPTED_RUN_LIMITS = {
 } as const;
 
 type DevtoolsWindow = Window & { __THREADPLANE_DEVTOOLS_DISABLED__?: unknown };
-
-const ADAPTERS: readonly DevtoolsAdapter[] = ['langgraph', 'ag-ui'];
 
 interface PendingArm {
   armId: string;
@@ -234,7 +232,7 @@ function parseArm(detail: unknown): { adapter: DevtoolsAdapter; runs: (LangGraph
     if (!isRecord(detail)) return 'arm must be an object';
     if (readOwn(detail, 'v') !== 1) return 'unsupported version';
     const adapter = readOwn(detail, 'adapter');
-    if (!ADAPTERS.includes(adapter as DevtoolsAdapter)) return 'unknown adapter';
+    if (!DEVTOOLS_ADAPTERS.includes(adapter as DevtoolsAdapter)) return 'unknown adapter';
     const runs = readOwn(detail, 'runs');
     if (!Array.isArray(runs) || runs.length === 0 || runs.length > SCRIPTED_RUN_LIMITS.runs) {
       return `runs must list 1 to ${SCRIPTED_RUN_LIMITS.runs} runs`;
