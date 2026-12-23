@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { jsLiteral } from './js-literal';
 // The input encodings live with the renderer that sends them.
 import {
   bound,
@@ -281,12 +282,12 @@ export const jsxRuntime = `
        const payload=Math.floor((code-1)/${slots});
        if(!payload)return actions[code]();
        const i=(code-1)%${slots};
-       if(payload<${pointerBase})return keys[i](${JSON.stringify(
+       if(payload<${pointerBase})return keys[i](${jsLiteral(
   viewKeys
 )}[payload-1]);
        const offset=payload-${pointerBase};
        const point=Math.floor(offset/${phases.length});
-       return pointers[i](point%${side},Math.floor(point/${side}),${JSON.stringify(
+       return pointers[i](point%${side},Math.floor(point/${side}),${jsLiteral(
   phases
 )}[offset%${phases.length}]);
      }
