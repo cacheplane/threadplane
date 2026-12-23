@@ -65,6 +65,28 @@ const create = (surfaceId: string) => ({
     ],
   },
 });
+it('does not send explicit or reactive agent calls from a replayable message', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({
+    send,
+    disableRpc: true,
+    agentFunctions: [rule],
+    catalogs: [catalog],
+  });
+  runtime.apply(create('a'));
+  await expect(
+    runtime.callAgent('a', {
+      catalogId,
+      '@call': 'available',
+      args: { guest: 'Ada' },
+    })
+  ).rejects.toThrow();
+  expect(send.mock.calls.some(([frame]) => 'callAgentFunction' in frame)).toBe(
+    false
+  );
+  runtime.dispose();
+});
+
 it('shares reactive checks only within one surface, recovers and ignores stale replies', async () => {
   const send = vi.fn();
   const runtime = createA2uiRuntime({

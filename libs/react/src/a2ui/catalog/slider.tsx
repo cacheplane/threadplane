@@ -33,6 +33,7 @@ export function A2uiSlider({ props, bindings, elementKey }: RenderViewProps) {
         className="a2ui-slider__input"
         min={min}
         max={max}
+        step={finite(props['step'], 0) || 'any'}
         value={value}
         disabled={!editable || path === undefined}
         aria-label={label === '' ? 'Value' : undefined}

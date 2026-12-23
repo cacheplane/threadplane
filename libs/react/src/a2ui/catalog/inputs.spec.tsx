@@ -275,6 +275,21 @@ describe('A2UI input components', () => {
     expect(view.container.querySelector('b')).toBeNull();
   });
 
+  it('discloses a snapped slider without rewriting the model until an edit', () => {
+    const surfaces = store([{
+      id: 'root', component: 'Slider', label: 'Amount',
+      value: { '@path': '/v' }, max: 10, steps: 4,
+    }], { v: 3.2 });
+    const view = render(<Host surfaces={surfaces} />);
+    const input = view.getByRole('slider', { name: 'Amount: 2.5' }) as HTMLInputElement;
+    expect([input.value, input.step]).toEqual(['2.5', '2.5']);
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(model(surfaces)).toEqual({ v: 3.2 });
+    fireEvent.change(input, { target: { value: '5' } });
+    expect(model(surfaces)).toEqual({ v: 5 });
+    expect(view.queryByRole('alert')).toBeNull();
+  });
+
   it('clamps a slider to its range and rejects a missing or malformed maximum', () => {
     const slider = (extra: Record<string, unknown>, data: unknown) => {
       const view = render(

@@ -1,3 +1,4 @@
+export { cancelA2uiBooking, completeA2uiBooking } from './a2ui-booking';
 export { startAimock, type AimockHandle, type AimockStartOptions } from './aimock-runner';
 export { resolveAimockLaunch, type AimockLaunch } from './aimock-mode';
 export {
