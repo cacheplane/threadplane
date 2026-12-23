@@ -6,16 +6,20 @@ import type { Spec } from '@json-render/core';
   selector: 'a2ui-audio-player',
   standalone: true,
   template: `
-    <div class="a2ui-audio-wrap">
-      @if (description()) {
-        <span class="a2ui-audio-description">{{ description() }}</span>
-      }
-      <audio
-        class="a2ui-audio"
-        [src]="url()"
-        controls
-      ></audio>
-    </div>
+    @if (url(); as source) {
+      <div class="a2ui-audio-wrap">
+        @if (description()) {
+          <span class="a2ui-audio-description">{{ description() }}</span>
+        }
+        <audio
+          class="a2ui-audio"
+          [src]="source"
+          [attr.aria-label]="description() || null"
+          controls
+          preload="metadata"
+        ></audio>
+      </div>
+    }
   `,
   styles: [`
     .a2ui-audio-wrap {
