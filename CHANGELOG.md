@@ -1,3 +1,12 @@
+## 0.5.0-rc.2 (2026-12-22)
+
+Pin the Threadplane packages you use to `0.5.0-rc.2` together. The candidate uses npm’s `next` tag. Stable remains `0.4.0`.
+
+- **Angular Chat hydration** works with an empty footer, missing welcome suggestions or both. Remove workarounds added for `NG0502` and keep client hydration enabled. Verify a first send from the welcome screen and another from the transcript ([#1891](https://github.com/cacheplane/threadplane/pull/1891)).
+- **Angular Chat bundles** can load the json-render catalog on the first spec through `[loadRender]`. Keep tool components in `[views]`. Chat also defers binding normalization and the Devtools panel, and installed Chat now compiles with Angular TestBed ([#1890](https://github.com/cacheplane/threadplane/pull/1890)).
+
+When upgrading from 0.4.0, align direct `@json-render/core` dependencies with 0.24.0. A2UI requires 1.0 messages. [Read the Angular upgrade guide](https://threadplane.ai/docs/angular/chat/migrations/upgrading).
+
 ## 0.5.0-rc.1 (2026-12-22)
 
 Pin the Threadplane packages you use to `0.5.0-rc.1` together. This candidate targets npm’s `next` tag. Stable remains `0.4.0`.
