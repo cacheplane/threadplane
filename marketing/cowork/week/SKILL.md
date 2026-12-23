@@ -209,7 +209,7 @@ Re-read `docs/gtm/voice.md` (the register for the channel) and `docs/gtm/messagi
   `add-blog` refuses a missing or mismatched `publishAt`, and the website hides the post until that instant.
 - When a draft needs a fact only Brian has (a version he's excited about, why he made a call, a detail no source shows), write `[BRIAN: what you need]` inline instead of guessing. Lint blocks the row until it's filled in, so ask him while you walk through the week.
 - Blog register from `voice.md`, drafting checklist included. Any personal disclosure or experience must come only from facts Brian gives in this session or from the cited sources. If there are none, leave it out and ask Brian; never invent one. Roughly 1,000 words for an essay; a tutorial runs as long as its code needs.
-- Components: the dev.to converter only handles `<Callout>`. Any other MDX component (`ArchFlowDiagram`, `StackDiagram`, `CardGroup`, …) makes `add-blog` fail with `unsupported component <Name>`. Prefer plain markdown in new posts. If a component is worth keeping, tell Brian and ask whether to rewrite that section as plain markdown (the blog and dev.to share one body).
+- Components: the dev.to converter only handles `<Callout>`. Any other MDX component (a figure, `StackDiagram`, `CardGroup`, …) makes `add-blog` fail with `unsupported component <Name>`. Our posts use figures, so make a dev.to copy: save the finished MDX under the same file name in `tmp/marketing/week/<week>/`, replace each figure with its caption in italics and a link to the post ("Try it in the post"), and check that the text around it still reads. Pass that copy to `add-blog`, and show it to Brian with the post.
 
 **X posts** (social register):
 
@@ -249,7 +249,7 @@ Write each social draft to `tmp/marketing/week/<week>/<slot>.json`.
    npm run marketing:queue -- add-blog --week=<week> --mdx=<worktree>/apps/website/content/blog/<date>-<slug>.mdx --kind=<kind> --target=<target>
    ```
 
-   Keep the blog id and the dev.to id it prints. If it fails with `unsupported component <Name>`, rewrite that section or ask Brian (see step 5), then retry.
+   Keep the blog id and the dev.to id it prints. If the post has figures, pass the dev.to copy from step 5 as `--mdx` instead; it must have the same file name and `publishAt`.
    If the MDX changes after `add-blog`:
    - Run `relint-blog <blog id> --mdx=<path>` so the blog row's flags match the new text.
    - The dev.to row is stale too. Regenerate its body with `convertMdxForDevto` from `marketing/queue/src/devto-convert.ts` (siteOrigin `https://threadplane.ai`, the post's slug) in a tmp script, write `{ "text": body, "article": { title, description, tags, "canonicalUrl": "https://threadplane.ai/blog/<slug>" } }`, run `lint --channel=devto --file=<that json>`, and `edit <devto id> --file=…` (which re-lints the row).

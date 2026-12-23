@@ -24,6 +24,7 @@ import { prepareExampleHtml } from './prepare-example-html';
 import { restoreExampleBuildArtifacts } from './example-build-artifacts';
 import {
   GENERATED_RUNTIME_PARENT_ORIGINS_MODULE,
+  exampleHeaderRoutes,
   generateRuntimeParentOriginPolicy,
   parseRuntimeParentPreviewOrigins,
 } from './generate-runtime-parent-origins';
@@ -191,11 +192,7 @@ writeFileSync(
     {
       version: 3,
       routes: [
-        {
-          src: '^/(langgraph|deep-agents|render|chat|ag-ui|runtimes)(/.*)?$',
-          headers: runtimeParentOriginPolicy.deploymentHeaders,
-          continue: true,
-        },
+        ...exampleHeaderRoutes(runtimeParentOriginPolicy),
         // AG-UI proxy: /ag-ui/<topic>/agent[/rest] → ag-ui-proxy function.
         // Mirrors the langgraph rule exactly: dest names the catch-all function
         // (`[[...path]]`), which invokes it while PRESERVING the original request

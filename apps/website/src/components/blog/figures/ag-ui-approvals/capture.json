@@ -1,0 +1,712 @@
+{
+  "bridge": {
+    "approve": {
+      "value": {
+        "approved": true
+      },
+      "outcomes": [
+        "paused",
+        "success"
+      ],
+      "interrupts": [
+        {
+          "id": "b36c12e5-5bf9-4938-befb-0263c3fda17f",
+          "reason": "on_interrupt",
+          "value": {
+            "kind": "refund_approval",
+            "amount": 47.5,
+            "customer_id": "cus_a8x2k",
+            "reason": "Charged twice for the same order."
+          }
+        }
+      ],
+      "receipt": "Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.",
+      "pause": {
+        "request": {
+          "threadId": "f182203f-7c50-4544-8bdc-70824f02ccb7",
+          "runId": "6e771241-036b-44ee-99fc-3c525d133169",
+          "protocolVersion": "1.0",
+          "state": {},
+          "messages": [
+            {
+              "id": "c746cffa-d20f-4f80-9400-889b182acb79",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"f182203f-7c50-4544-8bdc-70824f02ccb7","runId":"6e771241-036b-44ee-99fc-3c525d133169","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"draft"},
+          {"type":"TEXT_MESSAGE_START","messageId":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","role":"assistant"},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","delta":"I’ve drafted "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","delta":"the refund. "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","delta":"It needs "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","delta":"your approval."},
+          {"type":"TEXT_MESSAGE_END","messageId":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"tools":[],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"STEP_FINISHED","stepName":"draft"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"c746cffa-d20f-4f80-9400-889b182acb79"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"c746cffa-d20f-4f80-9400-889b182acb79","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","role":"assistant","content":"I’ve drafted the refund. It needs your approval."}]},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"CUSTOM","name":"on_interrupt","value":"{\"kind\": \"refund_approval\", \"amount\": 47.5, \"customer_id\": \"cus_a8x2k\", \"reason\": \"Charged twice for the same order.\"}"},
+          {"type":"RUN_FINISHED","threadId":"f182203f-7c50-4544-8bdc-70824f02ccb7","runId":"6e771241-036b-44ee-99fc-3c525d133169"}
+        ]
+      },
+      "resume": {
+        "request": {
+          "threadId": "f182203f-7c50-4544-8bdc-70824f02ccb7",
+          "runId": "d5b526e0-1406-47e8-bf72-d8f5f0904c3a",
+          "protocolVersion": "1.0",
+          "state": {
+            "messages": [
+              {"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"c746cffa-d20f-4f80-9400-889b182acb79"},
+              {"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}
+            ],
+            "customer_id": "cus_a8x2k",
+            "amount": 47.5,
+            "reason": "Charged twice for the same order."
+          },
+          "messages": [
+            {
+              "id": "c746cffa-d20f-4f80-9400-889b182acb79",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            },
+            {
+              "id": "lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e",
+              "role": "assistant",
+              "content": "I’ve drafted the refund. It needs your approval."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {
+            "command": {
+              "resume": {
+                "approved": true
+              }
+            }
+          }
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"f182203f-7c50-4544-8bdc-70824f02ccb7","runId":"d5b526e0-1406-47e8-bf72-d8f5f0904c3a","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","tools":[],"decision_approved":true}},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"STEP_STARTED","stepName":"issue"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_cec81579-ce1a-4a1d-8cc2-3db54fa83d2a","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","tools":[],"decision_approved":true,"refund_id":"re_demo__a8x2k"}},
+          {"type":"STEP_FINISHED","stepName":"issue"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"c746cffa-d20f-4f80-9400-889b182acb79"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null},{"content":"Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_cec81579-ce1a-4a1d-8cc2-3db54fa83d2a","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","decision_approved":true,"refund_id":"re_demo__a8x2k"}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"c746cffa-d20f-4f80-9400-889b182acb79","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c754-7c90-9149-3257c4f74f5e","role":"assistant","content":"I’ve drafted the refund. It needs your approval."},{"id":"lc_cec81579-ce1a-4a1d-8cc2-3db54fa83d2a","role":"assistant","content":"Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`."}]},
+          {"type":"RUN_FINISHED","threadId":"f182203f-7c50-4544-8bdc-70824f02ccb7","runId":"d5b526e0-1406-47e8-bf72-d8f5f0904c3a"}
+        ]
+      }
+    },
+    "edit": {
+      "value": {
+        "approved": true,
+        "amount": 40
+      },
+      "outcomes": [
+        "paused",
+        "success"
+      ],
+      "interrupts": [
+        {
+          "id": "a5b0a621-7323-45a8-bb0b-c347c1fe6180",
+          "reason": "on_interrupt",
+          "value": {
+            "kind": "refund_approval",
+            "amount": 47.5,
+            "customer_id": "cus_a8x2k",
+            "reason": "Charged twice for the same order."
+          }
+        }
+      ],
+      "receipt": "Refund of $40.00 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.",
+      "pause": {
+        "request": {
+          "threadId": "b4fafd2e-6d35-400b-a5f6-1e082114449e",
+          "runId": "41d4a9c8-dcdd-4976-9bcc-88252e79027d",
+          "protocolVersion": "1.0",
+          "state": {},
+          "messages": [
+            {
+              "id": "3a1330b0-0c4c-4046-89da-475e831ad06c",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"b4fafd2e-6d35-400b-a5f6-1e082114449e","runId":"41d4a9c8-dcdd-4976-9bcc-88252e79027d","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"draft"},
+          {"type":"TEXT_MESSAGE_START","messageId":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","role":"assistant"},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","delta":"I’ve drafted "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","delta":"the refund. "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","delta":"It needs "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","delta":"your approval."},
+          {"type":"TEXT_MESSAGE_END","messageId":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"tools":[],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"STEP_FINISHED","stepName":"draft"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"3a1330b0-0c4c-4046-89da-475e831ad06c"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"3a1330b0-0c4c-4046-89da-475e831ad06c","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","role":"assistant","content":"I’ve drafted the refund. It needs your approval."}]},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"CUSTOM","name":"on_interrupt","value":"{\"kind\": \"refund_approval\", \"amount\": 47.5, \"customer_id\": \"cus_a8x2k\", \"reason\": \"Charged twice for the same order.\"}"},
+          {"type":"RUN_FINISHED","threadId":"b4fafd2e-6d35-400b-a5f6-1e082114449e","runId":"41d4a9c8-dcdd-4976-9bcc-88252e79027d"}
+        ]
+      },
+      "resume": {
+        "request": {
+          "threadId": "b4fafd2e-6d35-400b-a5f6-1e082114449e",
+          "runId": "2640ac53-5186-42e8-a8b8-84edd2d52981",
+          "protocolVersion": "1.0",
+          "state": {
+            "messages": [
+              {"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"3a1330b0-0c4c-4046-89da-475e831ad06c"},
+              {"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}
+            ],
+            "customer_id": "cus_a8x2k",
+            "amount": 47.5,
+            "reason": "Charged twice for the same order."
+          },
+          "messages": [
+            {
+              "id": "3a1330b0-0c4c-4046-89da-475e831ad06c",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            },
+            {
+              "id": "lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e",
+              "role": "assistant",
+              "content": "I’ve drafted the refund. It needs your approval."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {
+            "command": {
+              "resume": {
+                "approved": true,
+                "amount": 40
+              }
+            }
+          }
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"b4fafd2e-6d35-400b-a5f6-1e082114449e","runId":"2640ac53-5186-42e8-a8b8-84edd2d52981","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[],"customer_id":"cus_a8x2k","amount":40,"reason":"Charged twice for the same order.","tools":[],"decision_approved":true}},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"STEP_STARTED","stepName":"issue"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund of $40.00 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_a61eec8a-0006-49fb-b919-31438627101e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":40,"reason":"Charged twice for the same order.","tools":[],"decision_approved":true,"refund_id":"re_demo__a8x2k"}},
+          {"type":"STEP_FINISHED","stepName":"issue"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"3a1330b0-0c4c-4046-89da-475e831ad06c"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null},{"content":"Refund of $40.00 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_a61eec8a-0006-49fb-b919-31438627101e","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":40,"reason":"Charged twice for the same order.","decision_approved":true,"refund_id":"re_demo__a8x2k"}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"3a1330b0-0c4c-4046-89da-475e831ad06c","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c76e-7b72-902f-dfa0e2f5c06e","role":"assistant","content":"I’ve drafted the refund. It needs your approval."},{"id":"lc_a61eec8a-0006-49fb-b919-31438627101e","role":"assistant","content":"Refund of $40.00 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`."}]},
+          {"type":"RUN_FINISHED","threadId":"b4fafd2e-6d35-400b-a5f6-1e082114449e","runId":"2640ac53-5186-42e8-a8b8-84edd2d52981"}
+        ]
+      }
+    },
+    "decline": {
+      "value": {
+        "approved": false
+      },
+      "outcomes": [
+        "paused",
+        "success"
+      ],
+      "interrupts": [
+        {
+          "id": "083ee4d7-bf4b-47a7-a014-9c8ff0881d04",
+          "reason": "on_interrupt",
+          "value": {
+            "kind": "refund_approval",
+            "amount": 47.5,
+            "customer_id": "cus_a8x2k",
+            "reason": "Charged twice for the same order."
+          }
+        }
+      ],
+      "receipt": "Refund cancelled by operator. No charge issued.",
+      "pause": {
+        "request": {
+          "threadId": "582fd41c-21b9-4237-8c7c-f81f594afa22",
+          "runId": "d3ee941e-d1ba-435b-a338-a589bb7e71f8",
+          "protocolVersion": "1.0",
+          "state": {},
+          "messages": [
+            {
+              "id": "9570ab9b-76bf-46d2-8f66-74679e068776",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"582fd41c-21b9-4237-8c7c-f81f594afa22","runId":"d3ee941e-d1ba-435b-a338-a589bb7e71f8","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"draft"},
+          {"type":"TEXT_MESSAGE_START","messageId":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","role":"assistant"},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","delta":"I’ve drafted "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","delta":"the refund. "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","delta":"It needs "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","delta":"your approval."},
+          {"type":"TEXT_MESSAGE_END","messageId":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"tools":[],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"STEP_FINISHED","stepName":"draft"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"9570ab9b-76bf-46d2-8f66-74679e068776"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"9570ab9b-76bf-46d2-8f66-74679e068776","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","role":"assistant","content":"I’ve drafted the refund. It needs your approval."}]},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"CUSTOM","name":"on_interrupt","value":"{\"kind\": \"refund_approval\", \"amount\": 47.5, \"customer_id\": \"cus_a8x2k\", \"reason\": \"Charged twice for the same order.\"}"},
+          {"type":"RUN_FINISHED","threadId":"582fd41c-21b9-4237-8c7c-f81f594afa22","runId":"d3ee941e-d1ba-435b-a338-a589bb7e71f8"}
+        ]
+      },
+      "resume": {
+        "request": {
+          "threadId": "582fd41c-21b9-4237-8c7c-f81f594afa22",
+          "runId": "b29d5ef0-560a-4799-9b50-a43eb705559b",
+          "protocolVersion": "1.0",
+          "state": {
+            "messages": [
+              {"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"9570ab9b-76bf-46d2-8f66-74679e068776"},
+              {"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}
+            ],
+            "customer_id": "cus_a8x2k",
+            "amount": 47.5,
+            "reason": "Charged twice for the same order."
+          },
+          "messages": [
+            {
+              "id": "9570ab9b-76bf-46d2-8f66-74679e068776",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            },
+            {
+              "id": "lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9",
+              "role": "assistant",
+              "content": "I’ve drafted the refund. It needs your approval."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {
+            "command": {
+              "resume": {
+                "approved": false
+              }
+            }
+          }
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"582fd41c-21b9-4237-8c7c-f81f594afa22","runId":"b29d5ef0-560a-4799-9b50-a43eb705559b","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund cancelled by operator. No charge issued.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_cd42090b-28d5-426a-9c50-cb3b2ab64647","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","tools":[],"decision_approved":false}},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"9570ab9b-76bf-46d2-8f66-74679e068776"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null},{"content":"Refund cancelled by operator. No charge issued.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_cd42090b-28d5-426a-9c50-cb3b2ab64647","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","decision_approved":false}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"9570ab9b-76bf-46d2-8f66-74679e068776","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c786-74b2-a69e-2d19e4b293a9","role":"assistant","content":"I’ve drafted the refund. It needs your approval."},{"id":"lc_cd42090b-28d5-426a-9c50-cb3b2ab64647","role":"assistant","content":"Refund cancelled by operator. No charge issued."}]},
+          {"type":"RUN_FINISHED","threadId":"582fd41c-21b9-4237-8c7c-f81f594afa22","runId":"b29d5ef0-560a-4799-9b50-a43eb705559b"}
+        ]
+      }
+    }
+  },
+  "native": {
+    "approve": {
+      "value": {
+        "approved": true
+      },
+      "outcomes": [
+        "paused",
+        "success"
+      ],
+      "interrupts": [
+        {
+          "id": "d1083d1a008f8eff6faa92a42188dac6",
+          "reason": "Charged twice for the same order.",
+          "metadata": {
+            "langgraph": {
+              "raw": {
+                "kind": "refund_approval",
+                "amount": 47.5,
+                "customer_id": "cus_a8x2k",
+                "reason": "Charged twice for the same order."
+              },
+              "ns": null,
+              "resumable": null,
+              "when": null
+            }
+          },
+          "value": {
+            "langgraph": {
+              "raw": {
+                "kind": "refund_approval",
+                "amount": 47.5,
+                "customer_id": "cus_a8x2k",
+                "reason": "Charged twice for the same order."
+              },
+              "ns": null,
+              "resumable": null,
+              "when": null
+            }
+          }
+        }
+      ],
+      "receipt": "Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.",
+      "pause": {
+        "request": {
+          "threadId": "03d892eb-2bd8-4645-9dd2-e55089611375",
+          "runId": "710162d6-8c92-4902-b6d8-e7b218f511da",
+          "protocolVersion": "1.0",
+          "state": {},
+          "messages": [
+            {
+              "id": "a96b3101-9a9f-40cf-8e43-d949ef3f49b6",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"03d892eb-2bd8-4645-9dd2-e55089611375","runId":"710162d6-8c92-4902-b6d8-e7b218f511da","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"draft"},
+          {"type":"TEXT_MESSAGE_START","messageId":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","role":"assistant"},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","delta":"I’ve drafted "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","delta":"the refund. "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","delta":"It needs "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","delta":"your approval."},
+          {"type":"TEXT_MESSAGE_END","messageId":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"tools":[],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"STEP_FINISHED","stepName":"draft"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"a96b3101-9a9f-40cf-8e43-d949ef3f49b6"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"a96b3101-9a9f-40cf-8e43-d949ef3f49b6","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","role":"assistant","content":"I’ve drafted the refund. It needs your approval."}]},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"RUN_FINISHED","threadId":"03d892eb-2bd8-4645-9dd2-e55089611375","runId":"710162d6-8c92-4902-b6d8-e7b218f511da","outcome":{"type":"interrupt","interrupts":[{"id":"d1083d1a008f8eff6faa92a42188dac6","reason":"Charged twice for the same order.","metadata":{"langgraph":{"raw":{"kind":"refund_approval","amount":47.5,"customer_id":"cus_a8x2k","reason":"Charged twice for the same order."},"ns":null,"resumable":null,"when":null}}}]}}
+        ]
+      },
+      "resume": {
+        "request": {
+          "threadId": "03d892eb-2bd8-4645-9dd2-e55089611375",
+          "runId": "eeadb4fd-9a31-4632-aac1-4fee3b37bd56",
+          "protocolVersion": "1.0",
+          "state": {
+            "messages": [
+              {"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"a96b3101-9a9f-40cf-8e43-d949ef3f49b6"},
+              {"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}
+            ],
+            "customer_id": "cus_a8x2k",
+            "amount": 47.5,
+            "reason": "Charged twice for the same order."
+          },
+          "messages": [
+            {
+              "id": "a96b3101-9a9f-40cf-8e43-d949ef3f49b6",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            },
+            {
+              "id": "lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f",
+              "role": "assistant",
+              "content": "I’ve drafted the refund. It needs your approval."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {},
+          "resume": [
+            {
+              "interruptId": "d1083d1a008f8eff6faa92a42188dac6",
+              "status": "resolved",
+              "payload": {
+                "approved": true
+              }
+            }
+          ]
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"03d892eb-2bd8-4645-9dd2-e55089611375","runId":"eeadb4fd-9a31-4632-aac1-4fee3b37bd56","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","tools":[],"decision_approved":true}},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"STEP_STARTED","stepName":"issue"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_1f1051e7-37b1-41fc-be9e-e8892ff5f0f1","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","tools":[],"decision_approved":true,"refund_id":"re_demo__a8x2k"}},
+          {"type":"STEP_FINISHED","stepName":"issue"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"a96b3101-9a9f-40cf-8e43-d949ef3f49b6"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null},{"content":"Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_1f1051e7-37b1-41fc-be9e-e8892ff5f0f1","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","decision_approved":true,"refund_id":"re_demo__a8x2k"}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"a96b3101-9a9f-40cf-8e43-d949ef3f49b6","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c79b-7681-8b15-948cc8087c0f","role":"assistant","content":"I’ve drafted the refund. It needs your approval."},{"id":"lc_1f1051e7-37b1-41fc-be9e-e8892ff5f0f1","role":"assistant","content":"Refund of $47.50 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`."}]},
+          {"type":"RUN_FINISHED","threadId":"03d892eb-2bd8-4645-9dd2-e55089611375","runId":"eeadb4fd-9a31-4632-aac1-4fee3b37bd56"}
+        ]
+      }
+    },
+    "edit": {
+      "value": {
+        "approved": true,
+        "amount": 40
+      },
+      "outcomes": [
+        "paused",
+        "success"
+      ],
+      "interrupts": [
+        {
+          "id": "7c8d967bc6a9b133254b5e6fa7be79fb",
+          "reason": "Charged twice for the same order.",
+          "metadata": {
+            "langgraph": {
+              "raw": {
+                "kind": "refund_approval",
+                "amount": 47.5,
+                "customer_id": "cus_a8x2k",
+                "reason": "Charged twice for the same order."
+              },
+              "ns": null,
+              "resumable": null,
+              "when": null
+            }
+          },
+          "value": {
+            "langgraph": {
+              "raw": {
+                "kind": "refund_approval",
+                "amount": 47.5,
+                "customer_id": "cus_a8x2k",
+                "reason": "Charged twice for the same order."
+              },
+              "ns": null,
+              "resumable": null,
+              "when": null
+            }
+          }
+        }
+      ],
+      "receipt": "Refund of $40.00 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.",
+      "pause": {
+        "request": {
+          "threadId": "ca27c506-0064-458b-919f-b0f2d5c01e40",
+          "runId": "2db76885-14cc-49b0-98a2-41886493d7d8",
+          "protocolVersion": "1.0",
+          "state": {},
+          "messages": [
+            {
+              "id": "0774a8ad-a475-4cc1-b0f7-94cae941270b",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"ca27c506-0064-458b-919f-b0f2d5c01e40","runId":"2db76885-14cc-49b0-98a2-41886493d7d8","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"draft"},
+          {"type":"TEXT_MESSAGE_START","messageId":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","role":"assistant"},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","delta":"I’ve drafted "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","delta":"the refund. "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","delta":"It needs "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","delta":"your approval."},
+          {"type":"TEXT_MESSAGE_END","messageId":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"tools":[],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"STEP_FINISHED","stepName":"draft"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"0774a8ad-a475-4cc1-b0f7-94cae941270b"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"0774a8ad-a475-4cc1-b0f7-94cae941270b","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","role":"assistant","content":"I’ve drafted the refund. It needs your approval."}]},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"RUN_FINISHED","threadId":"ca27c506-0064-458b-919f-b0f2d5c01e40","runId":"2db76885-14cc-49b0-98a2-41886493d7d8","outcome":{"type":"interrupt","interrupts":[{"id":"7c8d967bc6a9b133254b5e6fa7be79fb","reason":"Charged twice for the same order.","metadata":{"langgraph":{"raw":{"kind":"refund_approval","amount":47.5,"customer_id":"cus_a8x2k","reason":"Charged twice for the same order."},"ns":null,"resumable":null,"when":null}}}]}}
+        ]
+      },
+      "resume": {
+        "request": {
+          "threadId": "ca27c506-0064-458b-919f-b0f2d5c01e40",
+          "runId": "0b105378-7e23-44be-8f39-7383e65764d5",
+          "protocolVersion": "1.0",
+          "state": {
+            "messages": [
+              {"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"0774a8ad-a475-4cc1-b0f7-94cae941270b"},
+              {"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}
+            ],
+            "customer_id": "cus_a8x2k",
+            "amount": 47.5,
+            "reason": "Charged twice for the same order."
+          },
+          "messages": [
+            {
+              "id": "0774a8ad-a475-4cc1-b0f7-94cae941270b",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            },
+            {
+              "id": "lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147",
+              "role": "assistant",
+              "content": "I’ve drafted the refund. It needs your approval."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {},
+          "resume": [
+            {
+              "interruptId": "7c8d967bc6a9b133254b5e6fa7be79fb",
+              "status": "resolved",
+              "payload": {
+                "approved": true,
+                "amount": 40
+              }
+            }
+          ]
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"ca27c506-0064-458b-919f-b0f2d5c01e40","runId":"0b105378-7e23-44be-8f39-7383e65764d5","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[],"customer_id":"cus_a8x2k","amount":40,"reason":"Charged twice for the same order.","tools":[],"decision_approved":true}},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"STEP_STARTED","stepName":"issue"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund of $40.00 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_a9158b17-beb7-4177-8097-83ed9588656f","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":40,"reason":"Charged twice for the same order.","tools":[],"decision_approved":true,"refund_id":"re_demo__a8x2k"}},
+          {"type":"STEP_FINISHED","stepName":"issue"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"0774a8ad-a475-4cc1-b0f7-94cae941270b"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null},{"content":"Refund of $40.00 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_a9158b17-beb7-4177-8097-83ed9588656f","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":40,"reason":"Charged twice for the same order.","decision_approved":true,"refund_id":"re_demo__a8x2k"}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"0774a8ad-a475-4cc1-b0f7-94cae941270b","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c7b3-7092-b9bf-ef67f214f147","role":"assistant","content":"I’ve drafted the refund. It needs your approval."},{"id":"lc_a9158b17-beb7-4177-8097-83ed9588656f","role":"assistant","content":"Refund of $40.00 issued to `cus_a8x2k`. Refund ID: `re_demo__a8x2k`."}]},
+          {"type":"RUN_FINISHED","threadId":"ca27c506-0064-458b-919f-b0f2d5c01e40","runId":"0b105378-7e23-44be-8f39-7383e65764d5"}
+        ]
+      }
+    },
+    "decline": {
+      "value": {
+        "approved": false
+      },
+      "outcomes": [
+        "paused",
+        "success"
+      ],
+      "interrupts": [
+        {
+          "id": "40c6a6e59440bb4146938810745d807c",
+          "reason": "Charged twice for the same order.",
+          "metadata": {
+            "langgraph": {
+              "raw": {
+                "kind": "refund_approval",
+                "amount": 47.5,
+                "customer_id": "cus_a8x2k",
+                "reason": "Charged twice for the same order."
+              },
+              "ns": null,
+              "resumable": null,
+              "when": null
+            }
+          },
+          "value": {
+            "langgraph": {
+              "raw": {
+                "kind": "refund_approval",
+                "amount": 47.5,
+                "customer_id": "cus_a8x2k",
+                "reason": "Charged twice for the same order."
+              },
+              "ns": null,
+              "resumable": null,
+              "when": null
+            }
+          }
+        }
+      ],
+      "receipt": "Refund cancelled by operator. No charge issued.",
+      "pause": {
+        "request": {
+          "threadId": "1d5ee43b-de58-4d3b-ac44-b9686d9e08df",
+          "runId": "deb23a9d-2bc7-4560-ae1d-99b83d1e7c1f",
+          "protocolVersion": "1.0",
+          "state": {},
+          "messages": [
+            {
+              "id": "a9816633-383b-4727-ae92-8eaa5e4d700e",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {}
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"1d5ee43b-de58-4d3b-ac44-b9686d9e08df","runId":"deb23a9d-2bc7-4560-ae1d-99b83d1e7c1f","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"draft"},
+          {"type":"TEXT_MESSAGE_START","messageId":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","role":"assistant"},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","delta":"I’ve drafted "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","delta":"the refund. "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","delta":"It needs "},
+          {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","delta":"your approval."},
+          {"type":"TEXT_MESSAGE_END","messageId":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"tools":[],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"STEP_FINISHED","stepName":"draft"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"a9816633-383b-4727-ae92-8eaa5e4d700e"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order."}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"a9816633-383b-4727-ae92-8eaa5e4d700e","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","role":"assistant","content":"I’ve drafted the refund. It needs your approval."}]},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"RUN_FINISHED","threadId":"1d5ee43b-de58-4d3b-ac44-b9686d9e08df","runId":"deb23a9d-2bc7-4560-ae1d-99b83d1e7c1f","outcome":{"type":"interrupt","interrupts":[{"id":"40c6a6e59440bb4146938810745d807c","reason":"Charged twice for the same order.","metadata":{"langgraph":{"raw":{"kind":"refund_approval","amount":47.5,"customer_id":"cus_a8x2k","reason":"Charged twice for the same order."},"ns":null,"resumable":null,"when":null}}}]}}
+        ]
+      },
+      "resume": {
+        "request": {
+          "threadId": "1d5ee43b-de58-4d3b-ac44-b9686d9e08df",
+          "runId": "44539a27-acb3-4218-a2b9-31fb5921a31e",
+          "protocolVersion": "1.0",
+          "state": {
+            "messages": [
+              {"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"a9816633-383b-4727-ae92-8eaa5e4d700e"},
+              {"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}
+            ],
+            "customer_id": "cus_a8x2k",
+            "amount": 47.5,
+            "reason": "Charged twice for the same order."
+          },
+          "messages": [
+            {
+              "id": "a9816633-383b-4727-ae92-8eaa5e4d700e",
+              "role": "user",
+              "content": "Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."
+            },
+            {
+              "id": "lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91",
+              "role": "assistant",
+              "content": "I’ve drafted the refund. It needs your approval."
+            }
+          ],
+          "tools": [],
+          "context": [],
+          "forwardedProps": {},
+          "resume": [
+            {
+              "interruptId": "40c6a6e59440bb4146938810745d807c",
+              "status": "resolved",
+              "payload": {
+                "approved": false
+              }
+            }
+          ]
+        },
+        "events": [
+          {"type":"RUN_STARTED","threadId":"1d5ee43b-de58-4d3b-ac44-b9686d9e08df","runId":"44539a27-acb3-4218-a2b9-31fb5921a31e","protocolVersion":"1.0"},
+          {"type":"STEP_STARTED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund cancelled by operator. No charge issued.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_515fd2ef-27e9-422d-b78c-41b27cf8620d","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","tools":[],"decision_approved":false}},
+          {"type":"STEP_FINISHED","stepName":"request_approval"},
+          {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order.","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"a9816633-383b-4727-ae92-8eaa5e4d700e"},{"content":"I’ve drafted the refund. It needs your approval.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null},{"content":"Refund cancelled by operator. No charge issued.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_515fd2ef-27e9-422d-b78c-41b27cf8620d","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"customer_id":"cus_a8x2k","amount":47.5,"reason":"Charged twice for the same order.","decision_approved":false}},
+          {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"a9816633-383b-4727-ae92-8eaa5e4d700e","role":"user","content":"Refund $47.50 to customer cus_a8x2k — they were charged twice for the same order."},{"id":"lc_run--01a2a43a-c7ca-7543-a3b6-4dddedb59b91","role":"assistant","content":"I’ve drafted the refund. It needs your approval."},{"id":"lc_515fd2ef-27e9-422d-b78c-41b27cf8620d","role":"assistant","content":"Refund cancelled by operator. No charge issued."}]},
+          {"type":"RUN_FINISHED","threadId":"1d5ee43b-de58-4d3b-ac44-b9686d9e08df","runId":"44539a27-acb3-4218-a2b9-31fb5921a31e"}
+        ]
+      }
+    }
+  }
+}
