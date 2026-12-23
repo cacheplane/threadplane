@@ -150,6 +150,22 @@ describe('the post’s check, run as printed', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['error', 'aborted'])('won’t hand over a conversation that ended with %s', async (outcome) => {
+    const { transform } = await import('esbuild');
+    const source = saved('evals/run-conversation.ts').replace(/^import .*;$/gm, '');
+    const { code } = await transform(source, { loader: 'ts', format: 'esm' });
+    const dispose = vi.fn();
+    const results = ['success', outcome];
+    vi.stubGlobal('createSession', () => ({
+      submit: async () => results.shift(),
+      getSnapshot: () => run('Find a flight to San Jose after 6 pm.', false),
+      dispose,
+    }));
+    const { runConversation } = await import(`data:text/javascript,${encodeURIComponent(code)}`);
+    await expect(runConversation('Find a flight.', 'Costa Rica, please.')).rejects.toThrow(outcome);
+    expect(dispose).toHaveBeenCalledTimes(1);
+  });
+
   it('settles Denver, and a run with no search, without the model', async () => {
     const fetch = answer(0, 0);
     vi.stubGlobal('fetch', fetch);

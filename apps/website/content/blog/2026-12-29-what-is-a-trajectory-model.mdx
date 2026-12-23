@@ -602,13 +602,20 @@ export async function runConversation(...userMessages: string[]) {
     apiUrl: process.env.AGENT_URL ?? 'http://127.0.0.1:2024',
   });
   try {
-    for (const message of userMessages) await session.submit(message);
+    for (const message of userMessages) {
+      const outcome = await session.submit(message);
+      if (outcome !== 'success') throw new Error(`The agent didn't finish. The run ended with: ${outcome}`);
+    }
     return session.getSnapshot();
   } finally {
     await session.dispose();
   }
 }
 ```
+
+Don't skip that `outcome` check.
+When a run fails, `submit()` tells you with its result, and it doesn't throw.
+Without the check, a conversation where the agent never answered has no search in it, so it would count as `fine`.
 
 (Is your agent on AG-UI? Import `createSession` from `@threadplane/ag-ui` and pass it your `url`, here and in your app. The rest stays the same.)
 
