@@ -116,8 +116,8 @@ The AG-UI adapter connects the same way.
 If your factory picks fields from the context, add `developmentTools: context.developmentTools`.
 Without it, the session reports nothing and ignores scripted runs.
 
-Signal reports from AG-UI sessions need an AG-UI DevTools version newer than 0.2.0.
-In 0.2.0, the Signals tab shows nothing for an AG-UI session.
+Signal reports from AG-UI sessions connected this way need an AG-UI DevTools version newer than 0.2.0.
+In 0.2.0, the Signals tab shows nothing for them.
 That version does read reports from LangGraph sessions, and it can script runs on both adapters.
 
 Set `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` before your app starts to turn this off.

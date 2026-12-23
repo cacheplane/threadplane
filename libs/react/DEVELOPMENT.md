@@ -2116,10 +2116,10 @@ replaces its next request. An explicit `devtools` option on the session wins; on
 a LangGraph session it replaces the reports only, and `scriptedRuns` replaces the
 scripted runs.
 
-LangGraph reports are version 1 and AG-UI reports are version 2. AG-UI DevTools
-0.2.0 accepts only version 1, so signal reports from AG-UI sessions need a newer
-version of it, and 0.2.0 shows none for them. Scripted runs work with 0.2.0 on
-both adapters.
+LangGraph sessions connected this way send version 1 reports and AG-UI sessions
+send version 2. AG-UI DevTools 0.2.0 accepts only version 1, so it shows no
+signal reports for those AG-UI sessions; they need a newer version of it.
+Scripted runs work with 0.2.0 on both adapters.
 
 `useAgentDevtools(session, { adapter })` from `@threadplane/react/debug` is
 deprecated. Use it only for a session created without a provider. It reports,
