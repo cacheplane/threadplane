@@ -3,11 +3,15 @@
 import asyncio
 import json
 
+import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
 import src.graph as graph_module
 from src.generative_ui import GENERATIVE_UI_FORMAT_KEY, with_control_settings
 from src.graph import generate, graph
+
+# No model or network, so these run in the CI smoke job.
+pytestmark = pytest.mark.smoke
 
 _MARK = {GENERATIVE_UI_FORMAT_KEY: "intelligent-ui"}
 
