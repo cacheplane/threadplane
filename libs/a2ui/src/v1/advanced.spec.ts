@@ -663,3 +663,218 @@ it('round trips a scoped binding only through an authorized RPC contract', async
   await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
   runtime.dispose();
 });
+
+it('requires both the slider and date to be in range before a shared submission', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const day = { '@path': '/day' };
+  const price = { '@path': '/price' };
+  runtime.apply(
+    create(
+      [
+        { id: 'root', component: 'Column', children: ['save', 'slider', 'day'] },
+        {
+          ...button,
+          id: 'save',
+          action: { event: { name: 'save', context: { day, price } } },
+        },
+        { id: 'slider', component: 'Slider', min: 10, max: 20, value: price },
+        {
+          id: 'day',
+          component: 'DateTimeInput',
+          enableDate: true,
+          max: '2027-01-10',
+          value: day,
+        },
+        label,
+      ],
+      { price: 75, day: '2027-01-20' }
+    )
+  );
+  const nodes = () => runtime.surface(surfaceId)?.root?.children ?? [];
+  expect(nodes()[0].disabled).toBe(true);
+  nodes()[1].edit(20);
+  expect(nodes()[0].disabled).toBe(true);
+  await nodes()[0].press();
+  expect(send).not.toHaveBeenCalled();
+  nodes()[2].edit('2027-01-10');
+  expect(nodes()[0].disabled).toBe(false);
+  await nodes()[0].press();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0].action.context).toEqual({
+    day: '2027-01-10',
+    price: 20,
+  });
+  runtime.dispose();
+});
+
+it('blocks only actions reading an invalid slider and recovers on correction', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const score = { '@path': '/score' };
+  runtime.apply(
+    create(
+      [
+        {
+          id: 'root',
+          component: 'Column',
+          children: ['save', 'slider', 'cancel'],
+        },
+        {
+          ...button,
+          id: 'save',
+          action: { event: { name: 'save', context: { score } } },
+        },
+        {
+          id: 'slider',
+          component: 'Slider',
+          min: 0,
+          max: 10,
+          steps: 4,
+          value: score,
+        },
+        { ...button, id: 'cancel', action: { event: { name: 'cancel' } } },
+        label,
+      ],
+      { score: 75, other: 'untouched' }
+    )
+  );
+  const nodes = () => runtime.surface(surfaceId)?.root?.children ?? [];
+  expect(nodes()[1].props['value']).toBe(10);
+  expect(nodes()[1].errors.length).toBeGreaterThan(0);
+  expect(nodes()[0].disabled).toBe(true);
+  expect(nodes()[0].hasAction()).toBe(false);
+  await nodes()[0].press();
+  expect(send).not.toHaveBeenCalled();
+  await nodes()[2].press();
+  expect(send.mock.calls[0][0].action.name).toBe('cancel');
+  expect(runtime.model(surfaceId)).toEqual({ score: 75, other: 'untouched' });
+  runtime.apply(update('/score', 3.2));
+  expect(nodes()[1].props['value']).toBe(2.5);
+  expect(nodes()[0].disabled).toBe(true);
+  nodes()[1].edit(5);
+  expect(nodes()[1].errors).toEqual([]);
+  const submit = nodes()[0];
+  expect(submit.disabled).toBe(false);
+  await submit.press();
+  expect(send.mock.calls[1][0].action.context).toEqual({ score: 5 });
+  runtime.apply(update('/score', -1));
+  await submit.press();
+  expect(send).toHaveBeenCalledTimes(2);
+  runtime.dispose();
+});
+
+it('checks slider references in the correct template scope and accepts decimal steps', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const value = { '@path': 'amount' };
+  runtime.apply(
+    create(
+      [
+        {
+          id: 'root',
+          component: 'List',
+          children: { componentId: 'row', path: '/items' },
+        },
+        { id: 'row', component: 'Column', children: ['slider', 'submit'] },
+        { id: 'slider', component: 'Slider', min: 0, max: 1, steps: 10, value },
+        {
+          ...button,
+          id: 'submit',
+          action: { event: { name: 'save', context: { amount: value } } },
+        },
+        label,
+      ],
+      { items: [{ amount: 0.3 }, { amount: 0.32 }] }
+    )
+  );
+  const [first, second] = runtime.surface(surfaceId)?.root?.children ?? [];
+  expect(first.children[0].props['value']).toBe(0.3);
+  expect(first.children[1].disabled).toBe(false);
+  expect(second.children[1].disabled).toBe(true);
+  await first.children[1].press();
+  await second.children[1].press();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0].action.context).toEqual({ amount: 0.3 });
+  runtime.dispose();
+});
+
+it('keeps invalid shared sliders out of other surfaces’ event metadata', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['slider', 'save'] },
+      {
+        id: 'slider',
+        component: 'Slider',
+        max: 10,
+        value: { '@path': '/score' },
+      },
+      { ...button, id: 'save' },
+      label,
+    ],
+    { score: 75 }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  runtime.apply({
+    version,
+    createSurface: {
+      ...create([button, label]).createSurface,
+      surfaceId: 'other',
+    },
+  });
+  const nodes = () => runtime.surface(surfaceId)?.root?.children ?? [];
+  expect(nodes()[1].disabled).toBe(true);
+  await nodes()[1].press();
+  expect(send).not.toHaveBeenCalled();
+  await runtime.surface('other')?.root?.press();
+  expect(send.mock.calls[0][1]).toEqual({});
+  nodes()[0].edit(8);
+  expect(nodes()[1].disabled).toBe(false);
+  await nodes()[1].press();
+  expect(send.mock.calls[1][1].a2uiRendererDataModel.surfaces).toEqual({
+    [surfaceId]: { score: 8 },
+  });
+  runtime.dispose();
+});
+
+it.each([
+  { '@path': '/form' },
+  { '@call': 'formatString', args: { value: 'Score ${/form/score}' } },
+])('blocks indirect slider reads through %j until corrected', async (field) => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply(
+    create(
+      [
+        { id: 'root', component: 'Column', children: ['slider', 'save'] },
+        {
+          id: 'slider',
+          component: 'Slider',
+          max: 10,
+          value: { '@path': '/form/score' },
+        },
+        {
+          ...button,
+          id: 'save',
+          action: { event: { name: 'save', context: { field } } },
+        },
+        label,
+      ],
+      { form: { score: 75 } }
+    )
+  );
+  const nodes = () => runtime.surface(surfaceId)?.root?.children ?? [];
+  await nodes()[1].press();
+  expect(send).not.toHaveBeenCalled();
+  nodes()[0].edit(7);
+  await nodes()[1].press();
+  expect(send.mock.calls[0][0].action.context.field).toEqual(
+    '@path' in field ? { score: 7 } : 'Score 7'
+  );
+  runtime.dispose();
+});

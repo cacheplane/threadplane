@@ -1,7 +1,7 @@
 import { renderToString } from 'react-dom/server';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { surface } from '../../../test/a2ui.js';
+import { Host, store, surface } from '../../../test/a2ui.js';
 import { A2uiSurface, a2uiBasicCatalog } from '../index';
 
 afterEach(cleanup);
@@ -209,6 +209,30 @@ describe('A2UI display catalog', () => {
     expect(
       one({ component: 'Video', url: '' }).querySelector('video')
     ).toBeNull();
+  });
+
+  it('removes rejected audio sources and restores the named player', () => {
+    const surfaces = store([{
+      id: 'root', component: 'AudioPlayer',
+      url: { '@path': '/clip' }, description: 'Voice note',
+    }], { clip: '/first.mp3' });
+    const view = render(<Host surfaces={surfaces} />);
+    const audio = () => view.container.querySelector('audio');
+    const update = (value: string) => act(() => {
+      surfaces.apply({
+        version: '1.0',
+        updateDataModel: { surfaceId: 's', path: '/clip', value },
+      });
+    });
+    expect(audio()?.getAttribute('src')).toBe('/first.mp3');
+    for (const value of ['//invalid.example/bad.mp3', '', '   ']) {
+      update(value);
+      expect(audio()).toBeNull();
+    }
+    update('/recovered.mp3');
+    expect(audio()?.getAttribute('src')).toBe('/recovered.mp3');
+    expect(audio()?.getAttribute('aria-label')).toBe('Voice note');
+    surfaces.dispose();
   });
 
   it('renders an audio player named by its literal description', () => {

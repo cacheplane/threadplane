@@ -473,7 +473,9 @@ export function GenerativeUiContent({
   row,
   options,
   text,
+  locked,
 }: {
+  readonly locked?: boolean;
   readonly row: MessageRow;
   readonly options: MessageGenerativeUi;
   readonly text: ReactNode;
@@ -508,6 +510,16 @@ export function GenerativeUiContent({
       <div
         className="tp-chat-generative-ui"
         data-kind="a2ui"
+        inert={locked || undefined}
+        aria-busy={locked || undefined}
+        onClickCapture={
+          locked
+            ? (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+              }
+            : undefined
+        }
         data-streaming={String(streaming)}
       >
         <A2uiContent

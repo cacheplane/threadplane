@@ -9,7 +9,7 @@ Use React and React DOM `^19.2.4`.
 Let's [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) together so they use the same version.
 
 ```sh
-npm install --save-exact @threadplane/react@0.5.0-rc.1 @threadplane/core@0.5.0-rc.1 @threadplane/content@0.5.0-rc.1
+npm install --save-exact @threadplane/react@0.5.0-rc.2 @threadplane/core@0.5.0-rc.2 @threadplane/content@0.5.0-rc.2
 ```
 
 ## Send your first message
@@ -53,16 +53,16 @@ Run the command for your server.
 
 ```sh
 # LangGraph
-npm install --save-exact @threadplane/langgraph@0.5.0-rc.1
+npm install --save-exact @threadplane/langgraph@0.5.0-rc.2
 
 # AG-UI
-npm install --save-exact @threadplane/ag-ui@0.5.0-rc.1
+npm install --save-exact @threadplane/ag-ui@0.5.0-rc.2
 ```
 
 If your agent returns A2UI surfaces, install the protocol package as well.
 
 ```sh
-npm install --save-exact @threadplane/a2ui@0.5.0-rc.1
+npm install --save-exact @threadplane/a2ui@0.5.0-rc.2
 ```
 
 Copy the matching factory and pass it to `AgentProvider` as `createSession`.
@@ -108,8 +108,12 @@ Keep model credentials on the server.
 | `@threadplane/react/a2ui/v1` | `A2uiV1Surface` for A2UI Basic 1.0. Pass it a runtime from `@threadplane/a2ui/v1` and a `surfaceId`. |
 | `@threadplane/react/debug` | `ChatDebug`, a development panel for session state. |
 
+When using `A2uiMessageSurfaces`, return your submission promise from `onAction` and handle failures there. Returning `void` completes the callback immediately. Chat also blocks actions while the agent runs or refuses input.
+
 For [A2UI Basic 1.0](https://github.com/cacheplane/threadplane/blob/main/libs/a2ui/README.md#a2ui-basic-10), create a separate runtime for each agent in a session.
 Keep the runtime across renders and call `runtime.dispose()` when the session ends.
+
+Chat validates RPC frames in assistant text without executing them. For renderer or agent functions, feed live frames directly to a host-owned `createA2uiRuntime()` session with a return channel. Keep replayed history separate. Chat forms still accept edits and user actions.
 
 Import the stylesheets you use once in your app.
 

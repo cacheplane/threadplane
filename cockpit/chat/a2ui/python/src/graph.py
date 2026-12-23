@@ -678,6 +678,20 @@ def _action(content: str) -> dict[str, Any] | None:
         return None
     if any(isinstance(value, dict) for value in action["context"].values()):
         return None
+    # Basic TextField sends edited numbers as strings. Match the React
+    # booking form's positive safe integer before search and history replay.
+    if action["name"] == "bookingSubmit" and "passengers" in action["context"]:
+        count = action["context"]["passengers"]
+        if isinstance(count, str):
+            digits = count.lstrip("0")
+            if not (digits.isascii() and digits.isdecimal() and len(digits) <= 16):
+                return None
+            count = int(digits)
+        if isinstance(count, float) and count.is_integer():
+            count = int(count)
+        if type(count) is not int or not 0 < count <= 2**53 - 1:
+            return None
+        action["context"]["passengers"] = count
     for key in _CHOICE_KEYS:
         if key not in action["context"]:
             continue

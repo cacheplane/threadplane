@@ -89,6 +89,24 @@ function malformedCheck(node: ComponentNode) {
   );
 }
 
+// A range input clamps and snaps invalid values without firing an input
+// event. Project the same value in both views but never rewrite agent data.
+function sliderValue(value: number, min: number, max: number, steps: unknown) {
+  if (value <= min || max <= min) return min;
+  if (value >= max) return max;
+  if (typeof steps !== 'number' || steps <= 0) return value;
+  const step = (max - min) / steps;
+  if (!Number.isFinite(step) || step === 0) return value;
+  const index = Math.round((value - min) / step);
+  const snapped = index === steps ? max : min + index * step;
+  // Keep values such as 0.3 on a 0.1 grid despite floating-point noise.
+  const tolerance =
+    Number.EPSILON *
+    Math.max(Math.abs(value), Math.abs(snapped), Math.abs(min)) *
+    4;
+  return Math.abs(value - snapped) <= tolerance ? value : snapped;
+}
+
 // Native date/time strings are zero padded and normalized to local precision.
 // Keep optional empty fields valid. Required values still use authored checks.
 function dateBoundsError(props: Record<string, unknown>): string {
@@ -292,6 +310,30 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
   }
   const editable = !!writable('value');
   let fieldError = '';
+  if (isBasic && node.type === 'Slider') {
+    const { value, min = 0, max, steps } = props;
+    if (typeof min === 'number' && typeof max === 'number') {
+      props['max'] = Math.max(min, max);
+      props['step'] =
+        typeof steps === 'number' && steps > 0 && max > min
+          ? (max - min) / steps
+          : 'any';
+      const displayed =
+        typeof value === 'number' ? sliderValue(value, min, max, steps) : min;
+      props['value'] = displayed;
+      const binding = raw['value'];
+      if (
+        value !== displayed &&
+        binding instanceof WritableBinding &&
+        node.context
+      ) {
+        options.invalidFields.add(
+          node.context.dataContext.resolvePath(binding.path)
+        );
+        fieldError = 'Choose a valid value on the slider.';
+      }
+    }
+  }
   if (isBasic && node.type === 'DateTimeInput') {
     const binding = raw['value'];
     if (binding instanceof WritableBinding && node.context) {
