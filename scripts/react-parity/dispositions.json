@@ -1958,6 +1958,16 @@
       "reason": "Internal debug view. Internal state tree; safe rendering and bounded large-value display."
     },
     {
+      "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/a2ui-inspector.component.ts#A2uiInspectorComponent",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "planned",
+      "target": "libs/react/src/debug/debug-a2ui.tsx",
+      "reason": "Development A2UI tab: the React Devtools panel is to list the same message reports, with the same copy as the Angular tab."
+    },
+    {
       "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/decisions-inspector.component.ts#DecisionsInspectorComponent",
       "taskIds": [
         "T29"
@@ -9780,6 +9790,14 @@
         "T29"
       ],
       "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/a2ui-inspector.component.ts",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
       "status": "planned"
     },
     {
