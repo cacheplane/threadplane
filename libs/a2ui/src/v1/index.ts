@@ -459,7 +459,11 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
     // Keep the guard local to this surface and current for retained callbacks.
     const invalidFields = new Set<string>();
     invalidFieldPaths.set(id, invalidFields);
-    const projection: ViewOptions = { ...viewOptions, invalidFields };
+    const projection: ViewOptions = {
+      ...viewOptions,
+      invalidFields,
+      implicitClocks: new WeakSet(),
+    };
     const stop = effect(() => {
       const root = getValue(resolver.rootNode);
       const metadata = getValue(surface.metadataSignal);
