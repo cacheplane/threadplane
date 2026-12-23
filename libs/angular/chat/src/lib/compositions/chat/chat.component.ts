@@ -191,21 +191,6 @@ export function isPinned(
     }
     @media (min-width: 768px) { .chat-shell__sidebar { display: block; } }
     .chat-shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
-    .chat-empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 60px 20px;
-      color: var(--tplane-chat-text-muted);
-      text-align: center;
-      flex: 1;
-      min-height: 0;
-    }
-    .chat-empty[hidden] { display: none; }
-    .chat-empty__title { font-size: 1.125rem; font-weight: 500; color: var(--tplane-chat-text); margin: 0; }
-    .chat-empty__sub { margin: 0; font-size: var(--tplane-chat-font-size-sm); }
     .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-top: var(--tplane-chat-edge-pad); }
     .chat-scroll::-webkit-scrollbar { width: 6px; }
     .chat-scroll::-webkit-scrollbar-thumb { background: var(--tplane-chat-separator); border-radius: var(--tplane-chat-radius-launcher); }
@@ -214,46 +199,30 @@ export function isPinned(
     }
     .chat-footer-wrap { position: relative; }
     .chat-run-activity, .chat-interrupt-region { display: block; }
-    /* A pending approval sits in the transcript column, not edge to edge. */
-    .chat-interrupt-region {
-      box-sizing: border-box;
-      width: 100%;
-      max-width: var(--tplane-chat-max-width);
-      margin: 0 auto;
-      padding: 0 var(--tplane-chat-space-6);
-    }
     .chat-scroll:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -2px; }
     .chat-stopped-notice {
       display: flex;
       align-items: center;
       gap: var(--tplane-chat-space-2);
-      box-sizing: border-box;
-      width: 100%;
-      max-width: var(--tplane-chat-max-width);
-      margin: 0 auto;
-      /* Same column and inset as chat-message-list, so it aligns with replies. */
-      padding: 0 var(--tplane-chat-space-6);
-      color: var(--tplane-chat-text-muted);
-      font-size: var(--tplane-chat-font-size-sm);
-      line-height: var(--tplane-chat-line-height-tight);
     }
     .chat-stopped-notice svg { width: 12px; height: 12px; flex: none; }
-    /* An answered inline approval, shrunk to one muted line. */
-    .chat-approval-record {
-      margin: 0;
-      /* The assistant body's own inset, so the record lines up with the reply text. */
-      padding-inline-start: 4px;
+    .chat-stopped-notice, .chat-approval-record {
       color: var(--tplane-chat-text-muted);
       font-size: var(--tplane-chat-font-size-sm);
       line-height: var(--tplane-chat-line-height-tight);
     }
     .chat-approval-record[data-verdict='approved']::before { content: '✓ ' / ''; }
-    .chat-approval-record--floor {
+    /* Keep notices and approvals aligned with the transcript column. */
+    .chat-interrupt-region, .chat-stopped-notice, .chat-approval-record--floor {
       box-sizing: border-box;
       width: 100%;
       max-width: var(--tplane-chat-max-width);
       margin: 0 auto;
-      padding: 0 var(--tplane-chat-space-6) 0 calc(var(--tplane-chat-space-6) + 4px);
+      padding: 0 var(--tplane-chat-space-6);
+    }
+    .chat-approval-record--floor {
+      /* Match the extra inset of the assistant reply text. */
+      padding-left: calc(var(--tplane-chat-space-6) + 4px);
     }
     .chat-sr-only {
       position: absolute;
