@@ -391,6 +391,80 @@ describe('inspectA2uiMessage: end state', () => {
     ]);
   });
 
+  it('reports every undefined child of one component, in child order', () => {
+    expect(
+      inspectA2uiMessage([create(), update([col(['a', 'b'])])])
+    ).toMatchObject([
+      {
+        code: 'UNDEFINED_CHILD',
+        componentId: 'root',
+        fix: '"root" refers to "a", which no message defines.',
+      },
+      {
+        code: 'UNDEFINED_CHILD',
+        componentId: 'root',
+        fix: '"root" refers to "b", which no message defines.',
+      },
+    ]);
+  });
+
+  it('reports an undefined child once however many list rows name it', () => {
+    expect(
+      inspectA2uiMessage([
+        create(),
+        update([
+          {
+            id: 'root',
+            component: 'List',
+            children: { path: '/items', componentId: 'row' },
+          },
+          { id: 'row', component: 'Row', children: ['gone'] },
+        ]),
+        {
+          version: v,
+          updateDataModel: {
+            surfaceId: 's',
+            path: '/items',
+            value: ['one', 'two', 'three'],
+          },
+        },
+      ])
+    ).toEqual([
+      end(
+        'UNDEFINED_CHILD',
+        'warning',
+        '"row" refers to "gone", which no message defines.',
+        { surfaceId: 's', componentId: 'row' }
+      ),
+    ]);
+  });
+
+  it('lists function-call warnings before end-state findings', () => {
+    expect(
+      inspectA2uiMessage([
+        create(),
+        update([col(['t']), text('t'), text('loose')]),
+        {
+          version: v,
+          agentFunctionResponse: { functionCallId: 'unasked', value: 6 },
+        },
+      ])
+    ).toMatchObject([
+      { code: 'FUNCTION_CALL_NOT_CHECKED', line: 3 },
+      { code: 'UNATTACHED_COMPONENT', componentId: 'loose' },
+    ]);
+  });
+
+  it('judges attachment by the latest definition', () => {
+    expect(
+      inspectA2uiMessage([
+        create(),
+        update([col(['t', 'u']), text('t'), text('u')]),
+        update([col(['t'])]),
+      ])
+    ).toMatchObject([{ code: 'UNATTACHED_COMPONENT', componentId: 'u' }]);
+  });
+
   it('reports placeholders when the host renders fallbacks', () => {
     const options = { renderFallbacks: true };
     expect(

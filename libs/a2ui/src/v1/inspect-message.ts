@@ -129,9 +129,11 @@ function surfaceFindings(
     severity: MessageFinding['severity'],
     code: string,
     fix: string,
-    componentId?: string
+    componentId?: string,
+    // Tells apart findings that share a component, such as its undefined children.
+    detail?: string
   ) {
-    const key = JSON.stringify([code, componentId]);
+    const key = JSON.stringify([code, componentId, detail]);
     if (reported.has(key)) return;
     reported.add(key);
     findings.push({
@@ -168,7 +170,8 @@ function surfaceFindings(
         'warning',
         'UNDEFINED_CHILD',
         `"${parentId}" refers to "${id}", which no message defines.`,
-        parentId
+        parentId,
+        id
       );
     else if (state === 'unknown-type')
       report(
@@ -259,20 +262,23 @@ export function inspectA2uiMessage(
     },
   };
   try {
-    if (typeof source === 'string') {
-      // The stream gives the chat's line splitting, line limit and JSON errors.
-      const stream = createA2uiStream(target);
-      const start = source.search(/\S/);
-      stream.push(
-        start >= 0 && source.startsWith(marker, start)
-          ? source.slice(start + marker.length)
-          : source
-      );
-      stream.end();
-    } else for (const frame of source) target.apply(frame);
+    try {
+      if (typeof source === 'string') {
+        // The stream gives the chat's line splitting, line limit and JSON errors.
+        const stream = createA2uiStream(target);
+        const start = source.search(/\S/);
+        stream.push(
+          start >= 0 && source.startsWith(marker, start)
+            ? source.slice(start + marker.length)
+            : source
+        );
+        stream.end();
+      } else for (const frame of source) target.apply(frame);
+    } catch (error) {
+      return [rejection(error, current, applied + 1)];
+    }
+    // Outside the catch: a fault in this pass is not a refused frame.
     return [...warnings, ...endState(runtime, surfaces)];
-  } catch (error) {
-    return [rejection(error, current, applied + 1)];
   } finally {
     runtime.dispose();
   }
