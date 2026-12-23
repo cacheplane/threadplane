@@ -1792,9 +1792,27 @@ export class ChatComponent {
     coord.handleRenderEvent(agentRef, event);
   }
 
+  private readonly pendingA2ui = signal<{ agent: Agent; threadId: string | null } | undefined>(undefined);
+  private readonly a2uiDisabled = computed(() => {
+    const agent = this.agent();
+    const pending = this.pendingA2ui();
+    return isAgentRunning(agent) || isAgentInputBlocked(agent) ||
+      (pending?.agent === agent && pending.threadId === agent.threadId());
+  });
+
   onA2uiAction(message: object): void {
-    if (isAgentInputBlocked(this.agent())) return;
-    this.agent().submit({ message: JSON.stringify(message) }).catch(() => undefined);
+    if (this.a2uiDisabled()) return;
+    const agent = this.agent();
+    // Acquire before submit. The agent may publish its running state later.
+    const pending = { agent, threadId: agent.threadId() };
+    this.pendingA2ui.set(pending);
+    const release = () => this.pendingA2ui.update(current => current === pending ? undefined : current);
+    try {
+      void agent.submit({ message: JSON.stringify(message) }).then(release, release);
+    } catch (error) {
+      release();
+      throw error;
+    }
   }
 
   onA2uiEvent(event: RenderEvent, messageIndex: number, surfaceId: string): void {
@@ -2014,6 +2032,7 @@ export class ChatComponent {
     // Only the controls subscribe. A run transition must not refresh every row.
     actionsDisabled: computed(() => this.running() || this.inputBlocked()),
     trailingPlan: this.trailingPlan,
+    a2uiDisabled: this.a2uiDisabled,
     submitA2uiAction: this.submitA2uiAction,
     emitA2uiEvent: this.emitA2uiEvent,
     hasApprovalRecords: this.hasApprovalRecords,
