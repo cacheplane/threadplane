@@ -46,4 +46,23 @@ describe('the application agent (app.config.ts)', () => {
     await expect(agent.submit('and again')).resolves.toBe('success');
     expect(threads).toEqual([agent.threadId(), agent.threadId()]);
   });
+
+  it('reports its runs to the AG-UI DevTools in development', async () => {
+    servingAgent();
+    const reports: { adapter: string; eventType: string }[] = [];
+    const onReport = (event: Event) => reports.push((event as CustomEvent).detail);
+    window.addEventListener('threadplane:devtools', onReport);
+    try {
+      TestBed.configureTestingModule({ providers: appConfig.providers });
+      const agent = TestBed.runInInjectionContext(() => injectAgent(ITINERARY_AGENT));
+
+      await expect(agent.submit('say hi briefly')).resolves.toBe('success');
+
+      expect(reports).toContainEqual(
+        expect.objectContaining({ adapter: 'ag-ui', eventType: 'run:start' }),
+      );
+    } finally {
+      window.removeEventListener('threadplane:devtools', onReport);
+    }
+  });
 });

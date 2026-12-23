@@ -31,10 +31,9 @@ export const appConfig: ApplicationConfig = {
     provideAgent({
       createSession: async (context) =>
         createSession({
+          ...context,
           apiUrl: 'https://your-langgraph-deployment',
           assistantId: 'your-graph-name',
-          threadId: context.threadId,
-          onThreadId: context.onThreadId,
         }),
     }),
   ],
@@ -47,8 +46,8 @@ export const appConfig: ApplicationConfig = {
     provideAgent({
       createSession: async (context) =>
         createSession({
+          ...context,
           url: 'https://your.agent.endpoint',
-          threadId: context.threadId ?? undefined,
         }),
     }),
   ],
@@ -64,8 +63,8 @@ const adapters: readonly AdapterCase[] = [
     id: 'langgraph',
     label: 'LangGraph',
     config: langgraphConfig,
-    changed: [1, 8, 9, 10, 11],
-    changedLabel: '5 lines differ',
+    changed: [1, 9, 10],
+    changedLabel: '3 lines differ',
     backend: 'A LangGraph deployment that serves your graph by name.',
     announcement: 'The session comes from @threadplane/langgraph. The component is unchanged.',
   },
@@ -73,8 +72,8 @@ const adapters: readonly AdapterCase[] = [
     id: 'agui',
     label: 'AG-UI',
     config: aguiConfig,
-    changed: [1, 8, 9],
-    changedLabel: '3 lines differ',
+    changed: [1, 9],
+    changedLabel: '2 lines differ',
     backend: 'One endpoint that accepts a run and streams AG-UI events back.',
     announcement: 'The session comes from @threadplane/ag-ui. The component is unchanged.',
   },

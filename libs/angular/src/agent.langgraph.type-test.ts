@@ -67,6 +67,7 @@ export function everyField(
     clientOptions: context.clientOptions,
     reportOperationFailure: context.reportOperationFailure,
     developmentRuntime: context.developmentRuntime,
+    developmentTools: context.developmentTools,
   });
   // A host with no reporter and no client options passes `undefined` for both.
   createSession({

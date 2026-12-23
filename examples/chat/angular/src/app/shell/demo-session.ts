@@ -54,9 +54,11 @@ export function createDemoSession(
     threadId: context.threadId,
     onThreadId: context.onThreadId,
     reportOperationFailure: context.reportOperationFailure,
-    // The relay to the development-install collector: a factory that picks
-    // fields from the context reports nothing unless it passes this on.
+    // The relay to the development-install collector and the connection to the
+    // AG-UI DevTools extension: a factory that picks fields from the context
+    // reports to neither unless it passes them on.
     developmentRuntime: context.developmentRuntime,
+    developmentTools: context.developmentTools,
     stateType: type<DemoState>(),
   });
 }

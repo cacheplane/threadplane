@@ -1,6 +1,12 @@
 ## Unreleased
 
-Experimental. Nothing in this section is released, and no version is assigned yet.
+- **AG-UI DevTools** connects again to apps that spread the session context, as `createSession({ ...context, url })` does. The connection stopped for Angular in 0.4.0. Sessions created by React's `AgentProvider` now have it too. With AG-UI DevTools 0.2.0, LangGraph sessions get signal reports and scripted runs, and AG-UI sessions get scripted runs only (see the next entry). A factory that picks fields from the context must add `developmentTools: context.developmentTools`. Reports name the parts of the session's state that changed, never their values, and production builds contain none of it.
+- **Signal reports from AG-UI sessions need an AG-UI DevTools version newer than 0.2.0.** They are now version 2 and use the session's own field names, such as `interrupts` and `plan`. AG-UI DevTools 0.2.0 accepts only version 1, so its Signals tab shows nothing for an AG-UI session connected through `developmentTools`. That includes React apps whose `useAgentDevtools` reports it showed before, because the hook now steps aside when the factory spreads the context. Where the hook still reports, 0.2.0 still reads it. LangGraph reports stay at version 1.
+- **`useAgentDevtools` is deprecated** in `@threadplane/react/debug`. Create the session in `AgentProvider` and pass the context on instead. The hook still reports for sessions created without a provider.
+
+### Generative UI (experimental)
+
+Experimental, and not released yet.
 
 - **Generative UI in one conversation.** JSON Render, A2UI 1.0 and Intelligent UI blocks can share a conversation in React Chat and Angular Chat. Both chats now classify each assistant message with one shared decision, `classifyMessageContent(content, phase)` in `@threadplane/content/messages`. A spec or an A2UI stream is placed as the whole message. Intelligent UI blocks are placed inline in a Markdown answer, which keeps its message actions. User, system and tool messages are always plain Markdown.
 - **`@threadplane/content/messages`** adds `classifyMessageContent`, `renderableSpec`, `a2uiMarker`, `presentMessage`, `interactiveEligible`, `interactiveLimits`, `loadMessageParts`, `MessageRow.presentation` and the `interactive` and `parts` options of `createMessageContent`. The tracker `createMessageParts` has its own entry point, `@threadplane/content/message-parts`, so a Markdown-only application does not download it. `MessageRow.presentation` is additive; code that builds a `MessageRow` by hand must add it.
