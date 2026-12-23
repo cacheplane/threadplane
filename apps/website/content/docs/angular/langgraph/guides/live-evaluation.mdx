@@ -267,7 +267,8 @@ So a field is something we can count.
 
 I like to start with the checks that cost nothing and are never unsure.
 
-First, copy [`genui-eval.ts`](https://github.com/cacheplane/threadplane/blob/main/examples/chat/evals/genui-eval.ts) from the example into your `evals` folder.
+First, copy [`genui-eval.ts`](https://github.com/cacheplane/threadplane/blob/3c0f6aa875c6567182fba9758644e95aaca12b92/examples/chat/evals/genui-eval.ts) from the example into your `evals` folder.
+That link goes to the version of the file that runs on 0.4.0, and not to the latest one.
 It is a single file that imports only `@threadplane/core` and `@threadplane/a2ui`, and it is yours to change.
 
 Then save this as `evals/forms.eval.spec.ts`:
@@ -334,6 +335,9 @@ Now change the prompt back.
 
 A json-render spec gets the same checks after `JSON.parse`.
 
+Note, on 0.4.0 the parser skips a line that it cannot read, so `validateSurface` does not report that line.
+It does on 0.5.0-rc.2.
+
 When one of them fails, the message names the component.
 For a reply with a component that the catalog does not have, `validateSurface` returns:
 
@@ -352,6 +356,50 @@ There are two more cases worth a test:
 
 I think this half earns its place even if you never call a judge, and it is a good place to stop for today.
 The cost is that it knows structure and counts, and not meaning.
+
+### What changes in the next release?
+
+<Callout type="info" title="Not in 0.4.0">
+`inspectA2uiMessage` is not in the 0.4.0 packages, and it is not in 0.5.0-rc.2 either.
+It comes with the next release of `@threadplane/a2ui`, so keep `validateSurface` as it is until you upgrade.
+</Callout>
+
+`validateSurface` does not check props, so it passes a text field that is missing its `value`.
+The next release has one call that reports it, because it applies the whole message to the runtime that `<chat>` draws from.
+You could save it as `evals/expect-surface-draws.ts`:
+
+```ts
+import { inspectA2uiMessage } from '@threadplane/a2ui';
+import { expect } from 'vitest';
+
+export function expectSurfaceDraws(content: string) {
+  // The inspector does not check the marker, so check it here.
+  expect(content).toMatch(/^\s*---a2ui_JSON---/);
+  const findings = inspectA2uiMessage(content);
+  expect(findings.map((f) => `${f.severity} ${f.code}: ${f.fix}`)).toEqual([]);
+}
+```
+
+Then call `expectSurfaceDraws(surface!.text)` right before the `validateSurface` line.
+Keep both, because `validateSurface` still catches a few cases that the inspector cannot see.
+For a form with a phone field that no parent lists, the failure holds this line:
+
+```text
+warning UNATTACHED_COMPONENT: "phone" is not attached to "root", so it is never drawn.
+```
+
+A few things to note about the findings:
+
+- An `error` means that the message, or a whole surface in it, is not drawn.
+- A `warning` means that it is drawn with something missing.
+- If your app registers a catalog of its own, pass the same runtime options as the second argument.
+- A json-render spec is not an A2UI message, so leave this call out for that mode.
+
+Keep the count as well.
+A sign-up form with no password field draws perfectly well, so the inspector has nothing to say about it.
+
+The reference lists [every finding, and what the inspector cannot see](/docs/angular/a2ui/reference/parser-resolver-guards#inspect-a-finished-message).
+The [latest `genui-eval.ts`](https://github.com/cacheplane/threadplane/blob/main/examples/chat/evals/genui-eval.ts) already builds its `validateSurface` on this call, so you can copy that one after you upgrade.
 
 ## What can a count not tell me?
 
@@ -665,6 +713,7 @@ Start with the kind of failure, because each one points somewhere else:
 | `outcome` is not `'success'` | The agent did not answer: it is not running, or its own model call failed. | Read the agent's terminal first. Check `AGENT_URL` and `assistantId`. |
 | No surface was published | The model answered in prose, or the tool failed. | Print `run.messages`. If it answered in prose, look at the prompt that tells the agent when to build UI. |
 | `validateSurface` returns a line | The model wrote something your renderer cannot draw. | The line names the component. Fix the schema or the examples in the agent's prompt. |
+| `inspectA2uiMessage` returns a finding (next release) | The model wrote something that `<chat>` does not draw, or does not draw whole. | Read its `fix`, which says what is wrong. Fix the schema or the examples in the agent's prompt. |
 | The count is off | The model added or left out a field. | Run it again. If it happens twice, it is a finding, and not noise. |
 | `complete` or `extras` fails | The judge thinks the form is wrong. | Read `verdict.complete.evidence`, and then the form. The judge can be sure and wrong. |
 | The judge answered `404` | raven-1 is not turned on, or the model name is wrong. | See the [errors](/docs/shared/langgraph/guides/trajectory-judge#what-goes-wrong-and-what-does-it-look-like) on the judge page. |
@@ -687,6 +736,7 @@ There are three limits that I think you should know about before you rely on thi
 ## Can I see a complete suite?
 
 Yes, the one that this guide is based on is in the Threadplane repository, in [`examples/chat/evals`](https://github.com/cacheplane/threadplane/tree/main/examples/chat/evals).
+It already uses `inspectA2uiMessage`, which it reads from the repository's source.
 It runs eight prompts in both generative UI modes, A2UI and json-render, starts the agent for you, and prints a line for each run:
 
 ```text

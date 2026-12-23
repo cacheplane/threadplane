@@ -12,6 +12,7 @@
     },
     "eval": {
       "executor": "nx:run-commands",
+      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
       "cache": false,
       "options": {
         "command": "node ./node_modules/vitest/vitest.mjs run --config examples/chat/evals/vite.config.mts"

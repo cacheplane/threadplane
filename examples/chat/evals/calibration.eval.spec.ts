@@ -8,6 +8,7 @@ import {
   lastTurn,
   surfaceComponents,
   toTrajectory,
+  validateSurface,
   type TrajectoryMessage,
 } from './genui-eval';
 
@@ -51,6 +52,7 @@ it('says what the judge makes of a form with a field removed', async () => {
 
   const surface = findSurface(run);
   expect(surface?.kind).toBe('json-render');
+  expect(validateSurface(surface!), 'problems that keep the surface from drawing whole').toEqual([]);
   const fields = surfaceComponents(surface!).filter((c) => c.type === 'TextField');
   expect(fields).toHaveLength(3);
 
