@@ -3,6 +3,7 @@ import { createMarkdown } from '@threadplane/content/markdown';
 import { interactiveLimits } from '@threadplane/content/messages';
 import { interactiveAnswerBlocks } from '@threadplane/content/message-parts';
 import { publicProgram } from './protocol';
+import { createBlockLines } from './block-lines';
 import { messageProfile, profile } from '../server/profile';
 import type { Program, Compiler } from './language.js';
 export type { Program, Compiler, EarlyControl } from './language.js';
@@ -63,9 +64,7 @@ export function createMessageCompiler(
     content: '',
   });
   const regions: {
-    compiler: Compiler;
-    source: string;
-    closed: boolean;
+    lines: ReturnType<typeof createBlockLines>;
     programs: Program[];
   }[] = [];
   let content = '';
@@ -78,7 +77,8 @@ export function createMessageCompiler(
     if (ended) throw Error('Message compiler is closed');
     try {
       content += chunk;
-      if (content.length > limits.messageUnits) throw Error('Message too large');
+      if (content.length > limits.messageUnits)
+        throw Error('Message too large');
       markdown.update({
         generation: 'message',
         phase: final ? 'complete' : 'streaming',
@@ -86,7 +86,8 @@ export function createMessageCompiler(
       });
       const { root, document } = markdown.getSnapshot();
       const blocks = interactiveAnswerBlocks(document, root?.children ?? []);
-      if (blocks.size > limits.blocks) throw Error('Too many interactive regions');
+      if (blocks.size > limits.blocks)
+        throw Error('Too many interactive regions');
       let found = 0;
       for (const part of blocks.values()) {
         if (selected !== undefined && part.index !== selected) continue;
@@ -100,24 +101,10 @@ export function createMessageCompiler(
             programs.push(program);
             publish?.(index, program);
           });
-          compiler.push(':::jsx\n');
-          region = { compiler, source: '', programs, closed: false };
+          region = { lines: createBlockLines(compiler), programs };
           regions.push(region);
         }
-        if (
-          !part.source.startsWith(region.source) ||
-          (region.closed && region.source !== part.source)
-        )
-          throw Error('Interactive source changed');
-        if (part.source.length > region.source.length) {
-          region.compiler.push(part.source.slice(region.source.length));
-          region.source = part.source;
-        }
-        if (part.phase !== 'streaming' && !region.closed) {
-          region.compiler.push('\n:::\n');
-          region.compiler.finish();
-          region.closed = true;
-        }
+        region.lines.update(part.source, part.phase !== 'streaming');
       }
       if (found !== regions.length)
         throw Error('Interactive region disappeared');

@@ -8,7 +8,13 @@ import {
   type InteractivePart as ContentPart,
 } from '@threadplane/content/messages';
 import { createMessageParts } from '@threadplane/content/message-parts';
-import { compileAnswer, compileMessage } from './compiler-api';
+import {
+  compileAnswer,
+  compileMessage,
+  createCompiler,
+  createMessageCompiler,
+} from './compiler-api';
+import { createBlockLines } from './block-lines';
 import {
   createPartFeed,
   fromAgentMessage,
@@ -458,6 +464,62 @@ test('fromAgentMessage accepts an assistant message that also carries tool calls
   expect(feed.listeners.size).toBe(0);
 });
 
+// The parser shows the spaces of an unfinished line and takes them back when
+// a backtick arrives, because the line may then close the fence.
+test.each([
+  ['an indented closing fence', '', '  ```'],
+  ['a line of indented backticks', '  // Use\n  ``\n', '```'],
+  ['a comment that looks like a fence', '  /*\n  ```js\n  */\n', '```'],
+])(
+  'a message compiles at every token boundary with %s',
+  async (_, extra, close) => {
+    const block =
+      '```threadplane-ui-v1\nfunction Answer() {\n' +
+      extra +
+      '  return (<stack><text>Hi</text></stack>)\n}\n' +
+      close;
+    const content = `Before.\n\n${block}\n\nBetween.\n\n${block}\n\nAfter.`;
+    const expected = compileMessage(content);
+    expect(expected.map((programs) => programs.length)).toEqual([1, 1]);
+
+    const whole = createMessageCompiler();
+    for (const token of content) whole.push(token);
+    expect(whole.finish()).toEqual(expected);
+    for (let at = 1; at < content.length; at++) {
+      const split = createMessageCompiler();
+      split.push(content.slice(0, at));
+      split.push(content.slice(at));
+      expect(split.finish()).toEqual(expected);
+    }
+
+    const message = (text: string, done = false): Message => ({
+      id: 'a1',
+      role: 'assistant',
+      content: text,
+      delivery: done
+        ? { phase: 'complete', generation: 'run', outcome: 'success' }
+        : { phase: 'streaming', generation: 'run' },
+    });
+    const chat = session(message(''));
+    const answer = fromAgentMessage(chat, { id: 'a1', index: 1 });
+    const events = read(answer(new AbortController().signal));
+    await settled();
+    for (let end = 1; end <= content.length; end++)
+      chat.replace(message(content.slice(0, end)));
+    chat.replace(message(content, true));
+    expect((await events).at(-1)).toEqual({ type: 'done', revision: 1 });
+  }
+);
+
+test('a message compiler still refuses a block whose source is replaced', () => {
+  const lines = createBlockLines(createCompiler(() => undefined));
+  lines.update('function Answer() {\n  ', false);
+  lines.update('function Answer() {', false);
+  expect(() => lines.update('function Other() {\n', false)).toThrow(
+    'Interactive source changed'
+  );
+});
+
 test('fromAgentMessage follows identical text across a generation change', async () => {
   const { content } = turn('authorized mixed answer');
   const cut = content.indexOf('return');
@@ -623,11 +685,16 @@ test('an owner keeps a block that grows and replaces one that is another block',
   expect(ownPart(start, other, 'm1').generation).toBe(1);
   expect(ownPart(start, other).generation).toBe(1);
   // A finished block that grows is another block. Replayed from a prefix it is not.
-  expect(ownPart(start, part(source + '\n// more', 'complete'), 'm1').generation).toBe(1);
+  expect(
+    ownPart(start, part(source + '\n// more', 'complete'), 'm1').generation
+  ).toBe(1);
   const replay = ownPart(start, part(source.slice(0, 40), 'streaming'), 'm1');
   expect(replay.generation).toBe(0);
   expect(ownPart(replay, a, 'm1').generation).toBe(0);
-  expect(ownPart(replay, part(source.slice(0, 40) + 'x', 'streaming'), 'm1').generation).toBe(1);
+  expect(
+    ownPart(replay, part(source.slice(0, 40) + 'x', 'streaming'), 'm1')
+      .generation
+  ).toBe(1);
 
   // Token streaming, a withheld line and the closing snapshot are one block.
   let held = ownPart(undefined, part(lines[0] + '\n', 'streaming'));
@@ -643,9 +710,14 @@ test('an owner keeps a block that grows and replaces one that is another block',
   expect(held.generation).toBe(0);
   // A block that closes with less than the whole lines it streamed is
   // another block: its feed has already pushed the lines that are gone.
-  const streamed = ownPart(undefined, part('AAA\nBBB\nCCC\nDDD\n', 'streaming'));
+  const streamed = ownPart(
+    undefined,
+    part('AAA\nBBB\nCCC\nDDD\n', 'streaming')
+  );
   expect(ownPart(streamed, part('AAA', 'closed')).generation).toBe(1);
-  expect(ownPart(streamed, part('AAA\nBBB\nCCC\nDDD', 'closed')).generation).toBe(0);
+  expect(
+    ownPart(streamed, part('AAA\nBBB\nCCC\nDDD', 'closed')).generation
+  ).toBe(0);
   // A withheld last line is not a whole line.
   const withheld = ownPart(undefined, part('AAA\n  `', 'streaming'));
   expect(ownPart(withheld, part('AAA', 'closed')).generation).toBe(0);

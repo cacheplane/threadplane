@@ -1,5 +1,6 @@
 import type { AnswerSource } from './binding.js';
 import type { StreamEvent } from './api.js';
+import { createBlockLines } from './block-lines';
 
 // The compiler carries the parser. Load it when a block is first opened, so
 // a transcript with no authorized block never pays for it. The package build
@@ -189,9 +190,7 @@ export function createPartFeed(): PartFeed {
         const { createCompiler } = await loadCompiler();
         check();
         return new Promise<void>((resolve, reject) => {
-          // Source text already handed to the compiler, in whole lines.
-          let pushed = '';
-          let finished = false;
+          let lines: ReturnType<typeof createBlockLines>;
           let revision = 0;
           const compiler = createCompiler((program) => {
             revision = program.revision;
@@ -216,36 +215,10 @@ export function createPartFeed(): PartFeed {
               try {
                 if (phase === 'incomplete')
                   throw Error('Interactive block is incomplete');
-                if (finished) {
-                  if (phase !== 'streaming' && source !== pushed)
-                    throw Error('Interactive source changed');
-                } else if (phase === 'streaming') {
-                  const whole = source.slice(0, source.lastIndexOf('\n') + 1);
-                  if (whole.length > pushed.length) {
-                    if (!whole.startsWith(pushed))
-                      throw Error('Interactive source changed');
-                    const lines = whole.slice(pushed.length);
-                    pushed = whole;
-                    compiler.push(lines);
-                  } else if (
-                    !pushed.startsWith(source) &&
-                    !source.startsWith(pushed)
-                  )
-                    throw Error('Interactive source changed');
-                } else {
-                  let rest: string;
-                  if (source.startsWith(pushed))
-                    rest = source.slice(pushed.length) + '\n';
-                  // The last line feed belonged to the closing line.
-                  else if (pushed === source + '\n') rest = '';
-                  else throw Error('Interactive source changed');
-                  pushed = source;
-                  finished = true;
-                  compiler.push(rest + ':::\n');
-                  compiler.finish();
-                  if (!revision) throw Error('Missing interactive block');
-                }
-                if (finished && phase === 'complete') {
+                lines.update(source, phase !== 'streaming');
+                if (lines.finished && !revision)
+                  throw Error('Missing interactive block');
+                if (lines.finished && phase === 'complete') {
                   receive({ type: 'done', revision });
                   settle();
                 }
@@ -257,7 +230,7 @@ export function createPartFeed(): PartFeed {
           readers.add(reader);
           signal.addEventListener('abort', abort, { once: true });
           try {
-            compiler.push(':::jsx\n');
+            lines = createBlockLines(compiler);
           } catch (reason) {
             return settle({ reason });
           }
