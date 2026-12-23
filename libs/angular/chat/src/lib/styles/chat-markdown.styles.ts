@@ -11,6 +11,8 @@
 // (bullet/ordered/task), code (inline + fenced), blockquotes, horizontal
 // rules, tables, images, bold (`strong`), italic (`em`), strikethrough
 // (`del`/`s`).
+// Every block sits alone in its chat-md-* host, so the first and last rules test
+// the host's position. This note stays out of the string, which ships to browsers.
 export const CHAT_MARKDOWN_STYLES = `
   chat-streaming-md {
     display: block;
@@ -27,7 +29,6 @@ export const CHAT_MARKDOWN_STYLES = `
     line-height: 1.25;
     margin: 1.25rem 0 0.75rem;
   }
-  /* Every block sits alone in its chat-md-* host, so test the host's position, not the block's. */
   chat-streaming-md chat-md-heading:first-child > * { margin-top: 0; }
   chat-streaming-md h1 { font-size: 1.5em; font-weight: 700; }
   chat-streaming-md h2 { font-size: 1.25em; }
