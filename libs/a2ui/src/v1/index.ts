@@ -339,13 +339,16 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
     return catalog.withEntries([...catalog.components.values()], functions);
   });
   if (registrations.length) throw Error('Unknown or duplicate catalog action');
-  const viewOptions: ViewOptions = {
+  const viewOptions = {
     interactive: !options.readOnly,
     canSend: !!options.send,
     ambiguous,
     writableFields: options.writableFields,
   };
   const views = new Map<string, SurfaceView>();
+  // Every outbound event can include other surfaces' shared models.
+  // Withhold a model while its sliders disagree with the displayed values.
+  const invalidSliderPaths = new Map<string, Set<string>>();
   const cleanups = new Map<string, () => void>();
   const listeners = new Set<() => void>();
   let disposed = false,
@@ -365,7 +368,7 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
   function metadata(): TransportMetadata {
     if (!options.allowDataModel) return {};
     const entries = Array.from(processor.getSurfaces())
-      .filter(([, s]) => s.sendDataModel)
+      .filter(([id, s]) => s.sendDataModel && !invalidSliderPaths.get(id)?.size)
       .map(([id, s]) => [id, copyModelValue(s.dataModel.get('/'))]);
     return entries.length
       ? {
@@ -451,15 +454,20 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
       }
     );
     const resolver = new NodeResolver(surface);
+    // Keep the guard local to this surface and current for retained callbacks.
+    const invalidSliders = new Set<string>();
+    invalidSliderPaths.set(id, invalidSliders);
+    const projection: ViewOptions = { ...viewOptions, invalidSliders };
     const stop = effect(() => {
       const root = getValue(resolver.rootNode);
       const metadata = getValue(surface.metadataSignal);
+      invalidSliders.clear();
       views.set(id, {
         surfaceId: id,
         generation: current,
         metadata: metadata ? (copyJson(metadata) as Model) : undefined,
         root:
-          root && !root.isPlaceholder ? project(root, viewOptions) : undefined,
+          root && !root.isPlaceholder ? project(root, projection) : undefined,
       });
       if (!applying) notify();
     });
@@ -467,6 +475,7 @@ export function createA2uiRuntime(options: RuntimeOptions = {}): A2uiRuntime {
       errors.unsubscribe();
       stop();
       resolver.dispose();
+      invalidSliderPaths.delete(id);
       views.delete(id);
     });
   }

@@ -399,3 +399,40 @@ for (const name of Object.keys(examples)) {
     runtime.dispose();
   });
 }
+
+it('shows the snapped value and waits for a slider correction before submitting', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const price = { '@path': '/price' };
+  runtime.apply({ version: '1.0', createSurface: {
+    surfaceId: 's', catalogId: basicCatalogId, dataModel: { price: 3.2 },
+    components: [
+      { id: 'root', component: 'Column', children: ['price', 'save'] },
+      { id: 'price', component: 'Slider', label: 'Price', min: 0, max: 10, steps: 4, value: price },
+      { id: 'save', component: 'Button', child: 'title', action: { event: { name: 'save', context: { price } } } },
+      { id: 'title', component: 'Text', text: 'Save' },
+    ]
+  } });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const slider = host.querySelector('input')!;
+  const save = host.querySelector('button')!;
+  expect([slider.value, slider.step]).toEqual(['2.5', '2.5']);
+  expect(host.querySelector('label')?.textContent).toContain('Price: 2.5');
+  expect(host.querySelector('[role=alert]')).not.toBeNull();
+  expect(save.disabled).toBe(true);
+  slider.value = '5';
+  slider.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  expect(save.disabled).toBe(false);
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ price: 5 });
+  runtime.dispose();
+});
