@@ -174,9 +174,20 @@ export class A2uiChoicePickerComponent {
   /** Local, client-side option filter (only rendered when filterable). */
   protected readonly filterText = signal('');
 
+  // Match React's first occurrence for duplicate values, including chip keys.
+  private readonly distinctOptions = computed(() => {
+    const seen = new Set<string>();
+    return this.options().filter(({ value }) => {
+      if (seen.has(value)) return false;
+      seen.add(value);
+      return true;
+    });
+  });
+
   protected readonly visibleOptions = computed<ResolvedOption[]>(() => {
+    const opts = this.distinctOptions();
+    if (!this.filterable()) return opts;
     const f = this.filterText().trim().toLowerCase();
-    const opts = this.options();
     return f ? opts.filter(o => o.label.toLowerCase().includes(f)) : opts;
   });
 
@@ -209,14 +220,12 @@ export class A2uiChoicePickerComponent {
   }
 
   private toggled(value: string, checked: boolean): string[] {
-    const current = [...this.valueArray()];
-    const idx = current.indexOf(value);
-    if (checked && idx === -1) {
-      current.push(value);
-    } else if (!checked && idx !== -1) {
-      current.splice(idx, 1);
-    }
-    // Pass the updated array directly (typed value, no JSON stringification needed).
-    return current;
+    const selected = new Set(this.valueArray());
+    if (checked) selected.add(value);
+    else selected.delete(value);
+    // Include selections hidden by a local search, in declared option order.
+    return this.distinctOptions()
+      .filter(option => selected.has(option.value))
+      .map(option => option.value);
   }
 }
