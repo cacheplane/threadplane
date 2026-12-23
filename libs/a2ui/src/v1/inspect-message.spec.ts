@@ -170,6 +170,19 @@ describe('inspectA2uiMessage: rejections', () => {
     expect(inspectA2uiMessage(source)[0].line).toBe(2);
   });
 
+  it.each([
+    ['on its own first line', '---a2ui_JSON---\n'],
+    ['after a leading newline', '\n---a2ui_JSON---\n'],
+    ['with the first frame on the same line', '---a2ui_JSON---'],
+    ['after leading spaces', '  ---a2ui_JSON---\n'],
+  ])('strips a marker %s, as the chats do', (_name, prefix) => {
+    const bad = update([col(['t']), { ...text('t'), foo: 1 }]);
+    expect(inspectA2uiMessage(prefix + jsonl(...VALID))).toEqual([]);
+    expect(inspectA2uiMessage(prefix + jsonl(create(), bad))).toMatchObject([
+      { code: 'VALIDATION_FAILED', line: 2 },
+    ]);
+  });
+
   // Review Focus 1
   it('reads a last line with no newline, CRLF endings and blank lines alike', () => {
     const bad = update([col(['t']), { ...text('t'), foo: 1 }]);

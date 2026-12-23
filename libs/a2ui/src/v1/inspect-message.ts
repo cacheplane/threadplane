@@ -18,7 +18,7 @@ export interface MessageFinding extends Finding {
   readonly surfaceId?: string;
 }
 
-// The chat starts an A2UI message with this line.
+// The chats treat content that starts with this, after any whitespace, as A2UI.
 const marker = '---a2ui_JSON---';
 
 /** The finding for the frame that stopped the message. The frame is absent when its line was never read as JSON. */
@@ -73,7 +73,8 @@ function rejection(
 
 /**
  * Applies a finished message, as JSONL text or a list of frames, to a private read-only runtime and reports what it refuses.
- * Inspection stops at the first refused frame. It sends nothing and runs no function call. Host options that cannot create a runtime throw.
+ * Inspection stops at the first refused frame. Nothing is sent to the agent, no `callRendererFunction` request is run and no action is executed.
+ * Bindings are still resolved, which evaluates the host's catalog functions as rendering does. Host options that cannot create a runtime throw.
  */
 export function inspectA2uiMessage(
   source: string | readonly unknown[],
@@ -111,9 +112,11 @@ export function inspectA2uiMessage(
     if (typeof source === 'string') {
       // The stream gives the chat's line splitting, line limit and JSON errors.
       const stream = createA2uiStream(target);
-      const [first] = source.split('\n', 1);
+      const start = source.search(/\S/);
       stream.push(
-        first.trim() === marker ? source.slice(first.length + 1) : source
+        start >= 0 && source.startsWith(marker, start)
+          ? source.slice(start + marker.length)
+          : source
       );
       stream.end();
     } else for (const frame of source) target.apply(frame);
