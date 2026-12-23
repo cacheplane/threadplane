@@ -776,6 +776,61 @@ describe('development collector', () => {
     expect(developmentRuntime.dispose).toHaveBeenCalledTimes(1);
   });
 
+  // A session with client tools is handed its instrument options one by one.
+  it('is told of each request once by a session with client tools too', async () => {
+    const built = collector();
+    const factory = vi.fn((_install: SessionDevelopmentInstall) => built);
+    let call = 0;
+    const session = createSession(
+      {
+        url,
+        threadId: 't',
+        developmentRuntime: factory,
+        fetch: async (_url, init) => {
+          const body = JSON.parse(String(init?.body));
+          const life = (type: string) => ({
+            type,
+            threadId: body.threadId,
+            runId: body.runId,
+          });
+          return sse(
+            call++ === 0
+              ? [
+                  life('RUN_STARTED'),
+                  {
+                    type: 'TOOL_CALL_START',
+                    toolCallId: 'c1',
+                    toolCallName: 'f',
+                    parentMessageId: 'a1',
+                  },
+                  { type: 'TOOL_CALL_ARGS', toolCallId: 'c1', delta: '{}' },
+                  { type: 'TOOL_CALL_END', toolCallId: 'c1' },
+                  life('RUN_FINISHED'),
+                ]
+              : [life('RUN_STARTED'), life('RUN_FINISHED')]
+          );
+        },
+      },
+      { f: { description: 'f', parameters: {}, handler: () => 1 } }
+    );
+    expect(factory).toHaveBeenCalledTimes(1);
+    expect(factory.mock.calls[0][0].enabled()).toBe(true);
+    expect(built.touch).toHaveBeenCalledTimes(1);
+    expect(await session.submit('Go')).toBe('success');
+    // The submit made two requests: its own and the one with the tool result.
+    expect(call).toBe(2);
+    expect(factory).toHaveBeenCalledTimes(1);
+    expect(built.touch).toHaveBeenCalledTimes(3);
+    expect(kinds(built)).toEqual([
+      'transport.connected',
+      'runtime.first_stream_completed',
+      'transport.connected',
+      'runtime.first_stream_completed',
+    ]);
+    await session.dispose();
+    expect(built.dispose).toHaveBeenCalledTimes(1);
+  });
+
   it('reports no completion for a failed run, and survives a collector that throws', async () => {
     const developmentRuntime = {
       touch: vi.fn(() => {
