@@ -43,6 +43,48 @@ const components = [
 const createSurface = { surfaceId: 's', catalogId: basicCatalogId };
 const dataModel = { guest: '', label: 'Guest name' };
 
+it('drops rejected audio sources and restores the named player on recovery', async () => {
+  const runtime = createA2uiRuntime();
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [{
+        id: 'root', component: 'AudioPlayer',
+        url: { '@path': '/clip' }, description: 'Voice note',
+      }],
+      dataModel: { clip: '/first.mp3' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  const host: HTMLElement = fixture.nativeElement;
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await refresh();
+  const audio = () => host.querySelector('audio');
+  const update = async (value: string) => {
+    runtime.apply({
+      version: '1.0',
+      updateDataModel: { surfaceId: 's', path: '/clip', value },
+    });
+    await refresh();
+  };
+  expect(audio()?.getAttribute('src')).toBe('/first.mp3');
+  for (const value of ['//invalid.example/bad.mp3', '', '   ']) {
+    await update(value);
+    expect(audio()).toBeNull();
+  }
+  await update('/recovered.mp3');
+  expect(audio()?.getAttribute('src')).toBe('/recovered.mp3');
+  expect(audio()?.getAttribute('aria-label')).toBe('Voice note');
+  expect(audio()?.controls).toBe(true);
+  runtime.dispose();
+});
+
 it.each(['checkbox', 'chips'])(
   'disables read-only %s choices, including filtered results',
   async (displayStyle) => {
