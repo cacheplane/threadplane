@@ -61,7 +61,7 @@ The inspection is read-only. Nothing is sent to the agent, no `callRendererFunct
 | `code` | The code of the rejection, or one of the codes below. |
 | `fix` | A sentence that describes the problem. |
 | `path` | For a rejected frame, a JSON pointer into that frame where one is known. Otherwise `/`. |
-| `line` | The 1-based number of the frame: its non-empty line in text, or its position in an array. Set for rejections and `FUNCTION_CALL_NOT_CHECKED`. |
+| `line` | The 1-based number of the frame: its non-empty line in text, counted after the chat marker, when there is one, or its position in an array. Set for rejections and `FUNCTION_CALL_NOT_CHECKED`. |
 | `surfaceId` | The surface, when known. |
 | `componentId` | The component, when known. |
 
@@ -86,7 +86,7 @@ The first refused frame ends the inspection, and that rejection is the only find
 | `UNKNOWN_COMPONENT_TYPE` | `error` | `root` has a type that no registered catalog defines, so nothing is drawn. |
 | `UNKNOWN_COMPONENT_TYPE` | `warning` | Another component has an unknown type. A placeholder is drawn. |
 | `CYCLIC_REFERENCE` | `warning` | A component contains itself. A placeholder is drawn. |
-| `UNDEFINED_CHILD` | `warning` | A component refers to a child that no message defines. Reported once for each missing child. |
+| `UNDEFINED_CHILD` | `warning` | A component refers to a child that no message defines. Reported once for each component and missing child it refers to; `componentId` is the referring component. |
 | `UNATTACHED_COMPONENT` | `warning` | A defined component is not attached to `root`, so it is never drawn. |
 | `FUNCTION_CALL_NOT_CHECKED` | `warning` | The message holds a function call or response. Its outcome is not checked. |
 
