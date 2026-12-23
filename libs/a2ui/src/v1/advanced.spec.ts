@@ -26,6 +26,59 @@ const button = {
   child: 'label',
   action: { event: { name: 'save' } },
 };
+it('keeps invalid day values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      {
+        id: 'field',
+        component: 'DateTimeInput',
+        label: 'Day',
+        value,
+        enableDate: true,
+      },
+    ],
+    { answer: '2027-02-28' }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of [
+    '2027-02-30',
+    '0000-01-01',
+    '2027-02-01T25:00',
+    'no date',
+    '  ',
+  ]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of ['', '2028-02-29', '2027-05-06T15:04:03Z']) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
 it('guards date actions before the field, including retained actions and changing bounds', async () => {
   const send = vi.fn();
   const runtime = createA2uiRuntime({ send });
@@ -203,6 +256,62 @@ it('denies programmatic openUrl and reports exactly one error without the URL', 
   expect(JSON.stringify(send.mock.calls)).not.toContain('private');
   runtime.dispose();
 });
+it('keeps invalid amount values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      {
+        id: 'field',
+        component: 'TextField',
+        label: 'Amount',
+        value,
+        variant: 'number',
+      },
+    ],
+    { answer: '-12.5' }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of [
+    '12.5 USD',
+    '0x10',
+    '1e999',
+    '1.',
+    '+2',
+    ' ',
+    '1e',
+    'NaN',
+  ]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of ['', '0', 3, '-.5', '1e-2', '007', '-12.5']) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
 it('omits absent optional bindings so readiness-aware catalogs can mount inputs', () => {
   const r = createA2uiRuntime();
   r.apply(
@@ -221,6 +330,47 @@ it('omits absent optional bindings so readiness-aware catalogs can mount inputs'
   expect(r.surface(surfaceId)?.root?.props).not.toHaveProperty('placeholder');
   r.dispose();
 });
+it('keeps invalid consent values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      { id: 'field', component: 'CheckBox', label: 'Consent', value },
+    ],
+    { answer: true }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of ['false', 'true', 0, 1, 'yes', [], { approved: true }]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of [false, true]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
 it('maps a simple Markdown heading to native typography without HTML', () => {
   const runtime = createA2uiRuntime();
   runtime.apply(
@@ -277,6 +427,131 @@ it('fails closed on untyped check values and uses structured result precedence',
   expect(root().disabled).toBe(false);
   runtime.dispose();
 });
+it('keeps invalid seat values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      {
+        id: 'field',
+        component: 'ChoicePicker',
+        label: 'Seat',
+        value,
+        options: [
+          { label: 'Aisle', value: 'a' },
+          { label: 'Window', value: 'b' },
+        ],
+      },
+    ],
+    { answer: ['a'] }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of [['a', 'b'], ['gone'], ['b', 'b'], ['a', 'gone']]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of [[], ['a'], ['b'], 'a']) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
+it.each([
+  ['/seat', ['b']],
+  ['/seat/0', 'b'],
+] as const)(
+  'blocks reads of %s when an option disappears and recovers on return',
+  async (path, expected) => {
+    const send = vi.fn();
+    const runtime = createA2uiRuntime({ send });
+    const seat = { '@path': '/seat' };
+    const aisle = { label: 'Aisle', value: 'a' };
+    const windowSeat = { label: 'Window', value: 'b' };
+    const picker = {
+      id: 'choice',
+      component: 'ChoicePicker',
+      variant: 'multipleSelection',
+      value: seat,
+      options: [aisle, windowSeat],
+    };
+    runtime.apply(
+      create(
+        [
+          {
+            id: 'root',
+            component: 'Column',
+            children: ['choice', 'save', 'cancel'],
+          },
+          picker,
+          {
+            ...button,
+            id: 'save',
+            action: {
+              event: { name: 'save', context: { seat: { '@path': path } } },
+            },
+          },
+          {
+            ...button,
+            id: 'cancel',
+            child: 'cancelLabel',
+            action: {
+              event: {
+                name: 'cancel',
+                context: { id: { '@path': '/seatId' } },
+              },
+            },
+          },
+          label,
+          { ...label, id: 'cancelLabel', text: 'Cancel' },
+        ],
+        { seat: ['b'], seatId: '7' }
+      )
+    );
+    const change = (options: typeof picker.options) =>
+      runtime.apply({
+        version,
+        updateComponents: {
+          surfaceId,
+          components: [{ ...picker, options }],
+        },
+      });
+    change([aisle]);
+    const children = runtime.surface(surfaceId)?.root?.children;
+    if (!children) throw Error('Missing controls');
+    expect(children[0].props['value']).toEqual([]);
+    expect(runtime.model(surfaceId)).toEqual({ seat: ['b'], seatId: '7' });
+    expect(children[1].disabled).toBe(true);
+    expect(children[2].disabled).toBe(false);
+    await children[1].press();
+    expect(send).not.toHaveBeenCalled();
+    change([aisle, windowSeat]);
+    await runtime.surface(surfaceId)?.root?.children[1].press();
+    expect(send.mock.calls[0][0].action.context).toEqual({ seat: expected });
+    runtime.dispose();
+  }
+);
+
 it('writes typed values for each Basic input and fences history edits', () => {
   const fields = [
     { id: 'check', component: 'CheckBox', label: 'Agree' },

@@ -107,12 +107,43 @@ function sliderValue(value: number, min: number, max: number, steps: unknown) {
   return Math.abs(value - snapped) <= tolerance ? value : snapped;
 }
 
+// Check against the entire authored option list, never a view's local filter.
+// Project only recoverable selections. The model changes on the next user edit.
+function choiceError(props: Record<string, unknown>): string {
+  const value = props['value'];
+  if (value == null || value === '') return '';
+  const options = props['options'];
+  const available = new Set(
+    Array.isArray(options)
+      ? options.flatMap((item) =>
+          record(item) && typeof item['value'] === 'string' ? [item['value']] : []
+        )
+      : []
+  );
+  const selected = Array.isArray(value)
+    ? value
+    : [typeof value === 'number' ? String(value) : value];
+  const valid = new Set<string>();
+  for (const item of selected)
+    if (typeof item === 'string' && available.has(item)) valid.add(item);
+  const single = props['variant'] !== 'multipleSelection';
+  if (valid.size === selected.length && (!single || valid.size <= 1)) return '';
+  // Conflicting radios cannot represent the model. Clear the projection so
+  // either choice can produce a change event, including the last checked one.
+  props['value'] = single ? [] : [...valid];
+  return single ? 'Choose one available option.' : 'Review the available options.';
+}
+
 // Native date/time strings are zero padded and normalized to local precision.
 // Keep optional empty fields valid. Required values still use authored checks.
-function dateBoundsError(props: Record<string, unknown>): string {
-  if (!props['value'] || (!props['min'] && !props['max'])) return '';
+function dateInputError(props: Record<string, unknown>): string {
+  if (props['value'] == null || props['value'] === '') return '';
   const { type, value, min, max } = a2uiDateTimeInput(props);
-  if (!value) return '';
+  if (!value) {
+    if (type === 'time') return 'Enter a valid time.';
+    if (type === 'date') return 'Enter a valid date.';
+    return 'Enter a valid date and time.';
+  }
   // An inverted range on a native clock spans midnight.
   if (type === 'time' && min && max && min > max)
     return value < min && value > max
@@ -121,6 +152,18 @@ function dateBoundsError(props: Record<string, unknown>): string {
   if (min && value < min) return `Choose ${min} or later.`;
   if (max && value > max) return `Choose ${max} or earlier.`;
   return '';
+}
+
+// A native number control sanitizes malformed strings to an empty input.
+// Check the wire value before that happens, preserving valid numeric strings.
+function validNumber(value: unknown): boolean {
+  if (value == null || value === '') return true;
+  if (typeof value === 'number') return Number.isFinite(value);
+  return (
+    typeof value === 'string' &&
+    /^-?(?:[0-9]+(?:[.][0-9]+)?|[.][0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(value) &&
+    Number.isFinite(Number(value))
+  );
 }
 
 function usesInvalidField(
@@ -151,8 +194,15 @@ function usesInvalidField(
       return Object.values(value).some((item) => reads(item, parsed));
     const absolute = dataContext.resolvePath(path);
     if (paths.has(absolute) || absolute === '/') return true;
-    for (const field of paths)
-      if (field.startsWith(absolute + '/')) return true;
+    // An action can read the whole form or a single item of a selection.
+    for (const field of paths) {
+      if (
+        field === '/' ||
+        field.startsWith(absolute + '/') ||
+        absolute.startsWith(field + '/')
+      )
+        return true;
+    }
     return false;
   }
   return reads(action);
@@ -299,6 +349,20 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
   }
   const editable = !!writable('value');
   let fieldError = '';
+  if (isBasic && node.type === 'CheckBox') {
+    const binding = raw['value'];
+    if (binding instanceof WritableBinding && node.context) {
+      // The engine coerces a bound value for display. An action reads the
+      // original model instead, where even the string "false" is truthy.
+      const { dataContext } = node.context;
+      const path = dataContext.resolvePath(binding.path);
+      const original = getValue(dataContext.dataModel.getSignal(path));
+      if (original != null && typeof original !== 'boolean') {
+        fieldError = 'Choose a valid checkbox value.';
+        options.invalidFields.add(path);
+      }
+    }
+  }
   if (isBasic && node.type === 'Slider') {
     const { value, min = 0, max, steps } = props;
     if (typeof min === 'number' && typeof max === 'number') {
@@ -323,6 +387,16 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
       }
     }
   }
+  if (isBasic && node.type === 'ChoicePicker') {
+    const binding = raw['value'];
+    if (binding instanceof WritableBinding && node.context) {
+      fieldError = choiceError(props);
+      if (fieldError)
+        options.invalidFields.add(
+          node.context.dataContext.resolvePath(binding.path)
+        );
+    }
+  }
   if (isBasic && node.type === 'DateTimeInput') {
     // An empty value loses the only clue that an implicit clock is time-only.
     // Retain that inference for this node until new data or explicit flags arrive.
@@ -344,11 +418,24 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
     }
     const binding = raw['value'];
     if (binding instanceof WritableBinding && node.context) {
-      fieldError = dateBoundsError(props);
+      fieldError = dateInputError(props);
       if (fieldError)
         options.invalidFields.add(
           node.context.dataContext.resolvePath(binding.path)
         );
+    }
+  }
+  if (isBasic && node.type === 'TextField' && props['variant'] === 'number') {
+    const binding = raw['value'];
+    if (
+      binding instanceof WritableBinding &&
+      node.context &&
+      !validNumber(props['value'])
+    ) {
+      fieldError = 'Enter a valid number.';
+      options.invalidFields.add(
+        node.context.dataContext.resolvePath(binding.path)
+      );
     }
   }
   const invalid = malformedCheck(node);

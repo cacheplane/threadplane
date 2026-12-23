@@ -122,6 +122,63 @@ it('drops rejected audio sources and restores the named player on recovery', asy
   runtime.dispose();
 });
 
+it('blocks an invalid seat until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'ChoicePicker',
+      label: 'Seat',
+      value,
+      options: [
+        { label: 'Aisle', value: 'a' },
+        { label: 'Window', value: 'b' },
+      ],
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: ['a', 'b'] },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    'available option'
+  );
+  expect(host.querySelector(':checked')).toBeNull();
+  input.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: ['a'] });
+  runtime.dispose();
+});
+
 it.each(['checkbox', 'chips'])(
   'disables read-only %s choices, including filtered results',
   async (displayStyle) => {
@@ -171,6 +228,61 @@ it.each(['checkbox', 'chips'])(
     runtime.dispose();
   }
 );
+it('blocks an invalid amount until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'TextField',
+      label: 'Amount',
+      value,
+      variant: 'number',
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: '12.5 USD' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    'valid number'
+  );
+  expect(input.value).toBe('');
+  input.value = '-12.5';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: '-12.5' });
+  runtime.dispose();
+});
+
 it('keeps the first tab selected when a removed selection returns', async () => {
   const runtime = createA2uiRuntime();
   const tabs = (ids: string[]) => ({
@@ -260,6 +372,63 @@ it('renders each templated list item with its own label and sends its own action
   });
   runtime.dispose();
 });
+it('blocks an invalid day until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'DateTimeInput',
+      label: 'Day',
+      value,
+      enableDate: true,
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: '2027-02-30' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(
+    'valid date'
+  );
+  expect(input.value).toBe('');
+  input.value = '2027-02-28';
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({
+    answer: '2027-02-28',
+  });
+  runtime.dispose();
+});
+
 it('blocks out-of-range date edits without button checks and recovers on correction', async () => {
   const send = vi.fn();
   const runtime = createA2uiRuntime({ send });
@@ -516,6 +685,52 @@ it('keeps live and hidden attributes current on an overridden native view', asyn
   expect(host.querySelector('[aria-live="polite"]')).toBe(target);
   expect(target?.hasAttribute('aria-hidden')).toBe(false);
   expect(target?.hasAttribute('inert')).toBe(false);
+  runtime.dispose();
+});
+
+it('blocks a non-boolean checkbox value until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    { id: 'field', component: 'CheckBox', label: 'Consent', value },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const runtime = createA2uiRuntime({ send });
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: fields,
+      dataModel: { answer: 'false' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const input = host.querySelector('input');
+  const save = host.querySelector('button');
+  if (!input || !save) throw Error('Missing controls');
+  expect(save.disabled).toBe(true);
+  expect(host.querySelector('[role=alert]')?.textContent).toContain('checkbox');
+  expect(host.querySelector(':checked')).toBeNull();
+  input.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(save.disabled).toBe(false);
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: true });
   runtime.dispose();
 });
 
