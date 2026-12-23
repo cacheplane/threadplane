@@ -91,10 +91,14 @@ function malformedCheck(node: ComponentNode) {
 
 // Native date/time strings are zero padded and normalized to local precision.
 // Keep optional empty fields valid. Required values still use authored checks.
-function dateBoundsError(props: Record<string, unknown>): string {
-  if (!props['value'] || (!props['min'] && !props['max'])) return '';
+function dateInputError(props: Record<string, unknown>): string {
+  if (props['value'] == null || props['value'] === '') return '';
   const { type, value, min, max } = a2uiDateTimeInput(props);
-  if (!value) return '';
+  if (!value) {
+    if (type === 'time') return 'Enter a valid time.';
+    if (type === 'date') return 'Enter a valid date.';
+    return 'Enter a valid date and time.';
+  }
   // An inverted range on a native clock spans midnight.
   if (type === 'time' && min && max && min > max)
     return value < min && value > max
@@ -283,7 +287,7 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
   if (isBasic && node.type === 'DateTimeInput') {
     const binding = raw['value'];
     if (binding instanceof WritableBinding && node.context) {
-      fieldError = dateBoundsError(props);
+      fieldError = dateInputError(props);
       if (fieldError)
         options.invalidFields.add(
           node.context.dataContext.resolvePath(binding.path)

@@ -326,6 +326,44 @@ describe('A2UI ChoicePicker', () => {
   });
 });
 
+it('blocks an invalid day until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'DateTimeInput',
+      label: 'Day',
+      value,
+      enableDate: true,
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const surfaces = store(fields, { answer: '2027-02-30' }, { send });
+  const view = render(<Host surfaces={surfaces} />);
+  const input = view.getByLabelText('Day') as HTMLInputElement;
+  const save = view.getByRole('button') as HTMLButtonElement;
+  expect(save.disabled).toBe(true);
+  expect(view.getByRole('alert').textContent).toContain('valid date');
+  expect(input.value).toBe('');
+  fireEvent.change(input, { target: { value: '2027-02-28' } });
+  expect(save.disabled).toBe(false);
+  expect(view.queryByRole('alert')).toBeNull();
+  fireEvent.click(save);
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({
+    answer: '2027-02-28',
+  });
+  surfaces.dispose();
+});
+
 it('blocks out-of-range date edits without button checks and recovers on correction', async () => {
   const send = vi.fn();
   const day = { '@path': '/day' };
