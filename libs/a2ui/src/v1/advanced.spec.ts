@@ -26,6 +26,170 @@ const button = {
   child: 'label',
   action: { event: { name: 'save' } },
 };
+it('keeps invalid day values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      {
+        id: 'field',
+        component: 'DateTimeInput',
+        label: 'Day',
+        value,
+        enableDate: true,
+      },
+    ],
+    { answer: '2027-02-28' }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of [
+    '2027-02-30',
+    '0000-01-01',
+    '2027-02-01T25:00',
+    'no date',
+    '  ',
+  ]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of ['', '2028-02-29', '2027-05-06T15:04:03Z']) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
+it('guards date actions before the field, including retained actions and changing bounds', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const date = { '@path': '/day' };
+  runtime.apply(
+    create(
+      [
+        {
+          id: 'root',
+          component: 'Column',
+          children: ['save', 'date', 'cancel'],
+        },
+        {
+          ...button,
+          id: 'save',
+          action: { event: { name: 'save', context: { date } } },
+        },
+        {
+          id: 'date',
+          component: 'DateTimeInput',
+          value: date,
+          enableDate: true,
+          min: '2027-01-02',
+          max: { '@path': '/end' },
+        },
+        { ...button, id: 'cancel', action: { event: { name: 'cancel' } } },
+        label,
+      ],
+      { day: '2027-01-20', end: '2027-01-10' }
+    )
+  );
+  const nodes = () => runtime.surface(surfaceId)?.root?.children ?? [];
+  expect(nodes()[0].disabled).toBe(true);
+  expect(nodes()[0].hasAction()).toBe(false);
+  await nodes()[0].press();
+  expect(send).not.toHaveBeenCalled();
+  await nodes()[2].press();
+  expect(send.mock.calls[0][0].action.name).toBe('cancel');
+  expect(runtime.model(surfaceId)?.['day']).toBe('2027-01-20');
+  nodes()[1].edit('2027-01-10');
+  const save = nodes()[0];
+  expect(save.disabled).toBe(false);
+  await save.press();
+  expect(send.mock.calls[1][0].action.context).toEqual({ date: '2027-01-10' });
+  runtime.apply(update('/end', '2027-01-09'));
+  await save.press();
+  expect(send).toHaveBeenCalledTimes(2);
+  nodes()[1].edit('2027-01-01');
+  expect(nodes()[0].disabled).toBe(true);
+  nodes()[1].edit('2027-01-02');
+  expect(nodes()[0].disabled).toBe(false);
+  nodes()[1].edit('');
+  expect(nodes()[0].disabled).toBe(false);
+  expect(nodes()[1].errors).toEqual([]);
+  runtime.dispose();
+});
+
+it.each([
+  ['23:50', '22:00', '06:00', false, false],
+  ['01:00', '22:00', '06:00', false, false],
+  ['12:00', '22:00', '06:00', false, true],
+  ['12:00:01', '10:00', '12:00', false, true],
+  [
+    '2027-01-02T06:00:00+05:30',
+    '2027-01-02T00:30:00Z',
+    '2027-01-02T01:00:00Z',
+    true,
+    false,
+  ],
+  [
+    '2027-01-02T06:45:00+05:30',
+    '2027-01-02T00:30:00Z',
+    '2027-01-02T01:00:00Z',
+    true,
+    true,
+  ],
+] as const)(
+  'checks native time bounds for %s',
+  (value, min, max, enableDate, invalid) => {
+    const runtime = createA2uiRuntime({ send: vi.fn(), allowDataModel: true });
+    const frame = create(
+      [
+        { id: 'root', component: 'Column', children: ['time', 'save'] },
+        {
+          id: 'time',
+          component: 'DateTimeInput',
+          enableDate,
+          enableTime: true,
+          value: { '@path': '/time' },
+          min,
+          max,
+        },
+        { ...button, id: 'save' },
+        label,
+      ],
+      { time: value }
+    );
+    runtime.apply({
+      version,
+      createSurface: { ...frame.createSurface, sendDataModel: true },
+    });
+    const [time, save] = runtime.surface(surfaceId)?.root?.children ?? [];
+    expect(time.errors.length > 0).toBe(invalid);
+    expect(save.disabled).toBe(invalid);
+    expect(runtime.metadata().a2uiRendererDataModel === undefined).toBe(
+      invalid
+    );
+    runtime.dispose();
+  }
+);
+
 it('evaluates all non-privileged Basic functions in the submitted context', async () => {
   const calls = {
     required: { value: 'Ada' },
@@ -92,6 +256,62 @@ it('denies programmatic openUrl and reports exactly one error without the URL', 
   expect(JSON.stringify(send.mock.calls)).not.toContain('private');
   runtime.dispose();
 });
+it('keeps invalid amount values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      {
+        id: 'field',
+        component: 'TextField',
+        label: 'Amount',
+        value,
+        variant: 'number',
+      },
+    ],
+    { answer: '-12.5' }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of [
+    '12.5 USD',
+    '0x10',
+    '1e999',
+    '1.',
+    '+2',
+    ' ',
+    '1e',
+    'NaN',
+  ]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of ['', '0', 3, '-.5', '1e-2', '007', '-12.5']) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
 it('omits absent optional bindings so readiness-aware catalogs can mount inputs', () => {
   const r = createA2uiRuntime();
   r.apply(
@@ -110,6 +330,47 @@ it('omits absent optional bindings so readiness-aware catalogs can mount inputs'
   expect(r.surface(surfaceId)?.root?.props).not.toHaveProperty('placeholder');
   r.dispose();
 });
+it('keeps invalid consent values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      { id: 'field', component: 'CheckBox', label: 'Consent', value },
+    ],
+    { answer: true }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of ['false', 'true', 0, 1, 'yes', [], { approved: true }]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of [false, true]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
 it('maps a simple Markdown heading to native typography without HTML', () => {
   const runtime = createA2uiRuntime();
   runtime.apply(
@@ -166,6 +427,131 @@ it('fails closed on untyped check values and uses structured result precedence',
   expect(root().disabled).toBe(false);
   runtime.dispose();
 });
+it('keeps invalid seat values out of actions and shared metadata without rewriting the model', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send, allowDataModel: true });
+  const value = { '@path': '/answer' };
+  const frame = create(
+    [
+      { id: 'root', component: 'Column', children: ['save', 'field'] },
+      {
+        ...button,
+        id: 'save',
+        action: { event: { name: 'save', context: { answer: value } } },
+      },
+      label,
+      {
+        id: 'field',
+        component: 'ChoicePicker',
+        label: 'Seat',
+        value,
+        options: [
+          { label: 'Aisle', value: 'a' },
+          { label: 'Window', value: 'b' },
+        ],
+      },
+    ],
+    { answer: ['a'] }
+  );
+  runtime.apply({
+    version,
+    createSurface: { ...frame.createSurface, sendDataModel: true },
+  });
+  const retained = runtime.surface(surfaceId)?.root?.children[0];
+  if (!retained) throw Error('Missing submit button');
+  for (const input of [['a', 'b'], ['gone'], ['b', 'b'], ['a', 'gone']]) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.model(surfaceId)).toEqual({ answer: input });
+    expect(
+      runtime.surface(surfaceId)?.root?.children[1].errors.length
+    ).toBeGreaterThan(0);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeUndefined();
+    await retained.press();
+    expect(send).not.toHaveBeenCalled();
+  }
+  for (const input of [[], ['a'], ['b'], 'a']) {
+    runtime.apply(update('/answer', input));
+    expect(runtime.surface(surfaceId)?.root?.children[0].disabled).toBe(false);
+    expect(runtime.metadata().a2uiRendererDataModel).toBeDefined();
+  }
+  runtime.dispose();
+});
+
+it.each([
+  ['/seat', ['b']],
+  ['/seat/0', 'b'],
+] as const)(
+  'blocks reads of %s when an option disappears and recovers on return',
+  async (path, expected) => {
+    const send = vi.fn();
+    const runtime = createA2uiRuntime({ send });
+    const seat = { '@path': '/seat' };
+    const aisle = { label: 'Aisle', value: 'a' };
+    const windowSeat = { label: 'Window', value: 'b' };
+    const picker = {
+      id: 'choice',
+      component: 'ChoicePicker',
+      variant: 'multipleSelection',
+      value: seat,
+      options: [aisle, windowSeat],
+    };
+    runtime.apply(
+      create(
+        [
+          {
+            id: 'root',
+            component: 'Column',
+            children: ['choice', 'save', 'cancel'],
+          },
+          picker,
+          {
+            ...button,
+            id: 'save',
+            action: {
+              event: { name: 'save', context: { seat: { '@path': path } } },
+            },
+          },
+          {
+            ...button,
+            id: 'cancel',
+            child: 'cancelLabel',
+            action: {
+              event: {
+                name: 'cancel',
+                context: { id: { '@path': '/seatId' } },
+              },
+            },
+          },
+          label,
+          { ...label, id: 'cancelLabel', text: 'Cancel' },
+        ],
+        { seat: ['b'], seatId: '7' }
+      )
+    );
+    const change = (options: typeof picker.options) =>
+      runtime.apply({
+        version,
+        updateComponents: {
+          surfaceId,
+          components: [{ ...picker, options }],
+        },
+      });
+    change([aisle]);
+    const children = runtime.surface(surfaceId)?.root?.children;
+    if (!children) throw Error('Missing controls');
+    expect(children[0].props['value']).toEqual([]);
+    expect(runtime.model(surfaceId)).toEqual({ seat: ['b'], seatId: '7' });
+    expect(children[1].disabled).toBe(true);
+    expect(children[2].disabled).toBe(false);
+    await children[1].press();
+    expect(send).not.toHaveBeenCalled();
+    change([aisle, windowSeat]);
+    await runtime.surface(surfaceId)?.root?.children[1].press();
+    expect(send.mock.calls[0][0].action.context).toEqual({ seat: expected });
+    runtime.dispose();
+  }
+);
+
 it('writes typed values for each Basic input and fences history edits', () => {
   const fields = [
     { id: 'check', component: 'CheckBox', label: 'Agree' },
@@ -494,6 +880,50 @@ it('round trips a scoped binding only through an authorized RPC contract', async
   expect(run.mock.calls[0][0]).toEqual({ n: 'bound' });
   expect(run.mock.calls[1][0]).toEqual({ n: null });
   await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+  runtime.dispose();
+});
+
+it('requires both the slider and date to be in range before a shared submission', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const day = { '@path': '/day' };
+  const price = { '@path': '/price' };
+  runtime.apply(
+    create(
+      [
+        { id: 'root', component: 'Column', children: ['save', 'slider', 'day'] },
+        {
+          ...button,
+          id: 'save',
+          action: { event: { name: 'save', context: { day, price } } },
+        },
+        { id: 'slider', component: 'Slider', min: 10, max: 20, value: price },
+        {
+          id: 'day',
+          component: 'DateTimeInput',
+          enableDate: true,
+          max: '2027-01-10',
+          value: day,
+        },
+        label,
+      ],
+      { price: 75, day: '2027-01-20' }
+    )
+  );
+  const nodes = () => runtime.surface(surfaceId)?.root?.children ?? [];
+  expect(nodes()[0].disabled).toBe(true);
+  nodes()[1].edit(20);
+  expect(nodes()[0].disabled).toBe(true);
+  await nodes()[0].press();
+  expect(send).not.toHaveBeenCalled();
+  nodes()[2].edit('2027-01-10');
+  expect(nodes()[0].disabled).toBe(false);
+  await nodes()[0].press();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0][0].action.context).toEqual({
+    day: '2027-01-10',
+    price: 20,
+  });
   runtime.dispose();
 });
 

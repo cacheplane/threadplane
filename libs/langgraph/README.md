@@ -77,7 +77,7 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-The factory returns a Promise, so this package loads on demand, out of the initial bundle. Spread the whole `context`. It carries `threadId`, `onThreadId`, the app-wide `clientOptions`, the host's `reportOperationFailure` and `developmentRuntime`, each under the name `createSession` reads, so nothing is dropped and no cast is needed. An unset field arrives as `undefined` or `null`, which `createSession` treats as omitted.
+The factory returns a Promise, so this package loads on demand, out of the initial bundle. Spread the whole `context`. It carries `threadId`, `onThreadId`, the app-wide `clientOptions`, the host's `reportOperationFailure`, `developmentRuntime` and `developmentTools`, each under the name `createSession` reads, so nothing is dropped and no cast is needed. An unset field arrives as `undefined` or `null`, which `createSession` treats as omitted.
 
 In React, create the session and pass it to `useAgent(session)` from `@threadplane/react`.
 
@@ -89,7 +89,7 @@ The package root is the whole public surface. Everything is exported from `@thre
 
 - `createSession(options, tools?)` and its types `SessionOptions`, `LangGraphSession`, `LangGraphResumeOptions`.
 - What a submit and a run accept: `LangGraphSubmitInput`, `LangGraphSubmitState`, `LangGraphInputState`, `LangGraphRunOptions`, `LangGraphRunSettings`, `LangGraphRunConfigurable`.
-- Host hooks a binding or a development tool supplies: `LangGraphTelemetrySink`, `LangGraphTelemetryEvent`, `LangGraphTelemetryPayload`, `LangGraphDevelopmentRuntime`, `LangGraphDevtoolsSink`, `LangGraphDevtoolsSignal`, `LangGraphScriptedRun`, `LangGraphScriptedRuns`, `A2uiRendererCapabilities`, `RuntimeOperationFailureReporter`.
+- Host hooks a binding or a development tool supplies: `LangGraphTelemetrySink`, `LangGraphTelemetryEvent`, `LangGraphTelemetryPayload`, `LangGraphDevelopmentRuntime`, `LangGraphDevtoolsSink`, `LangGraphDevtoolsSignal`, `LangGraphScriptedRun`, `LangGraphScriptedRuns`, `LangGraphDevelopmentToolsFactory`, `LangGraphDevelopmentTools`, `A2uiRendererCapabilities`, `RuntimeOperationFailureReporter`.
 
 **The snapshot**
 

@@ -9,17 +9,15 @@ const changed = (region: HTMLElement) =>
   [...region.querySelectorAll('.blog-rt-line[data-changed]')].map((line) => line.textContent?.trim());
 
 describe('SessionSwapFigure', () => {
-  it('starts on LangGraph with its five differing lines marked', () => {
+  it('starts on LangGraph with its three differing lines marked', () => {
     render(<SessionSwapFigure />);
     expect(screen.getByRole('radio', { name: 'LangGraph' }).getAttribute('aria-checked')).toBe('true');
     expect(changed(config())).toEqual([
       "import { createSession } from '@threadplane/langgraph';",
       "apiUrl: 'https://your-langgraph-deployment',",
       "assistantId: 'your-graph-name',",
-      'threadId: context.threadId,',
-      'onThreadId: context.onThreadId,',
     ]);
-    expect(within(config()).getByText('5 lines differ')).toBeTruthy();
+    expect(within(config()).getByText('3 lines differ')).toBeTruthy();
   });
 
   it('switching to AG-UI changes the factory and leaves the component alone', () => {

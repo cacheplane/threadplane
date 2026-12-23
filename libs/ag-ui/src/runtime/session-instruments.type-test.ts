@@ -1,6 +1,7 @@
 import type { AGUIEvent } from '@ag-ui/client';
 import { createSession } from './create-session';
 import type {
+  SessionDevelopmentToolsFactory,
   SessionDevtools,
   SessionTelemetrySink,
 } from './session-instruments';
@@ -53,3 +54,13 @@ createSession({
   // @ts-expect-error a scripted run has events
   devtools: { takeScriptedRun: () => ({ frames: [] }) },
 });
+// The shape a framework binding's factory has, which this package never imports.
+declare const bindingTools: (about: { readonly adapter: string }) =>
+  | {
+      report(cause: string, changed: readonly string[]): void;
+      takeScriptedRun(): unknown | null;
+    }
+  | undefined;
+const developmentTools: SessionDevelopmentToolsFactory = bindingTools;
+createSession({ url: 'u', developmentTools });
+createSession({ url: 'u', developmentTools: bindingTools });

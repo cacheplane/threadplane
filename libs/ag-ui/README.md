@@ -94,7 +94,7 @@ The package root is the whole public surface. Everything is exported from `@thre
 **The session**
 
 - `createSession(options, tools?)` and its types `SessionOptions`, `DeclaredSessionOptions`, `SessionCommonOptions`, `HttpSessionSource`, `AgentSessionSource`, `Session`, `ClientToolSession`, `ResumeOptions`.
-- The option groups `SessionCommonOptions` is composed from: `DurabilityOptions` (`persistence`, `replay`) and `InstrumentOptions` (`telemetry`, `devtools`, `developmentRuntime`, `reportOperationFailure`, `a2uiRendererCapabilities`), with `SessionAgent`, `OperationFailureReporter` and `OperationFailureCode`.
+- The option groups `SessionCommonOptions` is composed from: `DurabilityOptions` (`persistence`, `replay`) and `InstrumentOptions` (`telemetry`, `devtools`, `developmentTools`, `developmentRuntime`, `reportOperationFailure`, `a2uiRendererCapabilities`), with `SessionAgent`, `OperationFailureReporter` and `OperationFailureCode`.
 - What a submit accepts: `SubmitInput`, `SubmitState`, `ApplicationState`.
 
 **The snapshot**
@@ -123,7 +123,7 @@ The package root is the whole public surface. Everything is exported from `@thre
 
 **Host hooks**
 
-- `SessionTelemetrySink`, `SessionTelemetryEvent`, `SessionTelemetryProperties`, `SessionRequestType`, `SessionDevtools`, `ScriptedRun`.
+- `SessionTelemetrySink`, `SessionTelemetryEvent`, `SessionTelemetryProperties`, `SessionRequestType`, `SessionDevtools`, `ScriptedRun`, `SessionDevelopmentToolsFactory`, `SessionDevelopmentTools`.
 
 **Testing**
 

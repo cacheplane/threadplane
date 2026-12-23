@@ -1,3 +1,11 @@
+import {
+  ɵcreateDevelopmentTools,
+  type AgentDevtoolsFactory,
+} from './devtools/development-tools.js';
+import { ɵmarkSelfReporting } from './devtools/self-reporting.js';
+
+declare const process: { readonly env: { readonly NODE_ENV?: string } };
+
 /** What `AgentProvider` hands its session factory each time it needs a session. */
 export interface AgentSessionFactoryContext {
   /** The thread the new session belongs to, or null for a new empty one. */
@@ -7,6 +15,15 @@ export interface AgentSessionFactoryContext {
    * session as its `onThreadId`. A report from a replaced session is ignored.
    */
   readonly onThreadId: (threadId: string) => void;
+  /**
+   * Connects the session to the AG-UI DevTools browser extension. Pass it to
+   * the session as its `developmentTools`, as spreading the context does.
+   * A factory that picks fields from the context must pass this one on, or
+   * DevTools is told nothing. Every session of one provider is given the same
+   * function, so they all report as one agent. Absent in a production build and
+   * on a page that opted out.
+   */
+  readonly developmentTools?: AgentDevtoolsFactory;
 }
 
 /** The members of a session the host relies on. */
@@ -52,6 +69,29 @@ function settle(run: () => unknown): void {
   } catch {
     /* A session being replaced or disposed cannot fail the host. */
   }
+}
+
+/**
+ * The devtools factory for the sessions behind `facade`, which is marked once
+ * a backend connects through it. DevTools cannot stop a host being created.
+ */
+function developmentToolsFor(facade: object): AgentDevtoolsFactory | undefined {
+  try {
+    if (process.env.NODE_ENV !== 'production') {
+      const connect = ɵcreateDevelopmentTools();
+      return (
+        connect &&
+        ((about) => {
+          const tools = connect(about);
+          if (tools) ɵmarkSelfReporting(facade);
+          return tools;
+        })
+      );
+    }
+  } catch {
+    /* The sessions go without it. */
+  }
+  return undefined;
 }
 
 export interface SessionHostOptions<TSession extends HostedSession> {
@@ -115,6 +155,7 @@ export function createSessionHost<TSession extends HostedSession>(
           if (!binding.session) binding.reported = id;
           else if (active === binding) adoptThreadId(id);
         },
+        ...(developmentTools && { developmentTools }),
       });
     } catch (error) {
       failed(binding, error);
@@ -252,6 +293,9 @@ export function createSessionHost<TSession extends HostedSession>(
     defineProperty: () => false,
     deleteProperty: () => false,
   }) as unknown as TSession;
+
+  // Built once: every session of this host reports under its one agent id.
+  const developmentTools = developmentToolsFor(session);
 
   return {
     session,

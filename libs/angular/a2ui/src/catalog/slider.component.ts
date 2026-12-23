@@ -15,6 +15,7 @@ import { emitBinding } from './emit-binding';
       }
       <input
         [id]="_inputId"
+        [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
         type="range"
         class="a2ui-slider__input"
         [min]="min()"
@@ -25,8 +26,8 @@ import { emitBinding } from './emit-binding';
         (input)="onInput($event)"
       />
       @if (errorText()) {
-      <div class="a2ui-check-error" role="alert">{{ errorText() }}</div>
-    }
+        <div class="a2ui-check-error" role="alert" [id]="_inputId + '-error'">{{ errorText() }}</div>
+      }
     </div>
   `,
   styles: [`

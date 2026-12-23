@@ -3,6 +3,7 @@ declare const ngDevMode: boolean;
 
 /** The adapters that report. */
 export type DevtoolsAdapter = 'langgraph' | 'ag-ui';
+export const DEVTOOLS_ADAPTERS: readonly DevtoolsAdapter[] = ['langgraph', 'ag-ui'];
 
 /**
  * The closed signal vocabulary per adapter. A consumer (the AG-UI DevTools
@@ -14,12 +15,15 @@ export const LANGGRAPH_DEVTOOLS_SIGNALS = [
   'isThreadLoading', 'toolProgress', 'toolCalls', 'messageMetadata', 'subagents', 'queue', 'custom',
 ] as const;
 export const AG_UI_DEVTOOLS_SIGNALS = [
-  'messages', 'status', 'isLoading', 'error', 'toolCalls', 'state', 'interrupt',
-  'customEvents', 'activities', 'interruptSession',
+  'messages', 'status', 'error', 'toolCalls', 'state', 'interrupts', 'subagents', 'plan',
+  'decisions', 'usage', 'decision', 'inputBlocked', 'clientTools',
 ] as const;
 
 export type LangGraphDevtoolsSignal = (typeof LANGGRAPH_DEVTOOLS_SIGNALS)[number];
 export type AgUiDevtoolsSignal = (typeof AG_UI_DEVTOOLS_SIGNALS)[number];
+
+/** The report version per adapter. The AG-UI vocabulary changed after its version 1. */
+const REPORT_VERSIONS = { langgraph: 1, 'ag-ui': 2 } as const;
 
 /** Labels for writes that no protocol event caused. */
 export type DevtoolsPseudoEvent = 'run:start' | 'run:end' | 'history' | 'reset' | 'submit' | 'queue' | 'branch';
@@ -41,6 +45,13 @@ export interface DevtoolsEmitter<Name extends string = string> {
   outside<R>(label: DevtoolsPseudoEvent, run: () => R): R;
 }
 
+/** Who a report says it is from. Emitters given the same identity share its id and its counter. */
+export interface DevtoolsIdentity {
+  readonly agent: string;
+  /** The next report's `seq`, from 1. */
+  nextSeq(): number;
+}
+
 type EmitterFor<A extends DevtoolsAdapter> = DevtoolsEmitter<
   A extends 'langgraph' ? LangGraphDevtoolsSignal : AgUiDevtoolsSignal
 >;
@@ -57,28 +68,33 @@ let fallbackAgentId = 0;
  *
  * Each closed report is dispatched on `window` as a `threadplane:devtools`
  * `CustomEvent` whose detail is `{ v, agent, adapter, seq, eventType, wrote, tMs }`
- * — signal names and timing only, never signal values.
+ * — signal names and timing only, never signal values. `v` is 1 for
+ * `langgraph` and 2 for `ag-ui`. An emitter is its own agent unless it is
+ * given an `identity` to share.
  *
  * @internal Adapter seam for `@threadplane/langgraph` and `@threadplane/ag-ui`; not a public API.
  */
-export function ɵcreateDevtoolsEmitter<A extends DevtoolsAdapter>(adapter: A): EmitterFor<A> | null {
+export function ɵcreateDevtoolsEmitter<A extends DevtoolsAdapter>(
+  adapter: A,
+  identity?: DevtoolsIdentity,
+): EmitterFor<A> | null {
   // Production builds define ngDevMode as false, which folds this branch away
   // and with it every trace of the emitter (see scripts/verify-devtools-bundle.mjs).
   if ((typeof ngDevMode === 'undefined' || ngDevMode) && isDevMode()) {
-    return createDevelopmentEmitter(adapter) as EmitterFor<A> | null;
+    return createDevelopmentEmitter(adapter, identity) as EmitterFor<A> | null;
   }
   return null;
 }
 
-function createDevelopmentEmitter(adapter: DevtoolsAdapter): DevtoolsEmitter | null {
-  if (typeof window === 'undefined' || typeof CustomEvent !== 'function') return null;
-  if (optedOut()) return null;
+function createDevelopmentEmitter(
+  adapter: DevtoolsAdapter,
+  identity: DevtoolsIdentity = createDevtoolsIdentity(),
+): DevtoolsEmitter | null {
+  if (!devtoolsAvailable()) return null;
 
   const vocabulary: ReadonlySet<string> = new Set<string>(
     adapter === 'langgraph' ? LANGGRAPH_DEVTOOLS_SIGNALS : AG_UI_DEVTOOLS_SIGNALS,
   );
-  const agent = newAgentId();
-  let seq = 0;
   let depth = 0;
   let eventType = '';
   let startedAt = 0;
@@ -99,8 +115,10 @@ function createDevelopmentEmitter(adapter: DevtoolsAdapter): DevtoolsEmitter | n
     // An event that wrote nothing is not worth a report; the page also learns
     // nothing about listeners either way, since dispatch has no reply.
     if (names.length === 0 || optedOut()) return;
-    seq += 1;
-    const detail = { v: 1 as const, agent, adapter, seq, eventType, wrote: names, tMs: startedAt };
+    const detail = {
+      v: REPORT_VERSIONS[adapter], agent: identity.agent, adapter, seq: identity.nextSeq(),
+      eventType, wrote: names, tMs: startedAt,
+    };
     try {
       window.dispatchEvent(new CustomEvent('threadplane:devtools', { detail }));
     } catch {
@@ -124,6 +142,17 @@ function createDevelopmentEmitter(adapter: DevtoolsAdapter): DevtoolsEmitter | n
       }
     },
   };
+}
+
+/** A new agent id with its own counter. */
+export function createDevtoolsIdentity(): DevtoolsIdentity {
+  let seq = 0;
+  return { agent: newAgentId(), nextSeq: () => ++seq };
+}
+
+/** Whether there is a page to report to and it has not opted out. */
+export function devtoolsAvailable(): boolean {
+  return typeof window !== 'undefined' && typeof CustomEvent === 'function' && !optedOut();
 }
 
 function optedOut(): boolean {

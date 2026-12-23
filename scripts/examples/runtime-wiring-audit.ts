@@ -246,6 +246,7 @@ export const providerContextKeys = new Set([
   'clientOptions',
   'reportOperationFailure',
   'developmentRuntime',
+  'developmentTools',
 ]);
 const contextReporterKey = 'reportOperationFailure';
 /**

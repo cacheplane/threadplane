@@ -27,6 +27,45 @@ const picker = (extra: Record<string, unknown> = {}) => [
 ];
 const data = (seat: unknown) => ({ seat, aisleLabel: 'Aisle', other: 'kept' });
 
+it('blocks an invalid seat until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'ChoicePicker',
+      label: 'Seat',
+      value,
+      options: [
+        { label: 'Aisle', value: 'a' },
+        { label: 'Window', value: 'b' },
+      ],
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const surfaces = store(fields, { answer: ['a', 'b'] }, { send });
+  const view = render(<Host surfaces={surfaces} />);
+  const input = view.getByLabelText('Aisle') as HTMLInputElement;
+  const save = view.getByRole('button') as HTMLButtonElement;
+  expect(save.disabled).toBe(true);
+  expect(view.getByRole('alert').textContent).toContain('available option');
+  expect(view.container.querySelector(':checked')).toBeNull();
+  fireEvent.click(input);
+  expect(save.disabled).toBe(false);
+  expect(view.queryByRole('alert')).toBeNull();
+  fireEvent.click(save);
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: ['a'] });
+  surfaces.dispose();
+});
+
 describe('A2UI ChoicePicker', () => {
   it('renders one choice as a named radio group and writes a one-item list', () => {
     const surfaces = store(picker(), data(['window']));
@@ -99,18 +138,20 @@ describe('A2UI ChoicePicker', () => {
     expect((model(surfaces) as { seat: unknown }).seat).toEqual([]);
   });
 
-  it('keeps a selected value the options no longer list', () => {
+  it('retains stale choices in the model only until the next explicit edit', () => {
     const surfaces = store(
       picker({ variant: 'multipleSelection' }),
       data(['gone', 'aisle'])
     );
     const view = render(<Host surfaces={surfaces} />);
+    expect(model(surfaces)).toEqual(data(['gone', 'aisle']));
+    expect(view.getByRole('alert').textContent).toContain('available options');
     fireEvent.click(view.getByRole('checkbox', { name: 'Window' }));
     expect((model(surfaces) as { seat: unknown }).seat).toEqual([
       'window',
       'aisle',
-      'gone',
     ]);
+    expect(view.queryByRole('alert')).toBeNull();
   });
 
   it('treats a scalar seeded by the agent as one choice', () => {
@@ -121,7 +162,7 @@ describe('A2UI ChoicePicker', () => {
       [{ a: 1 }, [false, false, false]],
       [
         ['aisle', 7, null],
-        [false, true, false],
+        [false, false, false],
       ],
     ] as const) {
       const view = render(<Host surfaces={store(picker(), data(seat))} />);
@@ -326,6 +367,74 @@ describe('A2UI ChoicePicker', () => {
   });
 });
 
+it('blocks an invalid day until a visible edit corrects the model', async () => {
+  const send = vi.fn();
+  const value = { '@path': '/answer' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['field', 'save'] },
+    {
+      id: 'field',
+      component: 'DateTimeInput',
+      label: 'Day',
+      value,
+      enableDate: true,
+    },
+    {
+      id: 'save',
+      component: 'Button',
+      child: 'caption',
+      action: { event: { name: 'save', context: { answer: value } } },
+    },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const surfaces = store(fields, { answer: '2027-02-30' }, { send });
+  const view = render(<Host surfaces={surfaces} />);
+  const input = view.getByLabelText('Day') as HTMLInputElement;
+  const save = view.getByRole('button') as HTMLButtonElement;
+  expect(save.disabled).toBe(true);
+  expect(view.getByRole('alert').textContent).toContain('valid date');
+  expect(input.value).toBe('');
+  fireEvent.change(input, { target: { value: '2027-02-28' } });
+  expect(save.disabled).toBe(false);
+  expect(view.queryByRole('alert')).toBeNull();
+  fireEvent.click(save);
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({
+    answer: '2027-02-28',
+  });
+  surfaces.dispose();
+});
+
+it('blocks out-of-range date edits without button checks and recovers on correction', async () => {
+  const send = vi.fn();
+  const day = { '@path': '/day' };
+  const fields = [
+    { id: 'root', component: 'Column', children: ['day', 'save'] },
+    { id: 'day', component: 'DateTimeInput', enableDate: true, label: 'Day',
+      value: day, min: '2027-01-02', max: '2027-01-10' },
+    { id: 'save', component: 'Button', child: 'caption',
+      action: { event: { name: 'save', context: { day } } } },
+    { id: 'caption', component: 'Text', text: 'Save' },
+  ];
+  const surfaces = store(fields, { day: '2027-01-05' }, { send });
+  const view = render(<Host surfaces={surfaces} />);
+  const date = view.getByLabelText('Day');
+  const save = view.getByRole('button') as HTMLButtonElement;
+  fireEvent.change(date, { target: { value: '2027-01-01' } });
+  expect(save.disabled).toBe(true);
+  expect(date.getAttribute('aria-invalid')).toBe('true');
+  expect(view.getByRole('alert').textContent).toContain('2027-01-02');
+  fireEvent.click(save);
+  expect(send).not.toHaveBeenCalled();
+  fireEvent.change(date, { target: { value: '2027-01-02' } });
+  expect(save.disabled).toBe(false);
+  expect(view.queryByRole('alert')).toBeNull();
+  fireEvent.click(save);
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ day: '2027-01-02' });
+  surfaces.dispose();
+});
+
 describe('A2UI DateTimeInput', () => {
   const input = (
     props: Record<string, unknown>,
@@ -450,6 +559,19 @@ describe('A2UI DateTimeInput', () => {
       shown({ enableDate: false, enableTime: true }, '2026-03-04')[1]
     ).toBe('');
     expect(shown({}, '09:30')[1]).toBe('');
+  });
+
+  it.each([
+    ['12:30', 'time'],
+    ['2027-02-28T12:30', 'datetime-local'],
+  ])('keeps the inferred input type after clearing %s', (value, type) => {
+    const { surfaces, element } = input({ enableTime: true }, value);
+    expect(element.type).toBe(type);
+    fireEvent.change(element, { target: { value: '' } });
+    expect(model(surfaces)).toEqual({ when: '', other: 'kept' });
+    expect(element.type).toBe(type);
+    fireEvent.change(element, { target: { value } });
+    expect(model(surfaces)).toEqual({ when: value, other: 'kept' });
   });
 
   it('writes the native value to the store', () => {
