@@ -72,6 +72,7 @@
     {"id": "export:libs/a2ui/src/index.ts#RuntimeOptions", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#SurfaceView", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#TransportMetadata", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#a2uiDateTimeInput", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#basicCatalogId", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#bindA2uiAttributes", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#createA2uiRuntime", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
@@ -2144,6 +2145,13 @@
       "status": "in-progress",
       "target": "libs/react/src/a2ui/catalog/text-field.tsx",
       "reason": "Native view. Labelled text, number, obscured and multi-line fields; each edit is written to the application-created surfaces store at the bound path; read-only without a store or with a literal value. Validation pattern and error text remain open with checks."
+    },
+    {
+      "id": "component:libs/angular/a2ui/src/catalog/text-field.component.ts#FieldValueDirective",
+      "taskIds": ["T27"],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Angular input synchronization preserves unfinished numeric edits. The native React input already preserves these drafts."
     },
     {
       "id": "component:libs/angular/a2ui/src/catalog/text.component.ts#A2uiTextComponent",
@@ -11932,6 +11940,16 @@
       ],
       "treatment": "infrastructure",
       "status": "planned"
+    },
+    {
+      "id": "source:libs/e2e-harness/src/a2ui-booking.ts",
+      "taskIds": [
+        "T31",
+        "T36"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private browser helpers exercise booking edits and cancellation across the Angular LangGraph and AG-UI examples."
     },
     {
       "id": "source:libs/e2e-harness/src/ag-ui-global-setup-factory.ts",

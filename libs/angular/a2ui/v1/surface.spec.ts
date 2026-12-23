@@ -80,6 +80,48 @@ it.each([
   runtime.dispose();
 });
 
+it('drops rejected audio sources and restores the named player on recovery', async () => {
+  const runtime = createA2uiRuntime();
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [{
+        id: 'root', component: 'AudioPlayer',
+        url: { '@path': '/clip' }, description: 'Voice note',
+      }],
+      dataModel: { clip: '/first.mp3' },
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  const host: HTMLElement = fixture.nativeElement;
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await refresh();
+  const audio = () => host.querySelector('audio');
+  const update = async (value: string) => {
+    runtime.apply({
+      version: '1.0',
+      updateDataModel: { surfaceId: 's', path: '/clip', value },
+    });
+    await refresh();
+  };
+  expect(audio()?.getAttribute('src')).toBe('/first.mp3');
+  for (const value of ['//invalid.example/bad.mp3', '', '   ']) {
+    await update(value);
+    expect(audio()).toBeNull();
+  }
+  await update('/recovered.mp3');
+  expect(audio()?.getAttribute('src')).toBe('/recovered.mp3');
+  expect(audio()?.getAttribute('aria-label')).toBe('Voice note');
+  expect(audio()?.controls).toBe(true);
+  runtime.dispose();
+});
+
 it.each(['checkbox', 'chips'])(
   'disables read-only %s choices, including filtered results',
   async (displayStyle) => {
@@ -129,6 +171,48 @@ it.each(['checkbox', 'chips'])(
     runtime.dispose();
   }
 );
+it('keeps the first tab selected when a removed selection returns', async () => {
+  const runtime = createA2uiRuntime();
+  const tabs = (ids: string[]) => ({
+    id: 'root', component: 'Tabs',
+    tabs: ids.map((child) => ({ title: child, child })),
+  });
+  const ids = ['a', 'b', 'c'];
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      ...createSurface,
+      components: [tabs(ids), ...ids.map((id) => ({ id, component: 'Text', text: id }))],
+    },
+  });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  const host: HTMLElement = fixture.nativeElement;
+  const refresh = async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+  };
+  await refresh();
+  const update = async (remaining: string[]) => {
+    runtime.apply({
+      version: '1.0',
+      updateComponents: { surfaceId: 's', components: [tabs(remaining)] },
+    });
+    await refresh();
+  };
+  const selected = () => host.querySelector('[role=tab][aria-selected=true]')?.textContent;
+  host.querySelectorAll('button')[2].click();
+  await refresh();
+  expect(selected()).toBe('c');
+  await update(['a']);
+  expect(selected()).toBe('a');
+  await update(ids);
+  expect(selected()).toBe('a');
+  expect(host.querySelector('[role=tabpanel]')?.textContent).toBe('a');
+  runtime.dispose();
+});
+
 it('renders each templated list item with its own label and sends its own action', async () => {
   const send = vi.fn();
   const runtime = createA2uiRuntime({ send });
@@ -484,3 +568,40 @@ for (const name of Object.keys(examples)) {
     runtime.dispose();
   });
 }
+
+it('shows the snapped value and waits for a slider correction before submitting', async () => {
+  const send = vi.fn();
+  const runtime = createA2uiRuntime({ send });
+  const price = { '@path': '/price' };
+  runtime.apply({ version: '1.0', createSurface: {
+    surfaceId: 's', catalogId: basicCatalogId, dataModel: { price: 3.2 },
+    components: [
+      { id: 'root', component: 'Column', children: ['price', 'save'] },
+      { id: 'price', component: 'Slider', label: 'Price', min: 0, max: 10, steps: 4, value: price },
+      { id: 'save', component: 'Button', child: 'title', action: { event: { name: 'save', context: { price } } } },
+      { id: 'title', component: 'Text', text: 'Save' },
+    ]
+  } });
+  const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
+  fixture.componentRef.setInput('runtime', runtime);
+  fixture.componentRef.setInput('surfaceId', 's');
+  fixture.detectChanges();
+  await fixture.whenStable();
+  const host: HTMLElement = fixture.nativeElement;
+  const slider = host.querySelector('input')!;
+  const save = host.querySelector('button')!;
+  expect([slider.value, slider.step]).toEqual(['2.5', '2.5']);
+  expect(host.querySelector('label')?.textContent).toContain('Price: 2.5');
+  expect(host.querySelector('[role=alert]')).not.toBeNull();
+  expect(save.disabled).toBe(true);
+  slider.value = '5';
+  slider.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(host.querySelector('[role=alert]')).toBeNull();
+  expect(save.disabled).toBe(false);
+  save.click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(send.mock.calls[0][0].action.context).toEqual({ price: 5 });
+  runtime.dispose();
+});

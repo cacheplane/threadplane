@@ -1,4 +1,4 @@
-import { Children, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { Children, useCallback, useId, useRef, useState, type KeyboardEvent } from 'react';
 import type { RenderViewProps } from '../../render/index.js';
 
 /**
@@ -16,9 +16,20 @@ export function A2uiTabs({ props, children }: RenderViewProps) {
     const value = Array.isArray(raw) ? raw[index] : undefined;
     return typeof value === 'string' ? value : '';
   });
-  if (bodies.length === 0) return null;
-  // A surface update can remove the selected tab.
+  // React detaches this stable ref before removing a tab from the DOM.
+  // Only transfer focus if the removed button still owns it.
+  const tabRef = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return;
+    return () => {
+      if (button.ownerDocument.activeElement === button) {
+        list.current?.querySelector<HTMLButtonElement>('[role="tab"]')?.focus();
+      }
+    };
+  }, []);
+  // Discard the stale selection so appending tabs cannot resurrect it.
   const active = chosen < bodies.length ? chosen : 0;
+  if (chosen !== active) setChosen(active);
+  if (bodies.length === 0) return null;
   const move = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const rtl =
@@ -53,6 +64,7 @@ export function A2uiTabs({ props, children }: RenderViewProps) {
         {titles.map((title, index) => (
           <button
             key={index}
+            ref={tabRef}
             type="button"
             role="tab"
             id={`${id}tab${index}`}

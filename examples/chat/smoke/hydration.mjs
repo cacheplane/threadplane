@@ -19,7 +19,8 @@ try {
   });
   const response = await page.goto('http://localhost/', { waitUntil: 'networkidle' });
   const html = await response.text();
-  assert.equal(html.match(/<textarea\b/g)?.length, 4, 'Expected four server-rendered composers');
+  assert.equal(html.match(/<textarea\b/g)?.length, 5, 'Expected five server-rendered composers');
+  assert.match(html, /<chat-message\b[^>]*data-role="assistant"/, 'Expected restored history in the prerender');
   assert.deepEqual(errors, []);
 
   // All four projections share the same agent. The first send switches from
@@ -38,6 +39,18 @@ try {
       await expect(page.locator(`#${id} [chatInputFooter]`)).toHaveText('Footer');
     }
   }
+  const booking = page.locator('booking-chat');
+  const forms = booking.locator('a2ui-v1-surface');
+  await expect(forms).toHaveCount(1);
+  const name = forms.first().getByLabel('Guest');
+  await expect(name).toHaveValue('Grace');
+  await name.fill('Ada');
+  await forms.first().getByRole('button', { name: 'Save guest' }).click();
+  await expect(forms).toHaveCount(2);
+  await expect(forms.last().getByLabel('Guest')).toHaveValue('Ada');
+  await expect(name).toHaveValue('Ada');
+  await expect(booking.locator('chat-message[data-role="user"]')).toHaveCount(1);
+  await expect(booking.getByText('Response complete.', { exact: true })).toBeVisible();
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
