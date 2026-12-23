@@ -144,6 +144,19 @@ describe('inspectA2uiMessage: rejections', () => {
     ]);
   });
 
+  it('locates a rejection inside the components of createSurface', () => {
+    const source = jsonl(
+      create('s', { components: [col(['t']), { ...text('t'), foo: 1 }] })
+    );
+    expect(inspectA2uiMessage(source)).toMatchObject([
+      {
+        line: 1,
+        path: '/createSurface/components/1/foo',
+        componentId: 't',
+      },
+    ]);
+  });
+
   it('accepts a shared model when the host allows it', () => {
     const frames = [create('s', { sendDataModel: true }), update([col([])])];
     expect(inspectA2uiMessage(frames, { allowDataModel: true })).toEqual([]);
@@ -230,7 +243,7 @@ describe('inspectA2uiMessage: rejections', () => {
     expect(inspectA2uiMessage(frames)).toHaveLength(1);
   });
 
-  it('sends nothing and runs no host function', () => {
+  it('sends nothing', () => {
     const send = vi.fn();
     inspectA2uiMessage(
       jsonl(
@@ -284,5 +297,221 @@ describe('inspectA2uiMessage: rejections', () => {
     );
     expect(run).not.toHaveBeenCalled();
     expect(send).not.toHaveBeenCalled();
+  });
+});
+
+describe('inspectA2uiMessage: end state', () => {
+  const end = (
+    code: string,
+    severity: 'error' | 'warning',
+    fix: string,
+    extra: object = {}
+  ) => ({
+    severity,
+    code,
+    path: '/',
+    fix,
+    ...extra,
+  });
+
+  it('reports a message that leaves no surface', () => {
+    const none = end(
+      'NO_SURFACE',
+      'error',
+      'The message creates no surface, so nothing is drawn.'
+    );
+    expect(inspectA2uiMessage('')).toEqual([none]);
+    expect(
+      inspectA2uiMessage([
+        create(),
+        { version: v, deleteSurface: { surfaceId: 's' } },
+      ])
+    ).toEqual([none]);
+  });
+
+  it('reports a surface without a root', () => {
+    expect(
+      inspectA2uiMessage([
+        create(),
+        update([
+          { id: 'main', component: 'Column', children: ['t'] },
+          text('t'),
+        ]),
+      ])
+    ).toEqual([
+      end(
+        'NO_ROOT',
+        'error',
+        'Surface "s" has no component with the id "root", so nothing is drawn.',
+        { surfaceId: 's' }
+      ),
+    ]);
+  });
+
+  it('reports a child no message defines, once', () => {
+    expect(
+      inspectA2uiMessage([create(), update([col(['t', 'missing']), text('t')])])
+    ).toEqual([
+      end(
+        'UNDEFINED_CHILD',
+        'warning',
+        '"root" refers to "missing", which no message defines.',
+        { surfaceId: 's', componentId: 'root' }
+      ),
+    ]);
+    const button = {
+      id: 'b',
+      component: 'Button',
+      child: 'lbl',
+      action: { event: { name: 'go' } },
+    };
+    expect(
+      inspectA2uiMessage([create(), update([col(['b']), button])])
+    ).toMatchObject([
+      {
+        code: 'UNDEFINED_CHILD',
+        componentId: 'b',
+        fix: '"b" refers to "lbl", which no message defines.',
+      },
+    ]);
+  });
+
+  it('reports placeholders when the host renders fallbacks', () => {
+    const options = { renderFallbacks: true };
+    expect(
+      inspectA2uiMessage(
+        [create(), update([col(['c']), { id: 'c', component: 'LineChart' }])],
+        options
+      )
+    ).toEqual([
+      end(
+        'UNKNOWN_COMPONENT_TYPE',
+        'warning',
+        '"c" has the type "LineChart", which no registered catalog defines. A placeholder is drawn.',
+        { surfaceId: 's', componentId: 'c' }
+      ),
+    ]);
+    expect(
+      inspectA2uiMessage(
+        [
+          create(),
+          update([
+            col(['a']),
+            { id: 'a', component: 'Column', children: ['root'] },
+          ]),
+        ],
+        options
+      )
+    ).toEqual([
+      end(
+        'CYCLIC_REFERENCE',
+        'warning',
+        '"root" contains itself. A placeholder is drawn.',
+        { surfaceId: 's', componentId: 'root' }
+      ),
+    ]);
+  });
+
+  it('reports a component nothing refers to', () => {
+    expect(
+      inspectA2uiMessage([
+        create(),
+        update([col(['t']), text('t'), text('loose')]),
+      ])
+    ).toEqual([
+      end(
+        'UNATTACHED_COMPONENT',
+        'warning',
+        '"loose" is not attached to "root", so it is never drawn.',
+        { surfaceId: 's', componentId: 'loose' }
+      ),
+    ]);
+  });
+
+  it('accepts what is normal', () => {
+    // components sent with createSurface
+    expect(
+      inspectA2uiMessage([create('s', { components: [col(['t']), text('t')] })])
+    ).toEqual([]);
+    // bindings with no data behind them
+    expect(
+      inspectA2uiMessage([
+        create(),
+        update([
+          col(['t', 'f']),
+          { id: 't', component: 'Text', text: { '@path': '/nothing' } },
+          {
+            id: 'f',
+            component: 'TextField',
+            label: 'L',
+            value: { '@path': '/v' },
+          },
+        ]),
+      ])
+    ).toEqual([]);
+  });
+
+  it('checks each live surface on its own', () => {
+    const findings = inspectA2uiMessage([
+      create('one'),
+      update([col(['t']), text('t')], 'one'),
+      create('two'),
+      update([text('t')], 'two'),
+    ]);
+    expect(findings).toMatchObject([{ code: 'NO_ROOT', surfaceId: 'two' }]);
+  });
+
+  it('counts a list template as attached when its list has no items', () => {
+    expect(
+      inspectA2uiMessage([
+        create(),
+        update([
+          {
+            id: 'root',
+            component: 'List',
+            children: { path: '/items', componentId: 'row' },
+          },
+          { id: 'row', component: 'Row', children: ['line'] },
+          text('line'),
+        ]),
+      ])
+    ).toEqual([]);
+  });
+
+  it('honours a custom catalog', () => {
+    const catalogId = 'example.widgets';
+    const catalog = {
+      catalogId,
+      protocolVersion: '1.0',
+      components: {
+        Badge: {
+          type: 'object',
+          allowedParents: ['Column'],
+          properties: {
+            component: { const: 'Badge' },
+            title: { type: 'string' },
+          },
+          required: ['component', 'title'],
+        },
+      },
+    };
+    const frames = [
+      {
+        version: v,
+        createSurface: {
+          surfaceId: 's',
+          catalogId,
+          components: [
+            { ...col(['badge']), '@catalogId': basicCatalogId },
+            { id: 'badge', component: 'Badge', title: 'Hi' },
+          ],
+        },
+      },
+    ];
+    expect(inspectA2uiMessage(frames, { catalogs: [catalog] })).toEqual([]);
+    expect(inspectA2uiMessage(frames)).toMatchObject([
+      { severity: 'error', code: 'CATALOG_NOT_FOUND' },
+    ]);
+    expect(inspectA2uiMessage(frames)).toHaveLength(1);
   });
 });

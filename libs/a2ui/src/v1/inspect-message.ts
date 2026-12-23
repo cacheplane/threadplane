@@ -1,4 +1,9 @@
-import { createA2uiRuntime, type RuntimeOptions } from './index.js';
+import type { A2uiNode } from './contracts.js';
+import {
+  createA2uiRuntime,
+  type A2uiRuntime,
+  type RuntimeOptions,
+} from './index.js';
 import {
   A2uiRejection,
   createA2uiStream,
@@ -71,9 +76,142 @@ function rejection(
   };
 }
 
+/** The latest definition of each component id, per live surface, in creation and definition order. */
+type Definitions = Map<string, Map<string, Record<string, unknown>>>;
+
+/** Keeps the definitions in step with a frame the runtime has applied. */
+function track(surfaces: Definitions, frame: unknown) {
+  if (!record(frame)) return;
+  const {
+    createSurface: created,
+    updateComponents: updated,
+    deleteSurface: deleted,
+  } = frame;
+  if (record(deleted)) surfaces.delete(deleted['surfaceId'] as string);
+  if (record(created)) surfaces.set(created['surfaceId'] as string, new Map());
+  const body = created ?? updated;
+  if (!record(body) || !Array.isArray(body['components'])) return;
+  const definitions = surfaces.get(body['surfaceId'] as string);
+  for (const component of body['components'])
+    definitions?.set(component.id, component);
+}
+
+/** The ids of the defined components that no chain of mentions connects to "root". */
+function unattached(
+  definitions: ReadonlyMap<string, Record<string, unknown>>
+): string[] {
+  const attached = new Set(['root']);
+  function mention(value: unknown) {
+    if (typeof value === 'string') {
+      if (definitions.has(value)) attached.add(value);
+    } else if (value && typeof value === 'object')
+      Object.values(value).forEach(mention);
+  }
+  // A set visits the ids added to it while it is being iterated.
+  for (const id of attached) {
+    const properties = { ...definitions.get(id) };
+    delete properties['id'];
+    delete properties['component'];
+    mention(properties);
+  }
+  return [...definitions.keys()].filter((id) => !attached.has(id));
+}
+
+/** What one live surface leaves undrawn although no frame was refused. */
+function surfaceFindings(
+  surfaceId: string,
+  root: A2uiNode | undefined,
+  definitions: ReadonlyMap<string, Record<string, unknown>>
+): MessageFinding[] {
+  const findings: MessageFinding[] = [];
+  const reported = new Set<string>();
+  function report(
+    severity: MessageFinding['severity'],
+    code: string,
+    fix: string,
+    componentId?: string
+  ) {
+    const key = JSON.stringify([code, componentId]);
+    if (reported.has(key)) return;
+    reported.add(key);
+    findings.push({
+      severity,
+      code,
+      path: '/',
+      fix,
+      surfaceId,
+      ...(componentId === undefined ? {} : { componentId }),
+    });
+  }
+  if (!root) {
+    report(
+      'error',
+      'NO_ROOT',
+      `Surface "${surfaceId}" has no component with the id "root", so nothing is drawn.`
+    );
+    return findings;
+  }
+  function walk(node: A2uiNode, parentId: string) {
+    const { id, type, state } = node;
+    if (state === 'pending')
+      report(
+        'warning',
+        'UNDEFINED_CHILD',
+        `"${parentId}" refers to "${id}", which no message defines.`,
+        parentId
+      );
+    else if (state === 'unknown-type')
+      report(
+        'warning',
+        'UNKNOWN_COMPONENT_TYPE',
+        `"${id}" has the type "${type}", which no registered catalog defines. A placeholder is drawn.`,
+        id
+      );
+    else if (state === 'cyclic')
+      report(
+        'warning',
+        'CYCLIC_REFERENCE',
+        `"${id}" contains itself. A placeholder is drawn.`,
+        id
+      );
+    for (const child of node.children) walk(child, id);
+  }
+  walk(root, root.id);
+  for (const id of unattached(definitions))
+    report(
+      'warning',
+      'UNATTACHED_COMPONENT',
+      `"${id}" is not attached to "root", so it is never drawn.`,
+      id
+    );
+  return findings;
+}
+
+/** What a message whose every frame was applied still leaves undrawn. */
+function endState(
+  runtime: A2uiRuntime,
+  surfaces: Definitions
+): MessageFinding[] {
+  if (!surfaces.size)
+    return [
+      {
+        severity: 'error',
+        code: 'NO_SURFACE',
+        path: '/',
+        fix: 'The message creates no surface, so nothing is drawn.',
+      },
+    ];
+  return [...surfaces].flatMap(([id, definitions]) =>
+    surfaceFindings(id, runtime.surface(id)?.root, definitions)
+  );
+}
+
 /**
  * Applies a finished message, as JSONL text or a list of frames, to a private read-only runtime and reports what it refuses.
- * Inspection stops at the first refused frame. Nothing is sent to the agent, no `callRendererFunction` request is run and no action is executed.
+ * Inspection stops at the first refused frame, and that rejection is then the only finding.
+ * When every frame is applied, it also reports what the live surfaces leave undrawn: no surface, no root,
+ * undefined, unknown or cyclic children, and components that are never attached to the root.
+ * Nothing is sent to the agent, no `callRendererFunction` request is run and no action is executed.
  * Bindings are still resolved, which evaluates the host's catalog functions as rendering does. Host options that cannot create a runtime throw.
  */
 export function inspectA2uiMessage(
@@ -86,6 +224,7 @@ export function inspectA2uiMessage(
     send: undefined,
   });
   const warnings: MessageFinding[] = [];
+  const surfaces: Definitions = new Map();
   let applied = 0;
   // The frame being applied, kept when it throws.
   let current: unknown;
@@ -95,6 +234,7 @@ export function inspectA2uiMessage(
       runtime.apply(frame);
       current = undefined;
       applied++;
+      track(surfaces, frame);
       if (
         record(frame) &&
         ('callRendererFunction' in frame || 'agentFunctionResponse' in frame)
@@ -120,7 +260,7 @@ export function inspectA2uiMessage(
       );
       stream.end();
     } else for (const frame of source) target.apply(frame);
-    return warnings;
+    return [...warnings, ...endState(runtime, surfaces)];
   } catch (error) {
     return [rejection(error, current, applied + 1)];
   } finally {
