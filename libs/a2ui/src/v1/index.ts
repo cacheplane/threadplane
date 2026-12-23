@@ -57,6 +57,7 @@ export type {
 } from './protocol.js';
 export type { A2uiNode } from './contracts.js';
 export { bindA2uiAttributes } from './attributes.js';
+export { inspectA2uiMessage, type MessageFinding } from './inspect-message.js';
 
 import { basicDefinitions } from './basic.js';
 const definitions = Catalog.fromJson({
