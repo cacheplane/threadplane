@@ -240,6 +240,57 @@ it('preserves edits while an unfinished line changes', () => {
   expect(reader.read(line + 'bad\n', true).rejected).toBe(true);
   reader.dispose();
 });
+it('keeps one session and reports once while a rejected message streams on', () => {
+  const send = vi.fn();
+  const reader = createA2uiMessageReader({ send });
+  const unknown = {
+    version: '1.0',
+    updateComponents: { surfaceId, components: [{ ...root, unknown: 1 }] },
+  };
+  let source = JSON.stringify(create) + '\n' + JSON.stringify(unknown) + '\n';
+  const { store, rejected } = reader.read(source, true);
+  expect(rejected).toBe(true);
+  expect(send).toHaveBeenCalledTimes(1);
+  for (const chunk of ['{"ver', 'sion"', ':"1.0"}\n', '{', '}\n{']) {
+    const next = reader.read((source += chunk), true);
+    expect(next.rejected).toBe(true);
+    expect(next.store).toBe(store);
+  }
+  expect(reader.read(source + '}', false).store).toBe(store);
+  expect(send).toHaveBeenCalledTimes(1);
+  // A rewrite or a policy change still starts over.
+  expect(reader.read(JSON.stringify(create), false).rejected).toBe(false);
+  reader.dispose();
+});
+it('replays a rejected message once without the edits that made it fail', () => {
+  const reader = createA2uiMessageReader();
+  const line =
+    JSON.stringify({
+      ...create,
+      createSurface: { ...create.createSurface, dataModel: {} },
+    }) + '\n';
+  reader.read(line, true).store.setValue(surfaceId, '/name', 'Grace');
+  // The path is free in the message itself, but the edit put a string there.
+  const update = {
+    version: '1.0',
+    updateDataModel: { surfaceId, path: '/name/first', value: 'Ada' },
+  };
+  const source = line + JSON.stringify(update) + '\n{';
+  expect(reader.read(source, true).rejected).toBe(true);
+  const next = reader.read(source + '"', true);
+  expect(next.rejected).toBe(false);
+  expect(next.store.runtime.model(surfaceId)).toEqual({
+    name: { first: 'Ada' },
+  });
+  reader.dispose();
+});
+it('reads a last line again when a rejected message resumes', () => {
+  const reader = createA2uiMessageReader();
+  const source = JSON.stringify(create);
+  expect(reader.read(source.slice(0, -1), false).rejected).toBe(true);
+  expect(reader.read(source + '\n', true).rejected).toBe(false);
+  reader.dispose();
+});
 it.each([undefined, 'v0.9', 'v0.9.1', '2.0'])(
   'makes unsupported history inert (%s)',
   (version) => {

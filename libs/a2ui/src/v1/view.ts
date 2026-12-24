@@ -425,17 +425,26 @@ export function project(node: ComponentNode, options: ViewOptions): A2uiNode {
         );
     }
   }
-  if (isBasic && node.type === 'TextField' && props['variant'] === 'number') {
+  if (isBasic && node.type === 'TextField') {
     const binding = raw['value'];
-    if (
-      binding instanceof WritableBinding &&
-      node.context &&
-      !validNumber(props['value'])
-    ) {
-      fieldError = 'Enter a valid number.';
-      options.invalidFields.add(
-        node.context.dataContext.resolvePath(binding.path)
-      );
+    const value = props['value'];
+    const variant = props['variant'];
+    if (binding instanceof WritableBinding && node.context) {
+      if (variant === 'number') {
+        if (!validNumber(value)) fieldError = 'Enter a valid number.';
+      } else if (
+        variant !== 'longText' &&
+        typeof value === 'string' &&
+        /[\r\n]/.test(value)
+      ) {
+        // Native single-line inputs silently strip CR and LF. Keep the
+        // original model until the user edits it or the producer corrects it.
+        fieldError = 'Enter a single line of text.';
+      }
+      if (fieldError)
+        options.invalidFields.add(
+          node.context.dataContext.resolvePath(binding.path)
+        );
     }
   }
   const invalid = malformedCheck(node);
