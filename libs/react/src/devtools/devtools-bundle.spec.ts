@@ -4,13 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * The React twin of `libs/angular/scripts/verify-devtools-bundle.mjs`: bundle the
- * render and debug entries and the provider as an application build would, and
- * prove that a production build keeps nothing of the DevTools reporting while
+ * render, debug and a2ui entries and the provider as an application build would,
+ * and prove that a production build keeps nothing of the DevTools reporting while
  * a development build of the same entries keeps all of it.
  */
 const entries = [
   '../render/index.ts',
   '../debug/index.ts',
+  '../a2ui/index.ts',
   '../agent-provider.tsx',
 ].map((path) => decodeURIComponent(new URL(path, import.meta.url).pathname));
 const markers = [
@@ -31,6 +32,8 @@ const markers = [
   // The signal vocabularies.
   'isThreadLoading',
   'inputBlocked',
+  // The console lines that say why an A2UI message was not drawn.
+  'A2UI message not drawn',
 ];
 
 async function bundle(nodeEnv: string): Promise<string> {

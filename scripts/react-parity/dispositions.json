@@ -10111,6 +10111,69 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/angular/a2ui/src/message-report.ts",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "complete",
+      "target": "libs/react/src/a2ui/message-report.ts"
+    },
+    {
+      "id": "source:libs/angular/chat/shared/src/a2ui-message-reports.ts",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "complete",
+      "target": "libs/react/src/devtools/a2ui-message-reports.ts"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵA2uiMessageReport",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "complete",
+      "target": "libs/react/src/devtools/a2ui-message-reports.ts"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵA2uiReportFinding",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "complete",
+      "target": "libs/react/src/devtools/a2ui-message-reports.ts"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵa2uiMessageReports",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "complete",
+      "target": "libs/react/src/devtools/a2ui-message-reports.ts"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵremoveA2uiMessageReport",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "complete",
+      "target": "libs/react/src/devtools/a2ui-message-reports.ts"
+    },
+    {
+      "id": "export:libs/angular/chat/shared/public-api.ts#ɵwriteA2uiMessageReport",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "complete",
+      "target": "libs/react/src/devtools/a2ui-message-reports.ts"
+    },
+    {
       "id": "source:libs/angular/a2ui/src/message-surfaces.component.ts",
       "taskIds": [
         "T27"
@@ -16790,6 +16853,24 @@
       "treatment": "react",
       "status": "in-progress",
       "note": "Development-only useAgentDevtools reports which of status, messages, toolCalls and error each core snapshot change wrote, as the Angular adapters' devtools-emitter.ts reports do, under the caller's langgraph or ag-ui vocabulary. Deprecated for the session context's developmentTools, whose sessions report for themselves and take scripted runs; it sends nothing for those. Production builds fold it away."
+    },
+    {
+      "id": "source:libs/react/src/a2ui/message-report.ts",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "complete",
+      "note": "Development-only description of why an A2UI message was not drawn: the report rows and console lines, as the Angular message-report.ts builds them."
+    },
+    {
+      "id": "source:libs/react/src/devtools/a2ui-message-reports.ts",
+      "taskIds": [
+        "T27"
+      ],
+      "treatment": "react",
+      "status": "complete",
+      "note": "Internal per-page record of A2UI message reports, the React twin of the Angular a2ui-message-reports.ts. No package entry exports it."
     },
     {
       "id": "source:libs/react/src/devtools/protocol.ts",
