@@ -10302,14 +10302,6 @@
       "reason": "Retain handler execution, cancellation context and outcome normalization. Omit automatic validateArgs validation/transformation; pass arguments to caller-owned handlers. This is future work; current Angular execution remains unchanged."
     },
     {
-      "id": "source:libs/angular/chat/src/lib/client-tools/index.ts",
-      "taskIds": [
-        "T15"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "source:libs/angular/chat/src/lib/client-tools/to-json-schema.ts",
       "taskIds": [
         "T15"
@@ -11092,14 +11084,6 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/chat/src/lib/primitives/chat-tool-calls/group-summary.ts",
-      "taskIds": [
-        "T28"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "source:libs/angular/chat/src/lib/primitives/chat-tool-calls/resolve-message-tool-calls.ts",
       "taskIds": [
         "T28"
@@ -11276,14 +11260,6 @@
       "id": "source:libs/angular/chat/src/lib/styles/chat-history-search-palette.styles.ts",
       "taskIds": [
         "T29"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/chat/src/lib/styles/chat-icons.ts",
-      "taskIds": [
-        "T22"
       ],
       "treatment": "shared",
       "status": "planned"
