@@ -6,6 +6,7 @@ import {
   negotiateA2ui,
   inspectA2ui,
 } from './index.js';
+import { A2uiRejection } from './protocol.js';
 
 const surfaceId = 'guest-form';
 function guestRoot(runtime: ReturnType<typeof createA2uiRuntime>) {
@@ -317,5 +318,36 @@ describe('isolated v1 runtime', () => {
       componentId: 'title',
     });
     expect(JSON.stringify(findings)).not.toMatch(/secret|private/);
+  });
+
+  it('throws a rejection that carries the code, path and surface', () => {
+    const runtime = createA2uiRuntime();
+    runtime.apply({
+      version: '1.0',
+      createSurface: { surfaceId: 's', catalogId: basicCatalogId },
+    });
+    let thrown: unknown;
+    try {
+      runtime.apply({
+        version: '1.0',
+        updateComponents: {
+          surfaceId: 's',
+          components: [
+            { id: 'root', component: 'Column', children: ['t'] },
+            { id: 't', component: 'Text', text: 'x', foo: 1 },
+          ],
+        },
+      });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(A2uiRejection);
+    const rejection = thrown as A2uiRejection;
+    expect(rejection.code).toBe('VALIDATION_FAILED');
+    expect(rejection.path).toBe('/components/1/foo');
+    expect(rejection.surfaceId).toBe('s');
+    expect(rejection.message).toBe(
+      "VALIDATION_FAILED: Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'"
+    );
   });
 });

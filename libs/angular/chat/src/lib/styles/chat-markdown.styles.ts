@@ -24,7 +24,7 @@ export const CHAT_MARKDOWN_STYLES = `
   }
 
   /* Headings */
-  chat-streaming-md h1, chat-streaming-md h2, chat-streaming-md h3, chat-streaming-md h4, chat-streaming-md h5, chat-streaming-md h6 {
+  chat-streaming-md :is(h1, h2, h3, h4, h5, h6) {
     font-weight: 600;
     line-height: 1.25;
     margin: 1.25rem 0 0.75rem;
@@ -34,7 +34,7 @@ export const CHAT_MARKDOWN_STYLES = `
   chat-streaming-md h2 { font-size: 1.25em; }
   chat-streaming-md h3 { font-size: 1.125em; }
   chat-streaming-md h4 { font-size: 1em; }
-  chat-streaming-md h5, chat-streaming-md h6 { font-size: var(--tplane-chat-font-size-sm); color: var(--tplane-chat-text-muted); }
+  chat-streaming-md :is(h5, h6) { font-size: var(--tplane-chat-font-size-sm); color: var(--tplane-chat-text-muted); }
 
   /* Paragraphs and inline emphasis */
   chat-streaming-md p { margin: 0 0 0.75rem; line-height: var(--tplane-chat-line-height); font-size: var(--tplane-chat-font-size); }

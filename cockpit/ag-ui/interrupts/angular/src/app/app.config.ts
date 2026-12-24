@@ -19,6 +19,7 @@ export const appConfig: ApplicationConfig = {
             interruptTransport: 'auto',
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
           }),
       };
     }),
