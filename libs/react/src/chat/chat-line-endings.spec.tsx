@@ -20,10 +20,14 @@ const message = (id: string, content: string) =>
 const idle = (...messages: Message[]) =>
   Object.freeze({ status: 'idle', messages, toolCalls: [] }) as AgentSnapshot;
 
-describe('CRLF fenced code in the transcript', () => {
+describe.each([
+  ['CRLF', '```js\r\nfirst();\r\nsecond();\r\n```'],
+  ['U+2028 in the opener', '```js\u2028\nfirst();\nsecond();\n```'],
+  ['U+2029 in the opener', '```js\u2029\nfirst();\nsecond();\n```'],
+])('fenced code in the transcript with %s', (_, content) => {
   it('renders the code block and the messages that follow it', () => {
-    const crlf = message('a', '```js\r\nfirst();\r\nsecond();\r\n```');
-    let snapshot = idle(crlf);
+    const block = message('a', content);
+    let snapshot = idle(block);
     const listeners = new Set<() => void>();
     const session = {
       getSnapshot: () => snapshot,
@@ -41,7 +45,7 @@ describe('CRLF fenced code in the transcript', () => {
     );
 
     act(() => {
-      snapshot = idle(crlf, message('b', 'A later answer'));
+      snapshot = idle(block, message('b', 'A later answer'));
       for (const listener of [...listeners]) listener();
     });
     expect(view.container.querySelector('pre code')).not.toBeNull();

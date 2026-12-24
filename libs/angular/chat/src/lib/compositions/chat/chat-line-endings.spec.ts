@@ -11,10 +11,14 @@ const message = (id: string, content: string): Message => ({
   delivery: completeDelivery(id, 'success'),
 });
 
-describe('CRLF fenced code in the transcript', () => {
+describe.each([
+  ['CRLF', '```js\r\nfirst();\r\nsecond();\r\n```'],
+  ['U+2028 in the opener', '```js\u2028\nfirst();\nsecond();\n```'],
+  ['U+2029 in the opener', '```js\u2029\nfirst();\nsecond();\n```'],
+])('fenced code in the transcript with %s', (_, content) => {
   it('renders the code block and the messages that follow it', async () => {
-    const crlf = message('a', '```js\r\nfirst();\r\nsecond();\r\n```');
-    const agent = rawMessagesAgent({ messages: [crlf], status: 'idle' });
+    const block = message('a', content);
+    const agent = rawMessagesAgent({ messages: [block], status: 'idle' });
     const fixture = TestBed.createComponent(ChatComponent);
     const settle = async () => {
       fixture.detectChanges();
@@ -28,7 +32,7 @@ describe('CRLF fenced code in the transcript', () => {
       'first();\nsecond();'
     );
 
-    agent.messages.set([crlf, message('b', 'A later answer')]);
+    agent.messages.set([block, message('b', 'A later answer')]);
     await settle();
     expect(element.querySelector('pre code')).not.toBeNull();
     expect(element.textContent).toContain('A later answer');

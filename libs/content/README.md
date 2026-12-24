@@ -1,7 +1,7 @@
 # @threadplane/content
 
 Framework-neutral content preparation, shared by the Angular and React bindings. `/markdown` owns an incremental document
-using the locked `@cacheplane/partial-markdown` 0.6.1 parser. The root stays empty;
+using the locked `@cacheplane/partial-markdown` 0.6.2 parser. The root stays empty;
 `/testing` remains a reserved stub.
 
 ## Install

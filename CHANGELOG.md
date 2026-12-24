@@ -1,3 +1,7 @@
+## Unreleased
+
+- **Angular and React Chat** keep rendering when a Markdown code fence opens with a Unicode line or paragraph separator in the language or metadata. Both use `@cacheplane/partial-markdown` 0.6.2 ([upstream fix](https://github.com/cacheplane/cacheplane/pull/53)).
+
 ## 0.5.0-rc.3 (2026-12-24)
 
 Pin the libraries you use from the eight-package release group to `0.5.0-rc.3` together. This candidate targets npm’s `next` tag. Stable remains `0.4.0`.
