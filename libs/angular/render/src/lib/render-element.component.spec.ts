@@ -15,6 +15,8 @@ import {
 import { defineAngularRegistry } from '@threadplane/angular/render/registry';
 import { signalStateStore } from '@threadplane/angular/render/registry';
 import { buildPropResolutionContext } from './internals/prop-signal';
+import { RenderElementComponent } from './render-element.component';
+import { RenderSpecComponent } from './render-spec.component';
 
 // --- Test components ---
 
@@ -161,13 +163,19 @@ describe('RenderElementComponent — pipeline logic', () => {
   });
 });
 
-/**
- * Children rendering tests (Task 9).
- *
- * Verify that the recursive rendering pattern works: a parent Container
- * receives childKeys and spec, and each child element can be resolved
- * independently from the same spec.
- */
+@Component({
+  imports: [RenderElementComponent],
+  template: `
+    @for (key of childKeys(); track key) {
+      <render-element [elementKey]="key" [spec]="spec()" />
+    }
+  `,
+})
+class TestContainerComponent {
+  readonly childKeys = input.required<string[]>();
+  readonly spec = input.required<Spec>();
+}
+
 describe('RenderElementComponent — children rendering', () => {
   it('preserves the selected element across sibling updates and clears a missing key', () => {
     TestBed.configureTestingModule({
@@ -203,49 +211,43 @@ describe('RenderElementComponent — children rendering', () => {
     expect(fixture.nativeElement.querySelector('span')).toBeNull();
   });
 
-  it('should pass childKeys and spec to the rendered component', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const registry = defineAngularRegistry({ Container: TestTextComponent, Text: TestTextComponent });
-      const store = signalStateStore({ title: 'Parent' });
-      const spec = createSpec({
-        root: {
-          type: 'Container',
-          props: { label: 'Parent' },
-          children: ['heading', 'body'],
-        },
+  it('passes ordered child keys and the same spec through nested containers to live leaves', () => {
+    const registry = defineAngularRegistry({ Container: TestContainerComponent, Text: TestTextComponent });
+    const store = signalStateStore({ title: 'Deep leaf' });
+    const spec: Spec = {
+      root: 'root',
+      elements: {
+        root: { type: 'Container', props: {}, children: ['heading', 'body', 'footer'] },
+        footer: { type: 'Text', props: { label: 'Footer' } },
+        body: { type: 'Container', props: {}, children: ['section'] },
+        section: { type: 'Container', props: {}, children: ['leaf'] },
+        leaf: { type: 'Text', props: { label: { $state: '/title' } } },
         heading: { type: 'Text', props: { label: 'Heading' } },
-        body: { type: 'Text', props: { label: 'Body' } },
-      });
+      },
+    };
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    fixture.componentRef.setInput('registry', registry);
+    fixture.componentRef.setInput('store', store);
+    fixture.componentRef.setInput('spec', spec);
+    fixture.detectChanges();
 
-      const rootEl = spec.elements['root'];
-      const ctx = buildPropResolutionContext(store);
-      const resolved = resolveElementProps(rootEl.props ?? {}, ctx);
-      const bindings = resolveBindings(rootEl.props ?? {}, ctx);
+    const containers: TestContainerComponent[] = fixture.debugElement
+      .queryAll(By.directive(TestContainerComponent))
+      .map(node => node.componentInstance);
+    expect(containers.map(view => view.childKeys())).toEqual([
+      ['heading', 'body', 'footer'], ['section'], ['leaf'],
+    ]);
+    for (const container of containers) expect(container.spec()).toBe(spec);
+    const leaves: TestTextComponent[] = fixture.debugElement
+      .queryAll(By.directive(TestTextComponent))
+      .map(node => node.componentInstance);
+    expect(leaves.map(view => view.label())).toEqual(['Heading', 'Deep leaf', 'Footer']);
+    for (const leaf of leaves) expect(leaf.spec()).toBe(spec);
 
-      // Simulate what resolvedInputs computes
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
-      const noopEmit = (): void => {};
-      const inputs = {
-        ...resolved,
-        bindings,
-        emit: noopEmit,
-        loading: false,
-        childKeys: rootEl.children ?? [],
-        spec,
-      };
-
-      // Container receives childKeys pointing to its children
-      expect(inputs.childKeys).toEqual(['heading', 'body']);
-      expect(inputs.spec).toBe(spec);
-
-      // Each child can be resolved from the same spec
-      for (const childKey of inputs.childKeys) {
-        const childEl = spec.elements[childKey];
-        expect(childEl).toBeDefined();
-        expect(registry.getEntry(childEl.type)?.component).toBe(TestTextComponent);
-      }
-    });
+    store.set('/title', 'Updated');
+    fixture.detectChanges();
+    const root: HTMLElement = fixture.nativeElement;
+    expect(Array.from(root.querySelectorAll('span'), node => node.textContent)).toEqual(['Heading', 'Updated', 'Footer']);
   });
 
   it('should resolve child props independently from parent', () => {
@@ -274,56 +276,11 @@ describe('RenderElementComponent — children rendering', () => {
       expect(nameResolved['label']).toBe('World');
     });
   });
-
-  it('should support deeply nested children (recursive tree)', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({});
-      const spec = createSpec({
-        root: {
-          type: 'Container',
-          props: {},
-          children: ['level1'],
-        },
-        level1: {
-          type: 'Container',
-          props: {},
-          children: ['level2'],
-        },
-        level2: {
-          type: 'Container',
-          props: {},
-          children: ['leaf'],
-        },
-        leaf: {
-          type: 'Text',
-          props: { label: 'Deep Leaf' },
-        },
-      });
-
-      // Walk the tree recursively
-      function getLeafLabels(key: string): string[] {
-        const el = spec.elements[key];
-        if (!el) return [];
-        const children = el.children ?? [];
-        if (children.length === 0) {
-          const ctx = buildPropResolutionContext(store);
-          const resolved = resolveElementProps(el.props ?? {}, ctx);
-          return [resolved['label'] as string];
-        }
-        return children.flatMap(getLeafLabels);
-      }
-
-      const labels = getLeafLabels('root');
-      expect(labels).toEqual(['Deep Leaf']);
-    });
-  });
 });
 
 // --- Fallback gate tests (Task 1.3) ---
 
 import { Component as Cmp2, Input } from '@angular/core';
-import { RenderElementComponent } from './render-element.component';
 import { RENDER_CONTEXT } from './contexts/render-context';
 
 @Cmp2({ standalone: true, template: '<span data-test="real">label={{ label }}</span>' })
@@ -484,7 +441,6 @@ describe('RenderElementComponent — RenderHost', () => {
 
 // --- VIEW_REGISTRY token-fallback tests (Task 2) ---
 
-import { RenderSpecComponent } from './render-spec.component';
 import { provideRender } from './provide-render';
 import { provideViews, VIEW_REGISTRY } from './provide-views';
 import { views } from '@threadplane/angular/render/registry';

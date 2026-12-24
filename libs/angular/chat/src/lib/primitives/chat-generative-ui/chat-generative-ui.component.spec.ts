@@ -1,52 +1,47 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { signal, computed } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { Spec, StateStore } from '@json-render/core';
-import { signalStateStore, toRenderRegistry } from '@threadplane/angular/render';
+import { defineAngularRegistry, signalStateStore, toRenderRegistry } from '@threadplane/angular/render';
 import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
 import { ChatGenerativeUiComponent } from './chat-generative-ui.component';
 import { ɵNormalizeJsonRenderSpecPipe } from '@threadplane/angular/render/deferred';
 
-const makeSpec = (root = 'root'): Spec =>
-  ({ root, elements: { root: { type: 'div', props: {} } } } as any);
+@Component({ template: '<button [disabled]="loading()">Save</button>' })
+class SaveView {
+  readonly loading = input.required<boolean>();
+}
 
 describe('ChatGenerativeUiComponent — spec input', () => {
-  it('spec input defaults to null', () => {
-    const spec$ = signal<Spec | null>(null);
-    expect(spec$()).toBeNull();
-  });
+  it('mounts the deferred view on the first spec, forwards loading changes and clears it on null', async () => {
+    const fixture = TestBed.createComponent(ChatGenerativeUiComponent);
+    const root: HTMLElement = fixture.nativeElement;
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Save: SaveView }));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.spec()).toBeNull();
+    expect(root.querySelector('render-spec')).toBeNull();
 
-  it('renders when spec is present', () => {
-    const spec$ = signal<Spec | null>(makeSpec());
-    const shouldRender = computed(() => spec$() !== null);
+    fixture.componentRef.setInput('spec', {
+      root: 'save',
+      elements: { save: { type: 'Save', props: {} } },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const button = root.querySelector('button')!;
+    expect(button.disabled).toBe(false);
 
-    expect(shouldRender()).toBe(true);
-  });
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+    expect(button.disabled).toBe(true);
+    fixture.componentRef.setInput('loading', false);
+    fixture.detectChanges();
+    expect(button.disabled).toBe(false);
 
-  it('does not render when spec is null', () => {
-    const spec$ = signal<Spec | null>(null);
-    const shouldRender = computed(() => spec$() !== null);
-
-    expect(shouldRender()).toBe(false);
-  });
-
-  it('spec updates reactively', () => {
-    const spec$ = signal<Spec | null>(null);
-    const shouldRender = computed(() => spec$() !== null);
-
-    expect(shouldRender()).toBe(false);
-    spec$.set(makeSpec());
-    expect(shouldRender()).toBe(true);
-  });
-
-  it('loading input defaults to false', () => {
-    const loading$ = signal<boolean>(false);
-    expect(loading$()).toBe(false);
-  });
-
-  it('loading can be set to true', () => {
-    const loading$ = signal<boolean>(true);
-    expect(loading$()).toBe(true);
+    fixture.componentRef.setInput('spec', null);
+    fixture.detectChanges();
+    expect(root.querySelector('render-spec')).toBeNull();
+    expect(root.querySelector('button')).toBeNull();
   });
 });
 
