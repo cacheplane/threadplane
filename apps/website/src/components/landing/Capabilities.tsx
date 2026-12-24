@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+import { DemoThemeSelector, type DemoTheme } from './DemoThemeSelector';
 import { ExampleLink } from '../docs/FrameworkDocsLink';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
@@ -66,6 +70,7 @@ const capabilities: ReadonlyArray<{
 ];
 
 export function Capabilities() {
+  const [theme, setTheme] = useState<DemoTheme>('light');
   return (
     <Section
       id="capabilities"
@@ -76,6 +81,11 @@ export function Capabilities() {
         <div className="capabilities-intro">
           <h2 id="capabilities-heading">Agent work, carried through.</h2>
           <p>From the first instruction to the final approval, every step stays connected.</p>
+          <DemoThemeSelector
+            label="Illustration theme"
+            theme={theme}
+            onChange={setTheme}
+          />
         </div>
         <div className="capabilities-grid">
           {capabilities.map(({ id, title, lead, description, link, href, reactHref }) => (
@@ -96,7 +106,7 @@ export function Capabilities() {
                   <span aria-hidden="true">›</span>
                 </ExampleLink>
               </div>
-              <CapabilityIllustration capability={id} />
+              <CapabilityIllustration capability={id} theme={theme} />
             </article>
           ))}
         </div>

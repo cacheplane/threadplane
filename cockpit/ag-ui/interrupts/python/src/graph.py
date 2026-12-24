@@ -103,7 +103,8 @@ def build_interrupts_graph():
             "reason": reason,
         })
 
-        if not isinstance(decision, dict) or not decision.get("approved"):
+        # Only a real true issues the refund: the text "false" is truthy in Python.
+        if not isinstance(decision, dict) or decision.get("approved") is not True:
             return {
                 "decision_approved": False,
                 "messages": [AIMessage(content="Refund cancelled by operator. No charge issued.")],

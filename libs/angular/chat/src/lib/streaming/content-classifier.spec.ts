@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import type { Spec } from '@json-render/core';
-import { createContentClassifier, type ContentClassifier } from './content-classifier';
+import { createContentClassifier, createPlainContentClassifier, type ContentClassifier } from './content-classifier';
 
 describe('ContentClassifier', () => {
   function setup(): ContentClassifier {
@@ -315,5 +315,111 @@ describe('ContentClassifier — A2UI prefix patience', () => {
   it('initial state is pending (renamed from undetermined)', () => {
     const c = createContentClassifier();
     expect(c.type()).toBe('pending');
+  });
+});
+
+describe('ContentClassifier — delivery phase', () => {
+  it('keeps every strict marker prefix pending while streaming', () => {
+    for (const prefix of ['-', '---', '---a2ui', '---a2ui_JSON--', '', '  \n']) {
+      const c = createContentClassifier();
+      c.update(prefix, 'streaming');
+      expect(c.type()).toBe('pending');
+    }
+  });
+
+  it('resolves a completed marker prefix, empty or whitespace content to markdown', () => {
+    for (const content of ['-', '---', '---a2ui', '---a2ui_JSON--', '', '  \n']) {
+      const c = createContentClassifier();
+      c.update(content, 'complete');
+      expect(c.type()).toBe('markdown');
+      expect(c.markdown()).toBe(content);
+    }
+  });
+
+  it('reclassifies when only the phase changes', () => {
+    const c = createContentClassifier();
+    c.update('---', 'streaming');
+    expect(c.type()).toBe('pending');
+    c.update('---', 'complete');
+    expect(c.type()).toBe('markdown');
+    expect(c.markdown()).toBe('---');
+  });
+
+  it('resolves completed JSON that is not a spec to markdown', () => {
+    const c = createContentClassifier();
+    c.update('{"answer":42}', 'streaming');
+    expect(c.type()).toBe('json-render');
+    c.update('{"answer":42}', 'complete');
+    expect(c.type()).toBe('markdown');
+    expect(c.markdown()).toBe('{"answer":42}');
+    expect(c.spec()).toBeNull();
+    expect(c.streaming()).toBe(false);
+  });
+
+  it('keeps a completed spec as json-render', () => {
+    const c = createContentClassifier();
+    const json = '{"root":"card","elements":{"card":{"type":"Card","props":{}}}}';
+    c.update(json, 'streaming');
+    c.update(json, 'complete');
+    expect(c.type()).toBe('json-render');
+    expect(c.spec()?.root).toBe('card');
+    expect(c.markdown()).toBe('');
+  });
+
+  it('keeps a truncated but renderable spec as json-render when complete', () => {
+    const c = createContentClassifier();
+    c.update('{"root":"card","elements":{"card":{"type":"Card","props":{"title":"Op', 'complete');
+    expect(c.type()).toBe('json-render');
+    expect(c.spec()?.root).toBe('card');
+  });
+
+  it('resolves a truncated spec that cannot render to markdown when complete', () => {
+    const c = createContentClassifier();
+    c.update('{"root":"card","elem', 'streaming');
+    expect(c.type()).toBe('json-render');
+    c.update('{"root":"card","elem', 'complete');
+    expect(c.type()).toBe('markdown');
+    expect(c.markdown()).toBe('{"root":"card","elem');
+  });
+
+  it('treats brace prose as markdown at once', () => {
+    const c = createContentClassifier();
+    c.update('{', 'streaming');
+    expect(c.type()).toBe('json-render');
+    c.update('{name} said hello', 'streaming');
+    expect(c.type()).toBe('markdown');
+    expect(c.markdown()).toBe('{name} said hello');
+    expect(c.spec()).toBeNull();
+  });
+
+  it('returns to a candidate when a completed message streams again', () => {
+    const c = createContentClassifier();
+    c.update('---', 'complete');
+    expect(c.type()).toBe('markdown');
+    c.update('---a2ui_JSON---\n{}', 'streaming');
+    expect(c.type()).toBe('a2ui');
+    expect(c.markdown()).toBe('');
+    expect(c.a2uiSource()).toBe('\n{}');
+  });
+});
+
+describe('createPlainContentClassifier', () => {
+  it.each([
+    ['the A2UI marker', '---a2ui_JSON---\n{"version":"1.0"}'],
+    ['a marker prefix', '---a2ui'],
+    ['a renderable spec', '{"root":"card","elements":{"card":{"type":"Card","props":{}}}}'],
+    ['nothing', ''],
+  ])('keeps %s as markdown in both phases', (_name, content) => {
+    const c = createPlainContentClassifier();
+    for (const phase of ['streaming', 'complete'] as const) {
+      c.update(content, phase);
+      expect(c.type()).toBe('markdown');
+      expect(c.markdown()).toBe(content);
+      expect(c.spec()).toBeNull();
+      expect(c.a2uiSource()).toBe('');
+      expect(c.streaming()).toBe(false);
+      expect(c.elementStates().size).toBe(0);
+    }
+    c.dispose();
   });
 });

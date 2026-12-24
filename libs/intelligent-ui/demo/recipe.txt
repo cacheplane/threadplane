@@ -1,0 +1,9 @@
+:::logic
+const [n, setN] = useState(3)
+const grams = amount => Math.round(n * amount) + " g"
+:::
+<stack>
+<slider label="Servings" min={1} max={12} value={n} onChange={setN} />
+<table rows={[["Bread flour", grams(75)], ["Water", grams(48)], ["Starter", grams(15)], ["Sea salt", grams(1.5)]]} />
+<text value={"Total dough · " + grams(139.5)} />
+</stack>

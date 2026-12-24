@@ -64,6 +64,13 @@
       "sha256": "69ca753917f47c513c08bccbb11dec95781c5f4f49fd4fb025f406e63f30a19b"
     },
     {
+      "step": "- name: Verify the generative UI engine",
+      "lanes": [
+        "quality"
+      ],
+      "sha256": "54b5ab9f1ea91686762b9cd4d37d08763adff392e7e0f486336a90b83dcd4eb2"
+    },
+    {
       "step": "- name: Verify isolated backend runtimes and types",
       "lanes": [
         "native"

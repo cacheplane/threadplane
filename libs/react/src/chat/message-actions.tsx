@@ -76,7 +76,11 @@ export function MessageActions({
 export type BuiltInMessageActions =
   | boolean
   | {
-      /** Called with the copied text after the clipboard accepted it. */
+      /**
+       * Called with the copied text after the clipboard accepted it. That is
+       * the message content, except for an answer whose Intelligent UI blocks
+       * are rendered: there it is the prose without the blocks' source.
+       */
       readonly onCopy?: (content: string, messageId: string) => void;
       /** Adds thumbs up and down; called with the new rating, or null when it is cleared. */
       readonly onRate?: (
@@ -104,7 +108,11 @@ export type BuiltInMessageActions =
       ) => void | PromiseLike<unknown>;
     };
 
-/** Built-in Copy, and rating when asked, under one finished assistant message. Not part of the public entry. */
+/**
+ * Built-in Copy, and rating when asked, under one finished assistant message.
+ * Copy is left out when there is no text to copy, and the group with it when
+ * nothing else was asked for. Not part of the public entry.
+ */
 export function BuiltInActions({
   messageId,
   content,
@@ -125,15 +133,20 @@ export function BuiltInActions({
     onCopy?.(content, messageId)
   );
   const copyLabel = copied ? 'Copied' : 'Copy';
+  // An answer that is only an interactive block has no prose.
+  const copyable = content.trim().length > 0;
+  if (!copyable && !onRegenerate && !onRate) return null;
   return (
     <div role="group" aria-label="Message actions" className="tp-message-actions tp-message-actions--built-in">
-      <MessageActionButton
-        data-copied={copied ? '' : undefined}
-        title={copyLabel}
-        onClick={(event) => copy(event.currentTarget.ownerDocument)}
-      >
-        <CopyIcon copied={copied} />
-      </MessageActionButton>
+      {copyable && (
+        <MessageActionButton
+          data-copied={copied ? '' : undefined}
+          title={copyLabel}
+          onClick={(event) => copy(event.currentTarget.ownerDocument)}
+        >
+          <CopyIcon copied={copied} />
+        </MessageActionButton>
+      )}
       {onRegenerate && (
         <MessageActionButton
           title="Regenerate"

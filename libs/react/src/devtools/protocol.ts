@@ -1,8 +1,10 @@
 /**
  * The page side of the Threadplane DevTools wire protocol, shared by the React
- * signals reporter (`@threadplane/react/debug`) and the render report
- * (`@threadplane/react/render`). It mirrors `@threadplane/angular/chat`'s
- * `devtools-emitter.ts` and `devtools-render-report.ts`: the same
+ * provider (`@threadplane/react`), the signals reporter
+ * (`@threadplane/react/debug`) and the render report
+ * (`@threadplane/react/render`). It mirrors `devtools-emitter.ts` in
+ * `@threadplane/angular` and `devtools-render-report.ts` in
+ * `@threadplane/angular/chat`: the same
  * `threadplane:devtools` `CustomEvent` on `window`, the same report shapes and
  * bounds, and the same `window.__THREADPLANE_DEVTOOLS_DISABLED__` opt-out.
  * Names, keys, states and timing only, never values.
@@ -19,13 +21,56 @@ export const DEVTOOLS_EVENT = 'threadplane:devtools';
 
 /** The adapters whose signal vocabularies the extension accepts. */
 export type DevtoolsAdapter = 'langgraph' | 'ag-ui';
+export const DEVTOOLS_ADAPTERS: readonly DevtoolsAdapter[] = [
+  'langgraph',
+  'ag-ui',
+];
+
+/**
+ * The names a report may list, per adapter. The extension rejects a report
+ * naming anything else.
+ */
+export const LANGGRAPH_DEVTOOLS_SIGNALS = [
+  'status',
+  'values',
+  'messages',
+  'error',
+  'interrupt',
+  'interrupts',
+  'branch',
+  'history',
+  'isThreadLoading',
+  'toolProgress',
+  'toolCalls',
+  'messageMetadata',
+  'subagents',
+  'queue',
+  'custom',
+] as const;
+/** Version 2 of the AG-UI vocabulary: the fields an AG-UI session reports. */
+export const AG_UI_DEVTOOLS_SIGNALS = [
+  'messages',
+  'status',
+  'error',
+  'toolCalls',
+  'state',
+  'interrupts',
+  'subagents',
+  'plan',
+  'decisions',
+  'usage',
+  'decision',
+  'inputBlocked',
+  'clientTools',
+] as const;
 
 /** One spec element's state in a render report. */
 export type RenderElementState = 'mounted' | 'fallback' | 'unresolved' | 'hidden';
 
 /** The signals report: which signals one event wrote. */
 export interface SignalsDevtoolsReport {
-  v: 1;
+  /** 1, or 2 for the version 2 AG-UI vocabulary. */
+  v: 1 | 2;
   agent: string;
   adapter: DevtoolsAdapter;
   seq: number;
@@ -62,10 +107,11 @@ export function devtoolsAvailable(): boolean {
 }
 
 /** The page's opt-out, read on every dispatch so it can be set at any time. */
-export function optedOut(): boolean {
+export function optedOut(page?: Window): boolean {
   try {
     return (
-      (window as DevtoolsWindow).__THREADPLANE_DEVTOOLS_DISABLED__ === true
+      ((page ?? window) as DevtoolsWindow).__THREADPLANE_DEVTOOLS_DISABLED__ ===
+      true
     );
   } catch {
     return true;

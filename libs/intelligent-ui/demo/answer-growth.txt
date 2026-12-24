@@ -1,0 +1,91 @@
+function Answer() {
+  const [principal, setPrincipal] = useState(1000)
+  const [rate, setRate] = useState(5)
+  const [years, setYears] = useState(10)
+  const [timesPerYear, setTimesPerYear] = useState(12)
+
+  const n = timesPerYear
+  const growthPerPeriod = 1 + rate / 100 / n
+  const finalAmount = principal * growthPerPeriod ** (n * years)
+  const interestEarned = finalAmount - principal
+
+  const yearlyAmount = principal * (1 + rate / 100) ** years
+  const monthlyAmount = principal * (1 + rate / 100 / 12) ** (12 * years)
+  const extraFromMonthly = monthlyAmount - yearlyAmount
+
+  const finalDisplay = finalAmount.toFixed(2)
+  const interestDisplay = interestEarned.toFixed(2)
+  const yearlyDisplay = yearlyAmount.toFixed(2)
+  const monthlyDisplay = monthlyAmount.toFixed(2)
+  const extraDisplay = extraFromMonthly.toFixed(2)
+
+  return (
+    <stack>
+      <input
+        label={"Principal ($)"}
+        type="range"
+        min={100}
+        max={10000}
+        step={100}
+        value={principal}
+        onChange={setPrincipal}
+      />
+      <input
+        label={"Rate (%/yr)"}
+        type="range"
+        min={0}
+        max={20}
+        step={1}
+        value={rate}
+        onChange={setRate}
+      />
+      <input
+        label={"Years"}
+        type="range"
+        min={1}
+        max={30}
+        step={1}
+        value={years}
+        onChange={setYears}
+      />
+      <input
+        label={"Times/yr"}
+        type="range"
+        min={1}
+        max={12}
+        step={1}
+        value={timesPerYear}
+        onChange={setTimesPerYear}
+      />
+      <box>
+        <stack>
+          <text size="large">{finalDisplay + " dollars after compounding"}</text>
+          <text>{interestDisplay + " dollars of interest earned"}</text>
+          <text tone="muted">
+            {"Formula: A = P × (1 + r/n)^(n×t), where P = " +
+              principal +
+              ", r = " +
+              rate +
+              "%, n = " +
+              timesPerYear +
+              ", t = " +
+              years +
+              " years."}
+          </text>
+          <text tone="muted">
+            {"More compounding periods means interest gets added sooner, so it starts earning interest too."}
+          </text>
+          <text>
+            {"At 1×/yr: " + yearlyDisplay + " dollars"}
+          </text>
+          <text>
+            {"At 12×/yr: " + monthlyDisplay + " dollars"}
+          </text>
+          <text tone="muted">
+            {"Monthly compounding adds " + extraDisplay + " dollars versus yearly compounding here."}
+          </text>
+        </stack>
+      </box>
+    </stack>
+  )
+}

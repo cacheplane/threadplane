@@ -25,6 +25,13 @@
         "cwd": "examples/chat/python",
         "command": "uv run pytest -q -m smoke"
       }
+    },
+    "intelligent-ui-instructions": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node examples/chat/python/scripts/write-intelligent-ui-instructions.mjs"
+      }
     }
   },
   "tags": [

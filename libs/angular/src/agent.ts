@@ -25,6 +25,10 @@ import {
   ɵwhenAgentDevelopmentHost,
   type AgentDevelopmentRuntimeFactory,
 } from './development-host';
+import {
+  ɵcreateDevelopmentTools,
+  type AgentDevtoolsFactory,
+} from './devtools/development-tools';
 
 /** The least a session must offer for an {@link Agent} to stand in front of it. */
 export interface AgentSessionLike {
@@ -150,6 +154,16 @@ export interface AgentSessionContext {
    * development build in a browser.
    */
   readonly developmentRuntime: AgentDevelopmentRuntimeFactory;
+  /**
+   * Connects the session to the AG-UI DevTools browser extension. A
+   * first-party session takes it as its `developmentTools` option and calls it
+   * with the adapter it is. Every session of one agent is given the same
+   * function, so they all report as one agent. A factory that picks fields
+   * from the context must pass this one on, or DevTools is told nothing.
+   * Absent in a production build, outside a browser, and on a page that opted
+   * out.
+   */
+  readonly developmentTools?: AgentDevtoolsFactory;
 }
 
 /** Configuration for one injected agent. */
@@ -350,6 +364,15 @@ function lifecycleSource(
     : undefined;
 }
 
+/** The agent's devtools factory. DevTools cannot stop an agent being created. */
+function developmentToolsFactory(): AgentDevtoolsFactory | undefined {
+  try {
+    return ɵcreateDevelopmentTools();
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Builds the {@link Agent} for a session factory. Call it in an injection
  * context; `provideAgent` does. The agent creates its first session at once,
@@ -364,7 +387,8 @@ function lifecycleSource(
  * registrar the host provides, or else with the page's collector host when
  * one is loaded. Its policy asks the current session's
  * `isDevelopmentRuntimeEnabled()` each time, and is false for a session
- * without that member. Each session is handed `context.developmentRuntime`.
+ * without that member. Each session is handed `context.developmentRuntime`,
+ * and in development `context.developmentTools`.
  */
 export function createAgent<TSession extends AgentSessionLike>(
   config: AgentConfig<TSession>
@@ -384,6 +408,8 @@ export function createAgent<TSession extends AgentSessionLike>(
       destroyRef.onDestroy(
         ɵwhenAgentDevelopmentHost((host) => host.registerPolicy(agent, policy))
       ));
+  // Built once: every session of this agent reports under its one agent id.
+  const developmentTools = developmentToolsFactory();
   const optionalCommands = new Set([
     ...OPTIONAL_MEMBERS,
     ...BACKEND_COMMANDS,
@@ -472,6 +498,7 @@ export function createAgent<TSession extends AgentSessionLike>(
             clientOptions,
             reportOperationFailure,
             developmentRuntime: ɵrelayDevelopmentRuntime,
+            ...(developmentTools && { developmentTools }),
           })
         )
       );

@@ -13,6 +13,10 @@ export function createA2uiMessageReader(options: RuntimeOptions = {}) {
   let store = start();
   let consumed = '';
   let rejected = false;
+  // Set when a read from the start of a streaming message was rejected. More
+  // text cannot change that, so starting over for each chunk would only
+  // compile the catalogs and report the same error again.
+  let settled = false;
   return {
     /** Reuse edits across equivalent bindings. Changes to policy or catalogs start a new session. */
     read(source: string, streaming: boolean, next: RuntimeOptions = options) {
@@ -26,13 +30,15 @@ export function createA2uiMessageReader(options: RuntimeOptions = {}) {
       if (
         changed ||
         !source.startsWith(consumed) ||
-        end < consumed.length ||
-        (end > consumed.length && consumed && !consumed.endsWith('\n'))
+        (!settled &&
+          (end < consumed.length ||
+            (end > consumed.length && consumed && !consumed.endsWith('\n'))))
       ) {
         store.dispose();
         store = start();
         consumed = '';
         rejected = false;
+        settled = false;
       }
       if (!rejected) {
         // The source is cumulative. Re-read the unfinished line on the next
@@ -43,6 +49,9 @@ export function createA2uiMessageReader(options: RuntimeOptions = {}) {
           if (!streaming) stream.end();
         } catch {
           rejected = true;
+          // Edits made since an earlier read can cause a rejection, and a
+          // final read ends a line that may still grow. Replay those once.
+          settled = streaming && !consumed;
           store.dispose();
         }
       }

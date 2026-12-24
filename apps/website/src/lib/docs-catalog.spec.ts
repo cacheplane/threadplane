@@ -56,7 +56,7 @@ describe('explicit narrative document catalog', () => {
     const lessons = (scope: 'angular' | 'react') =>
       variants.filter(doc => doc.scope === scope && doc.lessonId).map(doc => doc.id);
     expect(lessons('react')).toEqual(lessons('angular'));
-    expect(lessons('react')).toHaveLength(41);
+    expect(lessons('react')).toHaveLength(42);
     expect(getDocumentVariant('chat/components/chat-message', 'react')).toMatchObject({
       source: 'react/chat/components/chat-message.mdx',
       apiEntrypointIds: ['react/chat'],

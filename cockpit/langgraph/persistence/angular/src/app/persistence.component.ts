@@ -66,6 +66,7 @@ let threadCounter = 0;
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
           }),
         // Called with the id of each thread a session creates.
         onThreadId: (id: string) => {

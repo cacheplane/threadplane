@@ -70,6 +70,8 @@ export const appConfig: ApplicationConfig = {
               onThreadId: context.onThreadId,
               reportOperationFailure: context.reportOperationFailure,
               developmentRuntime: context.developmentRuntime,
+              // Connects the session to the AG-UI DevTools extension.
+              developmentTools: context.developmentTools,
               stateType: type<ItineraryState>(),
               interruptTransport: 'auto',
             }),

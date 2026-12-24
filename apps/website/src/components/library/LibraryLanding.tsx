@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
@@ -6,10 +7,7 @@ import { Button } from '../ui/Button';
 import { AngularMark, ReactMark } from '../ui/FrameworkMarks';
 import { MediumSwitcher, type MediumPane } from '../landing/MediumSwitcher';
 import { WhitePaperForm, type WhitepaperId } from '../landing/WhitePaperForm';
-import {
-  CapabilityIllustration,
-  type Capability,
-} from '../landing/CapabilityIllustration';
+import type { Capability } from '../landing/CapabilityIllustration';
 import { LibrarySketch } from './LibrarySketch';
 import type { PublicFormPolicy } from '../../lib/growth/form-policy';
 import { WHITEPAPERS } from '../../lib/whitepapers';
@@ -130,8 +128,12 @@ export function LibraryLanding({
                     feature.illustration === 'connections' ? (
                       <LibrarySketch kind={feature.illustration} />
                     ) : (
-                      <CapabilityIllustration
-                        capability={feature.illustration}
+                      <Image
+                        src={`/media/capabilities/${feature.illustration}-light.png`}
+                        alt=""
+                        width={1080}
+                        height={720}
+                        unoptimized
                       />
                     )}
                   </div>

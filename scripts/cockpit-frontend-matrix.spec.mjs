@@ -716,7 +716,7 @@ test('AG-UI Client Tools selects the two native frontends and one canonical back
   const frontends = JSON.parse(execFileSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', 'const module = await import("./libs/cockpit-registry/src/lib/capability-registry.ts"); console.log(JSON.stringify((module.default ?? module).getCockpitFrontends()));'], { cwd: root, encoding: 'utf8', env: { ...process.env, TSX_TSCONFIG_PATH: 'tsconfig.base.json' } }));
   assert.deepEqual(frontends.map(frontend => frontend.project).sort(), deriveCockpitCaps(root).map(cap => cap.angular).sort());
   assert.deepEqual(frontends.filter(cap => cap.frontend === 'react').map(cap => cap.project).sort(), deriveCockpitCaps(root).filter(cap => cap.angular.endsWith('-react')).map(cap => cap.angular).sort());
-  assert.equal(frontends.filter(cap => cap.frontend === 'angular').length, 41);
+  assert.equal(frontends.filter(cap => cap.frontend === 'angular').length, 42);
   assert.equal(frontends.find(cap => cap.project === 'cockpit-ag-ui-client-tools-react')?.runtimePath, 'ag-ui/client-tools/react');
 });
 test('aimock-backed React e2e setups match their closed configuration backends', async () => {

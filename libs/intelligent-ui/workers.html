@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Worker lab · Threadplane</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/demo/style.css" />
+    <style>
+      .wrap {
+        width: min(680px, 92%);
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+      }
+      header a {
+        padding: 8px 0;
+        color: var(--green);
+      }
+      header .bar {
+        min-height: 60px;
+      }
+      #workers {
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 20px;
+      }
+      nav {
+        flex-wrap: wrap;
+        justify-content: flex-start;
+      }
+      nav a {
+        padding: 9px 12px;
+      }
+      .recipe {
+        min-height: max(1050px, 100vh);
+        margin-bottom: 80px;
+        scroll-margin-top: 68px;
+      }
+      .recipe .bar span:last-child {
+        color: #63716d;
+        background: #f1f3f0;
+        border-radius: 20px;
+        padding: 5px 12px;
+        font: 600 13px system-ui;
+        text-transform: capitalize;
+      }
+      .recipe[data-phase='active'] .bar span:last-child {
+        color: var(--green);
+        background: #def6e9;
+      }
+      footer {
+        min-height: 105vh;
+        text-align: center;
+        padding-top: 100px;
+      }
+      footer a {
+        display: inline-block;
+        margin-top: 16px;
+        color: var(--green);
+        background: white;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar wrap">
+        <a href="/">← Answer lab</a><span id="workers" role="status"></span>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="top">
+        <h1>Worker lifecycle</h1>
+        <p>
+          Edit a print order and scroll to the next one. Watch the worker count,
+          then return to check your settings. Each order uses the same recorded
+          calculator.
+        </p>
+        <div class="controls">
+          <nav aria-label="Number of answers"></nav>
+          <nav aria-label="Worker policy"></nav>
+          <nav aria-label="WebAssembly compilation"></nav>
+          <nav aria-label="Worker allocation"></nav>
+        </div>
+      </div>
+    </main>
+    <footer>
+      <p class="wrap">All orders are now offscreen.</p>
+      <a href="#order-1">Return to the first order ↑</a>
+    </footer>
+    <script type="module" src="/demo/workers.ts"></script>
+  </body>
+</html>

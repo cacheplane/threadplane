@@ -108,6 +108,8 @@ export type {
   SessionDevelopmentInstall,
   SessionDevelopmentRuntime,
   SessionDevelopmentRuntimeFactory,
+  SessionDevelopmentTools,
+  SessionDevelopmentToolsFactory,
   SessionDevtools,
   SessionRequestType,
   SessionTelemetryEvent,

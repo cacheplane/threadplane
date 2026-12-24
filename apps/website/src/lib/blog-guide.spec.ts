@@ -32,19 +32,30 @@ describe('blog guide for agents', () => {
     for (const name of [
       'Figure',
       'ChatReplay',
+      'ChatRows',
+      'Stepper',
       'TraceTimeline',
       'BeforeAfter',
       'TrialGrid',
       'CodeResult',
       'useRadioGroup',
       'useReplay',
+      'InlineCode',
       'leadFigure',
       'lazy-figures.tsx',
       'measure-blog-weight.mjs',
       'spacing-grid.spec.ts',
+      'replay-ag-ui.ts',
+      'replay-langgraph.ts',
     ]) {
       expect(guide, name).toContain(name);
     }
+  });
+
+  it('gives every post one row in the table of ideas', () => {
+    const rows = [...guide.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((m) => m[1]);
+    const slugs = getAllPosts({ includeDrafts: true }).map((post) => post.slug);
+    expect(rows.sort()).toEqual(slugs.sort());
   });
 
   it('is linked from the root agent guide and the weekly content skill', () => {

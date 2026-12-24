@@ -18,6 +18,7 @@
     "cockpit-ag-ui-subagents-angular",
     "cockpit-chat-threads-angular",
     "cockpit-render-computed-functions-angular",
+    "cockpit-render-intelligent-ui-angular",
     "cockpit-ag-ui-client-tools-react",
     "cockpit-ag-ui-client-tools-angular",
     "cockpit-runtimes-mastra-react",
@@ -349,6 +350,7 @@
             "cockpit-render-registry-react",
             "cockpit-render-element-rendering-react",
             "cockpit-render-computed-functions-react",
+            "cockpit-render-intelligent-ui-react",
             "cockpit-runtimes-mastra-react",
             "cockpit-runtimes-microsoft-agent-framework-react",
             "cockpit-runtimes-aws-strands-react"
@@ -437,6 +439,7 @@
             "cockpit-render-registry-react",
             "cockpit-render-element-rendering-react",
             "cockpit-render-computed-functions-react",
+            "cockpit-render-intelligent-ui-react",
             "cockpit-chat-messages-react",
             "cockpit-chat-theming-react",
             "cockpit-chat-debug-react",
