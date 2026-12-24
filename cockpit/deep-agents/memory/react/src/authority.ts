@@ -36,7 +36,7 @@ export function copyData(value: unknown, allowUndefined = true): unknown {
     }
     if (v === undefined && allowUndefined) return undefined;
     if (typeof v === 'number' && Number.isFinite(v)) return v;
-    if (typeof v !== 'object' || v === null || parents.has(v))
+    if (typeof v !== 'object' || parents.has(v))
       throw new Error('Nonplain data');
     const array = Array.isArray(v),
       proto = Object.getPrototypeOf(v);

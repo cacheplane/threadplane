@@ -12,7 +12,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  type CockpitManifestEntry,
   getCanonicalWebsiteWorkspaceHref,
   getWorkspaceDestinationPath,
   type WorkspaceMode,
@@ -167,9 +166,6 @@ const trackRuntimeTransition: TrackRuntimeTransition = (
       : { reason_code: transition.reasonCode }),
   });
 };
-
-const resolveIdentityHref = (entry: CockpitManifestEntry): string =>
-  getWorkspaceDestinationPath(entry);
 
 // The persistent header can add or replace the phone menu slot on navigation.
 // Use it immediately when present, without a second synchronous shell render.
@@ -535,7 +531,7 @@ export function WebsiteWorkspaceSurface({
           pushIdentity={pushIdentity}
           pushMode={pushMode}
           replaceMode={replaceMode}
-          resolveIdentityHref={resolveIdentityHref}
+          resolveIdentityHref={getWorkspaceDestinationPath}
           getSessionId={getWebsiteWorkspaceSessionId}
           runtimeTelemetry={RUNTIME_FRAME_TELEMETRY}
           trackNavigation={trackNavigation}

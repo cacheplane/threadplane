@@ -818,10 +818,6 @@ export function getLibraryPages(libraryId: string): DocsPage[] {
   return lib.sections.flatMap((s) => s.pages);
 }
 
-export const allDocsPages: DocsPage[] = docsConfig.flatMap((l) =>
-  l.sections.flatMap((s) => s.pages)
-);
-
 export function findDocsPage(
   library: string,
   section: string,
@@ -830,19 +826,6 @@ export function findDocsPage(
   return getLibraryPages(library).find(
     (p) => p.section === section && p.slug === slug
   );
-}
-
-export function getPrevNextPages(
-  library: string,
-  section: string,
-  slug: string
-): { prev: DocsPage | null; next: DocsPage | null } {
-  const pages = getLibraryPages(library);
-  const idx = pages.findIndex((p) => p.section === section && p.slug === slug);
-  return {
-    prev: idx > 0 ? pages[idx - 1] : null,
-    next: idx < pages.length - 1 ? pages[idx + 1] : null,
-  };
 }
 
 export function getDocsSection(

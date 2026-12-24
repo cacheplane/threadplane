@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { validateCorpus, corpusHash } from './corpus.js';
 import type { runAgent } from './agent-runner.js';
 import { writeRecord, createReviewPacket } from './reports.js';
-import type { PilotCase } from '../company/contracts.js';
 
 type Options = {
   root: string;
@@ -150,12 +149,4 @@ export async function runCorpus(
   };
   await writeRecord(options.root, indexId, index);
   return { indexId, ...index };
-}
-
-export function acquisitionCorpus(cases: PilotCase[]) {
-  return validateCorpus({
-    version: 'company-public-v1',
-    repetitions: 2,
-    cases,
-  });
 }

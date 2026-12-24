@@ -89,19 +89,6 @@ export function formatElapsed(ms: number): string {
   return `${Math.floor(total / 60)}m ${String(total % 60).padStart(2, '0')}s`;
 }
 
-/** De-duplicated app-safe failure copy of errored activities, in order. */
-export function failureSummaries(
-  activities: readonly ToolActivityInfo[]
-): readonly string[] {
-  return [
-    ...new Set(
-      activities.flatMap((item) =>
-        item.phase === 'error' && item.errorSummary ? [item.errorSummary] : []
-      )
-    ),
-  ];
-}
-
 /**
  * Heading for one tool row: the app's label, else the tool name read as words
  * (`search_documents` → "Search documents"), else a generic fallback. The

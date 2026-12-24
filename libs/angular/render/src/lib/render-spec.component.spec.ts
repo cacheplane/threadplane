@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import type { Spec } from '@json-render/core';
-import type { RenderEvent, RenderLifecycleEvent } from './render-event';
+import type { RenderEvent } from './render-event';
 
 import { defineAngularRegistry } from '@threadplane/angular/render/registry';
 import { signalStateStore } from '@threadplane/angular/render/registry';
@@ -30,36 +30,21 @@ function createSpec(elements: Record<string, unknown>, root = 'root'): Spec {
   return { root, elements } as Spec;
 }
 
-/**
- * These tests verify the RenderSpecComponent's context resolution logic.
- * Because this repo's Vitest setup does not include the Angular template
- * compiler plugin, we test context assembly and fallback behavior directly.
- */
 describe('RenderSpecComponent — context resolution', () => {
-  it('should build context from direct inputs', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const registry = defineAngularRegistry({ Text: TestTextComponent });
-      const store = signalStateStore({ title: 'Hello' });
-      // eslint-disable-next-line @typescript-eslint/no-empty-function
-      const handlers = { doSomething: (): void => {} };
-      const functions = { upper: (args: Record<string, unknown>) => String(args['text']).toUpperCase() };
+  it('renders the selected root with direct inputs and clears it for a null spec', () => {
+    const fixture = TestBed.createComponent(RenderSpecComponent);
+    fixture.componentRef.setInput('registry', defineAngularRegistry({ Text: TestTextComponent }));
+    fixture.componentRef.setInput('store', signalStateStore({ title: 'Selected' }));
+    fixture.componentRef.setInput('spec', createSpec({
+      root: { type: 'Text', props: { label: 'Other' } },
+      chosen: { type: 'Text', props: { label: { $state: '/title' } } },
+    }, 'chosen'));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.text')?.textContent).toBe('Selected');
 
-      // Simulate what the component does internally
-      const context = {
-        registry,
-        store,
-        functions,
-        handlers,
-        loading: false,
-      };
-
-      expect(context.registry).toBe(registry);
-      expect(context.store).toBe(store);
-      expect(context.functions).toBe(functions);
-      expect(context.handlers).toBe(handlers);
-      expect(context.loading).toBe(false);
-    });
+    fixture.componentRef.setInput('spec', null);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('render-element')).toBeNull();
   });
 
   it('should fall back to RENDER_CONFIG when inputs are not provided', () => {
@@ -71,20 +56,6 @@ describe('RenderSpecComponent — context resolution', () => {
     const config = TestBed.inject(RENDER_CONFIG);
     expect(config.registry).toBe(registry);
     expect(config.store).toBe(store);
-  });
-
-  it('should handle null spec gracefully', () => {
-    const spec: Spec | null = null;
-    // Null spec should not render any root element
-    expect(spec?.root).toBeUndefined();
-  });
-
-  it('should extract root key from spec', () => {
-    const spec = createSpec({
-      myRoot: { type: 'Text', props: { label: 'Root' } },
-    }, 'myRoot');
-    expect(spec.root).toBe('myRoot');
-    expect(spec.elements['myRoot']).toBeDefined();
   });
 
   it('should create internal store from spec.state when no store provided', () => {
@@ -144,50 +115,6 @@ describe('RenderSpecComponent — context resolution', () => {
   });
 });
 
-describe('RenderSpecComponent — event emission', () => {
-  it('should emit spec mounted lifecycle event on init', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const events: RenderEvent[] = [];
-      const emitEvent = (e: RenderEvent) => events.push(e);
-      const mountedEvent: RenderLifecycleEvent = { type: 'lifecycle', event: 'mounted', scope: 'spec' };
-      emitEvent(mountedEvent);
-      expect(events).toHaveLength(1);
-      expect(events[0].type).toBe('lifecycle');
-      expect((events[0] as RenderLifecycleEvent).event).toBe('mounted');
-      expect((events[0] as RenderLifecycleEvent).scope).toBe('spec');
-    });
-  });
-
-  it('should emit spec destroyed lifecycle event on destroy', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const events: RenderEvent[] = [];
-      const emitEvent = (e: RenderEvent) => events.push(e);
-      const destroyedEvent: RenderLifecycleEvent = { type: 'lifecycle', event: 'destroyed', scope: 'spec' };
-      emitEvent(destroyedEvent);
-      expect(events).toHaveLength(1);
-      expect((events[0] as RenderLifecycleEvent).event).toBe('destroyed');
-    });
-  });
-
-  it('should emit state change events when store is mutated', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const store = signalStateStore({ count: 0 });
-      const events: RenderEvent[] = [];
-      const emitEvent = (e: RenderEvent) => events.push(e);
-      store.subscribe(() => {
-        const snapshot = store.getSnapshot();
-        emitEvent({ type: 'stateChange', path: '/count', value: snapshot['count'], snapshot: snapshot as Record<string, unknown> });
-      });
-      store.set('/count', 5);
-      expect(events).toHaveLength(1);
-      expect(events[0].type).toBe('stateChange');
-    });
-  });
-});
-
 // --- NG0953 regression: emit-after-destroy during streaming view teardown ---
 
 /** A `view`-tool component shaped like the AG-UI itinerary `day_card`. */
@@ -217,12 +144,9 @@ class StreamingViewHost {
 
 /**
  * During live-LLM streaming the chat tool-view host mounts and tears down the
- * `render-spec` for a `view` tool repeatedly as tokens arrive. On teardown,
- * RenderSpecComponent's `onDestroy` emits a `destroyed` spec-lifecycle event.
- * If that emit reaches the `events` OutputEmitterRef AFTER Angular has marked
- * it destroyed, dev mode logs NG0953. Aimock fixture-replay e2e renders the
- * view as a single atomic snapshot, so it never exercises this mount/teardown
- * churn — hence this unit-level regression.
+ * `render-spec` for a `view` tool repeatedly as tokens arrive. Emitting through
+ * the destroyed output during teardown would log NG0953. Fixture replay
+ * renders one atomic snapshot and misses this churn.
  *
  * NG0953 is surfaced as a `console.error` (Angular's reactive error reporter),
  * so we spy on BOTH console.error and console.warn to be implementation-robust.
@@ -253,13 +177,10 @@ describe('RenderSpecComponent — NG0953 emit-after-destroy (streaming teardown)
     TestBed.configureTestingModule({ imports: [StreamingViewHost] });
     const fx = TestBed.createComponent(StreamingViewHost);
     fx.detectChanges(); // mounts render-spec → emits spec 'mounted'
-    fx.destroy(); // teardown → spec onDestroy tries to emit 'destroyed'
+    fx.destroy();
     expect(ng0953Reports()).toEqual([]);
 
-    // The spec 'destroyed' lifecycle event is emitted only from onDestroy,
-    // by which point Angular has torn down the `events` output. It was never
-    // deliverable (the emit is what produced NG0953) — so suppressing it is
-    // not a behavioral change. Assert it stays intentionally undelivered.
+    // Spec teardown must stay silent once Angular destroys the output.
     const host = fx.componentInstance;
     expect(
       host.events.filter(

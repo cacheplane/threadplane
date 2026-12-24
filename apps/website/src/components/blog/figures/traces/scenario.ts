@@ -11,8 +11,6 @@
  * This is an illustrative scenario, not a recording.
  */
 
-export type ServerResultKind = 'invalid-input' | 'choose-airport' | 'results';
-
 export const tracesScenario = {
   request: 'Find a flight to Portland after 6 pm.',
   reply: "There's a 7:10 pm flight. Would you like it?",

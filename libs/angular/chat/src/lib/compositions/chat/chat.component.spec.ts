@@ -7,7 +7,7 @@ import { HumanMessage, AIMessage } from '@langchain/core/messages';
 import { ChatComponent } from './chat.component';
 import { DEVELOPMENT_COLLECTION_POLICY, registerDevelopmentRuntimePolicy } from '@threadplane/telemetry/browser/development';
 import { messageContent } from '../shared/message-utils';
-import { createContentClassifier, type ContentClassifier } from '../../streaming/content-classifier';
+import { createContentClassifier } from '../../streaming/content-classifier';
 import { mockAgent } from '../../testing/mock-agent';
 import { toRenderRegistry, views } from '@threadplane/angular/render';
 import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
@@ -29,6 +29,7 @@ import {
   type ToolCall,
   type Message,
 } from '../../agent';
+import { setSignalInput } from '../../../testing/set-signal-input';
 
 describe('ChatComponent development collection destination policy', () => {
   it('passes the current adapter policy to descendants and keeps app-owned agents disabled', () => {
@@ -287,9 +288,6 @@ describe('ChatComponent', () => {
     expect(notice({ ...plain, recovery: 'check' }, 'Read unavailable')).toBeTruthy();
     expect(notice({ ...plain, retryable: true }, 'Read unavailable')?.querySelector('button')).toBeTruthy();
   });
-  it('is defined as a class', () => {
-    expect(typeof ChatComponent).toBe('function');
-  });
 
   it('messageContent returns string content as-is', () => {
     const msg = new HumanMessage('hello world');
@@ -310,14 +308,6 @@ describe('ChatComponent', () => {
       ],
     });
     expect(messageContent(msg)).toBe('Hello world');
-  });
-
-  it('has a template defined on the component metadata', () => {
-    // Verify the component has been decorated (Angular compiles metadata)
-    const annotations = (ChatComponent as any).__annotations__;
-    // In Ivy, component metadata is stored on ɵcmp
-    const hasMeta = !!(ChatComponent as any).ɵcmp || !!(annotations?.[0]?.template);
-    expect(hasMeta || typeof ChatComponent === 'function').toBe(true);
   });
 });
 
@@ -385,45 +375,6 @@ describe('ChatComponent — onA2uiAction', () => {
 });
 
 describe('ChatComponent — content classification', () => {
-  it('classifyMessage creates a classifier on first call and caches it', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const classifiers = new Map<number, ContentClassifier>();
-      function classifyMessage(content: string, index: number): ContentClassifier {
-        let classifier = classifiers.get(index);
-        if (!classifier) {
-          classifier = createContentClassifier();
-          classifiers.set(index, classifier);
-        }
-        classifier.update(content);
-        return classifier;
-      }
-      const c1 = classifyMessage('Hello', 0);
-      const c2 = classifyMessage('Hello, world', 0);
-      expect(c2).toBe(c1);
-      expect(c1.markdown()).toBe('Hello, world');
-    });
-  });
-
-  it('different message indices get different classifiers', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const classifiers = new Map<number, ContentClassifier>();
-      function classifyMessage(content: string, index: number): ContentClassifier {
-        let classifier = classifiers.get(index);
-        if (!classifier) {
-          classifier = createContentClassifier();
-          classifiers.set(index, classifier);
-        }
-        classifier.update(content);
-        return classifier;
-      }
-      const c0 = classifyMessage('Hello', 0);
-      const c1 = classifyMessage('{"root":"r1"}', 1);
-      expect(c0.type()).toBe('markdown');
-      expect(c1.type()).toBe('json-render');
-    });
-  });
 
   it('markdown messages use the fast path (no spec)', () => {
     TestBed.configureTestingModule({});
@@ -448,51 +399,6 @@ describe('ChatComponent — content classification', () => {
   });
 });
 
-describe('ChatComponent — prevRole', () => {
-  it('prevRole(0) returns undefined for the first message', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      // prevRole at index 0 should always return undefined (no previous message)
-      // We test the logic directly, mirroring the implementation.
-      function prevRole(index: number, messages: Array<{ role?: string }>): string | undefined {
-        if (index === 0) return undefined;
-        const prev = messages[index - 1];
-        if (!prev) return undefined;
-        const role = (prev as unknown as { role?: string }).role;
-        if (role === 'user') return 'user';
-        if (role === 'assistant') return 'assistant';
-        if (role === 'system') return 'system';
-        if (role === 'tool') return 'tool';
-        return undefined;
-      }
-      expect(prevRole(0, [{ role: 'user' }])).toBeUndefined();
-      expect(prevRole(1, [{ role: 'user' }, { role: 'assistant' }])).toBe('user');
-      expect(prevRole(2, [{ role: 'user' }, { role: 'assistant' }, { role: 'user' }])).toBe('assistant');
-    });
-  });
-});
-
-// Helper: write into an InputSignal by reaching its underlying SIGNAL node.
-// (See streaming-markdown.component.spec.ts for the same pattern — vitest JIT
-// does not process signal-input metadata so componentRef.setInput throws
-// NG0303 for required signal inputs, and creating the fixture's full template
-// trips required-input checks on child primitives that are bound transitively.)
-function setSignalInput<T>(sig: unknown, value: T): void {
-  const obj = sig as Record<symbol, unknown>;
-  const signalSymbol = Object.getOwnPropertySymbols(obj).find(
-    (s) => s.description === 'SIGNAL',
-  );
-  if (!signalSymbol) throw new Error('Could not find SIGNAL symbol on input');
-  const node = obj[signalSymbol] as {
-    applyValueToInputSignal?: (n: unknown, v: T) => void;
-    value?: T;
-  };
-  if (typeof node.applyValueToInputSignal === 'function') {
-    node.applyValueToInputSignal(node, value);
-  } else {
-    node.value = value;
-  }
-}
 
 describe('ChatComponent welcome branch', () => {
   // We construct the real ChatComponent inside an injection context and
@@ -587,28 +493,6 @@ describe('ChatComponent — left-flash regression', () => {
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
     expect(host.getAttribute('data-role')).toBe('user');
-  });
-
-  it('messages signal growing from [] -> [user] surfaces the user message first', () => {
-    // This is the core left-flash invariant: when the messages array grows
-    // from empty to a single user message, that message is what the chat
-    // composition sees as the first message. The langgraph fix ensures this
-    // emission is not coalesced with a subsequent AI-partial emission.
-    const agent = mockAgent({ messages: [] });
-    expect(agent.messages().length).toBe(0);
-
-    agent.messages.set([{ id: 'u1', role: 'user', content: 'hi', extra: {} } as never]);
-    expect(agent.messages().length).toBe(1);
-    expect(agent.messages()[0].role).toBe('user');
-
-    // First AI partial arrives — both messages present, in order.
-    agent.messages.set([
-      { id: 'u1', role: 'user', content: 'hi', extra: {} } as never,
-      { id: 'a1', role: 'assistant', content: '', extra: {} } as never,
-    ]);
-    expect(agent.messages().length).toBe(2);
-    expect(agent.messages()[0].role).toBe('user');
-    expect(agent.messages()[1].role).toBe('assistant');
   });
 });
 

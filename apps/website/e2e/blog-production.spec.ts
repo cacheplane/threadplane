@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { clippedFigures } from './clipped-figures';
 
 /**
  * Batch 6 of the blog back catalogue: the production and testing posts.
@@ -16,18 +17,6 @@ const POSTS = {
 
 const figure = (page: Page, n: number) =>
   page.locator('figure.blog-figure', { has: page.locator(`figcaption b:text-is("Figure ${n}.")`) });
-
-/** Figure numbers whose content is wider than the figure (figure bodies hide overflow). */
-async function clippedFigures(page: Page) {
-  return page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>('figure.blog-figure'))
-      .filter((fig) => {
-        const body = fig.querySelector<HTMLElement>('.blog-figure-body');
-        return body !== null && body.scrollWidth > body.clientWidth;
-      })
-      .map((fig) => fig.querySelector('figcaption b')?.textContent ?? '?'),
-  );
-}
 
 const pick = (fig: Locator, name: string | RegExp) => fig.getByRole('radio', { name }).click();
 

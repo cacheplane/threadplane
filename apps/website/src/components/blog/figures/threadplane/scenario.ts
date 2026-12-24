@@ -16,8 +16,6 @@ export const trip = {
   answers: ["Suggestion 1: Powell's Books.", 'Suggestion 2: Cannon Beach.'],
 } as const;
 
-export type LayerId = 'backend' | 'session' | 'app';
-
 export const threadplaneScenario = {
   layers: [
     { id: 'backend', label: 'Agent backend', detail: 'Threads, runs, checkpoints and pauses' },
@@ -113,5 +111,3 @@ export const threadplaneScenario = {
     ],
   },
 } as const;
-
-export type OwnershipItem = (typeof threadplaneScenario.items)[number];

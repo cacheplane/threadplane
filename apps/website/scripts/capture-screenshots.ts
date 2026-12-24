@@ -173,7 +173,6 @@ async function main(): Promise<void> {
     console.log(`Loading Website workspace at ${args.url}`);
     await page.goto(args.url, { waitUntil: 'domcontentloaded', timeout: 30_000 });
 
-    // Wait for the Website workspace shell to hydrate.
     await page.waitForSelector(
       WORKSPACE_READY_SELECTOR,
       { timeout: 15_000 }

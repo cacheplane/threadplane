@@ -184,13 +184,11 @@ export function extractTsDocSections(
 
   let i = 0;
   while (i < lines.length) {
-    // Find JSDoc start
     if (!lines[i].trimStart().startsWith('/**')) {
       i++;
       continue;
     }
 
-    // Collect JSDoc block
     const jsDocLines: string[] = [];
     let j = i;
     while (j < lines.length) {
@@ -200,10 +198,8 @@ export function extractTsDocSections(
     }
     j++; // move past */
 
-    // Skip blank lines after JSDoc
     while (j < lines.length && lines[j].trim() === '') j++;
 
-    // Check if next non-blank line is a declaration we care about
     if (j < lines.length) {
       const nextLine = lines[j].trim();
       const declMatch = nextLine.match(

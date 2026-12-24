@@ -308,9 +308,6 @@ export const nextConfig: WithNxOptions = {
   ],
 };
 
-const plugins = [
-  // Add more Next.js plugins to this list if needed.
-  withNx,
-];
+const plugins = [withNx];
 
 export default composePlugins(...plugins)(nextConfig);

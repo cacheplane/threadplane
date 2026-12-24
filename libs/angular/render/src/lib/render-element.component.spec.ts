@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { z } from 'zod/v4';
 import { isElementReady } from './internals/element-readiness';
 import { DefaultFallbackComponent } from '@threadplane/angular/render/registry';
@@ -34,13 +35,6 @@ function createSpec(elements: Record<string, unknown>, root = 'root'): Spec {
   return { root, elements } as Spec;
 }
 
-/**
- * These tests verify the rendering pipeline logic (element lookup, prop
- * resolution, visibility, repeat) at the unit level. Because this repo's
- * Vitest setup does not include the Angular template compiler plugin,
- * we test the pipeline functions and registry lookups directly rather
- * than rendering templates.
- */
 describe('RenderElementComponent — pipeline logic', () => {
   it('should look up element from spec and resolve component class', () => {
     const registry = defineAngularRegistry({ Text: TestTextComponent });
@@ -60,13 +54,6 @@ describe('RenderElementComponent — pipeline logic', () => {
     });
     const el = spec.elements['root'];
     expect(registry.getEntry(el.type)).toBeUndefined();
-  });
-
-  it('should return undefined for missing element key', () => {
-    const spec = createSpec({
-      root: { type: 'Text', props: { label: 'Hello' } },
-    });
-    expect(spec.elements['nonexistent']).toBeUndefined();
   });
 
   it('should resolve $state prop expressions', () => {
@@ -145,18 +132,6 @@ describe('RenderElementComponent — pipeline logic', () => {
     });
   });
 
-  it('should include childKeys and spec in resolved inputs structure', () => {
-    const spec = createSpec({
-      root: { type: 'Text', props: { label: 'Hello' }, children: ['child1', 'child2'] },
-      child1: { type: 'Text', props: { label: 'C1' } },
-      child2: { type: 'Text', props: { label: 'C2' } },
-    });
-    const el = spec.elements['root'];
-    // The component passes childKeys from element.children
-    const childKeys = el.children ?? [];
-    expect(childKeys).toEqual(['child1', 'child2']);
-  });
-
   it('should handle repeat by iterating state array items', () => {
     TestBed.configureTestingModule({});
     TestBed.runInInjectionContext(() => {
@@ -194,6 +169,40 @@ describe('RenderElementComponent — pipeline logic', () => {
  * independently from the same spec.
  */
 describe('RenderElementComponent — children rendering', () => {
+  it('preserves the selected element across sibling updates and clears a missing key', () => {
+    TestBed.configureTestingModule({
+      providers: [{
+        provide: RENDER_CONTEXT,
+        useValue: { store: signalStateStore({}), registry: defineAngularRegistry({ Text: TestTextComponent }) },
+      }],
+    });
+    const fixture = TestBed.createComponent(RenderElementComponent);
+    const selected = { type: 'Text', props: { label: 'Selected' }, children: ['child'] };
+    const first = createSpec({ selected, child: { type: 'Text', props: { label: 'A' } } }, 'selected');
+    fixture.componentRef.setInput('elementKey', 'selected');
+    fixture.componentRef.setInput('spec', first);
+    fixture.detectChanges();
+    const view: TestTextComponent = fixture.debugElement.query(By.directive(TestTextComponent)).componentInstance;
+    expect(view.childKeys()).toEqual(['child']);
+    expect(view.spec()).toBe(first);
+    expect(fixture.componentInstance.element()).toBe(selected);
+
+    const next = createSpec({ selected, child: { type: 'Text', props: { label: 'B' } } }, 'selected');
+    fixture.componentRef.setInput('spec', next);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.element()).toBe(selected);
+    expect(view.spec()).toBe(next);
+
+    fixture.componentRef.setInput('elementKey', 'child');
+    fixture.detectChanges();
+    expect(view.label()).toBe('B');
+    expect(view.childKeys()).toEqual([]);
+    fixture.componentRef.setInput('elementKey', 'missing');
+    fixture.detectChanges();
+    expect(fixture.componentInstance.element()).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('span')).toBeNull();
+  });
+
   it('should pass childKeys and spec to the rendered component', () => {
     TestBed.configureTestingModule({});
     TestBed.runInInjectionContext(() => {
@@ -309,99 +318,10 @@ describe('RenderElementComponent — children rendering', () => {
       expect(labels).toEqual(['Deep Leaf']);
     });
   });
-
-  it('should handle element with empty children array', () => {
-    const spec = createSpec({
-      root: { type: 'Container', props: {}, children: [] },
-    });
-    const el = spec.elements['root'];
-    expect(el.children).toEqual([]);
-  });
-
-  it('should handle element with no children property', () => {
-    const spec = createSpec({
-      root: { type: 'Text', props: { label: 'No children' } },
-    });
-    const el = spec.elements['root'];
-    // children defaults to undefined; component uses ?? []
-    const childKeys = el.children ?? [];
-    expect(childKeys).toEqual([]);
-  });
-});
-
-describe('RenderElementComponent — handler injection context', () => {
-  it('should allow handlers to call inject() inside runInInjectionContext', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { Injector, runInInjectionContext, inject, DestroyRef } = require('@angular/core');
-      const injector = Injector.create({ providers: [] });
-
-      let destroyRefAccessed = false;
-      const handler = (params: Record<string, unknown>) => {
-        // This would throw outside injection context
-        runInInjectionContext(injector, () => {
-          const dr = inject(DestroyRef);
-          destroyRefAccessed = dr !== undefined;
-        });
-        return params;
-      };
-
-      const result = handler({ test: true });
-      expect(destroyRefAccessed).toBe(true);
-      expect(result).toEqual({ test: true });
-    });
-  });
-});
-
-describe('RenderElementComponent — element-level memoization', () => {
-  it('element lookup returns same reference when spec changes but element is unchanged', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const { signal, computed } = require('@angular/core');
-
-      // Simulate two spec snapshots with structural sharing:
-      // el-1 is the same reference in both, el-2 is different
-      const sharedEl1 = { type: 'Text', props: { label: 'Same' } };
-      const spec1 = createSpec({
-        root: { type: 'Container', props: {}, children: ['el-1', 'el-2'] },
-        'el-1': sharedEl1,
-        'el-2': { type: 'Text', props: { label: 'Old' } },
-      });
-
-      // spec2 reuses the same el-1 reference (structural sharing)
-      const spec2 = {
-        ...spec1,
-        elements: {
-          ...spec1.elements,
-          'el-2': { type: 'Text', props: { label: 'New' } },
-        },
-      } as Spec;
-      // el-1 is the SAME object reference
-      expect(spec2.elements['el-1']).toBe(spec1.elements['el-1']);
-
-      // Simulate what the component does: computed with Object.is equality
-      const specSignal = signal(spec1);
-      const elementKey = signal('el-1');
-      const element = computed(
-        () => specSignal()?.elements?.[elementKey()],
-        { equal: Object.is },
-      );
-
-      const ref1 = element();
-      expect(ref1).toBe(sharedEl1);
-
-      // Update spec — el-1 reference unchanged due to structural sharing
-      specSignal.set(spec2);
-      const ref2 = element();
-      // With Object.is equality, computed returns same reference
-      expect(ref2).toBe(ref1);
-    });
-  });
 });
 
 // --- Fallback gate tests (Task 1.3) ---
 
-import { TestBed } from '@angular/core/testing';
 import { Component as Cmp2, Input } from '@angular/core';
 import { RenderElementComponent } from './render-element.component';
 import { RENDER_CONTEXT } from './contexts/render-context';

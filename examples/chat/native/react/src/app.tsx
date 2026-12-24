@@ -23,10 +23,7 @@ import {
   ToolObservation,
   type MessageListRowContext,
 } from '@threadplane/react/chat';
-import type {
-  ReactApplication as Application,
-  ReactApplicationSnapshot as ApplicationSnapshot,
-} from './application';
+import type { ReactApplication as Application } from './application';
 import type { A2uiMessageContent as MessageContent } from './a2ui-message-content';
 import { renderThreadTitle } from './thread-title';
 import {

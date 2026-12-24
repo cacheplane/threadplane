@@ -13,7 +13,7 @@ export function ownRenderValue(value: unknown, raw = false): RenderValue {
     )
       return input;
     if (typeof input === 'number' && Number.isFinite(input)) return input;
-    if (typeof input !== 'object' || input === null)
+    if (typeof input !== 'object')
       throw new TypeError('Render data must contain finite JSON values.');
     if (ancestors.has(input)) throw new TypeError('Cyclic render JSON data.');
     if (

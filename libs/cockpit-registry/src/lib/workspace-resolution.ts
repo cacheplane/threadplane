@@ -31,11 +31,6 @@ export const getWorkspaceDestinationPath = (
   return identity.docsPath;
 };
 
-const mapped = (entry: CockpitManifestEntry): WorkspaceResolution => ({
-  kind: 'mapped',
-  identity: toWorkspaceIdentity(entry),
-});
-
 export const resolveDocsWorkspace = (
   docsPath: string,
   title: string,
@@ -48,10 +43,10 @@ export const resolveDocsWorkspace = (
       : docsPath;
   const matches = manifest.filter((entry) => entry.docsPath === lookupPath);
   if (matches.length === 1) {
-    const resolution = mapped(matches[0]);
-    return resolution.kind === 'mapped'
-      ? { ...resolution, identity: { ...resolution.identity, docsPath } }
-      : resolution;
+    return {
+      kind: 'mapped',
+      identity: { ...toWorkspaceIdentity(matches[0]), docsPath },
+    };
   }
   if (matches.length > 1) {
     throw new Error(

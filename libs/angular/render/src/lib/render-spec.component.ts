@@ -115,12 +115,9 @@ export class RenderSpecCore implements OnInit {
    * teardown — BEFORE any `onDestroy` hook runs, and crucially before the
    * `events` OutputEmitterRef's own destroy hook marks itself dead.
    *
-   * The manual `destroyed` flag alone is set too late: it flips inside our
-   * own `onDestroy` callback (below), which runs AFTER the output's destroy
-   * hook. That left the final `destroyed`-lifecycle emit — and any late async
-   * handler/store emit racing teardown — slipping through to an already-dead
-   * OutputEmitterRef → dev-mode NG0953. Gating every emit on
-   * `destroyRef.destroyed` closes that window. See guarded-emit.ts.
+   * Our `onDestroy` callback runs after the output's destroy hook. Checking
+   * `destroyRef.destroyed` also guards late handler and store events during
+   * that window, preventing NG0953. See guarded-emit.ts.
    */
   private isDestroyed(): boolean {
     return this.destroyed || this.destroyRef.destroyed;
@@ -259,11 +256,7 @@ export class RenderSpecCore implements OnInit {
     });
 
     this.destroyRef.onDestroy(() => {
-      // Mark destroyed BEFORE emitting: by now Angular has already torn down
-      // the `events` output, so the guard must suppress this final emit too
-      // (otherwise NG0953). The lifecycle service ignores 'destroyed' anyway.
       this.destroyed = true;
-      this.emitTapped({ type: 'lifecycle', event: 'destroyed', scope: 'spec' });
     });
   }
 

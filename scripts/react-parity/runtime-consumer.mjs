@@ -1946,7 +1946,6 @@ export async function runShellScenarios(page, url) {
   const rect = (locator) => locator.evaluate((node) => { const box = node.getBoundingClientRect(); return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, width: box.width, height: box.height }; });
   const style = (locator, property) => locator.evaluate((node, name) => getComputedStyle(node)[name], property);
   const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) <= 1, `${message}: ${actual} is not ${expected}`);
-  const frame = page.getByTestId('shell-frame');
   const shell = page.locator('.tp-chat-window');
   const head = shell.locator('.tp-chat-window__header');
   const body = shell.locator('.tp-chat-window__body');

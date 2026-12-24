@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideThreadplaneTelemetry } from './provide';
 import { ThreadplaneTelemetryService } from './service';
 import { THREADPLANE_TELEMETRY_CONFIG } from './tokens';
+
+const posthog = vi.hoisted(() => ({ init: vi.fn(), capture: vi.fn() }));
+vi.mock('posthog-js', () => ({ default: posthog }));
 
 describe('provideThreadplaneTelemetry', () => {
   test('returns EnvironmentProviders that bind config + service', () => {
@@ -14,12 +17,13 @@ describe('provideThreadplaneTelemetry', () => {
     expect(TestBed.inject(ThreadplaneTelemetryService)).toBeInstanceOf(ThreadplaneTelemetryService);
   });
 
-  test('config defaults: sampleRate defaults to 1.0 when omitted', () => {
+  test('captures with unit weight when sampleRate is omitted', async () => {
     TestBed.configureTestingModule({
       providers: [provideThreadplaneTelemetry({ enabled: true, posthogKey: 'phc_x' })],
     });
-    const cfg = TestBed.inject(THREADPLANE_TELEMETRY_CONFIG);
-    expect(cfg?.sampleRate ?? 1.0).toBe(1.0);
+    await TestBed.inject(ThreadplaneTelemetryService).capture('tplane:browser_provided');
+    expect(posthog.init).toHaveBeenCalledWith('phc_x', expect.any(Object));
+    expect(posthog.capture).toHaveBeenCalledWith('tplane:browser_provided', { sample_weight: 1 });
   });
 
   test('posthogHost passes through', () => {

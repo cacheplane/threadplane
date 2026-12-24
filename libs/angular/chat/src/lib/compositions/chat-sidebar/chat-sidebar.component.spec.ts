@@ -88,11 +88,6 @@ describe('ChatSidebarComponent', () => {
     }
   });
 
-  it('class is defined and imports resolve', () => {
-    expect(ChatSidebarComponent).toBeDefined();
-    expect(typeof ChatSidebarComponent).toBe('function');
-  });
-
   it('toggle/openWindow/closeWindow flip the open model', () => {
     TestBed.configureTestingModule({});
     TestBed.runInInjectionContext(() => {

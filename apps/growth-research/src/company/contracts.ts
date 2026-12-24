@@ -59,5 +59,3 @@ export type SubmissionAttempt = {
   validation: Validation;
   candidate?: Candidate;
 };
-export const sourceIds = (c: PilotCase) =>
-  c.pages.map((_, i) => `source-${i + 1}`);
