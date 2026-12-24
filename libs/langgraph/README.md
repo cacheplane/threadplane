@@ -11,17 +11,19 @@ The LangGraph backend for [Threadplane](https://github.com/cacheplane/threadplan
   </a>
 </p>
 
-Use the framework-neutral session directly or connect it to [Threadplane's Angular AI chat UI](https://threadplane.ai/chat). The React preview uses private source builds.
+Use the framework-neutral session directly or connect it to [Angular](https://threadplane.ai/docs/angular/langgraph/getting-started/quickstart) or [React](https://threadplane.ai/docs/react/langgraph/getting-started/quickstart).
 
 > Talking to a backend that is not LangGraph? See [`@threadplane/ag-ui`](https://www.npmjs.com/package/@threadplane/ag-ui): the same session contract over the AG-UI protocol.
 
 ## Install
 
-For an Angular app, install the matching 0.4.0-rc.3 release candidates. npm installs the required peers.
+Install the same version of the Angular and LangGraph packages. npm installs the required peers.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/langgraph@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.5.0-rc.3 @threadplane/langgraph@0.5.0-rc.3
 ```
+
+If Angular's development server reports `Failed to resolve import "ws"` while loading LangSmith, run `npm install --save-dev ws@8.21.3` in the app and restart the server. Vite resolves this optional import before LangSmith can use its HTTP fallback.
 
 For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/langgraph/getting-started/installation) for the Angular provider.
 
@@ -75,7 +77,7 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-The factory returns a Promise, so this package loads on demand, out of the initial bundle. Spread the whole `context`. It carries `threadId`, `onThreadId`, the app-wide `clientOptions`, the host's `reportOperationFailure` and `developmentRuntime`, each under the name `createSession` reads, so nothing is dropped and no cast is needed. An unset field arrives as `undefined` or `null`, which `createSession` treats as omitted.
+The factory returns a Promise, so this package loads on demand, out of the initial bundle. Spread the whole `context`. It carries `threadId`, `onThreadId`, the app-wide `clientOptions`, the host's `reportOperationFailure`, `developmentRuntime` and `developmentTools`, each under the name `createSession` reads, so nothing is dropped and no cast is needed. An unset field arrives as `undefined` or `null`, which `createSession` treats as omitted.
 
 In React, create the session and pass it to `useAgent(session)` from `@threadplane/react`.
 
@@ -87,7 +89,7 @@ The package root is the whole public surface. Everything is exported from `@thre
 
 - `createSession(options, tools?)` and its types `SessionOptions`, `LangGraphSession`, `LangGraphResumeOptions`.
 - What a submit and a run accept: `LangGraphSubmitInput`, `LangGraphSubmitState`, `LangGraphInputState`, `LangGraphRunOptions`, `LangGraphRunSettings`, `LangGraphRunConfigurable`.
-- Host hooks a binding or a development tool supplies: `LangGraphTelemetrySink`, `LangGraphTelemetryEvent`, `LangGraphTelemetryPayload`, `LangGraphDevelopmentRuntime`, `LangGraphDevtoolsSink`, `LangGraphDevtoolsSignal`, `LangGraphScriptedRun`, `LangGraphScriptedRuns`, `A2uiClientCapabilities`, `RuntimeOperationFailureReporter`.
+- Host hooks a binding or a development tool supplies: `LangGraphTelemetrySink`, `LangGraphTelemetryEvent`, `LangGraphTelemetryPayload`, `LangGraphDevelopmentRuntime`, `LangGraphDevtoolsSink`, `LangGraphDevtoolsSignal`, `LangGraphScriptedRun`, `LangGraphScriptedRuns`, `LangGraphDevelopmentToolsFactory`, `LangGraphDevelopmentTools`, `A2uiRendererCapabilities`, `RuntimeOperationFailureReporter`.
 
 **The snapshot**
 

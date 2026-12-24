@@ -14,6 +14,7 @@ import {
 import { tmpdir as systemTmpdir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export function parsePreparationArguments(args) {
@@ -534,10 +535,7 @@ export async function prepareAgUiA2uiFixture({
   }
 }
 
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     const mode = parsePreparationArguments(process.argv.slice(2));
     const result = await prepareAgUiA2uiFixture(mode);

@@ -13,8 +13,8 @@ import {
 import {
   apiSymbolHref,
   type ApiEntrypoint,
+  type ApiNavigationSymbol,
 } from '../../../lib/api-reference-model';
-import type { ApiNavigationProps } from './ApiNavigation';
 import {
   loadApiNavigationSymbols,
   useApiNavigationSymbols,
@@ -69,14 +69,17 @@ export function ApiNavigationWindow({
   activeHref,
   resolveHref,
   onNavigate,
+  mobile,
 }: {
   libraries: Library[];
-  symbols: ApiNavigationProps['symbols'];
+  symbols: ApiNavigationSymbol[];
   symbolsEntrypointId?: string;
   activeEntryId?: string;
   activeHref: string;
   resolveHref: (href: string) => string;
   onNavigate?: () => void;
+  /** Phone menu: no export filter, search covers it. */
+  mobile?: boolean;
 }) {
   const [panel, setPanel] = useState<Panel>(() => {
     const library = libraries.find((item) =>
@@ -97,6 +100,8 @@ export function ApiNavigationWindow({
   const positions = useRef(new Map<string, number>());
   const focusTarget = useRef<string | 'heading' | null>(null);
   const key = panelKey(panel);
+  // The phone menu has no h2 above this level, and the dialog title is its label.
+  const Heading = mobile ? 'h2' : 'h3';
   const title =
     panel.kind === 'libraries'
       ? 'Libraries'
@@ -132,17 +137,42 @@ export function ApiNavigationWindow({
           .sort((a, b) => a.name.localeCompare(b.name))
       : [];
 
+  // On phones the Browse panel around this window, not the list, is the scroller.
+  const scroller = () => {
+    const list = scroll.current;
+    return (
+      (mobile
+        ? list?.closest<HTMLElement>('[data-docs-mobile-scroller]')
+        : null) ?? list
+    );
+  };
+
   useLayoutEffect(() => {
     const list = scroll.current;
     if (!list) return;
-    list.scrollTop = positions.current.get(key) ?? 0;
     const target = focusTarget.current;
+    // A focus target other than the heading means the back button was used.
+    const returning = target !== null && target !== 'heading';
+    const container = scroller() ?? list;
+    // On phones drilling in starts the level at the top; going back returns
+    // to where the reader left it.
+    container.scrollTop =
+      mobile && !returning ? 0 : positions.current.get(key) ?? 0;
     if (target === 'heading') heading.current?.focus({ preventScroll: true });
-    else if (target)
-      Array.from(list.querySelectorAll<HTMLElement>('[data-api-item]'))
-        .find((item) => item.dataset.apiItem === target)
-        ?.focus({ preventScroll: true });
-    else {
+    else if (target) {
+      const item = Array.from(
+        list.querySelectorAll<HTMLElement>('[data-api-item]')
+      ).find((candidate) => candidate.dataset.apiItem === target);
+      item?.focus({ preventScroll: true });
+      if (mobile && typeof item?.scrollIntoView === 'function')
+        item.scrollIntoView({ block: 'nearest' });
+    }
+    if (mobile) {
+      // A level that holds the current page opens centred on it.
+      const active = list.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!returning && typeof active?.scrollIntoView === 'function')
+        active.scrollIntoView({ block: 'center' });
+    } else if (!target) {
       // Reveal deep links inside this window without moving the article or stealing focus.
       const active = list.querySelector<HTMLElement>('[aria-current="page"]');
       if (active) {
@@ -157,7 +187,7 @@ export function ApiNavigationWindow({
   }, [key]);
 
   function changePanel(next: Panel, backTo?: string) {
-    positions.current.set(key, scroll.current?.scrollTop ?? 0);
+    positions.current.set(key, scroller()?.scrollTop ?? 0);
     focusTarget.current = backTo ?? 'heading';
     setDirection(backTo ? 'back' : 'forward');
     setQuery('');
@@ -204,7 +234,11 @@ export function ApiNavigationWindow({
   }
 
   return (
-    <div className="api-navigation-window" onKeyDown={navigateKeys}>
+    <div
+      className="api-navigation-window"
+      data-mobile={mobile || undefined}
+      onKeyDown={navigateKeys}
+    >
       <div
         key={key}
         className="api-navigation-panel"
@@ -223,7 +257,7 @@ export function ApiNavigationWindow({
               <span>{backLabel === 'libraries' ? 'Libraries' : backLabel}</span>
             </button>
           )}
-          <h3
+          <Heading
             ref={heading}
             tabIndex={-1}
             data-api-panel-title=""
@@ -232,7 +266,7 @@ export function ApiNavigationWindow({
             }
           >
             {panel.kind === 'exports' ? <ImportLabel path={title} /> : title}
-          </h3>
+          </Heading>
           <p>
             {panel.kind === 'libraries'
               ? `${libraries.length} libraries`
@@ -247,7 +281,7 @@ export function ApiNavigationWindow({
                 }`}
           </p>
         </header>
-        {panel.kind === 'exports' && (
+        {panel.kind === 'exports' && !mobile && (
           <div className="api-navigation-search">
             <Search size={16} aria-hidden="true" />
             <input
@@ -318,7 +352,7 @@ export function ApiNavigationWindow({
             <>
               <Link
                 data-api-item="overview"
-                aria-label={panel.entry.importPath}
+                aria-label={`Overview of ${panel.entry.importPath}`}
                 href={resolveHref(apiSymbolHref(panel.entry.id))}
                 onClick={onNavigate}
                 aria-current={

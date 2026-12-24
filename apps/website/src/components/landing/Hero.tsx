@@ -14,10 +14,14 @@ import {
   HERO_SECONDARY_HREF,
   HERO_SECONDARY_LABEL,
 } from '../../lib/positioning';
+import { useDocsFramework } from '../../lib/use-docs-framework';
 import { HeroDemo } from './HeroDemo';
 import { InstallDialog } from './InstallDialog';
 
 export function Hero() {
+  const demoHref = useDocsFramework() === 'react'
+    ? '/docs/react/chat/guides/generative-ui?mode=run'
+    : HERO_SECONDARY_HREF;
   const [installOpen, setInstallOpen] = useState(false);
   const openInstall = useCallback(() => {
     trackCtaClick({ cta_id: 'hero_install_open', track: 'developer', surface: 'home' });
@@ -33,7 +37,7 @@ export function Hero() {
             {HERO_H1_LINES.map((line, i) => (
               <React.Fragment key={line}>
                 {i > 0 ? ' ' : ''}
-                <span className={line === '(and free)' ? 'hero-heading-line hero-heading-aside' : 'hero-heading-line'}>{line}</span>
+                <span className="hero-heading-line">{line}</span>
               </React.Fragment>
             ))}
           </h1>
@@ -41,8 +45,8 @@ export function Hero() {
             <Button variant="primary" size="lg" onClick={openInstall}>{HERO_PRIMARY_LABEL}</Button>
             <a
               className="hero-text-link"
-              href={HERO_SECONDARY_HREF}
-              onClick={() => trackCtaClick({ cta_id: 'hero_live_demo', track: 'developer', surface: 'home', destination_url: HERO_SECONDARY_HREF })}
+              href={demoHref}
+              onClick={() => trackCtaClick({ cta_id: 'hero_live_demo', track: 'developer', surface: 'home', destination_url: demoHref })}
             >
               {HERO_SECONDARY_LABEL}
             </a>

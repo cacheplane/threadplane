@@ -18,10 +18,7 @@ import { attachBrowserHygiene, messageInput, openDemo, sendButton } from './test
 const STORAGE_KEY = 'ag-ui-demo:itinerary';
 
 test.beforeEach(async ({ page }) => {
-  // Runs on every navigation, before app bootstrap — so ItineraryStore
-  // hydrates from SEED rather than a stale localStorage payload. openDemo's
-  // own localStorage.clear() runs after the first paint; this guarantees the
-  // key is already absent the moment the store reads it.
+  // Keep the itinerary seeded on subsequent navigations as well as openDemo.
   await page.addInitScript((key) => localStorage.removeItem(key), STORAGE_KEY);
 });
 
@@ -42,7 +39,17 @@ test('read round-trip: get_itinerary executes in the browser and the run continu
   const hygiene = attachBrowserHygiene(page);
 
   await messageInput(page).fill("What's on my itinerary?");
+  const firstRun = page.waitForRequest(
+    (request) => request.method() === 'POST' && new URL(request.url()).pathname === '/agent'
+  );
   await sendButton(page).click();
+  const request = (await firstRun).postDataJSON();
+  expect(request.tools).toContainEqual(expect.objectContaining({ name: 'get_itinerary' }));
+  expect(request.state.a2ui_renderer_capabilities).toEqual({
+    '1.0': {
+      supportedCatalogIds: ['https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'],
+    },
+  });
 
   // The first run returns only a tool call; the browser executes get_itinerary
   // against the store, the ToolMessage re-runs the graph, and the continuation

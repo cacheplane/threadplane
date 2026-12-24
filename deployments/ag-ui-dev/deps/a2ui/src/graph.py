@@ -81,8 +81,8 @@ A2UI_PREFIX = "---a2ui_JSON---"
 AIRPORT_CODES = ["LAX", "JFK", "SFO", "ORD", "BOS", "ATL", "DFW", "SEA", "MIA", "DEN"]
 FARE_CLASSES = ["Economy", "Premium", "Business", "First"]
 
-# Catalog component names — A2UI v0.9 basic catalog
-# (https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json).
+# Catalog component names — A2UI 1.0 basic catalog
+# (https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json).
 # `component` must be one of these names; an unknown name renders nothing
 # visible — silent failure mode, hence the field_validator below.
 ALLOWED_COMPONENTS = frozenset({
@@ -96,15 +96,15 @@ ALLOWED_COMPONENTS = frozenset({
 
 # region component-schema
 class A2uiComponent(BaseModel):
-    """Single A2UI v0.9 updateComponents entry.
+    """Single A2UI 1.0 updateComponents entry.
 
     Components are FLAT — the catalog component name is the `component`
     string field and the per-component props sit at the top level of the
     same object:
         {id: "name_field", component: "TextField",
-         label: "Name", value: {path: "/name"}}
+         label: "Name", value: {@path: "/name"}}
 
-    Dynamic values are bare literals or {"path": "/json/pointer"} bindings.
+    Dynamic values are bare literals or {"@path": "/json/pointer"} bindings.
     Children are plain id arrays (or {path, componentId} templates).
     Actions are {"event": {"name": "...", "context": {...}}} where context
     is a plain object.
@@ -113,15 +113,15 @@ class A2uiComponent(BaseModel):
       Card({child: "<id>"})                        — single child only
       Button({child: "<text-id>", action: {...}})  — child is a Text id (label)
       Column/Row/List({children: ["id1", "id2"]})
-      TextField({label, value: {path:"/p"}, variant: "shortText"|"number"|...})
-      ChoicePicker({label, options:[{label,value}], value:{path}, variant:"mutuallyExclusive"})
-      DateTimeInput({label, value:{path:"/p"}, enableDate: true})
-      Text({text: "literal or {path:'/p'}", variant?: "h1"|"h2"|"body"|...})
+      TextField({label, value: {@path:"/p"}, variant: "shortText"|"number"|...})
+      ChoicePicker({label, options:[{label,value}], value:{@path}, variant:"mutuallyExclusive"})
+      DateTimeInput({label, value:{@path:"/p"}, enableDate: true})
+      Text({text: "literal or {@path:'/p'}", variant?: "caption"|"body"})
       Divider({})
     """
     model_config = {"extra": "allow"}
 
-    id: str
+    id: str = Field(pattern=r"^[A-Za-z0-9_]+$")
     component: str = Field(
         description=(
             "Catalog component name. Must be one of: "
@@ -137,6 +137,19 @@ class A2uiComponent(BaseModel):
                 f"component '{v}' not in catalog. Allowed: {sorted(ALLOWED_COMPONENTS)}"
             )
         return v
+
+    @model_validator(mode="after")
+    def _native_fields(self) -> "A2uiComponent":
+        props = self.model_extra or {}
+        if self.component == "Text" and props.get("variant", "body") not in ("body", "caption"):
+            raise ValueError("Use Markdown for Text headings")
+        if "checks" in props or "validationRegexp" in props:
+            raise ValueError("Use @checks for validation")
+        if self.component in ("ChoicePicker", "DateTimeInput", "TextField"):
+            binding = props.get("value")
+            if not isinstance(binding, dict) or set(binding) != {"@path"} or not isinstance(binding["@path"], str):
+                raise ValueError("Bind form fields with @path")
+        return self
 # endregion
 
 
@@ -166,7 +179,7 @@ class BookingFormSpec(_SurfaceSpec):
                 if component.id == component_id or (
                     component.component == "ChoicePicker"
                     and isinstance(binding, dict)
-                    and binding.get("path") == path
+                    and binding.get("@path") == path
                 ):
                     matches.append(component)
             if len(matches) != 1:
@@ -180,11 +193,11 @@ class BookingFormSpec(_SurfaceSpec):
                 component.id != component_id
                 or component.component != "ChoicePicker"
                 or not isinstance(binding, dict)
-                or binding.get("path") != path
+                or binding.get("@path") != path
             ):
                 raise ValueError(
                     f"Booking picker '{component_id}' must be a ChoicePicker "
-                    f"with value={{'path': '{path}'}}"
+                    f"with value={{'@path': '{path}'}}"
                 )
             options = getattr(component, "options", None)
             if not isinstance(options, list) or any(
@@ -219,29 +232,29 @@ class ConfirmationSpec(_SurfaceSpec):
 # ── Envelope wrapping ───────────────────────────────────────────────────────
 
 # region envelope-wrapping
-# A2UI v0.9 wire format (a2ui.org server_to_client.json): every envelope
-# carries "version": "v0.9". Order matters: createSurface first (surfaceId +
+# A2UI 1.0 wire format (a2ui.org server_to_client.json): every envelope
+# carries "version": "1.0". Order matters: createSurface first (surfaceId +
 # catalogId), then updateComponents (flat components; exactly one has id
 # "root", which is the root of the tree), then updateDataModel (path + value)
-# as needed. There is no beginRendering envelope in v0.9.
+# as needed. There is no beginRendering envelope in 1.0.
 
-CATALOG_ID = "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
+CATALOG_ID = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
 
 
 def _wrap_envelopes(spec: _SurfaceSpec) -> str:
-    """Wrap a validated SurfaceSpec into A2UI v0.9 JSONL."""
+    """Wrap a validated SurfaceSpec into A2UI 1.0 JSONL."""
     lines = [
-        json.dumps({"version": "v0.9", "createSurface": {
+        json.dumps({"version": "1.0", "createSurface": {
             "surfaceId": spec.surface_id,
             "catalogId": CATALOG_ID,
         }}),
-        json.dumps({"version": "v0.9", "updateComponents": {
+        json.dumps({"version": "1.0", "updateComponents": {
             "surfaceId": spec.surface_id,
             "components": [c.model_dump(exclude_none=True) for c in spec.components],
         }}),
     ]
     if spec.data_model:
-        lines.append(json.dumps({"version": "v0.9", "updateDataModel": {
+        lines.append(json.dumps({"version": "1.0", "updateDataModel": {
             "surfaceId": spec.surface_id,
             "path": "/",
             "value": spec.data_model,
@@ -326,7 +339,7 @@ _FARE_OPTIONS = [{"label": c, "value": c} for c in FARE_CLASSES]
 # passengers/fare_class already populated. `build_form` walks message history
 # via `_extract_prior_submit_context` and substitutes those values into
 # {data_model_json} below.
-# ChoicePicker values bind to string ARRAYS in the data model (v0.9
+# ChoicePicker values bind to string ARRAYS in the data model (1.0
 # DynamicStringList), so the picker-backed keys hold lists; the server
 # scalarizes them back to plain strings on action receipt (_scalarize).
 _BLANK_FORM_DEFAULTS: dict[str, Any] = {
@@ -339,22 +352,22 @@ _CHOICE_KEYS = ("origin", "dest", "fare_class")
 # `__DATA_MODEL_DEFAULTS__` is a non-brace sentinel substituted at call-time
 # by `build_form()` via `str.replace()` — using `.format()` would conflict
 # with the many literal-brace JSON examples below.
-_BUILD_FORM_SYSTEM_TMPL = f"""You are an aviation booking-form designer. Emit an A2UI v0.9 booking form using the structured output schema.
+_BUILD_FORM_SYSTEM_TMPL = f"""You are an aviation booking-form designer. Emit an A2UI 1.0 booking form using the structured output schema.
 
 A2UI FORMAT (CRITICAL): each component is FLAT — `{{"id": "...", "component": "<ComponentName>", <props...>}}`. The component name is a plain string and the props sit at the top level of the same object. ComponentName must be one of:
   Column, Row, Card, Text, TextField, ChoicePicker, DateTimeInput, CheckBox, Button, Divider, List, Image, Icon, Modal, Slider, Tabs
 
-Dynamic values are bare literals ("LAX", 3, true) or data bindings `{{"path": "/json/pointer"}}`. Never wrap literals.
+Dynamic values are bare literals ("LAX", 3, true) or data bindings `{{"@path": "/json/pointer"}}`. Never wrap literals.
 
 Per-component shapes:
   Column / Row / List: {{"children": ["id1", "id2"]}}
   Card:                {{"child": "<id>"}}            ← single child only
   Button:              {{"child": "<text-id>", "variant": "primary", "action": {{"event": {{"name": "<eventName>", "context": {{"formId": "booking"}}}}}}}}
-  Text:                {{"text": "literal string", "variant": "h2"}}    (h1/h2/h3/h4/h5/caption/body)
-  TextField:           {{"label": "Field", "value": {{"path": "/p"}}, "variant": "shortText"}}  (shortText/longText/number/obscured)
-  DateTimeInput:       {{"label": "Date", "value": {{"path": "/p"}}, "enableDate": true}}
-  ChoicePicker:        {{"label": "Origin", "options": [{{"label":"LAX","value":"LAX"}}], "value": {{"path":"/origin"}}, "variant": "mutuallyExclusive"}}
-  CheckBox:            {{"label": "...", "value": {{"path":"/p"}}}}
+  Text:                {{"text": "## literal string"}}    (Markdown headings, variant body or caption)
+  TextField:           {{"label": "Field", "value": {{"@path": "/p"}}, "variant": "shortText"}}  (shortText/longText/number/obscured)
+  DateTimeInput:       {{"label": "Date", "value": {{"@path": "/p"}}, "enableDate": true}}
+  ChoicePicker:        {{"label": "Origin", "options": [{{"label":"LAX","value":"LAX"}}], "value": {{"@path":"/origin"}}, "variant": "mutuallyExclusive"}}
+  CheckBox:            {{"label": "...", "value": {{"@path":"/p"}}}}
   Divider:             {{}}
 
 Exactly ONE component MUST have id "root" — it is the root of the tree.
@@ -367,19 +380,19 @@ Required form composition for THIS task:
     root (Column, children=["card"])
     card (Card, child=card_col)
     card_col (Column, children=[title, origin, dest, date, passengers, fare, submit])
-    title (Text, text="Book a flight", variant="h2")
-    origin (ChoicePicker, label="Origin", options={_AIRPORT_OPTIONS}, value={{"path":"/origin"}}, variant="mutuallyExclusive")
-    dest (ChoicePicker, label="Destination", options={_AIRPORT_OPTIONS}, value={{"path":"/dest"}}, variant="mutuallyExclusive")
-    date (DateTimeInput, label="Departure date (YYYY-MM-DD)", value={{"path":"/date"}}, enableDate=true)
-    passengers (TextField, label="Passengers", value={{"path":"/passengers"}}, variant="number")
-    fare (ChoicePicker, label="Fare class", options={_FARE_OPTIONS}, value={{"path":"/fare_class"}}, variant="mutuallyExclusive")
+    title (Text, text="## Book a flight")
+    origin (ChoicePicker, label="Origin", options={_AIRPORT_OPTIONS}, value={{"@path":"/origin"}}, variant="mutuallyExclusive")
+    dest (ChoicePicker, label="Destination", options={_AIRPORT_OPTIONS}, value={{"@path":"/dest"}}, variant="mutuallyExclusive")
+    date (DateTimeInput, label="Departure date (YYYY-MM-DD)", value={{"@path":"/date"}}, enableDate=true)
+    passengers (TextField, label="Passengers", value={{"@path":"/passengers"}}, variant="number")
+    fare (ChoicePicker, label="Fare class", options={_FARE_OPTIONS}, value={{"@path":"/fare_class"}}, variant="mutuallyExclusive")
     submit (Button, child=submit_label, variant="primary", action={{"event":{{"name":"bookingSubmit","context":{{
                                                                   "formId":"booking",
-                                                                  "origin":{{"path":"/origin"}},
-                                                                  "dest":{{"path":"/dest"}},
-                                                                  "date":{{"path":"/date"}},
-                                                                  "passengers":{{"path":"/passengers"}},
-                                                                  "fare_class":{{"path":"/fare_class"}}
+                                                                  "origin":{{"@path":"/origin"}},
+                                                                  "dest":{{"@path":"/dest"}},
+                                                                  "date":{{"@path":"/date"}},
+                                                                  "passengers":{{"@path":"/passengers"}},
+                                                                  "fare_class":{{"@path":"/fare_class"}}
                                                                 }}}}}})
     submit_label (Text, text="Search flights")
 
@@ -424,25 +437,25 @@ def _build_sentinel_booking_form(defaults: dict[str, Any]) -> BookingFormSpec:
             _comp("card_col", "Column", {"children": [
                 "title", "origin", "dest", "date", "passengers", "fare", "submit",
             ]}),
-            _comp("title", "Text", {"text": "Book a flight (fallback)", "variant": "h2"}),
+            _comp("title", "Text", {"text": "## Book a flight (fallback)"}),
             _comp("origin", "ChoicePicker", {"label": "Origin", "options": _AIRPORT_OPTIONS,
-                                              "value": {"path": "/origin"}, "variant": "mutuallyExclusive"}),
+                                              "value": {"@path": "/origin"}, "variant": "mutuallyExclusive"}),
             _comp("dest", "ChoicePicker", {"label": "Destination", "options": _AIRPORT_OPTIONS,
-                                            "value": {"path": "/dest"}, "variant": "mutuallyExclusive"}),
+                                            "value": {"@path": "/dest"}, "variant": "mutuallyExclusive"}),
             _comp("date", "DateTimeInput", {"label": "Departure date (YYYY-MM-DD)",
-                                             "value": {"path": "/date"}, "enableDate": True}),
+                                             "value": {"@path": "/date"}, "enableDate": True}),
             _comp("passengers", "TextField", {"label": "Passengers",
-                                               "value": {"path": "/passengers"}, "variant": "number"}),
+                                               "value": {"@path": "/passengers"}, "variant": "number"}),
             _comp("fare", "ChoicePicker", {"label": "Fare class", "options": _FARE_OPTIONS,
-                                            "value": {"path": "/fare_class"}, "variant": "mutuallyExclusive"}),
+                                            "value": {"@path": "/fare_class"}, "variant": "mutuallyExclusive"}),
             _comp("submit", "Button", {"child": "submit_label", "variant": "primary",
                                         "action": {"event": {"name": "bookingSubmit", "context": {
                                             "formId": "booking",
-                                            "origin": {"path": "/origin"},
-                                            "dest": {"path": "/dest"},
-                                            "date": {"path": "/date"},
-                                            "passengers": {"path": "/passengers"},
-                                            "fare_class": {"path": "/fare_class"},
+                                            "origin": {"@path": "/origin"},
+                                            "dest": {"@path": "/dest"},
+                                            "date": {"@path": "/date"},
+                                            "passengers": {"@path": "/passengers"},
+                                            "fare_class": {"@path": "/fare_class"},
                                         }}}}),
             _comp("submit_label", "Text", {"text": "Search flights"}),
         ],
@@ -492,16 +505,16 @@ _SEARCH_FLIGHTS_SYSTEM = """You just received a booking submission. The find_rou
 
 Form data (for context): {form_json}
 
-Emit an A2UI v0.9 results surface using the FlightResultsSpec schema.
+Emit an A2UI 1.0 results surface using the FlightResultsSpec schema.
 
-A2UI format (CRITICAL): every component is FLAT — `{{"id": "...", "component": "<ComponentName>", <props...>}}`. The component name is a plain string; props sit at the top level of the same object. Dynamic values are bare literals or `{{"path": "/ptr"}}`.
+A2UI format (CRITICAL): every component is FLAT — `{{"id": "...", "component": "<ComponentName>", <props...>}}`. The component name is a plain string; props sit at the top level of the same object. Dynamic values are bare literals or `{{"@path": "/ptr"}}`.
 
 Allowed component names: Column, Row, Card, Text, TextField, Button, Divider, List.
 
 Per-component shapes you'll need:
   Column / List: {{"children": ["id1", "id2"]}}
   Card:          {{"child": "<single-id>"}}
-  Text:          {{"text": "literal", "variant": "h2"}}  (or h1/h3/body/caption)
+  Text:          {{"text": "## literal"}}  (Markdown headings, variant body or caption)
   Button:        {{"child": "<text-id>", "variant": "primary", "action": {{"event": {{"name": "<event>", "context": {{"flightId": "<num>"}}}}}}}}
   Divider:       {{}}
 
@@ -513,7 +526,7 @@ Surface constraints:
 Build pattern (one per flight):
   card_<n>      (Card, child=col_<n>)
   col_<n>       (Column, children = [title_<n>, route_<n>, time_<n>, btn_<n>])
-  title_<n>     (Text, text="<airline> flight <flight_number>", variant="h3")
+  title_<n>     (Text, text="### <airline> flight <flight_number>")
   route_<n>     (Text, text="<from> → <to>  •  <duration_min> min  •  <aircraft>", variant="body")
   time_<n>      (Text, text="Depart <depart_local>  •  Arrive <arrive_local>  •  Gate <gate>", variant="caption")
   btn_<n>       (Button, child=btn_label_<n>, variant="primary",
@@ -524,7 +537,7 @@ Empty case: components = [
   {{"id":"root", "component":"Column", "children":["no_flights"]}},
   {{"id":"no_flights", "component":"Card", "child":"empty_col"}},
   {{"id":"empty_col", "component":"Column", "children":["empty_msg","modify_btn"]}},
-  {{"id":"empty_msg", "component":"Text", "text":"No flights found", "variant":"h3"}},
+  {{"id":"empty_msg", "component":"Text", "text":"### No flights found"}},
   {{"id":"modify_btn", "component":"Button", "child":"modify_label", "action":{{"event":{{"name":"modifySearch","context":{{"formId":"booking"}}}}}}}},
   {{"id":"modify_label", "component":"Text", "text":"Modify search"}}
 ]
@@ -539,7 +552,7 @@ _SENTINEL_RESULTS = FlightResultsSpec(
         _comp("root", "Column", {"children": ["msg"]}),
         _comp("msg", "Card", {"child": "msg_col"}),
         _comp("msg_col", "Column", {"children": ["msg_text", "modify"]}),
-        _comp("msg_text", "Text", {"text": "Results unavailable", "variant": "h3"}),
+        _comp("msg_text", "Text", {"text": "### Results unavailable"}),
         _comp("modify", "Button", {"child": "modify_label",
                                     "action": {"event": {"name": "modifySearch",
                                                          "context": {"formId": "booking"}}}}),
@@ -558,16 +571,16 @@ The user's prior search context (party_text, derived from passengers + fare_clas
 
 The selected flight number (from the Select button's action context, used in the fallback title if flight_json is null): {flight_id}
 
-Emit an A2UI v0.9 confirmation surface using the ConfirmationSpec schema.
+Emit an A2UI 1.0 confirmation surface using the ConfirmationSpec schema.
 
-A2UI format (CRITICAL): every component is FLAT — `{{"id": "...", "component": "<ComponentName>", <props...>}}`. The component name is a plain string; props sit at the top level of the same object. Dynamic values are bare literals or `{{"path": "/ptr"}}`. Exactly ONE component MUST have id "root".
+A2UI format (CRITICAL): every component is FLAT — `{{"id": "...", "component": "<ComponentName>", <props...>}}`. The component name is a plain string; props sit at the top level of the same object. Dynamic values are bare literals or `{{"@path": "/ptr"}}`. Exactly ONE component MUST have id "root".
 
 Allowed component names: Column, Card, Text, Button, Divider.
 
 Per-component shapes you'll need:
   Column:        {{"children": ["id1","id2"]}}
   Card:          {{"child": "<single-id>"}}
-  Text:          {{"text": "literal", "variant": "h2"}}  (h1/h2/h3/body/caption)
+  Text:          {{"text": "## literal"}}  (Markdown headings, variant body or caption)
   Button:        {{"child": "<text-id>", "variant": "primary", "action": {{"event": {{"name": "<event>", "context": {{"formId": "booking"}}}}}}}}
   Divider:       {{}}
 
@@ -579,7 +592,7 @@ Build this component tree exactly (use these ids):
   root         (Column, children = [card])
   card         (Card, child = card_col)
   card_col     (Column, children = [title, route_text, time_text, gate_text, divider, party_text, modify])
-  title        (Text, "<airline> flight <flight_number>", variant="h2")
+  title        (Text, "## <airline> flight <flight_number>")
   route_text   (Text, "<from> → <to>  •  <duration_min> min  •  <aircraft>", variant="body")
   time_text    (Text, "Depart <depart_local>  •  Arrive <arrive_local>", variant="caption")
   gate_text    (Text, "Gate <gate>", variant="caption")
@@ -602,7 +615,7 @@ def _build_sentinel_confirmation(flight_id: str, party_text: str) -> Confirmatio
             _comp("root", "Column", {"children": ["card"]}),
             _comp("card", "Card", {"child": "card_col"}),
             _comp("card_col", "Column", {"children": ["title", "party", "modify"]}),
-            _comp("title", "Text", {"text": title, "variant": "h2"}),
+            _comp("title", "Text", {"text": f"## {title}"}),
             _comp("party", "Text", {"text": party_text, "variant": "body"}),
             _comp("modify", "Button", {"child": "modify_label",
                                        "action": {"event": {"name": "modifySearch",
@@ -617,7 +630,7 @@ async def confirm_booking(state: MessagesState) -> dict:
     prior submit, emit confirmation surface."""
     last = state["messages"][-1]
     select_data = _parse_submit_payload(getattr(last, "content", "")) or {}
-    flight_id_raw = select_data.get("flightId") or select_data.get("flight_id") or ""
+    flight_id_raw = select_data.get("flightId") or ""
     flight_id = flight_id_raw.upper() if isinstance(flight_id_raw, str) else ""
 
     flight: dict[str, Any] | None = None
@@ -646,49 +659,60 @@ async def confirm_booking(state: MessagesState) -> dict:
     return {"messages": [AIMessage(content=_wrap_envelopes(spec))]}
 
 
-def _unwrap_literal(v: Any) -> Any:
-    """Unwrap a legacy literal wrapper ({literalString|literalNumber|literalBoolean: <v>}).
-    v0.9 context values arrive as bare literals, which pass through unchanged."""
-    if isinstance(v, dict):
-        for k in ("literalString", "literalNumber", "literalBoolean"):
-            if k in v:
-                return v[k]
-    return v
-
-
-def _scalarize(v: Any) -> Any:
-    """Collapse a ChoicePicker string-array value ("['LAX']") to its first
-    element. v0.9 pickers bind to string arrays in the data model, so
-    path-bound action context values may arrive as single-element lists."""
-    if isinstance(v, list):
-        return v[0] if v else ""
-    return v
+def _action(content: str) -> dict[str, Any] | None:
+    """Read only complete 1.0 action frames sent by the flight demo."""
+    try:
+        payload = json.loads(content)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(payload, dict) or set(payload) != {"version", "action"} or payload["version"] != "1.0":
+        return None
+    action = payload["action"]
+    if not isinstance(action, dict) or not isinstance(action.get("context"), dict):
+        return None
+    required = {"name", "surfaceId", "sourceComponentId", "timestamp"}
+    if set(action) - required - {"context", "userMessage", "catalogId", "metadata"}:
+        return None
+    if not all(isinstance(action.get(key), str) and action[key] for key in required):
+        return None
+    if action.get("catalogId", CATALOG_ID) != CATALOG_ID:
+        return None
+    if any(isinstance(value, dict) for value in action["context"].values()):
+        return None
+    # Basic TextField sends edited numbers as strings. Match the React
+    # booking form's positive safe integer before search and history replay.
+    if action["name"] == "bookingSubmit" and "passengers" in action["context"]:
+        count = action["context"]["passengers"]
+        if isinstance(count, str):
+            digits = count.lstrip("0")
+            if not (digits.isascii() and digits.isdecimal() and len(digits) <= 16):
+                return None
+            count = int(digits)
+        if isinstance(count, float) and count.is_integer():
+            count = int(count)
+        if type(count) is not int or not 0 < count <= 2**53 - 1:
+            return None
+        action["context"]["passengers"] = count
+    for key in _CHOICE_KEYS:
+        if key not in action["context"]:
+            continue
+        selection = action["context"][key]
+        if not isinstance(selection, list) or len(selection) > 1 or not all(isinstance(item, str) for item in selection):
+            return None
+    return action
 
 
 def _parse_submit_payload(content: str) -> dict[str, Any] | None:
-    """Extract the form-data dict from an A2UI action-message content.
-
-    Chat-lib sends:
-      {"version":"v0.9","action":{"name":"...","surfaceId":"...",
-        "context":{"formId":"booking","origin":["LAX"], ...}}}
-
-    Context values are plain literals (path bindings are resolved
-    client-side); picker values arrive as string arrays and are
-    scalarized. Legacy literal wrappers are still unwrapped tolerantly.
-    """
-    try:
-        payload = json.loads(content)
-    except (json.JSONDecodeError, TypeError):
+    """Return resolved literals, taking the sole selection from each picker."""
+    action = _action(content)
+    if not action:
         return None
-    if not isinstance(payload, dict):
-        return None
-    action = payload.get("action")
-    if not isinstance(action, dict):
-        return None
-    ctx = action.get("context", {})
-    if not isinstance(ctx, dict):
-        return None
-    return {k: _scalarize(_unwrap_literal(v)) for k, v in ctx.items()}
+    context = dict(action["context"])
+    for key in _CHOICE_KEYS:
+        selected = context.get(key)
+        if isinstance(selected, list):
+            context[key] = selected[0] if selected else ""
+    return context
 
 
 async def search_flights(state: MessagesState) -> dict:
@@ -722,33 +746,13 @@ async def search_flights(state: MessagesState) -> dict:
 # ── Routing + compile ───────────────────────────────────────────────────────
 
 def _is_submit_event(content: str) -> bool:
-    """True iff the content is an A2UI action message named bookingSubmit."""
-    try:
-        payload = json.loads(content)
-    except (json.JSONDecodeError, TypeError):
-        return False
-    if not isinstance(payload, dict):
-        return False
-    action = payload.get("action")
-    return (
-        isinstance(action, dict)
-        and action.get("name") == "bookingSubmit"
-    )
+    action = _action(content)
+    return bool(action and action["name"] == "bookingSubmit" and action["surfaceId"] == "booking")
 
 
 def _is_flight_select_event(content: str) -> bool:
-    """True iff the content is an A2UI action message named flightSelect."""
-    try:
-        payload = json.loads(content)
-    except (json.JSONDecodeError, TypeError):
-        return False
-    if not isinstance(payload, dict):
-        return False
-    action = payload.get("action")
-    return (
-        isinstance(action, dict)
-        and action.get("name") == "flightSelect"
-    )
+    action = _action(content)
+    return bool(action and action["name"] == "flightSelect" and action["surfaceId"] == "results")
 
 
 # Match "<ORIGIN> to <DEST>" / "<ORIGIN> -> <DEST>" / "<ORIGIN> → <DEST>"
@@ -795,26 +799,11 @@ def _seed_airports_from_messages(messages: list[Any]) -> dict[str, str]:
 
 
 def _extract_prior_submit_context(messages: list[Any]) -> dict[str, Any]:
-    """Walk back, find the most recent bookingSubmit A2UI action message;
-    return its unwrapped context dict (origin/dest/date/passengers/fare_class).
-    Returns {} if not found."""
+    """Find the most recent valid bookingSubmit action in the transcript."""
     for msg in reversed(messages):
         content = getattr(msg, "content", None)
-        if not isinstance(content, str):
-            continue
-        try:
-            payload = json.loads(content)
-        except (json.JSONDecodeError, TypeError):
-            continue
-        if (
-            isinstance(payload, dict)
-            and isinstance(payload.get("action"), dict)
-            and payload["action"].get("name") == "bookingSubmit"
-        ):
-            ctx = payload["action"].get("context", {})
-            if not isinstance(ctx, dict):
-                return {}
-            return {k: _scalarize(_unwrap_literal(v)) for k, v in ctx.items()}
+        if getattr(msg, "type", None) == "human" and _is_submit_event(content):
+            return _parse_submit_payload(content) or {}
     return {}
 
 

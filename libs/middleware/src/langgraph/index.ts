@@ -15,6 +15,12 @@ export {
   type BindableModel,
 } from './middleware.js';
 export { clientToolsChannel } from './channel.js';
+export { intelligentUIAnswer } from './intelligent-ui.js';
+export {
+  selectGenerativeUiFormat,
+  type GenerativeUiFormat,
+  type SelectGenerativeUiFormatInput,
+} from './generative-ui.js';
 export { clientToolsRouter } from './router.js';
 export { createInMemoryClientToolExecutionStore } from './client-tool-execution-store.js';
 export type {
@@ -33,3 +39,16 @@ export type {
   PostgresRow,
   PostgresTaggedSql,
 } from './postgres-client-tool-execution-store.js';
+export type {
+  AnswersOf,
+  DecisionAnswer,
+  DecisionDefinitionLike,
+  DecisionModel,
+  DecisionOutcome,
+  DecisionQuestion,
+  DecisionRecord,
+} from './decisions/types.js';
+export { compileQuestions, readAnswers } from './decisions/compile.js';
+export { conversationState, type ConversationMessage } from './decisions/conversation-state.js';
+export { decisionsChannel, reduceDecisions } from './decisions/channel.js';
+export { decide, type DecideOptions, type DecideResult } from './decisions/decide.js';

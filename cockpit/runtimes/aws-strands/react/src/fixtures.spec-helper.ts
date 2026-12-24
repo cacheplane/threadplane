@@ -83,6 +83,13 @@ export const literal = (approved: boolean) =>
   approved
     ? `Meeting booked for ${meeting.slot}: ${meeting.topic}`
     : `The human declined. Meeting NOT booked: ${meeting.topic}`;
+export const receipt = (approved: boolean) => ({
+  ...meeting,
+  decisionId: 'book-call',
+  status: approved ? 'booked' : 'declined',
+  reservation: approved ? 'demo-book-call' : null,
+  message: 'Translated result',
+});
 export const completed = (approved = true, batch = false): Snapshot => ({
   ...running(),
   status: 'idle',
@@ -106,7 +113,7 @@ export const completed = (approved = true, batch = false): Snapshot => ({
       id: 'authoritative-result',
       role: 'tool',
       toolCallId: 'book-call',
-      content: JSON.stringify(literal(approved)),
+      content: JSON.stringify(receipt(approved)),
     },
     {
       id: 'prose',

@@ -48,6 +48,7 @@ The standard PostHog `$pageview` event is used as-is across all three surfaces.
 | `docs:copy_code_click`                | Code-copy button                                                                              |
 | `blog:cta_click`                      | Tracked CTA inside a blog post body. Props: `surface: 'blog'`, `cta_id?`, `destination_url?`. |
 | `blog:copy_code_click`                | Copy-button click on a code block inside a blog post. Props: `surface: 'blog'`, `code_lang?`. |
+| `blog:copy_link_click`                | Copy link click in a blog post's header. Props: `surface: 'blog'`. |
 | `docs:tab_select`                     | MDX tab change                                                                                |
 | `docs:sidebar_section_toggle`         | Sidebar nav toggle                                                                            |
 | `docs:workspace_navigation` | Workspace capability navigation; `capability`, `category`, `from_capability`, `surface`. |
@@ -120,7 +121,7 @@ Browser events never fire unless the consumer explicitly opts in. See `libs/tele
 | ----------------- | ------ | ------------------------------------------------------------------------------------------------------------------- |
 | `source_page`     | string | Stable pathname or surface id (`home`, `compare_langchain_angular`, `pricing`).                                     |
 | `source_section`  | string | Stable section/component id where known.                                                                            |
-| `surface`         | enum   | `nav` `mobile_nav` `footer` `home` `pricing` `docs` `blog` `library_landing` `solution` `toast` `cockpit` `contact` |
+| `surface`         | enum   | `nav` `mobile_nav` `footer` `home` `pricing` `docs` `api` `blog` `library_landing` `solution` `toast` `cockpit` `contact` |
 | `destination_url` | string | Clicked URL where applicable.                                                                                       |
 | `cta_id`          | string | Stable CTA id (see below).                                                                                          |
 | `cta_text`        | string | Visible label where stable.                                                                                         |
@@ -170,9 +171,10 @@ automatically; there is no second list to keep in sync.
 
 - Libraries panel — `nav_libraries_langgraph` `nav_libraries_ag_ui` `nav_libraries_chat`
   `nav_libraries_render` `nav_libraries_choosing_an_adapter`
+  `nav_libraries_approvals` `nav_libraries_threads` `nav_libraries_angular` `nav_libraries_react`
 - Docs panel — `nav_docs_documentation` `nav_docs_quick_start`
-  `nav_docs_choosing_an_adapter` `nav_docs_guides` `nav_docs_concepts`
-  `nav_docs_api_reference`
+  `nav_docs_choosing_an_adapter` `nav_docs_component_galleries`
+  `nav_docs_guides` `nav_docs_concepts` `nav_docs_api_reference`
 - Demos panel, external demos — `nav_demos_langgraph` `nav_demos_ag_ui`
   (derived from `DEMOS` in `lib/demos.ts`, so a new demo adds its own id)
 - Solutions panel — `nav_solutions_customer_support` `nav_solutions_analytics`

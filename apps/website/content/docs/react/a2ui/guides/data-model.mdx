@@ -1,0 +1,44 @@
+---
+title: "Data Model"
+description: "Connect React controls to A2UI model paths and keep edits intact across updates."
+---
+
+# Bindings and the data model
+
+A surface has a JSON object at its root. In a TextField, `value: { "@path": "/guest/name" }` reads the current guest and writes edits back to that path. A literal value has no writable binding. A display component can read the same path.
+
+## Repeat a component
+
+```ts
+import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui';
+
+const runtime = createA2uiRuntime();
+runtime.apply({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'trip',
+    catalogId: basicCatalogId,
+    dataModel: { guests: [{ name: 'Ada' }, { name: 'Grace' }] },
+    components: [
+      { id: 'root', component: 'Column', children: { path: '/guests', componentId: 'name' } },
+      { id: 'name', component: 'TextField', label: 'Guest', value: { '@path': 'name' } }
+    ]
+  }
+});
+runtime.apply({
+  version: '1.0',
+  updateDataModel: { surfaceId: 'trip', path: '/guests/1/name', value: 'Lin' }
+});
+```
+
+The relative binding `name` uses each item’s scope. The second input changes to Lin. An absolute binding such as `/guest/name` always starts at the surface root. A custom renderer should key repeated views by `node.key`, since all instances share the same authored ID.
+
+## Replace or delete a value
+
+Use a narrow update path to preserve edits in sibling fields. An omitted path or `/` replaces the whole model. The value is required. A null update deletes a named property, clears the root object or leaves an array slot as null without shifting other indices.
+
+`runtime.model('trip')` returns a detached copy. Apply a frame to change it, or use `node.write(field, value)` in a trusted custom control after checking `node.canEdit(field)`. Use `node.writeFields` for changes that must happen together, such as clearing the indeterminate state while checking a box.
+
+## Share data deliberately
+
+Action context and model sharing are independent. By default an agent request for `sendDataModel: true` is rejected. Opt in with `allowDataModel: true` only if the entire model can be disclosed. Send the metadata argument separately from the action. Never store authorization decisions in writable surface fields.

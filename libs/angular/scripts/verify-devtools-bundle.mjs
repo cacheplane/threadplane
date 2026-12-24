@@ -1,8 +1,8 @@
 // Verify the development-only devtools hook is absent from production bundles.
 //
 // Bundles a consumer of the built packages the way an application build does —
-// the Angular provider, the backend packages' session factories and the chat
-// package's devtools hooks, with Angular's production constant
+// the Angular provider and its devtools hooks, the backend packages' session
+// factories and the chat package's render report, with Angular's production constant
 // `ngDevMode = false` — and asserts that nothing of the
 // hook survives: not its report event, not the scripted-run arm/disarm/ack
 // events, not the render report (chat's reporter and render's element
@@ -31,12 +31,16 @@ for (const file of Object.values(local)) {
 }
 
 const entry = `
-  export { provideAgent, injectAgent } from '@threadplane/angular';
+  export {
+    provideAgent,
+    injectAgent,
+    ɵcreateDevelopmentTools,
+    ɵcreateDevtoolsEmitter,
+    ɵdevtoolsScriptedRuns,
+  } from '@threadplane/angular';
   export { createSession as createLangGraphSession } from '@threadplane/langgraph';
   export { createSession as createAgUiSession, FakeAgent } from '@threadplane/ag-ui';
   export {
-    ɵcreateDevtoolsEmitter,
-    ɵdevtoolsScriptedRuns,
     ɵcreateRenderDevtoolsReporter,
     ɵprovideRenderDevtools,
     ChatGenerativeUiComponent,
@@ -77,11 +81,15 @@ const markers = [
   'threadplane:devtools:arm',
   'threadplane:devtools:disarm',
   'threadplane:devtools:ack',
+  // The window key of the page's one store of scripted runs.
+  'threadplane:devtools:scripted-runs:v1',
   // The render report: chat's reporter builds `{ v: 1, kind: 'render', … }`;
   // render's element tracker ranks states in `{ …, unresolved: 1, … }`.
   'kind:"render"',
   'unresolved:1',
   '__THREADPLANE_DEVTOOLS_DISABLED__',
+  // The scripted-run limits, a module constant nothing in production reads.
+  'itemsPerRun',
 ];
 
 const development = await bundle({});
@@ -157,7 +165,7 @@ for (const entry of ['angular', 'angular-chat', 'angular-chat-shared', 'angular-
 
 // Chat defers its renderer through @threadplane/angular/render/deferred. A
 // deferred import keeps every export of its target, so that entry point must
-// name the telemetry-free renderer alone: one more export, such as
+// expose only the telemetry-free renderer and its binding pipe. Adding
 // RenderSpecComponent with its telemetry bridge, would put telemetry's runtime
 // in the startup chunk of every application that uses chat, spec or no spec.
 {
@@ -174,13 +182,44 @@ for (const entry of ['angular', 'angular-chat', 'angular-chat-shared', 'angular-
   const [output] = Object.values(metafile.outputs);
   assert.deepEqual(
     output.exports,
-    ['\u0275RenderSpecCore'],
-    'render/deferred exports more than the telemetry-free renderer',
+    ['\u0275NormalizeJsonRenderSpecPipe', '\u0275RenderSpecCore'],
+    'render/deferred must expose only the telemetry-free renderer and binding pipe',
   );
   assert.deepEqual(
-    output.imports.map((entry) => entry.path),
-    ['@threadplane/angular/render'],
-    'render/deferred imports more than the renderer',
+    new Set(output.imports.map((entry) => entry.path)),
+    new Set(['@angular/core', '@threadplane/angular/render']),
+    'render/deferred must import only Angular core and the renderer',
+  );
+}
+
+// Chat loads @threadplane/angular/chat/intelligent-ui the first time a chat
+// that has an [intelligentUi] renderer shows an answer with a code block. A
+// bundler writes that entry point's chunk for every application that can
+// reach chat, and puts whatever the chunk imports in that application's first
+// download, even where nothing loads the chunk. So the entry point imports
+// Angular and nothing else: chat hands it the Markdown parser, the parts
+// tracker and the classifier.
+{
+  const { metafile } = await build({
+    entryPoints: [dist('angular/fesm2022/threadplane-angular-chat-intelligent-ui.mjs')],
+    bundle: true,
+    write: false,
+    outdir: 'intelligent-ui',
+    format: 'esm',
+    metafile: true,
+    external: ['*'],
+    logLevel: 'silent',
+  });
+  const [output] = Object.values(metafile.outputs);
+  assert.deepEqual(
+    output.exports,
+    ['\u0275intelligentUiRow'],
+    'chat/intelligent-ui must expose only the row function',
+  );
+  assert.deepEqual(
+    new Set(output.imports.map((entry) => entry.path)),
+    new Set(['@angular/core']),
+    'chat/intelligent-ui must import only Angular core',
   );
 }
 

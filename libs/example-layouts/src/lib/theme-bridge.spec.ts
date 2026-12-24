@@ -53,3 +53,34 @@ describe('example-layouts theme chat token bridge', () => {
     }
   });
 });
+
+describe('example website palette', () => {
+  // The examples ship in isolated frames without the website's stylesheet.
+  const styles = resolve(__dirname, '../../../../apps/website/src/styles');
+  const brand = readFileSync(resolve(styles, 'brand.css'), 'utf8');
+  const sections = readFileSync(resolve(styles, 'ui.css'), 'utf8');
+  const docs = readFileSync(resolve(styles, 'docs.css'), 'utf8');
+  const examples = readFileSync(resolve(__dirname, 'adaptive.css'), 'utf8');
+  const dark = sections.split('[data-ui="section"][data-surface="dark"] {')[1].split('}')[0];
+
+  function value(css: string, name: string): string {
+    const declaration = css.split(name + ':')[1];
+    expect(declaration, name).toBeDefined();
+    return declaration.split(';')[0].trim().toLowerCase();
+  }
+
+  it('uses the same canvas and surface hierarchy as the light and dark website sections', () => {
+    for (const token of ['canvas', 'surface', 'surface-tinted', 'surface-dim']) {
+      const lightColor = value(brand, '--color-' + token);
+      const darkColor = value(dark, '--color-' + token);
+      expect(value(examples, '--ds-' + token)).toBe(`light-dark(${lightColor}, ${darkColor})`);
+    }
+  });
+
+  it('matches the docs code panels and avoids per-library accent colors', () => {
+    expect(value(examples, '--ex-code-bg')).toBe(value(docs, '--docs-code-bg'));
+    expect(value(examples, '--ex-code-title')).toBe(value(docs, '--docs-code-title-fg'));
+    expect(value(examples, '--ds-accent-surface')).toContain(value(brand, '--site-highlight'));
+    expect(examples).not.toMatch(/--ds-(render-green|chat-purple|angular-red)/);
+  });
+});

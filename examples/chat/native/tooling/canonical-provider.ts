@@ -191,8 +191,8 @@ async function providerCommand(context: Context): Promise<Command> {
     env,
   }).done;
   const actual = json(versionsPath);
-  assert.equal(actual.langgraph, '1.1.10');
-  assert.equal(actual['langgraph-api'], '0.8.7');
+  assert.equal(actual.langgraph, '1.3.5');
+  assert.equal(actual['langgraph-api'], '0.20.4');
   return {
     command: 'uv',
     args: [

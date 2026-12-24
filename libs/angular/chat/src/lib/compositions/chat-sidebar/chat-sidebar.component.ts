@@ -14,6 +14,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import type { Agent } from '../../agent';
 import type { ViewRegistry } from '@threadplane/angular/render';
 import type { ChatA2uiRenderer } from '../chat/chat-a2ui';
+import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from '../chat/chat-intelligent-ui';
 import type { ClientToolRegistry } from '../../client-tools/tool-def';
 import { ChatComponent } from '../chat/chat.component';
 import { ChatInterruptTemplateDirective } from '../chat/chat-interrupt-template.directive';
@@ -69,7 +70,10 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     }
     .chat-sidebar__panel[data-open="true"] { transform: translateX(0); }
     @media (max-width: 640px) {
-      .chat-sidebar__panel { width: 100vw; }
+      .chat-sidebar__panel {
+        width: 100vw;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      }
     }
     .chat-sidebar__panel-header {
       flex: 0 0 auto;
@@ -91,9 +95,13 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       font-weight: 500;
       font-size: var(--tplane-chat-font-size-sm);
     }
+    @media (prefers-reduced-motion: reduce) {
+      .chat-sidebar__panel, .chat-sidebar__content, .chat-sidebar__launcher { transition: none; }
+    }
+    .chat-sidebar__close:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -3px; }
     .chat-sidebar__close {
       flex: 0 0 auto;
-      width: 32px; height: 32px;
+      width: 44px; height: 44px;
       background: transparent; border: 0; cursor: pointer;
       color: var(--tplane-chat-text-muted);
       border-radius: 50%;
@@ -105,7 +113,7 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     .chat-sidebar__launcher {
       position: fixed;
       bottom: calc(1rem + var(--tplane-chat-debug-claim-bottom, 0));
-      right: 1rem;
+      right: calc(1rem + var(--tplane-chat-debug-claim-right, 0px) + env(safe-area-inset-right, 0px));
       z-index: var(--tplane-chat-z-overlay-content, 30);
       transition: bottom var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
     }
@@ -131,6 +139,8 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
         [agent]="agent()"
         [views]="views()"
         [a2ui]="a2ui()"
+        [intelligentUi]="intelligentUi()"
+        [intelligentUiLabels]="intelligentUiLabels()"
         [clientTools]="clientTools()"
         [modelOptions]="modelOptions()"
         [showModelPicker]="showModelPicker()"
@@ -162,6 +172,10 @@ export class ChatSidebarComponent {
   readonly views = input<ViewRegistry | undefined>(undefined);
   /** Passed to the inner `<chat [a2ui]>`; see `ChatComponent.a2ui`. */
   readonly a2ui = input<ChatA2uiRenderer | undefined>(undefined);
+  /** Passed to the inner `<chat [intelligentUi]>`; see `ChatComponent.intelligentUi`. */
+  readonly intelligentUi = input<ChatIntelligentUiRenderer | undefined>(undefined);
+  /** Passed to the inner `<chat [intelligentUiLabels]>`; see `ChatComponent.intelligentUiLabels`. */
+  readonly intelligentUiLabels = input<Partial<ChatIntelligentUiInputs['labels']> | undefined>(undefined);
   /** Frontend-declared client tools forwarded to the inner `<chat>`. */
   readonly clientTools = input<ClientToolRegistry | undefined>(undefined);
   /** Forwarded to the inner <chat>. When non-empty, a model picker pill
@@ -218,7 +232,9 @@ export class ChatSidebarComponent {
       const win = this.document.defaultView;
       if (!win) return;
       const handler = (e: KeyboardEvent): void => {
+        if (e.defaultPrevented || e.isComposing || this.document.querySelector('dialog[open], [aria-modal="true"]')) return;
         if (closeOnEscape && this.open() && e.key === 'Escape') {
+          e.preventDefault();
           this.closeWindow();
         }
       };

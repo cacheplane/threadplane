@@ -1,16 +1,21 @@
 // libs/angular/chat/src/lib/compositions/chat/chat.component.ts
 import {
   Component, ChangeDetectionStrategy, input, model, output, computed, contentChild, contentChildren, effect, signal, untracked, viewChild,
-  ElementRef, DestroyRef, inject, Injector, runInInjectionContext, DOCUMENT, ChangeDetectorRef, afterNextRender, type EffectRef,
+  ElementRef, DestroyRef, inject, Injector, runInInjectionContext, DOCUMENT, ChangeDetectorRef, afterNextRender, type EffectRef, type Signal,
 } from '@angular/core';
 import { onAgentStateUpdate, ɵsameMessageHistory } from '@threadplane/core';
 import { DEVELOPMENT_COLLECTION_POLICY, isDevelopmentRuntimeEnabled } from '@threadplane/telemetry/browser/development';
 import { NgTemplateOutlet } from '@angular/common';
+import { renderableSpec } from '@threadplane/content/messages';
+import type { ɵIntelligentUiRow, ɵOwnedIntelligentUi } from '@threadplane/angular/chat/intelligent-ui';
+import {
+  hostsIntelligentUi, intelligentUiRuntime, loadIntelligentUi, pendingIntelligentUi,
+} from '../../markdown/intelligent-ui-runtime';
 import {
   isAgentInputBlocked, isAgentRunning,
   type Agent, type AgentPlanStep, type AgentSubagent, type Message, type MessageDelivery,
 } from '../../agent';
-import type { ViewRegistry, RenderEvent } from '@threadplane/angular/render';
+import type { ViewRegistry, RenderConfig, RenderEvent } from '@threadplane/angular/render';
 import type { StateStore } from '@json-render/core';
 import { toRenderRegistry, signalStateStore, withViews } from '@threadplane/angular/render/registry';
 import type { ClientToolRegistry } from '../../client-tools/tool-def';
@@ -41,9 +46,12 @@ import { offersToolRetry, repeatsToolFailure } from '../../primitives/chat-tool-
 import { ChatWelcomeComponent } from '../../primitives/chat-welcome/chat-welcome.component';
 import { ChatSelectComponent, type ChatSelectOption } from '@threadplane/angular/chat/select';
 import { ChatScrollBubbleComponent } from '../../primitives/chat-scroll-bubble/chat-scroll-bubble.component';
-import { createContentClassifier, type ContentClassifier } from '../../streaming/content-classifier';
+import {
+  createContentClassifier, createPlainContentClassifier, type ContentClassifier,
+} from '../../streaming/content-classifier';
 import { a2uiActionLabel } from '../../utils/a2ui-action-label';
 import type { ChatA2uiRenderer } from './chat-a2ui';
+import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from './chat-intelligent-ui';
 import { messageContent } from '../shared/message-utils';
 import { formatDuration } from '../../utils/format-duration';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
@@ -55,12 +63,25 @@ import { CHAT_LIFECYCLE, type ChatLifecycle } from '../../lifecycle';
 import { CHAT_APPROVAL_RECORDS, ChatApprovalRecords, approvalRecordText, type ChatApprovalRecord } from '../chat-approval-card/approval-records';
 import { injectChatRuntime } from '../../styles/chat-runtime';
 
+/** Application code loaded for json-render messages, independently of tool views. */
+export interface ChatRenderCatalog {
+  views: ViewRegistry;
+  functions?: RenderConfig['functions'];
+  directives?: RenderConfig['directives'];
+}
+
 interface OwnedMarkdownPresentation {
   content: string;
   type: ReturnType<ContentClassifier['type']>;
   spec: ReturnType<ContentClassifier['spec']>;
   a2uiSource: ReturnType<ContentClassifier['a2uiSource']>;
+  /** What Copy copies: the content, or the prose of an answer with interactive blocks. */
+  copyText: string;
 }
+
+// The marks that open a fenced code block. A message without them has no
+// interactive block, and none arriving.
+const FENCE = /```|~~~/;
 
 interface OwnedMarkdownRowContext extends OwnedMarkdownContext {
   presentation: OwnedMarkdownPresentation;
@@ -112,6 +133,10 @@ function onFocusMovedAway(event: FocusEvent, moved: () => void): void {
   if (event.relatedTarget) { moved(); return; }
   const target = event.target as Node | null;
   setTimeout(() => { if (target?.isConnected) moved(); }, 0);
+}
+
+function userMessages(messages: readonly Message[]): Message[] {
+  return messages.filter(message => message.role === 'user');
 }
 
 function matchesFocusVisible(target: EventTarget | null): boolean {
@@ -180,21 +205,6 @@ export function isPinned(
     }
     @media (min-width: 768px) { .chat-shell__sidebar { display: block; } }
     .chat-shell__main { flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0; }
-    .chat-empty {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-      padding: 60px 20px;
-      color: var(--tplane-chat-text-muted);
-      text-align: center;
-      flex: 1;
-      min-height: 0;
-    }
-    .chat-empty[hidden] { display: none; }
-    .chat-empty__title { font-size: 1.125rem; font-weight: 500; color: var(--tplane-chat-text); margin: 0; }
-    .chat-empty__sub { margin: 0; font-size: var(--tplane-chat-font-size-sm); }
     .chat-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-top: var(--tplane-chat-edge-pad); }
     .chat-scroll::-webkit-scrollbar { width: 6px; }
     .chat-scroll::-webkit-scrollbar-thumb { background: var(--tplane-chat-separator); border-radius: var(--tplane-chat-radius-launcher); }
@@ -203,46 +213,30 @@ export function isPinned(
     }
     .chat-footer-wrap { position: relative; }
     .chat-run-activity, .chat-interrupt-region { display: block; }
-    /* A pending approval sits in the transcript column, not edge to edge. */
-    .chat-interrupt-region {
-      box-sizing: border-box;
-      width: 100%;
-      max-width: var(--tplane-chat-max-width);
-      margin: 0 auto;
-      padding: 0 var(--tplane-chat-space-6);
-    }
     .chat-scroll:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -2px; }
     .chat-stopped-notice {
       display: flex;
       align-items: center;
       gap: var(--tplane-chat-space-2);
-      box-sizing: border-box;
-      width: 100%;
-      max-width: var(--tplane-chat-max-width);
-      margin: 0 auto;
-      /* Same column and inset as chat-message-list, so it aligns with replies. */
-      padding: 0 var(--tplane-chat-space-6);
-      color: var(--tplane-chat-text-muted);
-      font-size: var(--tplane-chat-font-size-sm);
-      line-height: var(--tplane-chat-line-height-tight);
     }
     .chat-stopped-notice svg { width: 12px; height: 12px; flex: none; }
-    /* An answered inline approval, shrunk to one muted line. */
-    .chat-approval-record {
-      margin: 0;
-      /* The assistant body's own inset, so the record lines up with the reply text. */
-      padding-inline-start: 4px;
+    .chat-stopped-notice, .chat-approval-record {
       color: var(--tplane-chat-text-muted);
       font-size: var(--tplane-chat-font-size-sm);
       line-height: var(--tplane-chat-line-height-tight);
     }
     .chat-approval-record[data-verdict='approved']::before { content: '✓ ' / ''; }
-    .chat-approval-record--floor {
+    /* Keep notices and approvals aligned with the transcript column. */
+    .chat-interrupt-region, .chat-stopped-notice, .chat-approval-record--floor {
       box-sizing: border-box;
       width: 100%;
       max-width: var(--tplane-chat-max-width);
       margin: 0 auto;
-      padding: 0 var(--tplane-chat-space-6) 0 calc(var(--tplane-chat-space-6) + 4px);
+      padding: 0 var(--tplane-chat-space-6);
+    }
+    .chat-approval-record--floor {
+      /* Match the extra inset of the assistant reply text. */
+      padding-left: calc(var(--tplane-chat-space-6) + 4px);
     }
     .chat-sr-only {
       position: absolute;
@@ -278,13 +272,10 @@ export function isPinned(
               }
             </ng-container>
           }
-          <ng-container ngProjectAs="[chatInputFooter]">
-            <ng-container [ngTemplateOutlet]="inputFooter" />
-          </ng-container>
+          <!-- Project the outlet itself so empty slots retain their hydration anchor. -->
+          <ng-container ngProjectAs="[chatInputFooter]" [ngTemplateOutlet]="inputFooter" />
         </chat-input>
-        <ng-container ngProjectAs="[chatWelcomeSuggestions]">
-          <ng-container [ngTemplateOutlet]="welcomeSuggestions" />
-        </ng-container>
+        <ng-container ngProjectAs="[chatWelcomeSuggestions]" [ngTemplateOutlet]="welcomeSuggestions" />
       </chat-welcome>
     } @else {
     <div class="chat-shell">
@@ -399,9 +390,7 @@ export function isPinned(
                   <ng-content select="[chatInputModelSelect]" />
                 </ng-container>
               }
-              <ng-container ngProjectAs="[chatInputFooter]">
-                <ng-container [ngTemplateOutlet]="inputFooter" />
-              </ng-container>
+              <ng-container ngProjectAs="[chatInputFooter]" [ngTemplateOutlet]="inputFooter" />
             </chat-input>
             <ng-content select="[chatFooterStatus]" />
           </div>
@@ -419,11 +408,34 @@ export class ChatComponent {
   readonly agent = input.required<Agent>();
   readonly views = input<ViewRegistry | undefined>(undefined);
   /**
+   * Load application views, functions and directives on the first json-render
+   * message. Use a stable callback such as `() => import('./dashboard')`.
+   * Keep tool views in [views] so their names are known before a spec arrives.
+   */
+  readonly loadRender = input<(() => Promise<ChatRenderCatalog>) | undefined>(undefined);
+  /**
    * Renders A2UI content: a message that starts with `---a2ui_JSON---`. Pass
-   * `a2uiRenderer()` from `@threadplane/angular/a2ui`. Without it, that content
+   * `a2uiRenderer()` from `@threadplane/angular/chat/a2ui`. Without it, that content
    * shows as text, and the chat UI bundles none of the A2UI code.
    */
   readonly a2ui = input<ChatA2uiRenderer | undefined>(undefined);
+  /**
+   * Renders interactive blocks inside a Markdown answer: root-level fenced
+   * code blocks in the `threadplane-ui-v1` language, in assistant messages the
+   * renderer's `accepts` authorizes. Without it, or for any other message, the
+   * fence shows as a code block. For an answer with blocks, Copy copies the
+   * prose and leaves out the blocks' source.
+   *
+   * @experimental
+   */
+  readonly intelligentUi = input<ChatIntelligentUiRenderer | undefined>(undefined);
+  /**
+   * Replaces the English strings shown for an interactive block that did not
+   * finish or could not be rendered, and the name of its retry control.
+   *
+   * @experimental
+   */
+  readonly intelligentUiLabels = input<Partial<ChatIntelligentUiInputs['labels']> | undefined>(undefined);
   /**
    * Client-declared tools (`view`/`ask`/`function`) the model may call. When
    * provided, a coordinator ships their catalog to the agent, runs `function`
@@ -557,6 +569,33 @@ export class ChatComponent {
     const coord = this.coordinator();
     if (!coord) return base;
     return base ? withViews(base, coord.viewRegistry) : coord.viewRegistry;
+  });
+
+  // Only the spec branch of the transcript reads this computed. Share one
+  // request across messages, including while the first spec is streaming.
+  private readonly loadedCatalog = computed(() => {
+    const load = this.loadRender();
+    if (!load) return undefined;
+    // Each loader owns its result. A slow previous request cannot overwrite
+    // the current catalog when the host switches loaders.
+    const result = signal<ChatRenderCatalog | 'loading' | 'error'>('loading');
+    Promise.resolve().then(load).then(
+      catalog => result.set(catalog),
+      () => result.set('error'),
+    );
+    return result;
+  });
+
+  /** @internal */
+  readonly renderCatalog = computed(() => {
+    const loaded = this.loadedCatalog()?.();
+    if (!loaded || typeof loaded === 'string') return loaded;
+    const base = this.views();
+    return {
+      registry: toRenderRegistry(base ? withViews(base, loaded.views) : loaded.views),
+      functions: loaded.functions,
+      directives: loaded.directives,
+    };
   });
 
   readonly renderRegistry = computed(() => {
@@ -879,7 +918,7 @@ export class ChatComponent {
 
   private readonly classifiers = new Map<
     string,
-    { generation: string; classifier: ContentClassifier; content?: string }
+    { generation: string; plain: boolean; classifier: ContentClassifier; content?: string; phase?: MessageDelivery['phase'] }
   >();
   private readonly markdownDocuments = new Map<string, StreamingMarkdownDocument>();
   private readonly ownedMarkdownBodies = new Map<string, {
@@ -887,8 +926,11 @@ export class ChatComponent {
     classifier: ReturnType<typeof signal<ContentClassifier>>;
     content: ReturnType<typeof signal<string>>;
     delivery: ReturnType<typeof signal<Pick<Message, 'id' | 'delivery'>>>;
+    message: ReturnType<typeof signal<Message>>;
     generation: string;
     classifiedContent: string;
+    classifiedPhase: MessageDelivery['phase'];
+    classifiedRole: Message['role'];
     bridge?: EffectRef;
   }>();
   private ownedMarkdownAgent?: Agent;
@@ -937,21 +979,20 @@ export class ChatComponent {
     // A reply that completed after the stop (an adapter that could not stop,
     // or another thread with the same last prompt) is not a stopped turn.
     if (!stopped || (delivery?.phase === 'complete' && delivery.outcome === 'success')) return false;
-    const users = msgs.filter((m) => m.role === 'user');
+    const users = userMessages(msgs);
     const prompt = users[users.length - 1];
     return users.length === stopped.userCount && !!prompt && messageContent(prompt) === stopped.prompt;
   });
 
   /** Polite status text for the end of a run; emptied when a run starts so a repeat is re-announced. */
   protected readonly runAnnouncement = signal('');
-  private readonly messageCount = computed(() => this.agent().messages().length);
   private prevMessageCount = 0;
   private wasLoading = false;
   protected readonly pinned = signal<boolean>(true);
   private programmaticScrollCount = 0;
   private programmaticScrollTop = 0;
+  private navigation = 0;
   private upwardWheel: { events: WheelEvent[]; scrollTop: number; settled: boolean; supported: boolean; followDeferred: boolean } | undefined;
-  private static readonly PIN_TOLERANCE_PX = 150;
 
   /**
    * True iff the current (last-index) assistant message owns an active
@@ -976,7 +1017,14 @@ export class ChatComponent {
     return last?.role === 'assistant' && last.delivery.phase === 'streaming';
   });
 
+  /**
+   * True once this chat has rendered in a browser; never on a server.
+   * Interactive blocks are placed only after it; see `ownedIntelligentUi`.
+   */
+  private readonly renderedOnce = signal(false);
+
   constructor() {
+    afterNextRender(() => this.renderedOnce.set(true));
     // Answering an approval removes its panel and the focused button with it;
     // continue in the composer instead of dropping focus to <body>. The run that
     // follows the answer may keep the composer disabled, so focus stays owed
@@ -1113,8 +1161,7 @@ export class ChatComponent {
           // follows the reply, as a submit does.
           const msgs = this.agent().messages();
           if (startsRun && msgs[msgs.length - 1]?.role === 'user' && !this.pinned()) {
-            this.upwardWheel = undefined;
-            this.pinned.set(true);
+            this.repin();
             this.followIfPinned();
           }
         });
@@ -1189,25 +1236,22 @@ export class ChatComponent {
     // and produces visibly jerky scroll. Direct `scrollTop = scrollHeight`
     // is instant, free, and only repaints when the value actually changes.
     effect(() => {
-      let count: number;
       let msgs: ReturnType<ReturnType<typeof this.agent>['messages']>;
-      try { count = this.messageCount(); msgs = this.agent().messages(); } catch { return; }
-      const lastContent = msgs.length > 0 ? (msgs[msgs.length - 1] as unknown as Record<string, unknown>)['content'] : undefined;
-      void lastContent;
-      const el = this.scrollContainer()?.nativeElement;
-      if (!el) return;
+      try { msgs = this.agent().messages(); } catch { return; }
+      if (!this.scrollContainer()) return;
+      const count = msgs.length;
       const previousCount = this.prevMessageCount;
       const isNewMessage = count !== previousCount;
       this.prevMessageCount = count;
       // Re-pin for the person's own turn or a replaced transcript: a thread
       // switch or load empties the list first, a rollback shrinks it. A reply
       // arriving is not a reason to move a reader who scrolled up while it
-      // was pending; the bubble offers the way back. (Ids are not compared:
-      // a history refresh can re-key optimistic ids.)
+      // was pending. In a measured window, adding or removing older history
+      // can also change the count while leaving the latest turn in place.
       const replaced = previousCount === 0 || count < previousCount;
-      if (isNewMessage && (replaced || msgs[msgs.length - 1]?.role === 'user')) {
-        this.upwardWheel = undefined;
-        untracked(() => this.pinned.set(true));
+      if (isNewMessage && (replaced || msgs[count - 1]?.role === 'user') &&
+          !this.transcript()?.history?.keepsTail(msgs)) {
+        untracked(() => this.repin());
       }
       if (isNewMessage || this.pinned()) this.followIfPinned();
     });
@@ -1224,21 +1268,22 @@ export class ChatComponent {
       }
       if (!this.wasLoading) return;
       this.wasLoading = false;
-      if (this.pinned()) {
+      if (this.pinned() && typeof requestAnimationFrame === 'function') {
         // Defer one frame so message-actions have rendered.
         requestAnimationFrame(() => this.followIfPinned());
       }
     });
 
-    // Keep the run-activity and interrupt regions in view while pinned. They
-    // sit below the last message and change size without a message change
-    // (a slow first model call, an approval card arriving), so the message
-    // effects above never see them. A ResizeObserver also fires once on
-    // observe, which covers the region appearing.
+    // The answer can grow after the message effect runs (Markdown layout,
+    // images), as can the activity and interrupt regions below it. Observe
+    // the full transcript once. Measured history already observes its list.
     effect((onCleanup) => {
-      const regions = [this.runActivityRegion()?.nativeElement, this.interruptRegion()?.nativeElement]
-        .filter((el): el is HTMLElement => !!el);
-      if (regions.length === 0) return;
+      const regions = [
+        this.transcript()?.resizeTarget,
+        this.runActivityRegion()?.nativeElement,
+        this.interruptRegion()?.nativeElement,
+      ].filter((el): el is HTMLElement => !!el);
+      if (regions.length === 0 || typeof requestAnimationFrame !== 'function') return;
       if (typeof ResizeObserver === 'undefined') {
         requestAnimationFrame(() => this.followIfPinned());
         return;
@@ -1314,15 +1359,8 @@ export class ChatComponent {
   }
 
   protected previousRole(messages: readonly Message[], index: number): ChatMessageRole | undefined {
-    if (index === 0) return undefined;
-    const prev = messages[index - 1];
-    if (!prev) return undefined;
-    const role = (prev as unknown as { role?: string }).role;
-    if (role === 'user') return 'user';
-    if (role === 'assistant') return 'assistant';
-    if (role === 'system') return 'system';
-    if (role === 'tool') return 'tool';
-    return undefined;
+    const role = messages[index - 1]?.role;
+    return role === 'user' || role === 'assistant' || role === 'system' || role === 'tool' ? role : undefined;
   }
 
   protected onScroll(event?: Event): void {
@@ -1333,8 +1371,30 @@ export class ChatComponent {
     const userScrolledUp = intent && intent.supported && el.scrollTop < intent.scrollTop;
     if (intent && el.scrollTop !== intent.scrollTop) this.upwardWheel = undefined;
     if (this.programmaticScrollCount > 0 && !userScrolledUp) return;
-    const nextPinned = isPinned(el.scrollHeight, el.scrollTop, el.clientHeight, ChatComponent.PIN_TOLERANCE_PX);
-    if (nextPinned !== this.pinned()) this.pinned.set(nextPinned);
+    this.syncPin(el);
+  }
+
+  private syncPin(el: HTMLElement): void {
+    this.pinned.set(isPinned(el.scrollHeight, el.scrollTop, el.clientHeight));
+  }
+
+  private repin(): void {
+    this.upwardWheel = undefined;
+    this.pinned.set(true);
+  }
+
+  /** @internal Bridge for the opt-in navigation directive. */
+  ɵnavigation() {
+    return {
+      scroll: this.scrollContainer()?.nativeElement,
+      version: this.navigation,
+      rowFor: (id: string) => this.transcript()?.rowFor(id),
+      moved: (el: HTMLElement) => {
+        this.upwardWheel = undefined;
+        this.programmaticScrollTop = el.scrollTop;
+        this.syncPin(el);
+      },
+    };
   }
 
   /**
@@ -1347,19 +1407,16 @@ export class ChatComponent {
    * the scroll event it raises does not read as the user unpinning.
    */
   scrollToBottom(): void {
-    this.upwardWheel = undefined;
-    const el = this.scrollContainer()?.nativeElement;
-    if (!el) return;
-    this.programmaticScrollCount++;
-    el.scrollTop = el.scrollHeight;
-    this.programmaticScrollTop = el.scrollTop;
-    requestAnimationFrame(() => { this.programmaticScrollCount--; });
-    this.pinned.set(true);
+    this.navigation++;
+    this.repin();
+    this.followIfPinned();
   }
 
   /** Scrolls to the newest content when the view is pinned to the bottom. */
   private followIfPinned(): void {
-    if (!untracked(() => this.pinned())) return;
+    // Prerendered history has a scroll container but no browser frame to
+    // release the programmatic scroll guard.
+    if (typeof requestAnimationFrame !== 'function' || !untracked(() => this.pinned())) return;
     const el = this.scrollContainer()?.nativeElement;
     if (!el) return;
     const intent = this.upwardWheel;
@@ -1381,7 +1438,7 @@ export class ChatComponent {
   }
 
   protected onUserStopped(): void {
-    const users = this.agent().messages().filter((m) => m.role === 'user');
+    const users = userMessages(this.agent().messages());
     const prompt = users[users.length - 1];
     this.stoppedTurn.set(prompt ? { userCount: users.length, prompt: messageContent(prompt) } : null);
   }
@@ -1401,6 +1458,7 @@ export class ChatComponent {
 
   /** After the current render, focuses the composer if focus fell to <body>. */
   private continueInComposer(): void {
+    if (typeof requestAnimationFrame !== 'function') return;
     requestAnimationFrame(() => {
       const active = this.composerDocument.activeElement;
       if (!active || active === this.composerDocument.body) this.composer()?.focusTextarea();
@@ -1418,8 +1476,7 @@ export class ChatComponent {
   }
 
   protected onUserSubmitted(): void {
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    this.repin();
     this.recordSubmit();
   }
 
@@ -1514,7 +1571,7 @@ export class ChatComponent {
     // A2UI/json-render markers in the content string.
     const projectedContent = (m as { content?: unknown }).content;
     if (typeof projectedContent === 'string' && projectedContent.length > 0) {
-      // A2UI v0.9 envelope keys (canonical Google shape).
+      // A2UI 1.0 envelope keys (canonical Google shape).
       if (projectedContent.includes('"createSurface"')
           || projectedContent.includes('"updateComponents"')
           || projectedContent.includes('"updateDataModel"')) {
@@ -1589,55 +1646,71 @@ export class ChatComponent {
     for (let i = tailOnly ? messages.length - 1 : 0; i < messages.length; i++) {
       const message = messages[i];
       if (getMessageType(message) !== 'ai') continue;
-      liveIds?.add(message.id);
+      // The bridge can outlive a snapshot, especially when a session reuses
+      // IDs. Capture just the ID so old messages and blocks can be collected.
+      const { id } = message;
+      liveIds?.add(id);
       const content = messageContent(message);
       const generation = message.delivery.generation;
-      let entry = this.ownedMarkdownBodies.get(message.id);
+      const phase = message.delivery.phase;
+      let entry = this.ownedMarkdownBodies.get(id);
       if (!entry) {
         const classifier = signal(this.classifyMessage(content, message));
         const contentSignal = signal(content);
-        const delivery = signal<Pick<Message, 'id' | 'delivery'>>({ id: message.id, delivery: { ...message.delivery } });
+        const delivery = signal<Pick<Message, 'id' | 'delivery'>>({ id, delivery: { ...message.delivery } });
+        // A mutable adapter can publish the same object again.
+        const current = signal(message, { equal: () => false });
+        const interactive = this.ownedIntelligentUi(current);
         const document = computed(() => {
           const markdown = classifier().markdown();
           return markdown ? this.markdownDocumentFor(markdown, delivery()) : null;
         });
         entry = {
           context: {
-            classifier, content: contentSignal, document,
-            presentation: this.ownedMarkdownPresentation(content, classifier()),
+            classifier, content: contentSignal, document, interactive,
+            presentation: this.ownedMarkdownPresentation(content, classifier(), interactive()),
           },
-          classifier, content: contentSignal, delivery, generation, classifiedContent: content,
+          classifier, content: contentSignal, delivery, message: current, generation,
+          classifiedContent: content, classifiedPhase: phase, classifiedRole: message.role,
         };
-        this.ownedMarkdownBodies.set(message.id, entry);
-        this.transcript()?.invalidate(message.id);
+        this.ownedMarkdownBodies.set(id, entry);
+        this.transcript()?.invalidate(id);
         const row = entry;
         // Embedded row views share their ancestor's reactive consumer. Keep
         // per-row signal dependencies here instead of enrolling every row in
         // that consumer. The body component still tracks its own document.
         entry.bridge = effect(() => {
           if (this.refreshOwnedMarkdownPresentation(row.context, row.content(), row.classifier())) {
-            this.transcript()?.invalidate(message.id);
+            this.transcript()?.invalidate(id);
             this.changeDetector?.markForCheck();
           }
         }, { injector: this.injector, manualCleanup: true });
       } else {
-        if (entry.generation !== generation || entry.classifiedContent !== content) {
+        // The last streaming update and the completion usually carry the same
+        // content, so the phase is part of the witness.
+        const reclassify = entry.generation !== generation || entry.classifiedContent !== content ||
+          entry.classifiedPhase !== phase || entry.classifiedRole !== message.role;
+        if (reclassify) {
           const classifier = this.classifyMessage(content, message);
           entry.classifier.set(classifier);
           entry.content.set(content);
           // Commit the witness only after classifier.update has succeeded.
           entry.generation = generation;
           entry.classifiedContent = content;
+          entry.classifiedPhase = phase;
+          entry.classifiedRole = message.role;
         }
         const prior = entry.delivery();
-        if (prior.delivery.generation !== generation || prior.delivery.phase !== message.delivery.phase) {
-          entry.delivery.set({ id: message.id, delivery: { ...message.delivery } });
-          this.transcript()?.invalidate(message.id);
+        const delivered = prior.delivery.generation !== generation || prior.delivery.phase !== phase;
+        if (delivered) {
+          entry.delivery.set({ id, delivery: { ...message.delivery } });
+          this.transcript()?.invalidate(id);
         }
+        if (reclassify || delivered || untracked(entry.message) !== message) entry.message.set(message);
         // Normal message updates already check this template. Commit first so
         // the scheduled bridge does not mark it again for the same snapshot.
         if (this.refreshOwnedMarkdownPresentation(entry.context, content, entry.classifier())) {
-          this.transcript()?.invalidate(message.id);
+          this.transcript()?.invalidate(id);
         }
       }
     }
@@ -1649,18 +1722,67 @@ export class ChatComponent {
     this.markdownMessages = messages;
   }
 
-  private ownedMarkdownPresentation(content: string, classifier: ContentClassifier): OwnedMarkdownPresentation {
+  /**
+   * The interactive blocks of one row. A message is looked at only while a
+   * renderer is set and its content has a fenced code block. It hosts blocks
+   * when it is an assistant message that names the block language (or, while
+   * it streams, ends in a fence that may still name it) and the application
+   * accepts it. Only then is anything withheld, and only those fences: any
+   * other code block is code from the first paint. The code that finds and
+   * hosts blocks loads the first time a message that names the language is
+   * accepted, so a chat with no renderer, and answers with ordinary code,
+   * never load it.
+   *
+   * A chat's first render never places a block, and a server never loads the
+   * code: what a row shows first depends on its message alone, not on what
+   * the page loaded before, so server markup and a browser's first render
+   * agree. The blocks follow that render.
+   */
+  private ownedIntelligentUi(message: () => Message): Signal<ɵOwnedIntelligentUi | undefined> {
+    let row: ɵIntelligentUiRow | undefined;
+    return computed(() => {
+      const renderer = this.intelligentUi();
+      const current = message();
+      const content: unknown = current.content;
+      if (!renderer || typeof content !== 'string' || !FENCE.test(content)) {
+        // A message looked at again starts over, as its renderers do.
+        row = undefined;
+        return undefined;
+      }
+      const rendered = this.renderedOnce();
+      const runtime = rendered ? intelligentUiRuntime() : undefined;
+      // The loaded code asks the application itself.
+      if (runtime) return (row ??= runtime())(renderer, current, this.intelligentUiLabels());
+      row = undefined;
+      // Without the code a fence stays ordinary code.
+      if (runtime === null) return undefined;
+      const hosts = hostsIntelligentUi(current, content, renderer);
+      if (!hosts) return undefined;
+      if (rendered && hosts === 'named') void loadIntelligentUi();
+      return pendingIntelligentUi(content);
+    });
+  }
+
+  private ownedMarkdownPresentation(
+    content: string, classifier: ContentClassifier, interactive: ɵOwnedIntelligentUi | undefined,
+  ): OwnedMarkdownPresentation {
+    const type = classifier.type();
+    const spec = classifier.spec();
     return {
-      content, type: classifier.type(), spec: classifier.spec(),
+      content, type,
+      // Only a tree whose root element has a type reaches the template, so
+      // JSON that is not a spec never asks for the renderer or the catalog.
+      spec: renderableSpec(spec) ? spec : null,
       a2uiSource: classifier.a2uiSource(),
+      copyText: interactive ? interactive.copyText : content,
     };
   }
 
   private refreshOwnedMarkdownPresentation(context: OwnedMarkdownRowContext, content: string, classifier: ContentClassifier): boolean {
-    const next = this.ownedMarkdownPresentation(content, classifier);
+    const next = this.ownedMarkdownPresentation(content, classifier, context.interactive?.());
     const prior = context.presentation;
     if (prior.content === next.content && prior.type === next.type && prior.spec === next.spec
-      && prior.a2uiSource === next.a2uiSource) return false;
+      && prior.a2uiSource === next.a2uiSource && prior.copyText === next.copyText) return false;
     Object.assign(prior, next);
     return true;
   }
@@ -1680,20 +1802,33 @@ export class ChatComponent {
     return row.context.presentation;
   }
 
+  /**
+   * The classifier that decides how a message's content is shown. Only an
+   * assistant message is classified. Pass the message's `role`: with any
+   * other role the content is plain Markdown whatever it holds, so text the
+   * assistant did not write can never become a surface. Without a role the
+   * message is taken to be the assistant's.
+   */
   classifyMessage(
     content: string,
-    message: Pick<Message, 'id' | 'delivery'>,
+    message: Pick<Message, 'id' | 'delivery'> & { readonly role?: Message['role'] },
   ): ContentClassifier {
     const generation = message.delivery.generation;
+    const plain = message.role !== undefined && message.role !== 'assistant';
     let entry = this.classifiers.get(message.id);
-    if (!entry || entry.generation !== generation) {
+    if (!entry || entry.generation !== generation || entry.plain !== plain) {
       entry?.classifier.dispose();
-      entry = { generation, classifier: createContentClassifier() };
+      entry = {
+        generation, plain,
+        classifier: plain ? createPlainContentClassifier() : createContentClassifier(),
+      };
       this.classifiers.set(message.id, entry);
     }
-    if (entry.content !== content) {
-      entry.classifier.update(content);
+    const phase = message.delivery.phase;
+    if (entry.content !== content || entry.phase !== phase) {
+      entry.classifier.update(content, phase);
       entry.content = content;
+      entry.phase = phase;
     }
     return entry.classifier;
   }
@@ -1745,9 +1880,27 @@ export class ChatComponent {
     coord.handleRenderEvent(agentRef, event);
   }
 
+  private readonly pendingA2ui = signal<{ agent: Agent; threadId: string | null } | undefined>(undefined);
+  private readonly a2uiDisabled = computed(() => {
+    const agent = this.agent();
+    const pending = this.pendingA2ui();
+    return isAgentRunning(agent) || isAgentInputBlocked(agent) ||
+      (pending?.agent === agent && pending.threadId === agent.threadId());
+  });
+
   onA2uiAction(message: object): void {
-    if (isAgentInputBlocked(this.agent())) return;
-    this.agent().submit({ message: JSON.stringify(message) }).catch(() => undefined);
+    if (this.a2uiDisabled()) return;
+    const agent = this.agent();
+    // Acquire before submit. The agent may publish its running state later.
+    const pending = { agent, threadId: agent.threadId() };
+    this.pendingA2ui.set(pending);
+    const release = () => this.pendingA2ui.update(current => current === pending ? undefined : current);
+    try {
+      void agent.submit({ message: JSON.stringify(message) }).then(release, release);
+    } catch (error) {
+      release();
+      throw error;
+    }
   }
 
   onA2uiEvent(event: RenderEvent, messageIndex: number, surfaceId: string): void {
@@ -1768,8 +1921,7 @@ export class ChatComponent {
     const agent = this.agent();
     const message = agent.messages()[messageIndex];
     if (!message || !agent.regenerate) return;
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    this.repin();
     // A rejected regeneration (during a run, say) is not an unhandled failure.
     agent.regenerate(message.id).catch(() => undefined);
     this.regenerate.emit();
@@ -1794,7 +1946,7 @@ export class ChatComponent {
    */
   protected editDropsLaterTurns(agent: Agent, messages: readonly Message[], messageId: string): boolean {
     if (!agent.edit || agent.selectVersion) return false;
-    const users = messages.filter((message) => message.role === 'user');
+    const users = userMessages(messages);
     const index = users.findIndex((message) => message.id === messageId);
     return index >= 0 && index < users.length - 1;
   }
@@ -1811,7 +1963,7 @@ export class ChatComponent {
     this.editingMessageId.set(null);
     this.editDraft.set(null);
     this.focusAfterRender(() =>
-      this.userRows().find((row) => row.dataset['messageId'] === messageId)
+      this.userRow(messageId)
         ?.querySelector<HTMLElement>('button[aria-label="Edit message"]'),
     );
   }
@@ -1829,15 +1981,11 @@ export class ChatComponent {
   onEditSend(messageId: string, content: string): void {
     const agent = this.agent();
     if (!agent.edit || isAgentRunning(agent) || isAgentInputBlocked(agent)) return;
-    const userId = (index: number) =>
-      this.agent().messages().filter((message) => message.role === 'user')[index]?.id;
-    const position = agent.messages()
-      .filter((message) => message.role === 'user')
-      .findIndex((message) => message.id === messageId);
+    const position = userMessages(agent.messages()).findIndex(message => message.id === messageId);
     this.editingMessageId.set(null);
     this.editDraft.set(null);
-    this.upwardWheel = undefined;
-    this.pinned.set(true);
+    const wasPinned = this.pinned();
+    this.repin();
     const pending = { messageId, content, position };
     this.pendingEditRowId = messageId;
     this.pendingEdit.set(pending);
@@ -1852,7 +2000,7 @@ export class ChatComponent {
       this.edit.emit({ messageId, content });
       // An edited turn kept as a version starts with a new user message, so a
       // new switcher mounts and announces nothing: the chat announces it.
-      const editedId = userId(position);
+      const editedId = this.userId(position);
       const entry = editedId !== undefined && editedId !== messageId ? this.agent().versions()?.[editedId] : undefined;
       if (entry) this.announce(`Showing version ${entry.index + 1} of ${entry.count}`);
     }, () => {
@@ -1861,10 +2009,11 @@ export class ChatComponent {
       // on the message, holding the text, so nothing typed is lost.
       if (this.editingMessageId() !== null) return;
       if (!this.agent().messages().some((message) => message.id === messageId)) return;
+      this.pinned.set(wasPinned);
       this.editDraft.set(content);
       this.editingMessageId.set(messageId);
     });
-    this.focusAfterRender(() => this.userRows()[position]);
+    this.focusAfterRender(() => this.userRow(this.userId(position)));
   }
 
   /**
@@ -1873,13 +2022,13 @@ export class ChatComponent {
    * the person has moved focus elsewhere.
    */
   private followEditedRow(position: number): void {
-    const id = this.agent().messages().filter((message) => message.role === 'user')[position]?.id;
+    const id = this.userId(position);
     if (id === undefined || id === this.pendingEditRowId) return;
     this.pendingEditRowId = id;
     this.focusAfterRender(() => {
       const active = this.composerDocument.activeElement;
       if (active && active !== this.composerDocument.body && active.isConnected) return null;
-      return this.userRows()[position];
+      return this.userRow(id);
     });
   }
 
@@ -1890,9 +2039,7 @@ export class ChatComponent {
     const count = agent.versions()?.[messageId]?.count;
     const current = agent.versions()?.[messageId]?.index ?? index;
     const direction = index < current ? 'previous' : 'next';
-    const position = agent.messages()
-      .filter((message) => message.role === 'user')
-      .findIndex((message) => message.id === messageId);
+    const position = userMessages(agent.messages()).findIndex(message => message.id === messageId);
     agent.selectVersion(messageId, index).then(() => {
       this.followVersionSwitch(position, direction);
       // The switcher announces a change of version it sees itself. When the
@@ -1920,7 +2067,7 @@ export class ChatComponent {
       const lost = !active || active === this.composerDocument.body || !active.isConnected
         || (active as HTMLButtonElement).disabled === true;
       if (!lost) return null;
-      const row = this.userRows()[position];
+      const row = this.userRow(this.userId(position));
       const group = row?.querySelector<HTMLElement>('chat-message-versions');
       if (!group) return row;
       const button = (name: string) => group.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
@@ -1940,10 +2087,14 @@ export class ChatComponent {
     setTimeout(() => this.runAnnouncement.set(text), 0);
   }
 
-  /** The rendered user message rows, in transcript order. */
-  private userRows(): HTMLElement[] {
-    const transcript = this.scrollContainer()?.nativeElement;
-    return transcript ? Array.from(transcript.querySelectorAll<HTMLElement>('chat-message[data-role="user"]')) : [];
+  private userId(position: number): string | undefined {
+    return userMessages(this.agent().messages())[position]?.id;
+  }
+
+  /** Only a subset of the transcript may be mounted, and editors replace rows. */
+  private userRow(id: string | undefined): HTMLElement | undefined {
+    const rows = this.scrollContainer()?.nativeElement.querySelectorAll<HTMLElement>('chat-message[data-role="user"]');
+    return Array.from(rows ?? []).find(row => row.dataset['messageId'] === id);
   }
 
   private focusAfterRender(target: () => HTMLElement | null | undefined): void {
@@ -1963,10 +2114,13 @@ export class ChatComponent {
   // Keep the composition's protected helpers private to its own row template.
   protected readonly transcriptContext = {
     host: this as ChatComponent,
+    followIfPinned: () => this.followIfPinned(),
+    pinned: this.pinned,
     running: this.running,
     // Only the controls subscribe. A run transition must not refresh every row.
     actionsDisabled: computed(() => this.running() || this.inputBlocked()),
     trailingPlan: this.trailingPlan,
+    a2uiDisabled: this.a2uiDisabled,
     submitA2uiAction: this.submitA2uiAction,
     emitA2uiEvent: this.emitA2uiEvent,
     hasApprovalRecords: this.hasApprovalRecords,

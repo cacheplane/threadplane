@@ -167,8 +167,12 @@ const json = (response, value, status = 200) => {
 function upstreamHeaders(headers, length) {
   const out = {};
   for (const [name, value] of Object.entries(headers)) {
-    if (!HOP_BY_HOP.has(name.toLowerCase())) out[name] = value;
+    const key = name.toLowerCase();
+    if (!HOP_BY_HOP.has(key) && key !== 'accept-encoding') out[name] = value;
   }
+  // The fixture captures and rewrites UTF-8 JSON and SSE. LangGraph can
+  // negotiate zstd with Chromium, but node:http returns the compressed bytes.
+  out['accept-encoding'] = 'identity';
   if (length !== undefined) out['content-length'] = String(length);
   return out;
 }

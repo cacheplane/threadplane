@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type { Citation } from '@threadplane/core';
 import { markdownUrl } from '@threadplane/content/markdown';
 import { previewPosition } from './preview-position.js';
+import { dialogPresentation } from '../chat/internal/dialog-presentation.js';
 import { CitationSourceSummary } from '../chat/internal/citation-source-summary.js';
 
 function available(target: HTMLElement) {
@@ -152,10 +153,26 @@ export function InlinePreview({
     const card = panel.current;
     const win = button.ownerDocument.defaultView;
     if (!win) return;
+    // Hover opens without moving focus. Consume Escape before a containing
+    // drawer handles the key, but leave focused marker and card keys local.
+    const escape = (event: KeyboardEvent) => {
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.repeat ||
+        ownsFocus()
+      ) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    };
+    button.ownerDocument.addEventListener('keydown', escape, true);
     const position = () => {
       const viewport = win.visualViewport;
       const inherited = win.getComputedStyle(button);
       setStyle({
+        ...dialogPresentation(button),
         ...previewPosition(
           button.getBoundingClientRect(),
           card.getBoundingClientRect(),
@@ -176,6 +193,7 @@ export function InlinePreview({
         colorScheme: inherited.colorScheme,
         background:
           inherited.getPropertyValue('--tp-chat-surface').trim() ||
+          inherited.getPropertyValue('--tplane-chat-surface').trim() ||
           inherited.getPropertyValue('--ds-surface').trim() ||
           'Canvas',
         color: inherited.color,
@@ -193,6 +211,7 @@ export function InlinePreview({
     win.visualViewport?.addEventListener('scroll', position);
     return () => {
       observer?.disconnect();
+      button.ownerDocument.removeEventListener('keydown', escape, true);
       win.removeEventListener('scroll', position, true);
       win.removeEventListener('resize', position);
       win.visualViewport?.removeEventListener('resize', position);
@@ -219,6 +238,7 @@ export function InlinePreview({
     spaceBlocked.current = false;
   };
   const keydown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (!open && event.key === 'Escape') return;
     event.stopPropagation();
     const ignored =
       event.defaultPrevented ||
@@ -246,7 +266,7 @@ export function InlinePreview({
         const button = trigger.current;
         if (button) {
           const targets = Array.from(
-            button.ownerDocument.querySelectorAll<HTMLElement>(
+            (button.closest('dialog') ?? button.ownerDocument).querySelectorAll<HTMLElement>(
               'button,a[href],input,textarea,select,[tabindex],[contenteditable]:not([contenteditable="false"]),summary,iframe,area[href],audio[controls],video[controls]'
             )
           )
@@ -354,11 +374,11 @@ export function InlinePreview({
               overflowWrap: 'anywhere',
               whiteSpace: 'pre-wrap',
               padding: 16,
-              border: '1px solid #9ba9b8',
-              borderRadius: 8,
+              border: '1px solid var(--tp-chat-border, var(--tplane-chat-separator, GrayText))',
+              borderRadius: 'var(--tplane-chat-radius-menu, 12px)',
               background: 'Canvas',
               color: 'CanvasText',
-              boxShadow: '0 6px 24px #0003',
+              boxShadow: 'var(--tplane-chat-elevation-float, 0 4px 16px #0003)',
               ...style,
             }}
           >
@@ -413,7 +433,7 @@ export function InlinePreview({
               </a>
             )}
           </div>,
-          trigger.current.ownerDocument.body
+          trigger.current.closest('dialog') ?? trigger.current.ownerDocument.body
         )}
     </>
   );

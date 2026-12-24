@@ -1,4 +1,5 @@
 'use client';
+import { ActionIcon } from '../internal/action-icon.js';
 import type { ReactNode } from 'react';
 import {
   ToolActivity,
@@ -37,6 +38,14 @@ export interface SubagentInfo {
   readonly errorSummary?: string;
 }
 
+const statusPaths = {
+  pending: 'M12 7v5l3 2 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  running: 'M21 12a9 9 0 1 1-9-9',
+  complete: 'M4 12l5 5L20 6',
+  error: 'M12 7v6m0 4h.01 M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  unknown: 'M8 8a4 4 0 1 1 6 3.5Q12 13 12 14m0 4h.01',
+};
+
 const labels: Record<SubagentStatus, string> = {
   pending: 'Pending',
   running: 'Running',
@@ -65,6 +74,9 @@ export function SubagentCard({
   renderText,
   sources,
 }: SubagentCardProps) {
+  const task = subagent.description?.trim();
+  const rawName = subagent.name?.trim();
+  const name = rawName && rawName !== 'tools' ? rawName : undefined;
   const count = subagent.messages.length;
   return (
     <section
@@ -74,22 +86,43 @@ export function SubagentCard({
     >
       <details className="tp-subagent-card__details">
         <summary>
-          <span className="tp-subagent-card__name">
-            {subagent.name ?? 'Subagent'}
+          <svg
+            aria-hidden="true"
+            className="tp-subagent-card__icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+          >
+            <path d="M6 8v8m0-3c0-5 12 0 12-5M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0M9 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0" />
+          </svg>
+          <span className="tp-subagent-card__heading">
+            <span
+              className={
+                task
+                  ? 'tp-subagent-card__description'
+                  : 'tp-subagent-card__name'
+              }
+            >
+              {task || name || 'Subagent'}
+            </span>
+            <span className="tp-subagent-card__count">
+              {task && name && task !== name && (
+                <>
+                  <span className="tp-subagent-card__name">{name}</span> ·{' '}
+                </>
+              )}
+              {count} {count === 1 ? 'message' : 'messages'}
+            </span>
           </span>
           <span className="tp-subagent-card__status">
+            <ActionIcon>
+              <path d={statusPaths[subagent.status]} />
+            </ActionIcon>
             {labels[subagent.status]}
-          </span>
-          <span className="tp-subagent-card__count">
-            {count} {count === 1 ? 'message' : 'messages'}
           </span>
         </summary>
         <div className="tp-subagent-card__body">
-          {subagent.description && (
-            <p className="tp-subagent-card__description">
-              {subagent.description}
-            </p>
-          )}
           {subagent.messages.map((message) => (
             <div
               key={message.id}

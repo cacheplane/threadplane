@@ -4,6 +4,7 @@ import { stat, symlink } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { chromium, expect, type Locator, type Page } from '@playwright/test';
+import { expectFrameworkControl } from '../e2e/fixtures/framework-controls';
 import {
   DOCS_AUDIT_ROUTES,
   DOCS_AUDIT_WIDTHS,
@@ -401,7 +402,7 @@ async function main() {
       server = spawn(
         process.execPath,
         [
-          join(root, 'node_modules/nx/bin/nx.js'),
+          require.resolve('nx/bin/nx.js'),
           'run',
           'website:serve:production',
           '--hostname=127.0.0.1',
@@ -429,7 +430,10 @@ async function main() {
           serverLog = clean(serverLog + String(data)).slice(-30000);
         });
       let ready = false;
-      const deadline = Date.now() + 60000;
+      // The serve target rebuilds its uncached dependencies (the libraries,
+      // the API reference and the three docs galleries) before Next starts.
+      // On a CI runner that alone takes about a minute.
+      const deadline = Date.now() + 180000;
       while (Date.now() < deadline) {
         if (startupError || server.exitCode !== null)
           throw new Error(
@@ -587,7 +591,7 @@ async function main() {
             if (target.path.startsWith('/docs/api')) {
               await page
                 .getByRole('button', {
-                  name: width < 768 ? 'Open navigation' : 'Open context',
+                  name: 'Browse docs',
                   exact: true,
                 })
                 .click();
@@ -605,9 +609,7 @@ async function main() {
             }
           }
           if (target.path.startsWith('/docs/react/'))
-            await expect(
-              page.locator('[data-framework-control]').first()
-            ).toHaveAttribute('data-value', 'react');
+            await expectFrameworkControl(page, 'react');
           const actualKinds = await page
             .locator('figure[data-docs-diagram][data-diagram-kind]')
             .evaluateAll((els) =>
@@ -634,34 +636,23 @@ async function main() {
             const nav = page.locator('[data-workspace-desktop-navigation]');
             const apiNavigation = nav.locator('.api-reference-navigation');
             const isApiNavigation = (await apiNavigation.count()) > 0;
-            const selectedFramework = isApiNavigation
-              ? null
-              : await nav
-                  .locator('[data-framework-control]')
-                  .getAttribute('data-value');
             if (isApiNavigation) {
               await expect(nav.locator('[data-api-scope]')).toBeVisible();
               await expect(apiNavigation).toBeVisible();
               await expect(
                 apiNavigation.locator('[aria-current="page"]')
               ).toHaveCount(1);
-            } else if (selectedFramework === 'react') {
-              // Shared pages retain the last explicit framework preference.
-              // React navigation contains only authored React/shared variants;
-              // the Angular migration section has no React documents yet.
-              await expect(
-                nav.getByRole('button', { name: 'Migrations', exact: true })
-              ).toHaveCount(0);
-              await expect(
-                nav.locator('.docs-sidebar-section').first()
-              ).toBeVisible();
             } else {
               const last = nav.locator('.docs-sidebar-section').last();
-              await expect(last).toContainText('Migrations');
-              await expect(last.getByRole('button').first()).toHaveAttribute(
-                'aria-expanded',
-                target.path.includes('/migrations/') ? 'true' : 'false'
-              );
+              const onMigrationPage = target.path.includes('/migrations/');
+              await expect(
+                last.getByRole('button', { name: 'Migrations', exact: true })
+              ).toHaveAttribute('aria-expanded', String(onMigrationPage));
+              if (onMigrationPage) {
+                await expect(
+                  last.locator('a[aria-current="page"]')
+                ).toHaveAttribute('href', target.path);
+              }
             }
             if (index === 1) await checkIndependentScroll(page);
           }

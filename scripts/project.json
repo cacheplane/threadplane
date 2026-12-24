@@ -7,13 +7,26 @@
   "targets": {
     "test": {
       "executor": "@nx/vitest:test",
-      "inputs": ["default", "runtimeParentPolicy", "^default"],
+      "inputs": [
+        "default",
+        "runtimeParentPolicy",
+        "agUiDeployments",
+        "^default"
+      ],
       "options": {
         "configFile": "scripts/vite.config.mts"
       }
     }
   },
   "namedInputs": {
+    "agUiDeployments": [
+      "{workspaceRoot}/deployments/ag-ui-dev/deps/**/*",
+      "{workspaceRoot}/deployments/ag-ui-dev/server.py",
+      "{workspaceRoot}/deployments/ag-ui-dev/requirements.txt",
+      "{workspaceRoot}/deployments/ag-ui-maf/deps/**/*",
+      "{workspaceRoot}/deployments/ag-ui-maf/server.py",
+      "{workspaceRoot}/deployments/ag-ui-maf/requirements.txt"
+    ],
     "runtimeParentPolicy": [
       "{workspaceRoot}/runtime-parent-origins.json",
       "{workspaceRoot}/scripts/generate-runtime-parent-origins.ts",

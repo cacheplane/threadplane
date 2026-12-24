@@ -266,13 +266,12 @@ function add(a: AgentUsageEntry, b: AgentUsageEntry): AgentUsageEntry {
 export function observeUsage(
   previous: UsageObservation,
   event: StreamEvent,
-  baselineIds: readonly string[]
+  baselineIds: ReadonlySet<string>
 ): UsageObservation {
   if (!isRoot(event)) return previous;
   const metadata = record(event.messageMetadata);
   let next: Map<string, UsageRecord> | undefined;
   const incoming = eventMessages(event);
-  const baseline = incoming.length > 1 ? new Set(baselineIds) : undefined;
   for (const value of incoming) {
     const raw = record(value);
     const id = raw?.['id'];
@@ -280,7 +279,7 @@ export function observeUsage(
       !raw ||
       typeof id !== 'string' ||
       roleOf(raw) !== 'assistant' ||
-      (baseline ? baseline.has(id) : baselineIds.includes(id))
+      baselineIds.has(id)
     )
       continue;
     const usage = readUsage(raw, metadata);

@@ -1,4 +1,4 @@
-import { createA2uiSurfaces } from '@threadplane/content/a2ui';
+import { createTripSurfaces } from '../react/src/a2ui-trip-catalog';
 import { createReactApplication } from '../react/src/application';
 import { createViewOwner } from './view-owner';
 
@@ -6,7 +6,7 @@ import { createViewOwner } from './view-owner';
 // No proof path authors envelopes, rows, or RenderSpecs.
 export function createReactViewOwner() {
   const rawOwners: {
-    raw: ReturnType<typeof createA2uiSurfaces>;
+    raw: ReturnType<typeof createTripSurfaces>;
     applies: number;
     disposals: number;
   }[] = [];
@@ -15,7 +15,7 @@ export function createReactViewOwner() {
       ...options,
       a2ui: {
         ownerFactory() {
-          const raw = createA2uiSurfaces();
+          const raw = createTripSurfaces();
           const record = { raw, applies: 0, disposals: 0 };
           rawOwners.push(record);
           return {
@@ -36,7 +36,7 @@ export function createReactViewOwner() {
   const marks = new Map<
     string,
     {
-      raw: ReturnType<ReturnType<typeof createA2uiSurfaces>['getSnapshot']>[];
+      raw: ReturnType<ReturnType<typeof createTripSurfaces>['getSnapshot']>[];
       prepared: ReturnType<
         typeof proof.owner.getSnapshot
       >['messages'][number]['a2uiTripSummaryRenders'][number][];

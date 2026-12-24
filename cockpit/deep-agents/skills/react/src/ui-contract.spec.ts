@@ -2,20 +2,11 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 const read = (name: string) =>
   readFileSync(new URL(name, import.meta.url), 'utf8');
-it('uses a desktop chat/sidebar grid and bounded mobile stacking', () => {
+it('keeps long skill files readable inside the shared inspector', () => {
   const css = read('./styles.css');
-  expect(css).toMatch(
-    /\.skills-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*2fr\)\s+minmax\(0,\s*1fr\)/
-  );
   expect(css).toMatch(/\.skill-panels\s*\{[^}]*flex-direction:\s*column/);
   expect(css).toMatch(
-    /@media[^}]*\.skills-workspace\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/
-  );
-  expect(css).toMatch(
-    /\.skill-panels\s*>\s*section\s*\{[^}]*max-height:[^}]*overflow:\s*auto/
-  );
-  expect(css).toMatch(
-    /\.skills-demo\s+\.tp-chat-list\s*\{[^}]*max-height:[^}]*overflow:\s*auto/
+    /\.skill-panels pre[^{]*\{[^}]*white-space:\s*pre-wrap[^}]*overflow-wrap:\s*anywhere/
   );
 });
 it('mounts only after runtime configuration, marks readiness, and releases on pagehide', () => {
@@ -44,5 +35,4 @@ it('uses native React surfaces and keeps ownership inside the Skills app', () =>
     /subagents|deep_agents\.skills|dangerouslySetInnerHTML/
   );
   expect(read('./styles.css')).toContain('overflow-wrap: anywhere');
-  expect(read('./styles.css')).toContain('@media');
 });

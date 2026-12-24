@@ -1,0 +1,19 @@
+# Amazon Bedrock AgentCore Runtime runs ARM64 containers that listen on 8080.
+# Build from this directory:
+#   docker buildx build --platform linux/arm64 -f Dockerfile.agentcore -t <ecr-uri>:<tag> --push .
+FROM public.ecr.aws/docker/library/python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc
+
+WORKDIR /app
+COPY requirements.txt .
+# requirements.txt ends with an editable install of this project ("-e ."),
+# which the image does not need: the source is copied in below.
+RUN apk upgrade --no-cache && apk add --no-cache libgcc \
+    && grep -v '^-e ' requirements.txt > runtime-requirements.txt \
+    && pip install --no-cache-dir -r runtime-requirements.txt \
+    && python -m pip uninstall -y pip
+COPY src ./src
+
+ENV STRANDS_MODEL_PROVIDER=bedrock \
+    PYTHONUNBUFFERED=1
+EXPOSE 8080
+CMD ["uvicorn", "src.agentcore:app", "--host", "0.0.0.0", "--port", "8080"]

@@ -81,19 +81,29 @@ const labels: Record<ToolActivityPhase, string> = {
   waiting: 'Waiting',
   unknown: 'Status unavailable',
 };
-const styles = `
+const disclosureStyles = `
 :host { display:block; min-width:0; color:var(--tplane-chat-text); font:inherit; }
-.tp-tool-activity__heading, summary { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
-.tp-tool-activity__heading { font-weight:500; }
+summary { align-items:baseline; gap:12px; flex-wrap:wrap; cursor:pointer; color:var(--tplane-chat-text-muted); padding:6px 0; list-style:revert; display:list-item; }
+summary:focus-visible { outline:2px solid var(--tplane-chat-focus-ring); outline-offset:3px; border-radius:var(--tplane-chat-radius-sm); }
+summary > span + span { margin-inline-start:12px; }
+`;
+const activityStyles = `
+.tp-tool-activity__heading { display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; font-weight:500; }
 .tp-tool-activity__phase, .tp-tool-activity__duration { color:var(--tplane-chat-text-muted); font-size:12px; font-weight:400; }
 [data-phase='error'] .tp-tool-activity__phase { color:var(--tplane-chat-error-text); }
 .tp-tool-activity__heading > .tp-tool-activity__label { white-space:normal; }
 [data-phase='complete'] .tp-tool-activity__heading > .tp-tool-activity__label::before { content:'✓' / ''; margin-inline-end:6px; color:var(--tplane-chat-success); }
 [data-phase='pending'] .tp-tool-activity__heading > .tp-tool-activity__label { color:var(--tplane-chat-text-muted); }
-summary { cursor:pointer; color:var(--tplane-chat-text-muted); padding:6px 0; list-style:revert; display:list-item; }
-summary:focus-visible { outline:2px solid var(--tplane-chat-focus-ring); outline-offset:3px; border-radius:var(--tplane-chat-radius-sm); }
-summary > span + span { margin-inline-start:12px; }
 .tp-tool-activity__details { margin-block:4px 12px; font-size:12px; }
+dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 12px; } dd { margin:0; overflow-wrap:anywhere; }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:280px; overflow:auto; font:12px/1.6 var(--tplane-chat-font-mono); margin:4px 0 12px; padding:8px; border-radius:var(--tplane-chat-radius-card); background:var(--tplane-chat-surface-alt); }
+.tp-tool-activity__retrying { display:block; margin:8px 0 0; font-size:13px; font-weight:500; color:var(--tplane-chat-text); }
+`;
+const errorStyles = `
+.tp-tool-activity__error { color:var(--tplane-chat-error-text); font-size:13px; margin:8px 0; }
+@media (forced-colors:active) { .tp-tool-activity__error { border:1px solid CanvasText; } }
+`;
+const groupStyles = `
 .tp-tool-activity-group__details { padding:0; margin-block:0 12px; min-inline-size:0; }
 .tp-tool-activity-group__details > summary { display:flex; flex-wrap:nowrap; align-items:center; gap:8px; min-height:32px; min-inline-size:0; padding:4px 0; color:var(--tplane-chat-text); list-style:none; }
 .tp-tool-activity-group__details > summary::-webkit-details-marker { display:none; }
@@ -111,23 +121,21 @@ summary > span + span { margin-inline-start:12px; }
 .tp-tool-activity-group__stop:focus-visible { outline:2px solid var(--tplane-chat-focus-ring); outline-offset:2px; }
 @media (pointer: coarse) { .tp-tool-activity-group__stop { min-height:44px; } }
 .tp-tool-activity-group__plan-step { margin:12px 0 0; font-weight:500; color:var(--tplane-chat-text-muted); }
-dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 12px; } dd { margin:0; overflow-wrap:anywhere; }
-pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:280px; overflow:auto; font:12px/1.6 var(--tplane-chat-font-mono); margin:4px 0 12px; padding:8px; border-radius:var(--tplane-chat-radius-card); background:var(--tplane-chat-surface-alt); }
-.tp-tool-activity__error { color:var(--tplane-chat-error-text); font-size:13px; margin:8px 0; }
-.tp-tool-activity__retrying { display:block; margin:8px 0 0; font-size:13px; font-weight:500; color:var(--tplane-chat-text); }
-@media (forced-colors:active) { .tp-tool-activity__error { border:1px solid CanvasText; } }
+`;
+const outcomeStyles = `
 .tp-tool-outcomes { margin-block:8px 16px; overflow-wrap:anywhere; }
 .tp-tool-outcomes p { margin:4px 0; }
 .tp-tool-outcomes ul { display:flex; flex-wrap:wrap; gap:8px 16px; padding:0; list-style:none; margin:8px 0; }
 .tp-tool-outcomes a { color:var(--tplane-chat-primary); text-decoration:underline; text-underline-offset:3px; }
 .tp-tool-outcomes a:focus-visible { outline:2px solid var(--tplane-chat-focus-ring); outline-offset:3px; }
 `;
+
 /** @internal Readonly confirmed previews shared by default rows and grouped presentation. */
 @Component({
   selector: 'chat-tool-outcomes',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [CHAT_HOST_TOKENS, styles],
+  styles: [CHAT_HOST_TOKENS, disclosureStyles, outcomeStyles],
   template: `@if (outcomes().length || inlineSources().length) {
     <div class="tp-tool-outcomes">
       @for (outcome of outcomes().slice(0, 3); track outcome.text) {
@@ -206,7 +214,13 @@ export class ChatToolReceiptsComponent {
   standalone: true,
   imports: [ChatToolOutcomesComponent, ChatToolReceiptsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styles: [CHAT_HOST_TOKENS, styles, ACTIVITY_SUMMARY_STYLES, STATUS_PANEL_CONTENT_STYLES],
+  styles: [
+    CHAT_HOST_TOKENS,
+    disclosureStyles,
+    activityStyles,
+    errorStyles,
+    ACTIVITY_SUMMARY_STYLES,
+  ],
   template: ` <section
     class="tp-tool-activity"
     [attr.data-phase]="phase()"
@@ -301,7 +315,9 @@ export class ChatToolActivityComponent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     CHAT_HOST_TOKENS,
-    styles,
+    disclosureStyles,
+    groupStyles,
+    errorStyles,
     ACTIVITY_SUMMARY_STYLES,
     STATUS_PANEL_CONTENT_STYLES,
   ],

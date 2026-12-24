@@ -63,7 +63,7 @@ describe('mockAgent', () => {
   it('exposes every field as a signal a test can set', () => {
     const agent = mockAgent();
     for (const field of [
-      agent.status, agent.messages, agent.toolCalls, agent.error, agent.errorDiagnostic, agent.plan, agent.usage,
+      agent.status, agent.messages, agent.toolCalls, agent.error, agent.errorDiagnostic, agent.plan, agent.decisions, agent.usage,
       agent.state, agent.interrupts, agent.subagents, agent.streamingToolCalls, agent.pendingClientTools,
       agent.checkpoints, agent.messageCheckpoints, agent.inputBlocked, agent.threadId, agent.isThreadLoading,
       agent.customEvents,
@@ -80,6 +80,9 @@ describe('mockAgent', () => {
     expect(agent.toolCalls()).toEqual([{ id: 't1', name: 'search', args: { q: 'x' }, status: 'complete', result: 'ok' }]);
     agent.plan.set([{ label: 'Compare', status: 'in_progress' }]);
     expect(agent.plan()).toEqual([{ label: 'Compare', status: 'in_progress' }]);
+    const record = { id: 'd1', name: 'route', site: 'run', at: '2026-12-20T00:00:00.000Z', answers: { intent: { type: 'choice', choice: 'chat', probabilities: { chat: 0.9, filter: 0.1 } } }, outcome: { status: 'acted', selected: ['chat'] } } as const;
+    agent.decisions.set([record]);
+    expect(agent.decisions()).toEqual([record]);
     agent.usage.set({ entries: [{ model: 'm', inputTokens: 3 }] });
     expect(agent.usage()).toEqual({ entries: [{ model: 'm', inputTokens: 3 }] });
     agent.state.set({ count: 1 });

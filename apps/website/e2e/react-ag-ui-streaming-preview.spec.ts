@@ -1,3 +1,4 @@
+import { expectSharedRuntime } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
 import { test, expect } from '@playwright/test';
@@ -9,12 +10,12 @@ test('public React AG-UI streaming keep topic docs, sources, runtime, and histor
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React AG-UI streaming preview',
+      name: 'How do AG-UI events become messages?',
       exact: true,
     })
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'React streaming preview', exact: true })
+    page.getByRole('heading', { name: 'Stream an answer from LangGraph', exact: true })
   ).toHaveCount(0);
   await expect(
     page.locator(
@@ -84,9 +85,7 @@ test('switching away releases the held AG-UI Streaming stream and returning stay
     '/docs/react/ag-ui/reference/event-mapping?mode=run'
   );
   const frame = page.frameLocator('iframe');
-  await expect(
-    frame.getByRole('region', { name: 'Runtime connection' })
-  ).toContainText('Shared runtime');
+  await expectSharedRuntime(frame);
   await frame.getByLabel('Message', { exact: true }).fill('Hold');
   await frame.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(

@@ -2,7 +2,8 @@
  * Only its presentation adopts the LLA rhythm; embedded applications retain
  * their consumer theme and Inter diagram geometry stays untouched.
  */
-.website-workspace-host {
+.website-workspace-host,
+.website-workspace-fallback[data-docs-reading] {
   --ds-font-sans: var(--font-sans);
   --ds-font-display: var(--font-sans);
   --ds-font-mono: var(--font-mono);
@@ -11,6 +12,16 @@
   --ds-text-muted: var(--color-text-muted);
   --ds-surface-tinted: var(--site-hover);
   font-family: var(--font-sans);
+}
+/* The server-rendered article and hydrated workspace share this spacing,
+ * including when JavaScript is disabled. */
+:root {
+  --docs-page-top: var(--space-4);
+}
+@media (min-width: 768px) {
+  :root {
+    --docs-page-top: var(--space-6);
+  }
 }
 
 /* Both the generated article and every React example's reading slot use the
@@ -27,8 +38,26 @@
 }
 .docs-workspace-article .docs-article-layout > .flex-1 > article,
 .docs-workspace-article article.docs-article-layout {
-  padding-top: var(--site-page-top);
+  padding-top: var(--docs-page-top);
   padding-bottom: var(--space-12);
+}
+/* Let the paired native examples use the reading pane without widening prose. */
+.docs-workspace-article .docs-article-layout > .flex-1 > article:has(.docs-component-gallery) {
+  max-width: 1160px;
+}
+.docs-workspace-article .docs-prose:has(.docs-component-gallery) {
+  max-width: none;
+}
+.docs-prose:has(.docs-component-gallery) > p {
+  max-width: 70ch;
+}
+.docs-component-gallery {
+  display: block;
+  width: 100%;
+  height: clamp(480px, 72dvh, 900px);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  margin-block: var(--space-4);
 }
 .docs-workspace-article[data-docs-section='api'] .docs-prose h1 {
   font-family: var(--font-mono);
@@ -37,7 +66,7 @@
   letter-spacing: -0.025em;
 }
 .docs-workspace-article article.docs-article-layout {
-  padding-top: var(--site-page-top);
+  padding-top: var(--docs-page-top);
 }
 
 .website-workspace-host [data-workspace-trail] ol[data-workspace-trail-list] {
@@ -121,14 +150,14 @@
 .docs-sidebar-lib-trigger-label { font-size: 14px; }
 .docs-sidebar-lib-item { min-height: var(--site-control-sm); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); }
 .docs-sidebar-lib-group { font: 600 13px/18px var(--font-sans); letter-spacing: normal; text-transform: none; padding: var(--space-2) var(--space-3); }
-.docs-toc { width: 192px; padding: var(--site-page-top) var(--site-gutter) var(--space-6) 0; }
+.docs-toc { width: 192px; padding: var(--docs-page-top) var(--site-gutter) var(--space-6) 0; }
 .docs-toc-link,
 .docs-toc-link[data-level='3'] { padding: var(--space-1) var(--space-3); border-radius: var(--radius-md); font-size: 13px; }
 .docs-toc-link[data-level='3'] { padding-left: var(--space-6); }
 
 /* The API tab and generated reference use the same prose scale. */
 .website-workspace-host [aria-label='API mode'] {
-  padding: var(--site-page-top) var(--site-gutter) var(--site-section-gap);
+  padding: var(--docs-page-top) var(--site-gutter) var(--site-section-gap);
 }
 .website-workspace-host .workspace-prose {
   font: 400 16px/1.7 var(--font-sans);
@@ -196,6 +225,7 @@
 }
 .website-workspace-host .workspace-file-tree__file,
 .website-workspace-host .workspace-file-tree__folder {
+  width: 100%;
   min-height: var(--site-control-sm);
   padding-block: var(--space-1);
   gap: var(--space-2);
@@ -220,6 +250,12 @@
   .website-workspace-host .workspace-prose h1 { font-size: 40px; }
 }
 @media (max-width: 767px) {
+  .website-workspace-host [data-workspace-surface] > header[data-workspace-toolbar] {
+    box-sizing: border-box;
+    min-height: 40px;
+    height: 40px;
+    padding: 0 var(--site-gutter);
+  }
   .website-workspace-frontend { min-height: 64px; }
   .website-workspace-frontend select { height: var(--site-control-lg); }
   .website-workspace-host .workspace-nav-item,
@@ -230,6 +266,6 @@
     min-height: var(--site-control-lg);
   }
 }
-@media (max-width: 1023px) {
+@media (min-width: 768px) and (max-width: 1023px) {
   .website-workspace-host [data-workspace-surface] > header { min-height: 72px; }
 }

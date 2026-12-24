@@ -349,10 +349,15 @@
   align-items: center;
   gap: 12px;
   font-size: 14px;
+}
+/* The text is softened, not the photo. */
+.author-byline > div {
   opacity: 0.8;
 }
 .author-byline-avatar {
+  flex: none;
   border-radius: 50%;
+  object-fit: cover;
 }
 .author-byline-name {
   font-weight: 600;
@@ -413,6 +418,8 @@
 }
 .sol-demo-note-link {
   color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
 }
 
 /* SolutionCodeBlock — components/solutions/SolutionCodeBlock.tsx */

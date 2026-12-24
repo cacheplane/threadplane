@@ -53,11 +53,9 @@ interface PackingList {
  * - A suspended tool (`reserve_campsite`) surfaces BOTH interrupt
  *   conventions: CUSTOM `on_interrupt` (payload carrying toolCallId + runId)
  *   and the protocol-standard RUN_FINISHED interrupt outcome. The session
- *   retains the Mastra payload alongside the native batch. The explicit
- *   `mastra-command` transport in app.config.ts ensures
- *   `agent.resume(responses)` goes out as
- *   `forwardedProps.command = { resume, interruptEvent: { toolCallId, runId } }`
- *   — exactly what the Mastra bridge requires to resume the suspended run.
+ *   uses the protocol outcome: the Mastra payload arrives under its
+ *   `metadata.mastra`, and `agent.resume(responses)` goes out as the
+ *   protocol's top-level `resume` entry, which the bridge accepts.
  * - Sub-agent delegation (weather_forecaster) reaches the wire as a
  *   `agent-<key>` tool call; the Node service's subagent emitter turns it
  *   into SUBAGENT_* + attributed TEXT_MESSAGE_* frames, so the standard
@@ -77,96 +75,75 @@ interface PackingList {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="runtimes/mastra"
       title="Mastra reservations"
       description="Review a fictional campsite reservation, then approve or decline it. No real reservation is made."
     >
-      <div main class="mastra-shell">
-      <chat placeholder="Ask for a fictional campsite reservation…" [welcomeDisabled]="true" [agent]="agent" class="mastra-chat">
+      <chat main placeholder="Ask for a fictional campsite reservation…" [welcomeDisabled]="true" [agent]="agent" class="flex-1 min-w-0">
         <p chatFooterStatus role="status" class="example-submission-status">{{ agent.status() === 'running' ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>
-          <div chatWelcomeSuggestions>
-            @for (s of suggestions; track s.value) {
-              <chat-welcome-suggestion
-                [label]="s.label"
-                [value]="s.value"
-                [description]="s.description"
-                (selected)="send($event)"
-              />
-            }
-          </div>
-          <!-- The approval sits at the end of the transcript, inline. -->
-          <ng-template chatInterruptTemplate>
-            <!-- #region approval-card -->
-            <chat-approval-card
-              [agent]="agent"
-              title="Reservation approval required"
-              (action)="onAction($event)"
-            >
-              <ng-template #body>
-                <div class="approval-body">
-                  @if (suspendPayload(); as s) {
-                    <div class="approval-row">
-                      <span class="approval-label">Campsite</span>
-                      <strong>{{ s.site }}</strong>
-                    </div>
-                    <div class="approval-row">
-                      <span class="approval-label">Nights</span>
-                      <strong>{{ s.nights }}</strong>
-                    </div>
-                    <div class="approval-row">
-                      <span class="approval-label">Total</span>
-                      <strong>{{ s.total_usd | currency }}</strong>
-                    </div>
-                  } @else {
-                    <p>The agent requests approval for <code class="approval-code">{{ approvalToolName() }}</code>.</p>
-                  }
-                </div>
-              </ng-template>
-            </chat-approval-card>
-            <!-- #endregion -->
-          </ng-template>
-        </chat>
-        <!-- #region shared-state-panel -->
-        <aside class="state-panel" data-testid="packing-state">
-          <h2 class="state-title">Shared state — packing list</h2>
-          @if (packingList(); as list) {
-            <h3 class="list-title">{{ list.title }}</h3>
-            <ul class="list-items">
-              @for (item of list.items ?? []; track item.name) {
-                <li>
-                  <span class="item-name">{{ item.name }}</span>
-                  <span class="item-qty">×{{ item.qty }}</span>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="state-empty">No list yet — Mastra working memory streams here as STATE_SNAPSHOT + STATE_DELTA patches.</p>
+        <div chatWelcomeSuggestions>
+          @for (s of suggestions; track s.value) {
+            <chat-welcome-suggestion
+              [label]="s.label"
+              [value]="s.value"
+              [description]="s.description"
+              (selected)="send($event)"
+            />
           }
-        </aside>
-        <!-- #endregion -->
-
+        </div>
+        <!-- The approval sits at the end of the transcript, inline. -->
+        <ng-template chatInterruptTemplate>
+          <!-- #region approval-card -->
+          <chat-approval-card
+            [agent]="agent"
+            title="Reservation approval required"
+            (action)="onAction($event)"
+          >
+            <ng-template #body>
+              <div class="approval-body">
+                @if (suspendPayload(); as s) {
+                  <div class="approval-row">
+                    <span class="approval-label">Campsite</span>
+                    <strong>{{ s.site }}</strong>
+                  </div>
+                  <div class="approval-row">
+                    <span class="approval-label">Nights</span>
+                    <strong>{{ s.nights }}</strong>
+                  </div>
+                  <div class="approval-row">
+                    <span class="approval-label">Total</span>
+                    <strong>{{ s.total_usd | currency }}</strong>
+                  </div>
+                } @else {
+                  <p>The agent requests approval for <code class="approval-code">{{ approvalToolName() }}</code>.</p>
+                }
+              </div>
+            </ng-template>
+          </chat-approval-card>
+          <!-- #endregion -->
+        </ng-template>
+      </chat>
+      <!-- #region shared-state-panel -->
+      <div sidebar class="state-panel" data-testid="packing-state">
+        <h2 class="state-title">Shared state — packing list</h2>
+        @if (packingList(); as list) {
+          <h3 class="list-title">{{ list.title }}</h3>
+          <ul class="list-items">
+            @for (item of list.items ?? []; track item.name) {
+              <li>
+                <span class="item-name">{{ item.name }}</span>
+                <span class="item-qty">×{{ item.qty }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="state-empty">No list yet — Mastra working memory streams here as STATE_SNAPSHOT + STATE_DELTA patches.</p>
+        }
       </div>
+      <!-- #endregion -->
     </example-chat-layout>
   `,
   styles: [`
-    .mastra-shell {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 280px;
-      gap: 16px;
-      height: 100%;
-    }
-
-    .mastra-chat {
-      min-width: 0;
-      height: 100%;
-    }
-
-    .state-panel {
-      border-left: 1px solid var(--tplane-chat-separator);
-      padding: 16px;
-      overflow-y: auto;
-    }
-
     .state-title {
       margin: 0 0 12px;
       font-size: var(--tplane-chat-font-size-sm);
@@ -232,16 +209,6 @@ interface PackingList {
       color: var(--tplane-chat-text);
       font-family: var(--tplane-chat-font-mono);
     }
-
-    @media (max-width: 720px) {
-      .mastra-shell {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .state-panel {
-        display: none;
-      }
-    }
   `],
 })
 export class MastraComponent {
@@ -261,14 +228,14 @@ export class MastraComponent {
 
   // #region approval-actions
   /**
-   * The pending Mastra suspend. Under the `mastra-command` transport the
-   * pending interrupt's `value` is the parsed CUSTOM `on_interrupt` payload:
-   * `{ type: 'mastra_suspend', toolCallId, toolName, suspendPayload, args,
-   * resumeSchema, runId }`. The native RUN_FINISHED outcome that follows it
-   * on the wire does not replace it.
+   * The pending Mastra suspend. The pending interrupt's `value` is the
+   * protocol interrupt's metadata, which carries the Mastra payload under
+   * `mastra`: `{ type: 'mastra_suspend', toolName, suspendPayload, args,
+   * resumeSchema, runId }`.
    */
   private readonly suspendValue = computed(() => {
-    return this.agent.interrupts()?.[0]?.value as
+    const value = this.agent.interrupts()?.[0]?.value as { mastra?: unknown } | undefined;
+    return value?.mastra as
       | { toolName?: string; suspendPayload?: { site?: string; nights?: number; total_usd?: number } }
       | undefined;
   });
@@ -283,8 +250,8 @@ export class MastraComponent {
 
   protected onAction(action: ChatApprovalAction): void {
     if (action === 'approve') {
-      // The session turns this into forwardedProps.command
-      // { resume: { approved: true }, interruptEvent: { toolCallId, runId } }.
+      // The session sends this as the request's top-level resume entry
+      // { interruptId, status: 'resolved', payload: { approved: true } }.
       this.answer({ approved: true });
     } else if (action === 'cancel') {
       this.answer({ approved: false });

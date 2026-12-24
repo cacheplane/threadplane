@@ -38,15 +38,15 @@ function setup(overrides = {}) {
   );
   return { ...view, app, state, ready };
 }
-it('uses native conversation/composer and a responsive literal Memory sidebar', () => {
+it('uses native conversation/composer and a responsive literal Memory inspector', () => {
   const v = setup();
-  const sidebar = v.getByRole('complementary', { name: 'Memory sidebar' });
-  expect(sidebar.parentElement?.className).toBe('memory-workspace');
+  const sidebar = v.getByRole('complementary', { name: 'Memory' });
   expect(
-    v
-      .getByRole('region', { name: 'Conversation' })
-      .closest('.memory-chat')
-      ?.contains(v.getByRole('textbox'))
+    sidebar.contains(v.getByRole('region', { name: 'Conversation' }))
+  ).toBe(false);
+  expect(sidebar.contains(v.getByRole('textbox'))).toBe(false);
+  expect(
+    sidebar.contains(v.getByRole('region', { name: 'Agent Memory' }))
   ).toBe(true);
   expect(v.getByText('no source yet')).toBeTruthy();
 });

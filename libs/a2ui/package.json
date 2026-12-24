@@ -1,16 +1,42 @@
 {
   "name": "@threadplane/a2ui",
-  "version": "0.4.0-rc.3",
-  "description": "A2UI protocol types, streaming parser, and dynamic-value resolver for agent-generated UI. Pure TypeScript.",
+  "version": "0.5.0-rc.3",
+  "description": "A2UI 1.0 runtime for TypeScript. Process streaming messages, bind form fields, validate input and resolve actions with the latest field values.",
+  "keywords": [
+    "a2ui",
+    "generative-ui",
+    "agent-ui",
+    "typescript",
+    "threadplane"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/cacheplane/threadplane.git",
     "directory": "libs/a2ui"
   },
-  "homepage": "https://github.com/cacheplane/threadplane#readme",
+  "homepage": "https://threadplane.ai/render",
   "bugs": {
     "url": "https://github.com/cacheplane/threadplane/issues"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "type": "module",
+  "main": "./src/index.js",
+  "module": "./src/index.js",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./foundation": {
+      "types": "./src/foundation/index.d.ts",
+      "default": "./src/foundation/index.js"
+    },
+    "./v1": {
+      "types": "./src/v1/index.d.ts",
+      "default": "./src/v1/index.js"
+    },
+    "./package.json": "./package.json"
+  }
 }

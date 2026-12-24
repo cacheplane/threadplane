@@ -53,6 +53,7 @@ async function confirmed(page: Page) {
 }
 async function open(page: Page) {
   await page
+    .locator('.ex-header')
     .getByRole('button', { name: 'Open debug panel', exact: true })
     .click();
 }
@@ -359,8 +360,7 @@ test('late old-context exact response cannot repopulate New conversation', async
     await expect(mainStatus(page)).toHaveText('Ready.');
     release();
     await done;
-    // New is an outside pointer action, which intentionally closes this panel.
-    await open(page);
+    await expect(page.locator('.tp-debug__panel')).toBeVisible();
     await page.getByRole('tab', { name: 'State', exact: true }).click();
     await expect(
       page.getByRole('region', { name: 'Selected checkpoint' })

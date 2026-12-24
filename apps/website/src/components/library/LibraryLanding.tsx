@@ -1,14 +1,13 @@
+import Image from 'next/image';
 import type { ReactNode } from 'react';
 import { Container } from '../ui/Container';
 import { Section } from '../ui/Section';
+import { ExampleButton } from '../docs/FrameworkDocsLink';
 import { Button } from '../ui/Button';
 import { AngularMark, ReactMark } from '../ui/FrameworkMarks';
 import { MediumSwitcher, type MediumPane } from '../landing/MediumSwitcher';
 import { WhitePaperForm, type WhitepaperId } from '../landing/WhitePaperForm';
-import {
-  CapabilityIllustration,
-  type Capability,
-} from '../landing/CapabilityIllustration';
+import type { Capability } from '../landing/CapabilityIllustration';
 import { LibrarySketch } from './LibrarySketch';
 import type { PublicFormPolicy } from '../../lib/growth/form-policy';
 import { WHITEPAPERS } from '../../lib/whitepapers';
@@ -31,13 +30,15 @@ interface LibraryLandingProps {
   children?: ReactNode;
   description: string;
   reactDocs: string;
+  reactExample: string;
   angularDocs: string;
   features: LibraryFeature[];
   panes: MediumPane[];
   code?: ReactNode;
-  technicalNote: string;
+  technicalNote: ReactNode;
   demoHref: string;
   guideHref: string;
+  reactGuideHref?: string;
   guideLabel: string;
   paper: WhitepaperId;
   formPolicy: PublicFormPolicy;
@@ -52,6 +53,7 @@ export function LibraryLanding({
   children,
   description,
   reactDocs,
+  reactExample,
   angularDocs,
   features,
   panes,
@@ -59,6 +61,7 @@ export function LibraryLanding({
   technicalNote,
   demoHref,
   guideHref,
+  reactGuideHref,
   guideLabel,
   paper,
   formPolicy,
@@ -92,9 +95,6 @@ export function LibraryLanding({
               React docs
             </Button>
           </div>
-          <p className="library-framework-note">
-            React guides cover the current source-build integration.
-          </p>
         </Container>
       </Section>
 
@@ -128,8 +128,12 @@ export function LibraryLanding({
                     feature.illustration === 'connections' ? (
                       <LibrarySketch kind={feature.illustration} />
                     ) : (
-                      <CapabilityIllustration
-                        capability={feature.illustration}
+                      <Image
+                        src={`/media/capabilities/${feature.illustration}-light.png`}
+                        alt=""
+                        width={1080}
+                        height={720}
+                        unoptimized
                       />
                     )}
                   </div>
@@ -161,8 +165,11 @@ export function LibraryLanding({
                   Explore the working example in the docs, with the
                   implementation close at hand.
                 </p>
-                <Button variant="secondary" href={demoHref}>
+                <ExampleButton variant="secondary" href={demoHref} reactHref={reactExample + '?mode=run'}>
                   See it live <span aria-hidden="true">↗</span>
+                </ExampleButton>
+                <Button variant="ghost" href={reactExample + '?mode=code'}>
+                  View React code <span aria-hidden="true">↗</span>
                 </Button>
               </div>
               <div>
@@ -171,10 +178,10 @@ export function LibraryLanding({
                   Trace the integration choices before you wire them into your
                   own application.
                 </p>
-                <Button variant="secondary" href={guideHref}>
+                <ExampleButton variant="secondary" href={guideHref} reactHref={reactGuideHref}>
                   {guideLabel}
                   <span aria-hidden="true">↗</span>
-                </Button>
+                </ExampleButton>
               </div>
             </aside>
           </div>

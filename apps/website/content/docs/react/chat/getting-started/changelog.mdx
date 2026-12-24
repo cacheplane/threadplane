@@ -1,0 +1,59 @@
+---
+title: Changelog
+description: Review the React chat APIs for 0.4.0 and follow the examples for sessions, tools, message versions and generated UI.
+---
+
+# React chat changelog
+
+## 0.5.0-rc.3
+
+Chat preserves keyboard focus when a selected A2UI tab disappears. Basic forms reject stale choices and malformed values before sending an action. The `useAgentDevtools` hook is deprecated. Pass the session context from `AgentProvider` to your session factory to connect development tools.
+
+Chat keeps a rejected A2UI stream inactive as more chunks arrive and handles Windows line endings in fenced code. If you build message rows by hand, review the new `presentation` field in the [upgrade guide](/docs/react/chat/migrations/upgrading).
+
+See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.3). Stable installs still use `0.4.0`.
+
+## 0.5.0-rc.2
+
+The React package stays aligned with the Angular release. Update React, core, content and any adapters together. The json-render and A2UI entry points are unchanged from RC.1.
+
+See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.2) and [upgrade guidance](/docs/react/chat/migrations/upgrading).
+
+## 0.5.0-rc.1
+
+Chat now preserves named slots and nested `$item` repeats in json-render 0.24. In progressive mode, a slot renders each child once its full ID arrives.
+
+The [0.5.0-rc.1 prerelease](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.1) also updates A2UI 1.0 and adds a Decisions tab to Chat Devtools. Basic is the default catalog. Foundation remains experimental and opt-in. [Install the matching packages](/docs/react/a2ui/getting-started/quickstart).
+
+## 0.5.0-rc.0
+
+The [0.5.0 prerelease](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.0) adds native A2UI 1.0 to [React Chat](/docs/react/chat/a2ui/overview). Try the [guest form](/docs/react/a2ui/getting-started/quickstart) without a backend.
+
+**Breaking change.** The runtime requires `version: "1.0"` on each frame. Chat displays an inactive notice for older messages. Follow the [migration guide](/docs/react/a2ui/guides/message-protocol) to update capability negotiation and regenerate existing surfaces.
+
+## What's in 0.4.0?
+
+Let's [install the React SDK](/docs/react/chat/getting-started/installation) and send a message. You can start with a simulated reply and switch to LangGraph or AG-UI by changing the session factory.
+The [upgrade guide](/docs/react/chat/migrations/upgrading) covers apps that already use a checkout.
+
+- [AgentProvider and Chat](/docs/react/chat/getting-started/quickstart) connect a conversation to an async session factory. You can also pass a session directly.
+- [React hooks](/docs/react/langgraph/concepts/react-hooks) let you observe a snapshot, select state or issue a command.
+- [Render props](/docs/react/chat/guides/render-props) let you customize the wait for an answer, an assistant's activity, tool calls, results and interrupts.
+- [Client tools](/docs/react/chat/guides/client-tools) can ask someone to make a decision in the transcript.
+- [Thread routing](/docs/react/chat/guides/thread-routing) connects browser history to your session. [Edit and versions](/docs/react/chat/guides/edit-and-versions) explains which changes your backend can restore.
+- [Generated UI](/docs/react/chat/guides/generative-ui) adds Render specs and A2UI surfaces alongside Markdown. For A2UI Basic 1.0, [render a form with `A2uiV1Surface`](/docs/react/a2ui/getting-started/quickstart).
+- [ChatDebug](/docs/react/chat/components/chat-debug) and its stylesheet have their own entry points.
+
+Try [stopping a delayed reply](/docs/react/chat/getting-started/try-without-a-backend) to see how an incomplete answer looks in the transcript.
+
+## What's new in 0.4.0-rc.7?
+
+Does your agent send A2UI Basic 1.0? You can now [render a form in React](/docs/react/a2ui/getting-started/quickstart) with `A2uiV1Surface`.
+When someone edits a field and clicks **Save guest**, the action includes the name they entered.
+That release still accepted 0.9 and 0.9.1. For the current version, [migrate producers to 1.0](/docs/react/a2ui/guides/message-protocol).
+
+## What's new in 0.4.0-rc.6?
+
+- Did your message reach the server? If LangGraph never reported a run, choose **Check status**. When the thread has no record of your message, choose **Retry response** to [send it again](/docs/react/chat/guides/error-handling) without retyping it.
+- Inside an `AgentProvider`, you can pass `useAgentSession()` to an optional session prop without a type argument. For example, `<Chat session={useAgentSession()} />` now type-checks.
+- If you use [A2UI](/docs/react/a2ui/getting-started/quickstart), install the matching version of `@threadplane/a2ui`. It's now listed as an optional peer of `@threadplane/react`.

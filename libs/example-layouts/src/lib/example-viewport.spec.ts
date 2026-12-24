@@ -9,7 +9,7 @@ describe.each([ExampleChatLayoutComponent, ExampleSplitLayoutComponent])('%s vis
   it('resizes with the software keyboard and rotation without changing focus or pinching zoom', () => {
     const viewport = Object.assign(new EventTarget(), { height: 714, offsetTop: 0, scale: 1 });
     vi.stubGlobal('visualViewport', viewport);
-    const fixture = TestBed.createComponent(component);
+    const fixture = TestBed.createComponent<ExampleChatLayoutComponent | ExampleSplitLayoutComponent>(component);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
     const input = document.createElement('textarea');

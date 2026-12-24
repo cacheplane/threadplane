@@ -37,6 +37,40 @@ export function filterLoadedTitles(
   );
 }
 
+/** The palette searches the loaded directory independently of the inline filter. */
+export function conversationSearchResults(
+  rows: readonly ThreadRow[],
+  query: string,
+  names?: ReadonlyMap<string, string>
+) {
+  const titled = rows.map((row) => ({ ...row, title: row.title || row.id }));
+  const matches = query.trim()
+    ? filterLoadedTitles(titled, query).slice(0, 50)
+    : titled
+        .filter((row) => !row.archived)
+        .sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+        .slice(0, 5);
+  const date = new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+  });
+  return matches.map((row) => ({
+    id: row.id,
+    title: row.title,
+    subtitle: [
+      row.projectId && (names?.get(row.projectId) ?? row.projectId),
+      row.archived && 'Archived',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    archived: row.archived,
+    dateLabel:
+      row.updatedAt != null && Number.isFinite(row.updatedAt)
+        ? date.format(row.updatedAt)
+        : undefined,
+  }));
+}
+
 // Active application view only. Stable ties retain the supplied loaded order;
 // archived views continue to consume their original supplied order.
 export function orderActiveThreads(

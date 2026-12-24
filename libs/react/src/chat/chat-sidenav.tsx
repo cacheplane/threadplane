@@ -5,9 +5,12 @@ import {
   useState,
   useSyncExternalStore,
   type ReactNode,
+  type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 import type { AgentStatus } from '@threadplane/core';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
+import { useChatViewport } from './internal/use-chat-viewport.js';
 
 declare const process: { readonly env: { readonly NODE_ENV?: string } };
 
@@ -23,6 +26,7 @@ export interface ChatSidenavDevtoolsPanel {
   readonly onOpenChange: (open: boolean) => void;
   readonly defaultDock: 'bottom';
   readonly launcher: 'none';
+  readonly closeOnOutsideClick: false;
 }
 
 /** Adds a footer Devtools button that opens a debug panel docked to the bottom. */
@@ -96,7 +100,13 @@ const chatDevtoolsIncluded = process.env.NODE_ENV !== 'production';
 function SidenavDevtools({
   devtools,
   collapsed,
+  root,
+  launcher,
+  closeDrawer,
 }: {
+  readonly root: RefObject<HTMLDivElement | null>;
+  readonly launcher: RefObject<HTMLButtonElement | null>;
+  readonly closeDrawer?: () => void;
   readonly devtools: ChatSidenavDevtools;
   readonly collapsed: boolean;
 }) {
@@ -109,13 +119,17 @@ function SidenavDevtools({
     ) === 'running';
   const [open, setOpen] = useState(false);
   // The panel mounts on first press and stays mounted so its state survives.
-  const [opened, setOpened] = useState(false);
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const label = devtools.label ?? 'Devtools';
   const buttonLabel = devtools.buttonLabel ?? 'Open chat devtools';
   const change = (next: boolean) => {
     setOpen(next);
-    if (next) setOpened(true);
+    if (next) {
+      // Keep the dock outside the drawer's hidden and inert subtree.
+      setContainer(root.current);
+      closeDrawer?.();
+    }
   };
   const wasOpen = useRef(false);
   useIsomorphicLayoutEffect(() => {
@@ -124,9 +138,11 @@ function SidenavDevtools({
     // Closing from inside the panel unmounts the focused control; focus the
     // button then, but never take focus from an outside control.
     const document = button.current?.ownerDocument;
-    if (closed && document?.activeElement === document?.body)
-      button.current?.focus();
-  }, [open]);
+    if (closed && document?.activeElement === document?.body) {
+      const target = button.current?.closest('[hidden], [inert]') ? launcher : button;
+      target.current?.focus();
+    }
+  }, [open, launcher]);
   return (
     <div className="tp-chat-sidenav__footer">
       <button
@@ -147,13 +163,17 @@ function SidenavDevtools({
           <span className="tp-chat-sidenav__devtools-label">{label}</span>
         )}
       </button>
-      {opened &&
-        devtools.render({
-          open,
-          onOpenChange: change,
-          defaultDock: 'bottom',
-          launcher: 'none',
-        })}
+      {container &&
+        createPortal(
+          devtools.render({
+            open,
+            onOpenChange: change,
+            defaultDock: 'bottom',
+            launcher: 'none',
+            closeOnOutsideClick: false,
+          }),
+          container
+        )}
     </div>
   );
 }
@@ -194,6 +214,7 @@ export function ChatSidenav({
     null
   );
   const drawer = mode === 'drawer';
+  useChatViewport(root, drawer && open);
   const closedDrawer = drawer && !open;
   const collapsed = mode === 'collapsed';
   const shortcutEnabled = toggleShortcut === true;
@@ -452,7 +473,13 @@ export function ChatSidenav({
           </div>
         )}
         {devtools && chatDevtoolsIncluded && (
-          <SidenavDevtools devtools={devtools} collapsed={collapsed} />
+          <SidenavDevtools
+            devtools={devtools}
+            collapsed={collapsed}
+            root={root}
+            launcher={launcher}
+            closeDrawer={drawer ? () => onOpenChange(false) : undefined}
+          />
         )}
       </nav>
     </div>

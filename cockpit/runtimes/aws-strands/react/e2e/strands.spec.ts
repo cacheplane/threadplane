@@ -164,14 +164,11 @@ for (const scenario of ['approval', 'batch'])
           });
         await expect(card).toContainText('Q3 roadmap review');
         await expect(card).toContainText('Tuesday 10:00');
+        if (width === 390) await page.getByRole('button', { name: 'Schedule', exact: true }).click();
         await expect(observed).toContainText(
           'Observed booking status: pending'
         );
-        // The panel shows the last snapshot the server sent. Approval looked
-        // availability up in this run; a batch pauses before its lookup
-        // result, so its snapshot carries whatever availability the server's
-        // per-process demo state already held (src/agent.py keeps one state
-        // for the whole process).
+        // A batch can pause before the availability result arrives.
         const snapshot = (await runs(request))[0].events
           .filter((e) => e.type === 'STATE_SNAPSHOT')
           .at(-1)?.snapshot as
@@ -184,6 +181,7 @@ for (const scenario of ['approval', 'batch'])
             ? snapshot.availability.slots.join(', ')
             : 'No availability observed yet.'
         );
+        if (width === 390) await page.getByRole('button', { name: 'Chat', exact: true }).click();
         await expect(
           page.getByRole('textbox', { name: 'Message', exact: true })
         ).toBeDisabled();
@@ -254,21 +252,9 @@ for (const scenario of ['approval', 'batch'])
         const result = page.getByRole('region', {
           name: 'Observed backend result',
         });
-        await expect(result.locator('pre')).toHaveText(
-          literal(decision === 'Approve')
-        );
         await expect(
           page.getByRole('region', { name: 'Conversation' })
         ).toContainText('The Q3 roadmap review booking decision is complete.');
-        await expect(observed).toContainText(
-          `Observed booking status: ${
-            scenario === 'approval'
-              ? 'pending'
-              : decision === 'Approve'
-              ? 'booked'
-              : 'declined'
-          }`
-        );
         await expect(
           page.getByRole('button', { name: 'Approve', exact: true })
         ).toHaveCount(0);
@@ -286,15 +272,25 @@ for (const scenario of ['approval', 'batch'])
           fullPage: true,
         });
         for (const c of [
-          result.locator('pre'),
           page.getByRole('button', { name: 'Send', exact: true }),
           page.getByRole('textbox', { name: 'Message', exact: true }),
           page.getByRole('status'),
         ])
           await withinViewport(c);
+        if (width === 390) await page.getByRole('button', { name: 'Schedule', exact: true }).click();
+        await expect(result.locator('pre')).toHaveText(
+          literal(decision === 'Approve')
+        );
+        await expect(observed).toContainText(
+          `Observed booking status: ${
+            decision === 'Approve' ? 'booked' : 'declined'
+          }`
+        );
+        await withinViewport(result.locator('pre'));
         await result.screenshot({
           path: test.info().outputPath('literal-result-region.png'),
         });
+        if (width === 390) await page.getByRole('button', { name: 'Chat', exact: true }).click();
         const records = await runs(request),
           calls_ = await model(request);
         expect(records).toHaveLength(2);
@@ -325,26 +321,23 @@ for (const scenario of ['approval', 'batch'])
           expect(found).toHaveLength(1);
           expect(found[0].subagentRunId).toBeUndefined();
           if (call === book)
-            expect(found[0].content).toBe(
-              JSON.stringify(literal(decision === 'Approve'))
-            );
+            expect(JSON.parse(found[0].content!)).toMatchObject({
+              decisionId:book.id, topic:'Q3 roadmap review', slot:'Tuesday 10:00',
+              status:decision==='Approve'?'booked':'declined',
+              reservation:decision==='Approve'?'demo-'+book.id:null,
+            });
           const provider = calls_
             .at(-1)!
             .body.messages.filter(
               (m) => m.role === 'tool' && m.tool_call_id === call.id
             );
           expect(provider).toHaveLength(1);
-          if (call === book) {
-            expect(provider[0].content).toBe(literal(decision === 'Approve'));
-          } else {
-            // Provider JSON and AG-UI JSON have different whitespace serialization.
-            expect(JSON.parse(provider[0].content!)).toEqual(
-              JSON.parse(found[0].content!)
-            );
-          }
+          expect(JSON.parse(provider[0].content!)).toEqual(
+            JSON.parse(found[0].content!)
+          );
         }
         expect(calls_).toHaveLength(scenario === 'batch' ? 2 : 3);
-        // The booking tool returned exactly once, with the decision's literal.
+        // The booking tool returned exactly once, with the decision receipt.
         expect(
           final.filter(
             (e) => e.type === 'TOOL_CALL_RESULT' && e.toolCallId === book.id
@@ -426,7 +419,7 @@ for (const scenario of Object.keys(corruptions))
       resumed.events.some(
         (e) =>
           e.type === 'TOOL_CALL_RESULT' &&
-          e.content === JSON.stringify(literal(true))
+          JSON.parse(e.content!).status === 'booked'
       )
     ).toBe(true);
   });

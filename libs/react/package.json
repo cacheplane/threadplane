@@ -1,21 +1,51 @@
 {
   "name": "@threadplane/react",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Private React binding for observing app-owned agent sessions.",
+  "version": "0.5.0-rc.3",
+  "description": "Agent UI for React with session hooks, streaming chat, tool approvals and A2UI forms for LangGraph and AG-UI sessions.",
+  "keywords": [
+    "react",
+    "agent-ui",
+    "chat-ui",
+    "ag-ui",
+    "langgraph",
+    "a2ui",
+    "generative-ui",
+    "threadplane"
+  ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cacheplane/threadplane.git",
+    "directory": "libs/react"
+  },
+  "homepage": "https://threadplane.ai/react",
+  "bugs": {
+    "url": "https://github.com/cacheplane/threadplane/issues"
+  },
   "type": "module",
+  "imports": {
+    "#chat-renderer": {
+      "browser": "./src/chat/lazy-render-spec.js",
+      "default": "./src/render/index.js"
+    }
+  },
   "sideEffects": [
     "**/*.css"
   ],
   "dependencies": {
-    "@json-render/core": "0.16.0"
+    "@json-render/core": "0.24.0"
   },
   "peerDependencies": {
-    "@threadplane/content": "0.4.0-rc.3",
-    "@threadplane/core": "0.4.0-rc.3",
+    "@threadplane/a2ui": "0.5.0-rc.3",
+    "@threadplane/content": "0.5.0-rc.3",
+    "@threadplane/core": "0.5.0-rc.3",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
+  },
+  "peerDependenciesMeta": {
+    "@threadplane/a2ui": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@testing-library/react": "16.3.2",
@@ -65,6 +95,17 @@
       "default": "./src/a2ui/index.js"
     },
     "./a2ui/styles.css": "./src/a2ui/styles.css",
+    "./a2ui/foundation": {
+      "types": "./src/a2ui/foundation/index.d.ts",
+      "import": "./src/a2ui/foundation/index.js",
+      "default": "./src/a2ui/foundation/index.js"
+    },
+    "./a2ui/foundation/styles.css": "./src/a2ui/foundation/styles.css",
+    "./a2ui/v1": {
+      "types": "./src/a2ui/v1/index.d.ts",
+      "import": "./src/a2ui/v1/index.js",
+      "default": "./src/a2ui/v1/index.js"
+    },
     "./a2ui/themes/default-light.css": "./src/a2ui/themes/default-light.css",
     "./a2ui/themes/default-dark.css": "./src/a2ui/themes/default-dark.css",
     "./a2ui/themes/material-light.css": "./src/a2ui/themes/material-light.css",

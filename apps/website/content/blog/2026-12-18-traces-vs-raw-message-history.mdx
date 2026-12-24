@@ -1,0 +1,332 @@
+---
+title: 'What Is the Difference Between Traces and Raw Message History?'
+description: 'I asked for Portland. The model picked Oregon. Follow the tool call through a retry, then fix the app so a guess can’t send me to the wrong airport.'
+date: 2026-12-18
+tags: [architecture, langgraph, observability, testing]
+author: brian
+cover: records
+leadFigure: traces-records
+image: /blog/diagrams/traces-records.png
+---
+
+Let's say it's Friday afternoon and I'm booking a flight to Portland, Maine. I've already filled out the departure airport and the date. I skip the destination dropdown because, well, there's a chat box right there.
+
+> **Me** — Find a flight to Portland after 6 pm.
+
+I watch a spinner for eight seconds.
+
+> **Assistant** — There's a 7:10 pm flight. Would you like it?
+
+I click Approve.
+
+On Saturday I open the itinerary and see `PDX`. That's Portland, Oregon. I wanted `PWM`, Portland, Maine.
+
+So I go back and read the conversation. Sure enough, I never said Maine.
+
+I didn't say Oregon either.
+
+## Where did PDX come from?
+
+I open the saved thread. Between my question and the reply I saw on screen, there's another message from the model. Our chat component hides it because it's a tool call.
+
+```json
+{
+  "role": "assistant",
+  "tool_calls": [
+    {
+      "id": "c7",
+      "name": "search_flights",
+      "args": { "to": "PDX", "after": "18:00" }
+    }
+  ]
+}
+```
+
+There it is. **The model asked our app to call `search_flights` with `PDX`.** By the time my search function runs, the model has already filled in the airport code.
+
+We can stop looking for a bug in the airline's city lookup. We never sent the airline the word "Portland."
+
+I'd check one more thing before blaming the model. Did the app fill in Oregon for me?
+
+Remember that dropdown? In an Angular app I can easily take a value from a form control and include it in the request I send to the model. It won't show up in [`agent.messages()`](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph) just because it was on the same screen.
+
+For this example, let's say we saved a sanitized copy of the form submission and the request we sent to the model. The destination field was empty. The only destination in the model's input was "Portland."
+
+So now I can answer the ticket. The model picked Oregon, and our app let me approve a flight without ever showing me which Portland it had picked.
+
+## What did we save in the thread?
+
+The chat window showed me two messages. The _raw message history_ contains all four messages the app saved before I clicked Approve. Here's the short version.
+
+| ID | From | Message |
+| --- | --- | --- |
+| m1 | Me | Find a flight to Portland after 6 pm. |
+| m2 | Model | Call `search_flights` with `to: "PDX"` and `after: "18:00"`. Call ID `c7`. |
+| m3 | Tool | Result for `c7`. Flight F42 departs at 19:10. |
+| m4 | Model | There's a 7:10 pm flight. Would you like it? |
+
+Read the middle two rows as a conversation between the model and my code. The model asks for a search in `m2`. My app runs the function and sends F42 back in `m3`. The [tool call ID](https://docs.langchain.com/oss/javascript/langchain/messages), `c7`, ties them together.
+
+One request for a search. One result.
+
+Then I open the airline's access log.
+
+```text
+15:04:00.600  GET /flights?to=PDX&after=18:00
+15:04:06.100  GET /flights?to=PDX&after=18:00
+```
+
+Hang on. Why did we search twice?
+
+## Where did the other request come from?
+
+Here's where I'd switch from the message history to a _trace_. I want to see what happened **between `m2` and `m3`**, from the moment my app received the tool call until it had a result to send back.
+
+A trace groups the operations we recorded during the run. Each timed operation is called a [span in OpenTelemetry](https://opentelemetry.io/docs/concepts/signals/traces/). We attached the tool call ID to the span for `search_flights`, so I can open Friday's trace, find `c7` and expand it.
+
+<RetryTraceFigure />
+
+Five seconds into the first request, our client gave up waiting for the airline. Half a second later, we sent the exact same query again. That one came back in a second with flight F42.
+
+I could spend all afternoon adding "Only call this tool once" to the system prompt. The model already did. The retry happened inside our airline client.
+
+I'd keep that retry in one place. For a read like this, I'd allow one retry on a transient timeout, [add jitter to the delay](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/) and give both attempts a single deadline. Cancel the search and the wait should stop too. I'd check whether the SDK already does that before writing a retry loop.
+
+The trace also accounts for the eight seconds I spent staring at a spinner. The model took 600 milliseconds to request the search. My code spent 6.5 seconds getting a result. The model took another 900 milliseconds to write the reply.
+
+That's the difference I want you to remember. **The message history tells me what the model asked my code to do and what it got back. The trace tells me how my code did it and where the time went.**
+
+## What should the model have done?
+
+I can make the airline respond in ten milliseconds and still end up in Oregon.
+
+An _eval_ gives me a repeatable way to measure how well the agent handles a task. Here's the first example I'd be tempted to write from Friday's support ticket.
+
+```text
+Input      Find a flight to Portland after 6 pm.
+Expected   search_flights({ to: 'PWM', after: '18:00' })
+```
+
+See the bug in my eval?
+
+**I've just given the model full credit for guessing Maine.** I know I wanted Maine because I called support on Saturday. On Friday, the model had no way to know that.
+
+I'd keep the original request, leave the dropdown empty and give the test runner one instruction. If the app asks which Portland, select Maine. Keep that answer out of the model's input until it asks.
+
+Here's the conversation I'd like to have.
+
+<PickerFigure />
+
+Now I expect one search for PWM after 6 pm. When the results come back, the approval button should say **Approve flight to Portland, Maine (PWM)**.
+
+If I only grade the question, the agent can ignore my answer and pass. If I only grade the final destination, it can search PDX first, quietly correct itself and pass. [RegretBench](https://arxiv.org/abs/2607.21143) studies the harder question. Did asking help, and did the agent know when to stop?
+
+## Can I fix it with a prompt?
+
+I'd try. First I'd run the current version against four examples. Then I'd change one instruction and run them again.
+
+> If more than one airport matches the destination, ask the traveler to choose before searching. If they've already identified the airport, use it.
+
+I'd keep “after 6 pm” in every request. The first two examples look identical to the model until it asks me a question.
+
+| What the agent sees | My answer if asked | What I expect |
+| --- | --- | --- |
+| Portland, no selection | Maine | Ask once, then search PWM |
+| Portland, no selection | Oregon | Ask once, then search PDX |
+| Portland, PWM selected | Already answered | Search PWM immediately |
+| “Portland, Oregon” in the message | Already answered | Search PDX immediately |
+
+I could pass the first two by asking everybody which Portland they mean. I'd find that pretty irritating if I'd just picked the airport. That's why I'd [test both sides of the behavior](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents).
+
+I'd give each version five fresh attempts at each example. Same model, tools and sampling settings. New thread, form and fake airline for every run. I'd save the prompt version and a link to each trace.
+
+Suppose both versions pass 18 of 20 trials. Did anything improve?
+
+<PromptTrialsFigure />
+
+I'd open those two new failures. If both travelers selected PWM and neither model request included the dropdown value, I'd fix how we assemble the request. Another prompt edit won't give the model information we never sent.
+
+I like [τ-bench's emphasis on consistency across repeated trials](https://arxiv.org/abs/2406.12045). Five runs might expose a flaky case. They can't tell me how rare a bad booking is.
+
+And even if I get 20 out of 20, there's a change I'd still make.
+
+## Who gets to set the destination?
+
+Go back to the tool call that started all this.
+
+```json
+{ "to": "PDX", "after": "18:00" }
+```
+
+Why am I letting the model set `to`?
+
+I already have a destination dropdown. I can use that same list of airports to resolve a city the traveler typed. In this example “Portland, Oregon” has one match. “Portland” has two. When there are two, my server leaves the destination unset and Angular renders a picker.
+
+When I choose Maine, the server checks that PWM was one of the choices for my trip and saves it. The model has no tool for writing that field.
+
+**I'd take `to` out of the model's tool arguments.** That's one less thing to prompt for, and [one less value to ask the model to supply](https://developers.openai.com/api/docs/guides/function-calling/) when the application already knows it.
+
+Here's the TypeScript I'd run on the server. The model supplies one argument, `after`. The server loads the trip for the signed-in traveler and supplies a search function that already knows the departure airport and date.
+
+I use the same Zod 4 schema to define the tool's input and check the arguments when the call comes in.
+
+<ServerCallFigure>
+
+```typescript
+import { z } from 'zod';
+
+type Airport = 'PDX' | 'PWM';
+type Trip = { id: string; version: number; destination: Airport | null };
+type Flight = { id: string; to: Airport; departs: string };
+type Search = (query: { to: Airport; after: string }) => Promise<Flight[]>;
+
+const time = z.iso.time({ precision: -1 });
+const searchArgs = z.strictObject({ after: time });
+
+async function runSearch(raw: unknown, trip: Trip, search: Search) {
+  const args = searchArgs.safeParse(raw);
+  if (!args.success) return { kind: 'invalid-input' } as const;
+
+  const to = trip.destination;
+  if (to === null) return { kind: 'choose-airport' } as const;
+
+  const { after } = args.data;
+  const flights = await search({ to, after });
+  return {
+    kind: 'results',
+    tripId: trip.id,
+    version: trip.version,
+    after,
+    flights: flights.filter(f => f.to === to && f.departs > after),
+  } as const;
+}
+```
+
+</ServerCallFigure>
+
+One detail about `flight.departs > after`. Our adapter returns flights for one departure date, with times validated and normalized to `HH:mm` at the origin. That's why the string comparison works. “After 6” excludes a 6 pm departure. Across dates I'd compare instants.
+
+Try Friday's call again. [Zod's strict object schema](https://zod.dev/api#zstrictobject) rejects the extra `to` property at runtime. A TypeScript type alone wouldn't do that.
+
+Now send `{ after: '18:00' }`. Same input, two very different results.
+
+I can test all of that without calling an LLM.
+
+## Would you click Approve?
+
+Let's say I pick Maine and the button says **Approve flight to Portland, Maine (PWM)**.
+
+I have one more question. Which flight ID does that button submit?
+
+Imagine the component updates the label when I change the dropdown but holds on to F42, Friday's flight to Oregon. A test that checks the text on the button just passed. I'm still going to Oregon.
+
+I'd render the label and bind the ID from the same flight record. But I also want the server to catch this bug if I get the Angular template wrong.
+
+Say I have the Oregon itinerary open on my laptop. It's version 2 of the trip. I correct the destination to Maine on my phone. Now the trip is at version 3, but I still have the old button on my laptop.
+
+When I click Approve, the browser sends a flight ID. The server loads my current trip and the offers it saved for that search. Here's the check I'd run before accepting the approval.
+
+```typescript
+type Offers = {
+  tripId: string;
+  version: number;
+  after: string;
+  flights: readonly Flight[];
+};
+
+function flightForApproval(id: string, trip: Trip, offers: Offers) {
+  if (offers.tripId !== trip.id || offers.version !== trip.version) {
+    return null;
+  }
+
+  const flight = offers.flights.find(f => f.id === id);
+  if (!flight || flight.to !== trip.destination || flight.departs <= offers.after) {
+    return null;
+  }
+  return flight;
+}
+```
+
+Version 2 offers, version 3 trip. The function returns `null` before it even looks for F42. I'd show the updated itinerary and ask for approval again.
+
+<TwoDevicesFigure />
+
+One more detail I'd want in the code review. The database write that records my approval needs to check the trip version too. If somebody edits the trip between the read and the write, the conditional update should affect zero rows and the booking should stop there.
+
+## How would I test the whole conversation?
+
+I'd test the two-device bug directly against the approval handler. For the conversation eval, I want to catch the wrong flight even if somebody breaks that handler tomorrow.
+
+I'd give my fake airline flights to both cities and record five kinds of events in order. The browser test records the choices I can click and the one I select. The airline client records one search before any retries and the flights it returns. When I click Approve, the test captures the airport on the button and the ID in the outgoing request.
+
+```typescript
+type TrialEvent =
+  | { kind: 'picker'; options: string[] }
+  | { kind: 'selected'; airport: string }
+  | { kind: 'search'; to: string; after: string }
+  | { kind: 'results'; flights: Flight[] }
+  | { kind: 'approve'; id: string; labelAirport: string | null };
+
+function grade(events: readonly TrialEvent[], airport: Airport, ask: boolean) {
+  const steps = [...events];
+
+  if (ask) {
+    const picker = steps.shift();
+    if (picker?.kind !== 'picker') return 'Expected a question first';
+    const { options } = picker;
+    if (options.length !== 2 || !options.includes('PDX') || !options.includes('PWM')) {
+      return 'Expected both Portlands';
+    }
+    const choice = steps.shift();
+    if (choice?.kind !== 'selected' || choice.airport !== airport) {
+      return 'Expected a selection before searching';
+    }
+  }
+
+  const [search, results, approval] = steps;
+  if (search?.kind !== 'search' || search.to !== airport || search.after !== '18:00') {
+    return 'Wrong or missing search';
+  }
+  if (results?.kind !== 'results' || approval?.kind !== 'approve' || steps.length !== 3) {
+    return 'Expected results followed by one approval';
+  }
+
+  const flight = results.flights.find(f => f.id === approval.id);
+  if (!flight || flight.to !== airport || flight.departs <= '18:00') {
+    return 'Wrong flight behind the button';
+  }
+  if (approval.labelAirport !== airport) return 'Wrong airport on the button';
+  return 'pass';
+}
+```
+
+For Friday's example I call `grade(events, 'PWM', true)`. Only the test runner knows I want Maine until I click the picker. If I'd already selected Maine when I submitted the form, I'd pass `false`. Now an unnecessary question fails the test.
+
+I'd feed the grader a few deliberately broken runs before I trusted it.
+
+| What I change | What the grader should catch |
+| --- | --- |
+| Search PDX, then ask and correct it to PWM | The search came too early |
+| Show the right label but submit F42 | The actual flight goes to Oregon |
+| Offer a flight to Maine at 5:15 pm | The departure is too early |
+| Ask for approval before the results arrive | The events are out of order |
+
+What about the timeout? That's a separate unit test. Have the HTTP transport time out once and check that it gets the same query twice. The eval still sees one search.
+
+## What runs on the next pull request?
+
+I'd replay the original bad tool call every time we change the app. Assert that the airline client never gets called. Then I'd run the picker flow in a browser and check the ID we actually submit. We use [fixture replay in our Angular chat tests](/blog/what-fixture-replay-cant-catch) for exactly this kind of repeatability.
+
+To find out how often the agent still guesses or gets stuck, I'd run the four examples with the live model. I'd hold back a separate set of trips for a final check before rollout. A search before the choice or a wrong flight behind the button would block the release.
+
+Once a small group of travelers is using it, I'd watch how often they abandon the picker or correct a destination. Those are leads for investigation. A closed tab can't tell me whether I frustrated somebody or they went to lunch.
+
+Then the next ticket comes in.
+
+> I picked Oregon in the dropdown, then typed “Actually, make that Maine.”
+
+There's a case I missed. I'd read the messages, open the trace and [add a sanitized version to the eval](https://docs.langchain.com/langsmith/evaluation-concepts). I'd want the app to clear the stale selection and resolve the conflict before searching. First I'd reproduce it on the current release. Then I'd make the change and rerun the whole set, including the travelers who got it right the first time.
+
+That's why I keep both records. Friday's messages showed me the model guessed. The trace showed me exactly where my code acted on that guess. That's where I put the check.
+
+And if I want to train on those decisions later, [what do I store when Saturday's complaint arrives after I've already scored Friday's booking?](/blog/storage-for-reinforcement-learning)

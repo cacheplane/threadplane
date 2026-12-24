@@ -8,7 +8,6 @@ export const HERO_EYEBROW = 'LangGraph & AG-UI';
  */
 export const HERO_H1_LINES: readonly string[] = [
   'The open source',
-  '(and free)',
   'threadplane for agents',
 ];
 export const HERO_H1 = HERO_H1_LINES.join(' ');

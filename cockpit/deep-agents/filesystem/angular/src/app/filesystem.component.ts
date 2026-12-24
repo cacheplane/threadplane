@@ -57,13 +57,17 @@ const SUGGESTIONS = [
     ExampleChatLayoutComponent,
   ],
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="deep-agents/filesystem"
       title="A workspace for the flight ahead."
       description="Build a runway note using fixed aviation lookup data. Read actual files and review proposed report changes before they run."
     >
       <chat placeholder="Ask for a runway note…" [welcomeDisabled]="true" main [agent]="agent" class="flex-1 min-w-0">
         <p chatInputFooter class="example-composer-help">Enter to send. Shift+Enter adds a new line.</p>
-        <p chatFooterStatus role="status" class="example-submission-status">{{ agent.status() === 'running' ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>
+        <p chatFooterStatus role="status" class="example-submission-status">{{
+          agent.interrupts().length ? 'Awaiting approval. Review the proposal in Files.'
+            : agent.status() === 'running' ? 'Receiving response…'
+            : agent.error() ? 'Response failed. Try again.' : 'Ready.'
+        }}</p>
         <div chatWelcomeSuggestions>
           @for (s of suggestions; track s.value) {
             <chat-welcome-suggestion
@@ -120,7 +124,6 @@ const SUGGESTIONS = [
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-        padding: 1rem;
         background: var(--tplane-chat-bg);
         color: var(--tplane-chat-text);
       }

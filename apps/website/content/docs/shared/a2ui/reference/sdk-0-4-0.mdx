@@ -1,0 +1,57 @@
+---
+description: "Look up Threadplane 0.4.0 bindings, client functions, validation and catalog negotiation before moving to A2UI 1.0."
+---
+
+# A2UI APIs in Threadplane 0.4.0
+
+Use this reference when maintaining a **Threadplane 0.4.0** app that reads **A2UI v0.9** messages. The version of the npm package and the version of the messages are separate. In 0.4.0, standalone Basic 1.0 forms use the `/v1` entry points.
+
+Moving to native A2UI 1.0? Follow the [Angular migration guide](/docs/angular/a2ui/guides/message-protocol#upgrade-angular-from-a2ui-09-or-091) or the [React migration guide](/docs/react/a2ui/guides/message-protocol#upgrade-react-from-a2ui-09-or-091). A saved v0.9 binding such as `{ path: '/guest' }` needs a new shape, `{ '@path': '/guest' }`, as well as a new frame version.
+
+## Client metadata
+
+These types come from `@threadplane/a2ui` in 0.4.0.
+
+| Type | Fields and purpose |
+| --- | --- |
+| `A2uiClientCapabilities` | Advertise catalog IDs in `supportedCatalogIds: string[]` and optionally provide definitions in `inlineCatalogs`. |
+| `A2uiClientDataModel` | Read the model for one surface from `surfaces[surfaceId]`. Each entry holds a record of data values. |
+| `A2uiTheme` | Supply any of `primaryColor`, `iconUrl` and `agentDisplayName` as strings. |
+
+## Dynamic values
+
+Use `resolveDynamic(value, model, scope?, registry?)` from `@threadplane/a2ui` to read a binding. For a repeated item, `A2uiScope` holds its `basePath` and `item`. A relative path reads from that item’s location. A path beginning with a slash reads from the model root.
+
+```ts
+import { resolveDynamic } from '@threadplane/a2ui';
+
+const model = { guests: [{ name: 'Ada' }] };
+const scope = { basePath: '/guests/0', item: model.guests[0] };
+resolveDynamic({ path: 'name' }, model, scope); // 'Ada'
+resolveDynamic({ path: '/guests/0/name' }, model); // 'Ada'
+```
+
+`isPathRef(value)` checks for a string `path`. `isFunctionCall(value)` checks for a string `call`. Neither guard verifies that the path exists or that the client has registered the function.
+
+## Client functions
+
+In `@threadplane/a2ui`, `createA2uiFunctionRegistry(overrides?)` starts with the standard functions. An override with the same name replaces the default. The returned `A2uiFunctionRegistry` is a read-only map from names to implementations.
+
+An `A2uiFunctionImpl` takes an argument record and an `A2uiFunctionContext`. Call `ctx.resolveArg(value)` to evaluate a nested binding. The optional `ctx.locale` supplies a locale for formatting. Pass the registry as the fourth argument to `resolveDynamic`. A call without a registry or a matching implementation returns `undefined`.
+
+## Validation and actions
+
+Use these exports from `@threadplane/content/a2ui` with a v0.9 surface snapshot.
+
+1. Read the current value with `resolveA2uiValue(surface, value, basePath?)`. For a repeated field, pass the path of the specific list item.
+2. Run `evaluateA2uiChecks(surface)`. Each `A2uiCheckFailure` identifies the component and message, with optional `path` and `basePath` for a bound field or repeated item.
+3. If validation fails, `A2uiValidationErrorMessage` describes the v0.9 error envelope. Its `error` contains `code: 'VALIDATION_FAILED'`, `surfaceId`, `message` and an optional `path`.
+4. For a valid event, call `createA2uiActionMessage(surface, sourceComponentId, timestamp?, basePath?)`. It resolves context values and returns the message for your transport to send. It returns `null` when the component or event action is missing.
+
+## LangGraph sessions
+
+The `A2uiClientCapabilities` type in `@threadplane/langgraph` accepts a read-only list of supported catalog IDs and optional inline catalogs. Set the session’s `a2uiClientCapabilities` option to include them under `a2ui_client_capabilities` on runs with input.
+
+## React catalogs
+
+In `@threadplane/react/a2ui`, `a2uiClientCapabilities()` returns a new object with the v0.9 Basic catalog ID in `supportedCatalogIds`. For an AG-UI run, put that object in the run state under `a2ui_client_capabilities`.

@@ -337,6 +337,10 @@ function fixture(t, framework = 'react') {
       (extension === '.js' ? bundle : compilation).inputs[path] = sha256;
       artifacts['@threadplane/content'].push({ path: local, sha256 });
     }
+    const runtimePath = 'node_modules/@threadplane/a2ui/src/v1/index.js';
+    const runtimeHash = put(consumer, runtimePath, runtimePath);
+    bundle.inputs[runtimePath] = runtimeHash;
+    artifacts['@threadplane/a2ui'].push({ path: 'src/v1/index.js', sha256: runtimeHash });
     const local = 'src/index.d.ts',
       path = 'node_modules/@threadplane/a2ui/' + local;
     const sha256 = put(consumer, path, path);
@@ -454,7 +458,7 @@ for (const mutation of [
   'missing profile',
   'ordinary substitution',
   'provenance mismatch',
-  'protocol runtime',
+  'missing protocol runtime',
   'missing protocol declarations',
   'missing content declarations',
   'missing content runtime',
@@ -469,13 +473,8 @@ for (const mutation of [
       record.profile = record.provenance.profile = 'react-langgraph';
     if (mutation === 'provenance mismatch')
       record.provenance.profile = 'react-langgraph';
-    if (mutation === 'protocol runtime')
-      record.provenance.bundler.inputs[
-        'node_modules/@threadplane/a2ui/index.js'
-      ] =
-        record.provenance.compiler.inputs[
-          'node_modules/@threadplane/a2ui/src/index.d.ts'
-        ];
+    if (mutation === 'missing protocol runtime')
+      delete record.provenance.bundler.inputs['node_modules/@threadplane/a2ui/src/v1/index.js'];
     if (mutation === 'missing protocol declarations')
       delete record.provenance.compiler.inputs[
         'node_modules/@threadplane/a2ui/src/index.d.ts'

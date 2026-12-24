@@ -17,8 +17,13 @@ import { homedir, tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { getAngularLane } from './angular-versions.mjs';
-import { applyAngularLane, strictNpmEnv } from './consumer-package.mjs';
+import {
+  applyAngularLane,
+  refreshConsumerDependencies,
+  strictNpmEnv,
+} from './consumer-package.mjs';
 import { requireSmokeNpm } from './toolchain-policy.mjs';
+import { parseRuntimePort } from './runtime-port.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const TEMPLATE_DIR = join(SCRIPT_DIR, 'template');
@@ -30,6 +35,9 @@ const DEMO_ENVIRONMENTS_DIR = resolve(
   'src',
   'environments'
 );
+// Demo files that import a package which is not published. The consumer gets
+// these versions instead: it may only use what npm can install.
+const OVERRIDES_DIR = join(SCRIPT_DIR, 'overrides', 'app');
 const CHECKLIST = join(SCRIPT_DIR, 'CHECKLIST.md');
 const DEFAULT_TARGET = join(homedir(), 'tmp', 'threadplane');
 
@@ -86,6 +94,7 @@ function parseArgs(argv) {
     else if (arg === '--no-start') options.start = false;
     else if (arg === '--build') options.build = true;
     else if (arg === '--runtime') options.runtime = true;
+    else if (arg === '--port') options.port = parseRuntimePort(readValue());
     else if (arg === '--local-dist-root') options.localDistRoot = readValue();
     else if (arg === '--pack-destination')
       options.packDestination = readValue();
@@ -100,6 +109,9 @@ function parseArgs(argv) {
     }
   }
 
+  if (options.port !== undefined && !options.runtime) {
+    throw new Error('--port requires --runtime');
+  }
   return options;
 }
 
@@ -191,6 +203,7 @@ async function main() {
     await cp(TEMPLATE_DIR, target, { recursive: true });
     console.log(`→ Copying app code from ${DEMO_APP_DIR} ...`);
     await cp(DEMO_APP_DIR, join(target, 'src', 'app'), { recursive: true });
+    await cp(OVERRIDES_DIR, join(target, 'src', 'app'), { recursive: true });
     console.log(`→ Copying environments from ${DEMO_ENVIRONMENTS_DIR} ...`);
     await cp(DEMO_ENVIRONMENTS_DIR, join(target, 'src', 'environments'), {
       recursive: true,
@@ -210,11 +223,13 @@ async function main() {
   console.log('→ Wrote SMOKE_RUN.md');
 
   if (doInstall) {
-    console.log('\n→ Running npm install ...');
+    // Re-resolve the peer set together when the target has older Angular pins.
+    const command = action === 'update' ? 'update' : 'install';
+    console.log(`\n→ Running npm ${command} ...`);
     console.log(
       `Angular lane ${angularLane.major}: framework ${angularLane.dependencies['@angular/core']}, TypeScript ${angularLane.devDependencies.typescript}, Node >=${angularLane.node}`
     );
-    await runChild('npm', ['install'], { cwd: target, env: strictNpmEnv() });
+    await runChild('npm', [command], { cwd: target, env: strictNpmEnv() });
   }
 
   if (options.build) {
@@ -226,7 +241,7 @@ async function main() {
     console.log('\n→ Running backend-free runtime compatibility smoke ...');
     await runChild(
       process.execPath,
-      [join(SCRIPT_DIR, 'runtime-smoke.mjs'), '--target', target],
+      runtimeCommandArgs(target, options),
       { cwd: SCRIPT_DIR }
     );
   }
@@ -259,7 +274,7 @@ async function resolvePublishedVersion() {
     }).trim();
   } catch (error) {
     console.error(
-      'Could not resolve @threadplane/angular/chat version from npm:',
+      'Could not resolve @threadplane/angular version from npm:',
       error.message
     );
     exit(1);
@@ -305,6 +320,10 @@ async function writeConsumerPackage({
   const pkgPath = join(target, 'package.json');
   const packageJson = JSON.parse(await readFile(pkgPath, 'utf8'));
   const pkg = applyAngularLane(packageJson, angularLane);
+  const template = JSON.parse(
+    await readFile(join(TEMPLATE_DIR, 'package.json'), 'utf8')
+  );
+  refreshConsumerDependencies(pkg, template);
 
   for (const { name } of THREADPLANE_PACKAGES) {
     if (!pkg.dependencies?.[name]) continue;
@@ -388,6 +407,12 @@ function runChild(cmd, args, opts = {}) {
     );
     child.on('error', rejectP);
   });
+}
+
+export function runtimeCommandArgs(target, { port }) {
+  const args = [join(SCRIPT_DIR, 'runtime-smoke.mjs'), '--target', target];
+  if (port !== undefined) args.push('--port', String(port));
+  return args;
 }
 
 export { parseArgs, THREADPLANE_PACKAGES };

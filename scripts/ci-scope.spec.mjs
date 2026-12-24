@@ -167,6 +167,11 @@ it('requires CI validation when Agents startup or its lifecycle checks change', 
     assert.equal(hasGlobalCiFileChange([path]), true, path);
 });
 
+it('requires CI validation when the shared script entry guard changes', () => {
+  for (const path of ['scripts/entry-point.mjs', 'scripts/entry-point.spec.mjs'])
+    assert.equal(hasGlobalCiFileChange([path]), true, path);
+});
+
 function selectedLibraryLane(workflow, lane) {
   const job = workflow.split('\n  library:\n')[1].split(/^ {2}[A-Za-z0-9_-]+:\s*$/m)[0];
   const [header, ...steps] = job.split(/(?=^ {6}- )/m);
@@ -329,6 +334,21 @@ const GROWTH_LIFECYCLE_TAGS = ['scope:growth-lifecycle'];
 
 describe('initial-load size gate', () => {
   for (const file of ['scripts/footprint/initial-load.mjs', 'scripts/footprint/budgets.json'])
+    it(`requires library for ${file}`, () => {
+      assert.deepEqual(classifyFromAffected([file], []), {
+        ...emptyScope(),
+        library: true,
+      });
+    });
+});
+
+describe('decisions compatibility gate', () => {
+  for (const file of [
+    'fixtures/decisions/systemone/decisions/placeholder.json',
+    'fixtures/generative-ui/turns.json',
+    'libs/intelligent-ui/src/runtime.ts',
+    'packages/threadplane-middleware/uv.lock',
+  ])
     it(`requires library for ${file}`, () => {
       assert.deepEqual(classifyFromAffected([file], []), {
         ...emptyScope(),

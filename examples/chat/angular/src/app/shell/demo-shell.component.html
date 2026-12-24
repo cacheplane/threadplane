@@ -156,11 +156,10 @@
   }
 
   <chat-history-search-palette
-    [cdkTrapFocus]="paletteOpen()"
-    (keydown.escape)="paletteOpen.set(false)"
     [(open)]="paletteOpen"
     [(query)]="searchQuery"
     [results]="searchResults()"
+    [loading]="threadsSvc.status() === 'loading'"
     (threadSelected)="onSearchSelect($event)"
     (closed)="paletteOpen.set(false)"
   />

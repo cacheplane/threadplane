@@ -675,6 +675,32 @@ const capabilityModuleData: RegisteredCapabilityModule[] = [
     devPort: 4406,
   },
   {
+    id: 'render-intelligent-ui-angular',
+    runtimeAdapter: 'none',
+    manifestIdentity: {
+      product: 'render',
+      section: 'core-capabilities',
+      topic: 'intelligent-ui',
+      page: 'overview',
+      language: 'angular',
+    },
+    title: 'Render Intelligent UI (Angular)',
+    docsPath: '/docs/angular/render/guides/intelligent-ui',
+    promptAssetPaths: ['cockpit/render/intelligent-ui/angular/prompts/intelligent-ui.md'],
+    codeAssetPaths: [
+      'cockpit/render/intelligent-ui/angular/src/main.ts',
+      'cockpit/render/intelligent-ui/angular/src/app.ts',
+      'cockpit/render/intelligent-ui/playback.ts',
+      'libs/intelligent-ui/demo/room-service.ts',
+      'libs/intelligent-ui/demo/answer-view.ts',
+      'libs/intelligent-ui/demo/chart.ts',
+      'cockpit/render/intelligent-ui/prepare.mts',
+    ],
+    backendAssetPaths: [],
+    runtimeUrl: 'render/intelligent-ui',
+    devPort: 4407,
+  },
+  {
     id: 'chat-messages-python',
     runtimeAdapter: 'langgraph',
     manifestIdentity: {
@@ -838,6 +864,7 @@ const capabilityModuleData: RegisteredCapabilityModule[] = [
     ],
     codeAssetPaths: [
       'cockpit/chat/generative-ui/angular/src/app/generative-ui.component.ts',
+      'cockpit/chat/generative-ui/angular/src/app/dashboard.ts',
       'cockpit/chat/generative-ui/angular/src/app/app.config.ts',
     ],
     backendAssetPaths: [
@@ -1020,16 +1047,16 @@ export const capabilityModules: readonly RegisteredCapabilityModule[] =
   Object.freeze(capabilityModuleData.map(freezeCapabilityDescriptor));
 
 /** Frontend variants are separate from the canonical Angular catalog. */
-const reactPreviews = [
-  { topic: 'streaming', title: 'LangGraph Streaming (React preview)' },
-  { topic: 'interrupts', title: 'LangGraph Interrupts (React preview)' },
-  { topic: 'memory', title: 'LangGraph Memory (React preview)' },
-  { topic: 'client-tools', title: 'LangGraph Client Tools (React preview)' },
-  { topic: 'persistence', title: 'LangGraph Persistence (React preview)' },
-  { topic: 'durable-execution', title: 'LangGraph Durable Execution (React preview)' },
-  { topic: 'subgraphs', title: 'LangGraph Subgraphs (React preview)' },
-  { topic: 'time-travel', title: 'LangGraph Time Travel (React preview)' },
-  { topic: 'deployment-runtime', title: 'LangGraph Deployment Runtime (React preview)' },
+const reactExamples = [
+  { topic: 'streaming', title: 'LangGraph Streaming (React)' },
+  { topic: 'interrupts', title: 'LangGraph Interrupts (React)' },
+  { topic: 'memory', title: 'LangGraph Memory (React)' },
+  { topic: 'client-tools', title: 'LangGraph Client Tools (React)' },
+  { topic: 'persistence', title: 'LangGraph Persistence (React)' },
+  { topic: 'durable-execution', title: 'LangGraph Durable Execution (React)' },
+  { topic: 'subgraphs', title: 'LangGraph Subgraphs (React)' },
+  { topic: 'time-travel', title: 'LangGraph Time Travel (React)' },
+  { topic: 'deployment-runtime', title: 'LangGraph Deployment Runtime (React)' },
 ] as const;
 
 const agUiStreamingReact = (() => {
@@ -1038,7 +1065,7 @@ const agUiStreamingReact = (() => {
   if (!canonical || !frontend) throw new Error('AG-UI Streaming frontend registration is missing');
   return freezeCapabilityDescriptor({
     ...canonical, id: 'ag-ui-streaming-python-react', frontend: 'react',
-    title: 'AG-UI Streaming (React preview)',
+    title: 'AG-UI Streaming (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'canonical-transcript.ts', 'connection.ts', 'main.tsx'].map(file => `cockpit/ag-ui/streaming/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1048,7 +1075,7 @@ const chatGenerativeUiReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-generative-ui-react');
   if (!canonical || !frontend) throw new Error('Chat Generative UI frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-generative-ui-python-react', frontend: 'react', title: 'Chat Generative UI (React preview)',
+    ...canonical, id: 'chat-generative-ui-python-react', frontend: 'react', title: 'Chat Generative UI (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'connection.ts', 'dashboard-views.tsx', 'dashboard-data.ts', 'dashboard-spec.ts', 'tool-evidence.ts', 'observation.ts', 'terminal.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/generative-ui/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1059,7 +1086,7 @@ const chatTimelineReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-timeline-react');
   if (!canonical || !frontend) throw new Error('Chat Timeline frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-timeline-python-react', frontend: 'react', title: 'Chat Timeline (React preview)',
+    ...canonical, id: 'chat-timeline-python-react', frontend: 'react', title: 'Chat Timeline (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'checkpoints.ts', 'preview.ts', 'authority.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/timeline/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1070,7 +1097,7 @@ const chatThreadsReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-threads-react');
   if (!canonical || !frontend) throw new Error('Chat Threads frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-threads-python-react', frontend: 'react', title: 'Chat Threads (React preview)',
+    ...canonical, id: 'chat-threads-python-react', frontend: 'react', title: 'Chat Threads (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'authority.ts', 'records.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/threads/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1081,7 +1108,7 @@ const chatSubagentsReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-subagents-react');
   if (!canonical || !frontend) throw new Error('Chat Subagents frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-subagents-python-react', frontend: 'react', title: 'Chat Subagents (React preview)',
+    ...canonical, id: 'chat-subagents-python-react', frontend: 'react', title: 'Chat Subagents (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'authority.ts', 'projection.ts', 'children.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/subagents/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1092,7 +1119,7 @@ const chatToolCallsReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-tool-calls-react');
   if (!canonical || !frontend) throw new Error('Chat Tool Calls frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-tool-calls-python-react', frontend: 'react', title: 'Chat Tool Calls (React preview)',
+    ...canonical, id: 'chat-tool-calls-python-react', frontend: 'react', title: 'Chat Tool Calls (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'authority.ts', 'projection.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/tool-calls/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1103,7 +1130,7 @@ const chatInterruptsReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-interrupts-react');
   if (!canonical || !frontend) throw new Error('Chat Interrupts frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-interrupts-python-react', frontend: 'react', title: 'Chat Interrupts (React preview)',
+    ...canonical, id: 'chat-interrupts-python-react', frontend: 'react', title: 'Chat Interrupts (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'authority.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/interrupts/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1114,7 +1141,7 @@ const chatInputReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-input-react');
   if (!canonical || !frontend) throw new Error('Chat Input frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-input-python-react', frontend: 'react', title: 'Chat Input (React preview)',
+    ...canonical, id: 'chat-input-python-react', frontend: 'react', title: 'Chat Input (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/input/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1125,7 +1152,7 @@ const agUiA2uiReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-ag-ui-a2ui-react');
   if (!canonical || !frontend) throw new Error('AG-UI A2UI frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'ag-ui-a2ui-python-react', frontend: 'react', title: 'AG-UI A2UI (React preview)',
+    ...canonical, id: 'ag-ui-a2ui-python-react', frontend: 'react', title: 'AG-UI A2UI (React)',
     codeAssetPaths: [...['app.tsx', 'application.ts', 'connection.ts', 'terminal.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/ag-ui/a2ui/react/src/${file}`), ...['index.ts', 'data.ts', 'protocol.ts', 'form.ts', 'actions.ts', 'views.tsx', 'surface.ts'].map(file => `libs/cockpit-a2ui-react/src/${file}`)],
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1136,7 +1163,7 @@ const chatA2uiReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-a2ui-react');
   if (!canonical || !frontend) throw new Error('Chat A2UI frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-a2ui-python-react', frontend: 'react', title: 'Chat A2UI (React preview)',
+    ...canonical, id: 'chat-a2ui-python-react', frontend: 'react', title: 'Chat A2UI (React)',
     codeAssetPaths: [...['app.tsx', 'application.ts', 'connection.ts', 'terminal.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/a2ui/react/src/${file}`), ...['index.ts', 'data.ts', 'protocol.ts', 'form.ts', 'actions.ts', 'views.tsx', 'surface.ts'].map(file => `libs/cockpit-a2ui-react/src/${file}`)],
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1147,7 +1174,7 @@ const chatDebugReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-debug-react');
   if (!canonical || !frontend) throw new Error('Chat Debug frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-debug-python-react', frontend: 'react', title: 'Chat Debug (React preview)',
+    ...canonical, id: 'chat-debug-python-react', frontend: 'react', title: 'Chat Debug (React)',
     codeAssetPaths: [...['app.tsx', 'application.ts', 'authority.ts', 'checkpoint-page.ts', 'inspection-values.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/debug/react/src/${file}`), 'cockpit/chat/debug/react/project.json'],
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1158,7 +1185,7 @@ const chatThemingReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-theming-react');
   if (!canonical || !frontend) throw new Error('Chat Theming frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-theming-python-react', frontend: 'react', title: 'Chat Theming (React preview)',
+    ...canonical, id: 'chat-theming-python-react', frontend: 'react', title: 'Chat Theming (React)',
     codeAssetPaths: [...['app.tsx', 'application.ts', 'connection.ts', 'themes.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/theming/react/src/${file}`), 'cockpit/chat/theming/react/project.json'],
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1169,7 +1196,7 @@ const chatMessagesReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-chat-messages-react');
   if (!canonical || !frontend) throw new Error('Chat Messages frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'chat-messages-python-react', frontend: 'react', title: 'Chat Messages (React preview)',
+    ...canonical, id: 'chat-messages-python-react', frontend: 'react', title: 'Chat Messages (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/chat/messages/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
   });
@@ -1181,7 +1208,7 @@ const agUiInterruptsReact = (() => {
   if (!canonical || !frontend) throw new Error('AG-UI Interrupts frontend registration is missing');
   return freezeCapabilityDescriptor({
     ...canonical, id: 'ag-ui-interrupts-python-react', frontend: 'react',
-    title: 'AG-UI Interrupts (React preview)',
+    title: 'AG-UI Interrupts (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'approval-policy.ts', 'connection.ts', 'main.tsx'].map(file => `cockpit/ag-ui/interrupts/react/src/${file}`),
     backendAssetPaths: ['graph.py', 'native_agent.py', 'server.py'].map(file => `cockpit/ag-ui/interrupts/python/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
@@ -1194,7 +1221,7 @@ const agUiToolViewsReact = (() => {
   if (!canonical || !frontend) throw new Error('AG-UI Tool Views frontend registration is missing');
   return freezeCapabilityDescriptor({
     ...canonical, id: 'ag-ui-tool-views-python-react', frontend: 'react',
-    title: 'AG-UI Tool Views (React preview)',
+    title: 'AG-UI Tool Views (React)',
     codeAssetPaths: ['app.tsx','application.ts','tool-view-policy.ts','weather-card.tsx','connection.ts','main.tsx'].map(file => `cockpit/ag-ui/tool-views/react/src/${file}`),
     backendAssetPaths: ['graph.py','server.py'].map(file => `cockpit/ag-ui/tool-views/python/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
@@ -1207,7 +1234,7 @@ const agUiClientToolsReact = (() => {
   if (!canonical || !frontend) throw new Error('AG-UI Client Tools frontend registration is missing');
   return freezeCapabilityDescriptor({
     ...canonical, id: 'ag-ui-client-tools-python-react', frontend: 'react',
-    title: 'AG-UI Client Tools (React preview)',
+    title: 'AG-UI Client Tools (React)',
     codeAssetPaths: [
       ...['app.tsx', 'tools.ts', 'booking.tsx', 'application.ts', 'projection.ts', 'weather-card.tsx', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/ag-ui/client-tools/react/src/${file}`),
       'cockpit/ag-ui/client-tools/react/project.json',
@@ -1223,7 +1250,7 @@ const mafReact = (() => {
   if (!canonical || !frontend) throw new Error('MAF React frontend registration is missing');
   return freezeCapabilityDescriptor({
     ...canonical, id: 'runtimes-microsoft-agent-framework-react', frontend: 'react',
-    title: 'Microsoft Agent Framework expenses (React preview)',
+    title: 'Microsoft Agent Framework expenses (React)',
     codeAssetPaths: [
       ...['app.tsx', 'application.ts', 'approval-policy.ts', 'expense-projection.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/runtimes/microsoft-agent-framework/react/src/${file}`),
       'cockpit/runtimes/microsoft-agent-framework/react/project.json',
@@ -1239,7 +1266,7 @@ const strandsReact = (() => {
   if (!canonical || !frontend) throw new Error('Strands React frontend registration is missing');
   return freezeCapabilityDescriptor({
     ...canonical, id: 'runtimes-aws-strands-react', frontend: 'react',
-    title: 'AWS Strands meetings (React preview)',
+    title: 'AWS Strands meetings (React)',
     codeAssetPaths: [
       ...['app.tsx', 'application.ts', 'approval-policy.ts', 'schedule-projection.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/runtimes/aws-strands/react/src/${file}`),
       'cockpit/runtimes/aws-strands/react/project.json',
@@ -1255,7 +1282,7 @@ const mastraReact = (() => {
   if (!canonical || !frontend) throw new Error('Mastra React frontend registration is missing');
   return freezeCapabilityDescriptor({
     ...canonical, id: 'runtimes-mastra-react', frontend: 'react',
-    title: 'Mastra reservations (React preview)',
+    title: 'Mastra reservations (React)',
     codeAssetPaths: [
       ...['app.tsx', 'application.ts', 'approval-policy.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/runtimes/mastra/react/src/${file}`),
       'cockpit/runtimes/mastra/react/project.json',
@@ -1270,7 +1297,7 @@ const agUiJsonRenderReact = (() => {
   const frontend=getCockpitFrontends().find(entry=>entry.project==='cockpit-ag-ui-json-render-react');
   if(!canonical||!frontend)throw new Error('AG-UI JSON Render frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical,id:'ag-ui-json-render-python-react',frontend:'react',title:'AG-UI JSON Render (React preview)',
+    ...canonical,id:'ag-ui-json-render-python-react',frontend:'react',title:'AG-UI JSON Render (React)',
     codeAssetPaths:['app.tsx','application.ts','dashboard-policy.ts','dashboard-data.ts','dashboard-spec.ts','dashboard-views.tsx','connection.ts','main.tsx'].map(file=>`cockpit/ag-ui/json-render/react/src/${file}`),
     backendAssetPaths:['graph.py','dashboard_tools.py','server.py'].map(file=>`cockpit/ag-ui/json-render/python/src/${file}`),
     runtimeUrl:frontend.runtimePath,devPort:frontend.port,
@@ -1282,7 +1309,7 @@ const agUiSubagentsReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-ag-ui-subagents-react');
   if (!canonical || !frontend) throw new Error('AG-UI Subagents frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'ag-ui-subagents-python-react', frontend: 'react', title: 'AG-UI Subagents (React preview)',
+    ...canonical, id: 'ag-ui-subagents-python-react', frontend: 'react', title: 'AG-UI Subagents (React)',
     codeAssetPaths: ['app.tsx','application.ts','children.ts','policy.ts','connection.ts','main.tsx'].map(file => `cockpit/ag-ui/subagents/react/src/${file}`),
     backendAssetPaths: ['graph.py','server.py','streaming/subagent_emitting_agent.py','streaming/subagent_stream_handler.py'].map(file => `cockpit/ag-ui/subagents/python/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
@@ -1294,7 +1321,7 @@ const renderSpecReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-spec-rendering-react');
   if (!canonical || !frontend) throw new Error('Render Spec frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'render-spec-rendering-python-react', frontend: 'react', title: 'Render Spec (React preview)',
+    ...canonical, id: 'render-spec-rendering-python-react', frontend: 'react', title: 'Render Spec (React)',
     promptAssetPaths: [], backendAssetPaths: [],
     codeAssetPaths: ['app.tsx','playback.ts','projection.ts','specs.ts','views.tsx','main.tsx','styles.css'].map(file => `cockpit/render/spec-rendering/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
@@ -1306,7 +1333,7 @@ const renderStateReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-state-management-react');
   if (!canonical || !frontend) throw new Error('State Management frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'render-state-management-python-react', frontend: 'react', title: 'State Management (React preview)',
+    ...canonical, id: 'render-state-management-python-react', frontend: 'react', title: 'State Management (React)',
     promptAssetPaths: [], backendAssetPaths: [],
     codeAssetPaths: ['app.tsx','state.ts','playback.ts','projection.ts','specs.ts','views.tsx','main.tsx','styles.css'].map(file => `cockpit/render/state-management/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
@@ -1318,7 +1345,7 @@ const renderRepeatReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-repeat-loops-react');
   if (!canonical || !frontend) throw new Error('Repeat Loops frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'render-repeat-loops-python-react', frontend: 'react', title: 'Repeat Loops (React preview)',
+    ...canonical, id: 'render-repeat-loops-python-react', frontend: 'react', title: 'Repeat Loops (React)',
     promptAssetPaths: [], backendAssetPaths: [],
     codeAssetPaths: ['app.tsx','items.ts','playback.ts','projection.ts','specs.ts','views.tsx','main.tsx','styles.css'].map(file => `cockpit/render/repeat-loops/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
@@ -1330,7 +1357,7 @@ const renderRegistryReact = (() => {
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-registry-react');
   if (!canonical || !frontend) throw new Error('Component Registry frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'render-registry-python-react', frontend: 'react', title: 'Component Registry (React preview)',
+    ...canonical, id: 'render-registry-python-react', frontend: 'react', title: 'Component Registry (React)',
     promptAssetPaths: [], backendAssetPaths: [],
     codeAssetPaths: ['app.tsx','playback.ts','projection.ts','specs.ts','views.tsx','main.tsx','styles.css'].map(file => `cockpit/render/registry/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
@@ -1350,7 +1377,7 @@ const renderElementReact = (() => {
     ...canonical,
     id: 'render-element-rendering-python-react',
     frontend: 'react',
-    title: 'Element Rendering (React preview)',
+    title: 'Element Rendering (React)',
     promptAssetPaths: [],
     backendAssetPaths: [],
     codeAssetPaths: [
@@ -1367,12 +1394,30 @@ const renderElementReact = (() => {
   });
 })();
 
+const intelligentUiReact = (() => {
+  const canonical = capabilityModules.find(descriptor => descriptor.id === 'render-intelligent-ui-angular');
+  const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-intelligent-ui-react');
+  if (!canonical || !frontend) throw new Error('Intelligent UI frontend registration is missing');
+  return freezeCapabilityDescriptor({
+    ...canonical, id: 'render-intelligent-ui-react', frontend: 'react', title: 'Intelligent UI (React)',
+    codeAssetPaths: [
+      'cockpit/render/intelligent-ui/react/src/main.tsx',
+      'cockpit/render/intelligent-ui/playback.ts',
+      'libs/intelligent-ui/demo/room-service.ts',
+      'libs/intelligent-ui/demo/react.tsx',
+      'libs/intelligent-ui/demo/chart.ts',
+      'cockpit/render/intelligent-ui/prepare.mts',
+    ],
+    runtimeUrl: frontend.runtimePath, devPort: frontend.port,
+  });
+})();
+
 const computedFunctionsReact = (() => {
   const canonical = capabilityModules.find(descriptor => descriptor.id === 'render-computed-functions-python');
   const frontend = getCockpitFrontends().find(entry => entry.project === 'cockpit-render-computed-functions-react');
   if (!canonical || !frontend) throw new Error('Computed Functions frontend registration is missing');
   return freezeCapabilityDescriptor({
-    ...canonical, id: 'render-computed-functions-python-react', frontend: 'react', title: 'Computed Functions (React preview)',
+    ...canonical, id: 'render-computed-functions-python-react', frontend: 'react', title: 'Computed Functions (React)',
     promptAssetPaths: [], backendAssetPaths: [],
     codeAssetPaths: ['app.tsx','functions.ts','playback.ts','projection.ts','specs.ts','views.tsx','main.tsx','styles.css'].map(file => `cockpit/render/computed-functions/react/src/${file}`),
     runtimeUrl: frontend.runtimePath, devPort: frontend.port,
@@ -1387,7 +1432,7 @@ const deepAgentsPlanningReact = (() => {
     ...canonical,
     id: 'deep-agents-planning-python-react',
     frontend: 'react',
-    title: 'Planning (React preview)',
+    title: 'Planning (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'connection.ts', 'plan-state.ts', 'tool-evidence.ts', 'terminal.ts', 'plan-panel.tsx', 'main.tsx', 'styles.css'].map(file => `cockpit/deep-agents/planning/react/src/${file}`),
     runtimeUrl: frontend.runtimePath,
     devPort: frontend.port,
@@ -1402,7 +1447,7 @@ const deepAgentsFilesystemReact = (() => {
     ...canonical,
     id: 'deep-agents-filesystem-python-react',
     frontend: 'react',
-    title: 'Filesystem (React preview)',
+    title: 'Filesystem (React)',
     codeAssetPaths: ['app.tsx', 'application.ts', 'connection.ts', 'workspace-state.ts', 'approval-state.ts', 'authority.ts', 'workspace-panel.tsx', 'approval-panel.tsx', 'main.tsx', 'styles.css'].map(file => `cockpit/deep-agents/filesystem/react/src/${file}`),
     runtimeUrl: frontend.runtimePath,
     devPort: frontend.port,
@@ -1417,7 +1462,7 @@ const deepAgentsSubagentsReact = (() => {
     ...canonical,
     id: 'deep-agents-subagents-python-react',
     frontend: 'react',
-    title: 'Subagents (React preview)',
+    title: 'Subagents (React)',
     codeAssetPaths: [
       ...['app.tsx', 'application.ts', 'connection.ts', 'authority.ts', 'projection.ts', 'children.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/deep-agents/subagents/react/src/${file}`),
       'cockpit/deep-agents/subagents/react/project.json',
@@ -1435,7 +1480,7 @@ const deepAgentsMemoryReact = (() => {
     ...canonical,
     id: 'deep-agents-memory-python-react',
     frontend: 'react',
-    title: 'Memory (React preview)',
+    title: 'Memory (React)',
     codeAssetPaths: [
       ...['app.tsx', 'application.ts', 'connection.ts', 'authority.ts', 'browser-scope.ts', 'memory-projection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/deep-agents/memory/react/src/${file}`),
       'cockpit/deep-agents/memory/react/project.json',
@@ -1453,7 +1498,7 @@ const deepAgentsSkillsReact = (() => {
     ...canonical,
     id: 'deep-agents-skills-python-react',
     frontend: 'react',
-    title: 'Skills (React preview)',
+    title: 'Skills (React)',
     codeAssetPaths: [
       ...['app.tsx', 'application.ts', 'connection.ts', 'authority.ts', 'index-projection.ts', 'read-projection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/deep-agents/skills/react/src/${file}`),
       'cockpit/deep-agents/skills/react/project.json',
@@ -1498,7 +1543,8 @@ export const frontendCapabilityModules: readonly RegisteredCapabilityModule[] =
     renderRegistryReact,
     renderElementReact,
     computedFunctionsReact,
-    ...reactPreviews.map(({ topic, title }) => {
+    intelligentUiReact,
+    ...reactExamples.map(({ topic, title }) => {
       const canonical = capabilityModules.find((descriptor) => descriptor.id === `langgraph-${topic}-python`);
       const frontend = getCockpitFrontends().find((entry) => entry.project === `cockpit-langgraph-${topic}-react`);
       if (!canonical || !frontend) throw new Error(`${topic} frontend registration is missing`);

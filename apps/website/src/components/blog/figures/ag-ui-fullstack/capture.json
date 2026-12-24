@@ -1,0 +1,36 @@
+{
+  "outcome": "success",
+  "request": {
+    "threadId": "3c0611df-f341-4918-b554-3f66b8c00b1c",
+    "runId": "936ea1b9-8a46-4000-9530-2facbbcbb173",
+    "protocolVersion": "1.0",
+    "state": {},
+    "messages": [
+      {
+        "id": "31e3c73f-64a8-4537-b70e-2691fcad9cf2",
+        "role": "user",
+        "content": "Plan a weekend in Portland"
+      }
+    ],
+    "tools": [],
+    "context": [],
+    "forwardedProps": {}
+  },
+  "events": [
+    {"type":"RUN_STARTED","threadId":"3c0611df-f341-4918-b554-3f66b8c00b1c","runId":"936ea1b9-8a46-4000-9530-2facbbcbb173","protocolVersion":"1.0"},
+    {"type":"STEP_STARTED","stepName":"generate"},
+    {"type":"TEXT_MESSAGE_START","messageId":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","role":"assistant"},
+    {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","delta":"Start at "},
+    {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","delta":"Powell’s Books "},
+    {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","delta":"on Saturday, "},
+    {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","delta":"then walk "},
+    {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","delta":"the waterfront "},
+    {"type":"TEXT_MESSAGE_CONTENT","messageId":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","delta":"on Sunday."},
+    {"type":"TEXT_MESSAGE_END","messageId":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb"},
+    {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Start at Powell’s Books on Saturday, then walk the waterfront on Sunday.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}],"tools":[]}},
+    {"type":"STEP_FINISHED","stepName":"generate"},
+    {"type":"STATE_SNAPSHOT","snapshot":{"messages":[{"content":"Plan a weekend in Portland","additional_kwargs":{},"response_metadata":{},"type":"human","name":null,"id":"31e3c73f-64a8-4537-b70e-2691fcad9cf2"},{"content":"Start at Powell’s Books on Saturday, then walk the waterfront on Sunday.","additional_kwargs":{},"response_metadata":{},"type":"ai","name":null,"id":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","tool_calls":[],"invalid_tool_calls":[],"usage_metadata":null}]}},
+    {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"31e3c73f-64a8-4537-b70e-2691fcad9cf2","role":"user","content":"Plan a weekend in Portland"},{"id":"lc_run--01a2a43a-c743-7572-a913-55b998e527fb","role":"assistant","content":"Start at Powell’s Books on Saturday, then walk the waterfront on Sunday."}]},
+    {"type":"RUN_FINISHED","threadId":"3c0611df-f341-4918-b554-3f66b8c00b1c","runId":"936ea1b9-8a46-4000-9530-2facbbcbb173"}
+  ]
+}

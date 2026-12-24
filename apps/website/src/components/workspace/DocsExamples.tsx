@@ -1,34 +1,46 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
-import type { DocsExample } from '../../lib/docs-examples';
+import {
+  unpackDocsExamples,
+  type PackedDocsExamples,
+} from '../../lib/docs-examples-wire';
 import { DocsSelect } from '../docs/DocsSelect';
 import { AngularMark, ReactMark } from '../ui/FrameworkMarks';
 
 export function DocsExamples({
-  examples,
+  examples: sent,
   framework = 'all',
 }: {
-  examples: readonly DocsExample[];
+  /** Whole records, or the compact form a page sends. */
+  examples: PackedDocsExamples;
   framework?: 'angular' | 'react' | 'all';
 }) {
+  const examples = useMemo(() => unpackDocsExamples(sent), [sent]);
   const [query, setQuery] = useState('');
   const [selectedFramework, setFramework] = useState(framework);
   const [library, setLibrary] = useState('all');
   const libraries = [
     ...new Set(examples.map((example) => example.library)),
   ].sort();
-  const filtered = examples.filter(
-    (example) =>
-      (selectedFramework === 'all' ||
-        example.framework === selectedFramework) &&
-      (library === 'all' || example.library === library) &&
-      `${example.title} ${example.description} ${example.library}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase())
-  );
+  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = examples.filter((example) => {
+    if (selectedFramework !== 'all' && example.framework !== selectedFramework)
+      return false;
+    if (library !== 'all' && example.library !== library) return false;
+    const text = [example.title, example.description, example.library, example.libraryLabel]
+      .join(' ')
+      .toLowerCase();
+    return terms.every((term) => {
+      if (term === 'react' || term === 'angular') return term === example.framework;
+      // The search hint calls these approvals. The guides call them interrupts.
+      if (term === 'approval' || term === 'approvals')
+        return text.includes('approv') || text.includes('interrupt');
+      return text.includes(term);
+    });
+  });
   return (
     <div className="docs-workspace-article">
       <section className="docs-examples" aria-labelledby="examples-heading">

@@ -31,6 +31,23 @@ const samples: { name: string; input: CardInput }[] = [
       author: { name: 'Brian Love', role: 'Founder, Cacheplane' },
     },
   },
+  {
+    name: 'og-card-author-photo',
+    input: {
+      template: 'og-card',
+      title: 'Threadplane 0.4.0 brings agent chat to React',
+      subtitle: 'Streaming, saved threads, generative UI and approvals.',
+      author: { name: 'Brian Love', role: 'Founder, Threadplane', photo: 'brian-love' },
+    },
+  },
+  {
+    name: 'x-card-author-photo',
+    input: {
+      template: 'x-card',
+      title: 'Threadplane 0.4.0 brings agent chat to React',
+      author: { name: 'Brian Love', role: 'Founder, Threadplane', photo: 'brian-love' },
+    },
+  },
 ];
 
 async function main(): Promise<void> {

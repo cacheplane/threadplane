@@ -188,10 +188,11 @@
 .library-feature-art > div {
   width: 100%;
 }
-.library-feature-art svg {
+.library-feature-art img {
   display: block;
   width: 100%;
   height: auto;
+  border-radius: var(--radius-xl);
 }
 .library-feature-art > p {
   margin: 0;
@@ -212,6 +213,11 @@
   color: var(--color-text-secondary);
   font-size: 19px;
   line-height: 1.55;
+}
+.library-section-heading a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
 }
 .library-demo-grid {
   display: grid;

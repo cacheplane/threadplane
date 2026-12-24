@@ -1,5 +1,8 @@
 import type { AgentSessionCustomEvent } from '@threadplane/core';
-import type { LangGraphPublication } from './langgraph-snapshot.js';
+import type {
+  LangGraphPublication,
+  LangGraphSnapshot,
+} from './langgraph-snapshot.js';
 import { ownLangGraphSnapshot } from './ownership.js';
 
 /** Backend-private publication. Listener failures are reported once to the
@@ -36,16 +39,26 @@ export function createPublication(
     }
   }
 
-  function publish(input: LangGraphPublication): void {
+  /** `published` is told the snapshots before and after this publication, once
+   * its listeners have been and before any command they, or it, queued. */
+  function publish(
+    input: LangGraphPublication,
+    published?: (before: LangGraphSnapshot, after: LangGraphSnapshot) => void
+  ): void {
     // Capture external ingress now, including when a listener queues a publish.
-    const captured = ownLangGraphSnapshot(input, current);
+    const base = current;
+    const captured = ownLangGraphSnapshot(input, base);
     schedule(() => {
-      const next = ownLangGraphSnapshot(captured, current);
-      if (next === current) return;
+      // Reconcile again only if a queued or reentrant publish changed the base.
+      const next =
+        current === base ? captured : ownLangGraphSnapshot(captured, current);
+      const before = current;
       current = next;
       notifying = true;
+      // An unchanged snapshot is nothing to a listener, only to the caller.
+      const told = next === before ? [] : [...listeners];
       try {
-        for (const listener of [...listeners]) {
+        for (const listener of told) {
           if (!listeners.has(listener)) continue;
           try {
             listener.notify();
@@ -57,6 +70,7 @@ export function createPublication(
             }
           }
         }
+        published?.(before, next);
       } finally {
         notifying = false;
       }

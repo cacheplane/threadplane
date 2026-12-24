@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, signal } from '@angular/core';
+import { Component, computed, effect, input, signal } from '@angular/core';
 import type { Spec } from '@json-render/core';
 import { RenderElementComponent } from '@threadplane/angular/render';
 
@@ -6,21 +6,27 @@ import { RenderElementComponent } from '@threadplane/angular/render';
 @Component({
   selector: 'a2ui-tabs',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Default,
   imports: [RenderElementComponent],
   template: `
     <div class="a2ui-tabs">
-      <div class="a2ui-tabs__tablist" role="tablist">
+      <div #list class="a2ui-tabs__tablist" role="tablist">
         @for (title of tabTitles(); track $index) {
           <button
             role="tab"
+            type="button"
+            [id]="prefix + '-tab-' + $index"
+            [attr.aria-controls]="prefix + '-panel'"
+            [tabIndex]="$index === activeIndex() ? 0 : -1"
             [class]="$index === activeIndex() ? 'a2ui-tabs__tab a2ui-tabs__tab--active' : 'a2ui-tabs__tab'"
             [attr.aria-selected]="$index === activeIndex()"
             (click)="selectTab($index)"
+            (keydown)="move($event, list)"
           >{{ title }}</button>
         }
       </div>
-      <div class="a2ui-tabs__panel" role="tabpanel">
+      <div class="a2ui-tabs__panel" role="tabpanel"
+        [id]="prefix + '-panel'"
+        [attr.aria-labelledby]="prefix + '-tab-' + activeIndex()">
         @if (activeChildKey(); as key) {
           <render-element [elementKey]="key" [spec]="spec()" />
         }
@@ -57,7 +63,7 @@ import { RenderElementComponent } from '@threadplane/angular/render';
 export class A2uiTabsComponent {
   /** Resolved tab titles from tabs[*].title — produced by surface-to-spec. */
   readonly tabTitles = input<string[]>([]);
-  /** v0.9: each child key corresponds to a tab's child (childKeys[i] ↔ tabTitles[i]). */
+  /** 1.0: each child key corresponds to a tab's child (childKeys[i] ↔ tabTitles[i]). */
   readonly childKeys = input<string[]>([]);
   readonly spec = input.required<Spec>();
   // Framework inputs required by the render harness.
@@ -65,6 +71,8 @@ export class A2uiTabsComponent {
   readonly emit = input<(event: string) => void>(() => { /* noop */ });
   readonly loading = input<boolean>(false);
 
+  private static nextId = 0;
+  protected readonly prefix = 'a2ui-tabs-' + ++A2uiTabsComponent.nextId;
   protected readonly activeIndex = signal(0);
 
   constructor() {
@@ -80,6 +88,29 @@ export class A2uiTabsComponent {
     const keys = this.childKeys();
     return idx >= 0 && idx < keys.length ? keys[idx] : null;
   });
+
+  protected move(event: KeyboardEvent, list: HTMLElement): void {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const tabs = list.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    const count = tabs.length;
+    if (!count) return;
+    let index: number;
+    switch (event.key) {
+      case 'Home': index = 0; break;
+      case 'End': index = count - 1; break;
+      case 'ArrowRight':
+      case 'ArrowLeft': {
+        const rtl = getComputedStyle(list).direction === 'rtl';
+        const step = (event.key === 'ArrowRight') !== rtl ? 1 : -1;
+        index = (this.activeIndex() + count + step) % count;
+        break;
+      }
+      default: return;
+    }
+    event.preventDefault();
+    this.selectTab(index);
+    tabs[index].focus();
+  }
 
   selectTab(index: number): void {
     this.activeIndex.set(index);

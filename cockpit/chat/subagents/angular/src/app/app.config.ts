@@ -22,6 +22,7 @@ export const appConfig: ApplicationConfig = {
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             throttle: 16,
             // Treat `task` tool calls as subagent dispatches: each child graph is
             // related to the call that started it, so agent.subagents() populates

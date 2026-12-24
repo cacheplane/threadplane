@@ -1,6 +1,11 @@
 // libs/angular/a2ui/src/envelope-normalizer.ts
 
-const ENVELOPE_KEYS = ['createSurface', 'updateComponents', 'updateDataModel', 'deleteSurface'] as const;
+const ENVELOPE_KEYS = [
+  'createSurface',
+  'updateComponents',
+  'updateDataModel',
+  'deleteSurface',
+] as const;
 
 /**
  * The parent LLM may emit envelope-tool arguments in four shapes (observed in
@@ -13,7 +18,7 @@ const ENVELOPE_KEYS = ['createSurface', 'updateComponents', 'updateDataModel', '
  * shapes in production, but the normalizer is the safety net.
  */
 export function normalizeEnvelopeArgs(
-  args: Record<string, unknown> | null | undefined,
+  args: Record<string, unknown> | null | undefined
 ): unknown[] | null {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return null;
 

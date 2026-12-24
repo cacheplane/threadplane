@@ -200,6 +200,8 @@ test('installed SDK confirms sequential and parallel specialists on one saved co
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Pipeline', exact: true }).click();
+  await expect(disclosure.locator('section').first()).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth
@@ -209,6 +211,7 @@ test('installed SDK confirms sequential and parallel specialists on one saved co
     path: testInfo.outputPath('subagents-mobile.png'),
     fullPage: true,
   });
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   const wire: Wire[] = await (await request.get('/__requests')).json();
   const runs = wire.filter((item) => item.path.endsWith('/runs/stream'));
   expect(wire.filter((item) => item.path.endsWith('/threads'))).toHaveLength(1);

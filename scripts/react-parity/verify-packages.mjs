@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import ts from 'typescript';
 import { buildSync } from 'esbuild';
 import { satisfies } from 'semver';
@@ -35,13 +35,6 @@ function stylesheetExport(subpath, entry) {
 }
 
 export function consumerSpecifiers(manifest) {
-  // The selected protocol package predates export maps. Exercise its actual
-  // installed root while keeping private scaffold export requirements strict.
-  if (manifest.name === '@threadplane/a2ui' && manifest.exports === undefined) {
-    const target = (path, extension) => typeof path === 'string' && path.startsWith('./') && !path.includes('\\') && path.slice(2).split('/').every(part => part && part !== '.' && part !== '..') && extension.test(path);
-    if (manifest.type !== 'module' || !target(manifest.types, /\.d\.ts$/) || !target(manifest.main, /\.m?js$/)) throw new Error('A2UI legacy root requires ESM main and declarations');
-    return [manifest.name];
-  }
   if (manifest.name === '@threadplane/react' && !manifest.exports?.['./markdown']) throw new Error('React ./markdown export required');
   if (manifest.name === '@threadplane/react' && (!manifest.exports?.['./debug'] || !manifest.exports?.['./debug/styles.css'])) throw new Error('React ./debug and ./debug/styles.css exports required');
   return Object.entries(manifest.exports).filter(([subpath, entry]) => !metadataExport(subpath, entry))
@@ -55,8 +48,8 @@ export function validatePackage(directory, { angularTransitions = angularTransit
   if (project === 'react' && (manifest.peerDependencies?.['react-dom'] !== '^19.2.4' || manifest.peerDependenciesMeta?.['react-dom']?.optional === true)) errors.push('React requires compatible nonoptional react-dom peer ^19.2.4.');
   const scaffold = foundationProjects.includes(project);
   errors.push(...manifestViolations(project, manifest, { angularTransitions, telemetryBrowserTransition }));
-  // React is the one foundation not yet released. Everything published ships
-  // at the release version with the metadata npm shows for it.
+  // Everything published ships at the release version with the metadata npm
+  // shows for it. A foundation held out of the release must stay private.
   if (privateProjects.includes(project) && manifest.private !== true) errors.push('Foundation package must remain private.');
   if (publishableProjects.includes(project)) {
     if (manifest.private === true) errors.push('Published package cannot be private.');
@@ -252,17 +245,19 @@ export type CitationSourceVisualFunctionContract = CitationDisplayAssert<Citatio
   const a2ui = specifiers.includes('@threadplane/react/a2ui') ? `
 type A2uiEqual<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 type A2uiAssert<T extends true> = T;
-export type A2uiSurfacePropsContract = A2uiAssert<A2uiEqual<import('@threadplane/react/a2ui').A2uiSurfaceProps, { readonly surface: import('@threadplane/content/a2ui').A2uiSurfaceSnapshot; readonly surfaces?: import('@threadplane/content/a2ui').A2uiSurfaces; readonly onAction?: (message: import('@threadplane/content/a2ui').A2uiActionMessage) => void; readonly onValidationError?: (error: import('@threadplane/content/a2ui').A2uiValidationErrorMessage) => void; readonly functions?: { readonly [name: string]: (args: { readonly [name: string]: import('@threadplane/content/a2ui').A2uiValue }) => void }; readonly catalog?: import('@threadplane/react/render').ReactRenderRegistry; readonly pendingFallback?: import('react').ComponentType<import('@threadplane/react/render').RenderViewProps> | null; readonly className?: string }>>;
-export type A2uiSurfaceParameterContract = A2uiAssert<A2uiEqual<Parameters<typeof import('@threadplane/react/a2ui').A2uiSurface>[0], import('@threadplane/react/a2ui').A2uiSurfaceProps>>;
-export type A2uiMessageContentContract = A2uiAssert<A2uiEqual<import('@threadplane/react/a2ui').A2uiMessageContent, { readonly messageId?: string; readonly source: string; readonly streaming: boolean; readonly skeleton?: import('react').ReactNode }>>;
-export type A2uiMessageSurfacesParameterContract = A2uiAssert<A2uiEqual<Parameters<typeof import('@threadplane/react/a2ui').A2uiMessageSurfaces>[0], import('@threadplane/react/a2ui').A2uiMessageSurfacesProps>>;
-export type A2uiMessageSurfacesPropsContract = A2uiAssert<A2uiEqual<{ [K in keyof import('@threadplane/react/a2ui').A2uiMessageSurfacesProps]: import('@threadplane/react/a2ui').A2uiMessageSurfacesProps[K] }, { readonly content: import('@threadplane/react/a2ui').A2uiMessageContent; readonly onAction?: import('@threadplane/react/a2ui').A2uiSurfaceProps['onAction']; readonly onValidationError?: import('@threadplane/react/a2ui').A2uiSurfaceProps['onValidationError']; readonly functions?: import('@threadplane/react/a2ui').A2uiSurfaceProps['functions']; readonly catalog?: import('@threadplane/react/a2ui').A2uiSurfaceProps['catalog']; readonly pendingFallback?: import('@threadplane/react/a2ui').A2uiSurfaceProps['pendingFallback']; readonly className?: string }>>;
-export type A2uiSurfaceWriterContract = A2uiAssert<A2uiEqual<import('@threadplane/react/a2ui').A2uiSurfaceWriter, { readonly editable: boolean; readonly write: (path: string | undefined, value: import('@threadplane/content/a2ui').A2uiValue) => void }>>;
-export type A2uiSurfacesSetValueContract = A2uiAssert<A2uiEqual<import('@threadplane/content/a2ui').A2uiSurfaces['setValue'], (surfaceId: string, path: string, value: import('@threadplane/content/a2ui').A2uiValue) => boolean>>;
-export type A2uiCreateActionMessageContract = A2uiAssert<A2uiEqual<typeof import('@threadplane/content/a2ui').createA2uiActionMessage, (surface: import('@threadplane/content/a2ui').A2uiSurfaceSnapshot, sourceComponentId: string, timestamp?: string, basePath?: string) => import('@threadplane/content/a2ui').A2uiActionMessage | null>>;
-export type A2uiResolveValueContract = A2uiAssert<A2uiEqual<typeof import('@threadplane/content/a2ui').resolveA2uiValue, (surface: import('@threadplane/content/a2ui').A2uiSurfaceSnapshot, value: import('@threadplane/content/a2ui').A2uiValue, basePath?: string) => import('@threadplane/content/a2ui').A2uiValue>>;
-export type A2uiEvaluateChecksContract = A2uiAssert<A2uiEqual<typeof import('@threadplane/content/a2ui').evaluateA2uiChecks, (surface: import('@threadplane/content/a2ui').A2uiSurfaceSnapshot) => readonly import('@threadplane/content/a2ui').A2uiCheckFailure[]>>;
-export type A2uiValidationErrorContract = A2uiAssert<A2uiEqual<import('@threadplane/content/a2ui').A2uiValidationErrorMessage, { readonly version: 'v0.9'; readonly error: { readonly code: 'VALIDATION_FAILED'; readonly surfaceId: string; readonly path?: string; readonly message: string } }>>;
+type Runtime = import('@threadplane/a2ui').A2uiRuntime;
+type SurfaceProps = import('@threadplane/react/a2ui').A2uiSurfaceProps;
+type Reader = import('@threadplane/react/a2ui').A2uiMessageSurfacesProps;
+type Store = import('@threadplane/content/a2ui').A2uiSurfaces;
+export type A2uiSurfacePropsContract = A2uiAssert<{ runtime: Runtime; surfaceId: string } extends SurfaceProps ? true : false>;
+export type A2uiSurfaceParameterContract = A2uiAssert<A2uiEqual<Parameters<typeof import('@threadplane/react/a2ui').A2uiSurface>[0], SurfaceProps>>;
+export type A2uiMessageSurfacesParameterContract = A2uiAssert<A2uiEqual<Parameters<typeof import('@threadplane/react/a2ui').A2uiMessageSurfaces>[0], Reader>>;
+export type A2uiMessageContentContract = A2uiAssert<A2uiEqual<Reader['content'], import('@threadplane/react/a2ui').A2uiMessageContent>>;
+export type A2uiStoreContract = A2uiAssert<A2uiEqual<Store['runtime'], Runtime>>;
+export type A2uiActionContract = A2uiAssert<A2uiEqual<Parameters<NonNullable<Reader['onAction']>>[0], import('@threadplane/a2ui').A2uiActionMessage>>;
+export type A2uiVersionContract = A2uiAssert<A2uiEqual<import('@threadplane/a2ui').A2uiActionMessage['version'], '1.0'>>;
+export type A2uiMetadataContract = A2uiAssert<A2uiEqual<Parameters<NonNullable<Reader['onAction']>>[1], import('@threadplane/a2ui').TransportMetadata>>;
+export type A2uiValidationErrorContract = A2uiAssert<A2uiEqual<Parameters<NonNullable<Reader['onValidationError']>>[0], import('@threadplane/a2ui').A2uiErrorMessage>>;
 export type A2uiBasicCatalogContract = A2uiAssert<A2uiEqual<typeof import('@threadplane/react/a2ui').a2uiBasicCatalog, () => import('@threadplane/react/render').ReactRenderRegistry>>;
 ` : '';
   const debug = specifiers.includes('@threadplane/react/debug') ? `
@@ -331,7 +326,7 @@ export type WelcomeParameterContract = Assert<Equal<Parameters<typeof import('@t
 export type WelcomeSuggestionParameterContract = Assert<Equal<Parameters<typeof import('@threadplane/react/chat').WelcomeSuggestion>[0], WelcomeSuggestionProps>>;
 export type TimelineItemContract = Assert<Equal<TimelineItem, { readonly id: string; readonly label: string; readonly description?: string; readonly disabled?: boolean }>>;
 export type TimelineContract = Assert<Equal<TimelineProps, { readonly items: readonly TimelineItem[]; readonly onSelect: (id: string) => void; readonly selectedId?: string | null; readonly label?: string; readonly className?: string; readonly onReplay?: (id: string) => void; readonly onFork?: (id: string) => void; readonly renderItem?: (item: TimelineItem, isSelected: boolean, index: number) => ReactNode }>>;
-export type HistorySearchResultContract = Assert<Equal<HistorySearchResult, { readonly id: string; readonly title: string; readonly subtitle?: string }>>;
+export type HistorySearchResultContract = Assert<Equal<HistorySearchResult, { readonly id: string; readonly title: string; readonly subtitle?: string; readonly dateLabel?: string; readonly archived?: boolean }>>;
 export type HistorySearchPaletteContract = Assert<Equal<HistorySearchPaletteProps, { readonly open: boolean; readonly query: string; readonly results: readonly HistorySearchResult[]; readonly onQueryChange: (query: string) => void; readonly onSelect: (id: string) => void; readonly onClose: () => void; readonly loading?: boolean; readonly label?: string; readonly description?: string; readonly placeholder?: string; readonly closeLabel?: string; readonly className?: string; readonly returnFocusTo?: HTMLElement | null }>>;
 export type ConfirmDialogContract = Assert<Equal<ConfirmDialogProps, { readonly open: boolean; readonly title: string; readonly onConfirm: () => void; readonly onCancel: () => void; readonly body?: string; readonly confirmLabel?: string; readonly cancelLabel?: string; readonly tone?: 'normal' | 'destructive'; readonly pending?: boolean; readonly className?: string; readonly returnFocusTo?: HTMLElement | null }>>;
 export type ThreadRenameFormContract = Assert<Equal<ThreadRenameFormProps, { readonly value: string; readonly onValueChange: (value: string) => void; readonly onSubmit: () => void; readonly onCancel: () => void; readonly pending?: boolean; readonly error?: string; readonly label?: string; readonly className?: string }>>;
@@ -473,6 +468,7 @@ const SUPPORTED_EXPORTS = {
     'agentStateUpdateFromEvent',
     'onAgentStateUpdate',
   ],
+  'core/decisions': ['yesNo', 'choice', 'score', 'defineDecision', 'pickOne', 'pickMany', 'band'],
   'core/testing': [
     'createFakeAgentSession',
     'agentSessionConformanceScenarios',
@@ -550,10 +546,13 @@ const SUPPORTED_EXPORTS = {
   'react/debug': ['ChatDebug', 'StateDiff', 'useAgentDevtools'],
   'react/markdown': ['Markdown', 'MarkdownComponentsProvider', 'MarkdownCopyButton'],
   'react/render': ['RenderSpec', 'createRenderLifecycle', 'RenderDevtools', 'RenderPendingFallback'],
-  'react/a2ui': ['A2uiSurface', 'a2uiBasicCatalog', 'useA2uiSurfaceWriter', 'A2uiMessageSurfaces', 'a2uiClientCapabilities'],
-  'content/messages': ['createMessageContent', 'deriveDomain', 'deriveSourceType', 'deriveMonogram', 'monogramHue', 'formatPublished', 'monogramColor', 'citationTypeMeta', 'citationTypeLabel', 'citationSourceVisual'],
+  'react/a2ui': ['A2uiSurface', 'a2uiBasicCatalog', 'useA2uiSurfaceWriter', 'A2uiMessageSurfaces', 'a2uiRendererCapabilities', 'A2uiV1Surface'],
+  // The tracker and the locator are message-parts only: a value re-exported by
+  // content/messages would load with every chat. Unexpected exports fail below.
+  'content/messages': ['createMessageContent', 'classifyMessageContent', 'renderableSpec', 'a2uiMarker', 'interactiveLimits', 'interactiveEligible', 'loadMessageParts', 'presentMessage', 'deriveDomain', 'deriveSourceType', 'deriveMonogram', 'monogramHue', 'formatPublished', 'monogramColor', 'citationTypeMeta', 'citationTypeLabel', 'citationSourceVisual'],
+  'content/message-parts': ['createMessageParts', 'interactiveAnswerBlocks'],
   'content/json': ['createJson'],
-  'content/a2ui': ['createA2uiActionMessage', 'createA2uiSurfaces', 'evaluateA2uiChecks', 'resolveA2uiValue'],
+  'content/a2ui': ['createA2uiSurfaces', 'createA2uiMessageReader', 'replayA2uiSurface'],
   'content/render-state': ['createRenderState'],
 };
 
@@ -575,7 +574,7 @@ export function assertSupportedExports(project, entry) {
     if (!supported(entry[name], name))
       throw new Error(`${project} missing supported contract ${name}`);
   if (
-    ['core/testing', 'react', 'react/debug', 'react/chat', 'react/markdown', 'react/render', 'react/a2ui', 'content/messages', 'content/json', 'content/a2ui', 'content/render-state'].includes(project) &&
+    ['core/decisions', 'core/testing', 'react', 'react/debug', 'react/chat', 'react/markdown', 'react/render', 'react/a2ui', 'content/messages', 'content/message-parts', 'content/json', 'content/a2ui', 'content/render-state'].includes(project) &&
     Object.keys(entry).some((name) => !expected.includes(name))
   )
     throw new Error(`${project} has unexpected exports`);
@@ -658,4 +657,4 @@ selection.rowKey = 'other';
     else rmSync(temporary, { recursive: true, force: true });
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await verifyPackedConsumers(process.cwd(), { retain: process.argv.includes('--retain') });
+if (isEntryPoint(import.meta.url)) await verifyPackedConsumers(process.cwd(), { retain: process.argv.includes('--retain') });

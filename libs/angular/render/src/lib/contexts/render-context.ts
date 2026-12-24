@@ -1,5 +1,5 @@
 import { InjectionToken } from '@angular/core';
-import type { StateStore, ComputedFunction } from '@json-render/core';
+import type { StateStore, ComputedFunction, DirectiveRegistry } from '@json-render/core';
 import type { AngularRegistry } from '@threadplane/angular/render/registry';
 import type { RenderEvent } from '../render-event';
 
@@ -8,6 +8,7 @@ export interface RenderContext {
   registry: AngularRegistry;
   store: StateStore;
   functions?: Record<string, ComputedFunction>;
+  directives?: DirectiveRegistry;
   handlers?: Record<string, (params: Record<string, unknown>) => unknown | Promise<unknown>>;
   emitEvent?: (event: RenderEvent) => void;
   loading?: boolean;

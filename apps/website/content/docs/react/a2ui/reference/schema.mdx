@@ -1,0 +1,43 @@
+---
+title: "Schema"
+description: "Check the A2UI 1.0 frames, directives and action payloads used by React surfaces."
+---
+
+# A2UI 1.0 schema
+
+Import the public types from `@threadplane/a2ui`. The wire constant `A2UI_WIRE_VERSION` is `"1.0"`. Use `A2UI_MIME_TYPE` for `application/a2ui+json` and `basicCatalogId` for the canonical Basic catalog URL.
+
+## Messages
+
+| Type | Contents |
+| --- | --- |
+| `Inbound` or `A2uiMessage` | Version and one of the six operations below |
+| `Outbound` | Version and one action, error, agent function call or renderer function response |
+| `A2uiActionMessage` | An action with name, context, timestamp, source component ID and surface ID |
+| `A2uiErrorMessage` | A code and message, optionally identifying the surface, path or function call |
+| `TransportMetadata` | Optional `a2uiRendererDataModel` for explicitly shared models |
+| `Capabilities` | The supported catalog IDs keyed by wire version |
+
+| Inbound operation | Purpose |
+| --- | --- |
+| `createSurface` | Start a surface with a unique ID, optional default catalog, initial components and data |
+| `updateComponents` | Add or replace flat component descriptors by ID |
+| `updateDataModel` | Replace or delete a value at a path |
+| `deleteSurface` | End the surface and its pending work |
+| `callRendererFunction` | Request an explicitly permitted renderer function |
+| `agentFunctionResponse` | Resolve a pending function call with a value or error |
+
+## Components
+
+Every descriptor has an `id` and a `component`. The root is named `root`. Use `A2uiCatalogComponent` for the Basic discriminated union. The generic `A2uiComponent` also accepts extension-specific JSON. Runtime schema validation still applies.
+
+| Directive | Meaning |
+| --- | --- |
+| `@catalogId` | Override the default catalog on this component |
+| `@path` | Bind to data in a dynamic property |
+| `@call` | Resolve a catalog function with optional `args` |
+| `@checks` | Evaluate validation rules on this component |
+| `@accessibility` | Supply an accessible name, description, hidden state or live region |
+| `@metadata` | Carry component extension data |
+
+Use `A2uiNode` for resolved view state. Its instance key, named slots and writable bindings belong to a single runtime generation. Discard old handles after deletion.

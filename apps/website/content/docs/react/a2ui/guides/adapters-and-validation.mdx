@@ -1,0 +1,54 @@
+---
+title: "Adapters and Validation"
+description: "Wire a React guest form to an agent and validate the input before sending actions."
+---
+
+# Validate forms and transport messages
+
+Use a separate runtime for each session and creating agent. The transport owns delivery and retries. The runtime checks frames, resolves bindings and sends typed results.
+
+```ts
+import { createA2uiRuntime, createA2uiStream } from '@threadplane/a2ui';
+
+const runtime = createA2uiRuntime({
+  send(frame, metadata) {
+    if ('action' in frame) console.log(frame.action.name);
+    if ('error' in frame) console.warn(frame.error.code);
+    // Forward frame and metadata through the owning session.
+  }
+});
+const stream = createA2uiStream(runtime);
+stream.push('{"version":"1.0","createSurface":');
+stream.push('{"surfaceId":"trip"}}\n');
+stream.end();
+```
+
+A malformed line closes the reader. Stop the failing stream and report a safe error. Start a new reader for a new response. Keep the same runtime for follow-up turns from the same agent.
+
+## Block an invalid submission
+
+```ts
+const guest = { '@path': '/guest' };
+const checks = [{
+  condition: { '@call': 'required', args: { value: guest } },
+  message: 'Enter a guest name.'
+}];
+const controls = [
+  { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
+  { id: 'save', component: 'Button', child: 'label', '@checks': checks,
+    action: { event: { name: 'saveGuest', context: { guest } } } },
+  { id: 'label', component: 'Text', text: 'Save' }
+];
+```
+
+Reference `name` and `save` from a Column. The field displays its error. The button evaluates its own checks, so it can guard just this step of a longer form. Warnings and information remain visible without blocking. Validate the action and permissions again in the agent.
+
+For a Basic `DateTimeInput` bound to the model, `min` and `max` are inclusive. A date outside that range stays visible with an error. The runtime blocks actions that read it, even without button checks. For example, with `max: '2027-01-10'`, a guest can submit January 10 but must correct January 11. Use a `required` check to reject an empty field.
+
+If the surface shares its full model, the runtime also blocks its events and omits that model from other surfaces’ event metadata until the value is back in range.
+
+## Advertise only registered catalogs
+
+Pass `a2uiRendererCapabilities: runtime.capabilities` in the LangGraph or AG-UI session options. The Python middleware helper `a2ui_renderer_capabilities(state)` returns the versioned catalog list or `None`. Check membership before emitting a surface. Strands uses the same state key and returns versioned frames inside `a2ui_operations`.
+
+A host can obtain the A2A metadata object with `runtime.a2aMetadata()`. The host is responsible for its transport. A function call crossing the agent boundary needs a registered contract, argument and result checks and the appropriate allowed caller. Avoid installing privileged handlers from agent input.

@@ -1,3 +1,4 @@
+import { expectEmptySource } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
 import { test, expect, type Page } from '@playwright/test';
@@ -9,7 +10,7 @@ const reactFrame =
   /(?:localhost:4618(?:[/?#]|$)|\/render\/element-rendering\/react\/?(?:[?#]|$))/;
 const iframe = (page: Page) =>
   page.locator(
-    'iframe[title="Element Rendering (React preview) live example"]'
+    'iframe[title="Element Rendering (React) live example"]'
   );
 const frame = (page: Page) => iframe(page).contentFrame();
 
@@ -50,7 +51,7 @@ async function expectFreshRun(page: Page) {
     'Run'
   );
   await expect(iframe(page)).toBeVisible();
-  await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
+  await expectFrameworkControl(page, 'react');
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === reactRoute &&
@@ -71,9 +72,7 @@ async function expectFreshRun(page: Page) {
   await expect(
     example.getByRole('slider', { name: 'Playback position' })
   ).toHaveValue('0');
-  await expect(
-    example.getByRole('region', { name: 'Streaming JSON' }).locator('pre')
-  ).toHaveText('');
+  await expectEmptySource(example);
   await expect(
     example.getByRole('region', { name: 'Render output' })
   ).toContainText('Play a sample to see its view.');
@@ -103,7 +102,7 @@ test('React Element Rendering keeps local Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Element Rendering preview',
+      name: 'How do I hide a child element?',
       exact: true,
     })
   ).toBeVisible();
@@ -217,7 +216,6 @@ test('local React Element Rendering remains usable on a narrow screen', async ({
     waitUntil: 'domcontentloaded',
   });
   await expectFreshRun(page);
-  await expectFrameworkControl(page);
   const frame = page.frameLocator('iframe');
   await frame.getByRole('combobox', { name: 'Sample' }).selectOption('2');
   await frame.getByRole('checkbox', { name: 'Show detail' }).uncheck();

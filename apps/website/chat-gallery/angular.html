@@ -1,0 +1,374 @@
+@switch (name()) {
+  @case ('Chat') {
+    <chat
+      [agent]="agent"
+      placeholder="Write a message…"
+      (rate)="action.emit('Rated ' + $event.rating)"
+    />
+  }
+  @case ('ChatInput') {
+    <chat-input
+      [agent]="agent"
+      placeholder="Ask about Lisbon…"
+      (submitted)="action.emit($event)"
+    />
+  }
+  @case ('MessageList') {
+    <chat-message-list [agent]="agent">
+      <ng-template chatMessageTemplate="human" let-message>
+        <chat-message role="user">{{ message.content }}</chat-message>
+      </ng-template>
+      <ng-template chatMessageTemplate="ai">
+        <chat-message role="assistant"><chat-streaming-md [document]="answer" /></chat-message>
+      </ng-template>
+    </chat-message-list>
+  }
+  @case ('ApprovalCard') {
+    @if (decision()) {
+      <chat-status-panel [lead]="decision()" />
+    } @else {
+      <chat-approval-card
+        [agent]="agent"
+        presentation="inline"
+        [autoFocus]="false"
+        [request]="data.details"
+        [title]="data.approval"
+        approveLabel="Save"
+        cancelLabel="Cancel"
+        (action)="
+          decision.set(
+            $event === 'approve' ? 'Saved in this preview' : 'Save canceled'
+          )
+        "
+      >
+        <ng-template #body>{{ data.details }}</ng-template>
+      </chat-approval-card>
+    }
+  }
+  @case ('ApprovalDialog') {
+    <button class="demo-button" (click)="open.set(true)">Review itinerary</button>
+    @if (open()) {
+      <chat-approval-card
+        [agent]="agent"
+        presentation="dialog"
+        [request]="data.details"
+        [title]="data.approval"
+        approveLabel="Save"
+        (action)="
+          open.set(false);
+          action.emit(
+            $event === 'approve' ? 'Saved in this preview' : 'Save canceled'
+          )
+        "
+      >
+        <ng-template #body>{{ data.details }}</ng-template>
+      </chat-approval-card>
+    }
+  }
+  @case ('Interrupt') {
+    <chat-interrupt [agent]="agent" />
+  }
+  @case ('InterruptPanel') {
+    @if (decision() === 'edit' || decision() === 'respond') {
+      <chat-message-editor
+        [content]="decision() === 'edit' ? data.review : ''"
+        (send)="action.emit($event); decision.set('sent')"
+        (cancel)="decision.set('')"
+      />
+    } @else if (decision()) {
+      <chat-status-panel [lead]="data.reviewResult(decision())" />
+    } @else {
+      <chat-interrupt-panel [agent]="agent" (action)="decision.set($event)" />
+    }
+  }
+  @case ('ToolCalls') {
+    <chat-tool-calls [agent]="agent" [toolLabel]="data.toolLabel" />
+  }
+  @case ('Subagents') {
+    <chat-subagents [agent]="agent" />
+  }
+  @case ('ChatSidenav') {
+    <button class="demo-button" (click)="open.set(true)">Open conversations</button>
+    @if (open()) {
+      <chat-sidenav-scrim [open]="true" (dismiss)="open.set(false)" />
+      <chat-sidenav
+        mode="drawer"
+        [open]="true"
+        [threads]="data.threads"
+        [activeThreadId]="activeThread()"
+        [debug]="false"
+        (openChange)="open.set($event)"
+        (newChat)="open.set(false); action.emit('New chat')"
+        (threadSelected)="
+          activeThread.set($event); open.set(false); action.emit($event)
+        "
+        (searchOpened)="open.set(false); searchOpen.set(true)"
+      />
+    }
+    <chat-history-search-palette
+      [open]="searchOpen()"
+      (closed)="searchOpen.set(false)"
+      [(query)]="query"
+      [results]="data.searchThreads(query())"
+      (threadSelected)="
+        activeThread.set($event); action.emit($event); searchOpen.set(false)
+      "
+    />
+  }
+  @case ('ChatWindow') {
+    <chat-window>
+      <strong chatHeader>Trip planner</strong>
+      <chat-message chatBody role="user">{{
+        data.messages[0].content
+      }}</chat-message>
+      <chat-input
+        chatFooter
+        [agent]="agent"
+        placeholder="Ask about Lisbon…"
+        (submitted)="action.emit($event)"
+      />
+    </chat-window>
+  }
+  @case ('HistorySearchPalette') {
+    <button class="demo-button" (click)="open.set(true)">
+      Search conversations
+    </button>
+    <chat-history-search-palette
+      [open]="open()"
+      (closed)="open.set(false)"
+      [(query)]="query"
+      [results]="data.searchThreads(query())"
+      (threadSelected)="action.emit($event); open.set(false)"
+    />
+  }
+  @case ('OverflowMenu') {
+    <button
+      #trigger
+      class="demo-button"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="open()"
+      (click)="open.set(!open())"
+    >
+      Thread actions
+    </button>
+    <chat-overflow-menu
+      [open]="open()"
+      [anchor]="trigger"
+      [items]="data.menu"
+      (itemSelected)="action.emit($event); open.set(false)"
+      (closed)="open.set(false)"
+    />
+  }
+  @case ('Timeline') {
+    <chat-timeline
+      #timeline
+      [agent]="agent"
+      (checkpointSelected)="decision.set($event.id ?? '')"
+    >
+      <ng-template let-checkpoint>
+        <button
+          class="demo-button"
+          [attr.aria-pressed]="decision() === checkpoint.id"
+          (click)="timeline.selectCheckpoint(checkpoint)"
+        >
+          {{ checkpoint.label }}
+        </button>
+      </ng-template>
+    </chat-timeline>
+  }
+  @case ('TimelineSlider') {
+    <chat-timeline-slider
+      [agent]="agent"
+      (replayRequested)="action.emit('Replay ' + $event)"
+      (forkRequested)="action.emit('Fork ' + $event)"
+    />
+  }
+  @case ('ToolCallCard') {
+    <chat-tool-call-card [toolCall]="data.toolCall" />
+  }
+  @case ('CitationPreview') {
+    <chat-citation-preview [citation]="data.citations[0]" />
+  }
+  @case ('Welcome') {
+    <chat-welcome>
+      <chat-input
+        chatWelcomeInput
+        [agent]="agent"
+        placeholder="Ask about Lisbon…"
+        (submitted)="action.emit($event)"
+      />
+    </chat-welcome>
+  }
+  @case ('WelcomeSuggestion') {
+    <chat-welcome-suggestion
+      label="Explore Lisbon"
+      description="Build a three-day itinerary"
+      value="Explore Lisbon"
+      (selected)="action.emit($event)"
+    />
+  }
+  @case ('Suggestions') {
+    <chat-suggestions
+      [suggestions]="data.suggestions"
+      (selected)="action.emit($event)"
+    />
+  }
+  @case ('Select') {
+    <chat-select
+      [options]="data.options"
+      [(value)]="model"
+      menuLabel="Response style"
+    />
+  }
+  @case ('ChatMessage') {
+    <chat-message role="user">{{ data.messages[0].content }}</chat-message>
+  }
+  @case ('MessageEditor') {
+    @if (editing()) {
+      <chat-message-editor
+        [content]="draft()"
+        (send)="draft.set($event); editing.set(false)"
+        (cancel)="editing.set(false)"
+      />
+    } @else {
+      <chat-message role="user">{{ draft() }}</chat-message>
+      <button class="demo-button" (click)="editing.set(true)">Edit message</button>
+    }
+  }
+  @case ('MessageActions') {
+    <p class="sample-text">{{ data.childReply }}</p>
+    <chat-message-actions
+      [content]="data.childReply"
+      [canRegenerate]="false"
+      (contentCopied)="action.emit('Copied')"
+      (rate)="action.emit('Rated ' + $event)"
+    />
+  }
+  @case ('MessageVersions') {
+    <chat-message role="user">{{ data.versions[version()] }}</chat-message>
+    <chat-message-versions
+      [index]="version()"
+      [count]="data.versions.length"
+      (select)="version.set($event)"
+    />
+  }
+  @case ('TextTranscript') {
+    <threadplane-text-transcript [messages]="data.messages" />
+  }
+  @case ('Reasoning') {
+    <chat-reasoning
+      [content]="data.reasoning"
+      [delivery]="data.messages[1].delivery"
+      [durationMs]="2300"
+    />
+  }
+  @case ('Trace') {
+    <chat-trace state="done">
+      <span traceLabel>Trip research</span>
+      <span traceMeta>2 steps</span>
+      {{ data.childReply }}
+    </chat-trace>
+  }
+  @case ('ToolActivity') {
+    <chat-tool-activity [activity]="data.activity" />
+  }
+  @case ('ToolActivityGroup') {
+    <chat-tool-activity-group [activities]="data.activities" />
+  }
+  @case ('ToolObservation') {
+    <threadplane-tool-observation
+      [name]="data.activity.name"
+      [argumentsText]="data.activity.argumentsText"
+      [resultText]="data.activity.resultText"
+    />
+  }
+  @case ('SubagentCard') {
+    <chat-subagent-card [subagent]="subagent" />
+  }
+  @case ('Citations') {
+    <chat-citations [message]="data.sourced" />
+  }
+  @case ('CitationCard') {
+    <chat-citations-card [citation]="data.citations[0]" />
+  }
+  @case ('TypingIndicator') {
+    <chat-typing-indicator [agent]="agent" />
+  }
+  @case ('GenerativeUiSkeleton') {
+    <chat-genui-skeleton />
+  }
+  @case ('StatusPanel') {
+    <chat-status-panel tone="success" lead="Itinerary ready">{{
+      data.details
+    }}</chat-status-panel>
+  }
+  @case ('ChatError') {
+    @if (recovered()) {
+      <chat-status-panel tone="success" lead="Connected again" />
+    } @else {
+      <chat-error [agent]="agent" />
+    }
+  }
+  @case ('ScrollBubble') {
+    <chat-scroll-bubble
+      mode="idle"
+      (clicked)="action.emit('Jump to latest message')"
+    />
+  }
+  @case ('ThreadSidebar') {
+    <chat-thread-sidebar
+      [directory]="data.directory"
+      [activeThreadId]="activeThread()"
+      (threadSelected)="activeThread.set($event)"
+      (newChat)="activeThread.set(''); action.emit('New chat')"
+    />
+  }
+  @case ('ThreadList') {
+    <chat-thread-list
+      [threads]="data.threads"
+      [activeThreadId]="activeThread()"
+      [showNewThreadButton]="false"
+      (threadSelected)="activeThread.set($event)"
+    />
+  }
+  @case ('ProjectList') {
+    <chat-project-list
+      [projects]="data.projects"
+      [activeProjectId]="activeProject()"
+      [showNewProjectButton]="false"
+      (projectSelected)="activeProject.set($event)"
+    />
+  }
+  @case ('ConfirmDialog') {
+    <button class="demo-button" (click)="open.set(true)">Archive thread</button>
+    <chat-confirm-dialog
+      [open]="open()"
+      title="Archive thread?"
+      body="You can restore it from the archive."
+      confirmLabel="Archive"
+      (confirmed)="open.set(false); action.emit('Archived in this preview')"
+      (cancelled)="open.set(false)"
+    />
+  }
+  @case ('LauncherButton') {
+    <chat-launcher-button (clicked)="open.set(true)" /> @if (open()) {
+      <chat-popup
+        [(open)]="open"
+        [agent]="agent"
+        [shortcut]="null"
+      />
+    }
+  }
+  @case ('ChatPopup') {
+    <button class="demo-button" (click)="open.set(true)">Open popup</button>
+    @if (open()) {
+      <chat-popup [(open)]="open" [agent]="agent" [shortcut]="null" />
+    }
+  }
+  @case ('ChatSidebar') {
+    <button class="demo-button" (click)="open.set(true)">Open sidebar</button>
+    @if (open()) {
+      <chat-sidebar [(open)]="open" [agent]="agent" />
+    }
+  }
+}

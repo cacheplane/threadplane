@@ -33,6 +33,8 @@ test('installed native candidate keeps draft inert, shows actual pause, then app
     fullPage: true,
   });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Awaiting approval' })).toBeVisible();
   await page.screenshot({
     path: '/tmp/threadplane-filesystem-task3-paused-mobile.png',
     fullPage: true,
@@ -43,7 +45,9 @@ test('installed native candidate keeps draft inert, shows actual pause, then app
     )
   ).toBe(true);
   await page.getByRole('button', { name: 'Approve entire batch' }).click();
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Response saved.');
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
   await page
     .getByRole('button', { name: '/reports/kase-runway.md', exact: true })
     .click();

@@ -1,8 +1,10 @@
-import posthog, { type PostHogConfig } from 'posthog-js';
+// Evaluate the renderer in Next's instrumentation phase. The beforeInteractive
+// script in the root layout gives the browser a task boundary before Next
+// initializes the router and hydrates with this same module.
+import 'react-dom/client';
+import type { PostHogConfig } from 'posthog-js/dist/module.slim';
 import { shouldCaptureAnalytics } from '@threadplane/telemetry/browser';
-// Type-only: brings in the `window.__tplanePreAnalytics` declaration without
-// bundling the beacon, which app/layout.tsx already inlines into the HTML.
-import type {} from './src/lib/analytics/pre-analytics-beacon';
+import { startPostHog } from './src/lib/analytics/posthog';
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_TOKEN;
 const captureLocal = process.env.NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL === 'true';
@@ -37,6 +39,9 @@ export const POSTHOG_INIT_OPTIONS = {
   autocapture: true,
   capture_performance: { web_vitals: true },
   person_profiles: 'always',
+  // Keep persistence and event capture synchronous. Let the SDK start its
+  // extensions in the next task so they don't block input during init.
+  __preview_deferred_init_extensions: true,
   /*
    * The site runs no surveys, and the project's remote config already says
    * `surveys: false` — but that does NOT stop the 33.5KB `surveys.js` download.
@@ -49,13 +54,10 @@ export const POSTHOG_INIT_OPTIONS = {
   disable_surveys: true,
 } satisfies Partial<PostHogConfig>;
 
-if (shouldCaptureAnalytics({ token, captureLocal, host: browserHost })) {
-  posthog.init(token!, POSTHOG_INIT_OPTIONS);
+if (typeof window !== 'undefined') {
+  if (token && shouldCaptureAnalytics({ token, captureLocal, host: browserHost })) {
+    void startPostHog(token, POSTHOG_INIT_OPTIONS);
+  } else {
+    window.__tplanePreAnalytics?.disarm();
+  }
 }
-
-// Stand down the pre-analytics exit beacon inlined by app/layout.tsx. After
-// init, posthog-js owns the session and flushes its own events on unload; when
-// the gate above declines, PostHog never runs here and neither should the
-// beacon. Either way the two must never both report one visit. See
-// src/lib/analytics/pre-analytics-beacon.ts.
-if (typeof window !== 'undefined') window.__tplanePreAnalytics?.disarm();

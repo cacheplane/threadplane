@@ -20,6 +20,7 @@ import {
   libraryIntroPath,
   specialDocsPages,
 } from './docs-config';
+import galleries from './docs-galleries.json';
 import { readApiIndex, readApiSymbol } from './api-reference';
 import { apiSymbolHref } from './api-reference-model';
 import { getCanonicalUrl, getSitemapRoutes } from './site-metadata';
@@ -34,8 +35,8 @@ describe('framework narrative loader', () => {
     const react = getDocByPath('/docs/react/langgraph/guides/streaming');
     expect(angular?.document.scope).toBe('angular');
     expect(react?.document.scope).toBe('react');
-    expect(react?.title).toBe('React streaming preview');
-    expect(react?.body).toContain('experimental, private source-build packages');
+    expect(react?.title).toMatch(/stream/i);
+    expect(react?.body).toContain('frontend="react"');
     expect(react?.body).not.toBe(angular?.body);
     expect(react?.body).toContain('`useAgent`');
     expect(react?.body).not.toContain('\\`useAgent\\`');
@@ -54,10 +55,13 @@ describe('framework narrative loader', () => {
   });
 
   it('builds metadata for the same React variant as its article', () => {
+    const href = '/docs/react/langgraph/guides/streaming';
+    const article = getDocByPath(href);
+    if (!article) throw new Error(`Missing article: ${href}`);
     const metadata = getDocMetadata('langgraph', 'guides', 'streaming', 'react');
-    expect(metadata?.title).toContain('React streaming preview');
-    expect(metadata?.alternates?.canonical).toBe('/docs/react/langgraph/guides/streaming');
-    expect(metadata?.description).toContain('traveler');
+    expect(metadata?.title).toContain(article.title);
+    expect(metadata?.alternates?.canonical).toBe(href);
+    expect(metadata?.description).toBe(article.document.description);
   });
 
   it('loads React onboarding and its conversation walkthrough as canonical framework content', () => {
@@ -71,15 +75,14 @@ describe('framework narrative loader', () => {
     ]) {
       const doc = getDocByPath(`/docs/react/${id}`)!;
       expect(doc.document.scope, id).toBe('react');
-      expect(doc.body, id).toMatch(/private.*source.build/);
       expect(doc.body, id).not.toMatch(/provideAgent|injectAgent|npm (?:install|i) @threadplane\/react/);
     }
     const quickstart = getDocByPath('/docs/react/getting-started/quickstart')!.body;
     expect(quickstart).toContain('createFakeAgent');
-    expect(quickstart).toContain('<Chat session={agent}');
+    expect(quickstart).toContain('<AgentProvider createSession={createSession}>');
     expect(quickstart).toContain('/docs/react/getting-started/workbench');
-    expect(quickstart).toContain('/docs/react/langgraph/guides/streaming');
-    expect(quickstart).toContain('/docs/react/ag-ui/reference/event-mapping');
+    expect(quickstart).toContain('/docs/react/langgraph/getting-started/quickstart');
+    expect(quickstart).toContain('/docs/react/ag-ui/getting-started/quickstart');
     const workbench = getDocByPath('/docs/react/getting-started/workbench')!.body;
     expect(workbench).toContain('/docs/react/langgraph/getting-started/installation');
     expect(workbench).toContain('/docs/react/langgraph/getting-started/quickstart');
@@ -158,14 +161,6 @@ function getAllConfiguredDocFiles(): Array<{
   return [...configured, ...special];
 }
 
-// The shared concept guide contrasts both real APIs. This is not permission
-// to use unpublished packages in the published Angular installation recipes.
-function isLabeledSourceBuildImport(id: string, pkg: string, content: string): boolean {
-  return id === 'langgraph/concepts/conversation-turns'
-    && ['@threadplane/core', '@threadplane/react'].includes(pkg)
-    && content.includes('These native React packages are private repository builds;');
-}
-
 function findPackageImports(content: string): string[] {
   // Removed lines in migration diffs describe the pre-upgrade application.
   content = content.replace(/```diff\n[\s\S]*?\n```/g, (diff) =>
@@ -188,7 +183,6 @@ describe('website docs bindings', () => {
   it('lists all authored variants from the catalog', () => {
     const slugs = getAllDocSlugs();
     expect(slugs).toEqual(getNarrativeDocuments());
-    expect(slugs).toHaveLength(195);
     expect(slugs).toContainEqual(expect.objectContaining({
       library: 'langgraph',
       section: 'getting-started',
@@ -420,6 +414,10 @@ describe('website docs bindings', () => {
 
   it('includes every configured doc page in the sitemap routes', () => {
     const sitemapRoutes = getSitemapRoutes();
+    expect(sitemapRoutes).toContain('/docs/galleries');
+    for (const gallery of Object.values(galleries)) {
+      expect(sitemapRoutes).toContain(gallery.path);
+    }
 
     for (const { href } of getAllDocSlugs()) {
       expect(sitemapRoutes).toContain(href);
@@ -435,8 +433,10 @@ describe('website docs bindings', () => {
   it('does not contain stale or broken internal docs links', () => {
     const validDocsRoutes = new Set([
       '/docs',
+      '/docs/galleries',
       ...getNarrativeDocuments().map(document => document.href),
       ...specialDocsPages.map(page => page.path),
+      ...Object.values(galleries).map(gallery => gallery.path),
       ...getSitemapRoutes().filter((route) => route.startsWith('/docs/api/')),
     ]);
     const brokenLinks: string[] = [];
@@ -471,11 +471,14 @@ describe('website docs bindings', () => {
   it('uses package imports that match published package entry points', () => {
     const validPackages = new Set([
       '@threadplane/a2ui',
+      '@threadplane/a2ui/foundation',
       '@threadplane/ag-ui',
       '@threadplane/angular',
       '@threadplane/angular/testing',
       '@threadplane/angular/a2ui',
+      '@threadplane/angular/a2ui/foundation',
       '@threadplane/angular/chat',
+      '@threadplane/angular/chat/a2ui',
       '@threadplane/angular/chat/debug',
       '@threadplane/angular/chat/math',
       '@threadplane/angular/chat/threads',
@@ -510,7 +513,9 @@ describe('website docs bindings', () => {
         current = current.replace(stable, '');
       }
       for (const pkg of findPackageImports(current)) {
-        if (!validPackages.has(pkg) && !isLabeledSourceBuildImport(id, pkg, doc.content)) {
+        const comparison = id === 'langgraph/concepts/conversation-turns'
+          && pkg === '@threadplane/react' && doc.content.includes('/docs/react/getting-started/quickstart');
+        if (!validPackages.has(pkg) && !comparison) {
           invalidImports.push(`${id} -> ${pkg}`);
         }
       }
@@ -529,25 +534,20 @@ describe('website docs bindings', () => {
     ].join('\n'))).toEqual(['@threadplane/angular/chat', '@threadplane/chat']);
   });
 
-  it('limits private imports to the explicitly labeled comparison guide', () => {
-    const label = 'These native React packages are private repository builds;';
-    expect(isLabeledSourceBuildImport('langgraph/concepts/conversation-turns', '@threadplane/react', label)).toBe(true);
-    expect(isLabeledSourceBuildImport('langgraph/concepts/conversation-turns', '@threadplane/core', label)).toBe(true);
-    expect(isLabeledSourceBuildImport('langgraph/getting-started/quickstart', '@threadplane/react', label)).toBe(false);
-    expect(isLabeledSourceBuildImport('langgraph/concepts/conversation-turns', '@threadplane/react', '')).toBe(false);
-    expect(isLabeledSourceBuildImport('langgraph/concepts/conversation-turns', '@threadplane/content', label)).toBe(false);
-  });
-
-  it('keeps experimental source-build disclosures on every extracted React guide', () => {
-    const react = getAllDocSlugs('react');
-    expect(react).toHaveLength(76);
-    for (const document of react) {
-      const doc = getDocByPath(document.href)!;
+  it('keeps React descriptions current and never advertises a framework preview', () => {
+    const maturityLabel =
+      /React (?:SDK |package )?(?:is |remains )?(?:experimental|(?:\w+ ){0,3}preview)\b|experimental (?:native )?React|\brelease candidates?\b|\bunpublished\b/i;
+    expect('Preview a saved checkpoint').not.toMatch(maturityLabel);
+    expect('React streaming preview').toMatch(maturityLabel);
+    for (const document of getAllDocSlugs('react')) {
+      const doc = getDocByPath(document.href);
+      if (!doc) throw new Error(`Missing article: ${document.href}`);
       expect(readFrontmatterDescription(doc.content), document.id).toBe(document.description);
-      expect(doc.body, document.id).toMatch(/experimental/i);
-      expect(doc.body, document.id).toMatch(/private/i);
-      expect(doc.body, document.id).toMatch(/source.build/i);
-      expect(doc.body, document.id).not.toMatch(/npm (?:install|i) @threadplane\/react/);
+      expect(doc.content, document.id).not.toMatch(maturityLabel);
+      if (document.lessonId) {
+        expect(doc.body, document.id).toContain('<CardGroup');
+        expect(doc.body, document.id).toContain('href="/docs/react/');
+      }
     }
   });
 

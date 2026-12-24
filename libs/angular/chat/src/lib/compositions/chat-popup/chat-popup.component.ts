@@ -1,9 +1,10 @@
 // libs/angular/chat/src/lib/compositions/chat-popup/chat-popup.component.ts
-import { Component, ChangeDetectionStrategy, input, model, DestroyRef, inject, DOCUMENT, effect, output, contentChild } from '@angular/core';
+import { Component, ChangeDetectionStrategy, input, model, inject, DOCUMENT, effect, output, contentChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import type { Agent } from '../../agent';
 import type { ViewRegistry } from '@threadplane/angular/render';
 import type { ChatA2uiRenderer } from '../chat/chat-a2ui';
+import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from '../chat/chat-intelligent-ui';
 import type { ClientToolRegistry } from '../../client-tools/tool-def';
 import { ChatComponent } from '../chat/chat.component';
 import { ChatInterruptTemplateDirective } from '../chat/chat-interrupt-template.directive';
@@ -23,21 +24,27 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
   styles: [CHAT_HOST_TOKENS, `
     :host {
       position: fixed;
-      bottom: var(--tplane-chat-launcher-offset-y);
-      right: var(--tplane-chat-launcher-offset-x);
+      --popup-inset: calc(var(--tplane-chat-launcher-offset-x) + var(--tplane-chat-debug-claim-right, 0px) + env(safe-area-inset-right, 0px));
+      --popup-bottom: calc(var(--tplane-chat-debug-claim-bottom, 0px) + env(safe-area-inset-bottom, 0px));
+      bottom: calc(var(--tplane-chat-launcher-offset-y) + var(--popup-bottom));
+      inset-inline-end: var(--popup-inset);
       z-index: var(--tplane-chat-z-overlay-content, 30);
+    }
+    :host(:dir(rtl)) {
+      --popup-inset: calc(var(--tplane-chat-launcher-offset-x) + var(--tplane-chat-debug-claim-left, 0px) + env(safe-area-inset-left, 0px));
     }
     .chat-popup__launcher { position: relative; }
     .chat-popup__window {
       position: fixed;
-      top: calc(var(--tplane-chat-viewport-top, 0px) + max(1rem, calc(var(--tplane-chat-viewport-height, 100dvh) - 5rem - 600px)));
-      right: var(--tplane-chat-launcher-offset-x);
-      width: 24rem;
+      top: calc(var(--tplane-chat-viewport-top, 0px) + max(1rem, calc(var(--tplane-chat-viewport-height, 100dvh) - var(--popup-bottom) - 5rem - 600px)));
+      inset-inline-end: var(--popup-inset);
+      box-sizing: border-box;
+      width: min(24rem, calc(100vw - var(--tplane-chat-debug-claim-right, 0px) - var(--tplane-chat-debug-claim-left, 0px) - 2rem));
       height: 600px;
-      max-height: calc(var(--tplane-chat-viewport-height, 100dvh) - 6rem);
+      max-height: calc(var(--tplane-chat-viewport-height, 100dvh) - var(--popup-bottom) - 6rem);
       background: var(--tplane-chat-bg);
       border: 1px solid var(--tplane-chat-separator);
-      border-radius: var(--tplane-chat-radius-card);
+      border-radius: var(--tplane-chat-radius-sheet);
       box-shadow: var(--tplane-chat-elevation-float);
       transform-origin: bottom right;
       transform: scale(0.95) translateY(20px);
@@ -54,11 +61,21 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
       pointer-events: auto;
     }
     @media (max-width: 640px) {
-      .chat-popup__window { inset: var(--tplane-chat-viewport-top, 0px) 0 auto; width: 100%; height: var(--tplane-chat-viewport-height, 100dvh); max-height: var(--tplane-chat-viewport-height, 100dvh); box-sizing: border-box; border-radius: 0; }
+      .chat-popup__launcher[data-open="true"] { display: none; }
+      .chat-popup__window {
+        inset: var(--tplane-chat-viewport-top, 0px) var(--tplane-chat-debug-claim-right, 0px) auto var(--tplane-chat-debug-claim-left, 0px);
+        width: auto;
+        height: calc(var(--tplane-chat-viewport-height, 100dvh) - var(--tplane-chat-debug-claim-bottom, 0px));
+        max-height: none;
+        padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+        border-radius: 0;
+      }
     }
+    @media (prefers-reduced-motion: reduce) { .chat-popup__window { transition: none; } }
+    .chat-popup__close:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: -3px; }
     .chat-popup__close {
-      position: absolute; top: 8px; right: 8px;
-      width: 32px; height: 32px;
+      position: absolute; top: max(4px, env(safe-area-inset-top, 0px)); inset-inline-end: 4px;
+      width: 44px; height: 44px;
       background: transparent; border: 0; cursor: pointer;
       color: var(--tplane-chat-text-muted);
       border-radius: 50%;
@@ -70,10 +87,10 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
     .chat-popup__close:hover { background: var(--tplane-chat-surface-alt); color: var(--tplane-chat-text); }
   `],
   template: `
-    <div class="chat-popup__launcher">
+    <div class="chat-popup__launcher" [attr.data-open]="open()">
       <chat-launcher-button (clicked)="toggle()" />
     </div>
-    <div class="chat-popup__window" [attr.data-open]="open() ? 'true' : 'false'" [attr.inert]="open() ? null : ''" [attr.aria-hidden]="open() ? 'false' : 'true'" role="dialog" aria-modal="false">
+    <div class="chat-popup__window" [attr.data-open]="open() ? 'true' : 'false'" [attr.inert]="open() ? null : ''" [attr.aria-hidden]="open() ? 'false' : 'true'" role="dialog" aria-label="Chat" aria-modal="false">
       <button type="button" class="chat-popup__close" (click)="closeWindow()" aria-label="Close chat">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
       </button>
@@ -81,6 +98,8 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
         [agent]="agent()"
         [views]="views()"
         [a2ui]="a2ui()"
+        [intelligentUi]="intelligentUi()"
+        [intelligentUiLabels]="intelligentUiLabels()"
         [clientTools]="clientTools()"
         [modelOptions]="modelOptions()"
         [showModelPicker]="showModelPicker()"
@@ -112,6 +131,10 @@ export class ChatPopupComponent {
   readonly views = input<ViewRegistry | undefined>(undefined);
   /** Passed to the inner `<chat [a2ui]>`; see `ChatComponent.a2ui`. */
   readonly a2ui = input<ChatA2uiRenderer | undefined>(undefined);
+  /** Passed to the inner `<chat [intelligentUi]>`; see `ChatComponent.intelligentUi`. */
+  readonly intelligentUi = input<ChatIntelligentUiRenderer | undefined>(undefined);
+  /** Passed to the inner `<chat [intelligentUiLabels]>`; see `ChatComponent.intelligentUiLabels`. */
+  readonly intelligentUiLabels = input<Partial<ChatIntelligentUiInputs['labels']> | undefined>(undefined);
   /** Frontend-declared client tools forwarded to the inner `<chat>`. */
   readonly clientTools = input<ClientToolRegistry | undefined>(undefined);
   /** Forwarded to the inner <chat>. When non-empty, a model picker pill
@@ -147,13 +170,12 @@ export class ChatPopupComponent {
   /** Emitted when the user copies an assistant message. */
   readonly messageCopy = output<{ messageIndex: number; content: string }>();
 
-  private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
 
   constructor() {
     installFixedChatViewport();
     installChatSurfaceFocus(this.open, '.chat-popup__window', '.chat-popup__close', '.chat-popup__launcher button');
-    effect(() => {
+    effect((onCleanup) => {
       // Re-bind whenever shortcut/closeOnEscape change.
       const shortcut = this.shortcut();
       const closeOnEscape = this.closeOnEscape();
@@ -161,17 +183,19 @@ export class ChatPopupComponent {
       if (!win) return;
       const isMac = /Mac|iPhone|iPad/i.test(win.navigator.platform || win.navigator.userAgent);
       const handler = (e: KeyboardEvent): void => {
+        if (e.defaultPrevented || e.isComposing || this.document.querySelector('dialog[open], [aria-modal="true"]')) return;
         if (shortcut && e.key.toLowerCase() === shortcut.toLowerCase() && (isMac ? e.metaKey : e.ctrlKey)) {
           e.preventDefault();
           this.toggle();
           return;
         }
         if (closeOnEscape && this.open() && e.key === 'Escape') {
+          e.preventDefault();
           this.closeWindow();
         }
       };
       win.addEventListener('keydown', handler);
-      this.destroyRef.onDestroy(() => win.removeEventListener('keydown', handler));
+      onCleanup(() => win.removeEventListener('keydown', handler));
     });
   }
 

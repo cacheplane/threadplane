@@ -76,7 +76,7 @@ export class TripPlannerComponent {
 
 First, `createSession` identifies the backend graph; `chat` must be a graph key or assistant ID available on that server. `provideAgent` calls that function for each thread and passes the thread's `context`. Next, `injectAgent` retrieves the agent. Finally, `<chat>` submits input and renders the agent signals, including `messages()`, `status()`, and `error()`. The provider owns the session and its connection; the composition owns the presentation.
 
-React reads the same session contract, but the application owns the session instead of a provider. Its observer is small enough to show in full:
+React reads the same session contract. In this example the application supplies the session directly. Its observer is small enough to show in full:
 
 ```tsx
 import type { AgentSession } from '@threadplane/core';
@@ -96,7 +96,7 @@ export function ConversationText({ session }: { session: AgentSession }) {
 }
 ```
 
-`useAgent` reads the current snapshot and subscribes to changes. It does not create a conversation, submit a message, or dispose the session. The application that supplied `session` owns those actions. The [React streaming example](/docs/react/langgraph/guides/streaming) shows that owner and the richer `MessageList` presentation. These native React packages are private repository builds; the example is not an npm installation recipe.
+`useAgent` reads the current snapshot and subscribes to changes. It does not create a conversation, submit a message, or dispose the session. The application that supplied `session` owns those actions. The [React streaming example](/docs/react/langgraph/guides/streaming) shows that owner and the richer `MessageList` presentation. You can also let [AgentProvider](/docs/react/getting-started/quickstart) manage the session.
 
 ## A tool call adds work inside the turn
 

@@ -6,6 +6,7 @@ import type {
   CustomEvent,
 } from '@ag-ui/client';
 import type {
+  AgentDecision,
   AgentPlanStep,
   CompleteOutcome,
   DeepReadonly,
@@ -71,6 +72,8 @@ export interface Observation {
   readonly state: PlainValue;
   /** Steps the agent declared in the state's `todos` list, `[{ content, status }]`. Absent when the state holds no such list. */
   readonly plan?: readonly AgentPlanStep[];
+  /** Model decision records kept in the state's `decisions` list. Absent when the state holds no such list. */
+  readonly decisions?: readonly AgentDecision[];
   /** Children observed in the current root invocation. */
   readonly subagents: Subagents;
   /** Children with terminal evidence from earlier invocations, and children supplied at restore. Absent when there are none. */

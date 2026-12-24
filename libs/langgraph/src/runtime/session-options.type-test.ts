@@ -1,4 +1,7 @@
-import { createSession } from './create-session';
+import {
+  createSession,
+  type LangGraphDevelopmentToolsFactory,
+} from './create-session';
 
 export function assertSessionOptions() {
   createSession({
@@ -114,7 +117,7 @@ export function assertHostOptions() {
     initialValues: { topic: 'draft' },
     toMessage: (message) => message,
     throttle: 16,
-    a2uiClientCapabilities: { supportedCatalogIds: ['standard'] },
+    a2uiRendererCapabilities: { '1.0': { supportedCatalogIds: ['standard'] } },
     telemetry: (payload) => void payload.properties.requestType,
     reportOperationFailure: (code) => void (code === 'unauthorized'),
     // The deprecated name is still accepted.
@@ -154,7 +157,7 @@ export function assertHostOptions() {
     assistantId: 'agent',
     threadId: 'thread',
     // @ts-expect-error Capabilities name the supported catalogs.
-    a2uiClientCapabilities: {},
+    a2uiRendererCapabilities: {},
   });
   createSession({
     assistantId: 'agent',
@@ -163,6 +166,30 @@ export function assertHostOptions() {
     telemetry: true,
   });
   return session;
+}
+
+// The shape a framework binding's factory has, which this package never imports.
+declare const bindingTools: (about: { readonly adapter: string }) =>
+  | {
+      report(cause: string, changed: readonly string[]): void;
+      takeScriptedRun(): unknown | null;
+    }
+  | undefined;
+
+export function assertDevelopmentTools() {
+  const developmentTools: LangGraphDevelopmentToolsFactory = bindingTools;
+  createSession({ assistantId: 'agent', threadId: 'thread', developmentTools });
+  createSession({
+    assistantId: 'agent',
+    threadId: 'thread',
+    developmentTools: bindingTools,
+  });
+  createSession({
+    assistantId: 'agent',
+    threadId: 'thread',
+    // @ts-expect-error The factory returns the hooks, not a sink's report.
+    developmentTools: () => ({ report: (names: number) => names }),
+  });
 }
 
 export function assertAutoLoad() {

@@ -1,4 +1,6 @@
-import type { Message } from '@threadplane/core';
+import { ɵsameMessageHistory, type Message } from '@threadplane/core';
+import { isUniqueTranscript } from './message-reducer.js';
+import { freezeOwnedMessages, ownMessage } from './ownership.js';
 
 interface Timing {
   /** Where the message sat when last seen, to follow a replaced identifier. */
@@ -25,27 +27,27 @@ const settled = (message: Message) =>
  * unmeasured. Nothing here is stored or sent; a session created later knows no
  * durations.
  */
-export function createReasoningTimer(
-  now: () => number = () => Date.now()
-) {
+export function createReasoningTimer(now: () => number = () => Date.now()) {
   const timings = new Map<string, Timing>();
+  let previous:
+    | {
+        source: readonly Message[];
+        result: readonly Message[];
+        stampedPrefix: boolean;
+      }
+    | undefined;
 
   return {
     /** Returns the messages, stamping `reasoningDurationMs` where measured. */
     observe(messages: readonly Message[]): readonly Message[] {
+      const trusted = isUniqueTranscript(messages);
+      const prior = previous;
+      if (prior?.source === messages) return prior.result;
+      previous = undefined;
       let at: number | undefined;
       const clock = () => (at ??= now());
-      const present = new Set(messages.map((message) => message.id));
-      // A provisional stream identifier can be replaced in place by the saved
-      // one. The step is the same, so its timing follows the position.
       const replaced = new Map<number, Timing>();
-      for (const [id, timing] of timings) {
-        if (present.has(id)) continue;
-        timings.delete(id);
-        replaced.set(timing.index, timing);
-      }
-      let changed = false;
-      const stamped = messages.map((message, index) => {
+      function stamp(message: Message, index: number): Message {
         if (message.role !== 'assistant') return message;
         let timing = timings.get(message.id);
         if (!timing) {
@@ -67,10 +69,62 @@ export function createReasoningTimer(
         // A correction that removes the reasoning removes its time with it.
         if (!message.reasoning || timing.durationMs === undefined)
           return message;
-        changed = true;
-        return { ...message, reasoningDurationMs: timing.durationMs };
-      });
-      return changed ? stamped : messages;
+        const held = prior?.result[index];
+        if (
+          held &&
+          prior?.source[index] === message &&
+          held.reasoningDurationMs === timing.durationMs
+        )
+          return held;
+        const stamped = { ...message, reasoningDurationMs: timing.durationMs };
+        return trusted ? ownMessage(stamped) : stamped;
+      }
+
+      // Only reducer-proven unique transcripts can skip ID reconciliation.
+      // The stable prefix also preserves timings stamped on earlier steps.
+      if (trusted && prior && ɵsameMessageHistory(prior.source, messages)) {
+        const index = messages.length - 1;
+        const last = stamp(messages[index], index);
+        let result = messages;
+        if (prior.stampedPrefix || last !== messages[index]) {
+          const draft = [...prior.result];
+          draft[index] = last;
+          result = freezeOwnedMessages(draft, prior.result);
+        }
+        previous = {
+          source: messages,
+          result,
+          stampedPrefix: prior.stampedPrefix,
+        };
+        return result;
+      }
+
+      let result = messages;
+      let stampedPrefix = false;
+      if (
+        timings.size ||
+        messages.some((m) => m.role === 'assistant' && m.reasoning)
+      ) {
+        const present = new Set(messages.map((message) => message.id));
+        // A replacement ID can inherit a provisional step's timing by position.
+        for (const [id, timing] of timings) {
+          if (present.has(id)) continue;
+          timings.delete(id);
+          replaced.set(timing.index, timing);
+        }
+        let changed = false;
+        const stamped = messages.map((message, index) => {
+          const next = stamp(message, index);
+          if (next !== message) {
+            changed = true;
+            if (index !== messages.length - 1) stampedPrefix = true;
+          }
+          return next;
+        });
+        if (changed) result = trusted ? freezeOwnedMessages(stamped) : stamped;
+      }
+      if (trusted) previous = { source: messages, result, stampedPrefix };
+      return result;
     },
   };
 }

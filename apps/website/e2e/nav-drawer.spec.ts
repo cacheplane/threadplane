@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 /**
  * jsdom has no CSS and no layout engine, so `src/components/shared/Nav.spec.tsx`
@@ -89,13 +90,16 @@ test.describe('mobile nav drawer', () => {
 
     await librariesRow.click();
 
-    // The level actually pushed: the four package links are showing, not
+    // The level actually pushed: the library links are showing, not
     // just "the click handler ran" (which jsdom already proves).
     await expect(drawer.getByRole('button', { name: 'Back to menu' })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/langgraph/ })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/ag-ui/ })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/angular\/chat/ })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/angular\/render/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^AG-UI/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^Chat and conversations/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^Generative UI/ })).toBeVisible();
+    for (const href of ['/angular', '/react', '/human-in-the-loop', '/durable-threads']) {
+      await expect(drawer.locator('a[href="' + href + '"]')).toBeVisible();
+    }
     await expect(drawer.getByText('Not sure which one?')).toBeVisible();
     await expect(drawer.getByRole('link', { name: /Choosing an adapter/ })).toBeVisible();
   });
@@ -108,14 +112,14 @@ test.describe('mobile nav drawer', () => {
     await drawer.getByRole('button', { name: 'Libraries' }).click();
 
     await expect(drawer.getByRole('button', { name: 'Back to menu' })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/langgraph/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toBeVisible();
 
     await drawer.getByRole('button', { name: 'Back to menu' }).click();
 
     await expect(drawer.getByRole('button', { name: 'Libraries' })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Docs' })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Solutions' })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /@threadplane\/langgraph/ })).toHaveCount(0);
+    await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toHaveCount(0);
   });
 
   test('locks body scroll while open and releases it on close', async ({ page }) => {
@@ -146,13 +150,14 @@ test.describe('mobile nav drawer', () => {
     await page.goto('/docs');
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
-    const trigger = page.getByRole('button', { name: 'Open navigation', exact: true });
+    const trigger = browseDocsTrigger(page);
+    await expect(page.locator('nav[data-site-navigation]').getByRole('button', { name: 'Browse docs', exact: true })).toBeVisible();
     await trigger.click();
 
     const drawer = page.getByRole('dialog', { name: 'Documentation control plane', exact: true });
     await expect(drawer).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Framework', exact: true })).toBeVisible();
-    await expect(drawer.getByRole('button', { name: 'Choose a library' })).toBeVisible();
+    await expect(drawer.getByRole('tab', { name: 'Guides' })).toBeVisible();
     await expect(drawer.getByRole('button', { name: 'Search docs' })).toBeVisible();
 
     // Documentation has its own workspace drawer rather than the site menu.
@@ -166,4 +171,26 @@ test.describe('mobile nav drawer', () => {
     await expect(drawer).toBeHidden();
     await expect(page.getByRole('dialog', { name: 'Search documentation' })).toBeVisible();
   });
+});
+
+test.describe('site menu on a docs URL that renders the not-found page', () => {
+  // The docs header (48px, docs menu button in place of the site menu) is
+  // keyed on the /docs route, but a not-found or error page has no docs menu.
+  for (const width of [375, 900]) {
+    test(`keeps a visible, working site menu at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const response = await page.goto('/docs/angular/nope');
+      expect(response?.status()).toBe(404);
+      await expect(page.locator('.recovery-page')).toBeVisible();
+      // Phones keep the ordinary 64px header, not the 48px docs header.
+      if (width < 768)
+        expect((await page.locator('nav.nav-bar').boundingBox())?.height).toBe(64);
+      const open = page.getByRole('button', { name: 'Open menu' });
+      await expect(open).toBeVisible();
+      await open.click();
+      await expect(dialog(page)).toBeVisible();
+      // On a /docs URL the site menu opens at its docs level.
+      await expect(dialog(page).getByRole('link').first()).toBeVisible();
+    });
+  }
 });

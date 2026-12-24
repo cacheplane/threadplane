@@ -1,4 +1,5 @@
 import { readFile, readdir } from 'node:fs/promises';
+import { existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { DashboardLocal, InsightLocal, CohortLocal } from './schema.js';
 import { z } from 'zod';
@@ -514,7 +515,10 @@ async function main(): Promise<number> {
 }
 
 // Only run main when executed directly (not when imported by tests).
-const isDirectRun = process.argv[1] && resolvePath(process.argv[1]) === fileURLToPath(import.meta.url);
+const isDirectRun =
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (isDirectRun) {
   main().then((code) => process.exit(code));
 }

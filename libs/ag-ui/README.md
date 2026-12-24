@@ -11,16 +11,16 @@ The AG-UI backend for [Threadplane](https://github.com/cacheplane/threadplane), 
   </a>
 </p>
 
-Use the framework-neutral session directly or connect it to [Threadplane's Angular AI chat UI](https://threadplane.ai/chat). The React preview uses private source builds.
+Use the framework-neutral session directly or connect it to [Angular](https://threadplane.ai/docs/angular/ag-ui/getting-started/quickstart) or [React](https://threadplane.ai/docs/react/ag-ui/getting-started/quickstart).
 
 > Running on LangGraph Platform? See [`@threadplane/langgraph`](https://www.npmjs.com/package/@threadplane/langgraph): the same session contract with checkpoints, branches and saved threads.
 
 ## Install
 
-For an Angular app, install the matching 0.4.0-rc.3 release candidates. npm installs the required peers.
+Install the same version of the Angular and AG-UI packages. In an existing app, keep `@angular/router`, `@angular/common` and `@angular/core` on the same Angular version.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/ag-ui@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.5.0-rc.3 @threadplane/ag-ui@0.5.0-rc.3
 ```
 
 For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/ag-ui/getting-started/installation) for the Angular provider.
@@ -34,6 +34,16 @@ rxjs                ~7.8.0
 ```
 
 RxJS is the stream type of the AG-UI client itself. This package uses it only for `FakeAgent`.
+
+## Strands Agents
+
+[Connect an existing Python agent](https://threadplane.ai/integrations/strands-agents#connect) or run the [local TypeScript, Angular and React example](https://github.com/cacheplane/threadplane/tree/main/examples/strands) without model credentials. The example uses Strands 1.70.0, ag-ui-strands 1.2.0 and matching versions of the Threadplane packages.
+
+```bash
+npm install --save-exact @threadplane/ag-ui@0.5.0-rc.3 @threadplane/core@0.5.0-rc.3
+```
+
+For a paused tool, capture the original pause ID from `interruptSession(session.getSnapshot())`. Answer each interrupt once on the same thread. Verify the matching tool result after a successful resumed run. If the response breaks, check the server receipt before repeating the action.
 
 ## Quick start
 
@@ -84,7 +94,7 @@ The package root is the whole public surface. Everything is exported from `@thre
 **The session**
 
 - `createSession(options, tools?)` and its types `SessionOptions`, `DeclaredSessionOptions`, `SessionCommonOptions`, `HttpSessionSource`, `AgentSessionSource`, `Session`, `ClientToolSession`, `ResumeOptions`.
-- The option groups `SessionCommonOptions` is composed from: `DurabilityOptions` (`persistence`, `replay`) and `InstrumentOptions` (`telemetry`, `devtools`, `developmentRuntime`, `reportOperationFailure`, `a2uiClientCapabilities`), with `SessionAgent`, `OperationFailureReporter` and `OperationFailureCode`.
+- The option groups `SessionCommonOptions` is composed from: `DurabilityOptions` (`persistence`, `replay`) and `InstrumentOptions` (`telemetry`, `devtools`, `developmentTools`, `developmentRuntime`, `reportOperationFailure`, `a2uiRendererCapabilities`), with `SessionAgent`, `OperationFailureReporter` and `OperationFailureCode`.
 - What a submit accepts: `SubmitInput`, `SubmitState`, `ApplicationState`.
 
 **The snapshot**
@@ -113,7 +123,7 @@ The package root is the whole public surface. Everything is exported from `@thre
 
 **Host hooks**
 
-- `SessionTelemetrySink`, `SessionTelemetryEvent`, `SessionTelemetryProperties`, `SessionRequestType`, `SessionDevtools`, `ScriptedRun`.
+- `SessionTelemetrySink`, `SessionTelemetryEvent`, `SessionTelemetryProperties`, `SessionRequestType`, `SessionDevtools`, `ScriptedRun`, `SessionDevelopmentToolsFactory`, `SessionDevelopmentTools`.
 
 **Testing**
 

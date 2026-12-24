@@ -1,0 +1,52 @@
+WEBVTT
+
+00:00:00.490 --> 00:00:01.620
+Hi, I’m Brian.
+
+00:00:01.680 --> 00:00:05.050
+We just shipped Threadplane’s chat UI for React.
+
+00:00:05.340 --> 00:00:08.030
+Let’s say we’ve already built our agent with LangChain.
+
+00:00:08.230 --> 00:00:10.950
+Here, I’m using Threadplane’s LangGraph adapter
+
+00:00:10.950 --> 00:00:12.650
+to connect it to our React app.
+
+00:00:12.970 --> 00:00:15.700
+The part I don’t want to build again is all of the plumbing
+
+00:00:15.700 --> 00:00:18.660
+to keep the streaming response and the tool calls in sync.
+
+00:00:19.040 --> 00:00:21.170
+Threadplane handles all of that.
+
+00:00:21.760 --> 00:00:24.210
+So here, I can take that tool’s result
+
+00:00:24.210 --> 00:00:26.550
+and render it with our own React chart.
+
+00:00:26.910 --> 00:00:28.650
+And when the agent’s ready to book,
+
+00:00:28.650 --> 00:00:31.080
+we can ask the user for approval.
+
+00:00:31.420 --> 00:00:34.960
+That same UI works with AG-UI agents too,
+
+00:00:35.220 --> 00:00:38.150
+including those that are built with B4.run.
+
+00:00:38.470 --> 00:00:40.620
+There’s no extra runtime to deploy
+
+00:00:40.620 --> 00:00:42.290
+and no cloud subscription.
+
+00:00:42.640 --> 00:00:45.650
+Try it at Threadplane.ai.

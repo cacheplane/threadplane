@@ -70,13 +70,14 @@
           "langgraph",
           "ag-ui",
           "a2ui",
-          "telemetry"
+          "telemetry",
+          "react"
         ],
         "projectsRelationship": "fixed"
       }
     },
     "version": {
-      "preVersionCommand": "npx nx run-many -t build --projects=core,content,angular,langgraph,ag-ui,a2ui,telemetry",
+      "preVersionCommand": "npx nx run-many -t build --projects=core,content,angular,langgraph,ag-ui,a2ui,telemetry,react",
       "updateDependents": "auto",
       "preserveLocalDependencyProtocols": true,
       "preserveMatchingDependencyRanges": false,

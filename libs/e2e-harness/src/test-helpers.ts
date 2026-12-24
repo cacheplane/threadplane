@@ -38,11 +38,6 @@ export async function sendPromptAndWaitForInterrupt(
   await input.fill(prompt);
   await page.getByRole('button', { name: /send/i }).click();
 
-  // Brief — typically <1s. Catches the case where the click didn't dispatch.
-  await expect(page.getByRole('button', { name: /stop generating/i })).toBeVisible({
-    timeout: 10_000,
-  });
-
   // Panel visible implies the run paused at an interrupt rather than completing.
   await expect(page.locator('chat-interrupt-panel')).toBeVisible({ timeout: 60_000 });
 }
@@ -66,28 +61,23 @@ export async function clickInterruptActionAndWaitFinal(
   const button = page
     .locator('chat-interrupt-panel')
     .getByRole('button', { name: new RegExp(`^${label}$`) });
+  const finalized = page.locator('chat-message[data-role="assistant"][data-streaming="false"]');
+  const previousCount = await finalized.count();
   await button.click();
 
-  // Resume re-enters loading.
-  await expect(page.getByRole('button', { name: /stop generating/i })).toBeVisible({
-    timeout: 10_000,
-  });
+  // A fast replay can finish between polls for the Stop button. Require a
+  // new assistant response so a bubble from before the pause cannot satisfy it.
+  await expect(finalized.nth(previousCount)).toBeAttached({ timeout: 60_000 });
   await expect(page.getByRole('button', { name: /stop generating/i })).not.toBeAttached({
     timeout: 60_000,
   });
-
-  const finalizedAssistant = page
-    .locator('chat-message[data-role="assistant"][data-streaming="false"]')
-    .last();
-  await expect(finalizedAssistant).toBeAttached({ timeout: 5_000 });
-  return finalizedAssistant;
+  return finalized.last();
 }
 
 /**
  * Send a user prompt and wait for the final assistant bubble to render.
  *
- * Unlike `sendPromptAndWaitForInterrupt` (which polls for the "Stop generating" button
- * visibility), this waits directly on the durable end-state:
+ * Waits directly on the durable end-state:
  * `chat-message[data-role="assistant"][data-streaming="false"]`.
  *
  * Use this helper for caps where the streaming pass is too fast for Playwright

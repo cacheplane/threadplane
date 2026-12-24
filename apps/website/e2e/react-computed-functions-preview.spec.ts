@@ -1,3 +1,4 @@
+import { expectEmptySource } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
 import { test, expect, type Page } from '@playwright/test';
@@ -8,7 +9,7 @@ const reactFrame =
   /(?:localhost:4619(?:[/?#]|$)|\/render\/computed-functions\/react\/?(?:[?#]|$))/;
 const iframe = (page: Page) =>
   page.locator(
-    'iframe[title="Computed Functions (React preview) live example"]'
+    'iframe[title="Computed Functions (React) live example"]'
   );
 const frame = (page: Page) => iframe(page).contentFrame();
 
@@ -49,7 +50,7 @@ async function expectFreshRun(page: Page) {
     'Run'
   );
   await expect(iframe(page)).toBeVisible();
-  await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
+  await expectFrameworkControl(page, 'react');
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === reactRoute &&
@@ -67,9 +68,7 @@ async function expectFreshRun(page: Page) {
   await expect(
     example.getByRole('slider', { name: 'Playback position' })
   ).toHaveValue('0');
-  await expect(
-    example.getByRole('region', { name: 'Streaming JSON' }).locator('pre')
-  ).toHaveText('');
+  await expectEmptySource(example);
   await expect(
     example.getByRole('region', { name: 'Render output' })
   ).toContainText('Play a sample to see its view.');
@@ -96,7 +95,7 @@ test('React Computed Functions keeps local Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React Computed Functions preview',
+      name: 'How do I calculate a value in a spec?',
       exact: true,
     })
   ).toBeVisible();
@@ -141,7 +140,7 @@ test('React Computed Functions restores fresh playback through frontend history'
     page
       .locator('iframe')
       .contentFrame()
-      .getByRole('button', { name: 'Play or pause', exact: true })
+      .getByRole('button', { name: 'Play', exact: true })
   ).toBeVisible();
   await page.goBack({ waitUntil: 'domcontentloaded' });
   await expectFreshRun(page);
@@ -213,7 +212,6 @@ test('local React Computed Functions remains usable on a narrow screen', async (
   await page.goto(`${reactRoute}?mode=run`, {
     waitUntil: 'domcontentloaded',
   });
-  await expectFrameworkControl(page);
   await expectFreshRun(page);
   const example = frame(page);
   await example.getByRole('button', { name: 'Finish', exact: true }).click();

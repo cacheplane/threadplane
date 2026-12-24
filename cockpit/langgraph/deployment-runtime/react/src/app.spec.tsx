@@ -62,7 +62,7 @@ it.each(['Shared runtime', 'Developer runtime'] as const)(
       h.view.getByRole('heading', { name: 'LangGraph deployment runtime' })
     ).toBeTruthy();
     expect(
-      h.view.getByRole('region', { name: 'Runtime connection' }).textContent
+      h.view.getByRole('region', { name: 'Runtime connection', hidden: true }).textContent
     ).toContain(label);
     expect(h.view.container.textContent).toContain('deployment-runtime');
     expect(h.view.container.textContent).not.toContain(

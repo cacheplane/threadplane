@@ -11,6 +11,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { pendingInterrupt, type Agent, type AgentInterrupt } from '../../agent';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
 import { CHAT_INTERRUPT_STYLES } from '../../styles/chat-interrupt.styles';
+import { ChatStatusPanelComponent } from '../chat-status-panel/chat-status-panel.component';
 import { injectChatRuntime } from '../../styles/chat-runtime';
 
 /**
@@ -34,18 +35,12 @@ export function getInterrupt(agent: Agent): AgentInterrupt | undefined {
 @Component({
   selector: 'chat-interrupt',
   standalone: true,
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, ChatStatusPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [CHAT_HOST_TOKENS, CHAT_INTERRUPT_STYLES],
   template: `
     @if (interrupt(); as currentInterrupt) {
-      <div class="chat-interrupt" role="status">
-        <div class="chat-interrupt__title">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
-          </svg>
-          Agent paused
-        </div>
+      <div chatStatusPanel class="chat-interrupt" role="status" tone="warning" lead="Agent paused.">
         @if (templateRef()) {
           <ng-container
             [ngTemplateOutlet]="templateRef()!"

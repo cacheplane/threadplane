@@ -47,7 +47,7 @@ test.describe('stage replay', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-test-frame-escaped');
     await page.evaluate(() => document.dispatchEvent(new Event('release-rewind')));
     await expect(page.locator('html')).toHaveAttribute('data-test-rewind-finished', 'true');
-    await expect(page.locator('a2ui-surface')).toHaveCount(0);
+    await expect(page.locator('.a2ui-surface[data-surface-id]')).toHaveCount(0);
   });
 
   test('streams research inside a subagent card and rewinds cleanly', async ({ page }) => {
@@ -61,9 +61,10 @@ test.describe('stage replay', () => {
     await page.goto(`/stage?t=${target}`);
     const card = page.locator('chat-subagent-card').last();
     await expect(card).toBeInViewport({ timeout: 60_000 });
+    await expect(card.locator('.sac__name')).toHaveText(/^(research|Subagent)$/i);
     await expect(card).toContainText(/90|120/);
     await page.goto(`/stage?t=${tl.totalMs}`);
-    await expect(page.locator('a2ui-surface').first()).toBeAttached({ timeout: 60_000 });
+    await expect(page.locator('.a2ui-surface[data-surface-id]').first()).toBeAttached({ timeout: 60_000 });
     await page.goto('/stage?t=0');
     await expect(page.locator('chat-subagent-card')).toHaveCount(0);
   });
@@ -100,11 +101,11 @@ test.describe('stage replay', () => {
     const hygiene = attachBrowserHygiene(page);
     const tl = await timeline(page);
     await page.goto(`/stage?t=${tl.totalMs}`);
-    await expect(page.locator('a2ui-surface').first()).toBeAttached({ timeout: 90_000 });
+    await expect(page.locator('.a2ui-surface[data-surface-id]').first()).toBeAttached({ timeout: 90_000 });
     // Guards the transcript pin: the generated form is the newest content.
-    await expect(page.locator('a2ui-surface').first()).toBeInViewport({ timeout: 90_000 });
+    await expect(page.locator('.a2ui-surface[data-surface-id]').first()).toBeInViewport({ timeout: 90_000 });
     await expect(page.getByRole('textbox', { name: 'Follow-up notes' })).toBeVisible();
-    await expect(page.locator('a2ui-surface').first()).not.toContainText('Building UI');
+    await expect(page.locator('.a2ui-surface[data-surface-id]').first()).not.toContainText('Building UI');
     await expect(page.locator('chat-interrupt-panel')).toHaveCount(0);
     await page.getByRole('tab', { name: 'Timeline' }).click();
     await expect(page.getByRole('region', { name: 'Chat devtools' })).toContainText(/checkpoint/i);

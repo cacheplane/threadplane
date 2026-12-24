@@ -71,7 +71,7 @@ test.describe('React Deep Agents Skills', () => {
     await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
     await expect(
       page.getByRole('heading', {
-        name: 'React Deep Agents Skills preview',
+        name: 'See which skills the agent read',
         exact: true,
       })
     ).toBeVisible();
@@ -179,14 +179,14 @@ test.describe('React Deep Agents Skills', () => {
     await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
     await expect(
       page.getByRole('heading', {
-        name: 'React Deep Agents Skills preview',
+        name: 'See which skills the agent read',
         exact: true,
       })
     ).toHaveCount(0);
     await selectFramework(page, 'react');
     await expect(
       page.getByRole('heading', {
-        name: 'React Deep Agents Skills preview',
+        name: 'See which skills the agent read',
         exact: true,
       })
     ).toBeVisible();
@@ -290,7 +290,7 @@ test.describe('React Deep Agents Skills', () => {
     await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
     await expect(
       page.getByRole('heading', {
-        name: 'React Deep Agents Skills preview',
+        name: 'See which skills the agent read',
         exact: true,
       })
     ).toHaveCount(0);
@@ -300,7 +300,7 @@ test.describe('React Deep Agents Skills', () => {
     await expect(page).toHaveURL(reactRoute);
     await expect(
       page.getByRole('heading', {
-        name: 'React Deep Agents Skills preview',
+        name: 'See which skills the agent read',
         exact: true,
       })
     ).toBeVisible();

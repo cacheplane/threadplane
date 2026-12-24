@@ -4,16 +4,17 @@ import {
   DestroyRef,
   ElementRef,
   TemplateRef,
+  afterRenderEffect,
   computed,
   contentChild,
   effect,
-  afterNextRender,
-  Injector,
+  linkedSignal,
   inject,
   input,
   output,
   viewChild,
 } from '@angular/core';
+import { installFixedChatViewport } from '../shared/fixed-viewport';
 import { NgTemplateOutlet } from '@angular/common';
 import type { Agent, AgentInterrupt } from '../../agent';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
@@ -37,14 +38,21 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
     `
     :host { display: contents; }
     dialog.chat-approval-card {
+      box-sizing: border-box;
+      max-height: calc(var(--tplane-chat-viewport-height, 100dvh) - 32px);
+      overflow: auto;
+      overscroll-behavior: contain;
+      overflow-wrap: anywhere;
       width: 440px;
       max-width: calc(100vw - 32px);
       /* Center in the viewport. The UA stylesheet sets margin:auto on open
          modal dialogs, but our reset properties below shadow it. Re-assert. */
       margin: auto;
+      top: var(--tplane-chat-viewport-top, 0px);
+      bottom: calc(100% - var(--tplane-chat-viewport-height, 100dvh) - var(--tplane-chat-viewport-top, 0px));
       padding: 0;
       border: 0;
-      border-radius: var(--tplane-chat-radius-card);
+      border-radius: var(--tplane-chat-radius-sheet);
       background: var(--tplane-chat-surface);
       color: var(--tplane-chat-text);
       box-shadow: var(--tplane-chat-elevation-float);
@@ -54,7 +62,12 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
     }
+    dialog.chat-approval-card[open] {
+      display: flex;
+      flex-direction: column;
+    }
     .chat-approval-card__header {
+      flex: none;
       padding: 14px 16px 12px;
       display: flex;
       align-items: center;
@@ -74,11 +87,14 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
       flex: 0 0 16px;
     }
     .chat-approval-card__body {
+      overflow: auto;
       padding: 14px 16px;
       font-size: var(--tplane-chat-font-size-sm, 13px);
       color: var(--tplane-chat-text);
     }
     .chat-approval-card__actions {
+      flex: none;
+      flex-wrap: wrap;
       padding: 8px 16px 14px;
       display: flex;
       gap: 6px;
@@ -86,6 +102,8 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
       align-items: center;
     }
     .btn {
+      min-height: 32px;
+      overflow-wrap: anywhere;
       border: 0;
       padding: 6px 14px;
       border-radius: var(--tplane-chat-radius-button);
@@ -106,9 +124,9 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
     .btn:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: 2px; }
     .btn-danger { background: var(--tplane-chat-destructive); color: var(--tplane-chat-on-destructive); }
     .chat-approval-card--inline { margin: 8px 0 16px; }
-    .chat-approval-card__request { margin: 0; color: var(--tplane-chat-text); }
-    .chat-approval-card--inline .btn { min-height: 32px; font-size: 13px; }
-    @media (pointer: coarse) { .chat-approval-card--inline .btn { min-height: 44px; } }
+    .chat-approval-card__request { overflow-wrap: anywhere; margin: 0; color: var(--tplane-chat-text); }
+    .chat-approval-card--inline .btn { font-size: 13px; }
+    @media (pointer: coarse) { .btn { min-height: 44px; } }
     @media (forced-colors: active) { .btn-primary, .btn-danger { border: 1px solid ButtonText; } }
     `,
   ],
@@ -125,33 +143,36 @@ export type ChatApprovalPresentation = 'dialog' | 'inline';
           @if (bodyTemplate(); as tpl) {
             <ng-container *ngTemplateOutlet="tpl; context: { $implicit: p }"></ng-container>
           }
-          <button #firstAction chatStatusPanelActions type="button" class="btn" [class.btn-primary]="!destructive()" [class.btn-danger]="destructive()" (click)="emit('approve')">{{ approveLabel() }}</button>
+          <button #firstAction chatStatusPanelActions type="button" [disabled]="answered()" class="btn" [class.btn-primary]="!destructive()" [class.btn-danger]="destructive()" (click)="emit('approve')">{{ approveLabel() }}</button>
           @if (showEdit()) {
-            <button chatStatusPanelActions type="button" class="btn btn-secondary" (click)="emit('edit')">Edit</button>
+            <button chatStatusPanelActions type="button" [disabled]="answered()" class="btn btn-secondary" (click)="emit('edit')">Edit</button>
           }
-          <button chatStatusPanelActions type="button" class="btn btn-secondary" (click)="emit('cancel')">{{ cancelLabel() }}</button>
+          <button chatStatusPanelActions type="button" [disabled]="answered()" class="btn btn-secondary" (click)="emit('cancel')">{{ cancelLabel() }}</button>
         </div>
       }
     }
     <!-- Always rendered so the dialog exists from creation; it only opens in dialog presentation. -->
-    <dialog #dialogEl class="chat-approval-card" (close)="onDialogClose()" (cancel)="onCancelEvent($event)">
+    <dialog #dialogEl role="dialog" class="chat-approval-card" [attr.aria-label]="title()" (keydown)="onDialogKeydown($event)" (cancel)="onCancelEvent($event)">
       <div class="chat-approval-card__header">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-        <h4>{{ title() }}</h4>
+        <div>
+          <h4>{{ title() }}</h4>
+          @if (destructive()) { <strong>{{ lead() }}</strong> }
+        </div>
       </div>
       <div class="chat-approval-card__body">
-        @if (bodyTemplate(); as tpl) {
+        @if (presentation() === 'dialog' && bodyTemplate(); as tpl) {
           @if (payload(); as p) {
             <ng-container *ngTemplateOutlet="tpl; context: { $implicit: p }"></ng-container>
           }
         }
       </div>
       <div class="chat-approval-card__actions">
-        <button type="button" class="btn btn-text" (click)="emit('cancel')">{{ cancelLabel() }}</button>
+        <button #dialogCancel type="button" [disabled]="answered()" class="btn btn-text" (click)="emit('cancel')">{{ cancelLabel() }}</button>
         @if (showEdit()) {
-          <button type="button" class="btn btn-secondary" (click)="emit('edit')">Edit</button>
+          <button type="button" [disabled]="answered()" class="btn btn-secondary" (click)="emit('edit')">Edit</button>
         }
-        <button type="button" class="btn" [class.btn-primary]="!destructive()" [class.btn-danger]="destructive()" (click)="emit('approve')">{{ approveLabel() }}</button>
+        <button type="button" [disabled]="answered()" class="btn" [class.btn-primary]="!destructive()" [class.btn-danger]="destructive()" (click)="emit('approve')">{{ approveLabel() }}</button>
       </div>
     </dialog>
   `,
@@ -164,6 +185,8 @@ export class ChatApprovalCardComponent {
   readonly showEdit = input<boolean>(false);
   /** `inline` (default) renders a status panel in place; put the card in a `chatInterruptTemplate` so it sits at the end of the transcript. `dialog` opens a modal instead. */
   readonly presentation = input<ChatApprovalPresentation>('inline');
+  /** Inline only. By default focus the first action only when no control owns focus. */
+  readonly autoFocus = input<boolean>();
   /** Marks an action that cannot be undone: danger tint, the lead "This can't be undone." and a danger primary button. Name the exact effect in `approveLabel`, such as "Delete 12 drafts". */
   readonly destructive = input<boolean>(false);
   /** Primary button text. Name the action, such as "Save note". */
@@ -191,8 +214,8 @@ export class ChatApprovalCardComponent {
 
   protected readonly bodyTemplate = contentChild<TemplateRef<unknown>>('body');
   private readonly dialogRef = viewChild<ElementRef<HTMLDialogElement>>('dialogEl');
+  private readonly dialogCancel = viewChild<ElementRef<HTMLButtonElement>>('dialogCancel');
   private readonly firstAction = viewChild<ElementRef<HTMLButtonElement>>('firstAction');
-  private readonly injector = inject(Injector);
   private readonly records = inject(CHAT_APPROVAL_RECORDS, { optional: true });
 
   /**
@@ -214,32 +237,37 @@ export class ChatApprovalCardComponent {
     return this.interrupt()?.value;
   });
 
+  protected readonly answered = linkedSignal({
+    source: computed(() => this.request() ?? this.interrupt()?.id),
+    computation: () => false,
+  });
+
   constructor() {
+    installFixedChatViewport();
     // Tell the chat while an inline approval waits, so the composer can say what unblocks the run.
     const records = this.records;
     if (records) {
       effect(() => records.setWaiting(this, this.presentation() === 'inline' && !!this.payload()));
       inject(DestroyRef).onDestroy(() => records.setWaiting(this, false));
     }
-    // Inline: move focus to the first action once, when an approval appears.
-    let focusedFor: unknown;
-    effect(() => {
-      const p = this.payload();
-      if (this.presentation() !== 'inline' || !p) {
-        focusedFor = undefined;
-        return;
-      }
-      if (focusedFor === p) return;
-      focusedFor = p;
-      afterNextRender(() => this.firstAction()?.nativeElement.focus(), { injector: this.injector });
+    // Keep focus in an active composer unless the host requests a handoff.
+    afterRenderEffect(() => {
+      const button = this.firstAction()?.nativeElement;
+      if (!button || button.disabled) return;
+      const doc = button.ownerDocument;
+      if (this.autoFocus() ?? (doc.activeElement === doc.body)) button.focus();
     });
     effect(() => {
-      if (this.presentation() !== 'dialog') return;
-      const p = this.payload();
+      const p = this.presentation() === 'dialog' && this.payload() && !this.answered();
       const dialog = this.dialogRef()?.nativeElement;
-      if (!dialog) return;
+      if (!dialog?.showModal) return;
       if (p && !dialog.open) {
         dialog.showModal();
+        // Cross-origin frames block HTML autofocus. Once the browser puts focus
+        // inside the modal, prefer Cancel even if a projected field comes first.
+        if (dialog.contains(dialog.ownerDocument.activeElement)) {
+          this.dialogCancel()?.nativeElement.focus({ preventScroll: true });
+        }
       } else if (!p && dialog.open) {
         dialog.close();
       }
@@ -247,7 +275,11 @@ export class ChatApprovalCardComponent {
   }
 
   protected emit(action: ChatApprovalAction): void {
-    if (action !== 'edit') this.record(action === 'approve' ? 'approved' : 'declined');
+    if (this.answered()) return;
+    if (action !== 'edit') {
+      this.answered.set(true);
+      this.record(action === 'approve' ? 'approved' : 'declined');
+    }
     this.action.emit(action);
     // 'approve' and 'cancel' are terminal — they resolve the interrupt, so the
     // dialog closes. 'edit' is non-terminal: the caller reveals an inline
@@ -261,8 +293,7 @@ export class ChatApprovalCardComponent {
   protected onCancelEvent(ev: Event): void {
     // Native dialog's cancel event fires on Escape. Treat as cancel.
     ev.preventDefault();
-    this.action.emit('cancel');
-    this.closeDialog();
+    this.emit('cancel');
   }
 
   /** Inline answers leave a one-line record after the message they followed. */
@@ -287,7 +318,9 @@ export class ChatApprovalCardComponent {
     if (dialog.open) dialog.close();
   }
 
-  protected onDialogClose(): void {
-    // Native close — no-op; emit happens in emit() / onCancelEvent.
+  protected onDialogKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    if (!event.defaultPrevented && !event.isComposing) this.onCancelEvent(event);
   }
 }

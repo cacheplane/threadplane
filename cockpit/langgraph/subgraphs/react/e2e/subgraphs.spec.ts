@@ -266,6 +266,7 @@ test('literal boundary text and full namespace fit a narrow screen', async ({
   await page.setViewportSize({ width: 390, height: 844 });
   await send(page, 'Literal');
   await expect(page.locator('footer').getByRole('status')).toHaveText('Response complete.');
+  await page.getByRole('button', { name: 'Route', exact: true }).click();
   await expect(boundary(page)).toContainText('<script>private topic</script>');
   await expect(boundary(page)).toContainText('<img src=x onerror=alert(1)>');
   expect(await boundary(page).locator('script, img').count()).toBe(0);

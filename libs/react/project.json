@@ -38,6 +38,11 @@
             "output": "src/chat"
           },
           {
+            "input": "libs/react/src/a2ui/foundation",
+            "glob": "styles.css",
+            "output": "src/a2ui/foundation"
+          },
+          {
             "input": "libs/react/src/debug",
             "glob": "styles.css",
             "output": "src/debug"
@@ -55,10 +60,16 @@
         ]
       }
     },
+    "nx-release-publish": {
+      "options": {
+        "packageRoot": "dist/{projectRoot}"
+      }
+    },
     "lint": {
       "executor": "@nx/eslint:lint"
     },
     "test": {
+      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
       "executor": "@nx/vitest:test",
       "options": {
         "configFile": "libs/react/vite.config.mts"

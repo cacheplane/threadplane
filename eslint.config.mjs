@@ -1,5 +1,48 @@
 import nx from '@nx/eslint-plugin';
 
+const boundaries = {
+  enforceBuildableLibDependency: true,
+  allow: [
+    '^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$',
+    '^.*/libs/cockpit-(docs|registry|shell|testing|ui)/src/index$',
+    // The repo-root pricing config is shared with the website and
+    // lives outside any Nx project on purpose.
+    '^.*/pricing/tiers\\.config$',
+  ],
+  depConstraints: [
+    {
+      sourceTag: 'layer:core',
+      onlyDependOnLibsWithTags: ['layer:core'],
+      bannedExternalImports: ['@angular/*', 'react', 'react-dom', 'rxjs', '@langchain/*', '@ag-ui/*'],
+    },
+    {
+      sourceTag: 'layer:content',
+      onlyDependOnLibsWithTags: ['layer:core', 'layer:content', 'layer:a2ui'],
+      bannedExternalImports: ['@angular/*', 'react', 'react-dom', 'rxjs', '@langchain/*', '@ag-ui/*'],
+    },
+    {
+      sourceTag: 'layer:backend',
+      onlyDependOnLibsWithTags: ['layer:core', 'layer:backend'],
+      bannedExternalImports: ['@angular/*', 'react', 'react-dom'],
+    },
+    {
+      sourceTag: 'layer:angular',
+      // Its chat UI hands the development collector to the agent layer.
+      onlyDependOnLibsWithTags: ['layer:core', 'layer:content', 'layer:render', 'layer:a2ui', 'layer:telemetry', 'layer:angular'],
+      bannedExternalImports: ['react', 'react/*', 'react-dom', 'react-dom/*', '@types/react', '@types/react-dom', '@langchain/*', '@ag-ui/*'],
+    },
+    {
+      sourceTag: 'layer:react',
+      onlyDependOnLibsWithTags: ['layer:core', 'layer:content', 'layer:a2ui', 'layer:react'],
+      bannedExternalImports: ['@angular/*', '@langchain/*', '@ag-ui/*'],
+    },
+    {
+      sourceTag: '*',
+      onlyDependOnLibsWithTags: ['*'],
+    },
+  ],
+};
+
 export default [
   ...nx.configs['flat/base'],
   ...nx.configs['flat/typescript'],
@@ -15,59 +58,37 @@ export default [
       '**/next-env.d.ts',
       // Locally assembled example bundles; source lives in examples/chat.
       'apps/website/public/demo/**',
+      'apps/website/public/a2ui-gallery/**',
+      'apps/website/public/chat-gallery/**',
+      'apps/website/public/render-gallery/**',
       '**/.install-collector/**',
+      'libs/a2ui/src/v1/engine.generated.js',
     ],
   },
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
     rules: {
+      '@nx/enforce-module-boundaries': ['error', boundaries],
+    },
+  },
+  // The standalone builds copy shared/projection.ts beside the two apps.
+  // This private source file has no package entry point in the installed examples.
+  ...['angular', 'react'].map((framework) => ({
+    files: [`examples/chat/native/${framework}/src/*.{ts,tsx}`],
+    rules: {
       '@nx/enforce-module-boundaries': [
         'error',
         {
-          enforceBuildableLibDependency: true,
-          allow: [
-            '^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$',
-            '^.*/libs/cockpit-(docs|registry|shell|testing|ui)/src/index$',
-            // The repo-root pricing config is shared with the website and
-            // lives outside any Nx project on purpose.
-            '^.*/pricing/tiers\\.config$',
-          ],
-          depConstraints: [
-            {
-              sourceTag: 'layer:core',
-              onlyDependOnLibsWithTags: ['layer:core'],
-              bannedExternalImports: ['@angular/*', 'react', 'react-dom', 'rxjs', '@langchain/*', '@ag-ui/*'],
-            },
-            {
-              sourceTag: 'layer:content',
-              onlyDependOnLibsWithTags: ['layer:core', 'layer:content', 'layer:a2ui'],
-              bannedExternalImports: ['@angular/*', 'react', 'react-dom', 'rxjs', '@langchain/*', '@ag-ui/*'],
-            },
-            {
-              sourceTag: 'layer:backend',
-              onlyDependOnLibsWithTags: ['layer:core', 'layer:backend'],
-              bannedExternalImports: ['@angular/*', 'react', 'react-dom'],
-            },
-            {
-              sourceTag: 'layer:angular',
-              // Its chat UI hands the development collector to the agent layer.
-              onlyDependOnLibsWithTags: ['layer:core', 'layer:content', 'layer:render', 'layer:a2ui', 'layer:telemetry', 'layer:angular'],
-              bannedExternalImports: ['react', 'react/*', 'react-dom', 'react-dom/*', '@types/react', '@types/react-dom', '@langchain/*', '@ag-ui/*'],
-            },
-            {
-              sourceTag: 'layer:react',
-              onlyDependOnLibsWithTags: ['layer:core', 'layer:content', 'layer:react'],
-              bannedExternalImports: ['@angular/*', '@langchain/*', '@ag-ui/*'],
-            },
-            {
-              sourceTag: '*',
-              onlyDependOnLibsWithTags: ['*'],
-            },
-          ],
+          ...boundaries,
+          allow: [...boundaries.allow, '^\\.\\./\\.\\./shared/projection$'],
+          // Nx records the delete test's Vitest mock as a lazy edge. The
+          // application imports the chat entry point eagerly.
+          checkDynamicDependenciesExceptions:
+            framework === 'react' ? ['^@threadplane/react/chat$'] : [],
         },
       ],
     },
-  },
+  })),
   {
     files: [
       '**/*.ts',

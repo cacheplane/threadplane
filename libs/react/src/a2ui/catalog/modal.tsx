@@ -1,7 +1,6 @@
 import {
   Children,
   useCallback,
-  useEffect,
   useId,
   useMemo,
   useRef,
@@ -9,6 +8,7 @@ import {
   type KeyboardEvent,
 } from 'react';
 import type { RenderViewProps } from '../../render/index.js';
+import { useIsomorphicLayoutEffect } from '../../chat/internal/isomorphic-layout-effect.js';
 import {
   A2uiModalTriggerContext,
   type A2uiModalTrigger,
@@ -37,7 +37,7 @@ export function A2uiModal({ children }: RenderViewProps) {
     [open, claim]
   );
   const [trigger, content] = Children.toArray(children);
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const panel = dialog.current;
     if (!open || !panel) return;
     if (!panel.open) panel.showModal();
@@ -79,6 +79,10 @@ export function A2uiModal({ children }: RenderViewProps) {
           ref={dialog}
           className="a2ui-modal"
           aria-labelledby={`${id}trigger`}
+          onKeyDown={(event) => {
+            // Leave native cancellation intact, even inside a chat drawer.
+            if (event.key === 'Escape') event.stopPropagation();
+          }}
           onClose={() => setOpen(false)}
           onClick={(event) => {
             // The dialog element itself is only hit outside its panel: the backdrop.

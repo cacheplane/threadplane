@@ -1,0 +1,60 @@
+---
+title: How it connects
+description: Trace the submit_expense tool call through a Microsoft Agent Framework pause, the React decision, and the resumed AG-UI run.
+---
+
+# How does Microsoft Agent Framework resume an expense?
+
+We have a message, a tool call, and an interrupt.
+Which one tells us that the agent is waiting on us?
+
+## Check the pause
+
+Watch the draft change as the agent fills in the fields.
+The approval has to match the vendor, category, amount in dollars, and memo on the current `submit_expense` call.
+The read-only `lookup_expense_policy` call can still be outstanding when the batch pauses.
+
+## Answer once
+
+The [React example](/docs/react/runtimes/microsoft-agent-framework/overview) keeps the original pause ID together with the thread, source run, interrupt ID, and tool call ID.
+The example validates the pause before calling `resume`.
+Here we'll also pass the captured ID as `options.pause` so the session can reject a stale click.
+Read the ID from `decisionState(session.getSnapshot())` when the decision is native and ready.
+
+~~~ts
+import type { DecisionState, Session } from '@threadplane/ag-ui';
+
+export function answer(
+  session: Session,
+  pause: Extract<DecisionState, { kind: 'native' }>['id'],
+  interruptId: string,
+  approved: boolean,
+  signal: AbortSignal,
+) {
+  return session.resume(
+    [{ interruptId, status: 'resolved', value: { approved } }],
+    { pause, signal },
+  );
+}
+~~~
+
+Keep the pause ID opaque.
+A later request may reuse an interrupt ID, so check that this is still the active decision before calling `answer`.
+Disable the buttons while it settles.
+When you use `Chat` with `renderInterrupt`, `respond.resolve({ approved })` handles the answer through the shared session interface.
+Use one of these paths for the decision.
+
+## Did the tool finish?
+
+Wait for a distinct resumed run on the same thread, a successful root `RUN_FINISHED`, and a settled request.
+Match the tool result to the call we reviewed.
+If the connection drops, verify the outcome with the service before submitting again.
+
+A normal terminal may omit its outcome field.
+A declined expense can appear in the snapshot without a **TOOL_CALL_RESULT** event.
+Look for one tool result with the submission’s ID.
+On approval the text includes the amount to two decimal places, vendor, category, and `queued for reimbursement`.
+On decline the service returns `Error: Tool call invocation was rejected by user.`
+That is the expected result of a deliberate rejection, even though the text begins with “Error”.
+
+Return to the [quickstart](/docs/react/runtimes/microsoft-agent-framework/quickstart) and try declining the request.

@@ -1,5 +1,5 @@
 export type DebugDock = 'left' | 'right' | 'bottom';
-export type DebugTab = 'state' | 'timeline';
+export type DebugTab = 'state' | 'timeline' | 'decisions';
 export interface DebugPreferences {
   readonly open: boolean;
   readonly dock: DebugDock;
@@ -61,7 +61,9 @@ function validPreferences(value: unknown): value is DebugPreferences {
     (prefs.dock === 'left' ||
       prefs.dock === 'right' ||
       prefs.dock === 'bottom') &&
-    (prefs.tab === 'state' || prefs.tab === 'timeline')
+    (prefs.tab === 'state' ||
+      prefs.tab === 'timeline' ||
+      prefs.tab === 'decisions')
   );
 }
 

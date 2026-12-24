@@ -3,7 +3,7 @@
 // Minimal port of CDK's FlexibleConnectedPositionStrategy fit logic
 // (~/repos/components/src/cdk/overlay/position/flexible-connected-position-strategy.ts):
 // _getOriginPoint + _getOverlayPoint + _getOverlayFit + _pushOverlayOnScreen.
-// Omits flexible-dimensions, grow-after-open, RTL, and virtual-keyboard handling.
+// Omits flexible-dimensions, grow-after-open and RTL.
 
 export type HorizontalConnectionPos = 'start' | 'center' | 'end';
 export type VerticalConnectionPos = 'top' | 'center' | 'bottom';
@@ -91,31 +91,34 @@ const DEFAULT_POSITION: ConnectedPosition = { originX: 'start', originY: 'bottom
 
 export function computeConnectedPosition(args: ComputeArgs): OverlayPositionResult {
   const { originRect, overlaySize, viewport, positions } = args;
-  // An empty positions array (the directive's input default) must still anchor to
-  // the trigger rather than crash on best! / render at 0,0.
-  const list = positions.length ? positions : [DEFAULT_POSITION];
-  let best: { point: Point; pos: ConnectedPosition; area: number } | null = null;
-
-  for (const pos of list) {
+  function candidate(pos: ConnectedPosition) {
     const point = overlayPoint(originPoint(originRect, pos), overlaySize, pos);
-    const { area, fits } = fitArea(point, overlaySize, viewport);
-    if (fits) {
-      return { top: point.y, left: point.x, position: pos };
-    }
-    if (!best || area > best.area) best = { point, pos, area };
+    return { point, pos, ...fitArea(point, overlaySize, viewport) };
   }
 
-  const pushed = pushOnScreen(best!.point, overlaySize, viewport);
-  return { top: pushed.y, left: pushed.x, position: best!.pos };
+  // An empty preference list still anchors to the trigger.
+  let best = candidate(positions[0] ?? DEFAULT_POSITION);
+  for (let i = 1; i < positions.length && !best.fits; i++) {
+    const next = candidate(positions[i]);
+    if (next.fits || next.area > best.area) best = next;
+  }
+  const point = best.fits ? best.point : pushOnScreen(best.point, overlaySize, viewport);
+  return { top: point.y, left: point.x, position: best.pos };
 }
 
-export function narrowViewport(win: { innerWidth: number; innerHeight: number }, margin: number): Rect {
+interface ViewportWindow {
+  innerWidth: number;
+  innerHeight: number;
+  visualViewport?: Pick<VisualViewport, 'offsetLeft' | 'offsetTop' | 'width' | 'height'> | null;
+}
+
+export function narrowViewport(win: ViewportWindow, margin: number): Rect {
+  const visual = win.visualViewport;
+  const left = (visual?.offsetLeft ?? 0) + margin;
+  const top = (visual?.offsetTop ?? 0) + margin;
+  const width = Math.max(0, (visual?.width ?? win.innerWidth) - 2 * margin);
+  const height = Math.max(0, (visual?.height ?? win.innerHeight) - 2 * margin);
   return {
-    left: margin,
-    top: margin,
-    right: win.innerWidth - margin,
-    bottom: win.innerHeight - margin,
-    width: win.innerWidth - 2 * margin,
-    height: win.innerHeight - 2 * margin,
+    left, top, right: left + width, bottom: top + height, width, height,
   };
 }

@@ -3,21 +3,32 @@
 -e .
 annotated-types==0.7.0
     # via pydantic
-anyio==4.13.0
+anyio==4.16.0
     # via
     #   httpx
+    #   httpx2
+    #   langgraph-api
+    #   langsmith
+    #   mcp
     #   openai
     #   sse-starlette
     #   starlette
     #   watchfiles
+attrs==26.1.0
+    # via
+    #   jsonschema
+    #   referencing
 blockbuster==1.5.26
-    # via langgraph-runtime-inmem
-certifi==2026.5.20
+    # via langgraph-api
+certifi==2026.11.20
     # via
     #   httpcore
     #   httpx
+    #   langchain-core
     #   requests
-cffi==2.0.0 ; platform_python_implementation != 'PyPy'
+cffi==2.0.0 ; python_full_version < '3.15' and platform_python_implementation != 'PyPy'
+    # via cryptography
+cffi==2.1.1 ; python_full_version >= '3.15' and platform_python_implementation != 'PyPy'
     # via cryptography
 charset-normalizer==3.4.7
     # via requests
@@ -32,53 +43,73 @@ colorama==0.4.6 ; sys_platform == 'win32'
     #   click
     #   tqdm
 croniter==6.2.2
-    # via langgraph-runtime-inmem
-cryptography==48.0.0
     # via langgraph-api
+cryptography==51.0.1
+    # via
+    #   langgraph-api
+    #   pyjwt
 distro==1.9.0
-    # via openai
+    # via
+    #   langsmith
+    #   openai
 forbiddenfruit==0.1.4 ; implementation_name == 'cpython'
     # via blockbuster
 googleapis-common-protos==1.75.0
     # via opentelemetry-exporter-otlp-proto-http
-grpcio==1.80.0
+grpcio==1.85.5
     # via
     #   grpcio-health-checking
     #   grpcio-tools
     #   langgraph-api
-grpcio-health-checking==1.80.0
+grpcio-health-checking==1.81.2
     # via langgraph-api
-grpcio-tools==1.80.0
+grpcio-tools==1.81.1
     # via langgraph-api
 h11==0.16.0
     # via
     #   httpcore
+    #   httpcore2
     #   uvicorn
 httpcore==1.0.9
     # via httpx
+httpcore2==2.18.1 ; sys_platform != 'emscripten'
+    # via httpx2
 httptools==0.8.0 ; sys_platform != 'win32'
     # via langgraph-api
 httpx==0.28.1
     # via
+    #   langchain-core
     #   langgraph-api
     #   langgraph-cli
     #   langgraph-sdk
-    #   langsmith
     #   openai
+httpx2==2.18.1
+    # via
+    #   langsmith
+    #   mcp
+httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
+    # via httpx2
 idna==3.18
     # via
     #   anyio
     #   httpx
+    #   httpx2
     #   requests
 jiter==0.15.0
     # via openai
 jsonpatch==1.33
     # via langchain-core
 jsonpointer==3.1.1
-    # via jsonpatch
+    # via
+    #   jsonpatch
+    #   langchain-core
+jsonschema==4.26.0
+    # via mcp
 jsonschema-rs==0.44.1
     # via langgraph-api
-langchain-core==1.4.2
+jsonschema-specifications==2025.9.1
+    # via jsonschema
+langchain-core==1.9.5
     # via
     #   langchain-openai
     #   langgraph
@@ -89,81 +120,97 @@ langchain-core==1.4.2
     #   threadplane-middleware
 langchain-openai==1.2.2
     # via cockpit-langgraph-client-tools
-langchain-protocol==0.0.16
+langchain-protocol==0.0.22
     # via
     #   langchain-core
     #   langgraph-api
     #   langgraph-sdk
-langgraph==1.2.4
+langgraph==1.3.5
     # via
     #   cockpit-langgraph-client-tools
     #   langgraph-api
-    #   langgraph-runtime-inmem
     #   threadplane-middleware
-langgraph-api==0.9.0
+langgraph-api==0.20.4
     # via langgraph-cli
-langgraph-checkpoint==4.1.1
+langgraph-api-core-bin==0.20.4
+    # via langgraph-api
+langgraph-checkpoint==4.4.1
     # via
     #   langgraph
     #   langgraph-api
     #   langgraph-prebuilt
-    #   langgraph-runtime-inmem
-langgraph-cli==0.4.27
-langgraph-prebuilt==1.1.0
+langgraph-cli==0.5.2
+langgraph-prebuilt==1.2.0
     # via langgraph
-langgraph-runtime-inmem==0.29.0
-    # via
-    #   langgraph-api
-    #   langgraph-cli
-langgraph-sdk==0.4.2
+langgraph-sdk==0.4.17
     # via
     #   langgraph
     #   langgraph-api
     #   langgraph-cli
-langsmith==0.8.11
+langsmith==0.18.0
     # via
     #   cockpit-langgraph-client-tools
     #   langchain-core
     #   langgraph-api
-openai==2.41.0
-    # via langchain-openai
-opentelemetry-api==1.42.1
-    # via
-    #   langgraph-api
-    #   langsmith
-    #   opentelemetry-exporter-otlp-proto-http
-    #   opentelemetry-sdk
-    #   opentelemetry-semantic-conventions
-opentelemetry-exporter-otlp-proto-common==1.42.1
-    # via opentelemetry-exporter-otlp-proto-http
-opentelemetry-exporter-otlp-proto-http==1.42.1
-    # via
-    #   langgraph-api
-    #   langsmith
-opentelemetry-proto==1.42.1
-    # via
-    #   opentelemetry-exporter-otlp-proto-common
-    #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-sdk==1.42.1
-    # via
-    #   langgraph-api
-    #   langsmith
-    #   opentelemetry-exporter-otlp-proto-http
-opentelemetry-semantic-conventions==0.63b1
-    # via opentelemetry-sdk
-orjson==3.11.9
+mcp==2.3.0
+    # via langgraph-api
+mcp-types==2.3.0
+    # via mcp
+meteorjson==3.13.0
     # via
     #   langgraph-api
     #   langgraph-sdk
     #   langsmith
+openai==2.41.0
+    # via langchain-openai
+opentelemetry-api==1.45.3
+    # via
+    #   langgraph-api
+    #   langsmith
+    #   mcp
+    #   opentelemetry-exporter-http-transport
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-exporter-prometheus
+    #   opentelemetry-sdk
+    #   opentelemetry-semantic-conventions
+opentelemetry-exporter-http-transport==0.66b3
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-common==0.66b3
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-common==1.45.3
+    # via opentelemetry-exporter-otlp-proto-http
+opentelemetry-exporter-otlp-proto-http==1.45.3
+    # via
+    #   langgraph-api
+    #   langsmith
+opentelemetry-exporter-prometheus==0.66b3
+    # via langgraph-api
+opentelemetry-proto==1.45.3
+    # via
+    #   opentelemetry-exporter-otlp-proto-common
+    #   opentelemetry-exporter-otlp-proto-http
+opentelemetry-sdk==1.45.3
+    # via
+    #   langgraph-api
+    #   langsmith
+    #   opentelemetry-exporter-otlp-common
+    #   opentelemetry-exporter-otlp-proto-http
+    #   opentelemetry-exporter-prometheus
+opentelemetry-semantic-conventions==0.66b3
+    # via opentelemetry-sdk
 ormsgpack==1.12.2
     # via langgraph-checkpoint
 packaging==26.2
     # via
     #   langchain-core
+    #   langgraph-api
     #   langsmith
 pathspec==1.1.1
     # via langgraph-cli
+prometheus-client==0.27.0
+    # via
+    #   langgraph-api
+    #   opentelemetry-exporter-prometheus
 protobuf==6.33.6
     # via
     #   googleapis-common-protos
@@ -178,64 +225,88 @@ pydantic==2.13.4
     #   langchain-core
     #   langgraph
     #   langsmith
+    #   mcp
+    #   mcp-types
     #   openai
 pydantic-core==2.46.4
     # via pydantic
-pyjwt==2.13.0
-    # via langgraph-api
+pyjwt==2.15.1
+    # via
+    #   langgraph-api
+    #   mcp
 python-dateutil==2.9.0.post0
     # via croniter
 python-dotenv==1.2.2
     # via langgraph-cli
+python-multipart==0.0.37
+    # via mcp
+pywin32==312 ; sys_platform == 'win32'
+    # via mcp
 pyyaml==6.0.3
     # via langchain-core
+referencing==0.37.0
+    # via
+    #   jsonschema
+    #   jsonschema-specifications
 regex==2026.5.9
     # via tiktoken
 requests==2.34.2
     # via
     #   langsmith
+    #   opentelemetry-exporter-http-transport
     #   opentelemetry-exporter-otlp-proto-http
     #   requests-toolbelt
     #   tiktoken
 requests-toolbelt==1.0.0
     # via langsmith
-setuptools==82.0.1
+rpds-py==2026.9.1
+    # via
+    #   jsonschema
+    #   referencing
+setuptools==84.2.1
     # via grpcio-tools
 six==1.17.0
     # via python-dateutil
 sniffio==1.3.1
-    # via openai
+    # via
+    #   langsmith
+    #   openai
 sse-starlette==3.3.4
     # via
     #   langgraph-api
-    #   langgraph-runtime-inmem
-starlette==1.2.1
+    #   mcp
+starlette==1.11.1
     # via
     #   langgraph-api
-    #   langgraph-runtime-inmem
+    #   mcp
     #   sse-starlette
 structlog==25.5.0
-    # via
-    #   langgraph-api
-    #   langgraph-runtime-inmem
+    # via langgraph-api
 tenacity==9.1.4
     # via
     #   langchain-core
     #   langgraph-api
-threadplane-middleware==0.1.0
+threadplane-middleware==0.2.0
     # via cockpit-langgraph-client-tools
 tiktoken==0.13.0
     # via langchain-openai
 tqdm==4.68.2
     # via openai
 truststore==0.10.4
-    # via langgraph-api
-typing-extensions==4.15.0
+    # via
+    #   httpcore2
+    #   httpx2
+    #   langgraph-api
+typing-extensions==4.16.0
     # via
     #   anyio
     #   grpcio
+    #   httpx2
     #   langchain-core
     #   langchain-protocol
+    #   langsmith
+    #   mcp
+    #   mcp-types
     #   openai
     #   opentelemetry-api
     #   opentelemetry-exporter-otlp-proto-http
@@ -243,19 +314,24 @@ typing-extensions==4.15.0
     #   opentelemetry-semantic-conventions
     #   pydantic
     #   pydantic-core
+    #   referencing
     #   starlette
     #   typing-inspection
 typing-inspection==0.4.2
-    # via pydantic
-urllib3==2.7.0
+    # via
+    #   mcp
+    #   pydantic
+urllib3==2.8.1
     # via requests
-uuid-utils==0.16.0
+uuid-utils==1.3.0
     # via
     #   langchain-core
     #   langgraph-api
     #   langsmith
 uvicorn==0.49.0
-    # via langgraph-api
+    # via
+    #   langgraph-api
+    #   mcp
 uvloop==0.22.1 ; sys_platform != 'win32'
     # via langgraph-api
 watchfiles==1.2.0

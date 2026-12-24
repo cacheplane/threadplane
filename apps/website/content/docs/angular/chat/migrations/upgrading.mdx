@@ -4,7 +4,25 @@ description: Upgrade Angular integrations deliberately, move to provideAgent({ c
 
 # Upgrade an integration
 
-The session provider is available in **0.4.0-rc.3**, a release candidate. This guide shows how to move from stable 0.3.7. If you need to stay on that version, use the [stable setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
+## Test the 0.5.0 candidate from 0.4.0
+
+Use `0.5.0-rc.3` for this test. Stable installs still use `0.4.0`.
+
+If you construct `MessageRow` objects from `@threadplane/content/messages` by hand, add the required `presentation` field. Use `presentMessage` to compute it. `createMessageContent` supplies it automatically.
+
+In RC.3, the **Markdown parser can throw** if the opening line of a backtick code fence contains a Unicode line separator (`U+2028`) or paragraph separator (`U+2029`). When generating Markdown, end the opening line with LF, CRLF or CR.
+
+Keep your session provider. Choose one exact candidate version and update every direct `@threadplane/*` dependency, including your adapter, in the same install. Angular now requires `@json-render/core@^0.24.0`. If your app pins 0.16, update it in that install too. An older pin can cause npm to report `ERESOLVE`. Keep peer checks enabled and verify the result with `npm ls @json-render/core`.
+
+If you use A2UI, upgrade the producer and renderer together. The [message protocol guide](/docs/angular/a2ui/guides/message-protocol) covers the switch to 1.0 and the Basic catalog.
+
+For server-rendered apps, keep `provideClientHydration()` enabled. Earlier builds could report `NG0502` and leave the composer inactive when either `chatInputFooter` or `chatWelcomeSuggestions` was absent. With the fix, both slots remain optional. Remove any placeholder content or `ngSkipHydration` added solely for this issue. Reload a prerendered page directly, send a message from the welcome screen, then send another from the transcript. Check that both replies appear without hydration errors.
+
+RC.3 fixes the `requestAnimationFrame is not defined` error that RC.2 could log when Chat started with saved messages. Load a conversation with history directly and check the server logs as well as the rendered transcript. RC.2 could return HTTP 200 even when the error occurred.
+
+## Upgrade to the stable release
+
+This guide walks you through upgrading an Angular app from 0.3.7 to **0.4.0**. If you need to keep the current providers for now, use the [0.3.7 setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
 
 ## Identify the integration first
 
@@ -13,9 +31,9 @@ The session provider is available in **0.4.0-rc.3**, a release candidate. This g
 | Angular chat | `@threadplane/angular/chat` components, `@threadplane/angular`, `@threadplane/core`, and the chosen backend package with its declared peers. |
 | LangGraph backend | Graph state, checkpoint storage, and the SDK protocol consumed by the session. |
 | AG-UI backend | Event shapes, protocol peers, and that runtime's interrupt/replay conventions. |
-| React source build | The private `@threadplane/react` binding over the same `@threadplane/core` sessions. |
+| React | The `@threadplane/react` binding over the same `@threadplane/core` sessions. |
 
-The Angular `Agent` is a signal view of an `AgentSession`: the same session contract serves both frameworks, and the bindings differ in ownership. `injectAgent()` returns an agent that creates and disposes its sessions; the React `useAgent` hook observes a session its application owns. Replacing one with the other is not a migration. Follow the [conversation guide](/docs/angular/langgraph/concepts/conversation-turns) when evaluating either path.
+Both frameworks use the same `AgentSession` contract. In Angular, call `injectAgent()` to read the snapshot fields as signals. In React, pass a session factory to [`AgentProvider`](/docs/react/getting-started/quickstart) and read the snapshot with `useAgent()`. If your application already owns the session, use `useAgent(session)`. The [conversation guide](/docs/angular/langgraph/concepts/conversation-turns) follows a turn through both frameworks.
 
 ## Move to the session provider
 
@@ -25,14 +43,14 @@ Work through the checklist in order. Each step compiles on its own once the impo
 
 ### 1. Install the new packages
 
-Remove the old `@threadplane/chat` and `@threadplane/render` dependencies and replace the adapter in the same upgrade. Choose one command below. Update direct dependencies on `@threadplane/core`, `@threadplane/content`, `@threadplane/a2ui` and `@threadplane/telemetry` to the same release candidate if present. The new AG-UI adapter no longer requires a direct dependency on `@ag-ui/core`.
+Remove the old `@threadplane/chat` and `@threadplane/render` dependencies and replace the adapter in the same upgrade. Choose one command below. Update direct dependencies on `@threadplane/core`, `@threadplane/content`, `@threadplane/a2ui` and `@threadplane/telemetry` to 0.4.0 if present. The new AG-UI adapter no longer requires a direct dependency on `@ag-ui/core`.
 
 ```bash
 # LangGraph
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/langgraph@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 
 # AG-UI
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/ag-ui@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 ```
 
 Move the corresponding imports. Some optional components have their own entry points, listed below.
@@ -252,11 +270,10 @@ A2UI now has its own entry point, `@threadplane/angular/a2ui`, so an application
 2. Give each `<chat>`, `<chat-popup>` or `<chat-sidebar>` that shows A2UI a renderer. `[views]` no longer turns A2UI on; it stays the json-render view registry.
 
 ```ts
-import { a2uiBasicCatalog, a2uiRenderer } from '@threadplane/angular/a2ui';
+import { a2uiRenderer } from '@threadplane/angular/a2ui';
 
-protected readonly catalog = a2uiBasicCatalog();
-protected readonly a2ui = a2uiRenderer({ catalog: this.catalog });
-// <chat [agent]="agent" [views]="catalog" [a2ui]="a2ui" />
+protected readonly a2ui = a2uiRenderer();
+// <chat [agent]="agent" [a2ui]="a2ui" />
 ```
 
 3. If your code read `a2uiSurfaces()` or `a2uiSurfaceStates()` from a `ContentClassifier`, read `a2uiSource()` and parse it with `createA2uiMessageParser()` from `@threadplane/a2ui`, or render it with `A2uiMessageSurfacesComponent`.
@@ -311,6 +328,27 @@ import { ChatThreadSidebarComponent } from '@threadplane/angular/chat/threads';
 - [ ] Search the application for each name in the table and import it from its new entry point. The TypeScript compiler reports each one that is still imported from `@threadplane/angular/chat`.
 - [ ] Keep `CitationsResolverService` on `@threadplane/angular/chat`.
 
+## Turn math rendering back on
+
+Chat no longer imports `katex`.
+Without a provider, math shows as its raw `$…$` source.
+Add `provideChatMath()` to the application providers, install `katex` in your application and include its stylesheet.
+
+```typescript
+// app.config.ts
+import type { ApplicationConfig } from '@angular/core';
+import { provideChatMath } from '@threadplane/angular/chat/math';
+
+export const appConfig: ApplicationConfig = {
+  providers: [provideChatMath(() => import('katex'))],
+};
+```
+
+- [ ] `katex` is in your own `dependencies`, and `katex/dist/katex.min.css` is in the application styles.
+- [ ] An application that never renders math needs no change, and it no longer downloads KaTeX.
+
+See [Markdown](/docs/angular/chat/guides/markdown) for the rendering pipeline.
+
 ## Upgrade zod to 4.2 or later
 
 `@threadplane/angular` now peers on `zod ^4.2.0`. Chat no longer imports zod: a client tool's schema describes itself as JSON Schema through the `toJSONSchema()` method zod added in 4.2. That keeps zod out of the JavaScript an application loads up front, where one import used to bring in about 450 kB once a backend or the generative UI renderer also used zod.
@@ -323,15 +361,13 @@ A schema from zod 3.25, 4.0 or 4.1 passed to `tools()` throws an error that name
 
 Read the installed package manifests and the [changelog](/docs/angular/chat/getting-started/changelog) before updating. The current Angular packages declare support for Angular 20, 21, and 22; select a supported major and compatible Node version for your application.
 
-The AG-UI package's move from the 0.0.x protocol packages to the 1.x line requires a compatible `@ag-ui/client` peer. The current package manifest requires `^1.0.1`. Review [installation](/docs/angular/ag-ui/getting-started/installation) and [event mapping](/docs/angular/ag-ui/reference/event-mapping), then exercise an actual message, tool result, and approval if your backend supports them.
+The AG-UI package's move from the 0.0.x protocol packages to the 1.x line requires a compatible `@ag-ui/client` peer. The current package manifest requires `^1.0.4`. Client releases before 1.0.4 depend on zod 3, which puts a second copy of zod in an application that uses zod 4. Review [installation](/docs/angular/ag-ui/getting-started/installation) and [event mapping](/docs/angular/ag-ui/reference/event-mapping), then exercise an actual message, tool result, and approval if your backend supports them.
 
-## Regenerate older A2UI surfaces
+## Upgrade A2UI producers and renderers together
 
-The A2UI v0.9.1 migration changed the earlier draft wire format. Update the backend that authors surfaces and the frontend that parses them together. The current wire constant is still `A2UI_WIRE_VERSION = 'v0.9'`; do not invent a `v0.9.1` envelope version from the migration label.
+The 0.5.0 renderer accepts only `version: "1.0"`. Send the canonical Basic catalog ID from `basicCatalogId`. Move bindings to `@path`, functions to `@call`, validation to `@checks` and button display text to `event.userMessage`. Put theme overrides in host CSS. Update the state key to `a2ui_renderer_capabilities` with catalog IDs under `"1.0"`.
 
-The current format uses `createSurface`, `updateComponents`, `updateDataModel`, and `deleteSurface` envelopes. Components are flat entries with an ID, a component name, and properties. Compare generated fixtures and prompts with the [message protocol](/docs/angular/a2ui/guides/message-protocol) and [schema reference](/docs/angular/a2ui/reference/schema). Recreate old draft surfaces using that contract rather than relabeling their version field.
-
-Validate the round trip your application uses: render a surface, edit a bound field, submit an action, and process the resulting data-model update. A parser accepting a line is not equivalent to the whole application supporting every catalog component or action.
+Keep older generated history as plain text or regenerate it from the originating data. See the [wire migration guide](/docs/angular/a2ui/guides/message-protocol).
 
 ## Migrate persisted client-tool execution data deliberately
 

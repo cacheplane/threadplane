@@ -517,12 +517,7 @@ const expectedRuntimeWiring: ExpectedRuntimeWiring[] = [
         'MicrosoftAgentFrameworkComponent',
       ],
       ['cockpit-runtimes-aws-strands-angular', 'AwsStrandsComponent'],
-      [
-        'cockpit-runtimes-mastra-angular',
-        'MastraComponent',
-        // This runtime resumes a pause only through its own command.
-        { interruptTransport: "'mastra-command'" },
-      ],
+      ['cockpit-runtimes-mastra-angular', 'MastraComponent'],
     ] as ReadonlyArray<
       readonly [string, string, Readonly<Record<string, string>>?]
     >
@@ -877,7 +872,7 @@ describe('cockpit capability wiring', () => {
     expect(orphans).toEqual([]);
   });
 
-  it('mirrors explicit runtime adapters for exactly 35 configurable and six static Angular applications', () => {
+  it('mirrors explicit runtime adapters for exactly 35 configurable and seven static Angular applications', () => {
     const filesystemProjects = readdirSync(cockpitRoot, {
       withFileTypes: true,
     })
@@ -938,7 +933,7 @@ describe('cockpit capability wiring', () => {
     ).toHaveLength(35);
     expect(
       registryAdapters.filter((adapter) => adapter === 'none')
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     expect(registryAdapters).not.toContain(undefined);
     expect(mismatches).toEqual([]);
   });
@@ -2366,6 +2361,51 @@ describe('cockpit capability wiring', () => {
     if (next === source) throw new Error(`fixture mutation missed: ${search}`);
     return next;
   };
+
+  it.each(['langgraph', 'ag-ui'] as const)(
+    'checks the exact adapter and context for deferred %s sessions',
+    (adapter) => {
+      const moduleName = '@threadplane/' + adapter;
+      const direct = `(await import('${moduleName}')).createSession`;
+      const check = (callee: string, options = fixtureSessionOptions[adapter]) =>
+        inspectRuntimeTargetSource(
+          fixtureAppConfig(
+            adapter,
+            changed(fixtureProvider(adapter, options), '=> createSession(', `=> ${callee}(`),
+            changed(fixtureImports[adapter], `import { createSession } from '${moduleName}';`, '')
+          ),
+          'src/app/app.config.ts',
+          adapter
+        );
+      const result = check(direct);
+      expect(result.issues).toEqual([]);
+      expect(
+        hasExactImportBinding(
+          result.providerCalls[0].createSessionBinding,
+          moduleName,
+          'createSession'
+        )
+      ).toBe(true);
+      const outside = inspectRuntimeTargetSource(
+        `export const start = async () => ${direct}({});`,
+        'src/app/other.ts',
+        adapter
+      );
+      expect(kindsOf(outside.issues)).toContain('session-outside-provider-factory');
+      const other = adapter === 'langgraph' ? 'ag-ui' : 'langgraph';
+      for (const invalid of [
+        `(await import('@threadplane/${other}')).createSession`,
+        "(await import('./adapter')).createSession",
+        '(await import(moduleName)).createSession',
+        `(await load('${moduleName}')).createSession`,
+        `(await import('${moduleName}')).makeSession`,
+      ]) {
+        expect(kindsOf(check(invalid).issues)).toContain('noncanonical-provider-wiring');
+      }
+      const missing = changed(fixtureSessionOptions[adapter], 'threadId: context.threadId,', '');
+      expect(check(direct, missing).issues.some(issue => issue.detail.includes('threadId'))).toBe(true);
+    }
+  );
 
   it('accepts every correct form of the session wiring', () => {
     expect(sessionIssues('langgraph', langGraphOptions)).toEqual([]);
@@ -4312,9 +4352,8 @@ describe('cockpit capability wiring', () => {
     expect(
       reporterOptionNames['ag-ui'].map((name) => agUi[0].sessionProperties[name])
     ).toContain('context.reportOperationFailure');
-    expect(mastra[0].sessionProperties['interruptTransport']).toBe(
-      "'mastra-command'"
-    );
+    // Mastra answers the protocol interrupt like the other AG-UI runtimes.
+    expect(mastra[0].sessionProperties['interruptTransport']).toBeUndefined();
     expect(subagents[0].sessionProperties['subagentToolNames']).toBe(
       "['task']"
     );
@@ -4405,7 +4444,7 @@ describe('cockpit capability wiring', () => {
         : [{ project: capability.angularProject, forbidden }];
     });
 
-    expect(staticCapabilities).toHaveLength(6);
+    expect(staticCapabilities).toHaveLength(7);
     expect(violations).toEqual([]);
   });
 

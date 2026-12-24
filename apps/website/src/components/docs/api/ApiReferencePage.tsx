@@ -8,6 +8,7 @@ import {
 import {
   apiNavigationSymbol,
   apiSymbolListing,
+  packApiSymbols,
 } from '../../../lib/api-reference-model';
 import { websitePageCatalog } from '../../../lib/growth/website-content';
 import { getWebsiteWorkspacePage } from '../../../lib/workspace-page';
@@ -15,6 +16,8 @@ import { WebsiteWorkspace } from '../../workspace/WebsiteWorkspace';
 import { ApiIndexView } from './ApiIndexView';
 import { ApiSymbolView } from './ApiSymbolView';
 import { ApiPageActions } from '../PageActions';
+import { ApiOutlineRail } from './ApiOutlineRail';
+import { apiOutline } from '../../../lib/api-reference-outline';
 import { JsonLd } from '../../shared/JsonLd';
 import { WebsiteSignals } from '../../shared/WebsiteSignals';
 import { breadcrumbJsonLd } from '../../../lib/structured-data';
@@ -49,10 +52,16 @@ export async function ApiReferencePage({
     title,
     framework,
   });
+  // The rail and the header menu read the outline from the rendered sections;
+  // the server only decides whether the page is long enough to have one.
+  const outline = symbol ? apiOutline(symbol).length > 0 : false;
   // An index page searches every export, so it carries them all, once: the
   // sidebar reads the same array. A symbol page lists one import path in its
-  // sidebar and carries only that one.
-  const listings = symbol ? null : index.symbols.map(apiSymbolListing);
+  // sidebar and carries only that one. Either way the listings travel packed,
+  // and the import paths not at all: the docs bundle already holds them.
+  const listings = symbol
+    ? null
+    : packApiSymbols(index.symbols.map(apiSymbolListing));
   const contextTrail = [
     { label: 'Docs', href: '/docs' },
     {
@@ -70,7 +79,7 @@ export async function ApiReferencePage({
     ...(symbol ? [{ label: symbol.name }] : []),
   ];
   const docsSlot = (
-    <div className="docs-workspace-article">
+    <div className="docs-workspace-article api-reference-article">
       <div
         className="api-reference-page"
         data-api-page={symbol ? 'symbol' : entrypoint ? 'entrypoint' : 'index'}
@@ -99,15 +108,13 @@ export async function ApiReferencePage({
             <ApiIndexView
               standalone
               key={entrypoint?.id ?? 'all'}
-              index={{
-                entrypoints: index.entrypoints,
-                symbols: listings ?? [],
-              }}
+              index={{ symbols: listings ?? [] }}
               entrypointId={entrypoint?.id}
             />
           </article>
         )}
       </div>
+      {outline ? <ApiOutlineRail key={pathname} /> : null}
     </div>
   );
   return (
@@ -142,6 +149,7 @@ export async function ApiReferencePage({
               entrypoint ? `/${entrypoint.id}` : ''
             }${symbol ? `/${encodeURIComponent(symbol.name)}` : ''}`}
             sourceUrl={symbol ? apiSourceUrl(symbol.source) : null}
+            outline={outline}
           />
         }
         docsContext={{
@@ -151,13 +159,14 @@ export async function ApiReferencePage({
           activeSection: 'api',
           activeSlug: segments.at(-1) ?? '',
           apiContext: {
-            entrypoints: index.entrypoints,
             ...(listings
               ? { symbols: listings }
               : {
-                  symbols: index.symbols
-                    .filter((item) => item.entrypointId === entrypoint?.id)
-                    .map(apiNavigationSymbol),
+                  symbols: packApiSymbols(
+                    index.symbols
+                      .filter((item) => item.entrypointId === entrypoint?.id)
+                      .map(apiNavigationSymbol)
+                  ),
                   symbolsEntrypointId: entrypoint?.id,
                 }),
             activeHref: pathname,

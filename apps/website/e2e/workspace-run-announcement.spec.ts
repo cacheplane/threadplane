@@ -1,4 +1,8 @@
-import { selectWorkspaceMode as mode } from './fixtures/workspace-controls';
+import {
+  browseDocsTrigger,
+  hideDevelopmentIndicator,
+  selectWorkspaceMode as mode,
+} from './fixtures/workspace-controls';
 import { expect, test, type Page } from '@playwright/test';
 
 const toast = (page: Page) => page.locator('[data-announcement-toast]');
@@ -131,6 +135,7 @@ async function hidden(page: Page) {
 }
 
 test.beforeEach(async ({ page, context }) => {
+  await hideDevelopmentIndicator(page);
   // No public transport or authoring: previews are local static builds/fixtures.
   const unexpected: string[] = [];
   violations.set(page, unexpected);
@@ -179,24 +184,24 @@ for (const frontend of ['angular', 'react'] as const) {
           'data-workspace-mode',
           direct ? 'Run' : 'Docs'
         );
-        // Finish native configuration before advancing the shared browser clock.
-        await expect(
-          page.frameLocator('iframe').getByRole('textbox').first()
-        ).toBeAttached();
+        const iframe = page.locator('iframe');
+        const input = page.frameLocator('iframe').getByRole('textbox').first();
+        // Only a direct Run has a configuration deadline on the shared clock.
+        if (direct) await expect(input).toBeAttached();
+        else await expect(iframe).toHaveCount(0);
         await eligible(page);
         if (!direct) {
           await expect(toast(page)).toBeVisible();
+          await expect(iframe).toHaveCount(0);
           await mode(page, 'Run');
         }
         await hidden(page);
-        const iframe = page.locator('iframe');
         await expect(iframe).toBeVisible();
         await expect(iframe).toHaveAttribute(
           'src',
           frontend === 'angular' ? /localhost:4300/ : /localhost:4629/
         );
         const identity = await iframe.elementHandle();
-        const input = page.frameLocator('iframe').getByRole('textbox').first();
         await expect(input).toBeVisible();
         await input.click();
         await input.fill('Unsent announcement regression draft');
@@ -216,7 +221,7 @@ for (const frontend of ['angular', 'react'] as const) {
           path: testInfo.outputPath('run-announcement-hidden.png'),
         });
         if (width === 390) {
-          await page.getByRole('button', { name: 'Open navigation' }).click();
+          await browseDocsTrigger(page).click();
           await expect(region(page)).toHaveAttribute(
             'data-workspace-modal-hidden',
             ''
@@ -263,7 +268,7 @@ for (const frontend of ['angular', 'react'] as const) {
           await expect(toast(page)).toBeVisible();
         }
         if (width === 390) {
-          await page.getByRole('button', { name: 'Open navigation' }).click();
+          await browseDocsTrigger(page).click();
           await expect(toast(page)).toBeHidden();
           await expect
             .poll(() =>

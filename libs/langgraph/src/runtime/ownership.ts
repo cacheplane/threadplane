@@ -3,6 +3,7 @@ import {
   projectAgentError,
   streamingDelivery,
   ɵrecordMessageHistory,
+  ɵsameMessageHistory,
   type AgentError,
   type AgentSnapshot,
   type Message,
@@ -214,6 +215,8 @@ export function sameMessage(a: Message, b: Message): boolean {
 }
 
 export function ownMessage(message: Message, previous?: Message): Message {
+  // An owned echo has no new children to capture or share with itself.
+  if ((!previous || previous === message) && owned.has(message)) return message;
   const citations = ownValueWithSharing(
     message.citations as unknown as PlainValue,
     previous?.citations as unknown as PlainValue
@@ -310,6 +313,61 @@ export function ownToolCall(call: ToolCall): ToolCall {
   return freeze({ ...base, status: call.status });
 }
 
+// History and reducer writes already own individual calls. Share the frozen
+// list through publication. Only a new list can change pending membership.
+const pendingIds = new WeakMap<readonly ToolCall[], ReadonlySet<string>>();
+
+export function freezeToolCalls(calls: ToolCall[], prior?: readonly ToolCall[]) {
+  if (prior?.length && !owned.has(prior)) return Object.freeze(calls);
+  return freeze(calls);
+}
+
+export function pendingToolCallIds(calls: readonly ToolCall[]) {
+  if (!calls.length) return undefined;
+  const known = pendingIds.get(calls);
+  if (known) return known;
+  const ids = new Set<string>();
+  for (const call of calls) if (call.status === 'pending') ids.add(call.id);
+  if (owned.has(calls)) pendingIds.set(calls, ids);
+  return ids;
+}
+
+/** Only for reducer drafts made entirely of owned messages. Pass the prior
+ * array only when the draft changed the last row alone. */
+export function freezeOwnedMessages(
+  messages: Message[],
+  unchangedHistory?: readonly Message[]
+): readonly Message[] {
+  const result = freeze(messages);
+  if (unchangedHistory) ɵrecordMessageHistory(result, unchangedHistory);
+  return result;
+}
+
+function ownMessages(values: readonly Message[], previous?: readonly Message[]) {
+  if (values === previous) return values;
+  if (
+    previous &&
+    owned.has(previous) &&
+    owned.has(values) &&
+    ɵsameMessageHistory(previous, values)
+  ) {
+    const index = values.length - 1;
+    const last = ownMessage(values[index], previous[index]);
+    if (sameMessage(last, previous[index])) return previous;
+    if (last === values[index]) return values;
+    const next = [...values];
+    next[index] = last;
+    return freezeOwnedMessages(next, previous);
+  }
+  return ownArray(
+    values,
+    previous,
+    ownMessage,
+    sameMessage,
+    ɵrecordMessageHistory
+  );
+}
+
 function ownArray<T>(
   values: readonly T[],
   previous: readonly T[] | undefined,
@@ -351,13 +409,7 @@ export function ownSnapshot(
   previous?: AgentSnapshot
 ): AgentSnapshot {
   if (input === previous) return input;
-  const messages = ownArray(
-    input.messages,
-    previous?.messages,
-    ownMessage,
-    sameMessage,
-    ɵrecordMessageHistory
-  );
+  const messages = ownMessages(input.messages, previous?.messages);
   const toolCalls = ownArray(
     input.toolCalls,
     previous?.toolCalls,
@@ -371,13 +423,18 @@ export function ownSnapshot(
     input.plan,
     previous?.plan
   );
+  const decisions = ownDeclaredWithSharing<AgentSnapshot['decisions']>(
+    input.decisions,
+    previous?.decisions
+  );
   if (
     previous &&
     input.status === previous.status &&
     messages === previous.messages &&
     toolCalls === previous.toolCalls &&
     error === previous.error &&
-    plan === previous.plan
+    plan === previous.plan &&
+    decisions === previous.decisions
   )
     return previous;
   return freeze({
@@ -386,6 +443,7 @@ export function ownSnapshot(
     toolCalls,
     error,
     ...(plan ? { plan } : {}),
+    ...(decisions ? { decisions } : {}),
   });
 }
 
@@ -470,6 +528,7 @@ export function ownLangGraphSnapshot(
     toolCalls: core.toolCalls,
     error: core.error,
     ...(core.plan ? { plan: core.plan } : {}),
+    ...(core.decisions ? { decisions: core.decisions } : {}),
     history,
     state,
     ...(stateIssues ? { stateIssues } : {}),

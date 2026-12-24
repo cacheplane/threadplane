@@ -1,0 +1,308 @@
+---
+title: "When Should an Agent Stop and Ask a Human?"
+description: "Pause where the action can't be undone, isn't the agent's call, or the agent is guessing. Then put that rule in the tool, with examples in six frameworks."
+date: 2026-12-15
+tags: [agents, hitl, interrupts, langgraph, AG-UI, b4run, agentic-ui]
+author: brian
+draft: false
+---
+
+Learn how to decide when an agent should stop and ask a human, and where to put that decision so it holds.
+
+Back in 2017 I wrote about building a [delete confirmation dialog](https://brianflove.com/posts/2017-07-17-angular-delete-confirmation/) in Angular with NgRx.
+The person clicked delete, and the dialog asked if they were sure.
+With agents, the agent is the one reaching for the delete button.
+So the harder question is *when* it should stop and ask.
+
+For me, the answer is to pause where the action can't be undone, where it isn't the agent's call, or where the agent is guessing.
+And to put that rule in the tool, not in the prompt.
+
+Let's work through it with the backup cleanup in our [chat demo](https://demo.threadplane.ai/embed?featured=approve-before-a-destructive).
+
+## Goals
+
+- Decide which actions need a person and which should just run.
+- Move that decision out of the prompt and into code you can test.
+- See where six agent frameworks pause.
+- Connect the pause to Threadplane in Angular and React.
+- Keep people reading what they approve.
+
+## How do I know when to stop?
+
+It comes down to three questions about the action the agent is about to take:
+
+1. Can it be undone?
+2. Whose call is it?
+3. Does the agent actually know?
+
+If the action can't be undone, or the decision belongs to someone else, or the agent is guessing, stop and ask.
+Everything else should just run.
+
+The demo's "Approve before a destructive action" prompt asks the agent to clean up database backups older than 90 days.
+The inventory has eight backups.
+Five are older than 90 days, and two of those carry a `retain: true` hold.
+Pick something the agent might do and see what the demo's code does with it.
+
+<ThreeQuestionsFigure />
+
+Listing backups is read-only, so it just runs.
+Deleting them is permanent, so the tool pauses with the exact ids and the space they'd free.
+A backup under a retention hold isn't the agent's call, and it isn't the call of the person in the chat either, so the tool refuses it outright.
+
+The third question shows up twice.
+The tool only deletes ids that `list_backups` returned, so a guessed id is refused.
+And it only proceeds on a clear yes.
+"Approve the prod ones but keep staging" isn't one, so nothing is deleted and the words go back to the model to re-plan.
+
+I think the "just runs" part gets overlooked.
+An agent that asks before listing backups isn't any safer, it's just more tiring to use.
+
+## Why not put it in the prompt?
+
+The demo graph also has a general `request_approval` tool.
+The model calls it when the system prompt says an action is sensitive.
+
+That works, but the model decides when to ask.
+It can skip the call, misjudge what counts as sensitive, or be talked out of it.
+And there's no test you can write that proves it will always ask.
+
+So for the cleanup, the pause lives inside the destructive tool itself.
+Here's [`delete_backups`](https://github.com/cacheplane/threadplane/blob/main/examples/chat/python/src/backups.py), without its docstring and comments, and with the success path left out:
+
+```python
+@tool
+def delete_backups(
+    ids: list[str],
+    state: Annotated[dict, InjectedState],
+    tool_call_id: Annotated[str, InjectedToolCallId],
+) -> Command:
+    inventory = inventory_of(state)
+    by_id = {b["id"]: b for b in inventory}
+    if not ids:
+        return _refusal([], "No ids given; call list_backups first.", tool_call_id)
+    unknown = [i for i in ids if i not in by_id]
+    if unknown:
+        return _refusal(unknown, f"Unknown backup ids: {', '.join(unknown)}. Nothing was deleted.", tool_call_id)
+    retained = [i for i in ids if by_id[i].get("retain")]
+    if retained:
+        return _refusal(
+            retained,
+            f"Refused: {', '.join(retained)} tagged retain and cannot be deleted. Nothing was deleted.",
+            tool_call_id,
+        )
+
+    targets = [by_id[i] for i in ids]
+    decision = interrupt({
+        "type": "approval_request",
+        "reason": approval_reason(targets),
+        "ids": ids,
+        "total_gb": _total_gb(targets),
+    })
+
+    if not is_approval(decision):
+        ...
+```
+
+Let's break this down:
+
+- First, the tool refuses any id that `list_backups` didn't return. The agent doesn't get to guess.
+- Then, it refuses any backup under a retention hold. No approval in the chat can override that.
+- Next, `interrupt()` pauses the graph and sends a reason to the client: how many backups, how many GB, and their ids.
+- Finally, `is_approval()` only accepts an unambiguous yes, a word such as `"approved"`. Anything else goes back to the model, and nothing is deleted.
+
+There's no path to the delete that skips the pause, whatever the prompt says.
+The checks are plain Python, so the demo [tests them](https://github.com/cacheplane/threadplane/blob/main/examples/chat/python/tests/test_backups.py) without calling a model.
+And the person sees a specific reason instead of a generic "Are you sure?".
+
+One LangGraph detail to keep in mind.
+When the graph resumes, the tool runs again from the top, and this time `interrupt()` returns the person's answer.
+That's why everything above the `interrupt()` call only reads state.
+
+## What does the person actually see?
+
+Here's the demo's recorded run.
+The model lists the backups, calls `delete_backups` with the three it's allowed to delete, and the tool pauses.
+
+<CleanupReplayFigure />
+
+Accept resumes the same tool call with `"approved"`: three backups deleted, 86.5 GB freed, five left.
+Ignore resumes it with `"denied"`, so nothing is deleted and the model gets that result to plan around.
+
+Notice that the demo asks once for all three backups, not once per backup.
+That's a choice I'd copy.
+
+## What does this look like in other frameworks?
+
+The idea isn't specific to LangGraph.
+In every framework below, the tool says what it's about to do, pauses, and only acts on an explicit yes.
+Four of the samples are copied from our examples, trimmed with `...`.
+
+<PauseCodeFigure>
+
+```python
+@tool
+def delete_backups(
+    ids: list[str],
+    ...
+) -> Command:
+    ...
+    decision = interrupt({
+        "type": "approval_request",
+        "reason": approval_reason(targets),
+        "ids": ids,
+        "total_gb": _total_gb(targets),
+    })
+
+    if not is_approval(decision):
+        ...
+```
+
+```python
+@tool(
+    name="submit_expense",
+    description="Submit an expense report entry for reimbursement. Requires human approval.",
+    approval_mode="always_require",
+)
+def submit_expense(expense: Expense) -> str:
+    ...
+    entry = expense if isinstance(expense, Expense) else Expense.model_validate(expense)
+```
+
+```python
+@tool(context=True)
+def book_meeting(topic: str, slot: str, tool_context: ToolContext) -> dict:
+    ...
+    answer = tool_context.interrupt(
+        "book_meeting",
+        reason={"topic": topic, "slot": slot},
+    )
+    return _receipt(topic, slot, tool_context.tool_use["toolUseId"], answer)
+```
+
+```js
+const reserveCampsiteTool = createTool({
+  id: 'reserve_campsite',
+  // ...
+  resumeSchema: z.object({
+    approved: z.boolean().optional(),
+  }),
+  execute: async (inputData, context) => {
+    const { resumeData, suspend } = context?.agent ?? {};
+    if (!resumeData) {
+      return suspend?.({
+        site: inputData.site,
+        nights: inputData.nights,
+        total_usd: inputData.nights * NIGHTLY_RATE_USD,
+      });
+    }
+    // ...
+```
+
+```python
+@agent.tool
+def refund_order(ctx: RunContext, order_id: str, amount_usd: float) -> str:
+    if amount_usd > 50 and not ctx.tool_call_approved:
+        raise ApprovalRequired(metadata={"reason": "over $50"})
+    return f"Refunded ${amount_usd:.2f} on {order_id}."
+```
+
+```ts
+export default agent({
+  model: "gpt-5-mini",
+  // ...
+  tools: { deny: ["runBash"], approve: [{ tool: "fileFlightPlan", allowAlways: false }] },
+  // ...
+})
+```
+
+</PauseCodeFigure>
+
+All of these have a real approval API, so I'd pick based on your backend, not on the approval feature.
+
+B4.run is the framework I've been building on top of LangGraph, and it's the odd one out.
+The rule lives on the route of its [Navlog](https://github.com/cacheplane/b4run/tree/main/examples/navlog) flight planner, so the `fileFlightPlan` tool doesn't contain anything about approval.
+`allowAlways: false` is my favorite part.
+Filing a flight plan is a per-flight decision, and one person's "Always" shouldn't approve it for everyone.
+
+## How does Threadplane connect to each one?
+
+The backend decides *when* to pause.
+Threadplane shows the pending request and sends the answer back on the same thread.
+LangGraph connects through `@threadplane/langgraph`.
+Agent Framework, Strands and Mastra end a paused run with a standard AG-UI interrupt, so they connect through `@threadplane/ag-ui` with nothing more than the endpoint's URL.
+
+The Strands example's React approval is short enough to quote whole:
+
+```tsx
+export function Approval() {
+  const request = useAgent().interrupts?.[0];
+  const agent = useAgentSession<Session>();
+  if (!request) return null;
+  const answer = (approved: boolean) =>
+    void agent.resume([
+      { interruptId: request.id, status: 'resolved', value: { approved } },
+    ]);
+  return (
+    <section aria-label="Approval">
+      <pre>{JSON.stringify(request.value, null, 2)}</pre>
+      <button onClick={() => answer(true)}>Approve</button>
+      <button onClick={() => answer(false)}>Decline</button>
+    </section>
+  );
+}
+```
+
+Its Angular twin also passes the pause it rendered, so a card left over from an earlier pause can't answer a later one:
+
+```ts
+const outcome = await this.agent.resume(
+  [{ interruptId: p.interruptId, status: 'resolved', value: { approved } }],
+  { pause: p.pause }
+);
+```
+
+The `value` is the backend's contract, not Threadplane's.
+These examples send `{ approved }`, while the backup cleanup's `is_approval()` wants a word, so the demo sends `"approved"` or `"denied"`.
+For stale cards and dropped connections, see [Human-in-the-Loop AI Agents with React and AG-UI](/blog/react-ag-ui-approvals).
+
+## What about my own agent?
+
+Earlier this year I wrote down the [default policy](https://brianflove.com/posts/2026-02-19-openclaw-setup-and-key-takeaways/) I use for a personal agent.
+The "never without explicit approval" half of it looks like this:
+
+- Destructive ops (`rm -rf`, `git reset --hard`, DB deletes, force-push).
+- Sending external messages on my behalf.
+- Installing or updating tools, packages, or services.
+- Accessing or exporting secrets.
+- Spending money or calling paid APIs.
+
+That list is the three questions in disguise.
+Destructive ops and spending money can't be undone.
+Messages sent in my name are my call.
+And the "always" half of the same policy says to ask clarifying questions when requirements are ambiguous, which is the agent admitting it doesn't know.
+
+## How do I keep people reading?
+
+If every run stops three times, people stop reading and start clicking Approve.
+At that point you have the look of a review without the review.
+
+Here are a few things that help:
+
+- Pause before the action, not at every step. The demo lists freely and pauses once, before the delete.
+- Batch related decisions. One question covers all three backups.
+- Show the real values and the reason. A card that names each backup and the total size is something a person can actually decide.
+- Watch what people do. If a kind of request is approved without changes nearly every time, you might be able to loosen the policy.
+
+The UI asks the question, but the server still has to enforce the answer.
+The retention hold is enforced in the tool, not in the card.
+In your own app, also check who approved and make the write safe to retry.
+
+## Conclusion
+
+In summary, an agent should stop and ask a person when the action can't be undone, when the decision belongs to someone else, or when the agent is guessing.
+Put that rule in code you can test, ideally inside the tool that does the damage.
+Everything else should just run. 👍
+
+Try the backup cleanup in the [demo](https://demo.threadplane.ai/embed?featured=approve-before-a-destructive), then ignore it and see what the agent does next.
+How do you decide where your agents pause?
+Please share the rules you've landed on, I'd love to learn from them!

@@ -5,6 +5,9 @@ import {
   apiSymbolFileName,
   filterApiSymbols,
   apiMemberAnchor,
+  apiNavigationSymbol,
+  packApiSymbols,
+  unpackApiSymbols,
 } from './api-reference-model';
 
 describe('API reference identity and discovery', () => {
@@ -17,8 +20,8 @@ describe('API reference identity and discovery', () => {
       '/docs/api/core/Tools.define'
     );
     expect(() => apiSymbolHref('../escape', 'Chat')).toThrow();
-    expect(apiSymbolFileName('A2uiClientCapabilities').toLowerCase()).not.toBe(
-      apiSymbolFileName('a2uiClientCapabilities').toLowerCase()
+    expect(apiSymbolFileName('A2uiRendererCapabilities').toLowerCase()).not.toBe(
+      apiSymbolFileName('a2uiRendererCapabilities').toLowerCase()
     );
   });
 
@@ -81,5 +84,49 @@ describe('API reference identity and discovery', () => {
     expect(
       filterApiSymbols(symbols, entries, { framework: 'backend' })
     ).toEqual([symbols[1]]);
+  });
+});
+
+describe('packed API listings', () => {
+  const listings = [
+    { name: 'Agent', entrypointId: 'angular', kind: 'Interface', href: '/docs/api/angular/Agent', isDeprecated: false },
+    { name: 'agent', entrypointId: 'angular', kind: 'Function', href: '/docs/api/angular/agent', isDeprecated: true },
+    { name: '$state', entrypointId: 'angular/chat', kind: 'Variable', href: '/docs/api/angular/chat/%24state', isDeprecated: false },
+    { name: 'Agent', entrypointId: 'angular', kind: 'Class', href: '/docs/api/angular/Agent', isDeprecated: false },
+  ];
+
+  it('writes runs of one import path and reads back the same listings, in order', () => {
+    const packed = packApiSymbols(listings);
+    expect(packed).toEqual([
+      ['angular', 'Agent:Interface agent:Function!'],
+      ['angular/chat', '$state:Variable'],
+      ['angular', 'Agent:Class'],
+    ]);
+    expect(unpackApiSymbols(packed)).toEqual(listings);
+  });
+
+  it('leaves the kind out of a sidebar listing', () => {
+    const navigation = listings.map(apiNavigationSymbol);
+    const packed = packApiSymbols(navigation);
+    expect(packed[0]).toEqual(['angular', 'Agent agent!']);
+    const unpacked = unpackApiSymbols(packed);
+    expect(unpacked).toEqual(navigation);
+    for (const symbol of unpacked) expect(symbol).not.toHaveProperty('kind');
+  });
+
+  it('packs nothing to nothing', () => {
+    expect(packApiSymbols([])).toEqual([]);
+    expect(unpackApiSymbols([])).toEqual([]);
+  });
+
+  it.each([
+    ['a link the import path and name do not give', { href: '/docs/api/elsewhere/Agent' }],
+    ['a name with a separator in it', { name: 'A B', href: '/docs/api/angular/A%20B' }],
+    ['a kindless name that ends like a deprecation', { name: 'A!', kind: undefined, href: '/docs/api/angular/A!' }],
+    ['a kind with a separator in it', { kind: 'Type:Alias' }],
+  ])('refuses %s', (_name, change) => {
+    expect(() => packApiSymbols([{ ...listings[0], ...change }])).toThrow(
+      /do not survive packing/
+    );
   });
 });

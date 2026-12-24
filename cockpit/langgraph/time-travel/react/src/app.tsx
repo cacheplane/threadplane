@@ -44,7 +44,122 @@ export function TimeTravelDemo({
     ? 'Response complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="time-travel-demo">
+    <ExampleLayout
+      example="langgraph/time-travel"
+      className="time-travel-demo"
+      inspector={
+        <>
+          <section aria-label="Last loaded checkpoint page">
+            <header>
+              <h2>Last loaded checkpoint page</h2>
+              <button
+                type="button"
+                disabled={!snapshot.canRefresh}
+                onClick={() => void application.refreshHistory()}
+              >
+                Refresh saved checkpoints
+              </button>
+            </header>
+            <p>
+              This page changes only when you refresh. Selecting a source leaves the
+              conversation unchanged.
+            </p>
+            {snapshot.historyPage === undefined ? (
+              <p>No checkpoint page loaded.</p>
+            ) : snapshot.historyPage.length === 0 ? (
+              <p>The last loaded page was empty.</p>
+            ) : (
+              <ol>
+                {snapshot.historyPage.map((row, index) => (
+                  <li key={index}>
+                    <dl>
+                      <div>
+                        <dt>Checkpoint</dt>
+                        <dd>
+                          <code>{row.id ?? 'Unavailable identity'}</code>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Namespace</dt>
+                        <dd>
+                          <code>
+                            {row.namespace === ''
+                              ? '(root)'
+                              : row.namespace ?? 'Unavailable namespace'}
+                          </code>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Saved at</dt>
+                        <dd>{row.createdAt ?? 'Unavailable date'}</dd>
+                      </div>
+                      <div>
+                        <dt>Parent</dt>
+                        <dd>
+                          <code>
+                            {row.parentId ?? 'No parent identity observed'}
+                          </code>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>Next nodes</dt>
+                        <dd>
+                          {row.next
+                            ? row.next.length
+                              ? row.next.join(', ')
+                              : 'None observed'
+                            : 'Unavailable'}
+                        </dd>
+                      </div>
+                    </dl>
+                    {row.source ? (
+                      <button
+                        type="button"
+                        aria-label={`Select checkpoint ${index + 1}`}
+                        aria-pressed={snapshot.selectedSource === row.source}
+                        disabled={snapshot.busy || !snapshot.canSubmit}
+                        onClick={() => application.selectCheckpoint(index)}
+                      >
+                        Select
+                      </button>
+                    ) : (
+                      <p>{row.unavailable}</p>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            )}
+            {snapshot.historyError && <p role="alert">{snapshot.historyError}</p>}
+          </section>
+          <section aria-label="Selected fork source">
+            <h2>Selected fork source</h2>
+            {snapshot.selectedSource ? (
+              <p>
+                <code>{snapshot.selectedSource.checkpoint_id}</code>
+              </p>
+            ) : (
+              <p>No source selected.</p>
+            )}
+            <p>
+              Fork sends your chat draft from the selected checkpoint after
+              checking the saved source. Send continues the current conversation.
+            </p>
+            <button
+              type="button"
+              disabled={!snapshot.canFork || !draft.trim()}
+              onClick={() => {
+                if (!application.getSnapshot().canFork || !draft.trim()) return;
+                const pending = application.forkSelected(draft);
+                if (application.getSnapshot().busy) setDraft('');
+                void pending;
+              }}
+            >
+              Fork selected checkpoint
+            </button>
+          </section>
+        </>
+      }
+    >
       <header>
         <div>
           <h1>LangGraph time travel</h1>
@@ -59,7 +174,7 @@ export function TimeTravelDemo({
       </header>
       <p>
         Load saved checkpoints, select a completed source, then fork with your
-        message. Send continues the conversation shown above.
+        message. Send continues the current conversation.
       </p>
       <MessageList
         running={
@@ -69,115 +184,6 @@ export function TimeTravelDemo({
         rows={snapshot.rows}
         label="Conversation"
       />
-      <section aria-label="Last loaded checkpoint page">
-        <header>
-          <h2>Last loaded checkpoint page</h2>
-          <button
-            type="button"
-            disabled={!snapshot.canRefresh}
-            onClick={() => void application.refreshHistory()}
-          >
-            Refresh saved checkpoints
-          </button>
-        </header>
-        <p>
-          This page changes only when you refresh. Selecting a source leaves the
-          conversation unchanged.
-        </p>
-        {snapshot.historyPage === undefined ? (
-          <p>No checkpoint page loaded.</p>
-        ) : snapshot.historyPage.length === 0 ? (
-          <p>The last loaded page was empty.</p>
-        ) : (
-          <ol>
-            {snapshot.historyPage.map((row, index) => (
-              <li key={index}>
-                <dl>
-                  <div>
-                    <dt>Checkpoint</dt>
-                    <dd>
-                      <code>{row.id ?? 'Unavailable identity'}</code>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Namespace</dt>
-                    <dd>
-                      <code>
-                        {row.namespace === ''
-                          ? '(root)'
-                          : row.namespace ?? 'Unavailable namespace'}
-                      </code>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Saved at</dt>
-                    <dd>{row.createdAt ?? 'Unavailable date'}</dd>
-                  </div>
-                  <div>
-                    <dt>Parent</dt>
-                    <dd>
-                      <code>
-                        {row.parentId ?? 'No parent identity observed'}
-                      </code>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Next nodes</dt>
-                    <dd>
-                      {row.next
-                        ? row.next.length
-                          ? row.next.join(', ')
-                          : 'None observed'
-                        : 'Unavailable'}
-                    </dd>
-                  </div>
-                </dl>
-                {row.source ? (
-                  <button
-                    type="button"
-                    aria-label={`Select checkpoint ${index + 1}`}
-                    aria-pressed={snapshot.selectedSource === row.source}
-                    disabled={snapshot.busy || !snapshot.canSubmit}
-                    onClick={() => application.selectCheckpoint(index)}
-                  >
-                    Select
-                  </button>
-                ) : (
-                  <p>{row.unavailable}</p>
-                )}
-              </li>
-            ))}
-          </ol>
-        )}
-        {snapshot.historyError && <p role="alert">{snapshot.historyError}</p>}
-      </section>
-      <section aria-label="Selected fork source">
-        <h2>Selected fork source</h2>
-        {snapshot.selectedSource ? (
-          <p>
-            <code>{snapshot.selectedSource.checkpoint_id}</code>
-          </p>
-        ) : (
-          <p>No source selected.</p>
-        )}
-        <p>
-          Fork uses the message below and checks the saved source before
-          starting. Selecting a source leaves Send in the conversation shown
-          above.
-        </p>
-        <button
-          type="button"
-          disabled={!snapshot.canFork || !draft.trim()}
-          onClick={() => {
-            if (!application.getSnapshot().canFork || !draft.trim()) return;
-            const pending = application.forkSelected(draft);
-            if (application.getSnapshot().busy) setDraft('');
-            void pending;
-          }}
-        >
-          Fork selected checkpoint
-        </button>
-      </section>
       <ExampleFooter>
         {snapshot.error && <p role="alert">{snapshot.error}</p>}
         <ChatInput

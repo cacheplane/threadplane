@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 // Mirrored from apps/website/src/lib/growth/form-policy.ts, which is server-only
 // and therefore cannot be imported into a Playwright spec.
@@ -27,7 +28,7 @@ test('landing page renders its composition', async ({ page }) => {
   await page.goto('/');
   await test.step('landing page renders hero headline', async () => {
     await expect(page.locator('#hero-heading')).toBeVisible();
-    await expect(page.locator('#hero-heading')).toHaveText('The open source (and free) threadplane for agents');
+    await expect(page.locator('#hero-heading')).toHaveText('The open source threadplane for agents');
   });
 
   await test.step('landing page replaces the proof band with capabilities', async () => {
@@ -347,7 +348,7 @@ for (const viewport of [
       await expect(
         desktopControlPlane.locator('[data-control-plane-pane]'),
       ).toBeHidden();
-      const contextTrigger = page.getByRole('button', { name: 'Open context' });
+      const contextTrigger = browseDocsTrigger(page);
       await expect(contextTrigger).toBeVisible();
       await contextTrigger.click();
       const dialog = page.getByRole('dialog', {
@@ -363,9 +364,7 @@ for (const viewport of [
       await expect(contextTrigger).toBeFocused();
     } else {
       await expect(desktopControlPlane).toBeHidden();
-      const navigationTrigger = page.getByRole('button', {
-        name: 'Open navigation',
-      });
+      const navigationTrigger = browseDocsTrigger(page);
       await expect(navigationTrigger).toBeVisible();
       const triggerBox = await navigationTrigger.boundingBox();
       expect(triggerBox?.width).toBeGreaterThanOrEqual(44);
@@ -380,12 +379,15 @@ for (const viewport of [
       await expect(page.locator('nav[data-site-navigation]')).toHaveAttribute('inert', '');
 
       const close = dialog.getByRole('button', { name: 'Close navigation' });
-      const closeBox = await close.boundingBox();
-      expect(closeBox?.width).toBeGreaterThanOrEqual(44);
-      expect(closeBox?.height).toBeGreaterThanOrEqual(44);
+      // During drawer entry the translated box can have fractional edges.
+      await expect.poll(async () => {
+        const box = await close.boundingBox();
+        return box ? Math.min(box.width, box.height) : 0;
+      }).toBeGreaterThanOrEqual(44);
 
       await expect(dialog.getByRole('button', { name: 'Framework', exact: true })).toBeVisible();
-      await expect(dialog.locator('[data-docs-library-trigger]')).toBeVisible();
+      // Phones get the Browse menu: Guides and API tabs instead of the library dropdown.
+      await expect(dialog.getByRole('tab', { name: 'Guides' })).toBeVisible();
       await expect(dialog.getByRole('button', { name: 'Search docs' })).toBeVisible();
       await expectNoHorizontalOverflow(page, `Docs navigation drawer at ${viewport.width}px`);
 
@@ -438,7 +440,7 @@ test('docs reduced motion disables mobile drawer transitions and animations', as
     'data-hydrated',
     'true',
   );
-  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await browseDocsTrigger(page).click();
 
   const overlay = page.getByRole('dialog', {
     name: 'Documentation control plane',
@@ -622,15 +624,16 @@ test('marketing pages gate the whitepaper PDFs behind the form', async ({ page }
   }
 });
 
-test('whitepaper PDFs are served as static downloads', async ({ request }) => {
-  for (const href of [
-    '/whitepaper.pdf',
-    '/whitepapers/angular.pdf',
-    '/whitepapers/render.pdf',
-    '/whitepapers/chat.pdf',
+test('whitepaper PDFs keep their URLs and suggest descriptive filenames', async ({ request }) => {
+  for (const [href, filename] of [
+    ['/whitepaper.pdf', 'threadplane-prototype-to-production.pdf'],
+    ['/whitepapers/angular.pdf', 'threadplane-connecting-agents.pdf'],
+    ['/whitepapers/render.pdf', 'threadplane-generative-interfaces.pdf'],
+    ['/whitepapers/chat.pdf', 'threadplane-agent-experiences.pdf'],
   ]) {
     const response = await request.get(href);
     expect(response.ok(), `${href} responds successfully`).toBe(true);
     expect(response.headers()['content-type'], `${href} content type`).toContain('application/pdf');
+    expect(response.headers()['content-disposition'], href).toBe(`inline; filename="${filename}"`);
   }
 });

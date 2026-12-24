@@ -17,8 +17,11 @@ export function exampleVisualChecks(path: string, name: string) {
         // This standalone suite uses browser preference; the theming demo also
         // has an explicit app-owned palette, which must be selected through UI.
         if (await page.locator('.theming-demo__palettes').count()) {
+          const views = page.locator('.ex-switch');
+          if (await views.isVisible()) await views.getByRole('button').last().click();
           await page.locator('.theming-demo__palettes')
             .getByRole('button', { name: theme === 'light' ? 'Light' : 'Dark', exact: true }).click();
+          if (await views.isVisible()) await views.getByRole('button').first().click();
         }
         await page.evaluate(async () => { await document.fonts.ready; });
         const inputs = page.locator('.tp-chat-input__textarea');
@@ -43,20 +46,47 @@ export function exampleVisualChecks(path: string, name: string) {
             await input.fill('');
           }
         }
-        const header = page.locator('.tp-example__conversation > header');
+        const header = page.locator('.ex-header');
         await expect(header).toBeVisible();
-        await expect(header.locator('h1')).toHaveCSS('font-size', '14px');
-        const docs = page.getByRole('complementary', { name: 'About this example' });
+        await expect(header).toHaveCSS('background-color', theme === 'dark' ? 'rgb(21, 37, 62)' : 'rgb(255, 255, 255)');
+        await expect(header).toHaveCSS('color', theme === 'dark' ? 'rgb(245, 245, 245)' : 'rgb(10, 10, 10)');
+        if (await page.locator('.streaming-json').count()) {
+          await expect(page.locator('.streaming-json')).toHaveCSS('background-color', 'rgb(21, 37, 62)');
+        }
+        await expect(header.locator('h1')).toHaveCSS('font-size', '15px');
+        const trigger = header.getByRole('button', { name: 'About this example' });
+        await trigger.click();
+        const dialog = page.getByRole('dialog', { name: 'About this example' });
+        await expect(dialog).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(dialog).toBeHidden();
+        await expect(trigger).toBeFocused();
         const headerBox = await header.boundingBox();
-        const docsBox = await docs.boundingBox();
         expect(headerBox?.y).toBe(0);
-        expect(headerBox?.height).toBe(53);
+        expect(headerBox?.width).toBe(width);
         for (const status of await page.locator('.tp-example__footer > [role="status"]').all()) {
           await expect(status).toHaveCSS('font-weight', '400');
         }
-        if (width === 1280) {
-          expect(docsBox?.y).toBe(0);
-          expect(docsBox?.width).toBe(288);
+        const inspector = page.locator('.ex-inspector');
+        if (await inspector.count()) {
+          if (width === 1280) {
+            await expect(inspector).toBeVisible();
+            await page.locator('.ex-toggle').click();
+            await expect(inspector).toBeHidden();
+            await page.locator('.ex-toggle').click();
+          } else {
+            const views = page.locator('.ex-switch').getByRole('button');
+            await expect(inspector).toBeHidden();
+            const selectedFill = await views.first().evaluate(element => getComputedStyle(element).backgroundColor);
+            await views.last().click();
+            await expect(views.last()).toHaveAttribute('aria-pressed', 'true');
+            // Keep the selected fill under the pointer so its label stays legible.
+            await expect(views.last()).toHaveCSS('background-color', selectedFill);
+            await expect(inspector).toBeVisible();
+            await expect(page.locator('.ex-task')).toBeHidden();
+            await views.first().click();
+            await expect(page.locator('.ex-task')).toBeVisible();
+          }
         }
         // A composer sits in the example footer, or inside a whole Chat composition in the content.
         const composers = page.locator('.tp-example__footer .tp-chat-input, .tp-example__content .tp-chat > .tp-chat-input');

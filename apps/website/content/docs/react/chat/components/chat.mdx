@@ -1,89 +1,94 @@
 ---
 title: Chat
-description: Use the React Chat component to wire a core session to a transcript, error message, and composer.
+description: Add a greeting, suggested question, message actions and a model picker to a provider-backed React chat.
 ---
 
 # Chat
 
-`Chat` from `@threadplane/react/chat` combines `MessageList`, a waiting indicator, a session error alert, and `ChatInput` for a core `AgentSession`. It borrows that session; the application retains command and lifetime authority.
+Let's give someone planning a trip a question they can ask with one click.
 
-This is an experimental, private source-build component. See [chat setup](/docs/react/chat/getting-started/installation).
+## How do I add a greeting?
 
-## Supply the session and presentation
-
-In a private source-build client application, pass an existing owner:
+Place `TripChat` inside the [quickstart's AgentProvider](/docs/react/chat/getting-started/quickstart).
+The provider supplies both `Chat` and `useAgentSession()` with the same session.
 
 ~~~tsx
-import type { AgentSession } from '@threadplane/core';
-import { Chat } from '@threadplane/react/chat';
+import { useState } from 'react';
+import { useAgentSession } from '@threadplane/react';
+import { Chat, WelcomeSuggestion } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
-export function Conversation({ session }: { readonly session: AgentSession }) {
+export function TripChat() {
+  const session = useAgentSession();
+  const [model, setModel] = useState('fast');
+  const [notice, setNotice] = useState('');
   return (
     <Chat
-      session={session}
+      header={<h2>My itinerary</h2>}
+      welcome={{
+        title: <h2>Where would you like to go?</h2>,
+        suggestions: <WelcomeSuggestion
+          label="A weekend in Portland"
+          value="Plan a weekend in Portland."
+          onSelect={question => {
+            setNotice('');
+            void session.submit(question).catch(() => setNotice('Unable to send the question.'));
+          }}
+        />,
+      }}
       label="Trip message"
       placeholder="Ask about your trip…"
+      messageActions
+      runStatus
+      modelPicker={{
+        options: [{ value: 'fast', label: 'Fast' }, { value: 'detail', label: 'Detailed' }],
+        value: model,
+        onValueChange: setModel,
+      }}
+      inputFooter={<span role="status">{notice}</span>}
     />
   );
 }
 ~~~
 
-| Prop                                            | Purpose                                                |
-| ----------------------------------------------- | ------------------------------------------------------ |
-| `session`                                       | App-owned core session. Optional inside an `AgentProvider`, which supplies its own. |
-| `content`                                       | Optional app-owned `MessageContent` projection.        |
-| `renderMessage`                                 | Stable callback replacing default row presentation.    |
-| `label`, `placeholder`, `hint`, `submitOnEnter` | Composer presentation and input behavior.              |
-| `disabled`                                      | Turns the composer off while your application cannot accept a message. Stop stays available. |
-| `className`                                     | Additional root styling.                               |
-| `onRetry`                                       | Optional application-owned zero-argument retry intent. |
-| `typingIndicator`                               | The waiting indicator in the transcript: `false` hides it, `{ label, announce }` changes its words or silences its announcement. |
-| `messageActions`                                | Built-in Copy and rating under assistant messages. A session with `regenerate` adds Regenerate, and a session with `edit` adds Edit under finished text-only user messages; `onRegenerate` and `onEdit` in the object replace the built-ins. See [Edit and Versions](/docs/react/chat/guides/edit-and-versions). |
-| `onBranchChange`                                | Called with `snapshot.branch` each time it changes, as after switching versions of a turn. When the session is replaced while a branch was shown, it is called with the new session's branch, `undefined` on its default path. Save it and pass it back as the LangGraph session's `branch` option. |
+Try typing a few words, then choose **A weekend in Portland**.
+`WelcomeSuggestion` passes its exact value to our handler.
+The greeting gives way to the header and the draft stays in place.
+`welcome={true}` gives you the default greeting, **How can I help?**
 
-### Let a provider own the session
+The model picker updates local state.
+Changing it alone won't change the request.
+See [Select](/docs/react/chat/components/chat-select) for sending the choice to your graph.
 
-Inside an `AgentProvider` from `@threadplane/react`, `Chat` needs no `session` prop. The provider creates the session with an async factory, so the backend package loads on demand and stays out of the initial bundle:
+## What does Chat handle for me?
 
-~~~tsx
-import { AgentProvider } from '@threadplane/react';
-import { Chat } from '@threadplane/react/chat';
-import '@threadplane/react/chat/styles.css';
+- `Chat` observes the session, prepares [message rows](/docs/react/chat/concepts/message-model) and follows new text while you're at the bottom.
+- The composer trims a nonblank draft before calling `submit`. You can type another question while the response streams or choose **Stop**.
+- `runStatus` announces completion and leaves a stopped response labeled. A [ChatError](/docs/react/chat/components/chat-error) displays classified failures.
+- `messageActions` enables Copy and, on sessions that support them, [Edit and Regenerate](/docs/react/chat/guides/edit-and-versions). Supply an object with `onRate` to collect ratings.
 
-export function Conversation() {
-  return (
-    <AgentProvider
-      createSession={(context) =>
-        import('@threadplane/langgraph').then(({ createSession }) =>
-          createSession({ apiUrl: '/api', assistantId: 'chat', ...context })
-        )
-      }
-    >
-      <Chat label="Trip message" />
-    </AgentProvider>
-  );
-}
-~~~
+## Where do my controls go?
 
-Until the session resolves, `Chat` shows an empty conversation and the composer accepts a message; the message is sent once the session is ready. An explicit `session` prop always takes precedence over the provider. See [Lifecycle](/docs/react/chat/guides/lifecycle) for thread switches and disposal.
+| If you need | Use |
+| --- | --- |
+| A notice or a list of files above the draft | `inputBanner` or `inputAttachments` |
+| A control before or after the draft | `inputLeading` or `inputTrailing` |
+| A progress label below it | `inputFooter` and [useChatLifecycle](/docs/react/chat/guides/lifecycle) |
+| A prompt for a decision | `approval` or [renderInterrupt](/docs/react/chat/components/chat-interrupt-panel) |
+| A browser tool that asks a question | [clientTools](/docs/react/chat/guides/client-tools) |
+| A different presentation for one result | [renderToolResult](/docs/react/chat/guides/render-props) |
 
-Import `@threadplane/react/chat/styles.css` explicitly. The component observes the session, shows its current error message, treats `status === 'running'` as busy, submits trimmed text, and forwards Stop.
+Need a basic conversation list alongside the chat?
+Supply `threads`, `activeThreadId` and `onThreadSelect`.
+The sidebar appears on screens at least 768 pixels wide when the list has entries.
+For projects and row actions, try [ThreadSidebar](/docs/react/chat/guides/thread-routing).
 
-`renderMessage` uses `MessageListProps['renderMessage']` and forwards `(row, context)` unchanged. The exported readonly `MessageListRowContext.current` is true only for the final supplied row. Its optional readonly `prevRole` is the immediately preceding supplied projected row's role (`rows[index - 1]?.role`), undefined for the first row. One-argument callbacks remain compatible. A custom renderer owns its presentation, including forwarding `prevRole`, `current` and delivery-derived `streaming` to [ChatMessage](/docs/react/chat/components/chat-message). Default rows show a caret only for a current streaming assistant; all complete delivery outcomes remove it. Explicit previous-role context supports assistant-to-user spacing through wrappers; existing assistant `:first-child` spacing remains DOM-dependent. Full T23 parity remains open.
+## What happens when the session changes?
 
-The default [TypingIndicator](/docs/react/chat/components/typing-indicator) uses the same snapshot and subscription. It shows while running with no messages, a last user message, or an empty last assistant message; it hides on the first assistant text, including whitespace, or a last tool/system message. The polite status label follows the last row inside the scrolling transcript, so it stays in view while the list is pinned, and appears before error/composer. Pass `typingIndicator={{ announce: false }}` when your application already announces submission progress, such as a status in `inputFooter`, so the run is not read twice.
+An explicit `session` takes precedence over the provider.
+Replacing that object resets the composer.
+The provider keeps its object stable across thread changes.
+`Chat` manages its own message projection unless you pass `content`, in which case you dispose it.
+Your app also disposes an explicit session.
 
-When the reader scrolls upward, [ScrollBubble](/docs/react/chat/components/scroll-bubble) offers **Scroll to latest**. Its mode comes from the same snapshot status. Only an explicit activation scrolls and focuses the transcript; the existing MessageList remains the scroll owner. Token growth while unpinned preserves reader position and focus. No new Chat props, session reads, or subscriptions are required.
-
-It does not dispose the session. If you supply `content`, it also remains yours to dispose. Without supplied content, Chat manages its own message projection. Replacing the session resets the keyed composer.
-
-## Choose explicit composition for application policy
-
-Chat catches command promise rejections; [ChatError](/docs/react/chat/components/chat-error) displays the classified `snapshot.error` message and detail. Supported session `checkStatus` is forwarded with the session receiver and a latest-error identity guard. Optional `onRetry` forwards your explicit retry intent; Chat never replays a submission. A check without capability never falls through to retry, and explicit `none` offers no action. Your callback owns its async results and lifetime. Chat does not provide saved-history confirmation or an application-level `canSubmit` prop.
-
-If continuation requires more evidence than session status, use `MessageList` and `ChatInput` around your own facade. The [chat quickstart](/docs/react/chat/getting-started/quickstart) follows that approach.
-
-A native AG-UI snapshot is not automatically a core `AgentSession` snapshot. Use its [supported projection](/docs/react/ag-ui/concepts/architecture) instead of passing an incompatible session to Chat.
-
-See [MessageList](/docs/react/chat/components/chat-message-list) for custom rows and [Lifecycle](/docs/react/chat/guides/lifecycle) for owner cleanup.
+If you need to approve each draft before clearing it, try [composing the primitives](/docs/react/chat/concepts/primitives-vs-compositions).

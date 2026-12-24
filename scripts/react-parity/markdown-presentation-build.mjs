@@ -15,6 +15,7 @@ import { satisfies } from 'semver';
 import {
   assertInstalledArtifacts,
   assertLocalResolutions,
+  effectiveRange,
   localArtifactRecords,
   lockedVendorGraph,
   sha256,
@@ -612,12 +613,30 @@ const json = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const integrity = (path) =>
   'sha512-' + createHash('sha512').update(readFileSync(path)).digest('base64');
 
+// Mirror only the reviewed workspace patches required by the Angular CLI
+// closure. Keep unrelated versions of the same packages on their own ranges.
+function presentationOverrides(seeds, profile) {
+  if (isReactAgUiProfile(profile)) return { rxjs: '~7.8.0' };
+  if (!seeds.includes('@angular/build')) return {};
+  return {
+    'semver@7.7.4': '7.8.6',
+    'rolldown@1.0.0-rc.4': '1.5.1',
+    'tar@^7.4.3': '8.1.10',
+    'tar@^7.5.4': '8.1.10',
+    'css-what@^7.0.0': '8.1.0',
+    'glob@^13.0.0': '15.0.8',
+    // npm 10 re-resolves a nested 10.x during ci with range-qualified
+    // keys. The isolated Angular graph has a single reviewed matcher.
+    minimatch: '11.0.18',
+  };
+}
+
 // Selection only: npm owns installation. Keep the original physical records,
 // including optional binaries for other platforms; never flatten or re-resolve.
 export function selectPresentationLock(
   lock,
   seeds = presentationSeeds,
-  effectiveRanges = {}
+  effectiveRanges = presentationOverrides(seeds)
 ) {
   assert.equal(lock.lockfileVersion, 3, 'Root lock v3 required');
   const packages = lock.packages,
@@ -660,11 +679,10 @@ export function selectPresentationLock(
       if (!target && Object.hasOwn(pkg.optionalDependencies ?? {}, name))
         continue;
       assert.ok(target, `Missing locked dependency ${name} of ${path}`);
+      const expected = effectiveRange(effectiveRanges, name, range);
       assert.ok(
-        satisfies(packages[target].version, effectiveRanges[name] ?? range),
-        `Locked ${target}@${packages[target].version} must satisfy ${
-          effectiveRanges[name] ?? range
-        }`
+        satisfies(packages[target].version, expected),
+        `Locked ${target}@${packages[target].version} must satisfy ${expected}`
       );
       todo.push(target);
     }
@@ -677,7 +695,7 @@ export function selectPresentationLock(
 export function canonicalVendorGraph(
   lock,
   seeds = presentationSeeds,
-  effectiveRanges = {}
+  effectiveRanges = presentationOverrides(seeds)
 ) {
   // Only explicitly present local optional peers contribute edges. This keeps
   // partial profiles isolated while validating selected feature peer ranges.
@@ -747,8 +765,7 @@ export function derivePresentationConsumer(
           isReactAgUiProfile(profile) ? 'AG-UI' : 'LangGraph'
         } candidate tarballs required`
   );
-  // AG-UI's pinned client is installed under the repository's reviewed RxJS policy.
-  const effectiveRanges = isReactAgUiProfile(profile) ? { rxjs: '~7.8.0' } : {};
+  const effectiveRanges = presentationOverrides(seeds, profile);
   const selected = selectPresentationLock(rootLock, seeds, effectiveRanges);
   if (profile !== 'markdown') {
     const react = ['react-langgraph', 'react-native-a2ui-langgraph', 'react-native-a2ui-ag-ui', 'react-ag-ui', 'react-render'].includes(profile);
@@ -800,7 +817,7 @@ export function derivePresentationConsumer(
     version: '0.0.0',
     private: true,
     type: 'module',
-    ...(isReactAgUiProfile(profile) ? { overrides: effectiveRanges } : {}),
+    ...(Object.keys(effectiveRanges).length ? { overrides: effectiveRanges } : {}),
     dependencies: {
       ...Object.fromEntries(
         seeds.map((name) => [
@@ -895,8 +912,8 @@ function installedPackages(consumer) {
 export function assertPresentationInstallation(consumer, derived, tarballs) {
   const { lock, seeds, artifacts } = derived;
   const profile = derived.profile ?? 'markdown';
-  const effectiveRanges = isReactAgUiProfile(profile) ? { rxjs: '~7.8.0' } : {};
-  if (isReactAgUiProfile(profile))
+  const effectiveRanges = presentationOverrides(seeds, profile);
+  if (Object.keys(effectiveRanges).length)
     assert.deepEqual(derived.manifest.overrides, effectiveRanges);
   const locals = presentationLocals(profile);
   assertLocalResolutions(consumer, lock, tarballs);

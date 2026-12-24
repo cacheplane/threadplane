@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import type { Spec } from '@json-render/core';
 import { RenderElementComponent } from '@threadplane/angular/render';
 
@@ -6,92 +6,129 @@ import { RenderElementComponent } from '@threadplane/angular/render';
 @Component({
   selector: 'a2ui-modal',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Default,
   imports: [RenderElementComponent],
   template: `
     <!-- Entry point (trigger): always rendered inline, e.g. a button. -->
     @if (entryPointKey(); as epKey) {
       <div
         class="a2ui-modal__trigger"
-        role="button"
-        tabindex="0"
-        aria-label="Open modal"
-        (click)="open.set(true)"
-        (keydown.enter)="open.set(true)"
-        (keydown.space)="open.set(true)"
+        [attr.role]="isButton() ? null : 'button'"
+        [attr.tabindex]="isButton() ? null : 0"
+        (click)="show(dialog)"
+        (keydown.enter)="activateTrigger(dialog, $event)"
+        (keydown.space)="activateTrigger(dialog, $event)"
       >
         <render-element [elementKey]="epKey" [spec]="spec()" />
       </div>
     }
 
-    <!-- Modal overlay: shown when open. -->
-    @if (open()) {
-      <div
-        class="a2ui-modal__overlay"
-        role="dialog"
-        aria-modal="true"
-      >
-        <div
-          class="a2ui-modal__backdrop"
-          role="button"
-          tabindex="0"
-          aria-label="Dismiss dialog"
-          (click)="open.set(false)"
-          (keydown.enter)="open.set(false)"
-          (keydown.space)="open.set(false)"
-        ></div>
-        <div class="a2ui-modal__panel">
-          @if (contentKey(); as cKey) {
+    <dialog
+      #dialog
+      role="dialog"
+      class="a2ui-modal__overlay"
+      aria-label="Dialog details"
+      (click)="$event.target === dialog && dismiss(dialog)"
+      (cancel)="dismiss(dialog, $event)"
+      (keydown)="onDialogKeydown(dialog, $event)"
+    >
+      <div class="a2ui-modal__panel">
+        <button class="a2ui-modal__close" type="button" autofocus
+          aria-label="Close dialog" (click)="dismiss(dialog)">×</button>
+        @if (open() && contentKey(); as cKey) {
+          <div class="a2ui-modal__body">
             <render-element [elementKey]="cKey" [spec]="spec()" />
-          }
-        </div>
+          </div>
+        }
       </div>
-    }
+    </dialog>
   `,
   styles: [`
-    .a2ui-modal__trigger {
-      display: contents;
-    }
-    .a2ui-modal__overlay {
-      position: fixed;
-      inset: 0;
-      z-index: var(--tplane-chat-z-a2ui-modal, 50);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .a2ui-modal__backdrop {
-      position: absolute;
-      inset: 0;
+    .a2ui-modal__trigger:not([role]) { display: contents; }
+    .a2ui-modal__trigger[role] { cursor: pointer; }
+    .a2ui-modal__overlay::backdrop {
       background: var(--a2ui-scrim);
       backdrop-filter: blur(4px);
     }
-    .a2ui-modal__panel {
-      position: relative;
+    .a2ui-modal__overlay {
+      box-sizing: border-box;
+      padding: 0;
+      margin: auto;
+      width: min(512px, 100% - 32px);
+      max-height: calc(100dvh - 32px);
+      color: inherit;
       background: var(--a2ui-surface);
       border: 1px solid var(--a2ui-outline);
       border-radius: var(--a2ui-shape-medium);
-      padding: var(--a2ui-spacing-5);
-      max-width: 512px;
-      width: 100%;
-      margin: 0 var(--a2ui-spacing-4);
       box-shadow: var(--a2ui-elevation-4);
+    }
+    .a2ui-modal__panel {
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100dvh - 34px);
+    }
+    .a2ui-modal__close {
+      align-self: flex-end;
+      flex: none;
+      width: 44px;
+      height: 44px;
+      font-size: 24px;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+      outline-offset: -4px;
+    }
+    .a2ui-modal__body {
+      overflow: auto;
+      overscroll-behavior: contain;
+      overflow-wrap: anywhere;
+      padding: 0 var(--a2ui-spacing-5) var(--a2ui-spacing-5);
     }
   `],
 })
 export class A2uiModalComponent {
   /**
-   * v0.9: childKeys[0] = trigger (inline entry point),
+   * 1.0: childKeys[0] = trigger (inline entry point),
    *       childKeys[1] = content (modal body).
    */
   readonly childKeys = input<string[]>([]);
   readonly spec = input.required<Spec>();
+  /** The v1 adapter resolves the trigger type before wrapping it as an opaque Node. */
+  readonly triggerIsButton = input<boolean>();
   // Framework inputs required by the render harness.
   readonly bindings = input<Record<string, string>>({});
   readonly emit = input<(event: string) => void>(() => { /* noop */ });
   readonly loading = input<boolean>(false);
 
   protected readonly open = signal(false);
+
+  protected readonly isButton = computed(() => {
+    const key = this.entryPointKey();
+    return this.triggerIsButton() ?? (!!key && this.spec().elements[key]?.type === 'Button');
+  });
+
+  protected activateTrigger(dialog: HTMLDialogElement, event: Event): void {
+    if (this.isButton() || event.target !== event.currentTarget || event.defaultPrevented) return;
+    event.preventDefault();
+    if (!(event as KeyboardEvent).repeat) this.show(dialog);
+  }
+
+  protected show(dialog: HTMLDialogElement): void {
+    this.open.set(true);
+    dialog.showModal();
+  }
+
+  protected dismiss(dialog: HTMLDialogElement, event?: Event): void {
+    event?.preventDefault();
+    dialog.close();
+    this.open.set(false);
+  }
+
+  protected onDialogKeydown(dialog: HTMLDialogElement, event: KeyboardEvent): void {
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    if (!event.defaultPrevented && !event.isComposing) this.dismiss(dialog, event);
+  }
 
   protected readonly entryPointKey = computed(() => this.childKeys()[0] ?? null);
   protected readonly contentKey = computed(() => this.childKeys()[1] ?? null);

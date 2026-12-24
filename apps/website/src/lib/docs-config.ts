@@ -63,13 +63,19 @@ export interface SpecialDocsPage {
   description: string;
 }
 
+export const galleryDirectory = {
+  href: '/docs/galleries',
+  title: 'Component galleries',
+  description: 'Try native Angular and React components side by side in the default Threadplane theme.',
+};
+
 export const specialDocsPages: SpecialDocsPage[] = [
   {
     path: '/docs/choosing-an-adapter',
     contentPath: 'choosing-an-adapter/index.mdx',
     title: 'Choosing an adapter',
     description:
-      'Decide between @threadplane/langgraph and @threadplane/ag-ui for your Angular agent UI.',
+      'Compare LangGraph and AG-UI for streaming, saved threads and human approvals. Choose a backend connection and follow Angular or React examples.',
   },
 ];
 
@@ -77,7 +83,7 @@ export const docsConfig: DocsLibrary[] = [
   {
     id: 'langgraph',
     title: 'LangGraph',
-    description: 'LangChain/LangGraph adapter for Angular UI',
+    description: 'Connect applications to LangGraph and LangChain agents',
     group: 'adapter',
     tagline: 'Talk to LangGraph directly',
     sections: [
@@ -198,6 +204,7 @@ export const docsConfig: DocsLibrary[] = [
         id: 'guides',
         color: 'blue',
         pages: [
+          { title: 'Component Gallery', slug: 'component-gallery', section: 'guides' },
           { title: 'Component Registry', slug: 'registry', section: 'guides' },
           {
             title: 'Element Rendering',
@@ -214,6 +221,7 @@ export const docsConfig: DocsLibrary[] = [
           { title: 'Repeat Loops', slug: 'repeat-loops', section: 'guides' },
           { title: 'Events & Handlers', slug: 'events', section: 'guides' },
           { title: 'Lifecycle Signals', slug: 'lifecycle', section: 'guides' },
+          { title: 'Intelligent UI', slug: 'intelligent-ui', section: 'guides' },
         ],
       },
       {
@@ -274,6 +282,7 @@ export const docsConfig: DocsLibrary[] = [
         id: 'guides',
         color: 'blue',
         pages: [
+          { title: 'Component Gallery', slug: 'component-gallery', section: 'guides' },
           { title: 'Layout Modes', slug: 'layout-modes', section: 'guides' },
           { title: 'Theming', slug: 'theming', section: 'guides' },
           { title: 'Markdown Rendering', slug: 'markdown', section: 'guides' },
@@ -527,6 +536,11 @@ export const docsConfig: DocsLibrary[] = [
         color: 'blue',
         pages: [
           {
+            title: 'Component Gallery',
+            slug: 'component-gallery',
+            section: 'guides',
+          },
+          {
             title: 'Message Protocol',
             slug: 'message-protocol',
             section: 'guides',
@@ -626,6 +640,11 @@ export const docsConfig: DocsLibrary[] = [
           {
             title: 'How It Connects',
             slug: 'how-it-connects',
+            section: 'aws-strands',
+          },
+          {
+            title: 'Bedrock and AgentCore',
+            slug: 'agentcore',
             section: 'aws-strands',
           },
         ],

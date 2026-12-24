@@ -1,99 +1,116 @@
 ---
 title: "What Fixture Replay Can't Catch"
-description: 'Our agent e2e suite replaces the model and keeps everything else real. That buys determinism by deleting time — and one bug class disappears with it.'
+description: 'Our agent e2e suite replaces only the model. That buys determinism by deleting time, and bugs that heal themselves mid-stream go with it.'
 date: 2026-08-29
 tags: [testing, langgraph, agents, streaming, angular]
 author: brian
 featured: false
 draft: false
+next:
+  label: 'Read the testing guide'
+  href: /docs/angular/langgraph/guides/testing
 ---
 
-Agents are hard to test end to end for one boring reason: the model doesn't return the same thing twice.
-Ask it the same question in two runs and you get two different sentences, two different orderings, sometimes a tool call and sometimes not.
-Write an assertion against that and you've written a coin flip.
+Every deterministic test harness gets its determinism by deleting something real, and the thing it deletes is the list of bugs it can't report.
+Ours replays recorded model responses instead of calling a model, and what it deletes, by default, is time.
 
-The usual fix is to stop calling the model.
-You capture its responses once, save them to disk as _fixtures_, and _replay_ them on every run: same request in, same bytes back, forever.
+Let's be fair to replay first, because it's the right tool.
+Agents are hard to test end to end for one boring reason: the model doesn't say the same thing twice.
+Ask it the same question in two runs and you get two different sentences, sometimes a tool call and sometimes not.
+An assertion against that is a coin flip.
+So you capture the model's responses once, save them as _fixtures_, and _replay_ them on every run: same request in, same bytes back.
 The tests go deterministic, CI stops spending money on tokens, and the agent under test never knows it's talking to a recording.
 
-We test our whole demo fleet that way.
-This post is about the bill, because replay isn't free and the charge doesn't show up where you'd look for it.
-
-Every deterministic harness buys its determinism by deleting a dimension of the real thing.
-Ours deletes _time_ (deliberately, with the reason written in the source), and one specific class of bug vanishes along with it.
-
-So I think the interesting question about a harness isn't whether it's green.
-It's which dimension you deleted, because that's the list of bugs it can't report.
+Our example apps and cockpit capabilities are all tested that way.
+This post is about what that costs, because the charge doesn't show up where you'd look for it.
 
 ## Where do you put the mock?
 
 At the model provider, not the app.
 
-Our end-to-end suite starts a mock OpenAI server, then spawns the real agent server with its base URL pointed at that mock: `langgraph dev` for the LangGraph apps, uvicorn for the AG-UI ones.
+Our end-to-end harness starts a mock OpenAI server, then spawns the real agent server with its base URL pointed at the mock.
+Here's the LangGraph half, from `libs/e2e-harness`:
 
 ```typescript
-const mock = await startMock({ mode: 'replay', fixturePath: opts.fixturesDir });
+const launch = resolveAimockLaunch(opts.fixturesDir);
+const aimock = await startAimock(launch.startOptions);
 
-spawn('uv', ['run', 'langgraph', 'dev', '--port', String(langgraphPort)], {
-  env: {
-    ...process.env,
-    OPENAI_BASE_URL: mock.baseUrl,   // the only thing that isn't real
-    OPENAI_API_KEY: 'test-not-used',
+const langgraph = spawn(
+  'uv',
+  ['run', 'langgraph', 'dev', '--port', String(opts.langgraphPort), '--no-browser'],
+  {
+    cwd: resolve(opts.root, opts.langgraphCwd),
+    env: {
+      ...process.env,
+      OPENAI_BASE_URL: aimock.baseUrl,
+      OPENAI_API_KEY: launch.openaiApiKey,
+      // ...
+    },
+    // ...
   },
-});
+);
 ```
 
-Everything above that line is the real thing.
-A real Angular app, the real streaming transport, a real Python server, real graph nodes with their edges and conditional routing.
+Everything else is the real thing: a real Angular app, the real streaming transport, a real Python server, real graph nodes with their edges and routing.
+The AG-UI apps get the same treatment with their own server in place of `langgraph dev`.
 The model is the only stand-in.
 
-Why not mock the agent at the app boundary instead?
+Why not fake the agent at the app boundary instead?
 A test that does that proves your component renders what you handed it.
-It can't tell you that your graph's conditional edge routes correctly, that your transport merges deltas in the right order, or that a tool call round-trips.
+It can't tell you that a conditional edge routes correctly, that the transport merges deltas in the right order, or that a tool call round-trips.
 Push the seam out to the provider and all of that is under test, because none of it was replaced.
 
-Replacing the model (and only the model) is also what makes it cheap enough to run everywhere: no API spend, no rate limits, no coin flips.
-We have 53 fixture files holding 169 entries across 36 apps, 34 workspace capabilities and two example apps, all on the same harness.
-
 This is the outer tier.
-For in-process fakes at the unit level, the [testing guide](/docs/angular/langgraph/guides/testing) covers `provideFakeAgent()`, `mockLangGraphAgent()`, and `MockAgentTransport`, which are a different tool for a different job.
+For in-process fakes at the unit level, the [testing guide](/docs/angular/langgraph/guides/testing) covers `provideFakeAgent()`, `mockAgent()` and `MockAgentTransport`, which are a different tool for a different job.
 
 ## What does a fixture match on?
 
-The shape of the request, and the order you list the entries decides which one wins.
+The shape of the request, and the order of the entries decides which one wins.
 
-A fixture file is a list of entries, and each one is a pair: a `match` block describing which request it answers, and the response to hand back when a request fits.
-
-The obvious discriminator is the user message, but there are richer ones: a parent LLM's first call and its continuation after a tool round carry the same user message.
+A fixture file is a list of entries.
+Each one pairs a `match` block, describing which request it answers, with the response to hand back.
+The user message is the obvious thing to match on, but it isn't enough on its own.
+When the model asks for a tool, the agent runs it and calls the model again, and that second call carries the same user message as the first.
 Something has to tell them apart.
 
-That something is `hasToolResult`, and matching is first-match-wins:
+That something is `hasToolResult`, and matching is first match wins.
+Here's the pair from the tool-calls example in `cockpit/chat/tool-calls`:
 
 ```json
 {
   "fixtures": [
-    { "match": { "userMessage": "book a flight", "hasToolResult": true }, "response": "..." },
-    { "match": { "userMessage": "book a flight" }, "response": "..." }
+    {
+      "match": { "userMessage": "What's the status of UA123?", "hasToolResult": true },
+      "response": { "content": "I looked up UA123 using lookup_flight. Status: on time.\n\n…" }
+    },
+    {
+      "match": { "userMessage": "What's the status of UA123?" },
+      "response": { "toolCalls": [{ "name": "lookup_flight", "arguments": { "flight_number": "UA123" } }] }
+    }
   ]
 }
 ```
 
-Swap those two entries and the run never terminates.
+Try swapping them.
 
-The continuation arrives carrying the same user message, matches the looser entry first, and gets handed the response that asks for the tool call again.
-The model calls the tool.
-The result comes back.
-It matches the looser entry again.
-Nothing errors. The assistant simply never finalizes.
+<FixtureOrderFigure />
 
-For me, that's the sharpest thing about fixture files: they're data, so they look inert, but the ordering is executable.
+The figure isn't a drawing of what might happen.
+Its spec loads that file and sends both orders through the mock's own matcher, round after round, the way the agent would.
+In the file's order the run finishes after two model calls.
+Swapped, the continuation matches the looser entry first and gets told to call the tool again.
+The tool runs, the result comes back, the looser entry matches again, and nothing ever errors.
+
+For me, that's the sharpest thing about fixture files.
+They're data, so they look inert, but the ordering is executable.
+We keep the stricter entry first in every pair, and a test that hangs until its timeout is the clue that one of them slipped.
 
 ## What did we trade away?
 
 The streaming, by default.
 
-The mock is constructed with a chunk size large enough that every response arrives in one or two server-sent events.
-Here's the note that sits above it:
+The mock replays with a chunk size big enough that most responses arrive in one or two server-sent events.
+Here's the note that sits above that line in `aimock-runner.ts`:
 
 ```typescript
 // Use a large default chunkSize so ordinary fixture responses arrive in 1-2
@@ -103,82 +120,61 @@ Here's the note that sits above it:
 // variance tables and by fixtures that opt into small per-fixture
 // chunkSize/latency values (see the fence fixture in
 // cockpit/chat/messages/angular/e2e/fixtures/c-messages.json).
-const mock = new LLMock({ port: 0, chunkSize: 4096 });
+mock = new LLMock({ port: opts.port ?? 0, chunkSize: 4096 });
 ```
 
-Structural assertions (a code fence renders as a block, a list is a list) are final-state invariants, and big chunks keep them from depending on where a token boundary happened to fall.
+Structural assertions (a code fence renders as a block, a list is a list) are final-state facts, and big chunks keep them from depending on where a token boundary happened to fall.
 
-That 4096 is a _default_, not a law, and the second half of that comment is the useful half.
-Targeted streaming regressions opt into smaller per-fixture chunks: fixtures that set chunk sizes of three, four, six, eight, twenty-three, thirty-six, with latencies from 25 to 750 milliseconds, and e2e tests that sample the mid-stream DOM while it renders.
-What a real model's chunking does to a triple-backtick fence is covered one tier down too, in unit tables that drive the markdown parser one character at a time.
+That 4096 is a default, though, and the second half of the comment is the useful half.
+Fixtures that test progressive rendering opt back into time.
+The streaming markdown fixtures in `examples/chat` use chunks as small as 3 characters, and some wait as long as 750 milliseconds between them.
+The tests that use them sample the page every 75 milliseconds while the reply renders, not just once it's done.
+One tier down, unit tables drive the markdown parser in small chunks, all the way down to one character at a time.
 
 So "we deleted time" is too tidy.
-What we did was delete it by default and buy it back per fixture, in the places somebody decided the progressive render was the thing under test.
-
-That turns the question into a better one.
-Not *what did the harness give up*, but *which fixtures opted back in*, because a tier where nothing does is flying blind on everything mid-stream.
+We deleted it by default and bought it back per fixture, where somebody decided the progressive render was the thing under test.
+That turns the question into a better one: not what the harness gave up, but which fixtures opted back in.
 
 ## What does that hide?
 
 Bugs that exist only while the stream is open and fix themselves before it closes.
 
-Let's build the shape from a mechanism [the subgraphs post](/blog/langgraph-subgraphs-when-to-split) walks through.
-A child graph's tokens stream in under a namespace.
-A consumer that merged them into the transcript would show an extra chat bubble mid-run: the child's internal notes, rendered as if the assistant said them.
-Then the run settles, the parent publishes its authoritative state, the transcript is rebuilt from it, and the extra bubble vanishes.
+Let's build one from a mechanism [the subgraphs post](/blog/langgraph-subgraphs-when-to-split) walks through.
+A child graph's tokens stream in under their own namespace.
+A consumer that merged them into the transcript would show an extra bubble mid-run: the child's internal brief, rendered as if the assistant had said it.
+Then the parent publishes its next state, the transcript is rebuilt from it, and the extra bubble vanishes.
 
-Now look at that sequence from a test's point of view.
-The end state is correct. Two messages, in the right order.
-Assert on the finished DOM and it passes, and not by luck.
+<MidStreamFigure />
 
-That's why our transport routes child tokens structurally instead of by merge decision.
-It's also why *verifying* that property means driving a live model and sampling the DOM on a tight interval for the length of a full run, watching that the message count never crosses two.
-That's not something a final-state suite does, and not something it could tell you.
+Look at that from a test's point of view.
+The end state is correct, so an assertion on the finished page passes, and not by luck.
+The subgraphs example's own end-to-end test scans every rendered message for the brief and expects none, which is the right check, and it would pass against the buggy consumer too.
+What actually guards this is a unit test on the session in `libs/langgraph` that asserts the root transcript while the child is still running.
 
 Let's generalize, because this isn't specific to us.
 Any assertion that runs after an `await` sees a settled system.
 A self-correcting bug is precisely one that settles.
-So the class of defects a final-state suite can't see isn't random; it's exactly the ones that repair themselves. 😲
+So the defects a final-state suite can't see aren't random; they're exactly the ones that repair themselves. 😲
 
 ## What runs alongside it?
 
 A live pass for what replay structurally can't see, and a weekly drift run for the model itself.
 
-The live pass is unglamorous: for anything whose failure mode is mid-stream, drive it against a real model in a real browser before it ships.
-There's no clever tooling in it.
-The deterministic suite is for final-state invariants, and mid-stream behavior isn't one of them.
+The live pass is unglamorous.
+Anything whose failure mode is mid-stream gets driven against a real model in a real browser before it ships.
+Replay is for final-state facts, and mid-stream behaviour isn't one.
 
-Drift is the other half, and the tempting design is the wrong one.
-Re-record fixtures and diff the bytes and you detect that a response changed *size* while learning nothing about whether it changed *meaning*.
-That's the same trade again, one layer up.
-A model that starts returning something equally long and completely different sails straight through a size check.
-
-So the drift check isn't a new metric.
-It's the assertions we already trust.
-
-The drift run takes a tagged subset of the same e2e suite (contract assertions only: a reply renders, the research dispatch surfaces a subagent card, the interrupt panel appears) and points it at the live provider through the mock's record-proxy, which any app on the harness can switch on with an environment variable.
-No fixtures judged, no thresholds invented.
-If today's model stops calling the research tool, or the graph's prompts stop eliciting the interrupt, a spec we already believe in goes red and a weekly job opens an issue.
-Meaning drift is caught by construction.
-
-One rule makes the subset work: a tagged assertion may depend on structure or on the prompt's own terms (an element exists, a reply to "say hi" matches `/hi/i`), never on the content of a canned response.
-A spec that expects the fixture's exact words fails against a live model whether or not anything drifted, so it stays in replay where it belongs.
-A structural differ runs alongside as a diagnostic, and it files recordings the recorder itself flagged as incomplete under their own category instead of counting them as drift.
-It's an instrument reporting on its own blind spot rather than disguising it.
+For drift, a scheduled workflow reruns the `examples/chat` specs tagged `@drift` every Monday with `AIMOCK_MODE=record`, which turns the mock into a proxy to the live provider, and opens an issue when one goes red (it's advisory, never a merge gate).
+Re-recording and diffing the bytes would only tell us a response changed size, so the drift run reuses assertions we already trust.
+The one rule is that a tagged assertion depends on structure or on the prompt's own terms (the reply to "hi" matches `/hi/i`), never on a canned response's words.
 
 ## Conclusion
 
 My recommendation is simple: push your seam as far out as you can afford.
-The further out it goes, the more of your stack is under test rather than simulated, and provider base URL is far out for how little it costs.
+The further out it goes, the more of your stack is under test rather than simulated, and the provider's base URL is a long way out for how little it costs.
 
-Then write down which dimension you deleted to make it deterministic, in the file where you deleted it.
-Not in a wiki.
-Six months later that comment is the difference between "the suite is green" and "the suite is green, and here's what green doesn't cover."
+Then write down what you deleted to get determinism, in the file where you deleted it.
+That comment is the difference between "the suite is green" and "the suite is green, and here's what green doesn't cover."
+Ours covers two things: mid-stream behaviour on fixtures that never opted back into time, and the model moving under the fixtures.
 
-For us the remaining list is short and specific: mid-stream behavior on fixtures that never opted into real chunking, and the model itself moving under the fixtures.
-Both are answered by pointing what you already trust at the real thing: the tagged specs at the live provider on a schedule, a live browser at anything mid-stream before it ships.
-Widening either net is a fixture opt-in or a spec tag, not a new design.
-
-The [testing guide](/docs/angular/langgraph/guides/testing) has the in-process tier, and [the subgraphs post](/blog/langgraph-subgraphs-when-to-split) has the streaming attribution model this post leans on.
-
-If your agent suite is green today, let me know what you think it can't see.
+If your agent suite is green today, I'd love to hear what you think it can't see.

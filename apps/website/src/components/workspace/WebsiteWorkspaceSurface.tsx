@@ -4,8 +4,10 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   useTransition,
   type ReactNode,
 } from 'react';
@@ -17,7 +19,6 @@ import {
   type WorkspaceResolution,
 } from '@threadplane/cockpit-registry';
 import type {
-  ContentBundle,
   NavigationProduct,
   WorkspacePresentation,
 } from '@threadplane/cockpit-shell';
@@ -46,6 +47,10 @@ import { FrameworkSelector } from '../docs/FrameworkSelector';
 import { DocsSearch } from '../docs/DocsSearch';
 import type { DocsFramework } from '@threadplane/cockpit-registry';
 import { isDocsReadingRoute, isFrameworkDocsRoute } from '../../lib/docs-presentation';
+import {
+  expandContentBundle,
+  type WebsiteContentBundle,
+} from '../../lib/workspace-content-bundle';
 
 /*
  * The docs workspace surface: the shell, its mode/navigation/runtime wiring and
@@ -59,7 +64,8 @@ import { isDocsReadingRoute, isFrameworkDocsRoute } from '../../lib/docs-present
 export interface WebsiteWorkspaceProps {
   readonly resolution: WorkspaceResolution;
   readonly presentation: WorkspacePresentation;
-  readonly contentBundle: ContentBundle;
+  /** Code files may arrive packed; see `browserContentBundle`. */
+  readonly contentBundle: WebsiteContentBundle;
   readonly navigationTree: NavigationProduct[];
   readonly routePath: string;
   /** Test/alternate-host override. Website routes normally read this in-browser. */
@@ -79,6 +85,13 @@ export interface WebsiteWorkspaceProps {
 interface DiscoveredRouteMode {
   readonly routePath: string;
   readonly mode: string | null;
+}
+
+function readCurrentRouteMode(routePath: string): DiscoveredRouteMode | null {
+  if (typeof window === 'undefined') return null;
+  const url = new URL(window.location.href);
+  if (url.pathname !== new URL(routePath, url.origin).pathname) return null;
+  return { routePath, mode: readWorkspaceModeQuery(url.searchParams) };
 }
 
 interface FrameworkNavigationIntent extends DiscoveredRouteMode {
@@ -158,10 +171,23 @@ const trackRuntimeTransition: TrackRuntimeTransition = (
 const resolveIdentityHref = (entry: CockpitManifestEntry): string =>
   getWorkspaceDestinationPath(entry);
 
+// The persistent header can add or replace the phone menu slot on navigation.
+// Use it immediately when present, without a second synchronous shell render.
+const readNavigationSlot = () =>
+  document.querySelector('[data-workspace-navigation-slot]');
+const serverNavigationSlot = () => null;
+function subscribeNavigationSlot(notify: () => void) {
+  const header = document.querySelector('nav[data-site-navigation]');
+  if (!header || typeof MutationObserver === 'undefined') return () => undefined;
+  const observer = new MutationObserver(notify);
+  observer.observe(header, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
 export function WebsiteWorkspaceSurface({
   resolution,
   presentation,
-  contentBundle,
+  contentBundle: sentContentBundle,
   navigationTree,
   routePath,
   requestedMode,
@@ -174,6 +200,10 @@ export function WebsiteWorkspaceSurface({
   contextTrail,
   pageActions,
 }: WebsiteWorkspaceProps) {
+  const contentBundle = useMemo(
+    () => expandContentBundle(sentContentBundle),
+    [sentContentBundle]
+  );
   const readingLayout = isDocsReadingRoute(routePath);
   const toolbarLayout =
     readingLayout ||
@@ -199,8 +229,14 @@ export function WebsiteWorkspaceSurface({
     },
     [routePath]
   );
+  // The layout mounts this surface after hydrating the server article. Start
+  // in the requested panel so direct links don't rebuild a throwaway article.
   const [discoveredRouteMode, setDiscoveredRouteMode] =
-    useState<DiscoveredRouteMode | null>(null);
+    useState<DiscoveredRouteMode | null>(() =>
+      requestedMode === undefined ? readCurrentRouteMode(routePath) : null
+    );
+  const discoveringMode =
+    requestedMode === undefined && discoveredRouteMode?.routePath !== routePath;
   const routeMode =
     frameworkNavigationIntent?.routePath === routePath
       ? frameworkNavigationIntent.mode
@@ -255,14 +291,13 @@ export function WebsiteWorkspaceSurface({
 
   useEffect(() => {
     const discoverCurrentMode = () => {
-      const currentUrl = new URL(window.location.href);
-      const destinationPath = new URL(routePath, window.location.origin)
-        .pathname;
-      if (currentUrl.pathname !== destinationPath) return;
-      setDiscoveredRouteMode({
-        routePath,
-        mode: readWorkspaceModeQuery(currentUrl.searchParams),
-      });
+      const next = readCurrentRouteMode(routePath);
+      if (!next) return;
+      setDiscoveredRouteMode((previous) =>
+        previous?.routePath === next.routePath && previous.mode === next.mode
+          ? previous
+          : next
+      );
     };
     const restoreHistoryMode = () => {
       setFrameworkNavigationIntent(null);
@@ -348,7 +383,7 @@ export function WebsiteWorkspaceSurface({
   );
 
   const renderContextPane = useCallback<WorkspaceContextPaneRenderer>(
-    ({ onNavigate, onAction }) => {
+    ({ mobile, onNavigate, onAction }) => {
       if (!docsContext) return null;
       return (
         <DocsContextContent
@@ -367,6 +402,9 @@ export function WebsiteWorkspaceSurface({
             ) : undefined
           }
           mobile={Boolean(onAction)}
+          // The phone drawer (below 48rem) gets the menu built for phones; the
+          // tablet drawer and desktop keep the sidebar.
+          phoneMenu={mobile && toolbarLayout}
           onNavigate={onNavigate}
           onSearchHandoff={onAction ? () => onAction('search-docs') : undefined}
         />
@@ -375,6 +413,8 @@ export function WebsiteWorkspaceSurface({
     [docsContext, toolbarLayout, frameworkNavigationPending, navigateFramework]
   );
 
+  // Passed to the shell only outside the toolbar layout (see below), so the
+  // phone menu, which carries its own framework control, never renders it.
   const renderContextHeader = useCallback<WorkspaceContextPaneRenderer>(
     ({ onNavigate }) =>
       docsContext && !docsContext.apiContext ? (
@@ -430,11 +470,12 @@ export function WebsiteWorkspaceSurface({
    * mounted with it — starts at zero. Nothing puts the reader back, so the
    * heading they followed is left off screen with no error anywhere.
    *
-   * This runs once, on the mount that takes the scrolling over. Later
-   * fragment navigation is same-document and the browser handles it inside
-   * the pane on its own. Guarded by e2e/docs-deep-link.spec.ts.
+   * On client navigation the provider can still show the previous mode
+   * until it applies the new route. Wait for that commit so a search hit
+   * from the API panel can scroll the newly mounted article.
    */
   useEffect(() => {
+    if (discoveringMode) return;
     const fragment = window.location.hash.slice(1);
     if (!fragment) return;
     let id: string;
@@ -445,7 +486,19 @@ export function WebsiteWorkspaceSurface({
       return;
     }
     document.getElementById(id)?.scrollIntoView({ block: 'start' });
-  }, [framework, routePath, routeMode]);
+  }, [discoveringMode, framework, routePath, routeMode]);
+
+  const navigationSlot = useSyncExternalStore(
+    subscribeNavigationSlot,
+    readNavigationSlot,
+    serverNavigationSlot
+  );
+
+  // Keep API available without mounting the entire generated index for a
+  // single commit when the previous route was in API mode. A null slot
+  // would disable the mode or select the built-in API panel instead.
+  const skipPendingIndex =
+    discoveringMode && defaultMode === 'Docs' && routeMode === null && apiSlot != null;
 
   return (
     <ThemeProvider theme="light">
@@ -472,11 +525,12 @@ export function WebsiteWorkspaceSurface({
           resolution={resolution}
           presentation={presentation}
           contentBundle={contentBundle}
+          deferRuntime={toolbarLayout}
           routePath={routePath}
           requestedMode={routeMode}
           docsSlot={docsSlot}
           runFallbackSlot={runFallbackSlot}
-          apiSlot={apiSlot}
+          apiSlot={skipPendingIndex ? false : apiSlot}
           defaultMode={defaultMode}
           pushIdentity={pushIdentity}
           pushMode={pushMode}
@@ -513,13 +567,17 @@ export function WebsiteWorkspaceSurface({
             modeNavigationLabel="Documentation modes"
             contextPaneLabel="Documentation context"
             mobileDialogLabel="Documentation control plane"
-            mobileTitle="Documentation"
+            mobileTitle="Browse"
+            tabletContextTitle="Documentation context"
             renderContextPane={docsContext ? renderContextPane : undefined}
             renderContextHeader={
               docsContext && !toolbarLayout ? renderContextHeader : undefined
             }
             onContextAction={handleContextAction}
             onMobileModalPresenceChange={handleMobileModalPresenceChange}
+            mobileNavigationTriggerContainer={
+              toolbarLayout ? navigationSlot : null
+            }
           />
         </WorkspaceProvider>
       </div>

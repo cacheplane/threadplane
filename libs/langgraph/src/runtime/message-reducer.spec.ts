@@ -6,6 +6,7 @@ import {
 } from '@threadplane/core';
 import { describe, expect, it } from 'vitest';
 import {
+  createMessageBatch,
   initialMessageState,
   reduceMessages,
   type MessageEvent,
@@ -20,6 +21,73 @@ function message(
 }
 
 describe('pure text and tool transitions', () => {
+  it('does not route a delta to a duplicate tail on an unverified transcript', () => {
+    const last = message('a', 'duplicate');
+    const result = reduceMessages(
+      {
+        ...initialMessageState(),
+        messages: Object.freeze([message('a', 'first'), last]),
+      },
+      { type: 'message', mode: 'delta', message: message('a', '!') }
+    );
+    expect(result.messages[0].content).toBe('first!');
+    expect(result.messages[1]).toBe(last);
+  });
+
+  it('does not cache lock misses from shallowly frozen external data', () => {
+    const lock = { id: 'a', generation: 'old' };
+    const delta = {
+      type: 'message',
+      mode: 'delta',
+      message: message('a', 'x'),
+    } as const;
+    const initial = {
+      ...initialMessageState(),
+      canonical: Object.freeze([lock]),
+    };
+    const first = reduceMessages(initial, delta);
+    lock.generation = 'run-1';
+    expect(reduceMessages(first, delta)).toBe(first);
+  });
+
+  it('keeps first-occurrence lookup for duplicate IDs and invalidates offsets after reconciliation', () => {
+    const first = message('a', 'first');
+    const duplicate = message('a', 'duplicate');
+    const b = message('b', 'other');
+    const batch = createMessageBatch(
+      {
+        ...initialMessageState(),
+        messages: Object.freeze([first, duplicate, b]),
+      },
+      3
+    );
+    expect(batch.get('a', 1)).toBe(first);
+    expect(batch.get('b', 0)).toBe(b);
+    batch.apply({ type: 'reconcile-message', provisionalId: 'a', message: b });
+    expect(batch.get('b', 2)?.content).toBe('other');
+    expect(batch.get('a', 1)).toBe(duplicate);
+  });
+
+  it('keeps distinct canonical locks across interleaved generations of one ID', () => {
+    const batch = createMessageBatch(initialMessageState(), 4);
+    for (const generation of ['a', 'b', 'a', 'b']) {
+      batch.apply({
+        type: 'message',
+        mode: 'canonical',
+        message: {
+          ...message('m', generation),
+          delivery: streamingDelivery(generation),
+        },
+      });
+    }
+    const result = batch.finish();
+    expect(result.canonical).toEqual([
+      { id: 'm', generation: 'a' },
+      { id: 'm', generation: 'b' },
+    ]);
+    expect(result.messages[0].content).toBe('b');
+  });
+
   it('uses explicit reasoning modes, preserving omission and appending even repeated or prefix-equal deltas', () => {
     let state = initialMessageState();
     const apply = (

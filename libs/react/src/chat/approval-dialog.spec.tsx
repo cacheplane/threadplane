@@ -1,3 +1,4 @@
+import { requiredElement } from '../../test/required-element';
 import { StrictMode } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +32,24 @@ const actions = (approve = vi.fn(), decline = vi.fn()) =>
   ] as const;
 
 describe('ApprovalCard dialog presentation', () => {
+  it('keeps Escape local and ignores dismissal during a pending decision', () => {
+    const parent = vi.fn();
+    const dismiss = vi.fn();
+    const approve = vi.fn();
+    const view = render(
+      <div onKeyDown={parent}>
+        <ApprovalCard presentation="dialog" disabled actions={actions(approve)} onDismiss={dismiss}>
+          Review
+        </ApprovalCard>
+      </div>
+    );
+    const dialog = view.getByRole('dialog');
+    expect(fireEvent.keyDown(dialog, { key: 'Escape' })).toBe(true);
+    expect(parent).not.toHaveBeenCalled();
+    expect(fireEvent(dialog, new Event('cancel', { cancelable: true }))).toBe(false);
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(approve).not.toHaveBeenCalled();
+  });
   it('stays an inline region by default and opens no dialog', () => {
     const view = render(
       <ApprovalCard actions={actions()}>
@@ -48,7 +67,7 @@ describe('ApprovalCard dialog presentation', () => {
         <p>Body</p>
       </ApprovalCard>
     );
-    const dialog = view.container.querySelector('dialog')!;
+    const dialog = requiredElement(view.container.querySelector('dialog'));
     expect(HTMLDialogElement.prototype.showModal).toHaveBeenCalledOnce();
     expect(dialog.hasAttribute('open')).toBe(true);
     expect(dialog.className).toBe(
@@ -85,7 +104,7 @@ describe('ApprovalCard dialog presentation', () => {
         <p>Body</p>
       </ApprovalCard>
     );
-    const dialog = view.container.querySelector('dialog')!;
+    const dialog = requiredElement(view.container.querySelector('dialog'));
     const cancel = new Event('cancel', { cancelable: true });
     dialog.dispatchEvent(cancel);
     expect(cancel.defaultPrevented).toBe(true);
@@ -101,7 +120,7 @@ describe('ApprovalCard dialog presentation', () => {
         <p>Body</p>
       </ApprovalCard>
     );
-    const dialog = view.container.querySelector('dialog')!;
+    const dialog = requiredElement(view.container.querySelector('dialog'));
     const ignored = new Event('cancel', { cancelable: true });
     dialog.dispatchEvent(ignored);
     expect(ignored.defaultPrevented).toBe(true);

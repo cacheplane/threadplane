@@ -25,6 +25,7 @@ export const appConfig: ApplicationConfig = {
             threadId: context.threadId,
             onThreadId: context.onThreadId,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             transport: new MemoryTransport(
               connection.apiUrl,
               scope,

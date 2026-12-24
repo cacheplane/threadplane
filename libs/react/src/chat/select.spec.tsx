@@ -1,3 +1,4 @@
+import { requiredElement } from '../../test/required-element';
 import { StrictMode, useState } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -58,7 +59,25 @@ afterEach(() => {
 });
 
 const trigger = (view: ReturnType<typeof render>) =>
-  view.container.querySelector<HTMLButtonElement>('.tp-select__trigger')!;
+  requiredElement(view.container.querySelector<HTMLButtonElement>('.tp-select__trigger'));
+
+it('keeps the focused list in its dialog and consumes only the first Escape', () => {
+  const escape = vi.fn();
+  const view = render(
+    <dialog open onKeyDown={escape}>
+      <Controlled initial="b" />
+    </dialog>
+  );
+  fireEvent.click(trigger(view));
+  const list = view.getByRole('listbox');
+  expect(list.parentElement).toBe(view.getByRole('dialog'));
+  expect(document.activeElement?.textContent).toBe('Bravo');
+  fireEvent.keyDown(requiredElement(document.activeElement), { key: 'Escape' });
+  expect(escape).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(trigger(view));
+  fireEvent.keyDown(trigger(view), { key: 'Escape' });
+  expect(escape).toHaveBeenCalledOnce();
+});
 
 it('exports the controlled select as a runtime component', () => {
   expect('Select' in chat && typeof chat.Select).toBe('function');
@@ -103,7 +122,7 @@ it('portals a named listbox of literal native options and marks only the selecte
   expect(rendered.map((node) => node.type)).toEqual(Array(4).fill('button'));
   expect(
     rendered.map(
-      (node) => node.querySelector('.tp-select__option-label')!.textContent
+      (node) => requiredElement(node.querySelector('.tp-select__option-label')).textContent
     )
   ).toEqual(['Alpha', 'Disabled', 'Bravo', 'Charlie']);
   expect(rendered.map((node) => node.getAttribute('aria-selected'))).toEqual([
@@ -119,7 +138,7 @@ it('portals a named listbox of literal native options and marks only the selecte
     false,
   ]);
   expect(
-    rendered[0].querySelector('.tp-select__option-description')!.textContent
+    requiredElement(rendered[0].querySelector('.tp-select__option-description')).textContent
   ).toBe('The first <letter>');
   expect(
     rendered[2].querySelector('.tp-select__option-description')
@@ -146,7 +165,7 @@ it('opens from the trigger at the selection with ArrowDown and at the last optio
   expect(document.activeElement).toBe(
     view.getByRole('option', { name: 'Bravo' })
   );
-  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  fireEvent.keyDown(requiredElement(document.activeElement), { key: 'Escape' });
   fireEvent.keyDown(trigger(view), { key: 'ArrowUp' });
   expect(document.activeElement).toBe(
     view.getByRole('option', { name: 'Charlie' })
@@ -156,7 +175,7 @@ it('opens from the trigger at the selection with ArrowDown and at the last optio
 it('leaves focus to the natural Tab order and closes', () => {
   const view = render(<Controlled initial="b" />);
   fireEvent.click(trigger(view));
-  fireEvent.keyDown(document.activeElement!, { key: 'Tab' });
+  fireEvent.keyDown(requiredElement(document.activeElement), { key: 'Tab' });
   expect(document.querySelector('[role="listbox"]')).toBeNull();
   expect(document.activeElement).toBe(trigger(view));
 });
@@ -235,7 +254,7 @@ it('closes on Escape from an option or the trigger and restores trigger focus', 
     </div>
   );
   fireEvent.click(trigger(view));
-  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  fireEvent.keyDown(requiredElement(document.activeElement), { key: 'Escape' });
   expect(document.querySelector('[role="listbox"]')).toBeNull();
   expect(document.activeElement).toBe(trigger(view));
   fireEvent.click(trigger(view));
@@ -317,7 +336,7 @@ it('prefers the space above the trigger and falls back below when it does not fi
   const view = render(<Controlled />);
   fireEvent.click(trigger(view));
   expect(view.getByRole('listbox').style.top).toBe('392px');
-  fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+  fireEvent.keyDown(requiredElement(document.activeElement), { key: 'Escape' });
   anchorTop = 100;
   fireEvent.click(trigger(view));
   expect(view.getByRole('listbox').style.top).toBe('140px');
@@ -351,7 +370,7 @@ it('keeps independent instances and releases the portal on StrictMode unmount', 
   );
   expect(document.querySelectorAll('[role="listbox"]')).toHaveLength(1);
   const list = view.getByRole('listbox', { name: 'Second' });
-  fireEvent.click(list.querySelector('[data-item-id="c"]')!);
+  fireEvent.click(requiredElement(list.querySelector('[data-item-id="c"]')));
   expect(first).not.toHaveBeenCalled();
   expect(second.mock.calls).toEqual([['c']]);
   const triggers = view.container.querySelectorAll('.tp-select__trigger');

@@ -11,7 +11,12 @@ import {
   type ReactNode,
 } from 'react';
 import type { MessageRow } from '@threadplane/content/messages';
-import type { AgentMessageVersions, AgentPlanStep, Message } from '@threadplane/core';
+import {
+  isStoppedToolCall,
+  type AgentMessageVersions,
+  type AgentPlanStep,
+  type Message,
+} from '@threadplane/core';
 import { Markdown, type MarkdownProps } from '../markdown/markdown.js';
 import { useIsomorphicLayoutEffect } from './internal/isomorphic-layout-effect.js';
 import {
@@ -46,8 +51,10 @@ import {
   type ApprovalRecordEntry,
 } from './approval-card.js';
 import {
-  carriesGenerativeUi,
+  carriesA2ui,
   GenerativeUiContent,
+  InteractiveBlock,
+  useRowPresentation,
   type MessageGenerativeUi,
 } from './generative-ui.js';
 
@@ -484,7 +491,7 @@ function RowView<TRow extends MessageRow>({
   readonly pendingText?: string;
   /** This user row's versions entry. */
   readonly versions?: AgentMessageVersions;
-  /** A user row's edit and switcher are disabled: a run is active or input is blocked. */
+  /** The agent is running or blocking input. Applies to user controls and interactive A2UI. */
   readonly locked?: boolean;
   readonly a2uiActionLabels?: boolean;
   readonly renderMessageActivity?: (
@@ -531,6 +538,12 @@ function RowView<TRow extends MessageRow>({
   /** The session is running and the built-in actions include Regenerate, which a run disables. */
   readonly busy?: boolean;
 }) {
+  // One decision for what the row shows, what a failure falls back to, which
+  // actions it has and what Copy copies. A custom renderMessage owns all of it.
+  const shown = useRowPresentation(
+    row,
+    renderMessage ? undefined : generativeUi
+  );
   if (renderMessage) {
     const contexts = current ? CURRENT_ROW_CONTEXTS : HISTORICAL_ROW_CONTEXTS;
     return <>{renderMessage(row, contexts[prevRole ?? 'first'])}</>;
@@ -550,7 +563,10 @@ function RowView<TRow extends MessageRow>({
   const retryingLeads = new Map<string, string>();
   const activities: ToolActivityInfo[] = calls.map((call) => {
     const delivery = row.message.delivery;
-    const phase = toolActivityPhase(call.status, delivery, running);
+    // A call the session answered for a stop was stopped; it did not fail.
+    const phase = isStoppedToolCall(call)
+      ? 'stopped'
+      : toolActivityPhase(call.status, delivery, running);
     const activity: ToolActivityInfo = {
       id: call.id,
       name: call.name,
@@ -650,6 +666,7 @@ function RowView<TRow extends MessageRow>({
     a2uiActionLabels !== false && row.role === 'user'
       ? a2uiActionLabel(row.message.content)
       : null;
+  const intelligentUi = generativeUi?.intelligentUi;
   const text =
     pendingText !== undefined ? (
       <div className="tp-markdown" data-pending-edit="">
@@ -659,6 +676,30 @@ function RowView<TRow extends MessageRow>({
       <div className="tp-markdown" data-a2ui-action="">
         <p>{actionLabel}</p>
       </div>
+    ) : shown.inline && generativeUi && intelligentUi ? (
+      // Ordered Markdown slices and blocks, also before the first block
+      // arrives: a slice keeps its key, so the prose is not remounted when a
+      // block appears after it, and the fence of an arriving block is never
+      // shown as code. A block keeps its key, and so its mounted renderer,
+      // for as long as its content is only extended.
+      shown.presentation.parts.map((part) =>
+        part.type === 'markdown' ? (
+          <Markdown
+            key={part.key}
+            snapshot={part.markdown}
+            citations={row.message.citations}
+            math={math}
+            components={markdownComponents}
+          />
+        ) : part.type === 'interactive' ? (
+          <InteractiveBlock
+            key={part.key}
+            part={part}
+            message={row.message}
+            options={{ ...generativeUi, intelligentUi }}
+          />
+        ) : null
+      )
     ) : (
       <Markdown
         snapshot={row.markdown}
@@ -769,10 +810,10 @@ function RowView<TRow extends MessageRow>({
             messageActions !== false &&
             row.message.delivery.phase === 'complete' &&
             row.message.content.trim().length > 0 &&
-            !carriesGenerativeUi(row, generativeUi) && (
+            !shown.surface && (
               <BuiltInActions
                 messageId={row.message.id}
-                content={row.message.content}
+                content={shown.copyText}
                 options={messageActions}
                 running={busy}
               />
@@ -783,7 +824,14 @@ function RowView<TRow extends MessageRow>({
       {row.role === 'tool' ? (
         <pre className="tp-chat-message__literal">{row.message.content}</pre>
       ) : generativeUi !== undefined && assistant ? (
-        <GenerativeUiContent row={row} options={generativeUi} text={text} />
+        <GenerativeUiContent
+          row={row}
+          options={generativeUi}
+          view={shown.view}
+          onSurfaceError={shown.onSurfaceError}
+          text={text}
+          locked={locked}
+        />
       ) : (
         text
       )}
@@ -1282,6 +1330,7 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
                   messageActions={messageActions}
                   math={math}
                   generativeUi={generativeUi}
+                  locked={locked && carriesA2ui(row, generativeUi)}
                   markdownComponents={markdownComponents}
                   mergeReasoning={mergeReasoning !== false}
                   a2uiActionLabels={a2uiActionLabels}

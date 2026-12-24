@@ -818,8 +818,8 @@ contract; all are optional and inert when omitted.
   delivered at once. Each listener is paced separately. Off when omitted,
   `false` or `0`. The removed Angular adapter throttled at 16 by default; a
   session does not throttle unless asked.
-- `a2uiClientCapabilities`: `{ supportedCatalogIds, inlineCatalogs? }`, sent
-  with every run that has input under the `a2ui_client_capabilities` state
+- `a2uiRendererCapabilities`: `{ '1.0': { supportedCatalogIds } }`, sent
+  with every run that has input under the `a2ui_renderer_capabilities` state
   key, where the middleware reads it. A run with no input carries nothing.
 - `telemetry`: a sink called with `{ event, properties }`:
   `tplane:runtime_instance_created` once, then for each command
@@ -870,7 +870,18 @@ contract; all are optional and inert when omitted.
   frames, or null. An armed run's frames are normalized as the owned transport
   normalizes the SDK's and streamed in place of the next new run. The backend
   never sees it: no request is made and no thread is created for it, it is
-  never offered a status check, and it is taken once.
+  never offered a status check, and it is taken once. A run whose `frames` is
+  not a list of frames, each with an `event` name, is ignored and the request
+  is sent.
+- `developmentTools`: a factory for the two hooks above, for a framework
+  binding to pass through its session context. The session calls it once, at
+  creation, with `{ adapter: 'langgraph' }`. Of what it returns,
+  `report(cause, changed)` is told the event type or label and the names a
+  `devtools` sink would be, once per change, and `takeScriptedRun()` is asked
+  for a run as `scriptedRuns.take()` is. Either may be left out, and the
+  factory may return `undefined`. An explicit `devtools` or `scriptedRuns`
+  replaces its own half only; when both are given the factory is not called. A
+  factory that throws changes nothing.
 
 ### Children restored from history
 

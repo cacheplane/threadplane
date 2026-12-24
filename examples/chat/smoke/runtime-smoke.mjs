@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { chromium } from '@playwright/test';
+import { parseRuntimePort } from './runtime-port.mjs';
 
 const DEFAULT_PORT = 4300;
 const SERVER_READY_TIMEOUT_MS = 60_000;
@@ -34,13 +35,8 @@ function parseRuntimeArgs(argv) {
     };
 
     if (arg === '--target') options.target = resolve(readValue());
-    else if (arg === '--port') {
-      const port = Number(readValue());
-      if (!Number.isInteger(port) || port < 1 || port > 65_535) {
-        throw new Error('--port must be an integer between 1 and 65535');
-      }
-      options.port = port;
-    } else {
+    else if (arg === '--port') options.port = parseRuntimePort(readValue());
+    else {
       throw new Error(`Unknown argument: ${arg}`);
     }
   }

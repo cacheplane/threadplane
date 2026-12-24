@@ -1,4 +1,5 @@
 import { copyFile, lstat, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { existsSync, realpathSync } from 'node:fs';
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,7 +34,10 @@ export function deploymentManifest(value: unknown): JsonObject {
   if (manifest['private'] !== true || manifest['type'] !== 'module' || object(manifest['engines'], 'engines')['node'] !== '24') {
     throw new Error('Unexpected package manifest: private ESM application on Node 24 required');
   }
-  return { name: manifest['name'], version: manifest['version'], private: true, type: 'module', engines: { node: '24' }, dependencies };
+  // The standalone deploy has no workspace overrides. Dawn still pulls in
+  // AG-UI 0.0.59, which otherwise installs a second, vulnerable Zod 3.
+  const overrides = dependencies['zod'] ? { '@ag-ui/core@0.0.59': { zod: '$zod' } } : undefined;
+  return { name: manifest['name'], version: manifest['version'], private: true, type: 'module', engines: { node: '24' }, dependencies, overrides };
 }
 
 async function contained(root: string, path: string): Promise<void> {
@@ -177,6 +181,10 @@ export async function stageLangSmith(appRoot: string): Promise<string> {
   return output;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   console.log(`Staged LangSmith artifact: ${await stageLangSmith(resolve(dirname(fileURLToPath(import.meta.url)), '..'))}`);
 }

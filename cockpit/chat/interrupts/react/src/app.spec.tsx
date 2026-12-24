@@ -169,6 +169,8 @@ it.each([
   (label, value, record) => {
     const h = composition();
     act(() => h.update({ canSubmit: false, outcome: 'paused', decision }));
+    const panel = h.view.getByRole('complementary', { name: 'Status' });
+    expect(panel.textContent).toContain('Awaiting your decision in Chat.');
     expect(h.view.getByText('<button>untrusted</button>')).toBeTruthy();
     expect(h.view.queryByRole('button', { name: 'untrusted' })).toBeNull();
     expect(h.view.getByText('Boeing 787')).toBeTruthy();

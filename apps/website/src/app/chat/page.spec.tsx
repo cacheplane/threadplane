@@ -16,6 +16,20 @@ vi.mock(
 );
 
 describe('ChatPage', () => {
+  it('uses static posters for decorative feature art without hidden playback controls', async () => {
+    const { container } = render(await ChatPage());
+    const posters = container.querySelectorAll(
+      '.library-feature-art [aria-hidden="true"] img'
+    );
+    expect(Array.from(posters, (img) => img.getAttribute('src'))).toEqual([
+      '/media/capabilities/visible-light.png',
+      '/media/capabilities/reviewable-light.png',
+    ]);
+    expect(
+      container.querySelector('.library-feature-art :is(video, button)')
+    ).toBeNull();
+  });
+
   it('pairs an Angular search result with a demo, setup and component reference', async () => {
     render(await ChatPage());
     expect(metadata.title).toBe('Angular AI Chat UI for LangGraph and AG-UI | Threadplane');
@@ -34,15 +48,16 @@ describe('ChatPage', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(
       screen.getByRole('link', { name: 'React docs' }).getAttribute('href')
-    ).toBe('/docs/react/chat/guides/generative-ui');
+    ).toBe('/docs/react/chat/getting-started/quickstart');
+    expect(
+      screen.getByRole('link', { name: /View React code/ }).getAttribute('href')
+    ).toBe('/docs/react/chat/guides/generative-ui?mode=code');
     expect(
       screen.getByRole('link', { name: 'Angular docs' }).getAttribute('href')
     ).toBe('/docs/angular/chat/getting-started/introduction');
     expect(
-      screen.getByText(
-        /React guides cover the current source-build integration/
-      )
-    ).toBeTruthy();
+      screen.queryByText(/source-build integration|React preview/i)
+    ).toBeNull();
     expect(screen.getAllByRole('tablist')).toHaveLength(1);
     expect(
       screen.getByRole('button', { name: 'Get the field report' })

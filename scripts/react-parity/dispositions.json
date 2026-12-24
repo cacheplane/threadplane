@@ -2,6 +2,273 @@
   "schemaVersion": 1,
   "purpose": "Planning ownership for the reviewed migration scope. Existing task assignments are preserved; in-progress records identify bounded runtime/configuration subsets, not whole-task completion. Inventory validation is not React parity.",
   "rows": [
+    {"id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/chat-debug-panel.component.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Deferred Angular Devtools panel."},
+    {"id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/chat-debug-panel.component.ts#ChatDebugPanelComponent", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Deferred Angular Devtools panel."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#ChatRenderCatalog", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#injectRenderHost", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#signalStateStore", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/render/registry/public-api.ts#RENDER_HOST", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/render/registry/public-api.ts#RenderHost", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "export:libs/angular/render/registry/public-api.ts#injectRenderHost", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},
+    {"id": "asset:libs/angular/chat/debug/inspectors/ng-package.json", "taskIds": ["T27"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "source:libs/angular/chat/debug/inspectors-api.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Angular internal entry point for deferred Devtools tabs."},
+    {"id": "asset:libs/a2ui/schemas/v1/booking.json", "taskIds": ["T19"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "asset:libs/a2ui/schemas/v1/foundation.json", "taskIds": ["T19"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "asset:libs/angular/a2ui/foundation/ng-package.json", "taskIds": ["T27"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "asset:libs/angular/chat/a2ui/ng-package.json", "taskIds": ["T27"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "component:libs/angular/chat/a2ui/public-api.ts#DeferredA2uiComponent", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Angular @defer host for the native A2UI message surfaces."},
+    {"id": "source:libs/angular/chat/a2ui/capabilities.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Keep Angular capability negotiation independent of the deferred runtime."},
+    {"id": "source:libs/angular/chat/a2ui/public-api.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Angular secondary entry point for lazy A2UI in Chat."},
+    {"id": "asset:libs/react/src/a2ui/foundation/styles.css", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/buttons.ts#Button", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/buttons.ts#Toggle", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#Chips", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#List", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#OptionSelector", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#RadioButton", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/choices.ts#SegmentedButton", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/dialog.ts#Dialog", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#Badge", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#Banner", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#Divider", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#Icon", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#ImageView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#ProgressIndicator", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/display.ts#TextView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/fields.ts#Datepicker", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/fields.ts#TextField", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/fields.ts#Timepicker", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/layout.ts#Card", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/layout.ts#Flow", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/shared.ts#FoundationView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/shared.ts#Glyph", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/foundation/slider.ts#Slider", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#A2uiV1SurfaceComponent", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#FormattedText", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "component:libs/angular/a2ui/src/native-surface.component.ts#NodeView", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/shared/a2ui/reference/sdk-0-4-0.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/angular/a2ui/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/angular/chat/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/angular/render/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/react/a2ui/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/react/chat/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "doc:apps/website/content/docs/react/render/guides/component-gallery.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#A2uiNode", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#A2uiRendererCapabilities", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#A2uiRendererDataModel", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#A2uiRuntime", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Capabilities", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#CatalogFunction", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#CatalogFunctionContext", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Finding", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#FunctionCall", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#FunctionContract", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Inbound", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Json", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#MessageFinding", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Model", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#Outbound", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#RendererFunction", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#RpcOptions", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#RuntimeOptions", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#SurfaceView", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#TransportMetadata", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#a2uiDateTimeInput", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#basicCatalogId", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#bindA2uiAttributes", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#createA2uiRuntime", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#createA2uiStream", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#decodeA2ui", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#inspectA2ui", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#inspectA2uiMessage", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#negotiateA2ui", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiNode", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiRendererCapabilities", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiRendererDataModel", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiRuntime", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiV1Catalogs", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiV1SurfaceComponent", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#A2uiV1View", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#RuntimeOptions", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#a2uiRendererCapabilities", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/angular/a2ui/public-api.ts#createA2uiRuntime", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "export:libs/content/src/a2ui/index.ts#A2uiErrorMessage", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/content/src/a2ui/index.ts#createA2uiMessageReader", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/content/src/a2ui/index.ts#replayA2uiSurface", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/langgraph/src/public-api.ts#A2uiRendererCapabilities", "taskIds": ["T08"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/foundation/index.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/foundation/schema.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/foundation/tokens.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/v1/date-time.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/v1/inspect-message.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/v1/media.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/buttons.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/choices.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/dialog.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/display.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/fields.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/layout.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/public-api.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/shared.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/foundation/slider.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/angular/a2ui/src/native-surface.component.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/content/src/a2ui/message-reader.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/choices.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/content.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/dialog.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/fields.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/index.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/shared.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/src/a2ui/foundation/slider.tsx", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
+    {"id": "source:libs/react/test/a2ui.tsx", "taskIds": ["T36"], "treatment": "infrastructure", "status": "complete"},
+    {
+      "id": "source:libs/react/test/required-element.ts",
+      "taskIds": ["T36"],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Shared DOM assertion for React component tests, outside the published source tree."
+    },
+    {
+      "id": "asset:libs/a2ui/.gitignore",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/A2UI-LICENSE",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/NOTICE.md",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/README.md",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/accessibility.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/adapter_conformance.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/agent_to_renderer.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/catalog.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/common_types.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/data_deletion.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/data_model_pointers.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/login_form_action.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/missing_surface_error.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/newsletter_signup.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/e2e/restaurant_list_booking.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/examples.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/expressions.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/markdown_subset.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/message_processor_v1_0.yaml",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/renderer_data_model.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/a2ui/schemas/v1/renderer_to_agent.json",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "asset:libs/angular/a2ui/v1/ng-package.json",
+      "taskIds": ["T27"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "export:libs/content/src/markdown/index.ts#createA2uiTextSnapshot",
+      "taskIds": ["T19", "T26"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/scripts/build-engine.mjs",
+      "taskIds": ["T19"], "treatment": "infrastructure", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/attributes.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/basic.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/contracts.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/engine.generated.d.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/index.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/protocol.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/rpc.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/a2ui/src/v1/view.ts",
+      "taskIds": ["T19"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/angular/a2ui/v1/public-api.ts",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress",
+      "target": "libs/react/src/a2ui/v1/index.tsx"
+    },
+    {
+      "id": "source:libs/content/src/markdown/a2ui-text.ts",
+      "taskIds": ["T19", "T26"], "treatment": "shared", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/react/src/a2ui/v1/index.tsx",
+      "taskIds": ["T27"], "treatment": "react", "status": "in-progress"
+    },
     {
       "id": "export:libs/react/src/chat/index.ts#ask",
       "taskIds": ["T15"], "treatment": "react", "status": "in-progress",
@@ -499,30 +766,6 @@
     },
     {
       "id": "asset:libs/a2ui/schemas/README.md",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "infrastructure",
-      "status": "planned"
-    },
-    {
-      "id": "asset:libs/a2ui/schemas/basic-catalog.json",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "infrastructure",
-      "status": "planned"
-    },
-    {
-      "id": "asset:libs/a2ui/schemas/common_types.json",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "infrastructure",
-      "status": "planned"
-    },
-    {
-      "id": "asset:libs/a2ui/schemas/server_to_client.json",
       "taskIds": [
         "T19"
       ],
@@ -1717,6 +1960,16 @@
       "reason": "Internal debug view. Internal state tree; safe rendering and bounded large-value display."
     },
     {
+      "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/decisions-inspector.component.ts#DecisionsInspectorComponent",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/debug/debug-decisions.tsx",
+      "reason": "Passive Decisions tab: ChatDebug shows the snapshot decisions prop newest first, with the same row text as the Angular tab and the same defensive reading of stored records."
+    },
+    {
       "id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/state-inspector.component.ts#StateInspectorComponent",
       "taskIds": [
         "T29"
@@ -1735,16 +1988,6 @@
       "status": "planned",
       "target": "libs/react/src/debug/timeline-inspector.tsx",
       "reason": "Internal debug view. Internal keyboard timeline; replay/fork identity and previous-state selection."
-    },
-    {
-      "id": "component:libs/angular/a2ui/src/a2ui-default-fallback.component.ts#A2uiDefaultFallbackComponent",
-      "taskIds": [
-        "T27"
-      ],
-      "treatment": "internal",
-      "status": "in-progress",
-      "target": "libs/react/src/a2ui/default-fallback.tsx",
-      "reason": "React keeps the children of a component the catalog lacks behind a display:contents marker instead of a loading skeleton, because this slice has no loading state."
     },
     {
       "id": "component:libs/angular/a2ui/src/catalog/audio-player.component.ts#A2uiAudioPlayerComponent",
@@ -1907,6 +2150,13 @@
       "reason": "Native view. Labelled text, number, obscured and multi-line fields; each edit is written to the application-created surfaces store at the bound path; read-only without a store or with a literal value. Validation pattern and error text remain open with checks."
     },
     {
+      "id": "component:libs/angular/a2ui/src/catalog/text-field.component.ts#FieldValueDirective",
+      "taskIds": ["T27"],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Angular input synchronization preserves unfinished numeric edits. The native React input already preserves these drafts."
+    },
+    {
       "id": "component:libs/angular/a2ui/src/catalog/text.component.ts#A2uiTextComponent",
       "taskIds": [
         "T27"
@@ -2043,6 +2293,13 @@
       "status": "planned",
       "target": "libs/react/src/chat/chat.tsx",
       "reason": "Native component. Thin native composition over content/execution services; slots, event correlation, scroll and message actions."
+    },
+    {
+      "id": "component:libs/angular/chat/src/lib/compositions/chat/chat-navigation.directive.ts#ChatNavigationDirective",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Experimental Angular directive for navigating the built-in transcript by message ID."
     },
     {
       "id": "component:libs/angular/chat/src/lib/compositions/chat/chat-activity-template.directive.ts#ChatActivityTemplateDirective",
@@ -2744,9 +3001,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/default-fallback.tsx",
-      "reason": "Native component. Unknown/unready render fallback with safe metadata display. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec accepts an application fallback for unknown elements and otherwise renders nothing. Pending registered elements use RenderPendingFallback."
     },
     {
       "id": "component:libs/angular/render/src/lib/render-element.component.ts#RenderElementComponent",
@@ -2754,9 +3011,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-element.tsx",
-      "reason": "Native component. Native registry dispatch, scoped bindings/repeats, readiness latch, actions and host events. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "The internal Element component resolves registry entries, props, bindings and readiness inside RenderSpec. It has no standalone React export."
     },
     {
       "id": "component:libs/angular/render/src/lib/render-spec.component.ts#RenderSpecComponent",
@@ -2764,9 +3021,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-spec.tsx",
-      "reason": "Native component. Root spec/state lifecycle, registry/context composition, events and cleanup. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec owns the React tree, state and event lifecycle. The Angular component API does not map one-to-one to React props."
     },
     {
       "id": "component:libs/angular/render/src/lib/render-spec.component.ts#RenderSpecCore",
@@ -3897,6 +4154,15 @@
       "status": "planned"
     },
     {
+      "id": "doc:apps/website/content/docs/angular/runtimes/aws-strands/agentcore.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
       "id": "doc:apps/website/content/docs/angular/runtimes/aws-strands/how-it-connects.mdx",
       "taskIds": [
         "T34",
@@ -4312,22 +4578,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/a2ui/src/index.ts#A2uiClientCapabilities",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#A2uiClientDataModel",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/a2ui/src/index.ts#A2uiColumn",
       "taskIds": [
         "T19"
@@ -4416,30 +4666,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/a2ui/src/index.ts#A2uiFunctionContext",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#A2uiFunctionImpl",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#A2uiFunctionRegistry",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/a2ui/src/index.ts#A2uiIcon",
       "taskIds": [
         "T19"
@@ -4504,14 +4730,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/a2ui/src/index.ts#A2uiScope",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/a2ui/src/index.ts#A2uiSlider",
       "taskIds": [
         "T19"
@@ -4545,14 +4763,6 @@
     },
     {
       "id": "export:libs/a2ui/src/index.ts#A2uiTextField",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#A2uiTheme",
       "taskIds": [
         "T19"
       ],
@@ -4624,14 +4834,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/a2ui/src/index.ts#createA2uiFunctionRegistry",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/a2ui/src/index.ts#createA2uiMessageParser",
       "taskIds": [
         "T19"
@@ -4649,30 +4851,6 @@
     },
     {
       "id": "export:libs/a2ui/src/index.ts#getByPointer",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#isFunctionCall",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#isPathRef",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/a2ui/src/index.ts#resolveDynamic",
       "taskIds": [
         "T19"
       ],
@@ -4868,22 +5046,6 @@
       "reason": "Native view. Radio rows, checkbox rows or chips with a local filter, writing the whole selection as a string list to the application-created surfaces store; option labels resolved by the projection; disabled without a store or with a literal value. Verified in DOM and an installed browser fixture. Shows its validation message after a blocked press."
     },
     {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiClientCapabilities",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiClientDataModel",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/angular/a2ui/public-api.ts#A2uiColumnComponent",
       "taskIds": [
         "T27"
@@ -4905,15 +5067,6 @@
       "id": "export:libs/angular/a2ui/public-api.ts#A2uiComponentBase",
       "taskIds": [
         "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiComponentView",
-      "taskIds": [
-        "T19",
-        "T27"
       ],
       "treatment": "shared",
       "status": "planned"
@@ -5135,14 +5288,6 @@
       "reason": "Native view. Labelled text, number, obscured and multi-line fields; each edit is written to the application-created surfaces store at the bound path; read-only without a store or with a literal value. Validation pattern and error text remain open with checks."
     },
     {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiTheme",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/angular/a2ui/public-api.ts#A2uiVideoComponent",
       "taskIds": [
         "T27"
@@ -5151,24 +5296,6 @@
       "status": "in-progress",
       "target": "libs/react/src/a2ui/catalog/video.tsx",
       "reason": "Native read-only view. Native video controls; relative, http(s), blob and video data URLs only; never autoplays. Poster, captions and sizing presets remain open."
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiViewEntry",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#A2uiViews",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
     },
     {
       "id": "export:libs/angular/chat/src/public-api.ts#Agent",
@@ -6888,15 +7015,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/angular/a2ui/public-api.ts#a2uiClientCapabilities",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/angular/chat/src/public-api.ts#action",
       "taskIds": [
         "T15"
@@ -6908,15 +7026,6 @@
       "id": "export:libs/angular/chat/src/public-api.ts#ask",
       "taskIds": [
         "T15"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#buildA2uiActionMessage",
-      "taskIds": [
-        "T19",
-        "T27"
       ],
       "treatment": "shared",
       "status": "planned"
@@ -7153,22 +7262,6 @@
       "status": "planned"
     },
     {
-      "id": "export:libs/angular/a2ui/public-api.ts#isFunctionCall",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#isPathRef",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "export:libs/angular/chat/src/public-api.ts#isSystemMessage",
       "taskIds": [
         "T03",
@@ -7255,15 +7348,6 @@
     },
     {
       "id": "export:libs/angular/a2ui/public-api.ts#normalizeEnvelopeArgs",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "export:libs/angular/a2ui/public-api.ts#normalizeViewEntry",
       "taskIds": [
         "T19",
         "T27"
@@ -7688,6 +7772,14 @@
       "note": "Reviewed declaration/import text drift from private runtime extraction; legacy export name and Angular root remain unchanged. This is not completion of the assigned migration task."
     },
     {
+      "id": "export:libs/middleware/src/langgraph/index.ts#AnswersOf",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
       "id": "export:libs/middleware/src/langgraph/index.ts#BaseMessage",
       "taskIds": [
         "T16"
@@ -7749,6 +7841,78 @@
     },
     {
       "id": "export:libs/middleware/src/langgraph/index.ts#ClientToolsState",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#ConversationMessage",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecideOptions",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecideResult",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionAnswer",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionDefinitionLike",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionModel",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionOutcome",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionQuestion",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#DecisionRecord",
       "taskIds": [
         "T16"
       ],
@@ -7846,6 +8010,22 @@
       "status": "planned"
     },
     {
+      "id": "export:libs/middleware/src/langgraph/index.ts#compileQuestions",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#conversationState",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
       "id": "export:libs/middleware/src/langgraph/index.ts#createInMemoryClientToolExecutionStore",
       "taskIds": [
         "T16"
@@ -7855,6 +8035,22 @@
     },
     {
       "id": "export:libs/middleware/src/langgraph/index.ts#createPostgresClientToolExecutionStore",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#decide",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#decisionsChannel",
       "taskIds": [
         "T16"
       ],
@@ -7879,6 +8075,22 @@
     },
     {
       "id": "export:libs/middleware/src/langgraph/index.ts#lastMessage",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#readAnswers",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "export:libs/middleware/src/langgraph/index.ts#reduceDecisions",
       "taskIds": [
         "T16"
       ],
@@ -7962,9 +8174,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/default-fallback.tsx",
-      "reason": "Native component. Unknown/unready render fallback with safe metadata display. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec accepts an application fallback for unknown elements and otherwise renders nothing. Pending registered elements use RenderPendingFallback."
     },
     {
       "id": "export:libs/angular/render/registry/public-api.ts#DefaultFallbackComponent",
@@ -7972,9 +8184,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/default-fallback.tsx",
-      "reason": "Native component. Unknown/unready render fallback with safe metadata display. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec accepts an application fallback for unknown elements and otherwise renders nothing. Pending registered elements use RenderPendingFallback."
     },
     {
       "id": "export:libs/angular/render/src/public-api.ts#RENDER_CONFIG",
@@ -8052,9 +8264,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-element.tsx",
-      "reason": "Native component. Native registry dispatch, scoped bindings/repeats, readiness latch, actions and host events. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "The internal Element component resolves registry entries, props, bindings and readiness inside RenderSpec. It has no standalone React export."
     },
     {
       "id": "export:libs/angular/render/src/public-api.ts#RenderEvent",
@@ -8110,9 +8322,9 @@
         "T24"
       ],
       "treatment": "react",
-      "status": "planned",
-      "target": "libs/react/src/render/components/render-spec.tsx",
-      "reason": "Native component. Root spec/state lifecycle, registry/context composition, events and cleanup. Future React package ownership; not implemented by the empty scaffold."
+      "status": "in-progress",
+      "target": "libs/react/src/render/render-spec.tsx",
+      "reason": "RenderSpec owns the React tree, state and event lifecycle. The Angular component API does not map one-to-one to React props."
     },
     {
       "id": "export:libs/angular/render/src/public-api.ts#RenderStateChangeEvent",
@@ -8607,6 +8819,15 @@
       "treatment": "internal",
       "status": "planned",
       "reason": "Internal \u0275 seam: lets @threadplane/angular/chat load the renderer on demand without its telemetry bridge, so an app that renders no spec ships no telemetry runtime; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/render/deferred/public-api.ts#\u0275NormalizeJsonRenderSpecPipe",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Angular loads this internal pipe alongside the renderer to normalize Chat bindings on demand."
     },
     {
       "id": "export:libs/angular/render/deferred/public-api.ts#\u0275RenderSpecCore",
@@ -9123,22 +9344,6 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/a2ui/src/lib/functions.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/a2ui/src/lib/guards.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "source:libs/a2ui/src/lib/parser.ts",
       "taskIds": [
         "T19"
@@ -9148,14 +9353,6 @@
     },
     {
       "id": "source:libs/a2ui/src/lib/pointer.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/a2ui/src/lib/resolve.ts",
       "taskIds": [
         "T19"
       ],
@@ -9595,6 +9792,14 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/decisions-inspector.component.ts",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress"
+    },
+    {
       "id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/inspectors/state-inspector.component.ts",
       "taskIds": [
         "T29"
@@ -9674,24 +9879,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/a2ui/src/a2ui-default-fallback.component.ts",
-      "taskIds": [
-        "T27"
-      ],
-      "treatment": "react",
-      "status": "planned"
-    },
-    {
       "id": "source:libs/angular/chat/src/lib/utils/a2ui-action-label.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/a2ui/src/build-action-message.ts",
       "taskIds": [
         "T19",
         "T27"
@@ -9871,25 +10059,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/a2ui/src/component-view.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
       "id": "source:libs/angular/a2ui/src/envelope-normalizer.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/a2ui/src/extract-bindings.ts",
       "taskIds": [
         "T19",
         "T27"
@@ -9908,15 +10078,6 @@
     },
     {
       "id": "source:libs/angular/a2ui/src/surface-store.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/a2ui/src/surface-to-spec.ts",
       "taskIds": [
         "T19",
         "T27"
@@ -9946,15 +10107,6 @@
         "T27"
       ],
       "treatment": "react",
-      "status": "planned"
-    },
-    {
-      "id": "source:libs/angular/a2ui/src/views.ts",
-      "taskIds": [
-        "T19",
-        "T27"
-      ],
-      "treatment": "shared",
       "status": "planned"
     },
     {
@@ -10191,6 +10343,27 @@
       "reason": "Private Angular embedded views and response anchor used by ChatComponent."
     },
     {
+      "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-navigation.directive.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Opt-in Angular navigation waits for the transcript to render before locating the message."
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/primitives/disclosure-state.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private Angular injection token that preserves manual disclosure state across row eviction."
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/compositions/chat/measured-history.ts",
+      "taskIds": ["T23"],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private browser layout observation for the Angular transcript."
+    },
+    {
       "id": "source:libs/angular/chat/src/lib/compositions/chat/chat-activity-template.directive.ts",
       "taskIds": [
         "T23"
@@ -10232,7 +10405,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/chat/src/lib/devtools/devtools-emitter.ts",
+      "id": "source:libs/angular/src/devtools/devtools-emitter.ts",
       "taskIds": [
         "T17"
       ],
@@ -10250,7 +10423,7 @@
       "reason": "Development-only render report for the AG-UI DevTools UI tab (names, keys, types and states; never props); stripped from production builds."
     },
     {
-      "id": "source:libs/angular/chat/src/lib/devtools/devtools-scripted-runs.ts",
+      "id": "source:libs/angular/src/devtools/devtools-scripted-runs.ts",
       "taskIds": [
         "T17"
       ],
@@ -10568,6 +10741,15 @@
       "target": "libs/react/src/chat/citations.tsx"
     },
     {
+      "id": "source:libs/angular/chat/threads/src/focus-after-delete.ts",
+      "taskIds": [
+        "T22"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "reason": "Private Angular list focus recovery after the confirmed row disappears. React owns focus restoration through its controlled dialog and host list."
+    },
+    {
       "id": "source:libs/angular/chat/threads/src/chat-confirm-dialog.component.ts",
       "taskIds": [
         "T22"
@@ -10594,7 +10776,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/chat/src/lib/primitives/chat-generative-ui/normalize-json-render-spec.ts",
+      "id": "source:libs/angular/render/deferred/normalize-json-render-spec.ts",
       "taskIds": [
         "T20",
         "T25"
@@ -11437,6 +11619,16 @@
       "reason": "Private cockpit, example, or test infrastructure; adapt for React scenarios without adding a public package API."
     },
     {
+      "id": "source:libs/cockpit-shell/src/lib/code-colors.ts",
+      "taskIds": [
+        "T33",
+        "T34"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Shared syntax colors for private workspace and website renderers, with no public package API."
+    },
+    {
       "id": "source:libs/cockpit-shell/src/lib/extract-docs.ts",
       "taskIds": [
         "T33",
@@ -11753,6 +11945,16 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/e2e-harness/src/a2ui-booking.ts",
+      "taskIds": [
+        "T31",
+        "T36"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private browser helpers exercise booking edits and cancellation across the Angular LangGraph and AG-UI examples."
+    },
+    {
       "id": "source:libs/e2e-harness/src/ag-ui-global-setup-factory.ts",
       "taskIds": [
         "T31",
@@ -11774,6 +11976,16 @@
     },
     {
       "id": "source:libs/e2e-harness/src/aimock-runner.ts",
+      "taskIds": [
+        "T31",
+        "T36"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Private cockpit, example, or test infrastructure; adapt for React scenarios without adding a public package API."
+    },
+    {
+      "id": "source:libs/e2e-harness/src/decision-mount.ts",
       "taskIds": [
         "T31",
         "T36"
@@ -11980,6 +12192,125 @@
       "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevelopmentRuntimeFactory",
       "taskIds": ["T08"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/langgraph root since the packaging cutover: the package root is the session runtime, with no Angular code."
+    },
+    {
+      "id": "source:libs/angular/src/devtools/development-tools.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only factory that gives each session its devtools reports and scripted runs; stripped from production builds."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275AgUiDevtoolsSignal",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275DevtoolsEmitter",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275DevtoolsPseudoEvent",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275LangGraphDevtoolsSignal",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275createDevtoolsEmitter",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275AgUiScriptedRun",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275DevtoolsScriptedRuns",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275LangGraphScriptedRun",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275devtoolsScriptedRuns",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275createDevelopmentTools",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#AgentDevtoolsFactory",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/devtools/development-tools.ts",
+      "reason": "Same type in both frameworks: the development-only devtools factory on the session context, which a backend calls once per session; it has no production behavior."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#AgentSessionDevtools",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/devtools/development-tools.ts",
+      "reason": "Same type in both frameworks: the development-only devtools factory on the session context, which a backend calls once per session; it has no production behavior."
     },
     {
       "id": "source:libs/angular/src/development-host.ts",
@@ -12690,6 +13021,46 @@
       "status": "planned"
     },
     {
+      "id": "source:libs/middleware/src/langgraph/decisions/channel.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/compile.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/conversation-state.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/decide.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/middleware/src/langgraph/decisions/types.ts",
+      "taskIds": [
+        "T16"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
       "id": "source:libs/middleware/src/langgraph/index.ts",
       "taskIds": [
         "T16"
@@ -12759,7 +13130,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/render/src/lib/contexts/render-host.ts",
+      "id": "source:libs/angular/render/registry/src/render-host.ts",
       "taskIds": [
         "T25"
       ],
@@ -12829,6 +13200,15 @@
     },
     {
       "id": "source:libs/angular/render/src/lib/internals/guarded-emit.ts",
+      "taskIds": [
+        "T07",
+        "T20"
+      ],
+      "treatment": "shared",
+      "status": "planned"
+    },
+    {
+      "id": "source:libs/angular/render/src/lib/internals/handler-result.ts",
       "taskIds": [
         "T07",
         "T20"
@@ -14263,6 +14643,19 @@
       "note": "Unique-ID readonly text rows, literal rendering and borrowed ownership are verified. Rich content, tools, custom templates, scrolling, SSR, publication and richer legacy migration tasks remain incomplete."
     },
     {
+      "id": "asset:libs/react/DEVELOPMENT.md",
+      "taskIds": [
+        "T02",
+        "T22",
+        "T20",
+        "T24"
+      ],
+      "treatment": "infrastructure",
+      "status": "in-progress",
+      "reason": "Private native observer and first plain-text feature surface; this records scoped source and packaging proof, not full chat parity. Bounded private T20/T24 React readiness admission: pure synchronous boolean over owned resolved props, pending fallback without children, successful real-view commit latch and explicit identity/lifetime resets. Direct registrations remain supported. Forms, schema validation, actions, catalog, SSR, public release and full legacy parity remain open. MessageActions documentation now covers six readonly action fields, unchanged four group fields, decorative noninteractive ReactNodes, exact absent-icon semantics, opt-in compact styling and real no-CSS labels, with a local SVG copy example and app-owned async errors. Full T28 and public release parity remain open.",
+      "note": "Unique-ID readonly text rows, literal rendering and borrowed ownership are verified. Rich content, tools, custom templates, scrolling, SSR, publication and richer legacy migration tasks remain incomplete."
+    },
+    {
       "id": "asset:libs/react/LICENSE.md",
       "taskIds": [
         "T02",
@@ -14276,15 +14669,12 @@
     {
       "id": "asset:libs/react/README.md",
       "taskIds": [
-        "T02",
-        "T22",
-        "T20",
-        "T24"
+        "T02"
       ],
       "treatment": "infrastructure",
       "status": "in-progress",
-      "reason": "Private native observer and first plain-text feature surface; this records scoped source and packaging proof, not full chat parity. Bounded private T20/T24 React readiness admission: pure synchronous boolean over owned resolved props, pending fallback without children, successful real-view commit latch and explicit identity/lifetime resets. Direct registrations remain supported. Forms, schema validation, actions, catalog, SSR, public release and full legacy parity remain open. MessageActions documentation now covers six readonly action fields, unchanged four group fields, decorative noninteractive ReactNodes, exact absent-icon semantics, opt-in compact styling and real no-CSS labels, with a local SVG copy example and app-owned async errors. Full T28 and public release parity remain open.",
-      "note": "Unique-ID readonly text rows, literal rendering and borrowed ownership are verified. Rich content, tools, custom templates, scrolling, SSR, publication and richer legacy migration tasks remain incomplete."
+      "reason": "Consumer guide shipped in the published package: install, a first conversation, provider-owned sessions and the entry points. The per-feature maintainer notes it replaced moved to DEVELOPMENT.md, which is not shipped.",
+      "note": "Packed README inclusion is verified by the package verifier. Full parity tasks are tracked on the development notes row."
     },
     {
       "id": "asset:libs/react/package.json",
@@ -15865,7 +16255,7 @@
       ],
       "treatment": "shared",
       "status": "in-progress",
-      "reason": "Private incremental content factory on published json-stream 0.1.1; classification, rendering and SSR remain separate."
+      "reason": "Private incremental content factory on published json-stream 0.1.2; classification, rendering and SSR remain separate."
     },
     {
       "id": "source:libs/content/src/json/create-json.ts",
@@ -16267,25 +16657,11 @@
       "note": "Read-only Video view with native controls."
     },
     {
-      "id": "source:libs/react/src/a2ui/default-fallback.tsx",
-      "taskIds": ["T27"],
-      "treatment": "react",
-      "status": "in-progress",
-      "note": "Internal fallback that keeps the children of an unsupported component."
-    },
-    {
       "id": "source:libs/react/src/a2ui/index.ts",
       "taskIds": ["T27"],
       "treatment": "react",
       "status": "in-progress",
       "note": "Private ./a2ui entry exporting A2uiSurface, its props, a2uiBasicCatalog, the surface writer hook and A2uiMessageSurfaces."
-    },
-    {
-      "id": "source:libs/react/src/a2ui/message-reader.ts",
-      "taskIds": ["T19", "T27"],
-      "treatment": "react",
-      "status": "in-progress",
-      "note": "Internal reader for one message's newline-delimited A2UI envelopes: finished lines only while streaming, each applied once to a surfaces store it owns, starting over when the source is not an extension of what was read. It follows the protocol parser's skipping rules without importing the optional A2UI protocol package at runtime."
     },
     {
       "id": "source:libs/react/src/a2ui/message-surfaces.tsx",
@@ -16307,20 +16683,6 @@
       "treatment": "react",
       "status": "in-progress",
       "note": "Write channel from a mounted surface to the application-created surfaces store, for input components."
-    },
-    {
-      "id": "source:libs/react/src/a2ui/surface-theme.ts",
-      "taskIds": ["T27"],
-      "treatment": "react",
-      "status": "in-progress",
-      "note": "Internal reader for createSurface.theme: a hex primaryColor becomes the surface accent with a contrast-chosen on-primary and hover, agentDisplayName and iconUrl become a decorative line above the content. Non-hex colours are ignored."
-    },
-    {
-      "id": "source:libs/react/src/a2ui/surface-spec.ts",
-      "taskIds": ["T27"],
-      "treatment": "react",
-      "status": "in-progress",
-      "note": "Internal projection of a content surface snapshot onto RenderSpecData: literal and path props, single and static children, first-position reachability from the root. It does not import the Angular-hosted surfaceToSpec; convergence on a shared converter stays with T19."
     },
     {
       "id": "source:libs/react/src/a2ui/surface.tsx",
@@ -16375,6 +16737,15 @@
       "note": "Private passive StateDiff and readonly props; literal bounded JSON and distinct unavailable notices, no reads, effects, clipboard or execution."
     },
     {
+      "id": "source:libs/react/src/debug/debug-decisions.tsx",
+      "taskIds": [
+        "T29"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Private passive list of recorded model decisions, newest first, behind the ChatDebug decisions prop; malformed stored records render as text and never throw."
+    },
+    {
       "id": "source:libs/react/src/debug/index.ts",
       "taskIds": [
         "T29"
@@ -16409,7 +16780,7 @@
       ],
       "treatment": "react",
       "status": "in-progress",
-      "note": "Development-only useAgentDevtools reports which of status, messages, toolCalls and error each core snapshot change wrote, as the Angular adapters' devtools-emitter.ts reports do, under the caller's langgraph or ag-ui vocabulary. Scripted runs need the adapter transport and are not ported. Production builds fold it away."
+      "note": "Development-only useAgentDevtools reports which of status, messages, toolCalls and error each core snapshot change wrote, as the Angular adapters' devtools-emitter.ts reports do, under the caller's langgraph or ag-ui vocabulary. Deprecated for the session context's developmentTools, whose sessions report for themselves and take scripted runs; it sends nothing for those. Production builds fold it away."
     },
     {
       "id": "source:libs/react/src/devtools/protocol.ts",
@@ -16418,7 +16789,52 @@
       ],
       "treatment": "react",
       "status": "in-progress",
-      "note": "Shared page side of the threadplane:devtools wire protocol for the React signals and render reports: event name, report shapes and bounds, and the __THREADPLANE_DEVTOOLS_DISABLED__ opt-out."
+      "note": "Shared page side of the threadplane:devtools wire protocol for the React provider, signals and render reports: event name, signal vocabularies, report shapes and bounds, and the __THREADPLANE_DEVTOOLS_DISABLED__ opt-out."
+    },
+    {
+      "id": "source:libs/react/src/devtools/development-tools.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Development-only factory that gives each provider session its devtools reports and scripted runs under one agent id, mirroring Angular's development-tools.ts; stripped from production builds."
+    },
+    {
+      "id": "source:libs/react/src/devtools/scripted-runs.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Development-only scripted runs for the AG-UI DevTools run simulator (arm, disarm, ack), a copy of Angular's devtools-scripted-runs.ts; stripped from production builds."
+    },
+    {
+      "id": "source:libs/react/src/devtools/self-reporting.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Marks provider sessions whose backend reports for itself, so the deprecated useAgentDevtools does not report them twice."
+    },
+    {
+      "id": "export:libs/react/src/index.ts#AgentDevtoolsFactory",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Type of the development-only developmentTools factory AgentProvider hands each session, the counterpart of the Angular type of the same name. Verified with source specs over real LangGraph and AG-UI sessions."
+    },
+    {
+      "id": "export:libs/react/src/index.ts#AgentSessionDevtools",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Type of the development-only developmentTools factory AgentProvider hands each session, the counterpart of the Angular type of the same name. Verified with source specs over real LangGraph and AG-UI sessions."
     },
     {
       "id": "entry:libs/content/src/a2ui/index.ts",
@@ -16493,87 +16909,6 @@
       "reason": "Framework-neutral v0.9 action message built from one surface snapshot: context paths read from the current data model, Button literal label, and the data model attached only for sendDataModel surfaces. Context values resolve through resolveA2uiValue (paths and function calls). Check gating lives in evaluateA2uiChecks; functionCall actions run in the React surface; transport remains open."
     },
     {
-      "id": "export:libs/content/src/a2ui/index.ts#createA2uiActionMessage",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral v0.9 action message built from one surface snapshot: context paths read from the current data model, Button literal label, and the data model attached only for sendDataModel surfaces. Context values resolve through resolveA2uiValue (paths and function calls). Check gating lives in evaluateA2uiChecks; functionCall actions run in the React surface; transport remains open."
-    },
-    {
-      "id": "export:libs/content/src/a2ui/index.ts#resolveA2uiValue",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral resolution of one authored value against a surface snapshot: literals, paths, lists and the basic catalog's functions (formatString, formatNumber, formatCurrency, formatDate, pluralize, logic and validators) implemented locally so the protocol package stays a type-only import. Paths inside a child template resolve from the item path. Custom function registries and an explicit locale remain open."
-    },
-    {
-      "id": "export:libs/content/src/a2ui/index.ts#evaluateA2uiChecks",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral check evaluation over one surface snapshot, with conditions resolved by resolveA2uiValue: first failing rule per component, TextField validationRegexp as an implicit rule, and the v0.9 VALIDATION_FAILED error shape. Custom function registries remain open."
-    },
-    {
-      "id": "export:libs/content/src/a2ui/index.ts#A2uiCheckFailure",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral check evaluation over one surface snapshot, with conditions resolved by resolveA2uiValue: first failing rule per component, TextField validationRegexp as an implicit rule, and the v0.9 VALIDATION_FAILED error shape. Custom function registries remain open."
-    },
-    {
-      "id": "export:libs/content/src/a2ui/index.ts#A2uiValidationErrorMessage",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral check evaluation over one surface snapshot, with conditions resolved by resolveA2uiValue: first failing rule per component, TextField validationRegexp as an implicit rule, and the v0.9 VALIDATION_FAILED error shape. Custom function registries remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/templates.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral child template expansion over one surface snapshot: every component a template stamps, once per list item with its item path, nested templates followed and self-reference bounded by the data. Used by check evaluation; stable item keys beyond list position remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/functions.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral resolution of one authored value against a surface snapshot: literals, paths, lists and the basic catalog's functions (formatString, formatNumber, formatCurrency, formatDate, pluralize, logic and validators) implemented locally so the protocol package stays a type-only import. Paths inside a child template resolve from the item path. Custom function registries and an explicit locale remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/checks.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral check evaluation over one surface snapshot, with conditions resolved by resolveA2uiValue: first failing rule per component, TextField validationRegexp as an implicit rule, and the v0.9 VALIDATION_FAILED error shape. Custom function registries remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/action-message.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Framework-neutral v0.9 action message built from one surface snapshot: context paths read from the current data model, Button literal label, and the data model attached only for sendDataModel surfaces. Context values resolve through resolveA2uiValue (paths and function calls). Check gating lives in evaluateA2uiChecks; functionCall actions run in the React surface; transport remains open."
-    },
-    {
       "id": "source:libs/content/src/a2ui/create-surfaces.ts",
       "taskIds": [
         "T19"
@@ -16584,15 +16919,6 @@
     },
     {
       "id": "source:libs/content/src/a2ui/owned-value.ts",
-      "taskIds": [
-        "T19"
-      ],
-      "treatment": "shared",
-      "status": "in-progress",
-      "reason": "Bounded private T19 accumulator foundation with owned immutable raw surfaces and borrowed generic observation; parsing, readiness, catalog/forms/actions, public registration and full T19/T20/T27 remain open."
-    },
-    {
-      "id": "source:libs/content/src/a2ui/transition.ts",
       "taskIds": [
         "T19"
       ],
@@ -17127,6 +17453,15 @@
       "reason": "Listbox presentation and selection intent over the private anchored-menu engine: prefers space above the trigger, focuses the selected enabled option, and leaves value ownership with the caller."
     },
     {
+      "id": "source:libs/react/src/chat/internal/use-chat-viewport.ts",
+      "taskIds": [
+        "T30"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "reason": "Private visual viewport measurements keep chat panels above the software keyboard and preserve pinch zoom."
+    },
+    {
       "id": "source:libs/react/src/chat/internal/use-anchored-menu.ts",
       "taskIds": [
         "T22"
@@ -17561,7 +17896,417 @@
       ],
       "treatment": "infrastructure",
       "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "reason": "Framework navigation is independent of package publication."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/getting-started/quickstart.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Build an editable A2UI form locally in React, correct a required field and inspect the resulting button action."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/guides/adapters-and-validation.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Parse a split JSONL stream, reject unsupported updates and check a guest name before building an A2UI action."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/guides/data-model.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Read and replace A2UI values, remove a field and resolve a relative path for one stop in a repeated list."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/guides/message-protocol.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Follow a single A2UI surface from catalog negotiation through creation, component and data updates, an action and deletion."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/reference/parser-resolver-guards.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Check the A2UI parser’s newline behavior, narrow path and function references and extend the dynamic value resolver."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/a2ui/reference/schema.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Look up the A2UI v0.9 constants, message envelopes, dynamic values, component types and outbound action fields."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/getting-started/installation.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Add @threadplane/ag-ui and its AG-UI client and RxJS peers to an existing React chat."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/citations.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Match state.citations to the final assistant message ID and display a source even when it has no usable URL."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/custom-events.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Listen for AG-UI progress notices with onCustomEvent, clean up the subscription and decide when to use state instead."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/deployment.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Deploy an AG-UI endpoint behind a streaming proxy, restore a thread from saved events and check a follow-up request."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/fake-agent.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Supply a FakeAgent to createSession and watch a canned answer stream through the AG-UI adapter in React."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/testing.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Run Vitest against a scripted AG-UI state event and a local HTTP stream, checking partial text and a complete answer."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/ag-ui/guides/troubleshooting.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Diagnose missing AG-UI events, invalid state, a blocked composer, buffered responses and lost history after refresh."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/a2ui/catalog.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Explore all 18 A2UI components in React and replace a text field with a custom view that writes to the surface store."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/a2ui/surface-store.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Apply A2UI messages to an app-owned store, subscribe to live surfaces and see when an incoming update replaces a local edit."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/concepts/primitives-vs-compositions.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Compare Chat with a React transcript and composer you assemble yourself, including a suggested reply that fills the draft."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/getting-started/changelog.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Review the React chat APIs for 0.4.0 and follow the examples for sessions, tools, message versions and generated UI."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/getting-started/coding-agents.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Give your coding agent a React chat task with explicit package imports, session ownership and two acceptance tests."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/getting-started/try-without-a-backend.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Stream a canned Portland reply in two parts and test what happens when a reader presses Stop between them."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/client-boundaries.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Mount React chat in Strict Mode, clean up subscriptions and choose which session values you can render on the server."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/custom-catalogs.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Combine React components into a Render registry and handle a selected stop on a Portland itinerary inside chat."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/render-props.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Customize the wait for an answer, a message’s activity, an individual tool result or a decision in React chat."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/streaming.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Stream a Render spec into React chat, show a placeholder and wait for complete event parameters before enabling an action."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/guides/writing-an-adapter.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Implement an AgentSession for a text service and test snapshots, both submit forms, cancellation and cleanup with Vitest."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/chat/migrations/upgrading.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Move a React app that imports Threadplane from a checkout to matching 0.4.0 packages and verify session cleanup."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/deep-agents/getting-started/introduction.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Follow a Deep Agent in React as it plans a dispatch brief, delegates research, writes files, and recalls a fact in a new conversation."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/concepts/agent-architecture.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Add a server weather tool to the trip planner and follow the request, tool result and final answer through the graph and React."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/concepts/langgraph-basics.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Learn how nodes, conditional edges, message state and checkpoints work by routing a Portland trip request."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/concepts/react-hooks.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Use useAgent, useAgentSession and useAgentState to add a status line, a Stop button and a destination to the same chat."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/guides/lifecycle.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Read LangGraph lifecycle milestones in React, from the first streamed event to the latest error or accepted resume."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/guides/testing.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Compare the core fake, FakeStreamTransport and MockAgentTransport with Vitest tests for two turns and a broken stream."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/render/concepts/json-render-vs-a2ui.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Compare two ways to describe a Portland itinerary and decide who should manage the layout, edits and actions."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/render/getting-started/installation.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Set up the React render entry point, check its dependencies and verify a component renders locally."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/agentcore.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Connect React to a Strands agent on Amazon Bedrock AgentCore, authorize each thread in a signing proxy and verify a resumed meeting."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/how-it-connects.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Trace the book_meeting tool call through an AWS Strands pause, the React decision, and the resumed AG-UI run."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/quickstart.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Run the AWS Strands service, connect React over AG-UI, and verify both answers to a meeting request."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/getting-started/introduction.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Choose a React example and follow an approval from a streamed AG-UI event to the result returned by the tool."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/mastra/how-it-connects.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Trace the reserve_campsite tool call through a Mastra pause, the React decision, and the resumed AG-UI run."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/mastra/quickstart.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Run the Mastra service, connect React over AG-UI, and verify both answers to a reservation request."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/microsoft-agent-framework/how-it-connects.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Trace the submit_expense tool call through a Microsoft Agent Framework pause, the React decision, and the resumed AG-UI run."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/runtimes/microsoft-agent-framework/quickstart.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Run the Microsoft Agent Framework service, connect React over AG-UI, and verify both answers to an expense request."
     },
     {
       "id": "doc:apps/website/content/docs/react/a2ui/getting-started/introduction.mdx",
@@ -17570,8 +18315,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Learn how an A2UI surface combines components and data, then edit a flight search in the React AG-UI example."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/client-tools.mdx",
@@ -17580,8 +18325,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Run browser tools from AG-UI, show a simulated forecast and let the traveler decide whether to book a trip."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/interrupts.mdx",
@@ -17590,8 +18335,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Approve, edit or decline a fictional refund by matching a React approval card to the current AG-UI pause."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/json-render.mdx",
@@ -17600,8 +18345,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Use RenderSpec to show an airline dashboard from AG-UI and update the data without replacing its layout."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/subagents.mdx",
@@ -17610,8 +18355,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Associate a specialist with its parent tool call and show child messages separately from the root AG-UI conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/guides/tool-views.mdx",
@@ -17620,8 +18365,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Show a server weather result as a React card, associate it with the correct tool call and inspect its arguments."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/reference/event-mapping.mdx",
@@ -17630,8 +18375,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Trace AG-UI events into messages, tool calls, state, the plan, child agents and the result of a submit in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/a2ui/overview.mdx",
@@ -17640,8 +18385,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Render A2UI in a React chat message, preserve edits during streaming and follow a flight search through the conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-debug.mdx",
@@ -17650,8 +18395,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Inspect LangGraph checkpoints in React, compare two supplied states and connect a session to AG-UI DevTools during development."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-input.mdx",
@@ -17660,8 +18405,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Control a React draft, keep it when a send is refused and submit an image with a question using structured blocks."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-interrupt-panel.mdx",
@@ -17670,8 +18415,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Ask for a booking decision in React, collect several answers in one resume and handle rejected or outdated decisions."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-subagent-card.mdx",
@@ -17680,8 +18425,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Match a specialist’s answer to its parent tool call, display child sources and keep child text out of the main transcript."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-tool-calls.mdx",
@@ -17690,8 +18435,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Display observed tool calls in React, group progress, decode a forecast and distinguish a confirmed write from an approval."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-trace.mdx",
@@ -17700,8 +18445,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Inspect completed checkpoints in a React timeline, expand a step and deliberately fork a LangGraph conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/concepts/message-model.mdx",
@@ -17710,8 +18455,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Turn session snapshots into stable React message rows, reuse parsed Markdown and follow a saved conversation in the demo."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/client-tools.mdx",
@@ -17720,8 +18465,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Read a selection in the browser, ask someone to choose an itinerary day and return their answer to a React chat session."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/generative-ui.mdx",
@@ -17730,8 +18475,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Display a React dashboard inside chat and choose when to show Markdown, a Render spec or an A2UI surface."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/theming.mdx",
@@ -17740,8 +18485,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Apply light and dark themes to separate React chats, override scoped CSS variables and share Angular chat colors."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/edit-and-versions.mdx",
@@ -17750,8 +18495,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Edit a question, choose a different answer and restore a saved LangGraph branch after reloading a React chat."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/thread-routing.mdx",
@@ -17760,8 +18505,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Keep the active React chat in the URL, restore LangGraph history and organize saved conversations with a project sidebar."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/filesystem.mdx",
@@ -17770,8 +18515,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Show the files an agent is working with and ask for a decision before protected changes."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/memory.mdx",
@@ -17780,8 +18525,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Teach an agent a fact, then see whether it can recall that fact in another interaction."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/planning.mdx",
@@ -17790,8 +18535,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Make an agent’s plan visible while it works."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/skills.mdx",
@@ -17800,8 +18545,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Load detailed instructions only when the agent needs them."
     },
     {
       "id": "doc:apps/website/content/docs/react/deep-agents/capabilities/subagents.mdx",
@@ -17810,8 +18555,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Let an orchestrator delegate focused work while the user keeps one conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/getting-started/quickstart.mdx",
@@ -17820,8 +18565,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Build a React chat, send two messages, and swap a simulated reply for a LangGraph or AG-UI session."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/deployment.mdx",
@@ -17830,8 +18575,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Point React at a deployed LangGraph assistant and check thread creation, streaming, cancellation and history through a gateway."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/durable-execution.mdx",
@@ -17840,8 +18585,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Check saved pipeline steps after a lost connection and decide when to inspect status, rejoin a stream or start a new run."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/interrupts.mdx",
@@ -17850,8 +18595,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Match a refund approval to the pending LangGraph interrupt and resume with an approval, an edited amount or a refusal."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/memory.mdx",
@@ -17860,8 +18605,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Read learned facts from LangGraph state, correct a preference and see which facts carry over to another thread."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/persistence.mdx",
@@ -17870,8 +18615,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Keep a thread ID across refreshes, load a LangGraph conversation explicitly or use autoLoad, and switch between saved trips."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/streaming.mdx",
@@ -17880,8 +18625,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Send one question, display a partial LangGraph reply, listen to custom progress events and stop the stream in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/subgraphs.mdx",
@@ -17890,8 +18635,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Show a research subgraph in React, inspect its namespace and keep its messages out of the parent conversation."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/guides/time-travel.mdx",
@@ -17900,8 +18645,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Select a completed LangGraph checkpoint, fork the itinerary and keep subsequent messages on the chosen branch."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/computed-functions.mdx",
@@ -17910,8 +18655,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Calculate a trip total from changing React state with a named function in a render spec."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/element-rendering.mdx",
@@ -17920,8 +18665,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Show or hide a nested React view with a state binding and see how RenderSpec handles child order and missing references."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/registry.mdx",
@@ -17930,8 +18675,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Map element types to React components and choose what to show when a type is missing or its props are still loading."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/repeat-loops.mdx",
@@ -17940,8 +18685,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Edit a stop in a repeated React view, reverse the itinerary and see how a stable key keeps each row’s state with the stop."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/specs.mdx",
@@ -17950,8 +18695,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Read a flat element map, follow child IDs and inspect a partially received JSON spec as it renders in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/state-store.mdx",
@@ -17960,8 +18705,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Compare controlled React state, a writable render store and initial values supplied by the spec."
     },
     {
       "id": "doc:apps/website/content/docs/react/runtimes/aws-strands/overview.mdx",
@@ -17970,8 +18715,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Review a proposed meeting with a Strands agent, then choose whether to continue."
     },
     {
       "id": "doc:apps/website/content/docs/react/runtimes/mastra/overview.mdx",
@@ -17980,8 +18725,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Connect a React conversation to a Mastra agent through AG-UI, including a human decision when the agent pauses."
     },
     {
       "id": "doc:apps/website/content/docs/react/runtimes/microsoft-agent-framework/overview.mdx",
@@ -17990,8 +18735,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Review a fictional expense with a Microsoft Agent Framework backend."
     },
     {
       "id": "source:libs/cockpit-registry/src/lib/docs-routes.ts",
@@ -18001,7 +18746,7 @@
       ],
       "treatment": "infrastructure",
       "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "reason": "Framework navigation is independent of package publication."
     },
     {
       "id": "export:libs/content/src/messages/index.ts#CitationImageVisual",
@@ -18213,8 +18958,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Shared learning inspector and framework-specific live application; this lesson does not certify complete SDK parity."
+      "status": "complete",
+      "reason": "Learn how messages, streamed responses, and turn outcomes fit together, then follow them into your React app."
     },
     {
       "id": "source:libs/cockpit-runtime-bridge/src/lib/inspection.ts",
@@ -18234,6 +18979,51 @@
       "treatment": "internal",
       "status": "complete",
       "reason": "Private Angular injection seam for the shared runtime inspection bridge; no public SDK API."
+    },
+    {
+      "id": "asset:libs/example-layouts/src/lib/adaptive.css",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private layout resource shared by the Angular and React examples."
+    },
+    {
+      "id": "asset:libs/example-layouts/src/lib/example-layout.html",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private Angular example shell with equivalent inspector controls in cockpit/shared/react-example.tsx."
+    },
+    {
+      "id": "component:libs/example-layouts/src/lib/example-layout.ts#ExampleLayout",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private Angular example shell with equivalent inspector controls in cockpit/shared/react-example.tsx."
+    },
+    {
+      "id": "source:libs/example-layouts/src/lib/example-info.ts",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private layout resource shared by the Angular and React examples."
+    },
+    {
+      "id": "source:libs/example-layouts/src/lib/example-layout.ts",
+      "taskIds": [
+        "T33"
+      ],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private Angular example shell with equivalent inspector controls in cockpit/shared/react-example.tsx."
     },
     {
       "id": "source:libs/example-layouts/src/lib/example-viewport.ts",
@@ -18321,8 +19111,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "See how the AG-UI session builds a React snapshot and when to render the underlying transcript yourself."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/getting-started/introduction.mdx",
@@ -18331,8 +19121,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Find out what your AG-UI endpoint sends to React and when a session can reuse earlier messages."
     },
     {
       "id": "doc:apps/website/content/docs/react/ag-ui/getting-started/quickstart.mdx",
@@ -18341,8 +19131,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Stream a Portland suggestion from a local HTTP endpoint to React and inspect the events behind a second reply."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-message-list.mdx",
@@ -18351,8 +19141,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity. Default assistant citation wiring is now described with accepted snapshots, provider collision precedence, Markdown-only Sources, stable index ordering and retained metadata-only updates. Custom rendering and nonassistant metadata boundaries remain explicit."
+      "status": "complete",
+      "reason": "Framework navigation is independent of package publication. Default assistant citation wiring is now described with accepted snapshots, provider collision precedence, Markdown-only Sources, stable index ordering and retained metadata-only updates. Custom rendering and nonassistant metadata boundaries remain explicit."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-popup.mdx",
@@ -18361,8 +19151,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Open a React conversation in a nonmodal popup and keep the draft, focus and active response when it's hidden."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-reasoning.mdx",
@@ -18371,8 +19161,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Display reasoning supplied by an agent in a React disclosure and preserve the reader’s choice while the answer streams."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-sidebar.mdx",
@@ -18381,8 +19171,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Display React chat beside a trip itinerary and decide whether to push the page aside on wider screens."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-sidenav.mdx",
@@ -18391,8 +19181,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Add recent conversations and projects to a React navigation drawer with search, keyboard shortcuts and focus return."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat.mdx",
@@ -18401,8 +19191,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Add a greeting, suggested question, message actions and a model picker to a provider-backed React chat."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/getting-started/installation.mdx",
@@ -18411,8 +19201,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Install Threadplane in a React 19 app, load the chat styles, and choose the adapter for your server."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/getting-started/introduction.mdx",
@@ -18421,8 +19211,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Choose a React chat layout, connect a session and decide which parts of the conversation you want to customize."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/getting-started/quickstart.mdx",
@@ -18431,8 +19221,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Connect AgentProvider and Chat to LangGraph, send two questions in one thread and reuse a session you already have."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/error-handling.mdx",
@@ -18441,8 +19231,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Decide when a React chat should check the status of a run, retry a failed request or wait for a decision."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/layout-modes.mdx",
@@ -18451,8 +19241,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Choose inline chat, a popup, a sidebar or a navigation drawer and preserve a React conversation while the layout changes."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/lifecycle.mdx",
@@ -18461,8 +19251,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Observe Chat submissions, switch threads during a pending request and know when to release a session or a subscription."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/guides/markdown.mdx",
@@ -18471,8 +19261,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Render streaming Markdown in React, customize links and code blocks and display the sources behind an answer."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/concepts/agent-contract.mdx",
@@ -18481,8 +19271,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Learn what AgentSession promises to Chat, how to observe a snapshot and when a command like retry is available."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/concepts/conversation-turns.mdx",
@@ -18491,8 +19281,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Follow a question from submit to a final outcome and see why message delivery, session status and saved history can differ."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/concepts/state-management.mdx",
@@ -18501,8 +19291,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Declare itinerary state with type<T>(), validate incoming updates with a schema and send a partial state change with a question."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/getting-started/installation.mdx",
@@ -18511,8 +19301,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Add @threadplane/langgraph and its LangChain peers to an existing React chat."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/getting-started/introduction.mdx",
@@ -18521,8 +19311,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Learn how a LangGraph assistant, thread and run fit together when you ask a follow-up question in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/langgraph/getting-started/quickstart.mdx",
@@ -18531,8 +19321,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Run a small Python graph, connect AgentProvider to its assistant and send a second question on the same thread."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/getting-started/introduction.mdx",
@@ -18541,8 +19331,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Learn how RenderSpec uses a JSON layout, React components and your data to display an itinerary."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/getting-started/quickstart.mdx",
@@ -18551,8 +19341,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Render a weekend in Portland, change a registered component and show a fallback for a missing view."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/events.mdx",
@@ -18561,8 +19351,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Wire a React button to a named render action, update the store and observe a view result alongside handler and lifecycle events."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/guides/lifecycle.mdx",
@@ -18571,8 +19361,8 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
-      "reason": "Framework-aware documentation foundation only; authored React guides retain private/preview limitations and this record does not certify SDK parity."
+      "status": "complete",
+      "reason": "Count spec and element mounts with createRenderLifecycle and inspect pending or hidden views with RenderDevtools."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-error.mdx",
@@ -18582,9 +19372,9 @@
         "T35"
       ],
       "treatment": "infrastructure",
-      "status": "in-progress",
+      "status": "complete",
       "target": "apps/website/content/docs/react/chat/components/chat-error.mdx",
-      "reason": "Passive classified-error presentation with literal message/detail, explicit app-owned intents, strict check/retry/none precedence and guarded Chat composition. This bounded slice does not complete T23; extractErrorMessage remains planned."
+      "reason": "Display a classified session error in one React alert and offer only the recovery action that applies."
     },
     {
       "id": "export:libs/react/src/chat/index.ts#ChatError",
@@ -18620,9 +19410,9 @@
       "id": "doc:apps/website/content/docs/react/chat/components/typing-indicator.mdx",
       "taskIds": ["T23", "T34", "T35"],
       "treatment": "infrastructure",
-      "status": "in-progress",
+      "status": "complete",
       "target": "apps/website/content/docs/react/chat/components/typing-indicator.mdx",
-      "reason": "Compiled borrowed-snapshot example documents bounded text-only waiting, controlled announcement policy and existing Chat/native composition; full T23 remains open."
+      "reason": "Show a waiting label in React until the first assistant text arrives and avoid duplicate progress announcements."
     },
     {
       "id": "export:libs/react/src/chat/index.ts#TypingIndicator",
@@ -18671,6 +19461,14 @@
       "status": "in-progress",
       "target": "libs/react/src/chat/genui-skeleton.tsx",
       "reason": "Controlled placeholder presentation for pending generated UI, with no subscriptions, timers or commands. Full T25 remains open."
+    },
+    {
+      "id": "source:libs/react/src/chat/lazy-render-spec.ts",
+      "taskIds": ["T19", "T25"],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/chat/lazy-render-spec.ts",
+      "reason": "Browser chat loads the spec renderer on demand. Server rendering keeps the synchronous entry."
     },
     {
       "id": "source:libs/react/src/chat/generative-ui.tsx",
@@ -18727,9 +19525,9 @@
         "T23"
       ],
       "treatment": "react",
-      "status": "in-progress",
+      "status": "complete",
       "target": "libs/react/src/chat/scroll-bubble.tsx",
-      "reason": "Passive readonly latest-action button and explicit view controls preserve the existing MessageList pin policy. Chat and native composition borrow current status with no new execution owner. This bounded T23 slice does not add unread counters, history loading, or complete scroll-system parity."
+      "reason": "Let someone reading an earlier message return to the latest reply and move keyboard focus back into the transcript."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/a2ui/surface-component.mdx",
@@ -18737,9 +19535,9 @@
         "T27"
       ],
       "treatment": "react",
-      "status": "in-progress",
+      "status": "complete",
       "target": "libs/react/src/a2ui/surface.tsx",
-      "reason": "Task-led guide to A2uiSurface with the application-owned surfaces store: rendering live surfaces, local edits, forwarding actions, validation, function calls, child templates, themes and custom components. Its single example compiles against source. A live example remains open."
+      "reason": "Bind a field in each row of an itinerary, show validation errors and handle local functions and outbound actions in React."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-select.mdx",
@@ -18747,9 +19545,9 @@
         "T22"
       ],
       "treatment": "react",
-      "status": "in-progress",
+      "status": "complete",
       "target": "libs/react/src/chat/select.tsx",
-      "reason": "Task-led guide to the bounded controlled Select as a composer model picker: owner-held value and open state, refusing a change, keyboard, body-level list and naming. Its single example compiles against source. A live example and full parity remain open."
+      "reason": "Let the traveler pick a model beside the draft, while your application decides what the choice means."
     },
     {
       "id": "export:libs/react/src/chat/index.ts#MessageListScrollControls",
@@ -18807,9 +19605,9 @@
         "T23"
       ],
       "treatment": "react",
-      "status": "in-progress",
+      "status": "complete",
       "target": "libs/react/src/chat/chat-message.tsx",
-      "reason": "Eleven readonly props compose a passive role article with a current streaming assistant caret inside the independently directed body, before/after rich chrome and consumer-owned controls. MessageList supplies frozen readonly current/prevRole context from the final-row position and immediately preceding projected row role; default and stable custom renderers forward primitive context, and Chat forwards the callback contract. Explicit assistant-to-user spacing works through wrappers, omitted context retains sibling fallback, and explicit other roles override it; assistant :first-child rules remain DOM-dependent. The opt-in stylesheet reveals direct assistant controls on article hover, focus-within or current state, and always at widths up to 768px or with no hover support. It reserves layout space and keyboard access, uses a 200ms opacity transition disabled with reduced motion, and does not suppress streaming controls. Without CSS, controls use normal DOM presentation. Callbacks, clipboard writes, status and disabled state remain app-owned; non-assistant, standalone MessageActions and nested rich controls retain existing behavior. Full ChatMessage/T23 parity remains deferred. The existing compiled example now composes a local decorative copy SVG through MessageActions; added documentation covers six readonly action fields, unchanged four group fields, exact absent-icon semantics, literal accessible labels and CSS-independent title, opt-in compact styling and real no-CSS presentation. Clipboard, async feedback and errors remain application-owned; full T28 and public release parity remain open."
+      "reason": "Give each React message a speaker, add controls around the answer and preserve the streaming caret in custom rows."
     },
     {
       "id": "export:libs/react/src/chat/index.ts#ChatMessage",
@@ -19173,6 +19971,21 @@
     {
       "id": "source:libs/angular/chat/src/lib/markdown/views/markdown-code-copy.component.ts",
       "taskIds": ["T26"], "treatment": "react", "status": "in-progress"
+    },
+    {
+      "id": "source:libs/react/src/chat/internal/message-action-button.tsx",
+      "taskIds": ["T23"], "treatment": "react", "status": "in-progress",
+      "reason": "Shared button markup for built-in message actions and ratings."
+    },
+    {
+      "id": "source:libs/react/src/internal/action-icon.tsx",
+      "taskIds": ["T23", "T26"], "treatment": "react", "status": "in-progress",
+      "reason": "Shared decorative SVG for chat controls and Markdown copy buttons."
+    },
+    {
+      "id": "source:libs/react/src/internal/copy-feedback.tsx",
+      "taskIds": ["T23", "T26"], "treatment": "react", "status": "in-progress",
+      "reason": "Shared clipboard feedback and icon for message and code-block Copy."
     },
     {
       "id": "source:libs/react/src/markdown/clipboard.ts",
@@ -21097,6 +21910,16 @@
       "note": "Public export of the framework-neutral @threadplane/ag-ui root since the packaging cutover: the package root is the session runtime, with no Angular code."
     },
     {
+      "id": "export:libs/ag-ui/src/public-api.ts#SessionDevelopmentTools",
+      "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
+    },
+    {
+      "id": "export:libs/ag-ui/src/public-api.ts#SessionDevelopmentToolsFactory",
+      "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
+    },
+    {
       "id": "export:libs/ag-ui/src/public-api.ts#SessionDevtools",
       "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/ag-ui root since the packaging cutover: the package root is the session runtime, with no Angular code."
@@ -21222,11 +22045,6 @@
       "note": "Public export of the framework-neutral @threadplane/ag-ui root since the packaging cutover: the package root is the session runtime, with no Angular code."
     },
     {
-      "id": "export:libs/langgraph/src/public-api.ts#A2uiClientCapabilities",
-      "taskIds": ["T08"], "treatment": "shared", "status": "complete",
-      "note": "Public export of the framework-neutral @threadplane/langgraph root since the packaging cutover: the package root is the session runtime, with no Angular code."
-    },
-    {
       "id": "export:libs/langgraph/src/public-api.ts#CheckpointReference",
       "taskIds": ["T08"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/langgraph root since the packaging cutover: the package root is the session runtime, with no Angular code."
@@ -21270,6 +22088,16 @@
       "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevelopmentRuntime",
       "taskIds": ["T08"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/langgraph root since the packaging cutover: the package root is the session runtime, with no Angular code."
+    },
+    {
+      "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevelopmentTools",
+      "taskIds": ["T08"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
+    },
+    {
+      "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevelopmentToolsFactory",
+      "taskIds": ["T08"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
     },
     {
       "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevtoolsSignal",
@@ -21522,6 +22350,16 @@
       "reason": "Once-per-application chat setup (root style tokens and development collector registration) that chat components inject; it replaces load-time side effects so the chat entry point tree-shakes."
     },
     {
+      "id": "export:libs/angular/chat/src/public-api.ts#ɵChatNavigation",
+      "taskIds": ["T23"], "treatment": "internal", "status": "planned",
+      "reason": "Experimental Angular navigation directive for either built-in transcript renderer."
+    },
+    {
+      "id": "export:libs/angular/chat/src/public-api.ts#ɵprovideMeasuredHistory",
+      "taskIds": ["T23"], "treatment": "internal", "status": "planned",
+      "reason": "Experimental Angular opt-in for measuring history in the built-in transcript."
+    },
+    {
       "id": "export:libs/angular/chat/src/public-api.ts#ɵCHAT_RUNTIME",
       "taskIds": ["T17"], "treatment": "internal", "status": "planned",
       "reason": "Private ɵ seam that lets tooling prove the chat setup without rendering a component; not a public API and no React surface is promised."
@@ -21543,6 +22381,48 @@
     {"id": "source:libs/langgraph/src/runtime/testing/checkpoint-thread.ts", "taskIds": ["T10"], "treatment": "internal", "status": "in-progress", "reason": "Private test fixture building checkpoint threads for edit and version specs; excluded from public exports and production packages."},
     {"id": "source:libs/react/src/chat/internal/transcript-host.ts", "taskIds": ["T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/internal/transcript-host.ts", "reason": "Internal host that lets the message list open the editor and switcher for a user row; not part of the public surface."},
     {"id": "source:libs/react/src/chat/message-editor.tsx", "taskIds": ["T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/message-editor.tsx", "reason": "Source of the React MessageEditor."},
-    {"id": "source:libs/react/src/chat/message-versions.tsx", "taskIds": ["T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/message-versions.tsx", "reason": "Source of the React MessageVersions."}
+    {"id": "source:libs/react/src/chat/message-versions.tsx", "taskIds": ["T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/message-versions.tsx", "reason": "Source of the React MessageVersions."},
+    {"id": "asset:libs/angular/chat/intelligent-ui/ng-package.json", "taskIds": ["T02", "T36", "T37"], "treatment": "infrastructure", "status": "planned"},
+    {"id": "component:libs/angular/chat/intelligent-ui/src/part.component.ts#ChatIntelligentUiPartComponent", "taskIds": ["T23", "T26"], "treatment": "angular-only", "status": "in-progress", "reason": "Angular host for one interactive block inside the lazily loaded entry: it creates the registered block component and shows the incomplete and unavailable fallbacks with Retry. React draws the same states in libs/react/src/chat/message-list.tsx."},
+    {"id": "source:libs/angular/chat/intelligent-ui/public-api.ts", "taskIds": ["T23", "T26"], "treatment": "internal", "status": "in-progress", "reason": "Angular secondary entry point that <chat [intelligentUi]> loads on the first accepted message that names the block language. Internal, every export is ɵ-prefixed. React Chat renders the same blocks in message-list.tsx with the tracker from loadMessageParts or generativeUi.intelligentUi.parts."},
+    {"id": "source:libs/angular/chat/intelligent-ui/src/part.component.ts", "taskIds": ["T23", "T26"], "treatment": "angular-only", "status": "in-progress", "reason": "Angular block host and fallback states for the lazily loaded entry; React draws them in libs/react/src/chat/message-list.tsx."},
+    {"id": "source:libs/angular/chat/intelligent-ui/src/row.ts", "taskIds": ["T23", "T26"], "treatment": "angular-only", "status": "in-progress", "reason": "Places interactive blocks among the Markdown root children of one Angular row, using the shared tracker and classifier that Chat hands it. React reads row.presentation.parts from createMessageContent instead."},
+    {"id": "source:libs/angular/chat/src/lib/compositions/chat/chat-intelligent-ui.ts", "taskIds": ["T22", "T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "Types of the Angular [intelligentUi] input. React takes the same registration as generativeUi.intelligentUi."},
+    {"id": "source:libs/angular/chat/src/lib/markdown/intelligent-ui-runtime.ts", "taskIds": ["T23", "T26"], "treatment": "angular-only", "status": "in-progress", "reason": "Angular loader for the lazy block entry and the shared parts tracker, plus the pending view of a row while they load. It runs after the first browser render only. React Chat loads the tracker through createMessageContent."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#ChatIntelligentUiInputs", "taskIds": ["T22", "T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "React takes the same registration as the generativeUi.intelligentUi prop: accepts, render, optional parts and labels."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#ChatIntelligentUiRenderer", "taskIds": ["T22", "T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "React takes the same registration as the generativeUi.intelligentUi prop: accepts, render, optional parts and labels."},
+    {"id": "export:libs/content/src/messages/index.ts#ContentClassification", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Result of the one classifier both chats use: pending, markdown, json-render or a2ui."},
+    {"id": "export:libs/content/src/messages/index.ts#InteractiveAnswerPart", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Type of one located block before the tracker gives it a key and an epoch. Type only; the locator is a value of @threadplane/content/message-parts."},
+    {"id": "export:libs/content/src/messages/index.ts#InteractivePart", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Type of one interactive block of a message with its key, epoch, phase and reason. Type only."},
+    {"id": "export:libs/content/src/messages/index.ts#MessagePart", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Type of one ordered part of a message: a Markdown slice, a json-render or a2ui surface, or an interactive block. Type only."},
+    {"id": "export:libs/content/src/messages/index.ts#MessageParts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Type of the per-message tracker. Type only; createMessageParts is a value of @threadplane/content/message-parts."},
+    {"id": "export:libs/content/src/messages/index.ts#MessagePresentation", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "How one message is shown: its format, its ordered parts and what Copy copies."},
+    {"id": "export:libs/content/src/messages/index.ts#a2uiMarker", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "The A2UI message marker the shared classifier reads."},
+    {"id": "export:libs/content/src/messages/index.ts#classifyMessageContent", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "The one classifier of message text by its first characters and delivery phase, used by Angular and React chat."},
+    {"id": "export:libs/content/src/messages/index.ts#interactiveEligible", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Role rule for interactive blocks: assistant messages only. Authorization stays with the application."},
+    {"id": "export:libs/content/src/messages/index.ts#interactiveLimits", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "The fence language, block limit and message size limit read by the compiler, the CLI and both chats."},
+    {"id": "export:libs/content/src/messages/index.ts#loadMessageParts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Loads the parts tracker on first use so a Markdown-only application never downloads it."},
+    {"id": "export:libs/content/src/messages/index.ts#presentMessage", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Builds the presentation of one message from its Markdown snapshot and an optional tracker."},
+    {"id": "export:libs/content/src/messages/index.ts#renderableSpec", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Whether parsed JSON is a spec the json-render path may show; shared by both chats."},
+    {"id": "source:libs/content/src/messages/classify-message-content.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "The one classifier of message text used by Angular and React chat."},
+    {"id": "source:libs/content/src/messages/create-message-parts.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Per-message tracker that splits an authorized Markdown answer into ordered slices and interactive blocks and keeps block identity. Its parser is handed in so it can load on first use."},
+    {"id": "source:libs/content/src/messages/interactive-policy.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Limits, role rule and the cheap fence checks a transcript needs before the first authorized block."},
+    {"id": "source:libs/content/src/messages/interactive.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Block locator and fence scanner for interactive blocks; loaded on first use."},
+    {"id": "source:libs/content/src/messages/load-message-parts.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Dynamic import of the parts tracker, shared by createMessageContent and Angular chat."},
+    {"id": "source:libs/content/src/messages/message-prose.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Copy text of a mixed answer: the content with every interactive block removed."},
+    {"id": "source:libs/content/src/messages/present-message.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Builds the framework-neutral presentation of one message."},
+    {"id": "source:libs/content/src/message-parts/index.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Entry @threadplane/content/message-parts: createMessageParts and interactiveAnswerBlocks with the Markdown parser bound. Separate from the messages entry so that entry never imports the tracker statically. Hosts that need blocks in a first or server render import it."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#GenerativeUiFormat", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "The formats an assistant answer can take: a2ui, json-render, intelligent-ui, markdown. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#SelectGenerativeUiFormatInput", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Input of selectGenerativeUiFormat: preference, supported, allowed and fallback. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#selectGenerativeUiFormat", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Chooses the format of the next answer from an untrusted preference, the client's advertised support and the server's allow list. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#intelligentUIAnswer", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Experimental final graph node for an interactive answer route that keeps the streamed message ID and rejects tool-bearing, empty or truncated answers. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "source:libs/middleware/src/langgraph/generative-ui.ts", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Source of selectGenerativeUiFormat. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "source:libs/middleware/src/langgraph/intelligent-ui.ts", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Source of intelligentUIAnswer. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "export:libs/react/src/chat/index.ts#InteractivePartLabels", "taskIds": ["T19", "T25"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "The three strings React chat hands a block renderer: incomplete, unavailable and retry."},
+    {"id": "export:libs/react/src/chat/index.ts#InteractivePartProps", "taskIds": ["T19", "T25"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "What generativeUi.intelligentUi.render receives for one block: the part, its message and the labels."},
+    {"id": "export:libs/react/src/chat/index.ts#MessageIntelligentUi", "taskIds": ["T19", "T25"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "The generativeUi.intelligentUi slot: accepts, render, optional parts for a first or server render, and labels. Off unless set."},
+    {"id": "doc:apps/website/content/docs/angular/render/guides/intelligent-ui.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "in-progress"},
+    {"id": "doc:apps/website/content/docs/react/render/guides/intelligent-ui.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "in-progress"},
+    {"id": "topic:render-intelligent-ui-angular", "taskIds": ["T32", "T33"], "treatment": "infrastructure", "status": "in-progress"}
   ]
 }

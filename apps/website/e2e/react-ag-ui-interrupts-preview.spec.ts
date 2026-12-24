@@ -1,3 +1,4 @@
+import { expectSharedRuntime } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
 import { test, expect } from '@playwright/test';
@@ -12,12 +13,12 @@ test('public React AG-UI interrupts keep topic docs, sources, runtime, and histo
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'React AG-UI interrupts preview',
+      name: 'Resume a paused AG-UI run',
       exact: true,
     })
   ).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'React interrupts preview', exact: true })
+    page.getByRole('heading', { name: 'Pause a LangGraph run for approval', exact: true })
   ).toHaveCount(0);
   await expect(
     page.locator(
@@ -66,7 +67,7 @@ for (const phase of ['paused', 'resume']) {
     await request.post(origin + '/__reset');
     await page.goto('/docs/react/ag-ui/guides/interrupts?mode=run');
     const frame = page.frameLocator('iframe');
-    await expect(frame.getByRole('region', { name: 'Runtime connection' })).toContainText('Shared runtime');
+    await expectSharedRuntime(frame);
     await frame.getByLabel('Message', { exact: true }).fill(phase === 'resume' ? 'Resume hold' : 'Fictional refund');
     await frame.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(frame.getByRole('status')).toHaveText('Awaiting your decision.');

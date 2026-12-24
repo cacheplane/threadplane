@@ -32,11 +32,18 @@ function readEntryPoint(value: string | undefined): string | undefined {
 export default async function ContactPage({
   searchParams,
 }: {
-  searchParams: Promise<{ intent?: string; entry?: string }>;
+  searchParams: Promise<{
+    intent?: string;
+    entry?: string;
+    track?: string;
+    source?: string;
+  }>;
 }) {
   const params = await searchParams;
-  const intent = readIntent(params.intent);
-  const entryPoint = readEntryPoint(params.entry);
+  // Previously shared enterprise links used track and source.
+  const legacy = params.intent === undefined && params.track === 'enterprise';
+  const intent = readIntent(legacy ? params.track : params.intent);
+  const entryPoint = readEntryPoint(params.entry ?? (legacy ? params.source : undefined));
   return (
     <div className="services-page contact-page">
       <Section ariaLabelledBy="contact-heading" className="services-hero">

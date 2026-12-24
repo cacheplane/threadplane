@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/content",
-  "version": "0.4.0-rc.3",
+  "version": "0.5.0-rc.3",
   "description": "Framework-neutral content preparation for Threadplane: incremental Markdown and JSON documents and A2UI surface accumulation.",
   "license": "MIT",
   "repository": {
@@ -15,12 +15,12 @@
   "type": "module",
   "sideEffects": false,
   "dependencies": {
-    "@cacheplane/json-stream": "0.1.1",
+    "@cacheplane/json-stream": "0.1.2",
     "@cacheplane/partial-markdown": "0.6.1"
   },
   "peerDependencies": {
-    "@threadplane/a2ui": "^0.4.0-rc.3",
-    "@threadplane/core": "0.4.0-rc.3"
+    "@threadplane/a2ui": "^0.5.0-rc.3",
+    "@threadplane/core": "0.5.0-rc.3"
   },
   "peerDependenciesMeta": {
     "@threadplane/a2ui": {
@@ -49,6 +49,11 @@
       "types": "./src/messages/index.d.ts",
       "import": "./src/messages/index.js",
       "default": "./src/messages/index.js"
+    },
+    "./message-parts": {
+      "types": "./src/message-parts/index.d.ts",
+      "import": "./src/message-parts/index.js",
+      "default": "./src/message-parts/index.js"
     },
     "./json": {
       "types": "./src/json/index.d.ts",

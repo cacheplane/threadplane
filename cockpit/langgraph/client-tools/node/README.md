@@ -14,8 +14,11 @@ across the turn.
 
 ```bash
 npm install
-OPENAI_API_KEY=... npm run dev   # langgraphjs dev --port 5308
+OPENAI_API_KEY=... npm run dev
 ```
+
+The development server loads `langgraph.json`, listens on `127.0.0.1:5308` and restarts when you edit the graph.
+You can also set `OPENAI_API_KEY` in a local `.env` file.
 
 Then serve the **shared** Angular frontend — it already targets this graph
 (`assistantId: "client-tools"`, `http://localhost:4308/api` → proxied to `:5308`):

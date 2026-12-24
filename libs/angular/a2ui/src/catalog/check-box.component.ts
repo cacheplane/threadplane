@@ -10,11 +10,12 @@ import { emitBinding } from './emit-binding';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <label class="a2ui-cb">
-      <input type="checkbox" [checked]="value()" (change)="onChange($event)" class="a2ui-cb__input" />
+      <input type="checkbox" [checked]="value()" (change)="onChange($event)"
+        [attr.aria-describedby]="errorText() ? errorId : null" class="a2ui-cb__input" />
       {{ label() }}
     </label>
     @if (errorText()) {
-      <div class="a2ui-check-error" role="alert">{{ errorText() }}</div>
+      <div class="a2ui-check-error" role="alert" [id]="errorId">{{ errorText() }}</div>
     }
   `,
   styles: [`
@@ -40,9 +41,11 @@ import { emitBinding } from './emit-binding';
 })
 export class A2uiCheckBoxComponent {
   private readonly host = injectRenderHost();
+  private static nextId = 0;
+  protected readonly errorId = `a2ui-checkbox-error-${++A2uiCheckBoxComponent.nextId}`;
 
   readonly label = input<string>('');
-  /** v0.9 prop: boolean checked state. */
+  /** 1.0 prop: boolean checked state. */
   readonly value = input<boolean>(false);
   /** Live validation message written by the surface's check gate
    * (bound to /_a2uiChecks/<id>); empty when valid. */

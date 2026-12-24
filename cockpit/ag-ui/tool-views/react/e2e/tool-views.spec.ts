@@ -479,9 +479,12 @@ test('the authored developer AG-UI target routes every request and remains priva
     });</script><iframe id="pilot" title="React preview" style="width:100%;height:700px" src="http://127.0.0.1:4611/ag-ui/tool-views/react/"></iframe></body></html>`);
   await expect(page.locator('#state')).toHaveText('Ready');
   const frame = page.frameLocator('#pilot');
+  await frame.getByRole('button', { name: 'About this example' }).click();
   await expect(
     frame.getByRole('region', { name: 'Runtime connection' })
   ).toContainText('Developer runtime');
+  await page.keyboard.press('Escape');
+  await expect(frame.getByRole('dialog')).toBeHidden();
   for (const text of ['Alpha', 'Beta']) {
     await frame.getByLabel('Message', { exact: true }).fill(text);
     await frame.getByRole('button', { name: 'Send', exact: true }).click();

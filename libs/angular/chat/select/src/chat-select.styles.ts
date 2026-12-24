@@ -3,8 +3,16 @@ export const CHAT_SELECT_STYLES = `
   :host {
     display: inline-block;
     position: relative;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .chat-select__label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .chat-select__trigger {
+    max-width: 100%;
     height: 32px;
     padding: 0 10px;
     border: 0;
@@ -42,33 +50,38 @@ export const CHAT_SELECT_STYLES = `
      overridden per consumer via the overlay panelClass (see chat-select
      panelClass input). */
   .chat-select__menu {
-    min-width: 180px;
-    max-height: 320px;
+    min-width: min(180px, var(--chat-overlay-width));
+    max-width: min(28rem, var(--chat-overlay-width));
+    max-height: min(320px, var(--chat-overlay-height));
+    overscroll-behavior: contain;
     overflow-y: auto;
     background: var(--tplane-chat-surface);
     border: 1px solid var(--tplane-chat-separator);
-    border-radius: var(--tplane-chat-radius-card);
+    border-radius: var(--tplane-chat-radius-menu);
     box-shadow: var(--tplane-chat-elevation-float);
     padding: 4px;
     box-sizing: border-box;
   }
   .chat-select__option {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
+    display: grid;
+    grid-template-columns: 1em minmax(0, 1fr);
+    align-content: center;
+    gap: 2px 8px;
+    min-height: 44px;
+    overflow-wrap: anywhere;
     width: 100%;
     text-align: left;
     border: 0;
     background: transparent;
     padding: 8px 10px;
-    border-radius: var(--tplane-chat-radius-card);
+    border-radius: var(--tplane-chat-radius-button);
     color: var(--tplane-chat-text);
     font: inherit;
     font-size: var(--tplane-chat-font-size-sm);
     cursor: pointer;
   }
   .chat-select__option-desc {
+    grid-column: 2;
     font-size: var(--tplane-chat-font-size-xs);
     color: var(--tplane-chat-text-muted);
     line-height: 1.3;
@@ -89,5 +102,11 @@ export const CHAT_SELECT_STYLES = `
   .chat-select__option:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+  }
+  @media (pointer: coarse) {
+    .chat-select__trigger { min-height: 44px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chat-select__trigger, .chat-select__chevron { transition: none; }
   }
 `;

@@ -1,5 +1,6 @@
 import { brand } from '../brand';
 import type { CardInput } from '../types';
+import type { CardAssets } from './registry';
 
 /**
  * The shared card body, in the website card kit's chrome.
@@ -13,6 +14,7 @@ import type { CardInput } from '../types';
  */
 interface CardShellProps {
   input: CardInput;
+  assets: CardAssets;
   headlineSize: number;
   padding: string;
 }
@@ -67,7 +69,7 @@ function PillBadge({ tone, children }: PillProps) {
   );
 }
 
-export function CardShell({ input, headlineSize, padding }: CardShellProps) {
+export function CardShell({ input, assets, headlineSize, padding }: CardShellProps) {
   const eyebrow = input.eyebrow ?? brand.defaultEyebrow;
   return (
     <div
@@ -154,6 +156,15 @@ export function CardShell({ input, headlineSize, padding }: CardShellProps) {
       >
         {input.author ? (
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 22 }}>
+            {assets.authorPhoto ? (
+              <img
+                src={assets.authorPhoto}
+                width={44}
+                height={44}
+                alt=""
+                style={{ borderRadius: 22, marginRight: 8 }}
+              />
+            ) : null}
             <span style={{ fontWeight: 600, color: brand.ink }}>{input.author.name}</span>
             {input.author.role ? (
               <span style={{ color: brand.inkMuted }}>{`· ${input.author.role}`}</span>

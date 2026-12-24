@@ -1,71 +1,111 @@
 ---
 title: "Specs & Elements"
-description: "Describe a small interface as JSON and render it with your own React components."
+description: "Read a flat element map, follow child IDs and inspect a partially received JSON spec as it renders in React."
 ---
 
-# React Render Spec preview
+# How does a spec describe a React component tree?
 
-<DocsDemoVideo demo="ui" frontend="react" />
-
-Describe a small interface as JSON and render it with your own React components. The specification supplies names, props, and child relationships; the registry supplies executable code.
-
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
-
-## Keep the registry outside the specification
-
-`RenderSpec` takes plain specification data and a stable component map. The view receives resolved `props` and `children`; a container renders those children where they belong. This complete local example needs no agent. In the trip planner, the same boundary lets a backend describe an itinerary without shipping JavaScript.
+A spec has a `root` and a map of `elements`.
+Let's look at how a flat map describes a nested itinerary.
 
 ~~~tsx
 import { RenderSpec, type ReactRenderRegistry, type RenderSpecData } from '@threadplane/react/render';
 
-const registry: ReactRenderRegistry = {
-  Text: ({ props }) => <p>{String(props['text'] ?? '')}</p>,
-};
 const spec: RenderSpecData = {
-  root: 'summary',
-  elements: { summary: { type: 'Text', props: { text: 'Weekend in Portland' } } },
+  root: 'day',
+  elements: {
+    day: { type: 'List', props: {}, children: ['morning', 'lunch'] },
+    lunch: { type: 'Stop', props: { name: 'Food carts' } },
+    morning: { type: 'Stop', props: { name: 'Portland Japanese Garden' } },
+  },
 };
 
-export function TripSummary() {
+const registry: ReactRenderRegistry = {
+  List: ({ children }) => <ol>{children}</ol>,
+  Stop: ({ props }) => <li>{String(props['name'])}</li>,
+};
+
+export function Saturday() {
   return <RenderSpec spec={spec} registry={registry} />;
 }
 ~~~
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+Did you notice that lunch is defined first in the map?
+You'll still visit the garden first.
+`children` determines the order, and both IDs resolve to the same `Stop` component.
 
-## Play a local sample
+## What can an element contain?
 
-Choose **Run**, pick **Heading + Text**, **Card + Badge** or **Nested Layout**, and press **Play**. **Pause** holds the current position. Move **Playback position** to rewind or advance, **Finish** displays the complete sample, and **Reset** clears the current selection. Playing a completed sample starts it again from zero.
+| Property | Purpose |
+| --- | --- |
+| `type` | Look up a component in the [registry](/docs/react/render/guides/registry). |
+| `props` | Supply literal data or expressions such as `{ $state: '/city' }`. Use `{}` for a container without props. |
+| `children` | List the element IDs to render inside the parent. |
+| `slots` | Group child IDs by name. The view receives each group as React nodes. |
+| `visible` | Test a [condition](/docs/react/render/guides/element-rendering) before rendering. |
+| `repeat` | Render the children for each [item in a collection](/docs/react/render/guides/repeat-loops). |
+| `on` | Map a view event to one or more [actions](/docs/react/render/guides/events). |
 
-The two panels show the rendered view and the literal JSON prefix. These samples run locally and make no agent requests.
+The optional top-level `state` supplies [initial values](/docs/react/render/guides/state-store).
+Keep executable code in your React application.
+
+## Where do named slots render?
+
+Add `slots: { header: ['title'] }` alongside `children: ['morning', 'lunch']` and define `title` in the same element map.
+Your registered view chooses where to place each group.
+
+~~~tsx
+import type { RenderViewProps } from '@threadplane/react/render';
+
+export function List({ children, slots }: RenderViewProps) {
+  return <section>{slots?.['header']}<ol>{children}</ol></section>;
+}
+~~~
+
+On a repeating container, named groups repeat in the same item scopes as the default children.
+
+## What happens if only part of the spec has arrived?
+
+<DocsDemoVideo demo="ui" frontend="react" />
+
+Choose **Run**, pick **Heading + Text**, **Card + Badge** or **Nested Layout**, and press **Play**.
+You'll see the JSON received so far beside the rendered components.
+Choose **Pause**, drag **Playback position** in either direction, then choose **Finish**.
+Play again to start at the beginning, or **Reset** to clear the display.
 
 <ExampleCode file="cockpit/render/spec-rendering/react/src/specs.ts" />
 
-## Register four views
-
-The spec names a root and an elements map. Each type selects Heading, Text, Card or Badge from the authored registry. Literal props supply the text. RenderSpec supplies children to each registered view; Heading and Card display those children in the authored order.
+The example registers four views.
+`Heading` and `Card` place their children in the layout.
+`Text` and `Badge` are leaves.
 
 <ExampleCode file="cockpit/render/spec-rendering/react/src/views.tsx" />
 
 <ExampleCode file="cockpit/render/spec-rendering/react/src/app.tsx" />
 
-## Keep partial data owned
+## Why copy the parser's output?
 
-The caller validates each bounded complete sample before playback, then copies and freezes the known partial display tree. Incomplete view names and missing child references wait until they are ready. These authored samples permit four view types and literal string props; they do not use actions, expressions or state bindings.
+The parser is still adding data.
+The example validates each complete sample up front, then copies and freezes the part it can display at each step.
+It waits for complete type names and only allows the four known types and literal string props.
 
 <ExampleCode file="cockpit/render/spec-rendering/react/src/projection.ts" />
 
-A private parser owns the stream. Seeking rebuilds it from the selected prefix. Pause, sample changes, Reset and page exit cancel the current animation generation, so an old callback cannot replace the current display. Complete means the parser finished and its copied output matches the validated source.
+Moving the slider rebuilds the parser from the selected portion of the string.
+Pause, Reset, changing samples and leaving the page cancel pending callbacks.
+Playback completes when the final parsed value matches the original sample.
 
 <ExampleCode file="cockpit/render/spec-rendering/react/src/playback.ts" />
 
-## Source build and verification
+If you're receiving live messages, see [streaming generated UI in chat](/docs/react/chat/guides/streaming).
 
-From a Threadplane checkout with dependencies installed:
+## What's next?
 
-~~~sh
-npx nx build cockpit-render-spec-rendering-react
-npx nx e2e cockpit-render-spec-rendering-react
-~~~
-
-The isolated build installs local React, core and content package artifacts plus root-locked presentation dependencies. It verifies native RenderSpec and parser modules without a backend runtime. Browser coverage exercises all samples, partial playback, rewind, cancellation and narrow screens. Select **Angular** to read and run the existing Angular implementation.
+<CardGroup cols={2}>
+  <Card title="Register a view" href="/docs/react/render/guides/registry">
+    Choose the React component for each type of element.
+  </Card>
+  <Card title="Keep form state" href="/docs/react/render/guides/state-store">
+    Read and update the same value in two components.
+  </Card>
+</CardGroup>

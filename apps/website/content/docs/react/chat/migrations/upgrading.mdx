@@ -1,0 +1,70 @@
+---
+title: Upgrading
+description: Move a React app that imports Threadplane from a checkout to matching 0.4.0 packages and verify session cleanup.
+---
+
+# Upgrade a React app
+
+## Test the 0.5.0 candidate from 0.4.0
+
+Use `0.5.0-rc.3` for this test. Stable installs still use `0.4.0`.
+
+If you construct `MessageRow` objects from `@threadplane/content/messages` by hand, add the required `presentation` field. Use `presentMessage` to compute it. `createMessageContent` supplies it automatically.
+
+In RC.3, the **Markdown parser can throw** if the opening line of a backtick code fence contains a Unicode line separator (`U+2028`) or paragraph separator (`U+2029`). When generating Markdown, end the opening line with LF, CRLF or CR.
+
+Choose one exact candidate version and update all direct `@threadplane/*` dependencies together, including any adapters. Keep your existing session provider and CSS imports. The React package depends on `@json-render/core` 0.24.0. If your app imports that package directly, align its version and check the installed tree with `npm ls @json-render/core`.
+
+For A2UI, migrate the producer to 1.0 before testing the new renderer. For a server-rendered app, open a conversation by URL, check the console for hydration errors, then send two messages and switch threads. Verify that each reply appears once in the right thread.
+
+## Move from a checkout to 0.4.0
+
+If you've been importing React chat directly from a checkout, let's move those imports to the package entry points.
+
+## Goals
+
+1. Use matching packages and check their peers.
+2. Decide who disposes the session.
+3. Test two sends and a thread change.
+
+## Which imports change?
+
+Follow [Installation](/docs/react/chat/getting-started/installation) to install the `0.4.0` packages from npm.
+Replace the `file:` references for React, core, content and any adapters together.
+Remove aliases that point to library source, then check the versions in your lockfile.
+
+| If you use | Import from |
+| --- | --- |
+| `AgentProvider`, `useAgent` and `useAgentSession` | `@threadplane/react` |
+| `Chat`, `MessageList` and `ChatInput` | `@threadplane/react/chat` |
+| `createSession` | `@threadplane/langgraph` or `@threadplane/ag-ui` |
+| `createFakeAgentSession` | `@threadplane/core/testing` |
+| `Markdown` | `@threadplane/react/markdown` |
+| `ChatDebug` and `StateDiff` | `@threadplane/react/debug` |
+
+Import `@threadplane/react/chat/styles.css` once.
+Add `@threadplane/react/debug/styles.css` where you load the debug panel.
+
+## Do you render A2UI?
+
+If your agent still emits 0.9 or 0.9.1, upgrade the producer and React renderer together.
+The [A2UI migration guide](/docs/react/a2ui/guides/message-protocol) covers the session option rename, live surfaces, saved messages and a test for the action round trip.
+
+## Who cleans up?
+
+If your app creates a session outside React, keep passing `session` to `Chat` and dispose it once the last view's done with it.
+If you move creation to [AgentProvider](/docs/react/chat/guides/lifecycle), return a fresh session from the async factory.
+Remove the old cleanup for that session.
+Release any subscriptions you set up yourself.
+
+## How do I check the upgrade?
+
+Run your type check, tests and production build with the package imports.
+Send a question, ask a follow-up and verify both use the same thread.
+Stop a longer reply and switch threads twice in quick succession.
+The last selection should win, even if the first request finishes later.
+
+## Conclusion
+
+You can keep your existing session management while you change the imports.
+Before moving it into a provider, check how you want to handle an [unsent draft when changing threads](/docs/react/chat/guides/thread-routing).

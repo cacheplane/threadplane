@@ -1,6 +1,6 @@
 // libs/angular/chat/citations/src/markdown-citation-reference.component.ts
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, DOCUMENT, computed, inject, input, signal,
+  ChangeDetectionStrategy, Component, DestroyRef, DOCUMENT, computed, effect, inject, input, signal,
 } from '@angular/core';
 import type { MarkdownCitationReferenceNode } from '@cacheplane/partial-markdown';
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
@@ -41,13 +41,12 @@ const CLOSE_DELAY_MS = 200;
         [attr.rel]="r.citation.url ? 'noopener noreferrer' : null"
         [attr.role]="r.citation.url ? null : 'button'"
         [attr.tabindex]="r.citation.url ? null : '0'"
-        aria-haspopup="dialog"
         [attr.aria-expanded]="open()"
         [attr.aria-label]="ariaLabel(r.citation)"
         (mouseenter)="onEnter()"
         (mouseleave)="onLeave()"
         (focus)="onFocus()"
-        (blur)="onBlur()"
+        (blur)="onBlur($event)"
         (click)="onClick($event, r.citation)"
         (keydown)="onKeydown($event, r.citation)"
       >{{ node().index }}</a>
@@ -61,7 +60,9 @@ const CLOSE_DELAY_MS = 200;
         (chatOverlayOutsideClick)="close()"
         (chatOverlayDetach)="close()"
       >
-        <chat-citation-preview [citation]="r.citation" />
+        <chat-citation-preview [citation]="r.citation"
+          (keydown)="onPreviewKeydown($event, origin.elementRef.nativeElement)"
+          (focusout)="onBlur($event)" />
       </ng-template>
     } @else {
       <span
@@ -100,6 +101,23 @@ export class MarkdownCitationReferenceComponent {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.clearTimers());
+    effect((cleanup) => {
+      if (!this.open()) return;
+      // Hover previews don't move focus. Dismiss the top preview before a
+      // drawer or dialog receives Escape from some other focused control.
+      const onEscape = (event: KeyboardEvent) => {
+        const pane = this.pane;
+        if (!pane || event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+        if (pane.parentElement?.lastElementChild !== pane || event.composedPath().includes(pane)) return;
+        const target = event.target;
+        if (target instanceof Element && target.closest('dialog[open]') !== pane.closest('dialog[open]')) return;
+        event.preventDefault();
+        event.stopPropagation();
+        this.close();
+      };
+      this.document.addEventListener('keydown', onEscape, true);
+      cleanup(() => this.document.removeEventListener('keydown', onEscape, true));
+    });
   }
 
   protected ariaLabel(c: Citation): string {
@@ -125,14 +143,14 @@ export class MarkdownCitationReferenceComponent {
   }
 
   protected onFocus(): void {
+    this.clearTimers();
     this.open.set(true);
     this.justOpenedByFocus = true;
   }
 
-  protected onBlur(): void {
+  protected onBlur(e: FocusEvent): void {
     this.justOpenedByFocus = false;
-    const active = this.document.activeElement;
-    if (this.pane && active && this.pane.contains(active)) return; // focus moved into card
+    if (this.pane?.contains(e.relatedTarget as Node | null)) return;
     this.close();
   }
 
@@ -150,7 +168,17 @@ export class MarkdownCitationReferenceComponent {
   }
 
   protected onKeydown(e: KeyboardEvent, c: Citation): void {
-    if (e.key === 'Escape') {
+    if (e.key === 'Tab' && !e.shiftKey && this.open()) {
+      const link = this.pane?.querySelector('a');
+      if (link) {
+        e.preventDefault();
+        link.focus();
+      }
+      return;
+    }
+    if (e.key === 'Escape' && this.open()) {
+      e.preventDefault();
+      e.stopPropagation();
       this.close();
       return;
     }
@@ -159,6 +187,15 @@ export class MarkdownCitationReferenceComponent {
       e.preventDefault();
       this.open.set(true);
     }
+  }
+
+  protected onPreviewKeydown(e: KeyboardEvent, marker: HTMLElement): void {
+    if (e.key !== 'Escape' && e.key !== 'Tab') return;
+    if (e.key === 'Escape' || e.shiftKey) e.preventDefault();
+    e.stopPropagation();
+    // Forward Tab continues from the marker in document order.
+    marker.focus();
+    if (e.key === 'Escape' || !e.shiftKey) this.close();
   }
 
   protected onAttached(pane: HTMLElement): void {
@@ -178,8 +215,11 @@ export class MarkdownCitationReferenceComponent {
   private readonly onPaneLeave = () => this.scheduleClose();
 
   private scheduleClose(): void {
+    this.cancelClose();
     const win = this.document.defaultView;
-    if (win) this.closeTimer = win.setTimeout(() => this.open.set(false), CLOSE_DELAY_MS);
+    if (win) this.closeTimer = win.setTimeout(() => {
+      if (!this.pane?.contains(this.document.activeElement)) this.close();
+    }, CLOSE_DELAY_MS);
   }
 
   private cancelOpen(): void {

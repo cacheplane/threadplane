@@ -3,14 +3,17 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { selectedBuildInputRoots } from './build-workspace.mjs';
 import { inputFingerprint } from './consumer.mjs';
 import { frozenInputFingerprint } from './source-mirror.mjs';
 import { excludedSourcePath } from './source-policy.mjs';
@@ -29,6 +32,28 @@ function fixture(t) {
   }
   return root;
 }
+
+// The build workspace runs scripts/react-parity from a copy, so anything those
+// scripts import from outside their own directory must be copied with them.
+test('every sibling a staged packaging helper imports is staged too', () => {
+  const root = fileURLToPath(new URL('../../../../', import.meta.url));
+  for (const framework of ['react', 'angular']) {
+    const roots = selectedBuildInputRoots(root, framework);
+    const staged = (path) =>
+      roots.some((local) => path === local || path.startsWith(local + '/'));
+    for (const name of readdirSync(join(root, 'scripts/react-parity'))) {
+      if (!name.endsWith('.mjs') || name.endsWith('.spec.mjs')) continue;
+      const source = readFileSync(join(root, 'scripts/react-parity', name), 'utf8');
+      for (const [, specifier] of source.matchAll(/from '(\.\.\/[^']+)'/g)) {
+        const target = posix.join('scripts/react-parity', specifier);
+        // Fixture imports belong to verify-* checks that the build does not
+        // import from the copy; only scripts/ siblings are its concern.
+        if (!target.startsWith('scripts/')) continue;
+        assert.ok(staged(target), `${framework}: scripts/react-parity/${name} imports ${target}, which is not staged`);
+      }
+    }
+  }
+});
 
 test('selected input hashes exclude private, generated and unrelated files', (t) => {
   const root = fixture(t);

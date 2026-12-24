@@ -28,6 +28,7 @@ export const analyticsEvents = {
   docsWorkspaceRuntimeStatusChanged: 'docs:workspace_runtime_status_changed',
   blogCtaClick: 'blog:cta_click',
   blogCopyCodeClick: 'blog:copy_code_click',
+  blogCopyLinkClick: 'blog:copy_link_click',
   marketingAiCrawlerVisit: 'marketing:ai_crawler_visit',
   marketingAiReferralVisit: 'marketing:ai_referral_visit',
   marketingStageProgress: 'marketing:stage_progress',
@@ -48,6 +49,7 @@ export type AnalyticsSurface =
   | 'home_stage'
   | 'pricing'
   | 'docs'
+  | 'api'
   | 'blog'
   | 'library_landing'
   | 'solution'

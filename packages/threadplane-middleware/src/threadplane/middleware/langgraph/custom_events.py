@@ -31,11 +31,9 @@ async def emit_custom_event(
     ``name`` becomes ``CustomStreamEvent.name`` on the client and ``value``
     becomes ``CustomStreamEvent.data``.
 
-    Pass ``config`` when the node already receives one — LangChain then dispatches
-    through that config's callback manager rather than the ambient contextvar,
-    which is what keeps the event attributed correctly inside nested runnables
-    and on Python 3.10, where the contextvar is not propagated automatically.
-    Omit it and the ambient run context is used.
+    Pass ``config`` when the node already receives one. LangChain uses its
+    callback manager to attribute the event to the correct nested runnable.
+    If omitted, LangChain uses the ambient run context.
     """
     if config is None:
         await adispatch_custom_event(name, value)

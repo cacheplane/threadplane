@@ -1,0 +1,52 @@
+:::jsx
+function Pad({ x, y, move }) {
+  function handleKey(k) {
+    if (k === "ArrowLeft") move(x - 20, y)
+    if (k === "ArrowRight") move(x + 20, y)
+    if (k === "ArrowUp") move(x, y - 20)
+    if (k === "ArrowDown") move(x, y + 20)
+    if (k === "Home") move(160, 100)
+  }
+
+  const grid = [20, 40, 60, 80, 100, 120, 140, 160, 180, 200, 220, 240, 260, 280, 300]
+
+  return (
+    <svg width={320} height={200} label="XY pad" onPointer={(px, py) => move(px, py)} onKey={handleKey}>
+      <rect x={0} y={0} width={320} height={200} fill="paper" />
+      {grid.map(n => <line x1={n} y1={0} x2={n} y2={200} stroke="tint" />)}
+      {grid.map(n => <line x1={0} y1={n} x2={320} y2={n} stroke="tint" />)}
+      <line x1={x} y1={20} x2={x} y2={180} stroke="ink" />
+      <line x1={20} y1={y} x2={300} y2={y} stroke="ink" />
+      <circle cx={x} cy={y} r={10} fill="signal" />
+    </svg>
+  )
+}
+
+function Answer() {
+  const [x, setX] = useState(160)
+  const [y, setY] = useState(100)
+
+  function move(px, py) {
+    const nx = Math.min(300, Math.max(20, Math.round(px / 20) * 20))
+    const ny = Math.min(180, Math.max(20, Math.round(py / 20) * 20))
+    setX(nx)
+    setY(ny)
+  }
+
+  function center() {
+    move(160, 100)
+  }
+
+  return (
+    <stack>
+      <Pad x={x} y={y} move={move} />
+      <row>
+        <text>x {x}</text>
+        <text>y {y}</text>
+        <button onPress={center}>Center</button>
+      </row>
+      <text size="small" tone="muted">Use arrow keys, Home, or click the pad.</text>
+    </stack>
+  )
+}
+:::

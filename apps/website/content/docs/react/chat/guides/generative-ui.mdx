@@ -1,65 +1,226 @@
 ---
-title: "Generative UI"
-description: "Render an airline dashboard inside a conversation using components your application owns."
+title: Generative UI
+description: Display a React dashboard inside chat and mix Markdown, Render specs, A2UI surfaces and Intelligent UI blocks in one conversation.
 ---
 
-# React chat generative UI preview
+# Show a dashboard inside a React conversation
 
-Render an airline dashboard inside a conversation using components your application owns. The agent supplies layout and data; the registry decides which React views those names can create.
+Let's ask an agent for an airline dashboard and then change the data without replacing the layout.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Goals
 
-## Compose text and generated content
+1. Choose a renderer for an assistant message.
+2. Display only components your app knows.
+3. Keep a layout and its data in sync.
+4. Use JSON Render, A2UI and Intelligent UI in one conversation.
 
-The application continues to use `MessageList`, Markdown, and tool observations for the conversation. For an admitted dashboard specification it adds `RenderSpec` with a closed registry and the matching state. Keeping those paths explicit lets ordinary text remain readable while generated content uses a controlled set of components. This example waits for a confirmed layout rather than promising Angular’s progressive rendering behavior. When a spec is carried by an assistant message, `generativeUi` on `MessageList` and `Chat` renders it in the transcript, and `progressive: true` matches the Angular behavior: each element appears once its type arrives, its string props grow as they stream, and its `on` bindings wait until the whole element has finished, so no action runs with partial params.
+## How does Chat choose a renderer?
 
-The default rendering of `Chat` and `MessageList` hides the tool rows of the dispatcher tools `generate_a2ui_schema`, `generate_json_render_spec` and `render_spec`, because the rendered surface replaces them; pass `genuiToolNames` to change that list, or an empty array to show every call.
+The default transcript displays Markdown.
+Enable `generativeUi` on `Chat` or `MessageList` to handle other kinds of assistant content.
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+~~~tsx
+import type { AgentSession } from '@threadplane/core';
+import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
+import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
+import '@threadplane/react/chat/styles.css';
+import '@threadplane/react/a2ui/styles.css';
 
-## Start a conversation
+const ui: MessageGenerativeUi = {
+  registry: {
+    Heading: ({ props }) => <h2>{String(props['title'] ?? '')}</h2>,
+  },
+  renderA2ui: content => (
+    <A2uiMessageSurfaces
+      content={content}
+      onAction={message => console.log(message)}
+    />
+  ),
+  sourceDetails: true,
+};
 
-Choose **Run**, type a message and choose **Send** or press **Enter**. **Show dashboard** and **Cancelled flights** only seed the composer; they do not execute. The first Send creates the conversation. **New conversation** opens a blank local view and waits for Send before creating anything. Mounting, reading Docs or Code, and changing workspace modes make no thread requests.
+export function Dashboard({ session }: { session: AgentSession }) {
+  return <Chat session={session} generativeUi={ui} />;
+}
+~~~
+
+An opening `{` after whitespace starts a possible Render spec when you supply a registry.
+Once the message is complete, it is a spec only if its root element has a type.
+A `---a2ui_JSON---` marker sends the remaining lines to `renderA2ui`.
+The `MessageA2uiContent` object contains the message ID, source, streaming flag and placeholder.
+The [A2UI 1.0 reader](/docs/react/chat/a2ui/surface-component) tracks surfaces for that message.
+This example imports the renderer up front and logs actions locally. For chat that starts with text, [load the renderer on the first A2UI message](/docs/react/chat/a2ui/overview).
+Other text keeps its Markdown.
+Enable only the formats your agent produces.
+[Three formats in one conversation](#three-formats-in-one-conversation) adds the third one, Intelligent UI blocks inside a Markdown answer.
+
+`sourceDetails` adds a closed disclosure under a surface.
+Use a `MessageSourceLabels` object to change the summary and headings.
+Review the source before exposing it to readers.
+The built-in transcript hides the dispatcher calls `generate_a2ui_schema`, `generate_json_render_spec` and `render_spec`.
+Pass `genuiToolNames={[]}` to see them.
+If you replace `renderMessage`, you're responsible for rendering its content.
+
+## Can I see the dashboard?
+
+Choose **Run**, select **Show dashboard** and send the draft.
+The example uses fixture data.
 
 <ExampleCode file="cockpit/chat/generative-ui/react/src/app.tsx" />
 
-## Confirm layouts and data together
-
-Ask for an airline operations dashboard. The example uses fixture data. The shared graph writes layouts into assistant messages, persists its owned dashboard data and completion evidence, and still emits custom JSON Pointer state updates for Angular's progressive views.
-
-The React preview admits no provisional dashboard UI. It checks the actual successful run and its exact saved checkpoint, then publishes the validated layout and dashboard data together. Every retained layout reads the same latest confirmed dashboard data. A data-only request such as **Filter to only the cancelled flights** refreshes all those layouts without creating another layout.
+Unlike the [streaming example](/docs/react/chat/guides/streaming), this dashboard waits for a successful run and matching saved checkpoint.
+The app publishes the validated layout and data together.
+Ask **Filter to only the cancelled flights**.
+Every retained layout reads the latest confirmed data, so a data-only change updates them all.
 
 <ExampleCode file="cockpit/chat/generative-ui/react/src/application.ts" />
 <ExampleCode file="cockpit/chat/generative-ui/react/src/terminal.ts" />
 
-A later structural layout adds another surface while earlier layouts remain in the conversation. A prose-only reply adds no surface. If the render call's parent already contains nonempty prose, the example preserves that prose, displays a layout no-op notice and keeps the raw tool result inspectable. Layout source and server tool observations remain available for inspection.
+## Which components can the dashboard display?
 
-## A closed, read-only dashboard catalog
-
-The example owns six view types: dashboard_grid, container, stat_card, line_chart, bar_chart and data_grid. Its bounded spec policy accepts only the supported read-only layout and data bindings. Actions, A2UI and foreign view types are unsupported in this React example. These restrictions are local example policy; they do not expand the public renderer API.
+The demo accepts `dashboard_grid`, `container`, `stat_card`, `line_chart`, `bar_chart` and `data_grid`.
+It rejects actions, A2UI and unfamiliar view types.
+Those are choices for this read-only example.
+The [custom catalog guide](/docs/react/chat/guides/custom-catalogs) adds an interactive button.
 
 <ExampleCode file="cockpit/chat/generative-ui/react/src/dashboard-views.tsx" />
 <ExampleCode file="cockpit/chat/generative-ui/react/src/dashboard-spec.ts" />
 <ExampleCode file="cockpit/chat/generative-ui/react/src/dashboard-data.ts" />
 
-## Stop and recover
-
-**Stop** or an uncertain execution requires **New conversation** before continuing. There is no automatic replay, retry or resume. The application withholds unconfirmed changes and prevents late results from restoring authority.
+If the parent message already contains prose, this demo keeps the text and explains why it skipped the layout.
+You can still inspect the tool result.
+Stop or an uncertain request requires **New conversation**.
+The app withholds unconfirmed changes.
 
 <ExampleCode file="cockpit/chat/generative-ui/react/src/observation.ts" />
 <ExampleCode file="cockpit/chat/generative-ui/react/src/tool-evidence.ts" />
 
-Runtime settings select one configured target and header owner for thread creation, streams and checkpoint reads, with SDK retries disabled. Docs, Code and Run select the same native implementation. Mode navigation preserves the mounted frame and unsent draft; reloading clears local state.
+One LangGraph target handles the thread, streaming and checkpoint reads.
+Reloading clears the local view.
 
 <ExampleCode file="cockpit/chat/generative-ui/react/src/connection.ts" />
 
-## Build from source
+## Three formats in one conversation
 
-From a Threadplane checkout with dependencies installed:
+One conversation can hold a Render spec, an A2UI surface and a Markdown answer with Intelligent UI blocks.
+Chat decides from the content of each assistant message, so an earlier answer keeps its format when the next answer uses another one.
 
-~~~sh
-npx nx build cockpit-chat-generative-ui-react
-npx nx e2e cockpit-chat-generative-ui-react
-~~~
+| Format | The agent sends | Your application supplies | Local state lives in |
+| --- | --- | --- | --- |
+| JSON Render | A spec with `root` and `elements` as the whole message | `registry`, and optionally `store` and `handlers` | Your store, or a store for that message |
+| A2UI 1.0 | `---a2ui_JSON---` followed by JSONL envelopes as the whole message | `renderA2ui` and a catalog | The A2UI surface model |
+| Intelligent UI | Markdown with up to four `threadplane-ui-v1` fences | `intelligentUi` with an `accepts` predicate | An isolated QuickJS guest for each block |
 
-Browser verification uses the real SDK and compiled Python graph with deterministic providers and real saved checkpoints. Verification endpoints are excluded from public output.
+Picture one airline thread.
+A traveler asks which flight delays to be told about, and a form fits: A2UI.
+The traveler asks for the operations dashboard and then filters it to cancellations, which updates views your application registered: JSON Render.
+The traveler asks what connection time is left if the first flight is 25 minutes late, and the model writes a small calculation with a slider: Intelligent UI.
+Moving that slider sends no request.
+
+<Callout type="warning" title="Intelligent UI is a private preview">
+`@threadplane/intelligent-ui` is not published to npm, so the third format cannot be installed yet.
+JSON Render and A2UI do not depend on it.
+</Callout>
+
+### Is placement the same as format?
+
+No.
+Format is what the message is.
+Placement is where it renders.
+
+A Render spec or an A2UI stream is placed as the whole message: one surface in place of the text.
+Chat hides the built-in message actions on a surface, because there is no prose to copy.
+An A2UI message can publish several surfaces, and they all belong to that one message.
+
+Intelligent UI blocks are placed inline.
+The message stays Markdown, the blocks render between the prose in order, and the message keeps its actions because the prose is the answer.
+JSON Render and A2UI have no inline form in this release.
+
+### How do I enable each format?
+
+Each key of `generativeUi` turns on one format.
+
+```jsx
+import { Chat } from '@threadplane/react/chat';
+import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
+import { intelligentUi } from '@threadplane/intelligent-ui/react/chat';
+
+// Create the registration once, outside render.
+const answers = intelligentUi({
+  accepts: (message) => trustedIds.has(message.id),
+});
+
+const ui = {
+  registry, // JSON Render
+  renderA2ui: (content) => <A2uiMessageSurfaces content={content} />, // A2UI 1.0
+  intelligentUi: answers, // Intelligent UI
+};
+
+export function Conversation({ session }) {
+  return <Chat session={session} generativeUi={ui} />;
+}
+```
+
+`trustedIds` stands for a set your application keeps: the IDs of the answers its own session received from a route it trusts.
+A message is treated as a surface only when its renderer is configured.
+Without `registry`, a spec shows as text.
+Without `renderA2ui`, an A2UI message shows as its source.
+Without `intelligentUi`, or for a message that `accepts` refuses, a block shows as an ordinary code block.
+
+### How does Chat classify a message?
+
+Only assistant messages are classified.
+A user message or a tool result is plain Markdown whatever it contains, so fetched text never reaches your handlers or your store.
+React chat and Angular chat share one decision, `classifyMessageContent` from `@threadplane/content/messages`.
+
+| Content | While streaming | When complete |
+| --- | --- | --- |
+| Empty | Nothing yet | Markdown |
+| Starts with `---a2ui_JSON---` | A2UI | A2UI |
+| A strict prefix of that marker, such as `---` | Nothing yet | Markdown |
+| Starts with `{` followed by `"` or `}` | A possible spec, shown as a placeholder | A spec if its root element has a type, otherwise Markdown |
+| Anything else, including `{name} said hello` | Markdown | Markdown |
+
+<Callout type="info" title="Two behaviors changed on purpose">
+A completed JSON message that is not a renderable spec, such as `{"answer":42}`, now renders as Markdown and keeps its message actions.
+Before, React showed the text and removed the actions.
+A truncated spec that can still render keeps rendering.
+
+A completed message that is only a prefix of the A2UI marker, such as `---`, renders as Markdown.
+React already did this.
+Angular chat now does the same instead of waiting forever.
+</Callout>
+
+### What does Copy copy?
+
+Copy copies prose.
+For a completed answer with rendered blocks, Copy copies the text with each block removed, and `messageActions.onCopy` receives that text.
+Program source is never copied in place of the explanation.
+Without `intelligentUi`, the blocks show as code and Copy copies the content as it is.
+
+### What does an Intelligent UI block need?
+
+Three things, and the [Intelligent UI guide](/docs/react/render/guides/intelligent-ui) covers each one in depth.
+
+- **Authorization by trusted provenance.** `accepts` returns `true` only for a message your own session received from a route you trust. The fence only locates a block. Never decide from the text.
+- **Limits.** A message can hold 4 blocks and 65,536 UTF-16 code units. A block over a limit, an unclosed block and every block of a failed run show a labelled fallback, and a broken block leaves its neighbors usable.
+- **Isolation.** A block runs in a QuickJS guest in a worker with no DOM, no network and no access to your handlers or store. The language is a restricted subset of JSX. Unrestricted browser JavaScript is not supported.
+
+`intelligentUi({ accepts })` is the ready-made level, `components: { range }` replaces a control, and `usePartAnswer` is headless.
+The same guide has the [server helpers](/docs/react/render/guides/intelligent-ui#prompt-and-validate-on-the-server) for TypeScript and Python and the [transports table](/docs/react/render/guides/intelligent-ui#which-transports-carry-it).
+
+## Conclusion
+
+For this dashboard, waiting for saved data keeps two charts from telling different stories.
+For an itinerary you can read as it arrives, try [progressive rendering](/docs/react/chat/guides/streaming).
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Register a view" href="/docs/react/render/guides/registry">
+    Choose the React component for each type of element.
+  </Card>
+  <Card title="Put a form in chat" href="/docs/react/chat/a2ui/overview">
+    Edit a field and return an answer to the agent.
+  </Card>
+</CardGroup>

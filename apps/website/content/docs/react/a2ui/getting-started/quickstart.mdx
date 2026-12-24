@@ -1,0 +1,69 @@
+---
+title: "Quickstart"
+description: "Render an editable Basic 1.0 form in React and inspect the action after validation."
+---
+
+# Build a guest form in React
+
+Try A2UI 1.0 without a backend using the **0.5.0-rc.3 prerelease**. Start with an existing React app that meets the [framework requirements](/docs/react/chat/getting-started/installation). Install the matching packages together.
+
+```sh
+npm install --save-exact @threadplane/react@0.5.0-rc.3 @threadplane/core@0.5.0-rc.3 @threadplane/content@0.5.0-rc.3 @threadplane/a2ui@0.5.0-rc.3
+```
+
+If your app already uses other Threadplane packages, including LangGraph or AG-UI, pin them to `0.5.0-rc.3` too. The stable `0.4.0` packages expose standalone Basic 1.0 forms through the `/v1` imports. For the new entry points and Chat, [review the breaking changes](/docs/react/a2ui/guides/message-protocol).
+
+Explore the other native controls in the [component gallery](/docs/react/a2ui/guides/component-gallery).
+
+## Create a local surface
+
+The field and submit button share a required check. The field explains the error and the button prevents an invalid submission.
+
+```tsx
+import { A2uiSurface } from '@threadplane/react/a2ui';
+import '@threadplane/react/a2ui/styles.css';
+import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui';
+
+export function createBooking() {
+  const runtime = createA2uiRuntime({ send: frame => console.log(frame) });
+  const guest = { '@path': '/guest' };
+  const checks = [{
+    condition: { '@call': 'required', args: { value: guest } },
+    message: 'Enter a guest name.',
+  }];
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'booking',
+      catalogId: basicCatalogId,
+      dataModel: { guest: '' },
+      components: [
+        { id: 'root', component: 'Column', children: ['name', 'save'] },
+        { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
+        { id: 'save', component: 'Button', child: 'title', '@checks': checks,
+          action: { event: { name: 'saveGuest', context: { guest } } } },
+        { id: 'title', component: 'Text', text: 'Save guest' },
+      ],
+    },
+  });
+  return runtime;
+}
+
+export function Booking({ runtime }: { runtime: ReturnType<typeof createBooking> }) {
+  return <A2uiSurface runtime={runtime} surfaceId="booking" />;
+}
+```
+
+Call `createBooking()` once when starting the session and render `<Booking runtime={runtime} />`. Call `runtime.dispose()` when the session ends. Keep the runtime stable across React renders.
+
+## Test the interaction
+
+1. Leave Guest empty. The required check prevents submission.
+2. Enter Ada and press **Save guest**.
+3. Inspect the console. The 1.0 action includes `action.name` equal to `saveGuest` and `action.context.guest` equal to `Ada`.
+
+This form uses only Basic. See [catalogs and overrides](/docs/react/chat/a2ui/catalog) for the experimental Foundation extension.
+
+With a live agent, route the `send` callback back to the agent that created this surface. Feed subsequent responses to the same runtime using the [message protocol](/docs/react/a2ui/guides/message-protocol).
+
+To see a server handle the edited values, [try the Strands guest form](/integrations/strands-agents#guest-form). In the standalone starter, open `/guest-react.html`, edit the meeting details and request approval. Reload during the approval step to check that the same proposal returns.

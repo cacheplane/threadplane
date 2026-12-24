@@ -7,6 +7,8 @@ interface BrowserFrameProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
   /** Faux URL shown in the address bar. */
   url?: string;
+  /** Optional controls at the end of the title bar. */
+  actions?: ReactNode;
   /** Degrees of rotation for collage stacking. */
   rotate?: number;
   /** Elevation tier — defaults to `md`. */
@@ -18,6 +20,7 @@ interface BrowserFrameProps extends HTMLAttributes<HTMLDivElement> {
 export function BrowserFrame({
   children,
   url,
+  actions,
   rotate = 0,
   elevation = 'md',
   maxWidth,
@@ -52,7 +55,7 @@ export function BrowserFrame({
         {/* URL pill */}
         {url ? <div data-ui="browser-frame-url">{url}</div> : null}
         {/* Right spacer to balance traffic lights */}
-        <div data-ui="browser-frame-spacer" aria-hidden="true" />
+        {actions ?? <div data-ui="browser-frame-spacer" aria-hidden="true" />}
       </div>
 
       {/* Frame body */}

@@ -120,7 +120,16 @@ export function ClientToolsDemo({
     ? 'Command complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="client-tools-demo">
+    <ExampleLayout
+      example="ag-ui/client-tools"
+      className="client-tools-demo"
+      about={
+        <section aria-label="Runtime connection">
+          <h3>Runtime connection</h3>
+          <p>{connection.label}</p>
+        </section>
+      }
+    >
       <header>
         <div>
           <h1>AG-UI client tools</h1>
@@ -137,10 +146,6 @@ export function ClientToolsDemo({
         Six example prompts demonstrate simulated weather, a cancellable status
         check, a fictional booking decision and a trip that plans its steps.
       </p>
-      <section aria-label="Runtime connection">
-        <h2>Runtime connection</h2>
-        <p>{connection.label}</p>
-      </section>
       <div role="group" aria-label="Example prompts" className="prompt-presets">
         {prompts.map((prompt) => (
           <button

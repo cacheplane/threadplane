@@ -1,3 +1,4 @@
+import type { AgentDecision, AgentSnapshot } from '@threadplane/core';
 import type {
   ChatDebugProps,
   DebugCheckpointPage,
@@ -126,6 +127,14 @@ void [
 ];
 
 import { ChatDebug } from './index';
+declare const snapshot: AgentSnapshot;
+const withDecisions = <ChatDebug {...props} decisions={snapshot.decisions} />;
+const emptyDecisions = <ChatDebug {...props} decisions={[]} />;
+declare const records: readonly AgentDecision[];
+const listed = <ChatDebug {...props} decisions={records} />;
+// @ts-expect-error Decisions must be records, not arbitrary values.
+const badDecisions = <ChatDebug {...props} decisions={[1, 'x']} />;
+void [withDecisions, emptyDecisions, listed, badDecisions];
 const panel = <ChatDebug {...props} />;
 // @ts-expect-error Passive panel has no session prop.
 const badPanel = <ChatDebug {...props} session={{}} />;

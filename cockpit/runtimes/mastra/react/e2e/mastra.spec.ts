@@ -241,6 +241,7 @@ for (const decision of ['Approve', 'Decline'] as const) {
         () => document.documentElement.scrollWidth <= window.innerWidth
       )
     ).toBe(true);
+    await page.getByRole('button', { name: 'Packing list', exact: true }).click();
     await expect(
       page.getByRole('region', { name: 'Observed backend result' })
     ).toBeVisible();
@@ -248,6 +249,7 @@ for (const decision of ['Approve', 'Decline'] as const) {
       path: test.info().outputPath('mobile.png'),
       fullPage: true,
     });
+    await page.getByRole('button', { name: 'Chat', exact: true }).click();
     await page
       .getByRole('button', { name: 'New conversation', exact: true })
       .click();

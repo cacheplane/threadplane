@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import type { Spec } from '@json-render/core';
 
 /** Renders a horizontal or vertical A2UI divider. */
 @Component({
   selector: 'a2ui-divider',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Default,
   template: `
     @if (orientation() === 'vertical') {
       <div class="a2ui-divider a2ui-divider--vertical"></div>
@@ -31,7 +30,7 @@ import type { Spec } from '@json-render/core';
   `],
 })
 export class A2uiDividerComponent {
-  /** v0.9 prop: divider axis (default 'horizontal'). */
+  /** 1.0 prop: divider axis (default 'horizontal'). */
   readonly axis = input<'horizontal' | 'vertical'>('horizontal');
   protected readonly orientation = computed<'horizontal' | 'vertical'>(() => this.axis());
   // Framework inputs required by the render harness.

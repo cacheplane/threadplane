@@ -8,6 +8,8 @@ import {
 export type DocsScope = DocsFramework | 'shared';
 
 export interface DocumentSource {
+  /** Framework-specific navigation label when exported component names differ. */
+  title?: string;
   /** Optional registered example; article availability never depends on it. */
   lessonId?: string;
   apiEntrypointIds?: string[];
@@ -28,7 +30,7 @@ export interface NarrativeDocument {
 }
 
 export interface DocumentVariant
-  extends DocumentSource,
+  extends Omit<DocumentSource, 'title'>,
     Omit<NarrativeDocument, 'variants'> {
   scope: DocsScope;
   href: string;
@@ -36,12 +38,13 @@ export interface DocumentVariant
 
 /** Metadata only: safe for navigation clients; no MDX, filesystem, or runtime registry imports. */
 export const documentCatalog: readonly NarrativeDocument[] = authoredDocuments;
+const documentsById = new Map(documentCatalog.map((entry) => [entry.id, entry]));
 
 export function getDocumentVariant(
   id: string,
   scope: DocsScope
 ): DocumentVariant | undefined {
-  const document = documentCatalog.find((entry) => entry.id === id);
+  const document = documentsById.get(id);
   const variant = document?.variants[scope];
   if (!document || !variant) return undefined;
   const { id: documentId, title, library, section, slug, order } = document;
@@ -76,13 +79,21 @@ export function getNarrativeDocuments(scope?: DocsScope): DocumentVariant[] {
     .sort((left, right) => left.order - right.order);
 }
 
+// The sidebar, library picker and each intro link share this static projection.
+const frameworkDocuments = new Map<DocsFramework, readonly DocumentVariant[]>();
+
 /** Shared documents keep their one canonical identity in either framework's navigation. */
 export function getFrameworkDocuments(
   framework: DocsFramework
-): DocumentVariant[] {
-  return getNarrativeDocuments().filter(
-    (document) => document.scope === framework || document.scope === 'shared'
-  );
+): readonly DocumentVariant[] {
+  let documents = frameworkDocuments.get(framework);
+  if (!documents) {
+    documents = getNarrativeDocuments().filter(
+      (document) => document.scope === framework || document.scope === 'shared'
+    );
+    frameworkDocuments.set(framework, documents);
+  }
+  return documents;
 }
 
 /** A missing variant is unavailable, never a fallback to another framework's article. */

@@ -1,3 +1,4 @@
+import { requiredElement } from '../../test/required-element';
 import { StrictMode } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -169,7 +170,7 @@ describe('ApprovalCard as an inline status panel', () => {
     const view = render(<ApprovalCard title="Save the note?" actions={actions}>body</ApprovalCard>);
     const region = view.getByRole('region', { name: 'Save the note?' });
     expect(region.getAttribute('data-tone')).toBe('warning');
-    expect(region.querySelector('.tp-status-panel__lead')!.textContent).toBe('Waiting for your approval.');
+    expect(requiredElement(region.querySelector('.tp-status-panel__lead')).textContent).toBe('Waiting for your approval.');
     const save = view.getByRole('button', { name: 'Save note' });
     expect(document.activeElement).toBe(save);
     expect(save.classList.contains('tp-approval-card__action--primary')).toBe(true);
@@ -179,9 +180,17 @@ describe('ApprovalCard as an inline status panel', () => {
     const view = render(<ApprovalCard destructive title="Delete drafts?" actions={actions}>body</ApprovalCard>);
     const region = view.getByRole('region', { name: 'Delete drafts?' });
     expect(region.getAttribute('data-tone')).toBe('danger');
-    expect(region.querySelector('.tp-status-panel__lead')!.textContent).toBe("This can't be undone.");
+    expect(requiredElement(region.querySelector('.tp-status-panel__lead')).textContent).toBe("This can't be undone.");
     expect(view.getByRole('button', { name: 'Save note' }).classList.contains('tp-approval-card__action--danger')).toBe(true);
   });
+  it('preserves the draft focus when an inline decision arrives', () => {
+    const view = render(<div><textarea /></div>);
+    const draft = view.getByRole('textbox');
+    draft.focus();
+    view.rerender(<div><textarea /><ApprovalCard actions={actions}>Review</ApprovalCard></div>);
+    expect(document.activeElement).toBe(draft);
+  });
+
   it('leaves focus alone with autoFocus false', () => {
     const view = render(<ApprovalCard autoFocus={false} actions={actions}>body</ApprovalCard>);
     expect(document.activeElement).not.toBe(view.getByRole('button', { name: 'Save note' }));
@@ -195,7 +204,7 @@ describe('ApprovalRecord', () => {
     ['approved', undefined, 'Approved'],
   ] as const)('%s %s reads "%s"', (verdict, label, text) => {
     const view = render(<ApprovalRecord verdict={verdict} label={label} />);
-    const line = view.container.querySelector('.tp-approval-record')!;
+    const line = requiredElement(view.container.querySelector('.tp-approval-record'));
     expect(line.textContent).toBe(text);
     expect(line.getAttribute('data-verdict')).toBe(verdict);
   });

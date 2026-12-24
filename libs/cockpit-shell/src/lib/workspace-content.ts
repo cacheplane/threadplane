@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { codeToHtml } from 'shiki';
+import { codeColorReplacements } from './code-colors';
 import type {
   CapabilityPresentation,
   WorkspacePresentation,
@@ -127,6 +128,7 @@ async function highlightCode(
     return await codeToHtml(source, {
       lang: detectLang(filePath),
       themes: { light: 'github-light', dark: 'tokyo-night' },
+      colorReplacements: codeColorReplacements,
     });
   } catch {
     return `<pre><code>${escapeHtml(source)}</code></pre>`;

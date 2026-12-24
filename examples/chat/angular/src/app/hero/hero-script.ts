@@ -4,22 +4,11 @@ import { signal } from '@angular/core';
  * The two prompts must stay VERBATIM. The first is also the demo's
  * "Approve before a destructive action" chip (welcome-suggestions.ts, pinned
  * by its spec) and the recording in public/hero-replay.json was made from it;
- * the second matches the aimock fixture e2e/fixtures/contact-form.json.
+ * the second turns that same cleanup into a retention settings form.
  *
- * The first prompt asks for a destructive cleanup and NOTHING ELSE. It names
- * no tool and does not ask to be consulted, because the whole point of the
- * beat is that it does not have to: the graph's system prompt
- * (examples/chat/python/src/graph.py) instructs the model to call
- * `request_approval` before a destructive action, so the pause is the
- * product's behavior rather than something the user negotiated. An earlier
- * version of this prompt spelled out "call request_approval before doing
- * anything destructive so I can review your plan", which named an internal
- * tool no visitor could know AND inverted the claim — it made the guardrail
- * look like a feature you have to request. Verified live against gpt-5-mini
- * before this fixture was written: 12 of 12 runs of the bare prompt paused
- * for approval first, and (after the executable tools landed) every measured
- * run listed the inventory before asking — see scripts/measure_approval_turn.py
- * in the Python package.
+ * The first prompt deliberately leaves the guardrail to the agent. The
+ * graph lists the inventory and its delete_backups tool pauses for approval
+ * before making any changes to the demo thread.
  *
  * `interrupt-approval.json` and `record-demo.record.ts` still exercise the
  * older, explicit phrasing of this request on purpose, so the two texts are
@@ -30,7 +19,7 @@ import { signal } from '@angular/core';
  */
 export const HERO_PROMPTS = [
   'Clean up our old database backups, anything older than 90 days.',
-  'Show me a contact form with fields for name, email address, subject, and a multi-line message, plus a Send button.',
+  'Show me a backup retention form. Set the 30–180 day slider to 90, turn on Require approval, and add a Save policy button.',
 ] as const;
 
 export type CursorTarget = 'composer' | 'send' | 'accept';

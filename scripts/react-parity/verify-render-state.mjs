@@ -4,6 +4,7 @@ import {cpSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync
 import {dirname,join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {fileURLToPath} from 'node:url';
+import {isEntryPoint} from '../entry-point.mjs';
 import {packLocalArtifacts,runConsumer} from './verify-packages.mjs';
 import {fileHashes,sha256} from './langgraph-package.mjs';
 import {assertInstalledInputs} from './ag-ui-package.mjs';
@@ -285,7 +286,7 @@ export async function verifyRenderState({retain,launch}={}) {
     return {temporary:realpathSync(temporary),provenance,result:{...result,cleanup}};
   } finally {if (!retain) rmSync(temporary,{recursive:true,force:true});}
 }
-if (process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
+if (isEntryPoint(import.meta.url)) {
   assert.ok(process.argv.length===2||(process.argv.length===4&&process.argv[2]==='--retain'),'Usage: verify-render-state.mjs [--retain NEW_DIRECTORY]');
   await verifyRenderState({retain:process.argv[3]});
 }

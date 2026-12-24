@@ -92,7 +92,10 @@ export interface ChatProps
   readonly subagents?: MessageListProps['subagents'];
   /** Application-owned handler for a retry declared by `toolOutcome`; Chat never re-runs a call. Keep stable. */
   readonly onToolRetry?: MessageListProps['onToolRetry'];
-  /** Explicit application-owned retry intent; Chat never replays a submission. */
+  /**
+   * Handles Retry on a retryable error. Without it, Retry calls the session's
+   * own `retry`, which sends again only what the backend shows never ran.
+   */
   readonly onRetry?: () => void;
   /**
    * App-owned content in a bar above the transcript, such as a title and
@@ -513,7 +516,13 @@ export function Chat({
       )
       ?.focus();
   }, [waiting]);
-  const rows = useMessageContent(snapshot, session, content);
+  const rows = useMessageContent(
+    snapshot,
+    session,
+    content,
+    generativeUi?.intelligentUi?.accepts,
+    generativeUi?.intelligentUi?.parts
+  );
   const inputBlocked = snapshot.inputBlocked !== undefined;
   const transcriptHost = useMemo<TranscriptHost>(
     () => ({ focusComposer: () => composer.current?.focus(), inputBlocked }),
@@ -522,13 +531,20 @@ export function Chat({
   // A failed call already shows these words, and the notice would add no action or detail of its own.
   // A custom renderMessage owns that display, so the notice stays whenever one is in use.
   const error = snapshot.error;
+  const sessionRetry = session.retry;
+  const retry =
+    onRetry ??
+    (sessionRetry &&
+      (() => {
+        sessionRetry.call(session).catch(ignore);
+      }));
   const repeated =
     !!error &&
     !renderMessage &&
     !error.detail &&
     error.recovery !== 'check' &&
     !(
-      onRetry &&
+      retry &&
       error.retryable &&
       (error.recovery === 'retry' || error.recovery === undefined)
     ) &&
@@ -702,9 +718,9 @@ export function Chat({
         error={repeated ? undefined : snapshot.error}
         className="tp-chat__error"
         onRetry={
-          onRetry &&
+          retry &&
           (() => {
-            if (session.getSnapshot().error === snapshot.error) onRetry();
+            if (session.getSnapshot().error === snapshot.error) retry();
           })
         }
         onCheckStatus={

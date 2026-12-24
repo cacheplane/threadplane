@@ -1,35 +1,72 @@
 ---
-title: "Thread Routing"
-description: "Give each trip its own conversation and draft."
+title: Thread routing
+description: Keep the active React chat in the URL, restore LangGraph history and organize saved conversations with a project sidebar.
 ---
 
-# React chat threads preview
+# Give each trip its own URL
 
-Give each trip its own conversation and draft. Switching from Portland to another destination should load that thread without sending a new question or overwriting the draft left in the first conversation.
+Let's plan two trips and use the browser's Back button to switch between them.
 
-The native React APIs on this page are experimental, private source-build packages. Run the repository example to use them; they are not an npm installation recipe.
+## Goals
 
-## Select an identity before allowing commands
+1. Put the thread ID in the URL.
+2. Load the selected conversation without sending a question.
+3. Add a searchable directory of trips and projects.
 
-The application holds a page-local collection of confirmed IDs and drafts. Selecting an ID creates a session bound to that conversation and loads saved history; only then can the user continue. The sidebar lists the conversations saved on the server, but titles are display metadata, not identifiers or proof that a conversation is ready. This example teaches thread selection without URL routing.
+## How do I restore the conversation?
 
-The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) connects this capability to requests, tools, UI state, and saved history.
+In the [connected quickstart](/docs/react/chat/getting-started/quickstart), replace `src/App.tsx` with the following.
+Keep the same server route and assistant ID.
 
-## Create and switch conversations
+<Callout type="warning" title="Who can open this trip?">
+Anyone can change the thread ID in the URL.
+Have the server check that the current user can read or update the requested thread.
+</Callout>
 
-Choose **Run**, select **Try a question**, then send the draft. The suggestion only fills the composer. The first Send creates a conversation; **New conversation** opens a blank local view and waits for Send before creating another.
+~~~tsx
+import { AgentProvider } from '@threadplane/react';
+import { Chat, useThreadRouting } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
-The connected `ThreadSidebar` lists the server's conversations from a directory built with `createLangGraphThreadDirectory`. Its row menus rename, pin, reorder, archive, delete and move conversations into projects, and project names are kept in the LangGraph Store. Select a conversation created on this page to restore its messages and draft. Each selection loads its saved history before another message can be sent. New preserves drafts on saved conversations and replaces an unsent blank view.
+export default function App() {
+  const { threadId, setThreadId } = useThreadRouting({ param: 'thread' });
+  return (
+    <AgentProvider threadId={threadId} onThreadId={setThreadId}
+      createSession={async context => {
+        const { createSession } = await import('@threadplane/langgraph');
+        return createSession({
+          ...context, apiUrl: '/api', assistantId: 'chat', autoLoad: true,
+        });
+      }}>
+      <button type="button" onClick={() => setThreadId(null)}>New trip</button>
+      <Chat welcome />
+    </AgentProvider>
+  );
+}
+~~~
 
-<ExampleCode file="cockpit/chat/threads/react/src/app.tsx" />
+Send **Plan a weekend in Portland.**
+When the session reports its new ID, `onThreadId` updates `?thread=…`.
+Choose **New trip**, ask about Seattle and try Back and Forward.
+The bare URL represents a new conversation.
+Reload a URL containing an ID and `autoLoad` asks LangGraph for its history.
 
-Drafts and confirmed evidence belong to this page, so a reload clears them. Conversations from an earlier visit stay listed and can be organized, but selecting one shows a notice instead of opening it, because this page has not confirmed its saved history. Deleting the active conversation returns to a new chat. Angular remains the default on this canonical guide.
+By default `useThreadRouting` uses a path segment.
+Try `basePath: '/chat'` for `/chat/<threadId>`.
+A custom `ThreadRoutingAdapter` supplies `read`, `write` and `subscribe` if a router manages your URL.
+The optional `exists` check replaces a missing conversation's URL with the bare URL when it returns false.
+Let a failed lookup reject to keep the current URL.
+Check access on your server before returning saved messages.
 
-## Connected sidebar
+The provider keeps the previous conversation visible until the new factory resolves.
+It ignores late sessions from older selections.
+The composer also stays mounted.
+If you need one draft per trip, store it by ID and use a controlled [ChatInput](/docs/react/chat/components/chat-input).
 
-`ThreadSidebar` comes from `@threadplane/react/chat` and draws New chat, Projects, Recent and Archived for any `ThreadDirectory`. `createLangGraphThreadDirectory` from `@threadplane/langgraph` builds one over the LangGraph threads API. The directory belongs to the application: the sidebar subscribes to it but never disposes it, so dispose it yourself when the page unmounts.
+## Where does the sidebar get its data?
 
-Create the directory and dispose it in the same effect. A directory created in `useState` and disposed in an effect cleanup does not survive React StrictMode: the development double mount runs the cleanup once, and the directory stays disposed for good. The example creates its directory this way.
+Create a directory in an effect and dispose that same directory in its cleanup.
+This matters during the extra development mount in [Strict Mode](/docs/react/chat/guides/client-boundaries).
 
 ~~~tsx
 import { useEffect, useState } from 'react';
@@ -72,108 +109,119 @@ export function Conversations(props: {
 }
 ~~~
 
-The `session` is the `AgentSession` of the selected conversation, such as one returned by `createSession` from `@threadplane/langgraph` for that thread. The example builds a session the same way each time a conversation is selected.
+Place `Conversations` inside the provider.
+Pass the same `threadId` and `setThreadId` as `onThreadChange`.
+Supply the session from `useAgentSession()` in a child of the provider to refresh titles when runs finish.
 
-With no `onNewChat`, New chat creates a thread through the directory and passes its identifier to `onSelect`. Pass `onNewChat` to replace that behavior, as the example does to open a blank local conversation.
+`ThreadSidebar` loads the directory on mount and after row commands.
+By default **New chat** creates a thread through the directory.
+Override `onNewChat` to start with a blank local view.
+`onActiveRemoved` lets you clear the URL after deleting the selected conversation.
 
-### Projects
+The LangGraph Store keeps project names under `['threadplane', 'projects']`.
+Each thread's `projectId` metadata identifies its project.
+Select the same project twice to remove the filter in our example.
+Without Store support, you can still list conversations.
+Use `projects: false` to turn off projects or supply your own project store.
 
-Project names are stored in the LangGraph Store under the namespace `['threadplane', 'projects']`. Each project is one item whose key is the project identifier and whose value is `{ name }`. A thread joins a project through its `projectId` metadata. Pass `projects: false` to `createLangGraphThreadDirectory` to turn projects off, or pass your own project store in the same option. A server without the Store API still lists threads: the snapshot carries no `projects`, the sidebar hides the Projects section and project commands fail without affecting the thread list.
+## What if I already have a directory?
 
-`selectedProjectId` is controlled by the application. When it holds a project identifier, Recent and Archived list only that project's conversations; `null` or no value lists every conversation. `onProjectSelect` reports the project the user picked, so the snippet above clears the selection when the selected project is picked again. The sidebar lists every conversation when the selected identifier matches no project in the directory, and it calls `onProjectSelect(null)` after the selected project is deleted from the sidebar.
+Use `features` and `labels` to adjust built-in controls, `extraActions` to append a menu item or `renderThread` to replace a row and its menu.
+[ChatSidenavSections](/docs/react/chat/components/chat-sidenav) composes `ProjectList` and `ThreadList` for your own data.
 
-### Refreshing after a run
+Let's add search and actions for the selected trip.
 
-The sidebar loads the directory when it mounts and again after each row command. Pass `session` and it also refreshes every time a run ends, which is when the graph has written a generated title. Any object with `getSnapshot` and `subscribe`, such as an `AgentSession`, works.
+`HistorySearchPalette` highlights matching title text. Your app supplies the results in display order. The native example shows the five most recently updated active conversations for an empty query and searches loaded titles, including archived conversations, as you type.
 
-### The active thread
-
-The sidebar never owns the selection. Pass `activeThreadId` to highlight a row and handle `onSelect` to switch. When the user deletes the conversation that is active, the sidebar calls `onActiveRemoved` after the delete succeeds, so the application can return to a new chat instead of keeping a dangling selection.
-
-### Four levels of customization
-
-1. **Features and labels.** The `features` prop turns built-in behavior off: `projects`, `archive`, `pin`, `reorder`, `rename` and `remove`. Each defaults to on when the directory supports it. The `labels` prop replaces text for `newChat`, `projects`, `recent`, `archived`, `archivedEmpty`, `loadError`, `retry` and `empty`.
-2. **Slots.** `renderThread` replaces each conversation row, `extraActions` appends application commands to each row menu, and `before` and `after` place content around the built-in sections. Rows drawn by `renderThread` get no row menu.
-3. **Your own directory.** `directory` accepts any object that meets `ThreadDirectory`, so an application without a LangGraph server can supply its own list and commands. The sidebar offers a command only when the directory implements it.
-4. **Lower-level pieces.** `ThreadList`, `ProjectList` and `ChatSidenav` remain public for applications that want full control over layout and behavior.
-
-## Keep titles optional
-
-Titles come from thread metadata, which the graph writes after the first turn. The sidebar shows them as literal text and shows "Untitled conversation" when a title is missing or invalid. A title never authorizes execution or replaces saved-history validation.
-
-## Check saved history before continuing
-
-After each successful stream, the application reads saved history and compares it with the observed messages. Selection creates a fresh session fixed to the selected thread identity and checks the exact saved transcript and root checkpoint retained for that conversation. Follow-up messages must extend the confirmed prefix with one user message and one completed assistant answer.
-
-<ExampleCode file="cockpit/chat/threads/react/src/authority.ts" />
-
-Plain local records retain identity, draft and confirmed evidence; they do not keep inactive sessions or content stores alive. These checks cover state observed by this page and cannot detect an external change that this page has not read.
-
-<ExampleCode file="cockpit/chat/threads/react/src/records.ts" />
-
-## Stop and recover
-
-While creating, receiving or loading, **Stop** releases the current owner and prevents late responses from restoring its commands. An uncertain conversation is marked unavailable, and selecting it shows a notice instead of loading it. Other confirmed conversations remain selectable, and **New conversation** can start a separate one after cleanup. There is no retry, replay or resume of uncertain work.
-
-Text typed during streaming or saved-history confirmation is kept as the next draft. Selection and cleanup temporarily disable typing. Switching back to a confirmed conversation restores its own draft.
-
-<ExampleCode file="cockpit/chat/threads/react/src/application.ts" />
-
-Runtime settings can select a developer LangGraph target. Creation, streams, history and the sidebar's directory requests use the same target with SDK retries disabled. Creation must confirm the requested thread identity. The shared backend runs c-threads. Docs, Code and Run select the same React implementation; mode navigation preserves the mounted example and draft.
-
-<ExampleCode file="cockpit/chat/threads/react/src/connection.ts" />
-
-## Keep the active thread in the URL
-
-The example above keeps its list in page state. To make a conversation linkable and survive a reload, `useThreadRouting` from `@threadplane/react/chat` keeps the active thread in the URL, like Angular `injectThreadRouting`. It restores the thread on load, pushes a history entry when the user selects one, follows the back and forward buttons, and replaces the URL with the bare URL when `exists` reports that the thread is gone. A bare URL means no thread is selected.
+Each result can include a `subtitle` for the project, a formatted `dateLabel`, and an `archived` flag for the archive icon. Use `--tplane-chat-search-accent` to theme the selection indicator and matching text.
+This example assumes your parent has already loaded the results and handles each confirmed command.
 
 ~~~tsx
-import { ThreadList, useThreadRouting } from '@threadplane/react/chat';
+import { useState } from 'react';
+import {
+  ConfirmDialog, HistorySearchPalette, OverflowMenu, ProjectNameForm, ThreadRenameForm,
+  type HistorySearchResult,
+} from '@threadplane/react/chat';
 
-function Threads({ threads, client }) {
-  const { threadId, setThreadId } = useThreadRouting({
-    exists: (id) => client.threads.get(id).then(() => true, () => false),
-  });
-
+export function TripActions({ trips, select, rename, createProject, remove }: {
+  trips: readonly HistorySearchResult[];
+  select: (id: string) => void;
+  rename: (title: string) => void;
+  createProject: (name: string) => void;
+  remove: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [action, setAction] = useState('');
+  const [value, setValue] = useState('');
+  const close = () => setAction('');
+  const form = {
+    value, onValueChange: setValue, onCancel: close,
+    onSubmit: () => {
+      if (!value.trim()) return;
+      (action === 'rename' ? rename : createProject)(value.trim());
+      close();
+    },
+  };
   return (
-    <ThreadList
-      threads={threads}
-      activeThreadId={threadId}
-      onSelect={setThreadId}
-      onNewThread={() => setThreadId(null)}
-    />
+    <>
+      <OverflowMenu label="Trip actions" open={open} onOpenChange={setOpen}
+        items={[
+          { id: 'search', label: 'Find a trip' },
+          { id: 'rename', label: 'Rename this trip' },
+          { id: 'project', label: 'New project' },
+          { id: 'remove', label: 'Delete this trip', tone: 'destructive' },
+        ]}
+        onSelect={id => { setValue(''); setAction(id); }}
+      />
+      <HistorySearchPalette open={action === 'search'} query={value} onQueryChange={setValue}
+        results={trips.filter(t => t.title.toLowerCase().includes(value.toLowerCase()))}
+        onSelect={id => { close(); select(id); }} onClose={close} />
+      {action === 'rename' && <ThreadRenameForm {...form} />}
+      {action === 'project' && <ProjectNameForm {...form} />}
+      <ConfirmDialog open={action === 'remove'} title="Delete this trip?" tone="destructive"
+        onConfirm={() => { close(); remove(); }} onCancel={close} />
+    </>
   );
 }
 ~~~
 
-Pass the same `threadId` to the session that loads the conversation. By default the thread is the path segment after `basePath` (`/` gives `/<threadId>`), and the query string and hash are kept. Set `param: 'thread'` to use `?thread=<threadId>` instead. `exists` may return a boolean or a promise; a check that fails keeps the thread in place.
+Key these controls by the selected thread so an open confirmation can't target another trip.
+For asynchronous saves, keep the form mounted with `pending` until the command succeeds and use `error` if it fails.
 
-The default binding reads `window.location` and `window.history`. The server render and hydration read no URL and report no thread, and the browser picks up the URL right after hydration. Applications that use React Router or Next.js pass an `adapter` built from their own location and navigation:
+## How does the demo manage drafts?
 
-~~~tsx
-const location = useLocation();
-const navigate = useNavigate();
-const adapter = useMemo(
-  () => ({
-    read: () => new URLSearchParams(location.search).get('thread'),
-    write: (id, mode) =>
-      navigate(id ? `?thread=${encodeURIComponent(id)}` : '?', { replace: mode === 'replace' }),
-    subscribe: () => () => {},
-  }),
-  [location.search, navigate],
-);
-const { threadId, setThreadId } = useThreadRouting({ adapter });
-~~~
+Choose **Run**, select **Try a question** and send it.
+Type a second draft, start another conversation and return to the first trip.
+The demo keeps drafts on this page and uses the sidebar for selection.
+The URL example above adds browser history separately.
 
-`write` receives `push` for a selection and `replace` for a missing thread. `subscribe` reports URL changes made outside `write`; a router that re-renders on navigation can return an empty unsubscribe.
+<ExampleCode file="cockpit/chat/threads/react/src/app.tsx" />
 
-## Build from source
+The demo checks saved messages and the root checkpoint before letting you continue.
+Earlier visits can still appear in the directory, but reloading clears the local records needed to reopen them in this demo.
 
-From a Threadplane checkout with dependencies installed:
+<ExampleCode file="cockpit/chat/threads/react/src/authority.ts" />
+<ExampleCode file="cockpit/chat/threads/react/src/records.ts" />
 
-~~~sh
-npx nx build cockpit-chat-threads-react
-npx nx e2e cockpit-chat-threads-react
-~~~
+If you stop or the server can't confirm an operation, the affected conversation becomes unavailable.
+Other confirmed trips remain selectable.
+The directory and session use the same LangGraph target.
 
-The isolated build installs private candidate packages. Browser tests use the real SDK and compiled Python graph with deterministic providers and real saved checkpoints. Test workers and verification endpoints are excluded from public output. Background title generation updates metadata without entering the answer stream. This preview does not claim URL routing or server-side search.
+<ExampleCode file="cockpit/chat/threads/react/src/application.ts" />
+<ExampleCode file="cockpit/chat/threads/react/src/connection.ts" />
+
+## Conclusion
+
+A thread ID tells your app which trip to load.
+For multiple versions of that trip, [save the branch as well](/docs/react/chat/guides/edit-and-versions).
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Edit a question" href="/docs/react/chat/guides/edit-and-versions">
+    Switch between two versions of the trip.
+  </Card>
+  <Card title="Manage a draft" href="/docs/react/chat/components/chat-input">
+    Decide when to clear the text the traveler entered.
+  </Card>
+</CardGroup>

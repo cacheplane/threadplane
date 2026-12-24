@@ -5,6 +5,8 @@ import { Scanner } from '@tailwindcss/oxide';
 import { describe, expect, it } from 'vitest';
 import { nextConfig } from '../../next.config';
 import { resolveExampleFile } from './example-code';
+import { getDocsExamples } from './docs-examples';
+import { unpackDocsExamples, type PackedDocsExamples } from './docs-examples-wire';
 import {
   getExampleCodeContext,
   getWebsiteWorkspacePage,
@@ -18,15 +20,30 @@ describe('getWebsiteWorkspacePage', () => {
   it('sends the capability tree only to a page that has a capability to find in it', async () => {
     const mapped = await getWebsiteWorkspacePage({ docsPath: '/docs/angular/ag-ui/guides/subagents', title: 'Subagents' });
     expect(mapped.resolution.kind).toBe('mapped');
+    // Only that capability's entry, inside its own product and section: the
+    // docs shell looks the entry up and never lists its siblings.
+    expect(mapped.navigationTree).toHaveLength(1);
+    expect(mapped.navigationTree[0].sections).toHaveLength(1);
     expect(
-      mapped.navigationTree
-        .flatMap((product) => product.sections.flatMap((section) => section.entries))
-        .some((entry) => mapped.resolution.kind === 'mapped' && entry.id === mapped.resolution.identity.id)
-    ).toBe(true);
+      mapped.navigationTree[0].sections[0].entries.map((entry) => entry.id)
+    ).toEqual([mapped.resolution.kind === 'mapped' && mapped.resolution.identity.id]);
+    const react = await getWebsiteWorkspacePage({ docsPath: '/docs/react/ag-ui/guides/subagents', title: 'Subagents' });
+    expect(
+      react.navigationTree.flatMap((product) => product.sections.flatMap((section) => section.entries)).map((entry) => [entry.id, entry.docsPath])
+    ).toEqual([[react.resolution.kind === 'mapped' && react.resolution.identity.id, '/docs/react/ag-ui/guides/subagents']]);
+    expect(JSON.stringify(mapped.navigationTree).length).toBeLessThan(2000);
     for (const docsPath of ['/docs/api', '/docs/api/angular/chat', '/docs/api/angular/chat/ChatComponent']) {
       const page = await getWebsiteWorkspacePage({ docsPath, title: 'API Reference', framework: 'angular' });
       expect(page.resolution.kind, docsPath).toBe('docs-only');
       expect(page.navigationTree, docsPath).toEqual([]);
+    }
+  });
+  it('sends the example list as catalog positions that rebuild every example', async () => {
+    for (const docsPath of ['/docs/angular/ag-ui/guides/subagents', '/docs/api/angular/chat/ChatComponent', '/docs/examples']) {
+      const page = await getWebsiteWorkspacePage({ docsPath, title: 'Page' });
+      const slot = page.runFallbackSlot as { props: { examples: PackedDocsExamples } };
+      expect(unpackDocsExamples(slot.props.examples), docsPath).toEqual(getDocsExamples());
+      expect(JSON.stringify(slot.props.examples).length, docsPath).toBeLessThan(JSON.stringify(getDocsExamples()).length / 5);
     }
   });
   it('loads the authored MAF snapshot compatibility helper into actual ExampleCode context', async () => {
@@ -261,6 +278,27 @@ describe('getWebsiteWorkspacePage', () => {
     );
   });
 
+  it.each(['angular', 'react'])(
+    'loads the static Intelligent UI example and renderer for %s',
+    async (framework) => {
+      const page = await getWebsiteWorkspacePage({
+        docsPath: `/docs/${framework}/render/guides/intelligent-ui`,
+        title: 'Intelligent UI',
+      });
+      expect(page.resolution.kind).toBe('mapped');
+      const sources = getExampleCodeContext(page)?.sources;
+      const view = framework === 'angular' ? 'answer-view.ts' : 'react.tsx';
+      expect(sources?.[`libs/intelligent-ui/demo/${view}`]).toContain('NodeView');
+      const entry = framework === 'angular' ? 'angular/src/app.ts' : 'react/src/main.tsx';
+      expect(sources?.[`cockpit/render/intelligent-ui/${entry}`]).toContain(
+        framework === 'angular' ? 'injectAnswer' : 'useAnswer'
+      );
+      expect(sources?.['cockpit/render/intelligent-ui/playback.ts']).toContain('ReadableStream');
+      expect(sources?.['libs/intelligent-ui/demo/room-service.ts']).toContain('createWorkflow');
+      expect(sources?.['cockpit/render/intelligent-ui/prepare.mts']).toContain('createCompiler');
+    }
+  );
+
   it('has no example-code context for a docs-only page', async () => {
     const model = await getWebsiteWorkspacePage({
       docsPath: '/docs/angular/langgraph/guides/testing',
@@ -287,8 +325,8 @@ describe('getWebsiteWorkspacePage', () => {
       resolve(workspaceRoot, 'apps/website/src/app/layout.tsx'),
       'utf8'
     );
-    const globalCss = readFileSync(
-      resolve(workspaceRoot, 'apps/website/src/app/global.css'),
+    const workspaceCss = readFileSync(
+      resolve(workspaceRoot, 'apps/website/src/styles/docs-workspace.css'),
       'utf8'
     );
     const docsCss = readFileSync(
@@ -297,7 +335,7 @@ describe('getWebsiteWorkspacePage', () => {
     );
 
     expect(
-      globalCss.match(/workspace-react\/src\/styles\/workspace\.css/g)
+      workspaceCss.match(/workspace-react\/src\/styles\/workspace\.css/g)
     ).toHaveLength(1);
     expect(layoutSource).toMatch(
       /import\s+["']@threadplane\/design-tokens\/tokens\.css["'];[\s\S]*import\s+["']\.\/global\.css["'];/

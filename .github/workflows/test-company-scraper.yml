@@ -1,0 +1,62 @@
+name: Test company scraper
+
+on:
+  pull_request:
+    paths:
+      - 'deployments/company-scraper/**'
+      - 'scripts/scan-container-image.sh'
+      - '.github/workflows/test-company-scraper.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Company scraper image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: deployments/company-scraper
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - run: docker build --target build -t company-scraper:build .
+      - name: Audit the imported lock and run upstream tests
+        run: |
+          docker run --rm company-scraper:build pnpm audit
+          docker run --rm --network none company-scraper:build pnpm test
+      - name: Check the patched request guards
+        run: |
+          docker run --rm --network none -v "$PWD/check-upstream-security.cjs:/tmp/check.cjs:ro" company-scraper:build node /tmp/check.cjs
+      - name: Build the runtime without package managers
+        run: |
+          docker build -t company-scraper:test .
+          docker run --rm --network none company-scraper:test sh -ec '
+            test "$(id -u)" = 1000
+            test "$(id -G)" = 1000
+            for tool in npm npx pnpm corepack yarn; do
+              if command -v "$tool"; then exit 1; fi
+            done
+            test ! -d node_modules/typescript
+          '
+      - name: Scan the runtime image
+        run: bash ../../scripts/scan-container-image.sh company-scraper:test
+      - name: Check Chromium readiness and authentication
+        run: |
+          docker run -d --name scraper --init --network none --cap-drop ALL \
+            -e COMPANY_SCRAPER_SECRET=test-only company-scraper:test
+          trap 'docker logs scraper; docker rm -f scraper' EXIT
+          docker exec -i scraper node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { setTimeout as delay } from 'node:timers/promises';
+          const base = 'http://127.0.0.1:3003';
+          for (let i = 0; i < 30; i++) {
+            const response = await fetch(base + '/health').catch(() => null);
+            if (response?.ok) break;
+            await delay(500);
+          }
+          assert.equal((await fetch(base + '/health')).status, 200);
+          assert.equal((await fetch(base + '/scrape', { method: 'POST' })).status, 401);
+          JS

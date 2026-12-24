@@ -55,33 +55,18 @@ export const REPEAT_LOOPS_SPECS: DemoSpec[] = [
         root: {
           type: 'Heading',
           props: { content: 'Multiple Sections' },
-          children: ['sectionA', 'sectionB'],
+          children: ['section'],
         },
-        sectionA: {
+        section: {
           type: 'Card',
-          props: { title: 'Frontend Tasks' },
-          children: ['feTask1', 'feTask2'],
+          repeat: { statePath: '/sections' },
+          props: { title: { $item: 'title' } },
+          children: ['task'],
         },
-        feTask1: {
+        task: {
           type: 'Text',
-          props: { content: 'Build component library' },
-        },
-        feTask2: {
-          type: 'Text',
-          props: { content: 'Add accessibility tests' },
-        },
-        sectionB: {
-          type: 'Card',
-          props: { title: 'Backend Tasks' },
-          children: ['beTask1', 'beTask2'],
-        },
-        beTask1: {
-          type: 'Text',
-          props: { content: 'Optimize database queries' },
-        },
-        beTask2: {
-          type: 'Text',
-          props: { content: 'Add rate limiting' },
+          repeat: { statePath: { $item: 'tasks' } },
+          props: { content: { $item: '' } },
         },
       },
     }, null, 2),

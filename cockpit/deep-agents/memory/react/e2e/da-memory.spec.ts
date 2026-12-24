@@ -37,6 +37,11 @@ async function release(request: APIRequestContext) {
   await request.post('/__release-state');
   await request.post('/__release');
 }
+// The confirming status shows before the app sends the checkpoint read, and a
+// release with nothing held does nothing: wait until the proxy holds the read.
+async function heldCheckpoint(request: APIRequestContext) {
+  await expect.poll(async () => (await (await request.get('/__lifetime')).json()).activeState).toBe(true);
+}
 /** Server-sent events as the real server framed them (CRLF or LF). */
 function events(text: string) {
   return text.split(/\r?\n\r?\n/).filter(Boolean).map(block => {
@@ -86,6 +91,7 @@ test('literal genuine teach, same-thread edit, new-thread scoped prompt recall a
   await expect(page.getByRole('status')).toHaveText('Confirming saved conversation…', { timeout: 30000 });
   await expect(page.getByTestId('memory-source')).toHaveText('store observed during this run');
   await expect(page.getByTestId('memory-file').locator('pre')).toHaveText(literal, { useInnerText: false });
+  await heldCheckpoint(request);
   await release(request);
   await saved(page);
   await configure(request, 'teach');
@@ -179,6 +185,8 @@ test('literal genuine teach, same-thread edit, new-thread scoped prompt recall a
   }, null, 2));
   await page.screenshot({ path: info.outputPath('memory-desktop.png'), fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('button', { name: 'Memory', exact: true }).click();
+  await expect(page.getByTestId('memory-file').locator('pre')).toHaveText(updated, { useInnerText: false });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('memory-mobile.png'), fullPage: true });
   await page.reload();
@@ -187,6 +195,7 @@ test('literal genuine teach, same-thread edit, new-thread scoped prompt recall a
   await configure(request, 'recall');
   await send(page, 'Recall after reload'); await saved(page);
   expect(await page.getByLabel('Saved conversations').inputValue()).not.toBe(second);
+  await page.getByRole('button', { name: 'Memory', exact: true }).click();
   await expect(page.getByText('The memory file is present and empty.')).toBeVisible();
 });
 for (const scenario of ['recall', 'empty'] as const) test(`missing and present empty remain distinct: ${scenario}`, async ({ page, request }) => {
@@ -221,6 +230,7 @@ test('active captured scope settles with warning and later replacement blocks fu
   await other.goto(base);
   await other.evaluate(k => localStorage.setItem(k, crypto.randomUUID()), key);
   await other.close();
+  await heldCheckpoint(request);
   await release(request);
   await expect(page.getByTestId('memory-scope-warning')).toBeVisible();
   await expect(page.getByTestId('memory-source')).toHaveText('confirmed checkpoint at read time');

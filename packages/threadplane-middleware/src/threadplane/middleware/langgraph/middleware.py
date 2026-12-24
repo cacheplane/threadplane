@@ -96,22 +96,26 @@ def bind_client_tools(llm: Any, server_tools: list, state: dict) -> Any:
     return llm.bind_tools([*server_tools, *client_tool_specs(state)])
 
 
-def a2ui_client_capabilities(state: dict) -> dict | None:
-    """Read the A2UI client capabilities advertised by the frontend.
+def a2ui_renderer_capabilities(state: dict) -> dict | None:
+    """Read the A2UI 1.0 renderer capabilities advertised by the frontend.
 
     ``@threadplane/langgraph`` merges them into run payloads under the
-    ``a2ui_client_capabilities`` state key when the host configures
-    ``a2uiClientCapabilities`` on the agent. Returns the capabilities dict
-    (``{"supportedCatalogIds": [...], "inlineCatalogs": [...]}``) or ``None``
+    ``a2ui_renderer_capabilities`` state key when the host configures
+    ``a2uiRendererCapabilities`` on the agent. Returns the capabilities dict
+    (``{"1.0": {"supportedCatalogIds": [...]}}``) or ``None``
     when the client did not advertise any — use it to gate A2UI emission or
     pick a catalog the renderer actually supports::
 
-        caps = a2ui_client_capabilities(state)
-        if caps and BASIC_CATALOG_ID in caps.get("supportedCatalogIds", []):
+        caps = a2ui_renderer_capabilities(state)
+        if caps and BASIC_CATALOG_ID in caps["1.0"]["supportedCatalogIds"]:
             ...emit A2UI envelopes...
     """
-    caps = state.get("a2ui_client_capabilities")
-    return caps if isinstance(caps, dict) else None
+    caps = state.get("a2ui_renderer_capabilities")
+    version = caps.get("1.0") if isinstance(caps, dict) else None
+    ids = version.get("supportedCatalogIds") if isinstance(version, dict) else None
+    if not isinstance(ids, list) or not all(isinstance(item, str) for item in ids):
+        return None
+    return {"1.0": {"supportedCatalogIds": ids}}
 
 
 def route_after_agent(

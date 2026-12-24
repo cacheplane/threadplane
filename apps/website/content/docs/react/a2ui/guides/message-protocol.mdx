@@ -1,0 +1,83 @@
+---
+title: "Message Protocol"
+description: "Migrate a React agent to 1.0 and send surface, component and data updates."
+---
+
+# A2UI 1.0 messages
+
+Each JSON object contains `version: "1.0"` and exactly one operation. In chat, the marker `---a2ui_JSON---` starts the interactive section. A direct JSONL stream starts with the first frame. Keep each frame on one line.
+
+## Create and update a trip
+
+```jsonl
+{"version":"1.0","createSurface":{"surfaceId":"trip","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"city":"Lyon"}}}
+{"version":"1.0","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Text","text":{"@path":"/city"}}]}}
+{"version":"1.0","updateDataModel":{"surfaceId":"trip","path":"/city","value":"Paris"}}
+```
+
+The Text component updates from Lyon to Paris. The ID `root` selects the entry point. A child ID can reference a component that arrives in a later frame. To send the entire surface at once, put `components` and `dataModel` inside `createSurface`. Replace descriptors by ID with `updateComponents`. Delete with `{"version":"1.0","deleteSurface":{"surfaceId":"trip"}}`. Deleting a surface invalidates its bindings and pending calls.
+
+## Send an action
+
+Append this frame to the trip stream. It replaces the root with a Column containing the city and a **Save trip** button.
+
+```jsonl
+{"version":"1.0","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Column","children":["city","save"]},{"id":"city","component":"Text","text":{"@path":"/city"}},{"id":"save","component":"Button","child":"saveLabel","action":{"event":{"name":"saveTrip","userMessage":"Save trip","context":{"city":{"@path":"/city"}}}}},{"id":"saveLabel","component":"Text","text":"Save trip"}]}}
+```
+
+The runtime reads the current city when the user presses the button. The outbound action includes the surface ID, source component ID, timestamp, name and resolved context. Route it to the creating agent and validate the selection again on the server.
+
+## Upgrade React from A2UI 0.9 or 0.9.1
+
+Maintaining an older app? Look up the [Threadplane 0.4.0 A2UI APIs](/docs/shared/a2ui/reference/sdk-0-4-0) before updating its bindings and session options.
+
+This is a breaking change. Upgrade `@threadplane/react`, `@threadplane/a2ui`, any direct `@threadplane/content` dependency and the session adapter together. The runtime rejects legacy and unversioned frames. Changing the version string alone leaves old bindings unresolved.
+
+### Update session capabilities
+
+Replace `a2uiClientCapabilities` in both the import and the session options. In the options you pass to LangGraph or AG-UI, use the following change for Basic.
+
+```diff
+- import { a2uiClientCapabilities } from '@threadplane/react/a2ui';
++ import { a2uiRendererCapabilities } from '@threadplane/react/a2ui';
+
+- a2uiClientCapabilities: a2uiClientCapabilities(),
++ a2uiRendererCapabilities: a2uiRendererCapabilities(),
+```
+
+If you already own the runtime, pass `runtime.capabilities` instead. On the server, replace the `a2ui_client_capabilities` state key with `a2ui_renderer_capabilities`. The Python helper in `threadplane.middleware.langgraph` has the same rename. When it returns a capabilities object, read `["1.0"]["supportedCatalogIds"]` from it.
+
+Send plain text when the client does not advertise the required catalog. [Foundation](/docs/react/chat/a2ui/catalog) remains experimental and requires explicit opt-in on both sides.
+
+### Connect the renderer
+
+In chat, render `A2uiMessageSurfaces` from `generativeUi.renderA2ui`. Import `@threadplane/react/a2ui/styles.css` once. For a standalone form, import `A2uiSurface` from `@threadplane/react/a2ui` and pass the live runtime.
+
+```tsx
+import type { A2uiRuntime } from '@threadplane/a2ui';
+import { A2uiSurface } from '@threadplane/react/a2ui';
+import '@threadplane/react/a2ui/styles.css';
+
+export function Trip({ runtime }: { runtime: A2uiRuntime }) {
+  return <A2uiSurface runtime={runtime} surfaceId="trip" />;
+}
+```
+
+A detached snapshot is read-only. For edits, create one [runtime](/docs/react/a2ui/getting-started/quickstart) per session with `createA2uiRuntime({ send })` from `@threadplane/a2ui`. Apply frames in order with `runtime.apply(frame)`, route actions through `send` and call `runtime.dispose()` when the session ends.
+
+### Migrate the producer
+
+| Previous producer behavior | Required change |
+| --- | --- |
+| Missing version or a 0.9 frame | Regenerate from the original data with the exact version `"1.0"` and the canonical catalog ID. |
+| Dynamic `path` or `call` | Use `@path` or `@call`. Preserve ordinary model fields and the `path` in updates and child templates. |
+| Component checks and accessibility | Use `@checks` and `@accessibility`. Repeat blocking checks on the submit button. |
+| Agent-supplied theme | Move visual choices to the host’s CSS variables. |
+| Action display label | Author `event.userMessage`. Send only the context needed for the action. |
+| Omitted update value | Supply `updateDataModel.value` explicitly. Use `null` to delete a named property. |
+
+### Check the rollout
+
+1. Run `inspectA2ui(frame)` from `@threadplane/a2ui` on saved examples. It reports issues without modifying the input. Regenerate interactive messages from the original data or keep a text summary.
+2. Replay the trip example in a fresh runtime. Confirm the city changes to Paris and the button sends `action.context.city` equal to `Paris`.
+3. Open an old chat message in the built-in renderer. Expect an unavailable notice and no action. Confirm a new Basic form still works with Foundation disabled.

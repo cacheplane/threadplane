@@ -14,6 +14,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import ts from 'typescript';
 import { buildSync } from 'esbuild';
 import {
@@ -240,7 +241,8 @@ async function frameworkConsumer(
     manifest,
     selected,
     lock,
-    kind
+    kind,
+    tarballs
   );
   installedMatches(consumer, candidate, installation.artifacts);
   prepareInstalledTypes(root, consumer, kind);
@@ -574,10 +576,7 @@ export async function reviewCandidate(
   if (failure) throw failure;
 }
 
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     if (process.argv[2] === '--review' && process.argv.length === 4) {
       const controller = new AbortController();

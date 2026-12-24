@@ -73,6 +73,7 @@ export class Transport {
   /** Current value. */ get value(): string { return ''; }
   set value(value: string) {}
 }
+/** A wire directive. */ export interface Wire { '@metadata'?: ImportedOptions }
 /** A callable. */
 export interface Callable<T = string> { (value?: T): T; [key: string]: unknown; }
 /** State values. */ export enum State { Ready = 'ready', Done = 'done' }
@@ -178,6 +179,13 @@ describe('real API Extractor declaration generation', () => {
     );
     expect(read.source?.path).toBe(entrypoints[0].source);
     expect(read.source?.line).toBeGreaterThan(0);
+    const directive = symbol('Wire').declarations[0].members[0];
+    expect(directive.source?.path).toBe(entrypoints[0].source);
+    expect(
+      directive.excerptTokens.some(
+        (token) => token.href === '/docs/api/fixture/peer/ExternalOptions'
+      )
+    ).toBe(true);
     const members = symbol('Transport').declarations[0].members;
     expect(
       members.some((item) =>
@@ -333,8 +341,13 @@ describe('real API Extractor declaration generation', () => {
     expect(() => readFileSync(path.join(output, 'obsolete.json'))).toThrow();
   }, 120000);
 });
-it('reconciles all 9 SDK projects and 37 typed import entrypoints', () => {
-  expect(SDK_ENTRYPOINTS).toHaveLength(37);
+it('reconciles all 9 SDK projects and 46 typed import entrypoints', () => {
+  expect(SDK_ENTRYPOINTS).toHaveLength(46);
+  expect(SDK_ENTRYPOINTS.find((entry) => entry.id === 'angular/chat/a2ui')).toMatchObject({
+    importPath: '@threadplane/angular/chat/a2ui',
+    framework: 'angular',
+    docLibrary: 'chat',
+  });
   expect(new Set(SDK_ENTRYPOINTS.map((entry) => entry.project)).size).toBe(9);
   expect(() => validateRegistry(root, SDK_ENTRYPOINTS)).not.toThrow();
   expect(() =>
@@ -351,6 +364,21 @@ it('reconciles all 9 SDK projects and 37 typed import entrypoints', () => {
   ).toThrow('angular/testing');
 });
 
+it.each([
+  ['a2ui/foundation', 'shared'],
+  ['angular/a2ui/foundation', 'angular'],
+  ['react/a2ui/foundation', 'react'],
+  ['a2ui/v1', 'shared'],
+  ['angular/a2ui/v1', 'angular'],
+  ['react/a2ui/v1', 'react'],
+])('documents the %s entry point under A2UI', (id, framework) => {
+  expect(SDK_ENTRYPOINTS.find((entry) => entry.id === id)).toMatchObject({
+    importPath: `@threadplane/${id}`,
+    framework,
+    docLibrary: 'a2ui',
+  });
+});
+
 it('classifies the session packages as framework-neutral and the bindings by framework', () => {
   const framework = (id: string) =>
     SDK_ENTRYPOINTS.find((entry) => entry.id === id)?.framework;
@@ -359,8 +387,10 @@ it('classifies the session packages as framework-neutral and the bindings by fra
     expect(framework(id), id).toBe('shared');
   for (const id of ['angular', 'angular/testing', 'angular/chat', 'angular/chat/debug', 'angular/render'])
     expect(framework(id), id).toBe('angular');
-  expect(framework('react')).toBe('react');
-  // Every package an Angular application installs is published.
+  for (const entry of SDK_ENTRYPOINTS.filter(({ project }) => project === 'react')) {
+    expect(entry, entry.id).toMatchObject({ framework: 'react', status: 'published' });
+  }
+  // Shared packages and Angular entry points are also public.
   for (const id of ['core', 'angular', 'angular/testing', 'content', 'langgraph', 'ag-ui'])
     expect(SDK_ENTRYPOINTS.find((entry) => entry.id === id)?.status, id).toBe('published');
 });

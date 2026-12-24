@@ -1,6 +1,9 @@
 'use client';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { projectDebugValue } from './bounded-value.js';
+import { useChatViewport } from '../chat/internal/use-chat-viewport.js';
+import { useIsomorphicLayoutEffect } from '../chat/internal/isomorphic-layout-effect.js';
+import { DebugDecisions } from './debug-decisions.js';
 import { StateDiff } from './debug-state-diff.js';
 import {
   createDebugPreferences,
@@ -19,6 +22,12 @@ export function ChatDebug(props: ChatDebugProps) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const [width, setWidth] = useState<number>();
+  const [height, setHeight] = useState<number>();
+  const [percent, setPercent] = useState(0);
+  const drag = useRef({ start: 0, size: 0 });
+  const notify = useRef(props.onDockSizeChange);
   const preferences = useRef<
     | {
         key: string | undefined;
@@ -53,6 +62,40 @@ export function ChatDebug(props: ChatDebugProps) {
     preferences.current = { key: props.storageKey, owner };
     setUi(owner.restore());
   }, [props.storageKey, props.defaultOpen, props.defaultDock]);
+  const bottom = ui.dock === 'bottom';
+  const direction = ui.dock === 'left' ? 1 : -1;
+  useChatViewport(panel, ui.open);
+  useIsomorphicLayoutEffect(() => {
+    notify.current = props.onDockSizeChange;
+  });
+  useIsomorphicLayoutEffect(() => {
+    const element = panel.current;
+    const win = element?.ownerDocument.defaultView;
+    if (!element || !win || !ui.open) return;
+    const measure = () => {
+      const size = bottom ? element.offsetHeight : element.offsetWidth;
+      const extent = bottom ? win.innerHeight : win.innerWidth;
+      setPercent(Math.round((100 * size) / extent));
+      notify.current?.(ui.dock, size);
+    };
+    measure();
+    const observer = win.ResizeObserver && new win.ResizeObserver(measure);
+    observer?.observe(element, { box: 'border-box' });
+    win.addEventListener('resize', measure);
+    return () => {
+      observer?.disconnect();
+      win.removeEventListener('resize', measure);
+      notify.current?.(ui.dock, 0);
+    };
+  }, [bottom, ui.open, ui.dock]);
+  const currentSize = () =>
+    (bottom ? panel.current?.offsetHeight : panel.current?.offsetWidth) ?? 0;
+  const resize = (size: number) => {
+    const win = panel.current?.ownerDocument.defaultView;
+    if (!win) return;
+    if (bottom) setHeight(Math.min(win.innerHeight * 0.6, Math.max(160, size)));
+    else setWidth(Math.min(win.innerWidth * 0.5, Math.max(300, size)));
+  };
   const change = (next: DebugPreferences) => {
     if (next.open !== ui.open) props.onOpenChange?.(next.open);
     setUi(next);
@@ -64,14 +107,23 @@ export function ChatDebug(props: ChatDebugProps) {
     if (ownsFocus) launcher.current?.focus();
   };
   useEffect(() => {
-    if (!ui.open) return;
+    if (!ui.open || props.closeOnOutsideClick === false) return;
     let active = true;
     let dismissal: ReturnType<typeof setTimeout> | undefined;
     const outside = (event: MouseEvent) => {
       if (
         dismissal === undefined &&
         root.current &&
-        !event.composedPath().includes(root.current)
+        !event.composedPath().includes(root.current) &&
+        !event
+          .composedPath()
+          .some(
+            (node) =>
+              node instanceof Element &&
+              node.matches(
+                'dialog, [aria-modal="true"], [role="menu"], [role="listbox"]'
+              )
+          )
       ) {
         // Activate the target before closing: a host layout change on pointerdown
         // can otherwise move it before the click. Outside closing never steals focus.
@@ -94,16 +146,23 @@ export function ChatDebug(props: ChatDebugProps) {
       if (dismissal !== undefined) clearTimeout(dismissal);
       document.removeEventListener('click', outside, true);
     };
-  }, [ui]);
-  const tabKey = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const tabs: DebugTab[] = ['state', 'timeline'];
+  }, [ui, props.closeOnOutsideClick]);
+  const tabs: readonly DebugTab[] =
+    props.decisions === undefined
+      ? ['state', 'timeline']
+      : ['state', 'timeline', 'decisions'];
+  // A stored tab that is not offered (Decisions without the prop) shows the
+  // first tab; rendering never rewrites the stored choice.
+  const activeTab: DebugTab = tabs.includes(ui.tab) ? ui.tab : tabs[0];
+  const tabKey = (event: KeyboardEvent<HTMLButtonElement>, from: DebugTab) => {
+    const at = tabs.indexOf(from);
     let tab: DebugTab;
-    if (event.key === 'Home') tab = 'state';
-    else if (event.key === 'End') tab = 'timeline';
-    else if (
-      ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(event.key)
-    )
-      tab = tabs[1 - tabs.indexOf(ui.tab)];
+    if (event.key === 'Home') tab = tabs[0];
+    else if (event.key === 'End') tab = tabs[tabs.length - 1];
+    else if (['ArrowRight', 'ArrowDown'].includes(event.key))
+      tab = tabs[(at + 1) % tabs.length];
+    else if (['ArrowLeft', 'ArrowUp'].includes(event.key))
+      tab = tabs[(at - 1 + tabs.length) % tabs.length];
     else return;
     event.preventDefault();
     change({ ...ui, tab });
@@ -137,80 +196,136 @@ export function ChatDebug(props: ChatDebugProps) {
       )}
       {ui.open && (
         <section
+          ref={panel}
+          style={bottom ? { height } : { width }}
           id={`${id}-panel`}
           role="region"
           aria-labelledby={`${id}-title`}
           data-dock={ui.dock}
           className="tp-debug__panel"
           onKeyDown={(event) => {
-            if (event.key === 'Escape') {
+            if (
+              event.key === 'Escape' &&
+              !event.defaultPrevented &&
+              !event.nativeEvent.isComposing &&
+              !(event.target as Element).closest(
+                'dialog[open], [aria-modal="true"]'
+              )
+            ) {
+              event.preventDefault();
               event.stopPropagation();
               close();
             }
           }}
         >
-          <header>
-            <h2 id={`${id}-title`}>Chat debug</h2>
-            <button type="button" onClick={close}>
-              Close debug panel
-            </button>
-          </header>
-          <div role="group" aria-label="Debug dock">
-            {(['left', 'right', 'bottom'] as const).map((dock) => (
-              <button
-                type="button"
-                key={dock}
-                aria-pressed={dock === ui.dock}
-                onClick={() => change({ ...ui, dock })}
-              >
-                Dock {dock}
-              </button>
-            ))}
-          </div>
-          <div role="tablist" aria-label="Debug views">
-            {(['state', 'timeline'] as const).map((tab) => (
-              <button
-                type="button"
-                key={tab}
-                id={`${id}-${tab}`}
-                data-tab={tab}
-                role="tab"
-                tabIndex={ui.tab === tab ? 0 : -1}
-                aria-selected={ui.tab === tab}
-                aria-controls={`${id}-content`}
-                onKeyDown={tabKey}
-                onClick={() => change({ ...ui, tab })}
-              >
-                {tab === 'state' ? 'State' : 'Timeline'}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            disabled={props.activity?.busy || !props.onRefresh}
-            onClick={() => {
-              props.onRefresh?.({
-                contextKey: props.contextKey,
-                pageGeneration: page?.pageGeneration ?? null,
-              });
-            }}
-          >
-            Refresh checkpoints
-          </button>
-          {props.activity?.status && (
-            <p role="status">{props.activity.status}</p>
-          )}
           <div
-            role="tabpanel"
-            id={`${id}-content`}
-            aria-labelledby={`${id}-${ui.tab}`}
-          >
-            <DebugContent
-              key={scope}
-              {...props}
-              checkpointPage={page}
-              tab={ui.tab}
-            />
+            role="separator"
+            aria-label="Resize chat debug"
+            aria-orientation={bottom ? 'horizontal' : 'vertical'}
+            aria-valuenow={percent}
+            tabIndex={0}
+            className="tp-debug__resize"
+            onPointerDown={(event) => {
+              if (event.button !== 0 || !event.isPrimary) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              drag.current = {
+                start: bottom ? event.clientY : event.clientX,
+                size: currentSize(),
+              };
+            }}
+            onPointerMove={(event) => {
+              if (!event.currentTarget.hasPointerCapture(event.pointerId))
+                return;
+              const delta =
+                (bottom ? event.clientY : event.clientX) - drag.current.start;
+              resize(drag.current.size + direction * delta);
+            }}
+            onKeyDown={(event) => {
+              const minus = bottom ? 'ArrowUp' : 'ArrowLeft';
+              const plus = bottom ? 'ArrowDown' : 'ArrowRight';
+              if (event.key !== minus && event.key !== plus) return;
+              event.preventDefault();
+              resize(
+                currentSize() + direction * (event.key === minus ? -16 : 16)
+              );
+            }}
+          />
+          <div className="tp-debug__scroll">
+            <header>
+              <h2 id={`${id}-title`}>Chat debug</h2>
+              <div role="group" aria-label="Debug dock">
+                {(['left', 'bottom', 'right'] as const).map((dock) => (
+                  <button
+                    type="button"
+                    key={dock}
+                    title={`Dock ${dock}`}
+                    aria-pressed={dock === ui.dock}
+                    onClick={() => change({ ...ui, dock })}
+                  >
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <rect x="2" y="3" width="16" height="14" rx="3" />
+                      <path d={dock === 'bottom' ? 'M3 12h14' : dock === 'left' ? 'M8 4v12' : 'M12 4v12'} />
+                    </svg>
+                    <span>Dock {dock}</span>
+                  </button>
+                ))}
+              </div>
+              <button type="button" title="Close debug panel" onClick={close}>
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round">
+                  <path d="M5 5l10 10M15 5L5 15" />
+                </svg>
+                <span>Close debug panel</span>
+              </button>
+            </header>
+            <div role="tablist" aria-label="Debug views">
+              {tabs.map((tab) => (
+                <button
+                  type="button"
+                  key={tab}
+                  id={`${id}-${tab}`}
+                  data-tab={tab}
+                  role="tab"
+                  tabIndex={activeTab === tab ? 0 : -1}
+                  aria-selected={activeTab === tab}
+                  aria-controls={`${id}-content`}
+                  onKeyDown={(event) => tabKey(event, tab)}
+                  onClick={() => change({ ...ui, tab })}
+                >
+                  {tab === 'state'
+                    ? 'State'
+                    : tab === 'timeline'
+                    ? 'Timeline'
+                    : 'Decisions'}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              disabled={props.activity?.busy || !props.onRefresh}
+              onClick={() => {
+                props.onRefresh?.({
+                  contextKey: props.contextKey,
+                  pageGeneration: page?.pageGeneration ?? null,
+                });
+              }}
+            >
+              Refresh checkpoints
+            </button>
+            {props.activity?.status && (
+              <p role="status">{props.activity.status}</p>
+            )}
+            <div
+              role="tabpanel"
+              id={`${id}-content`}
+              aria-labelledby={`${id}-${activeTab}`}
+            >
+              <DebugContent
+                key={scope}
+                {...props}
+                checkpointPage={page}
+                tab={activeTab}
+              />
+            </div>
           </div>
         </section>
       )}
@@ -237,6 +352,13 @@ function DebugContent(props: ChatDebugProps & { readonly tab: DebugTab }) {
     sameSelection(selection, props.inspection.selection)
       ? props.inspection
       : undefined;
+  if (props.tab === 'decisions')
+    return (
+      <>
+        <h3>Model decisions</h3>
+        <DebugDecisions decisions={props.decisions ?? []} />
+      </>
+    );
   if (props.tab === 'timeline')
     return (
       <>

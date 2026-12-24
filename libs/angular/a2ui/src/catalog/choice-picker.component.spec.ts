@@ -1,116 +1,114 @@
-import { describe, it, expect } from 'vitest';
-import type { RenderHost } from '@threadplane/angular/render';
+import { TestBed } from '@angular/core/testing';
+import { RENDER_HOST } from '@threadplane/angular/render';
+import { expect, it, vi } from 'vitest';
 import { A2uiChoicePickerComponent } from './choice-picker.component';
-import { emitBinding } from './emit-binding';
 
-function makeHost(): { host: RenderHost; writes: Array<[string, unknown]> } {
-  const writes: Array<[string, unknown]> = [];
-  const host: RenderHost = {
-    set: (p, v) => writes.push([p, v]),
-    emit: () => { /* noop */ },
-    result: () => { /* noop */ },
-  };
-  return { host, writes };
+function mount(inputs: Record<string, unknown> = {}) {
+  const set = vi.fn();
+  TestBed.configureTestingModule({
+    providers: [
+      {
+        provide: RENDER_HOST,
+        useValue: { set, emit: vi.fn(), result: vi.fn() },
+      },
+    ],
+  });
+  const fixture = TestBed.createComponent(A2uiChoicePickerComponent);
+  for (const [key, value] of Object.entries(inputs))
+    fixture.componentRef.setInput(key, value);
+  fixture.detectChanges();
+  const host: HTMLElement = fixture.nativeElement;
+  return { fixture, set, host };
 }
 
-describe('A2uiChoicePickerComponent — v0.9 protocol', () => {
-  // NOTE: Angular signal-based inputs can't be tested via TestBed without the
-  // angular() vite plugin (NG0303). v0.9: `value` (string[]) holds the current
-  // selection; `variant` 'mutuallyExclusive' (default) is single-select radio
-  // semantics, 'multipleSelection' is multi-select; `displayStyle` picks
-  // 'checkbox' rows (default) or 'chips'; `filterable` shows a client-side
-  // option filter. Writes go back through the `value` binding.
+const options = [
+  { label: 'Engineering', value: 'eng' },
+  { label: 'Marketing', value: 'mkt' },
+  { label: 'Design', value: 'dsn' },
+];
+const defaults = { options, value: ['eng'], _bindings: { value: '/team' } };
 
-  it('exports the component class', () => {
-    expect(A2uiChoicePickerComponent).toBeDefined();
+it('shows every option after a stream turns filtering off', () => {
+  const { fixture, host } = mount({ ...defaults, filterable: true });
+  const filter = host.querySelector<HTMLInputElement>('input[type=text]')!;
+  filter.value = 'missing';
+  filter.dispatchEvent(new Event('input'));
+  fixture.detectChanges();
+  expect(host.querySelectorAll('input[type=radio]')).toHaveLength(0);
+  fixture.componentRef.setInput('filterable', false);
+  fixture.detectChanges();
+  expect(host.querySelector('input[type=text]')).toBeNull();
+  expect(host.querySelectorAll('input[type=radio]')).toHaveLength(3);
+});
+
+it.each(['checkbox', 'chips'])(
+  'writes %s selections once in option order even with a hidden selection',
+  (displayStyle) => {
+    const { fixture, host, set } = mount({
+      ...defaults,
+      value: ['dsn'],
+      displayStyle,
+      variant: 'multipleSelection',
+      filterable: true,
+      options: [...options, options[0]],
+    });
+    const filter = host.querySelector<HTMLInputElement>('input[type=text]')!;
+    filter.value = 'Engineering';
+    filter.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const controls = host.querySelectorAll<HTMLElement>('input[type=checkbox],button');
+    expect(controls).toHaveLength(1);
+    controls[0].click();
+    expect(set).toHaveBeenCalledExactlyOnceWith('/team', ['eng', 'dsn']);
+  }
+);
+
+it('replaces the single selection with an array', () => {
+  const { host, set } = mount(defaults);
+  const radios = host.querySelectorAll<HTMLInputElement>('input[type=radio]');
+  expect(radios).toHaveLength(3);
+  expect(radios[0].checked).toBe(true);
+  radios[1].click();
+  expect(set).toHaveBeenCalledWith('/team', ['mkt']);
+});
+
+it('retains hidden selections when filtering and toggling checkboxes', () => {
+  const { host, set, fixture } = mount({
+    ...defaults,
+    variant: 'multipleSelection',
+    filterable: true,
   });
+  const search = host.querySelector<HTMLInputElement>('input[type=text]')!;
+  const filter = (value: string) => {
+    search.value = value;
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    return host.querySelectorAll<HTMLInputElement>('input[type=checkbox]');
+  };
+  expect(filter('ING')).toHaveLength(2);
+  filter('Design')[0].click();
+  expect(set).toHaveBeenCalledWith('/team', ['eng', 'dsn']);
+  fixture.componentRef.setInput('value', ['eng', 'dsn']);
+  expect(filter('none')).toHaveLength(0);
+  const all = filter('');
+  expect(all).toHaveLength(3);
+  expect(all[2].checked).toBe(true);
+  all[0].click();
+  expect(set).toHaveBeenLastCalledWith('/team', ['dsn']);
+});
 
-  describe('isSingleSelect logic', () => {
-    const isSingle = (variant: string) => variant !== 'multipleSelection';
-    it('is single-select for mutuallyExclusive (default)', () =>
-      expect(isSingle('mutuallyExclusive')).toBe(true));
-    it('is multi-select for multipleSelection', () =>
-      expect(isSingle('multipleSelection')).toBe(false));
+it('toggles multi-select chips without duplicate values', () => {
+  const { host, set } = mount({
+    ...defaults,
+    variant: 'multipleSelection',
+    displayStyle: 'chips',
   });
-
-  describe('isSelected logic', () => {
-    const isSelected = (value: string[], v: string) => value.includes(v);
-    it('returns true when value contains the option', () => {
-      expect(isSelected(['a', 'b'], 'a')).toBe(true);
-    });
-    it('returns false when value does not contain the option', () => {
-      expect(isSelected(['a', 'b'], 'c')).toBe(false);
-    });
-    it('returns false when value is empty', () => {
-      expect(isSelected([], 'a')).toBe(false);
-    });
-  });
-
-  describe('single-select emit logic (mutuallyExclusive)', () => {
-    it('writes the value binding with a one-element array', () => {
-      const { host, writes } = makeHost();
-      const bindings = { value: '/department' };
-      emitBinding(host, bindings, 'value', ['Engineering']);
-      expect(writes).toEqual([['/department', ['Engineering']]]);
-    });
-  });
-
-  describe('multi-select toggle logic (multipleSelection)', () => {
-    const toggle = (current: string[], value: string, checked: boolean): string[] => {
-      const result = [...current];
-      const idx = result.indexOf(value);
-      if (checked && idx === -1) result.push(value);
-      else if (!checked && idx !== -1) result.splice(idx, 1);
-      return result;
-    };
-
-    it('adds value when checked', () => {
-      expect(toggle(['a'], 'b', true)).toEqual(['a', 'b']);
-    });
-    it('removes value when unchecked', () => {
-      expect(toggle(['a', 'b'], 'a', false)).toEqual(['b']);
-    });
-    it('does not duplicate when value already selected', () => {
-      expect(toggle(['a', 'b'], 'a', true)).toEqual(['a', 'b']);
-    });
-    it('is a no-op when removing a value not in selections', () => {
-      expect(toggle(['a'], 'b', false)).toEqual(['a']);
-    });
-
-    it('writes binding with actual array (not JSON string)', () => {
-      const { host, writes } = makeHost();
-      const bindings = { value: '/colors' };
-      emitBinding(host, bindings, 'value', ['red', 'blue']);
-      expect(writes).toHaveLength(1);
-      expect(writes[0][0]).toBe('/colors');
-      expect(writes[0][1]).toEqual(['red', 'blue']);
-      expect(Array.isArray(writes[0][1])).toBe(true);
-    });
-  });
-
-  describe('filter logic (filterable)', () => {
-    const filterOptions = (
-      options: { label: string; value: string }[],
-      filter: string,
-    ) => {
-      const f = filter.trim().toLowerCase();
-      return f ? options.filter(o => o.label.toLowerCase().includes(f)) : options;
-    };
-    const opts = [
-      { label: 'Engineering', value: 'eng' },
-      { label: 'Marketing', value: 'mkt' },
-      { label: 'Design', value: 'dsn' },
-    ];
-
-    it('shows all options when the filter is empty', () => {
-      expect(filterOptions(opts, '')).toEqual(opts);
-    });
-    it('filters by label, case-insensitively', () => {
-      expect(filterOptions(opts, 'eng')).toEqual([opts[0]]);
-      expect(filterOptions(opts, 'ING')).toEqual([opts[0], opts[1]]);
-    });
-    it('returns empty when nothing matches', () => {
-      expect(filterOptions(opts, 'zzz')).toEqual([]);
-    });
-  });
+  const buttons = host.querySelectorAll('button');
+  expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+  buttons[0].click();
+  buttons[1].click();
+  expect(set.mock.calls).toEqual([
+    ['/team', []],
+    ['/team', ['eng', 'mkt']],
+  ]);
 });

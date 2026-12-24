@@ -1,7 +1,11 @@
 'use client';
-import { useState, useSyncExternalStore, type ReactNode } from 'react';
-import { createA2uiMessageReader } from './message-reader.js';
-import { A2uiSurface, type A2uiSurfaceProps } from './surface.js';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createA2uiMessageReader,
+  type A2uiSurfaces,
+} from '@threadplane/content/a2ui';
+import type { RuntimeOptions } from '@threadplane/a2ui';
+import { A2uiSurface, type SurfaceOptions } from './surface.js';
 
 /**
  * The A2UI content of one assistant message. `MessageA2uiContent` from
@@ -21,59 +25,59 @@ export interface A2uiMessageContent {
   readonly skeleton?: ReactNode;
 }
 
-/** One message's A2UI content, and what its surfaces do with actions. */
-export interface A2uiMessageSurfacesProps
-  extends Pick<
-    A2uiSurfaceProps,
-    | 'onAction'
-    | 'onValidationError'
-    | 'functions'
-    | 'catalog'
-    | 'pendingFallback'
-    | 'className'
-  > {
+/** A cumulative chat message, runtime configuration and callbacks for its surfaces. */
+export interface A2uiMessageSurfacesProps extends SurfaceOptions {
   readonly content: A2uiMessageContent;
+  readonly runtime?: RuntimeOptions;
 }
-
-function Surfaces({ content, ...surface }: A2uiMessageSurfacesProps) {
-  const [reader] = useState(createA2uiMessageReader);
-  // Reading here, not in an effect, puts a finished surface in the first render, on the server too.
-  reader.read(content.source, content.streaming);
-  const snapshot = useSyncExternalStore(
-    reader.subscribe,
-    reader.getSnapshot,
-    reader.getSnapshot
+function Surfaces({
+  content: { source, streaming, skeleton },
+  runtime,
+  ...view
+}: A2uiMessageSurfacesProps) {
+  const reader = useRef<ReturnType<typeof createA2uiMessageReader> | null>(
+    null
   );
-  if (snapshot.surfaces.length === 0)
-    return content.streaming ? <>{content.skeleton}</> : null;
-  const surfaces = reader.surfaces();
+  const [result, setResult] = useState<{
+    store: A2uiSurfaces;
+    rejected: boolean;
+  }>(() =>
+    createA2uiMessageReader({
+      ...runtime,
+      readOnly: true,
+      send: undefined,
+    }).read(source, streaming)
+  );
+  useEffect(() => {
+    const current = createA2uiMessageReader();
+    reader.current = current;
+    return () => {
+      current.dispose();
+      reader.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    if (reader.current)
+      setResult(reader.current.read(source, streaming, runtime ?? {}));
+  }, [source, streaming, runtime]);
+  if (result?.rejected)
+    return <span role="status">This interactive message is unavailable.</span>;
+  const surfaces = result?.store.getSnapshot().surfaces;
+  if (!surfaces?.length) return streaming ? <>{skeleton}</> : null;
   return (
     <>
-      {snapshot.surfaces.map((item) => (
+      {surfaces.map((surface) => (
         <A2uiSurface
-          key={item.surfaceId}
-          {...surface}
-          surface={item}
-          surfaces={surfaces}
+          key={surface.surfaceId}
+          {...view}
+          surface={surface}
+          surfaces={result?.store}
         />
       ))}
     </>
   );
 }
-
-/**
- * Renders the surfaces one assistant message carries, from its A2UI envelope
- * source. It keeps one surfaces store for the message, reads each finished
- * line into it as the source grows, and renders every live surface with
- * `A2uiSurface`, in the order the surfaces went live. Edits made in a surface
- * stay in that store and survive later lines. While the message streams, the
- * last line is left until its newline arrives and `content.skeleton` stands in
- * until a surface is live; a finished message with no surface renders nothing.
- * A line that is not an A2UI envelope is skipped. A source that does not
- * extend what was already read, or another `messageId`, starts over and drops
- * the edits. `onAction`, `onValidationError`, `functions`, `catalog` and
- * `className` go to every surface.
- */
+/** Process completed JSONL frames in order. Changing the message ID releases the previous session. */
 export function A2uiMessageSurfaces(props: A2uiMessageSurfacesProps) {
   return <Surfaces key={props.content.messageId} {...props} />;
 }

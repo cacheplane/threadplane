@@ -118,7 +118,7 @@ export function OverflowMenu({
               ))}
             </ul>
           </div>,
-          portal.document.body
+          portal.container
         )}
     </>
   );

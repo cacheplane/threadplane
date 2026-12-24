@@ -56,7 +56,7 @@ export function createActions(
         const authoredContext = event.context as Readonly<Record<string, Data>>;
         for (const [key, value] of Object.entries(authoredContext))
           context[key] = plainRecord(value)
-            ? model[String(value.path).slice(1)]
+            ? model[String(value['@path']).slice(1)]
             : value;
         // A literal booking value cannot override a later visible edit.
         if (
@@ -67,11 +67,6 @@ export function createActions(
           )
         )
           return false;
-        const child = surface.components[String(component.child)];
-        const authored = child?.component === 'Text' ? child.text : undefined;
-        const label = plainRecord(authored)
-          ? model[String(authored.path).slice(1)]
-          : authored;
         activating = true;
         try {
           const timestamp = clock();
@@ -82,24 +77,14 @@ export function createActions(
           )
             throw Error('Invalid action timestamp');
           const payload = copyData({
-            version: 'v0.9',
+            version: '1.0',
             action: {
               name: event.name,
               surfaceId: surface.surfaceId,
               sourceComponentId: id,
               timestamp,
               context,
-              ...(typeof label === 'string' ? { label } : {}),
             },
-            ...(surface.sendDataModel
-              ? {
-                  metadata: {
-                    a2uiClientDataModel: {
-                      surfaces: { [surface.surfaceId]: model },
-                    },
-                  },
-                }
-              : {}),
           }) as unknown as Readonly<A2uiActionMessage>;
           // Clock/capture callbacks cannot resurrect retired or changed authority.
           if (

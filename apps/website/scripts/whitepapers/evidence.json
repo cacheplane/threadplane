@@ -3,39 +3,55 @@
   "baselineRevision": "1dd602924a0a42659ae04d73dbc7847ea916d7a4",
   "papers": {
     "overview": {
-      "reviewedAt": "2026-11-07",
-      "reviewDue": "2027-02-07",
-      "sourceSha256": "03d17c7875503154d39499780e2858ddfd83611ea60e6b30b1a373f99e19a3a0",
+      "reviewedAt": "2026-12-14",
+      "reviewDue": "2027-03-14",
+      "sourceSha256": "efc75e36e0d46e7b5b8c3bbcef829d14ef2d094181346e49a9c8d42e61ac1ccb",
       "sources": [
-        "https://ai.google.dev/gemini-api/docs/function-calling",
-        "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
+        "https://aistudio.google.com/docs/models",
         "https://angular.dev/reference/releases",
-        "https://developers.openai.com/api/docs/guides/reasoning",
-        "https://developers.openai.com/api/docs/guides/tools",
         "https://developers.openai.com/api/docs/models",
+        "https://docs.ag-ui.com/concepts/events",
+        "https://docs.ag-ui.com/concepts/interrupts",
+        "https://docs.ag-ui.com/introduction",
+        "https://docs.ag-ui.com/spec/1.0/basic/transports/http-sse",
+        "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-agui.html",
+        "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-http-protocol-contract.html",
+        "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-oauth.html",
+        "https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-sessions.html",
+        "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-anthropic-claude-haiku-4-5.md",
+        "https://docs.langchain.com/langsmith/auth",
+        "https://docs.langchain.com/langsmith/custom-auth",
+        "https://docs.langchain.com/langsmith/deployments",
+        "https://docs.langchain.com/langsmith/evaluation",
+        "https://docs.langchain.com/langsmith/evaluation-concepts",
         "https://docs.langchain.com/langsmith/observability",
-        "https://docs.langchain.com/oss/javascript/deepagents/retrieval",
-        "https://docs.langchain.com/oss/javascript/langgraph/interrupts",
-        "https://docs.langchain.com/oss/javascript/langgraph/persistence",
-        "https://huggingface.co/Qwen/Qwen3.8-27B/raw/main/README.md",
-        "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+        "https://docs.langchain.com/langsmith/observability-quickstart",
+        "https://docs.langchain.com/langsmith/threads",
+        "https://docs.langchain.com/oss/python/langgraph/interrupts",
+        "https://docs.langchain.com/oss/python/langgraph/persistence",
+        "https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/",
+        "https://learn.microsoft.com/en-us/agent-framework/integrations/ag-ui/human-in-the-loop",
+        "https://mastra.ai/docs/agents/agent-approval",
         "https://platform.claude.com/docs/en/models/overview",
+        "https://pypi.org/pypi/ag-ui-langgraph/json",
+        "https://pypi.org/pypi/ag-ui-strands/json",
+        "https://pypi.org/pypi/agent-framework-ag-ui/json",
+        "https://pypi.org/pypi/strands-agents/json",
         "https://react.dev/versions",
-        "https://www.anthropic.com/research/building-effective-agents",
-        "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
-        "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
-        "https://www.anthropic.com/research/managed-agents"
+        "https://registry.npmjs.org/@ag-ui/mastra/latest",
+        "https://strandsagents.com/latest/documentation/docs/user-guide/concepts/model-providers/amazon-bedrock/"
       ],
       "claimCategories": [
-        "model capabilities and limits",
-        "agent architecture",
-        "evaluation and reliability"
+        "runtime and bridge versions",
+        "deployment, authentication and tracing",
+        "model catalogs and lifecycle",
+        "framework release status"
       ]
     },
     "angular": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "b539e925ebd234bb4fc539dd5f4499000bf3ddf5e3d976f429eea107fd537887",
+      "sourceSha256": "d72e2fae4a41097387d07b4e35fa824c66f3dbbceb291a9146272ad9334ee8eb",
       "sources": [
         "https://a2a-protocol.org/latest/specification/",
         "https://a2ui.org/specification/v1.0-a2ui/",
@@ -66,7 +82,7 @@
     "render": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "5165e149fdf6afac6e6344c630458f2b322584954b22e0b9a881581040dadac2",
+      "sourceSha256": "9ddd1a97fe8a7e433a03a9c8caddcf20e082cbb225a7eef9686a290ba9a06104",
       "sources": [
         "https://a2ui.org/specification/v1.0-a2ui/",
         "https://angular.dev/reference/releases",
@@ -92,7 +108,7 @@
     "chat": {
       "reviewedAt": "2026-11-07",
       "reviewDue": "2027-02-07",
-      "sourceSha256": "b2f8d14713b8783a1c9051d4904e4ca04c6f6c4f9d2943d598a145525735e462",
+      "sourceSha256": "dc9d26aea63ec7c77bd0bd65d425d5e2d6433c4e74a4a81f8b24a8216d7f5140",
       "sources": [
         "https://angular.dev/reference/releases",
         "https://docs.langchain.com/langsmith/observability",
@@ -119,84 +135,56 @@
       "pointer": [
         "version"
       ],
-      "value": "0.0.0"
-    },
-    {
-      "file": "libs/core/package.json",
-      "pointer": [
-        "private"
-      ],
-      "value": true
+      "value": "0.5.0-rc.3"
     },
     {
       "file": "libs/content/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.0.0"
-    },
-    {
-      "file": "libs/content/package.json",
-      "pointer": [
-        "private"
-      ],
-      "value": true
+      "value": "0.5.0-rc.3"
     },
     {
       "file": "libs/angular/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.0.0"
-    },
-    {
-      "file": "libs/angular/package.json",
-      "pointer": [
-        "private"
-      ],
-      "value": true
+      "value": "0.5.0-rc.3"
     },
     {
       "file": "libs/react/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.0.0"
-    },
-    {
-      "file": "libs/react/package.json",
-      "pointer": [
-        "private"
-      ],
-      "value": true
+      "value": "0.5.0-rc.3"
     },
     {
       "file": "libs/langgraph/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.3.7"
+      "value": "0.5.0-rc.3"
     },
     {
       "file": "libs/ag-ui/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.3.7"
+      "value": "0.5.0-rc.3"
     },
     {
       "file": "libs/a2ui/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.3.7"
+      "value": "0.5.0-rc.3"
     },
     {
       "file": "libs/middleware/package.json",
       "pointer": [
         "version"
       ],
-      "value": "0.0.2"
+      "value": "0.1.0"
     },
     {
       "file": "package-lock.json",
@@ -214,7 +202,7 @@
         "node_modules/@angular/core",
         "version"
       ],
-      "value": "21.1.6"
+      "value": "21.2.28"
     },
     {
       "file": "package-lock.json",
@@ -232,7 +220,7 @@
         "node_modules/@ag-ui/client",
         "version"
       ],
-      "value": "1.0.1"
+      "value": "1.0.5"
     },
     {
       "file": "package-lock.json",
@@ -241,7 +229,7 @@
         "node_modules/@ag-ui/core",
         "version"
       ],
-      "value": "1.0.1"
+      "value": "1.0.5"
     },
     {
       "file": "package-lock.json",
@@ -250,7 +238,55 @@
         "node_modules/@json-render/core",
         "version"
       ],
-      "value": "0.16.0"
+      "value": "0.24.0"
+    },
+    {
+      "file": "libs/react/package.json",
+      "pointer": [
+        "peerDependencies",
+        "@threadplane/core"
+      ],
+      "value": "0.5.0-rc.3"
+    },
+    {
+      "file": "libs/react/package.json",
+      "pointer": [
+        "peerDependencies",
+        "@threadplane/content"
+      ],
+      "value": "0.5.0-rc.3"
+    },
+    {
+      "file": "libs/react/package.json",
+      "pointer": [
+        "peerDependencies",
+        "react"
+      ],
+      "value": "^19.2.4"
+    },
+    {
+      "file": "libs/react/package.json",
+      "pointer": [
+        "peerDependencies",
+        "react-dom"
+      ],
+      "value": "^19.2.4"
+    },
+    {
+      "file": "libs/angular/package.json",
+      "pointer": [
+        "peerDependencies",
+        "@angular/core"
+      ],
+      "value": "^20.0.0 || ^21.0.0 || ^22.0.0"
+    },
+    {
+      "file": "libs/ag-ui/package.json",
+      "pointer": [
+        "peerDependencies",
+        "@ag-ui/client"
+      ],
+      "value": "^1.0.4"
     }
   ]
 }

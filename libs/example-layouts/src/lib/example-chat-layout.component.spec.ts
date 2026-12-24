@@ -1,197 +1,89 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { ExampleChatLayoutComponent } from './example-chat-layout.component';
 
 @Component({
-  standalone: true,
   imports: [ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout>
-      <div main data-testid="main-content">Main Content</div>
-      <div sidebar data-testid="sidebar-content">Sidebar Content</div>
-    </example-chat-layout>
-  `,
-})
-class TestHostComponent {}
-
-@Component({
-  standalone: true,
-  imports: [ExampleChatLayoutComponent],
-  template: `
-    <example-chat-layout>
-      <div main data-testid="main-only">Main Only</div>
-    </example-chat-layout>
-  `,
-})
-class NoSidebarHostComponent {}
-
-@Component({
-  standalone: true,
-  imports: [ExampleChatLayoutComponent],
-  template: `
-    <example-chat-layout sidebarPosition="left" sidebarWidth="16rem">
-      <div main data-testid="main-content">Main</div>
-      <div sidebar data-testid="sidebar-content">Sidebar</div>
-    </example-chat-layout>
-  `,
-})
-class LeftSidebarHostComponent {}
-
-@Component({
-  standalone: true,
-  imports: [ExampleChatLayoutComponent],
-  template: `
-    <example-chat-layout sidebarWidth="20rem">
-      <div main data-testid="main-content">Main</div>
-      <div sidebar data-testid="sidebar-content">Sidebar</div>
-    </example-chat-layout>
-  `,
-})
-class CustomWidthHostComponent {}
-
-@Component({
-  standalone: true,
-  imports: [ExampleChatLayoutComponent],
-  template: `
-    <example-chat-layout title="LangGraph streaming" description="Watch an answer arrive.">
+    <example-chat-layout example="chat/messages" title="Chat messages" description="Watch an answer arrive.">
       <button headerActions type="button">New conversation</button>
-      <div main data-testid="conversation">Conversation</div>
-      <div sidebar data-testid="capability">Capability controls</div>
+      <textarea main></textarea>
+      <ul about><li>Message list</li></ul>
     </example-chat-layout>
   `,
 })
-class ChromeHostComponent {}
+class MessagesHost {}
+
+@Component({
+  imports: [ExampleChatLayoutComponent],
+  template: `
+    <example-chat-layout example="deep-agents/planning" title="Flight planning" description="Follow the plan.">
+      <textarea main></textarea>
+      <input sidebar />
+    </example-chat-layout>
+  `,
+})
+class PlanningHost {}
 
 describe('ExampleChatLayoutComponent', () => {
-  it('keeps the header and action in the conversation column and docs before capability controls', async () => {
-    await TestBed.configureTestingModule({ imports: [ChromeHostComponent] }).compileComponents();
-    const fixture = TestBed.createComponent(ChromeHostComponent);
+  it('gives guide-only examples a full workspace with a first action and a labelled About dialog', () => {
+    const fixture = TestBed.createComponent(MessagesHost);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const main = el.querySelector('.layout__main');
-    expect(main?.querySelector('header h1')?.textContent).toBe('LangGraph streaming');
-    expect(main?.querySelector('header button')?.textContent).toBe('New conversation');
-    expect(main?.querySelector('[data-testid="conversation"]')).toBeTruthy();
-    const sidebar = el.querySelector('.layout__sidebar');
-    expect(sidebar?.querySelector('h2')?.textContent).toBe('About this example');
-    expect(sidebar?.querySelector('p')?.textContent).toBe('Watch an answer arrive.');
-    expect(sidebar?.querySelector('.layout__about')?.nextElementSibling?.getAttribute('data-testid')).toBe('capability');
+    expect(el.querySelector('header h1')?.textContent).toBe('Chat messages');
+    expect(el.querySelector('header [headerActions]')?.textContent).toBe('New conversation');
+    expect(el.querySelector('.ex-task textarea')).toBeTruthy();
+    expect(el.querySelector('.ex-hint')?.textContent).toContain('Send a question');
+    expect(el.querySelector('aside, .ex-toggle, .ex-switch')).toBeNull();
+
+    const dialog = el.querySelector('dialog') as HTMLDialogElement;
+    expect(dialog.open).toBe(false);
+    expect(dialog.querySelector('h2')?.textContent).toBe('About this example');
+    expect(dialog.getAttribute('aria-labelledby')).toBe(dialog.querySelector('h2')?.id);
+    expect(dialog.querySelector('p')?.textContent).toBe('Watch an answer arrive.');
+    expect(dialog.querySelector('li')?.textContent).toBe('Message list');
+    // jsdom has no native modal implementation.
+    dialog.showModal = vi.fn();
+    dialog.close = vi.fn();
+    el.querySelector<HTMLButtonElement>('button[aria-label="About this example"]')?.click();
+    expect(dialog.showModal).toHaveBeenCalledOnce();
+    dialog.querySelector('button')?.click();
+    expect(dialog.close).toHaveBeenCalledOnce();
   });
 
-  it('preserves the main-only layout without empty header or docs chrome', async () => {
-    await TestBed.configureTestingModule({ imports: [NoSidebarHostComponent] }).compileComponents();
-    const fixture = TestBed.createComponent(NoSidebarHostComponent);
+  it('keeps the draft and live panel mounted across independent wide and compact controls', () => {
+    const fixture = TestBed.createComponent(PlanningHost);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('header')).toBeNull();
-    expect(el.querySelector('.layout__about')).toBeNull();
-  });
-
-  it('should render main and sidebar content', async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(TestHostComponent);
+    const layout = el.querySelector('.ex-layout') as HTMLElement;
+    const draft = el.querySelector('textarea') as HTMLTextAreaElement;
+    const panel = el.querySelector('aside[aria-label="Plan"] input') as HTMLInputElement;
+    const toggle = el.querySelector('.ex-toggle') as HTMLButtonElement;
+    const [chat, plan] = Array.from(el.querySelectorAll<HTMLButtonElement>('.ex-switch button'));
+    expect(el.querySelector('.ex-task .ex-notice')?.textContent).toContain('Fixed aviation data');
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(chat.textContent?.trim()).toBe('Chat');
+    expect(plan.textContent?.trim()).toBe('Plan');
+    expect(chat.getAttribute('aria-pressed')).toBe('true');
+    draft.value = 'Unsent';
+    panel.value = 'Selection';
+    toggle.click();
+    plan.click();
     fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="main-content"]')?.textContent).toBe('Main Content');
-    expect(el.querySelector('[data-testid="sidebar-content"]')?.textContent).toBe('Sidebar Content');
-  });
-
-  it('should render .layout and .layout--sidebar-right for default right position', async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(TestHostComponent);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(layout.classList.contains('ex-collapsed')).toBe(true);
+    expect(chat.getAttribute('aria-pressed')).toBe('false');
+    expect(plan.getAttribute('aria-pressed')).toBe('true');
+    expect(layout.classList.contains('ex-show-panel')).toBe(true);
+    chat.click();
     fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const layoutEl = el.querySelector('.layout');
-    expect(layoutEl).toBeTruthy();
-    expect(layoutEl?.classList.contains('layout--sidebar-right')).toBe(true);
-  });
-
-  it('should render .layout__main and .layout__sidebar containers', async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(TestHostComponent);
+    expect(layout.classList.contains('ex-show-panel')).toBe(false);
+    expect(layout.classList.contains('ex-collapsed')).toBe(true);
+    toggle.click();
     fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.layout__main')).toBeTruthy();
-    expect(el.querySelector('.layout__sidebar')).toBeTruthy();
-  });
-
-  it('should hide aside when no sidebar content is projected', async () => {
-    await TestBed.configureTestingModule({
-      imports: [NoSidebarHostComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(NoSidebarHostComponent);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('[data-testid="main-only"]')?.textContent).toBe('Main Only');
-    const aside = el.querySelector('aside');
-    expect(aside).toBeTruthy();
-    expect(aside?.children.length).toBe(0);
-  });
-
-  it('should apply layout--sidebar-left for left sidebar position', async () => {
-    await TestBed.configureTestingModule({
-      imports: [LeftSidebarHostComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(LeftSidebarHostComponent);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const layoutEl = el.querySelector('.layout');
-    expect(layoutEl?.classList.contains('layout--sidebar-left')).toBe(true);
-    expect(layoutEl?.classList.contains('layout--sidebar-right')).toBe(false);
-  });
-
-  it('should bind custom sidebar width as CSS custom property', async () => {
-    await TestBed.configureTestingModule({
-      imports: [CustomWidthHostComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(CustomWidthHostComponent);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const layoutEl = el.querySelector('.layout') as HTMLElement;
-    expect(layoutEl).toBeTruthy();
-    expect(layoutEl?.style.getPropertyValue('--example-layout-sidebar-width')).toBe('20rem');
-  });
-
-  it('should use default sidebarWidth of 18rem', async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(TestHostComponent);
-    fixture.detectChanges();
-
-    const el = fixture.nativeElement as HTMLElement;
-    const layoutEl = el.querySelector('.layout') as HTMLElement;
-    expect(layoutEl?.style.getPropertyValue('--example-layout-sidebar-width')).toBe('18rem');
-  });
-
-  it('should set host to full viewport height', async () => {
-    await TestBed.configureTestingModule({
-      imports: [TestHostComponent],
-    }).compileComponents();
-
-    const fixture = TestBed.createComponent(TestHostComponent);
-    fixture.detectChanges();
-
-    const hostEl = fixture.nativeElement.querySelector('example-chat-layout') as HTMLElement;
-    expect(hostEl).toBeTruthy();
+    expect(layout.classList.contains('ex-collapsed')).toBe(false);
+    expect(el.querySelector('textarea')?.value).toBe('Unsent');
+    expect(el.querySelector<HTMLInputElement>('aside input')?.value).toBe('Selection');
   });
 });

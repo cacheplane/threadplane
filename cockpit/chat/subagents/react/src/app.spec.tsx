@@ -249,7 +249,8 @@ it('keeps child observations in a default-closed disclosure and renders literal 
       ],
     })
   );
-  const disclosure = h.view.container.querySelector('details');
+  const panel = h.view.getByRole('complementary', { name: 'Pipeline' });
+  const disclosure = panel.querySelector('details');
   expect(disclosure).toBeTruthy();
   expect(disclosure?.open).toBe(false);
   expect(h.view.getByText('Child response observations')).toBeTruthy();
@@ -257,7 +258,9 @@ it('keeps child observations in a default-closed disclosure and renders literal 
   expect(h.view.queryByRole('button', { name: 'child output' })).toBeNull();
   expect(h.view.queryByText('private-namespace')).toBeNull();
   expect(h.view.getByText(/local observations/i)).toBeTruthy();
-  expect(h.view.getByText(/no live availability/i)).toBeTruthy();
+  expect(
+    h.view.getByText('Planning suggestions only. No live availability.').closest('dialog')
+  ).toBeNull();
 });
 it('omits the disclosure when no child text was observed', () => {
   const h = composition();

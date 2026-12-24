@@ -1,0 +1,58 @@
+---
+title: "Installation"
+description: "Set up the React render entry point, check its dependencies and verify a component renders locally."
+---
+
+# Set up React Render
+
+The `RenderSpec` component is part of `@threadplane/react/render`.
+That's an entry point in the React package.
+
+## Which packages do I need?
+
+Start with the [React installation guide](/docs/react/chat/getting-started/installation).
+You'll need React and React DOM (both `^19.2.4`), `@threadplane/react` and its matching `@threadplane/core` and `@threadplane/content` peers.
+The React package includes `@json-render/core@0.24.0`. If you import helpers such as `createDirectiveRegistry` directly, also declare `@json-render/core@0.24.0` in your application.
+
+You can skip the agent adapters for this example.
+If you also plan to render [A2UI surfaces](/docs/react/a2ui/getting-started/quickstart), include `@threadplane/a2ui`.
+
+## How do I check the installation?
+
+Let's render a single heading.
+Use this as `App.tsx` in your React app.
+
+~~~tsx
+'use client';
+
+import { RenderSpec, type ReactRenderRegistry } from '@threadplane/react/render';
+
+const registry: ReactRenderRegistry = {
+  Heading: ({ props }) => <h2>{String(props['title'])}</h2>,
+};
+
+export default function App() {
+  return (
+    <RenderSpec
+      registry={registry}
+      spec={{
+        root: 'trip',
+        elements: { trip: { type: 'Heading', props: { title: 'Portland' } } },
+      }}
+    />
+  );
+}
+~~~
+
+Start your application.
+You should see **Portland** in a second-level heading.
+Your components supply their own styles.
+If you use the default loading placeholder, the chat or A2UI stylesheet includes its styles.
+
+## Why is the page blank?
+
+Check the keys first.
+`root` must match an element ID, and `type` must match a registry key, including case.
+If you see a module resolution error, check that you've installed the React package in the app that imports `@threadplane/react/render`.
+
+In the [quickstart](/docs/react/render/getting-started/quickstart) we'll add a card and a fallback for a missing type.

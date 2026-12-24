@@ -224,7 +224,7 @@ const session = createSession({ threadId, url });
 ```
 
 - `getSnapshot` returns the core snapshot,
-  `{ status, messages, toolCalls, error?, plan?, usage?, state?, stateIssues?, interrupts?, subagents }`,
+  `{ status, messages, toolCalls, error?, plan?, decisions?, usage?, state?, stateIssues?, interrupts?, subagents }`,
   together with the protocol evidence behind it: `transcript`,
   `earlierSubagents`, `decision`, `reasoningDurations` and `run`. `messages` and
   `toolCalls` are what the two selectors above return, and keep their
@@ -719,15 +719,15 @@ const release = session.onRawEvent((event) => myView.apply(event));
 ```ts
 const session = createSession({
   url,
-  a2uiClientCapabilities: { supportedCatalogIds: ['basic'] },
+  a2uiRendererCapabilities: { '1.0': { supportedCatalogIds: ['https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'] } },
   telemetry: (payload) => collector.capture(payload),
   reportOperationFailure: (code) => cockpit.failed(code),
   devtools: { report, takeScriptedRun },
 });
 ```
 
-- `a2uiClientCapabilities` advertises A2UI catalog support to the agent. Every
-  request's state carries it under `a2ui_client_capabilities`, including after
+- `a2uiRendererCapabilities` advertises A2UI catalog support to the agent. Every
+  request's state carries it under `a2ui_renderer_capabilities`, including after
   a server state snapshot replaced the state. It is not part of the session's
   own state: `snapshot.state` and a state schema never see it. A state that is
   not a record is sent as it is, without the key.
@@ -756,6 +756,13 @@ const session = createSession({
   sends nothing itself: without the option nothing is collected, which is what
   a React app gets. In Angular, `provideAgent` supplies the factory as
   `context.developmentRuntime` and `@threadplane/angular/chat` supplies the collector.
+- `developmentTools` is a factory for the `devtools` hooks, for a framework
+  binding to pass through its session context. The session calls it once, at
+  creation, with `{ adapter: 'ag-ui' }`, and uses the `report` and
+  `takeScriptedRun` of what it returns as described below. It may return
+  `undefined`. A scripted run that has no `events` array is ignored. When
+  `devtools` is given, it is used alone and the factory is not called. A
+  factory that throws changes nothing.
 - `reportOperationFailure(code)` is told `unauthorized` for a 401 or 403 and
   `network_blocked` for a request that got no response. A request the session
   itself cancelled is not reported, and a reporter that throws changes
@@ -768,7 +775,7 @@ const session = createSession({
   be retried.
 - `devtools.report(cause, changed)` is called after each publication that
   changed a listed snapshot field (`messages`, `status`, `error`, `toolCalls`,
-  `state`, `interrupts`, `subagents`, `plan`, `usage`, `decision`,
+  `state`, `interrupts`, `subagents`, `plan`, `decisions`, `usage`, `decision`,
   `inputBlocked`, `clientTools`) with the names of those fields and never
   their values. `cause` is the protocol event's type, or `run:start`,
   `run:end`, `history` (a restored or reconciled thread) or `reset`.

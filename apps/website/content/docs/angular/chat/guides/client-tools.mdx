@@ -110,7 +110,7 @@ Inputs are optional because props arrive while the call streams, so the card rea
 
 ### The ask component that resumes the run
 
-`confirm_booking` is an `ask`: the model fills `summary`, and the run waits for a person. The component renders `<chat-approval-card>` and passes the pending ask as its `request`, so the booking reads like any other approval in `<chat>`: a warning panel with the title and summary, named actions with focus on the first, and the composer hint **Answer the approval to continue** while it waits. The card's `action` output calls the render host's `result({ confirmed })`, which the coordinator matches to the pending call by tool name and settles as that call's result.
+The model fills `summary` for the `confirm_booking` ask, and the run waits for a person. The component passes the pending ask to `<chat-approval-card>` as its `request` and sets `[autoFocus]="true"` to focus **Confirm booking**. By default, inline approvals preserve focus in the active control, including the composer. The composer shows **Answer the approval to continue** while the request is pending.
 
 <ExampleCode file="confirm-booking.component.ts" />
 

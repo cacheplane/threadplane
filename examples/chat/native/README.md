@@ -1,11 +1,10 @@
 # Native conversation example
 
-These private React and Angular examples use the installed native LangGraph
-runtime with Threadplane's corresponding bindings, owned Markdown, tool
-observations and a readonly supplied-trip recap. Both borrow the same application owner to open saved
-conversations, restore history and stream new responses. They are contributor
-examples, not published packages or replacements for the canonical Angular
-chat example. This does not establish general framework or release parity.
+Start with [React setup](https://threadplane.ai/docs/react/chat/getting-started/installation) or [skip to the commands](#setup-and-commands).
+
+The React and Angular apps use the same LangGraph backend.
+Open a saved trip, ask a follow-up question and compare the transcript with the trip recap.
+Both apps use the same code to restore history and stream the next reply.
 
 The application owns one `@threadplane/content/messages` projection per selected
 session. It adds authored trip-summary cards to the shared rows while preserving
@@ -15,7 +14,7 @@ retiring the selection disposes it.
 React trip recaps use the application-authored custom catalog
 `urn:threadplane:native:trip-summary:v1`. For associated completed typed tool
 calls, the application owns one private `createA2uiSurfaces` instance per
-assistant message ID and delivery generation. It applies literal A2UI v0.9
+assistant message ID and delivery generation. It applies literal A2UI 1.0
 descriptions with root `root` and seven component types: `Trip`, `Counts`,
 `Days`, `Day`, `Places`, `Place` and `Note`. Strict application validation and
 raw snapshot projection produce a frozen `@threadplane/react/render`
@@ -140,7 +139,7 @@ dispatches a command implicitly. Production tests exercise keyboard decisions,
 disabled pending actions, retained uncertain decisions and exact resume payloads;
 provenance requires the installed card's runtime and declarations.
 
-The React loaded-conversation directory uses the installed private `ThreadList`
+The React loaded-conversation directory uses the installed `ThreadList`
 view for its selection rows in page, popup, sidebar and sidenav presentations.
 The application still owns the supplied order, loaded-title filtering, selection,
 Refresh commands and all status/empty text. Its optional New action delegates
@@ -148,7 +147,7 @@ to the same application creation owner, with only that action disabled while
 creation is pending. The application still owns creation and resulting selection.
 The list issues no commands on mount or rerender. Retained rows keep their button DOM through navigation modes;
 the existing deliberate composer reset still applies when selecting another
-conversation. Other thread lifecycle actions and full T29 parity remain open.
+conversation.
 
 The full React directory also uses `renderActions` to place an application-owned
 controlled `OverflowMenu` beside each selection button. Its full Actions label
@@ -161,7 +160,7 @@ Pending disables only the copy item. The Actions trigger remains focusable and
 accepted selection closure returns focus before the clipboard promise settles;
 reopening shows a disabled pending item. Arrow/Home/End navigation, native
 Enter/Space, Escape before drawer dismissal, Tab/Shift+Tab and outside dismissal
-belong to the private menu. The app owns open state, clipboard execution and all
+belong to the menu. The app owns open state, clipboard execution and all
 feedback. Portals retain local theme/font/direction and suppress unavailable
 anchors during retained navigation collapse or drawer closure.
 Right-clicking a full-directory selection row opens the same command at the
@@ -199,8 +198,7 @@ Blank queries and absent matches preserve the plain original title (or full ID).
 Source text and React escaping remain intact, including Unicode case expansions.
 The callback supplies noninteractive phrasing content only; the original full
 label and timestamp description remain accessible. The library honors `null` and
-`false` output without fallback. Broader row templates, lifecycle, project,
-backend-wide search and history surfaces remain open; this is no public release or full T29 claim.
+`false` output without fallback.
 
 The shared directory projection copies only `metadata.pinned === true` into an
 optional readonly boolean `pinned: true`; false, missing and invalid values are
@@ -266,10 +264,9 @@ Archiving or restoring a selected conversation changes directory classification
 only. The selected transcript, composer draft, session and running response stay
 mounted and selected, with no reload, stop or navigation. Archived rows remain
 selectable. This deliberately differs from the Angular demo clearing selection
-when it archives. Remaining project actions, broader drag interaction parity and full thread lifecycle/T29
-parity remain open; the ThreadList row API is unchanged.
+when it archives.
 
-Native React full directories also compose permanent Delete through the private
+Native React full directories also compose permanent Delete through the
 controlled `ConfirmDialog`. Active menus keep Archive last; archived menus offer
 Copy, Unarchive and Delete. Compact rails remain selection-only. Confirmation
 captures the literal title and ID, warns about permanence and a selected draft,
@@ -288,8 +285,7 @@ an exact-ID 200 restores writes without replacing the selected session or draft;
 retry occurs. Confirmed IDs stay retired for the application owner's lifetime,
 including stale later reads. Deleting a nonselected conversation preserves the
 selected draft and running response; confirmed selected idle deletion clears only
-the still-matching selection, session and route. This is bounded private T22/T29
-composition, with no full overlay-stack or thread lifecycle parity claim.
+the still-matching selection, session and route.
 
 The shared directory projection copies valid backend `updated_at` strings into
 immutable optional epoch-millisecond `updatedAt` fields. Native React passes these
@@ -300,7 +296,7 @@ clock; explicit application Refresh and creation outcomes supply new timestamps.
 There is no periodic timer or background request. Angular receives the optional
 row field through the shared projection and retains its existing title-only UI.
 
-## React empty-conversation welcome (private T22/T23 slice)
+## React empty-conversation welcome
 
 Native React composes controlled `Welcome` and `WelcomeSuggestion` around the
 existing `ChatInput`. Suggestions appear only for a selected ready conversation
@@ -317,9 +313,7 @@ its draft and focus. Current application, conversation and eligibility checks
 expire stale controls before they can replace a newer draft.
 
 The application still owns selection, session lifetime, draft, submission, stop
-and disposal. The primitives add no internal lifecycle or network work. This is
-bounded private T22 presentation and T23 native composition; full parity and a
-public release remain open.
+and disposal. The primitives add no internal lifecycle or network work.
 
 The React composer passes its submission status to `ChatInput`'s `footer` slot.
 The persistent live region therefore sits inside the composer form after the
@@ -347,8 +341,7 @@ disables the buttons. Selection only prefills and focuses the same textarea;
 sending stays explicit. Current owner snapshots and the exact captured submission
 occurrence are checked both before and after capability reads. Committed owner,
 conversation, eligibility and submission changes expire old handlers, including
-A-B-A transitions. These presets are not AI-generated suggestions, and response
-completion makes no claim about graph effects or full T22/T23 parity.
+A-B-A transitions. The application supplies the presets.
 
 ## Setup and commands
 
@@ -513,8 +506,8 @@ and LangGraph (`angular-langgraph`). The explicit ordinary React shared-test
 profile still uses four packages without protocol declarations. Separately,
 each isolated foundation build runs four ordered library builds: core, A2UI
 protocol, content, then the selected binding. Installed package counts do not
-count these build steps. React consumes protocol declarations; neither native
-production bundle includes protocol JavaScript. Source edits use that same
+count these build steps. The React trip catalog loads the A2UI 1.0 runtime. The Angular
+example uses the shared message content without loading A2UI. Source edits use that same
 installed consumer and derived lockfile; they do not reinstall packages.
 A configured browser document owns its application and selected session;
 framework views borrow that owner.
@@ -570,8 +563,7 @@ activation calls that list's `scrollToLatest()` and `focus()` view controls,
 restoring following and moving focus to the region before the button disappears.
 Streaming while unpinned preserves reader position and draft focus. The local
 React placement keeps the sibling action within the conversation viewport;
-shared styles and composer/submission behavior are unchanged. This bounded T23
-slice adds no application commands, unread counts, or history loading.
+shared styles and composer/submission behavior are unchanged. The indicator does not load history or count unread messages.
 
 React passes `running` from the ready selected runtime to `MessageList`, which
 renders the typing indicator inside the conversation scroll region with
@@ -580,8 +572,7 @@ waits for text. First assistant text (including whitespace), tool/system last me
 idle/error, or replacing the selection clears that presentation. It uses
 `typingIndicator={{ announce: false }}` because the existing composer submission status owns the live
 announcement. The indicator adds no commands, subscriptions, focus changes, or
-draft/lifetime ownership. This is bounded text-only waiting presentation, not
-complete typing or runtime parity.
+draft/lifetime ownership.
 
 React displays the ready selected runtime's classified error through `ChatError`.
 Its message and detail are literal accessible text. This application's selection
@@ -701,8 +692,8 @@ an interactive session against a live endpoint.
 
 Add `?presentation=popup` to the native React example URL to keep the loaded
 conversation directory on the page and show the selected conversation in the
-installed private `ChatPopup` composition. Use `?presentation=sidebar` for the
-full-height private `ChatSidebar` instead. Its directory uses the persistent page
+installed `ChatPopup` composition. Use `?presentation=sidebar` for the
+full-height `ChatSidebar` instead. Its directory uses the persistent page
 slot, with “Keep page beside chat” enabled initially. On wider screens this
 reserves room beside the open panel; disabling the checkbox restores overlay
 mode. At 640px and below the panel always overlays at full viewport width with no
@@ -724,12 +715,11 @@ completion, retained DOM/draft, keyboard access, a hidden open-sidebar launcher,
 desktop geometry, layout preference changes, RTL placement, the 641px/640px
 boundary, and 390px/600px layouts with reachable Close and Send. Layout changes
 retain the directory filter, composer and active response without extra requests.
-It does not use a live model. These are bounded compositions, not complete Angular
-popup/sidebar/sidenav parity or a published package.
+It does not use a live model.
 
 ## React conversation navigation presentation
 
-Exact `?presentation=sidenav` opts into the installed private `ChatSidenav`
+Exact `?presentation=sidenav` opts into the installed `ChatSidenav`
 shell around the existing loaded-conversation directory. The selected
 conversation stays inline. Desktop navigation can expand to 18rem or collapse
 to 4rem; at widths of 700px and below the application chooses a non-modal
@@ -766,7 +756,7 @@ moves only after accepted visibility/mode changes. Hidden directory content is
 inert, and Tab can reach the surrounding page. Focus returns to the launcher when a focused backdrop is dismissed,
 or to the desktop toggle when a breakpoint removes it; an already focused page
 control retains focus. The backdrop covers page pointer targets while open.
-The compact rail uses the private `ThreadList.renderItem` full-row callback to
+The compact rail uses the `ThreadList.renderItem` full-row callback to
 return an application-owned `CompactThreadRow`. It owns the exact-ID selection
 button, full accessible name and tooltip, active state, decorative initial/pin and
 semantic timestamp description. Default full-directory action/title renderers are
@@ -779,8 +769,7 @@ code point of the trimmed title (or ID), with `?` for empty content, while keepi
 full accessible names, tooltips and pin/time descriptions. It has no extra New,
 filter or Refresh controls. The full directory remains mounted; compact rows
 remain mounted and hidden/inert when expanded or in either drawer state.
-The project Rename/Delete menus are described below. Backend search, other global
-shortcuts, debug ownership and full T30 parity remain open. Popup and sidebar
+The project Rename/Delete menus are described below. The example searches loaded conversations only. Popup and sidebar
 remain separate presentations.
 
 The palette searches titles from up to 50 already loaded conversations across
@@ -797,7 +786,7 @@ claimed keys and repeated activation do not accidentally select or dismiss.
 
 ## React message actions
 
-Assistant answers expose the installed private `MessageActions` view. Copy writes
+Assistant answers expose the installed `MessageActions` view. Copy writes
 the exact answer text through the browser Clipboard API only after explicit
 activation; reasoning and tool cards are excluded. The application owns pending,
 success and failure feedback. Pending blocks repeats, including while the source
@@ -814,7 +803,7 @@ forgets every rating; the group is named "Rate answer (kept on this page only)".
 Like Copy, rating stays available while that answer streams, so completing a
 response changes no control markup; it is absent for unsaved conversations. Regeneration remains a separate application capability.
 
-### Loaded project navigation (private React T29 slice)
+### Loaded project navigation
 
 `ProjectList` from `@threadplane/react/chat` presents a readonly supplied
 `ProjectListItem[]` (`id`, `name`) with controlled `activeProjectId` and
@@ -835,10 +824,10 @@ until reset. New project is always available when local storage is healthy; the
 larger project section appears for catalog/loaded entries, a retained filter or an
 open editor. Selection is ephemeral, while names persist only in this browser.
 New conversations use the selected project as described below, and pinned reordering still spans all loaded
-pins, including other projects. Confirmed deletion is described below; shared catalogs and full T29 parity remain open. Confirmed
+pins, including other projects. The deletion flow is described below. Confirmed
 conversation assignment/removal is described below. See the naming slice below for persistence behavior.
 
-### Project creation and browser-local names (private React T29 slice)
+### Project creation and browser-local names
 
 `ProjectList.renderActions(project)` receives the original readonly item and
 composes application-owned controls beside selection. Absent/null/false/undefined
@@ -866,10 +855,10 @@ transactions. This naming catalog has no cross-device sharing. The association s
 uses explicit backend conversation metadata commands.
 Project selection, naming and persistence preserve the selected conversation,
 transcript, composer draft and running session without extra network calls.
-Confirmed project deletion is described below; shared catalogs and full T29 parity remain open. Confirmed
+The deletion flow is described below. Confirmed
 conversation assignment/removal is described below.
 
-### Native project action menus (private React T29/T30 slice)
+### Native project action menus
 
 Native full project rows compose the existing controlled `OverflowMenu` through
 `ProjectList.renderActions`. Each contextual **More actions** trigger offers
@@ -883,8 +872,7 @@ keeps the exact-target confirmation and backend membership recovery described
 below, preserving conversations. Editors and confirmations retain the persistent
 row trigger for focus restoration. Scope changes expire old menu requests; the
 existing menu supplies keyboard navigation, dismissal, inherited theme and
-viewport containment. This adds no public API or backend contract; shared catalogs
-and full T29/T30 parity remain open.
+viewport containment.
 
 Conversation menus also retain their opening through a queued scroll notification
 from an anchor ancestor whose vertical/horizontal offsets already settled before
@@ -893,7 +881,7 @@ outside input and resize still dismiss the menu. The shorter native rail browser
 proof covers unchanged queued notification, genuine scrolling, reopening and the
 retained pin/unpin flow without retries or added timeouts.
 
-### Confirmed conversation project assignment (private React T29 slice)
+### Confirmed conversation project assignment
 
 Native full active and archived directories now compose an application-owned
 **Move to project** command from the existing React row action and selection
@@ -922,10 +910,9 @@ out of the current project keeps that filter, selected conversation, transcript,
 composer draft and running response. Cancellation may close the editor while an
 already dispatched command continues; its completion cannot close a newer editor.
 Focus returns only while still owned, using the stable filter when the original
-row is hidden. Compact rails remain selection-only. New conversations inherit the selected project as described below. Confirmed project deletion is described below. Shared catalogs, drag
-reordering and full T29 parity remain open.
+row is hidden. Compact rails remain selection-only. New conversations inherit the selected project as described below. Confirmed project deletion is described below.
 
-### Conversation creation in the selected project (private React T29 slice)
+### Conversation creation in the selected project
 
 Native React **New** captures the current project filter and sends its exact ID
 in the initial conversation creation metadata. **All conversations** retains the
@@ -947,10 +934,9 @@ or revert its confirmed project; fresh post-creation reads remain authoritative.
 Navigation, disposal and newer creation intents fence late completions.
 
 The association survives backend reloads; the selected project filter stays
-ephemeral. Confirmed project deletion is described below. Shared catalogs, broader drag interaction parity and full T29 parity
-remain open. This is private native dogfood with no new library export.
+ephemeral. Confirmed project deletion is described below.
 
-### Confirmed project deletion (private native React T29 slice)
+### Confirmed project deletion
 
 Native React **Delete project** captures an exact project ID and asks for
 confirmation. It preserves conversations, including archived conversations and
@@ -979,10 +965,9 @@ also reject incoming local associations for the application owner's lifetime.
 The backend has no atomic project-deletion operation: another client can create
 or move conversations concurrently, and fresh backend reads remain authoritative.
 Catalog updates preserve the latest observed entries without an atomic multi-tab
-guarantee. Project names remain browser-local. Shared catalogs, broader drag interaction parity
-and full T29 parity remain open; this slice adds no public library export.
+guarantee. Project names remain browser-local.
 
-### Loaded checkpoint metadata timeline (private React)
+### Loaded checkpoint metadata timeline
 
 The ready React conversation includes a collapsed **Loaded checkpoint timeline**.
 It uses controlled `Timeline` presentation from `@threadplane/react/chat` to show
@@ -998,10 +983,9 @@ distinct from unavailable metadata; historical state is never inspected here.
 The view shows at most ten rows and ten next-node names per row, with strings
 bounded to 512 UTF-16 units and truncation disclosed. A newly committed owner,
 conversation or history page retires previous selection/callbacks; ordinary
-streaming with the same page retains selection. This is metadata inspection;
-replay, fork, historical state and full/live timeline parity remain open.
+streaming with the same page retains selection. The timeline shows metadata. Selecting an entry does not replay or fork a conversation.
 
-### Observed state comparison (private React)
+### Observed state comparison
 
 The ready conversation includes a collapsed **Observed state comparison**.
 **Capture current state baseline** borrows one immutable runtime observation for
@@ -1025,10 +1009,9 @@ The shared passive `StateDiff` view shows exact changes only when both supplied
 states and the resulting change list fit the Debug display limits completely:
 32 KiB, depth six, 200 entries and 2,000 Unicode code points per string/key.
 Otherwise it explains why comparison is unavailable. Arrays compare as whole
-values; property paths use JSON Pointer. No comparison of truncated prefixes,
-historical checkpoint read, replay, fork or full state-history parity is claimed.
+values; property paths use JSON Pointer. The comparison requires two complete states.
 
-### Native pinned conversation drag ordering (private)
+### Native pinned conversation drag ordering
 
 Native React full active directories now compose desktop drag handles beside
 pinned conversation actions. Drop above or below another visible pin to use the
@@ -1038,8 +1021,7 @@ ThreadList still renders supplied order; this adds no library prop or export.
 
 Only visible active pins are drag targets. Archived, unpinned and compact rows
 have no handles; fewer than two visible pins disables dragging. Keyboard and
-touch users retain Actions → Move up/Move down. This does not claim touchscreen
-dragging or general drag-and-drop parity.
+touch users retain Actions → Move up/Move down. Use a pointer for drag ordering.
 
 Hover and cancellation issue no commands or network reads. A valid move keeps
 the last confirmed display until every rank write is acknowledged. Pending or
@@ -1047,4 +1029,4 @@ unconfirmed ordering and deletion block dragging; partial failure retains the
 existing explicit Refresh recovery. Scope changes, list replacement, Escape,
 drag end, blur and unmount retire local captures. Foreign payloads cannot supply
 conversation IDs. Dragging preserves selection, keyed rows, draft, transcript,
-URL and an active response. Shared catalogs and full T29 parity remain open.
+URL and an active response.

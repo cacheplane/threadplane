@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { mockAgent } from '../testing/mock-agent';
 import { ChatDebugComponent } from '../../../debug/public-api';
@@ -7,6 +7,46 @@ import { StateInspectorComponent } from '../../../debug/src/lib/compositions/cha
 import { TimelineInspectorComponent } from '../../../debug/src/lib/compositions/chat-debug/inspectors/timeline-inspector.component';
 
 describe('chat debug secondary entrypoint', () => {
+  it('only loads inspectors in an open panel and leaves the panel usable on failure', async () => {
+    TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
+    const fixture = TestBed.createComponent(ChatDebugComponent);
+    fixture.componentRef.setInput('agent', mockAgent());
+    fixture.componentRef.setInput('storageKey', 'chat-debug-lazy-spec');
+    fixture.detectChanges();
+    expect(await fixture.getDeferBlocks()).toHaveLength(0);
+    fixture.componentInstance.setOpen(true);
+    fixture.detectChanges();
+    const [inspectors] = await fixture.getDeferBlocks();
+    await inspectors.render(DeferBlockState.Loading);
+    expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain('Loading');
+    await inspectors.render(DeferBlockState.Error);
+    expect(fixture.nativeElement.querySelector('[role=status]').textContent).toContain('could not load');
+    fixture.nativeElement.querySelector('[role=status] button').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.panel')).toBeNull();
+  });
+
+  it('lets the frontmost dialog consume Escape without closing the inspector', async () => {
+    const fixture = TestBed.createComponent(ChatDebugComponent);
+    fixture.componentRef.setInput('agent', mockAgent());
+    fixture.componentInstance.setOpen(true);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const modal = document.createElement('dialog');
+    modal.open = true;
+    document.body.append(modal);
+    try {
+      modal.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.panel')).toBeTruthy();
+    } finally {
+      modal.remove();
+    }
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.panel')).toBeNull();
+  });
+
   it('exports ChatDebugComponent from @threadplane/angular/chat/debug', () => {
     expect(typeof ChatDebugComponent).toBe('function');
   });
@@ -96,7 +136,7 @@ describe('chat debug secondary entrypoint', () => {
     expect(root.querySelector('chat-debug-state-diff')?.textContent).toContain('+ messages');
   });
 
-  it('offers the timeline tab to an agent that reports checkpoints, empty before the first read', () => {
+  it('offers the timeline tab to an agent that reports checkpoints, empty before the first read', async () => {
     @Component({
       standalone: true,
       imports: [ChatDebugComponent],
@@ -109,6 +149,7 @@ describe('chat debug secondary entrypoint', () => {
     const fixture = TestBed.createComponent(Host);
     const settle = () => fixture.detectChanges();
     settle();
+    await fixture.whenStable();
     const root = fixture.nativeElement as HTMLElement;
     const tabs = () => Array.from(root.querySelectorAll('.panel__tab')).map((el) => el.textContent?.trim());
     // An agent that keeps no checkpoint state: checkpoints() is undefined, so
@@ -154,7 +195,7 @@ describe('chat debug secondary entrypoint', () => {
     expect(root.querySelector('.panel__tab.is-active')?.textContent?.trim()).toBe('State');
   });
 
-  it('renders through the secondary component with a base Agent', () => {
+  it('renders through the secondary component with a base Agent', async () => {
     @Component({
       standalone: true,
       imports: [ChatDebugComponent],
@@ -166,6 +207,7 @@ describe('chat debug secondary entrypoint', () => {
 
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
+    await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('[aria-label="Chat devtools"]')).not.toBeNull();
   });
 });

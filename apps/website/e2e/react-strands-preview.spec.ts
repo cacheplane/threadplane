@@ -1,3 +1,4 @@
+import { selectExampleView } from './fixtures/example-inspector';
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 import { writeFile } from 'node:fs/promises';
 import { test, expect, type Page, type Locator, type APIRequestContext } from '@playwright/test';
@@ -49,8 +50,8 @@ test.describe('native Strands Website', () => {
       const response = await page.goto('/docs/react/runtimes/aws-strands/overview');
       expect(response?.status()).toBe(200);
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
-      await expect(page.getByRole('heading', { name: 'React AWS Strands meeting preview', exact: true })).toBeVisible();
-      await expect(page.locator('[data-example-file="cockpit/runtimes/aws-strands/react/src/approval-policy.ts"]')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Schedule a meeting with AWS Strands', exact: true })).toBeVisible();
+      await expect(page.locator('[data-example-file="cockpit/runtimes/aws-strands/react/src/approval-policy.ts"]:visible')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath('docs.png') });
       await mode(page, 'Code');
@@ -100,10 +101,13 @@ test.describe('native Strands Website', () => {
       await frame.getByRole('button', { name: decision, exact: true }).click();
       await expect(frame.getByRole('status')).toHaveText(decision === 'Approve' ? 'Fictional meeting booked.' : 'Meeting declined.');
       const literal = decision === 'Approve' ? approved : rejected;
+      await selectExampleView(frame, 'Schedule');
       const result = frame.getByRole('region', { name: 'Observed backend result' }).locator('pre');
       await expect(result).toHaveText(literal);
-      for (const control of [result, frame.getByRole('textbox', { name: 'Message', exact: true }), frame.getByRole('button', { name: 'Send', exact: true }), frame.getByRole('button', { name: 'New conversation', exact: true }), frame.getByRole('status')]) await fits(control);
+      await fits(result);
       await page.screenshot({ path: info.outputPath('result.png') });
+      await selectExampleView(frame, 'Chat');
+      for (const control of [frame.getByRole('textbox', { name: 'Message', exact: true }), frame.getByRole('button', { name: 'Send', exact: true }), frame.getByRole('button', { name: 'New conversation', exact: true }), frame.getByRole('status')]) await fits(control);
       const after = await runs(request);
       expect(after).toHaveLength(2);
       const resumed = after[1];
@@ -117,13 +121,15 @@ test.describe('native Strands Website', () => {
       const bookingCall = canonical.flatMap((row: { toolCalls?: { id: string; function: { name: string } }[] }) => row.toolCalls ?? []).find((call: { function: { name: string } }) => call.function.name === 'book_meeting');
       const results = canonical.filter((row: { role: string; toolCallId?: string }) => row.role === 'tool' && row.toolCallId === bookingCall.id);
       expect(results).toHaveLength(1);
-      expect(results[0].content).toBe(JSON.stringify(literal));
-      await expect(frame.getByRole('region', { name: 'Last observed schedule' })).toContainText('Observed booking status: pending');
+      const status = decision === 'Approve' ? 'booked' : 'declined';
+      expect(JSON.parse(results[0].content)).toMatchObject({ decisionId: bookingCall.id, status });
+      await selectExampleView(frame, 'Schedule');
+      await expect(frame.getByRole('region', { name: 'Last observed schedule' })).toContainText('Observed booking status: ' + status);
       const calls = await model(request);
       expect(calls).toHaveLength(3);
       const toolResults = calls.at(-1).body.messages.filter((row: { role: string; tool_call_id?: string }) => row.role === 'tool' && row.tool_call_id === bookingCall.id);
       expect(toolResults).toHaveLength(1);
-      expect(toolResults[0].content).toBe(literal);
+      expect(JSON.parse(toolResults[0].content)).toEqual(JSON.parse(results[0].content));
     });
   }
   for (const width of [1280, 390]) {

@@ -14,6 +14,49 @@ import {
   type mastraConnection,
 } from './connection';
 
+function PackingList({ state }: { readonly state: unknown }) {
+  const list =
+    state && typeof state === 'object' && 'packing_list' in state
+      ? state.packing_list
+      : undefined;
+  if (
+    !list ||
+    typeof list !== 'object' ||
+    !('title' in list) ||
+    typeof list.title !== 'string' ||
+    !list.title.trim()
+  ) {
+    return (
+      <p>
+        No packing list observed yet. Shared items appear here when Mastra
+        publishes them.
+      </p>
+    );
+  }
+  return (
+    <>
+      <h3>{list.title}</h3>
+      {'items' in list && Array.isArray(list.items) && (
+        <ul>
+          {list.items.map((item: unknown, index) =>
+            item &&
+            typeof item === 'object' &&
+            'name' in item &&
+            typeof item.name === 'string' ? (
+              <li key={index}>
+                {item.name}
+                {'qty' in item &&
+                  typeof item.qty === 'number' &&
+                  ` ×${item.qty}`}
+              </li>
+            ) : null
+          )}
+        </ul>
+      )}
+    </>
+  );
+}
+
 export function MastraDemo({
   connection,
   onReady,
@@ -84,7 +127,30 @@ export function MastraDemo({
     ? 'Request complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="mastra-demo">
+    <ExampleLayout
+      className="mastra-demo"
+      example="runtimes/mastra"
+      inspector={
+        <>
+          <section aria-label="Shared packing list">
+            <h2>Packing list</h2>
+            <PackingList state={snapshot.native?.state} />
+          </section>
+          {snapshot.result !== null && (
+            <section
+              aria-label="Observed backend result"
+              className="backend-result"
+            >
+              <h2>Observed backend result</h2>
+              <p>
+                The correlated backend tool returned this literal JSON string:
+              </p>
+              <pre>{snapshot.result}</pre>
+            </section>
+          )}
+        </>
+      }
+    >
       <header>
         <div>
           <h1>Mastra reservations</h1>
@@ -105,9 +171,7 @@ export function MastraDemo({
         Review a fictional campsite reservation, then approve or decline it. No
         real reservation is made.
       </p>
-      <p className="preview-note">
-        Private source-build preview · {connection.label}
-      </p>
+      <p className="preview-note">AG-UI · {connection.label}</p>
       <button
         type="button"
         className="preset"
@@ -156,16 +220,6 @@ export function MastraDemo({
           </ApprovalCard>
         )}
       </TextTranscript>
-      {snapshot.result !== null && (
-        <section
-          aria-label="Observed backend result"
-          className="backend-result"
-        >
-          <h2>Observed backend result</h2>
-          <p>The correlated backend tool returned this literal JSON string:</p>
-          <pre>{snapshot.result}</pre>
-        </section>
-      )}
       <ExampleFooter>
         {snapshot.error && <p role="alert">{snapshot.error}</p>}
         <ChatInput

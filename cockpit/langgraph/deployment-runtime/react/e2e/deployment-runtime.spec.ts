@@ -183,9 +183,12 @@ test('developer target credentials travel only in SDK headers and the runtime la
     });</script><iframe id="pilot" title="React pilot" style="width:100%;height:700px" src="http://127.0.0.1:4608/langgraph/deployment-runtime/react/"></iframe></body></html>`);
   await expect(page.locator('#state')).toHaveText('Ready');
   const frame = page.frameLocator('#pilot');
+  await frame.getByRole('button', { name: 'About this example' }).click();
   await expect(
     frame.getByRole('region', { name: 'Runtime connection' })
   ).toContainText('Developer runtime');
+  await page.keyboard.press('Escape');
+  await expect(frame.getByRole('dialog')).toBeHidden();
   await frame.getByLabel('Message', { exact: true }).fill('Alpha');
   await frame.getByRole('button', { name: 'Send', exact: true }).click();
   await expect(frame.locator('footer').getByRole('status')).toHaveText('Response complete.');

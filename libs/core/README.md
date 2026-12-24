@@ -5,6 +5,15 @@ readonly text messages and citations, delivery outcomes, plain error projections
 call types, snapshots and the minimal session interface. This package implements
 delivery constructors and error projection, not an execution owner or public store.
 
+## Install
+
+`@threadplane/angular`, `@threadplane/langgraph` and `@threadplane/ag-ui` declare this package as a peer, so npm installs it with them.
+Add it to your own `dependencies` when your code imports from it, and keep it on the same version as the other `@threadplane/*` packages.
+
+```bash
+npm install --save-exact @threadplane/core@0.5.0-rc.3
+```
+
 `@threadplane/core/tools` exports optional authored `FunctionTool<Args, Result>`,
 minimal signal-based execution context, catalog inference, and a structural
 acquire/settle invocation-ownership contract. `@threadplane/core/testing` exports
@@ -92,7 +101,7 @@ There is no takeover, lease, automatic retry, or graph-delivery receipt inferenc
 This is an unreleased source-tree protocol change; old claim/record providers are
 rejected at construction. The legacy chat execution guard remains separate.
 
-The private LangGraph development session captures a fixed catalog and store at
+The LangGraph session captures a fixed catalog and store at
 construction. Its submit attempt owns tool execution and allows at most ten
 automatic continuation groups per explicit user turn. `followUp: false` persists
 results without another run. Stop/dispose settle local ownership promptly; required

@@ -50,7 +50,7 @@ def ok() -> dict:
 
 add_langgraph_fastapi_endpoint(
     app,
-    a2ui_EditForkingAgent(name="a2ui", graph=a2ui_graph),
+    a2ui_EditForkingAgent(name="a2ui", graph=a2ui_graph, emit_raw_events=False),
     path="/agent/a2ui",
 )
 add_strands_fastapi_endpoint(
@@ -60,37 +60,37 @@ add_strands_fastapi_endpoint(
 )
 add_langgraph_fastapi_endpoint(
     app,
-    client_tools_EditForkingAgent(name="client-tools", graph=client_tools_graph),
+    client_tools_EditForkingAgent(name="client-tools", graph=client_tools_graph, emit_raw_events=False),
     path="/agent/client-tools",
 )
 add_langgraph_fastapi_endpoint(
     app,
-    interrupts_EditForkingAgent(name="interrupts", graph=interrupts_graph),
+    interrupts_EditForkingAgent(name="interrupts", graph=interrupts_graph, emit_raw_events=False),
     path="/agent/interrupts",
 )
 
 add_langgraph_fastapi_endpoint(
     app,
-    NativeRefundAgent(name="interrupts", graph=interrupts_graph),
+    NativeRefundAgent(name="interrupts", graph=interrupts_graph, emit_raw_events=False),
     path="/agent/interrupts/native",
 )
 add_langgraph_fastapi_endpoint(
     app,
-    json_render_EditForkingAgent(name="json-render", graph=json_render_graph),
+    json_render_EditForkingAgent(name="json-render", graph=json_render_graph, emit_raw_events=False),
     path="/agent/json-render",
 )
 add_langgraph_fastapi_endpoint(
     app,
-    streaming_EditForkingAgent(name="streaming", graph=streaming_graph),
+    streaming_EditForkingAgent(name="streaming", graph=streaming_graph, emit_raw_events=False),
     path="/agent/streaming",
 )
 add_langgraph_fastapi_endpoint(
     app,
-    SubagentEmittingAgent(name="subagents", graph=subagents_graph),
+    SubagentEmittingAgent(name="subagents", graph=subagents_graph, emit_raw_events=False),
     path="/agent/subagents",
 )
 add_langgraph_fastapi_endpoint(
     app,
-    tool_views_EditForkingAgent(name="tool-views", graph=tool_views_graph),
+    tool_views_EditForkingAgent(name="tool-views", graph=tool_views_graph, emit_raw_events=False),
     path="/agent/tool-views",
 )

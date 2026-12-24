@@ -142,6 +142,16 @@ describe('rehypeReadableTables through the real MDX pipeline', () => {
     expect(wrapper?.hasAttribute('tabindex')).toBe(false);
   });
 
+  it('distinguishes table regions even under the same heading', async () => {
+    const doc = await render([matrix, '## Supported adapters', matrix, matrix].join('\n\n'));
+    const regions = [...doc.querySelectorAll('.docs-table-scroll')];
+    expect(regions.map((region) => region.getAttribute('aria-label'))).toEqual([
+      'Table 1, Runtime, Messages, State, Notes, scrolls horizontally',
+      'Table 2, Supported adapters, scrolls horizontally',
+      'Table 3, Supported adapters, scrolls horizontally',
+    ]);
+  });
+
   it('keeps a two-column table compact', async () => {
     const doc = await render('| Key | Value |\n|---|---|\n| a | b |');
     expect(doc.querySelector('table')?.getAttribute('data-shape')).toBe('compact');

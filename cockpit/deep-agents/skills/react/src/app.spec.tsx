@@ -7,7 +7,7 @@ vi.mock('./connection', () => ({ createConnectedApplication: vi.fn() }));
 import { SkillsDemo, SkillPanels, renderMessage } from './app';
 afterEach(cleanup);
 
-it('places the conversation and native composer beside a Skills sidebar', () => {
+it('places the conversation and native composer beside a Skills inspector', () => {
   const state = {
     rows: [],
     index: { kind: 'absent' },
@@ -31,15 +31,11 @@ it('places the conversation and native composer beside a Skills sidebar', () => 
       onReady={() => undefined}
     />
   );
-  const sidebar = v.getByRole('complementary', { name: 'Skills sidebar' });
-  const workspace = sidebar.parentElement;
-  if (!workspace) throw Error('Missing Skills workspace');
-  const chat = v
-    .getByRole('region', { name: 'Conversation' })
-    .closest('.skills-chat');
-  expect(workspace.classList.contains('skills-workspace')).toBe(true);
-  expect(chat?.parentElement).toBe(workspace);
-  expect(chat?.contains(v.getByRole('textbox'))).toBe(true);
+  const sidebar = v.getByRole('complementary', { name: 'Skills' });
+  expect(
+    sidebar.contains(v.getByRole('region', { name: 'Conversation' }))
+  ).toBe(false);
+  expect(sidebar.contains(v.getByRole('textbox'))).toBe(false);
   expect(
     sidebar.contains(v.getByRole('region', { name: 'Skills index' }))
   ).toBe(true);

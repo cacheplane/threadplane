@@ -37,6 +37,8 @@ export default defineConfig({
           include: [
             'chat/src/lib/**/*.spec.ts',
             'chat/src/packaging/**/*.spec.ts',
+            'chat/a2ui/**/*.spec.ts',
+            'chat/intelligent-ui/src/**/*.spec.ts',
             'chat/math/src/**/*.spec.ts',
             'chat/shared/src/**/*.spec.ts',
             'chat/citations/src/**/*.spec.ts',
@@ -44,6 +46,7 @@ export default defineConfig({
             'chat/overlay/src/**/*.spec.ts',
             'chat/select/src/**/*.spec.ts',
             'a2ui/src/**/*.spec.ts',
+            'a2ui/v1/**/*.spec.ts',
           ],
         },
       },

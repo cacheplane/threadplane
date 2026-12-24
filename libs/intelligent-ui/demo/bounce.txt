@@ -1,0 +1,36 @@
+:::jsx
+function Flight({ height }) {
+  return (
+    <svg width={320} height={192} label="Ball height above ground">
+      {[0, 1, 2, 3, 4, 5].map(n => (
+        <line x1={38} y1={174 - 30*n} x2={308} y2={174 - 30*n} stroke={n === 0 ? "ink" : "tint"} />
+      ))}
+      {[0, 1, 2, 3, 4, 5].map(n => <text x={17} y={178 - 30*n}>{n} m</text>)}
+      <circle cx={174} cy={162 - 30 * height} r={12} fill="signal" />
+    </svg>
+  )
+}
+function Answer() {
+  const [running, setRunning] = useState(false)
+  const [tick, setTick] = useState(0)
+  useEffect(() => {
+    if (!running) return
+    return clock.every(50, () => setTick(t => t + 1))
+  }, [running])
+  function reset() { setRunning(false); setTick(0) }
+  const t = (tick % 40) / 20
+  const height = 4.9 * t * (2 - t)
+  const speed = 9.8 * (1 - t)
+  return (
+    <stack>
+      <row>
+        <button onPress={() => setRunning(r => !r)}>{running ? "Pause" : "Launch"}</button>
+        <button onPress={reset}>Reset</button>
+      </row>
+      <Flight height={height} />
+      <row><text size="large">{height.toFixed(2)} m</text><text>{speed.toFixed(2)} m/s</text><text>{Math.floor(tick / 40)} bounces</text></row>
+      <text tone="muted">Ideal elastic bounce · 9.8 m/s² · 50 ms per simulation step</text>
+    </stack>
+  )
+}
+:::

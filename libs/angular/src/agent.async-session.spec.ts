@@ -1,4 +1,5 @@
 import {
+  computed,
   createEnvironmentInjector,
   EnvironmentInjector,
   runInInjectionContext,
@@ -248,5 +249,178 @@ describe('createAgent with an async session factory', () => {
     await tick();
     // The fake session has no load: nothing else to wait for.
     expect(agent.isThreadLoading()).toBe(false);
+  });
+});
+
+/** A factory whose sessions resolve at once, each with or without `resume`. */
+function sessionsWith(...resumes: boolean[]) {
+  const fakes: FakeAgentSession[] = [];
+  const createSession = () => {
+    const fake = createFakeAgentSession();
+    fakes.push(fake);
+    const { resume, ...rest } = fake.session;
+    return Promise.resolve(
+      (resumes[fakes.length - 1] ? { ...rest, resume } : rest) as AgentSession
+    );
+  };
+  return { createSession, fakes };
+}
+
+describe('createAgent optional commands, read in a reactive context', () => {
+  it('recomputes a check of an optional command once the first session resolves', async () => {
+    const factory = deferredFactory();
+    const agent = runInInjectionContext(context(), () =>
+      createAgent({ createSession: factory.createSession })
+    );
+    const canResume = computed(() => (agent.resume ? 'yes' : 'no'));
+    const inAgent = computed(() => 'resume' in agent);
+    expect(canResume()).toBe('no');
+    expect(inAgent()).toBe(false);
+
+    factory.calls[0].resolve();
+    await tick();
+    expect(canResume()).toBe('yes');
+    expect(inAgent()).toBe(true);
+  });
+
+  it('follows an optional command across a thread switch, both ways', async () => {
+    const factory = sessionsWith(false, true, false);
+    const agent = runInInjectionContext(context(), () =>
+      createAgent({ createSession: factory.createSession })
+    );
+    const canResume = computed(() => (agent.resume ? 'yes' : 'no'));
+    await tick();
+    expect(canResume()).toBe('no');
+
+    agent.switchThread('a');
+    await tick();
+    expect(canResume()).toBe('yes');
+
+    agent.switchThread('b');
+    await tick();
+    expect(canResume()).toBe('no');
+  });
+
+  it('does not recompute a check of an optional command for snapshot changes or a like-for-like switch', async () => {
+    const factory = sessionsWith(true, true);
+    const agent = runInInjectionContext(context(), () =>
+      createAgent({ createSession: factory.createSession })
+    );
+    await tick();
+    let runs = 0;
+    const canResume = computed(() => {
+      runs++;
+      return agent.resume ? 'yes' : 'no';
+    });
+    expect(canResume()).toBe('yes');
+    expect(runs).toBe(1);
+
+    await agent.submit({ message: 'Hello' });
+    expect(agent.messages().length).toBeGreaterThan(0);
+    expect(canResume()).toBe('yes');
+    agent.switchThread('a');
+    await tick();
+    expect(factory.fakes).toHaveLength(2);
+    expect(canResume()).toBe('yes');
+    expect(runs).toBe(1);
+  });
+});
+
+describe('createAgent and the AG-UI DevTools', () => {
+  type Global = typeof globalThis & {
+    __THREADPLANE_DEVTOOLS_DISABLED__?: unknown;
+  };
+  const create = (factory: ReturnType<typeof deferredFactory>) =>
+    runInInjectionContext(context(), () =>
+      createAgent({ createSession: factory.createSession })
+    );
+
+  it('hands every session the same developmentTools factory', () => {
+    const factory = deferredFactory();
+    create(factory).switchThread('next');
+    const [first, second] = factory.calls.map(
+      (call) => call.context.developmentTools
+    );
+    expect(first).toBeTypeOf('function');
+    expect(second).toBe(first);
+
+    // Another agent has a factory, and so an agent id, of its own.
+    const other = deferredFactory();
+    create(other);
+    expect(other.calls[0].context.developmentTools).toBeTypeOf('function');
+    expect(other.calls[0].context.developmentTools).not.toBe(first);
+  });
+
+  it('the late publication of a replaced session reports under the same agent', async () => {
+    const reports: { agent: string; seq: number; eventType: string }[] = [];
+    const listener = (event: Event) =>
+      reports.push((event as CustomEvent).detail);
+    window.addEventListener('threadplane:devtools', listener);
+    try {
+      const factory = deferredFactory();
+      const agent = create(factory);
+      const connect = (index: number) =>
+        factory.calls[index].context.developmentTools?.({
+          adapter: 'langgraph',
+        });
+      const first = connect(0);
+      factory.calls[0].resolve();
+      await tick();
+      first?.report('first', ['values']);
+
+      agent.switchThread('next');
+      const second = connect(1);
+      factory.calls[1].resolve();
+      await tick();
+      expect(agent.threadId()).toBe('next');
+      second?.report('second', ['values']);
+      first?.report('late', ['status']);
+
+      expect(reports.map(({ eventType, seq }) => [eventType, seq])).toEqual([
+        ['first', 1],
+        ['second', 2],
+        ['late', 3],
+      ]);
+      expect(new Set(reports.map((report) => report.agent)).size).toBe(1);
+    } finally {
+      window.removeEventListener('threadplane:devtools', listener);
+    }
+  });
+
+  it('leaves developmentTools out of the context on a page that opted out', () => {
+    const page = window as unknown as Global;
+    page.__THREADPLANE_DEVTOOLS_DISABLED__ = true;
+    try {
+      const factory = deferredFactory();
+      create(factory);
+      expect('developmentTools' in factory.calls[0].context).toBe(false);
+    } finally {
+      delete page.__THREADPLANE_DEVTOOLS_DISABLED__;
+    }
+  });
+
+  it('creates the agent without developmentTools when building it throws', async () => {
+    const original = Object.getOwnPropertyDescriptor(
+      globalThis,
+      'CustomEvent'
+    ) as PropertyDescriptor;
+    const read = vi.fn(() => {
+      throw new Error('blocked');
+    });
+    const factory = deferredFactory();
+    let agent: ReturnType<typeof create>;
+    Object.defineProperty(globalThis, 'CustomEvent', {
+      configurable: true,
+      get: read,
+    });
+    try {
+      agent = create(factory);
+    } finally {
+      Object.defineProperty(globalThis, 'CustomEvent', original);
+    }
+    expect(read).toHaveBeenCalled();
+    expect('developmentTools' in factory.calls[0].context).toBe(false);
+    factory.calls[0].resolve();
+    await expect(agent.submit({ message: 'Hello' })).resolves.toBe('success');
   });
 });

@@ -1,98 +1,172 @@
-import { createSurfaceState, surfaceSnapshot, transition } from './transition.js';
-import type { SurfaceState } from './transition.js';
-import type { A2uiMessage } from '@threadplane/a2ui';
-import type { A2uiSurfaces, A2uiValue } from './types.js';
+import {
+  basicCatalogId,
+  createA2uiRuntime,
+  decodeA2ui,
+  getByPointer,
+  type A2uiCreateSurface,
+  type A2uiComponent,
+  type A2uiRuntime,
+  type RuntimeOptions,
+} from '@threadplane/a2ui';
+import { captureValue } from './owned-value.js';
+import type {
+  A2uiSurfaces,
+  A2uiSurfacesSnapshot,
+  A2uiSurfaceSnapshot,
+} from './types.js';
 
-function at(model: A2uiValue, path: string): { found: boolean; value: A2uiValue } {
-  let value = model;
-  for (const key of path.split('/').filter(Boolean)) {
-    if (value === null || typeof value !== 'object' || !Object.hasOwn(value, key))
-      return { found: false, value: undefined };
-    value = (value as Record<string, A2uiValue>)[key];
-  }
-  return { found: true, value };
-}
-
-/** A rewrite of the same primitive, or a delete of something absent, changes nothing worth publishing. */
-function unchanged(before: A2uiValue, after: A2uiValue, path: string): boolean {
-  const prior = at(before, path), next = at(after, path);
-  if (prior.found !== next.found) return false;
-  if (!next.found) return true;
-  return (next.value === null || typeof next.value !== 'object') && Object.is(prior.value, next.value);
-}
-
-/** Create an application-owned accumulator for already parsed A2UI envelopes.
- * Observation borrows the owner; only its creator should dispose it. */
-export function createA2uiSurfaces(): A2uiSurfaces {
-  let state: SurfaceState | null = createSurfaceState();
-  let snapshot = surfaceSnapshot(state);
-  let disposed = false, notifying = false, dirty = false;
-  const registrations = new Set<{ notify: () => void }>();
-
-  function assertActive(): SurfaceState {
-    if (disposed || !state) throw new Error('A2UI surfaces owner is disposed');
-    return state;
-  }
-
-  function publish(): void {
-    dirty = true;
-    if (notifying) return;
-    notifying = true;
-    try {
-      while (dirty && !disposed) {
-        dirty = false;
-        for (const registration of [...registrations]) {
-          if (disposed) break;
-          if (!registrations.has(registration)) continue;
-          try {
-            registration.notify();
-          } catch {
-            /* An observer cannot reject an accepted update. */
-          }
+/** A conversation owns one runtime. Keep descriptors for snapshot consumers and read all live data from that runtime. */
+export function createA2uiSurfaces(options: RuntimeOptions = {}): A2uiSurfaces {
+  const entries = new Map<
+    string,
+    { create: A2uiCreateSurface; components: Map<string, A2uiComponent> }
+  >();
+  const subscribers = new Set<() => void>();
+  const handlers = new Set<NonNullable<RuntimeOptions['send']>>();
+  let dispatching = false;
+  let actionPending = false;
+  let disposed = false;
+  const engine = createA2uiRuntime({
+    ...options,
+    send(frame, metadata) {
+      if (!('action' in frame)) {
+        options.send?.(frame, metadata);
+        for (const handler of handlers) handler(frame, metadata);
+        return;
+      }
+      if (dispatching || actionPending) return;
+      // Lock before calling the host, including synchronous re-entry. A void
+      // listener completes immediately. Wait for every asynchronous recipient.
+      dispatching = true;
+      const pending: Promise<unknown>[] = [];
+      function track(value: unknown) {
+        if (value && typeof (value as PromiseLike<unknown>).then === 'function')
+          pending.push(Promise.resolve(value));
+      }
+      try {
+        track(options.send?.(frame, metadata));
+        for (const handler of handlers) track(handler(frame, metadata));
+      } finally {
+        dispatching = false;
+        if (pending.length) {
+          actionPending = true;
+          void Promise.allSettled(pending).then(() => {
+            actionPending = false;
+            if (!disposed) publish();
+          });
+          if (!disposed) publish();
         }
       }
-    } finally {
-      notifying = false;
+    },
+  });
+  let snapshot: A2uiSurfacesSnapshot = Object.freeze({
+    surfaces: Object.freeze([]),
+  });
+  let applying = false;
+  function publish() {
+    if (applying) return;
+    const surfaces: A2uiSurfaceSnapshot[] = [];
+    for (const [surfaceId, { create, components }] of entries) {
+      if (!engine.surface(surfaceId)?.root) continue;
+      surfaces.push({
+        ...create,
+        surfaceId,
+        catalogId: create.catalogId ?? basicCatalogId,
+        components: [...components.values()],
+        dataModel: engine.model(surfaceId) ?? {},
+      });
     }
+    if (!surfaces.length && !snapshot.surfaces.length) return;
+    snapshot = captureValue({
+      surfaces,
+      ...(actionPending && { actionPending: true }),
+    }) as unknown as A2uiSurfacesSnapshot;
+    for (const notify of subscribers) notify();
   }
-
+  const unsubscribe = engine.subscribe(publish);
+  function apply(input: unknown) {
+    const frame = decodeA2ui(input, options);
+    // The internal fan-out callback alone is not a return channel.
+    if (
+      'callRendererFunction' in frame &&
+      !options.readOnly &&
+      !options.disableRpc &&
+      !options.send &&
+      !handlers.size
+    )
+      throw Error('No A2UI return channel');
+    applying = true;
+    try {
+      engine.apply(frame);
+      if ('createSurface' in frame) {
+        const create = frame.createSurface;
+        entries.set(create.surfaceId, {
+          create,
+          components: new Map(create.components?.map((c) => [c.id, c])),
+        });
+      } else if ('updateComponents' in frame) {
+        const { surfaceId, components } = frame.updateComponents;
+        const entry = entries.get(surfaceId);
+        if (entry) for (const c of components) entry.components.set(c.id, c);
+      } else if ('deleteSurface' in frame)
+        entries.delete(frame.deleteSurface.surfaceId);
+    } finally {
+      applying = false;
+    }
+    publish();
+  }
+  function dispose() {
+    disposed = true;
+    unsubscribe();
+    entries.clear();
+    handlers.clear();
+    subscribers.clear();
+    engine.dispose();
+  }
   return {
+    runtime: { ...engine, apply, dispose },
+    apply,
+    dispose,
     getSnapshot: () => snapshot,
     subscribe(notify) {
-      if (disposed) return () => undefined;
-      const registration = { notify };
-      registrations.add(registration);
-      return () => { registrations.delete(registration); };
+      subscribers.add(notify);
+      return () => {
+        subscribers.delete(notify);
+      };
     },
-    apply(message) {
-      const next = transition(assertActive(), message);
-      assertActive();
-      state = next.state;
-      if (!next.publish) return;
-      snapshot = surfaceSnapshot(state);
-      publish();
+    listen(handler) {
+      handlers.add(handler);
+      return () => {
+        handlers.delete(handler);
+      };
     },
     setValue(surfaceId, path, value) {
-      const current = assertActive();
-      if (typeof path !== 'string' || !path.startsWith('/') || !path.split('/').some(Boolean))
-        throw new TypeError('A local A2UI edit needs a path below the data model root');
-      const surface = current.live.get(surfaceId);
-      if (!surface) return false;
-      const next = transition(current, {
-        version: 'v0.9', updateDataModel: { surfaceId, path, value },
-      } as A2uiMessage);
-      // Structural sharing keeps the model's identity when a primitive is rewritten unchanged.
-      if (unchanged(surface.dataModel, next.state.live.get(surfaceId)?.dataModel, path)) return false;
-      state = next.state;
-      snapshot = surfaceSnapshot(state);
-      publish();
+      const model = engine.model(surfaceId);
+      if (
+        !model ||
+        !engine.surface(surfaceId)?.root ||
+        Object.is(getByPointer(model, path), value)
+      )
+        return false;
+      apply({ version: '1.0', updateDataModel: { surfaceId, path, value } });
       return true;
     },
-    dispose() {
-      disposed = true;
-      dirty = false;
-      registrations.clear();
-      state = null;
-    },
   };
+}
+
+/** Replay a detached snapshot without enabling edits, actions, RPC or model sharing. */
+export function replayA2uiSurface(
+  surface: A2uiSurfaceSnapshot,
+  options: RuntimeOptions = {}
+): A2uiRuntime {
+  const runtime = createA2uiRuntime({
+    ...options,
+    send: undefined,
+    readOnly: true,
+  });
+  runtime.apply({
+    version: '1.0',
+    createSurface: { ...surface, sendDataModel: false },
+  });
+  return runtime;
 }

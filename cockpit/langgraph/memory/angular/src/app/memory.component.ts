@@ -22,7 +22,6 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
   standalone: true,
   imports: [ChatComponent, ExampleChatLayoutComponent],
   styles: `
-    .panel { padding: 1rem; }
     .cap {
       margin-bottom: 1rem;
       font-size: 10px;
@@ -42,7 +41,7 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
     .fact__value { color: var(--ds-text-secondary, #c8c8c8); }
   `,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="langgraph/memory"
       title="LangGraph memory"
       description="Teach the assistant a fictional fact, then ask it to recall it in this conversation. Each reply is followed by a memory extraction pass. A new conversation starts empty."
     >

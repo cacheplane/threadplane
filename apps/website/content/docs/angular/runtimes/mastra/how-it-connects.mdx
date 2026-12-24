@@ -18,7 +18,7 @@ This page records the AG-UI wire behavior measured for Mastra on 2026-08-31. It 
 
 The service refuses to boot without `AG_UI_INTERNAL_TOKEN`, rejects any non-health route without a matching header, and maps an error from the underlying observable to a `RUN_ERROR` frame rather than dropping the socket. Any route other than `/ok` that arrives without a matching header returns `401 {"detail":"unauthorized"}`; with a valid token, an unknown path or method returns `404 {"detail":"not found"}` and an unregistered topic returns `404 {"detail":"no such topic: <topic>"}`.
 
-In an Angular compatibility application this is an ordinary `createSession({ url: '/agent', interruptTransport: 'mastra-command' })` inside the `provideAgent()` session factory; the Angular example in this repository wraps the config in a factory only because it resolves its endpoint at runtime. The token is injected by the dev proxy in front of the app, never by the browser.
+In an Angular application this is an ordinary `createSession({ url: '/agent' })` inside the `provideAgent()` session factory; the Angular example in this repository wraps the config in a factory only because it resolves its endpoint at runtime. The token is injected by the dev proxy in front of the app, never by the browser.
 
 ## Interrupts arrive by both conventions
 
@@ -26,25 +26,23 @@ The Mastra example service is the only measured runtime that signals an interrup
 
 The outcome comes from the `@ag-ui/mastra` bridge. Since version 2 the bridge sends only the outcome and reads only a top-level `resume`, so the example service adds the `on_interrupt` notice and translates a command resume itself. A Mastra server without that layer signals once, and `interruptTransport: 'protocol'` is the setting that answers it.
 
-AWS Strands and Microsoft Agent Framework emit only the outcome. The LangGraph bridge emits only `on_interrupt`. The session observes both forms. With the explicit `mastra-command` profile, `interrupts()` lists the compatibility notice as one entry, and that entry's `value` carries the suspend details for the approval card. In `auto` or `protocol`, the native batch is what `interrupts()` lists instead.
+AWS Strands and Microsoft Agent Framework emit only the outcome. The LangGraph bridge emits only `on_interrupt`. The session observes both forms. With the default `protocol` transport, `interrupts()` lists the native batch. Each entry's `value` is the interrupt's metadata, and the Mastra bridge places the suspend details for the approval card under its `mastra` key. With the explicit `mastra-command` profile, `interrupts()` lists the compatibility notice instead.
 
 ## Resume carries a decision and correlation
 
-The Angular compatibility example sends the decision through `forwardedProps.command.resume`. The adjacent `interruptEvent` identifies the suspended work by tool-call ID and run ID. These partial request bodies show both decisions; the identifiers are illustrative, and the session copies actual identifiers from the observed interrupt. The [native React reservation preview](/docs/angular/runtimes/mastra/overview?frontend=react) uses the same actual service with an opaque native pause ID and a top-level `resume` array containing the exact interrupt ID, `status: 'resolved'`, and `payload: { approved }`.
+The Angular example answers the native interrupt outcome. The session sends a top-level `resume` array with one entry for the pending interrupt: its exact ID, `status: 'resolved'`, and the decision as `payload`. These partial request bodies show both decisions; the identifier is illustrative, and the session copies the actual ID from the observed interrupt. The [React reservation example](/docs/react/runtimes/mastra/overview) sends the same shape.
 
 Approval:
 
 ```json
 {
-  "forwardedProps": {
-    "command": {
-      "resume": { "approved": true },
-      "interruptEvent": {
-        "toolCallId": "observed-tool-call-id",
-        "runId": "observed-run-id"
-      }
+  "resume": [
+    {
+      "interruptId": "observed-interrupt-id",
+      "status": "resolved",
+      "payload": { "approved": true }
     }
-  }
+  ]
 }
 ```
 
@@ -52,19 +50,17 @@ Cancellation:
 
 ```json
 {
-  "forwardedProps": {
-    "command": {
-      "resume": { "approved": false },
-      "interruptEvent": {
-        "toolCallId": "observed-tool-call-id",
-        "runId": "observed-run-id"
-      }
+  "resume": [
+    {
+      "interruptId": "observed-interrupt-id",
+      "status": "resolved",
+      "payload": { "approved": false }
     }
-  }
+  ]
 }
 ```
 
-Application code submits the decision without constructing correlation fields:
+Application code submits the decision without constructing the interrupt ID:
 
 ```typescript
 import { provideAgent } from '@threadplane/angular';
@@ -75,7 +71,6 @@ provideAgent({
     createSession({
       ...context,
       url: '/agent',
-      interruptTransport: 'mastra-command',
     }),
 });
 // From the injected agent after the approval is pending:
@@ -85,9 +80,9 @@ provideAgent({
 // await agent.resume([{ interruptId: interrupt.id, status: 'resolved', value: { approved: false } }]);
 ```
 
-Strands and Microsoft Agent Framework read a top-level `resume` array; the LangGraph AG-UI bridge reads `forwardedProps.command.resume`. In the Angular compatibility example, select `mastra-command` explicitly to use the illustrated command and correlation fields. The native React reservation preview uses top-level native resume with the current opaque pause correlation; compatibility notices alone do not authorize a decision. Mastra's `{ approved: false }` is an application decision, distinct from a native protocol entry with `status: 'cancelled'` and no payload.
+Strands, Microsoft Agent Framework, and Mastra all read a top-level `resume` array; the LangGraph AG-UI bridge reads `forwardedProps.command.resume`. Treat the interrupt ID as opaque. The Mastra bridge also accepts its command format, `forwardedProps.command = { resume, interruptEvent: { toolCallId, runId } }`, which the optional `mastra-command` transport sends; compatibility notices alone do not authorize a decision. Mastra's `{ approved: false }` is an application decision, distinct from a native protocol entry with `status: 'cancelled'` and no payload.
 
-Approval and cancellation verification on 2026-09-09 covered the synthetic North Pines reservation for two nights, totaling $90. Approve returns a synthetic confirmation; Cancel returns a backend tool result containing `Nothing was booked.` and a consistent assistant reply. Neither path contacts an external reservation service. The earlier wire measurements remain dated 2026-08-31.
+Approval and cancellation verification on 2026-09-09 covered the synthetic North Pines reservation for two nights, totaling $90. Approve returns a synthetic confirmation; Cancel returns a backend tool result containing `Nothing was booked.` and a consistent assistant reply. Neither path contacts an external reservation service. The Angular example was verified with the default resume on 2026-12-15. The earlier wire measurements remain dated 2026-08-31.
 
 ## Suspend and resume require persistent storage
 

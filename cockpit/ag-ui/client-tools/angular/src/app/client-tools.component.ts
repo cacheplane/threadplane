@@ -80,7 +80,7 @@ function waitForAbortableDelay(ms: number, signal: AbortSignal): Promise<void> {
   standalone: true,
   imports: [ChatComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="ag-ui/client-tools"
       title="AG-UI client tools"
       description="Five browser tools demonstrate simulated weather, a cancellable status check and an explicit fictional booking decision."
     >

@@ -1,5 +1,30 @@
 import { test, expect, type Page } from '@playwright/test';
 
+for (const width of [390, 1440]) {
+  test(`library marks align with their labels on a fresh marketing visit at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/about');
+    if (width < 1024) await page.getByRole('button', { name: 'Open menu' }).click();
+    await page.getByRole('button', { name: 'Libraries', exact: true }).press('Enter');
+    const icons = page.locator('.nav-panel-item-chip :is(img, svg):visible');
+    await expect(icons).toHaveCount(9);
+    await expect(async () => {
+      const misaligned = await icons.evaluateAll((marks) =>
+        marks.slice(0, 8).flatMap((mark) => {
+          const label = mark.closest('.nav-panel-item')?.querySelector('.nav-panel-item-label');
+          if (!label) throw new Error('Missing navigation label');
+          const icon = mark.getBoundingClientRect();
+          const text = label.getBoundingClientRect();
+          const offset = Math.abs(icon.y + icon.height / 2 - text.y - text.height / 2);
+          const loaded = !(mark instanceof HTMLImageElement) || mark.naturalWidth > 0;
+          return loaded && icon.width === 20 && icon.height === 20 && offset <= 1 ? [] : [label.textContent];
+        })
+      );
+      expect(misaligned).toEqual([]);
+    }).toPass({ timeout: 5000 });
+  });
+}
+
 /**
  * jsdom has no layout engine, so the unit tests cannot see a panel that renders
  * into a quarter of its own width — which is exactly what shipped when the
@@ -12,14 +37,40 @@ test.describe('desktop nav panels', () => {
     await page.goto('/');
   });
 
+  test('keeps the last library link reachable on short screens', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 400 });
+    await page.getByRole('button', { name: 'Libraries' }).click();
+    const last = page.locator('.nav-panel a').last();
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+  });
+
+  test('dismisses a panel after following a link with the keyboard', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Libraries' });
+    await trigger.press('Enter');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('.nav-panel a').first()).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/langgraph$/);
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('dismisses the panel when tabbing out of its links', async ({ page }) => {
+    const trigger = page.getByRole('button', { name: 'Libraries' });
+    await trigger.press('Enter');
+    await page.locator('.nav-panel a').last().press('Tab');
+    await expect(page.getByRole('button', { name: 'Docs', exact: true })).toBeFocused();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+  });
+
   test('renders the desktop panel structures and anchors at 1440', async ({
     page,
   }) => {
-    await test.step('lays the four libraries out in an equal two-by-two grid', async () => {
+    await test.step('lays the libraries out in four equal pairs', async () => {
       await page.getByRole('button', { name: 'Libraries' }).click();
 
       const items = page.locator('.nav-panel .nav-panel-item');
-      await expect(items).toHaveCount(5); // four libraries plus the footer link
+      await expect(items).toHaveCount(9); // eight destinations plus the footer link
       // The panel's entrance animation translates it into place over 140ms; the
       // boxes below are read one at a time, so sampling mid-animation would
       // catch each item at a different point along that transform. Let it settle
@@ -31,12 +82,16 @@ test.describe('desktop nav panels', () => {
         );
 
       const boxes = [];
-      for (let index = 0; index < 4; index += 1) {
+      for (let index = 0; index < 8; index += 1) {
         const box = await items.nth(index).boundingBox();
         if (!box) throw new Error(`Library item ${index} has no box`);
         boxes.push(box);
       }
 
+      for (let row = 0; row < 8; row += 2) {
+        expect(Math.abs(boxes[row].y - boxes[row + 1].y)).toBeLessThanOrEqual(2);
+        expect(boxes[row].x).toBe(boxes[0].x);
+      }
       expect(boxes[1].x).toBeGreaterThan(boxes[0].x);
       expect(Math.abs(boxes[1].y - boxes[0].y)).toBeLessThanOrEqual(2);
       expect(boxes[2].y).toBeGreaterThan(boxes[0].y);
@@ -303,17 +358,17 @@ test.describe('desktop nav panels sit under their triggers', () => {
     expect(panelBox.width).toBeLessThan(800);
   });
 
-  test('below 1200 the four library cards fall into two rows of two', async ({ page }) => {
+  test('below 1200 the eight library links fall into four rows of two', async ({ page }) => {
     await page.setViewportSize({ width: 1100, height: 800 });
     await page.goto('/');
     await page.getByRole('button', { name: 'Libraries' }).click();
     const items = page.locator('.nav-panel .nav-panel-col .nav-panel-item');
-    await expect(items).toHaveCount(4);
+    await expect(items).toHaveCount(8);
     await page.locator('.nav-panel').evaluate((el) =>
       Promise.all(el.getAnimations().map((animation) => animation.finished)),
     );
     const boxes = [];
-    for (let index = 0; index < 4; index += 1) {
+    for (let index = 0; index < 8; index += 1) {
       const box = await items.nth(index).boundingBox();
       if (!box) throw new Error(`Library item ${index} has no box`);
       boxes.push(box);

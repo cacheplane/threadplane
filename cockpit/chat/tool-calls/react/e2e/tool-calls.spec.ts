@@ -46,6 +46,10 @@ test('long literal tool arguments and data remain text on mobile', async ({
   await submit(page, 'Literal long airport');
   await saved(page);
   await expect(cards(page)).toContainText('<button>observed</button>');
+  await page.getByRole('button', { name: 'Tool calls', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: 'Tool calls' });
+  await panel.locator('summary').first().click();
+  await expect(panel).toContainText('<button>observed</button>');
   await expect(
     page.getByRole('button', { name: 'observed', exact: true })
   ).toHaveCount(0);

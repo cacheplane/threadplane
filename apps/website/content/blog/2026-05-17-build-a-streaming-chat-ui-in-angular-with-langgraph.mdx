@@ -1,35 +1,48 @@
 ---
 title: "Build a Streaming Chat UI in Angular with LangGraph"
-description: "Stream a LangGraph reply into Angular with ChatComponent, track progress through signals and diagnose buffered responses or missing thread history."
+description: "A streamed reply is one message that keeps changing. Build an Angular chat on that idea, show honest progress and see why text can land all at once."
 date: 2026-05-17
 tags: [tutorial, streaming, langgraph, angular]
 author: brian
 featured: true
+next:
+  label: 'Read the streaming guide'
+  href: '/docs/angular/langgraph/guides/streaming'
 ---
 
-To stream a LangGraph reply into Angular, connect a session to your graph, inject the agent and bind it to `<chat>`.
-The first words can appear while the model is still writing the rest. Your component can also show when a run is active or a previous thread is loading.
+A streamed reply is one message that keeps changing.
+Build your Angular chat on that and the rest gets simpler: the transcript reads the messages, the progress line reads the run's status, and neither has to guess from the other.
+
+Let's build that chat on a LangGraph server, then look at what really comes down the wire.
+
+This version targets **Threadplane 0.4.0** on Angular 20–22.
+Coming from an older release? Start with the [migration guide](/docs/angular/chat/migrations/upgrading).
+
+## Goals
+
+- Connect an Angular app to a LangGraph graph.
+- Render the reply while the model is still writing it.
+- Show progress that's still right after the text stops.
+- Find out why a stream sometimes lands all at once.
+- Have fun!
+
+## What are we building?
+
+A chat page with a transcript, a composer and a line underneath that says what the agent is doing.
+Here it is, running on the [streaming example](https://github.com/cacheplane/threadplane/tree/main/cockpit/langgraph/streaming/python):
 
 <DocsDemoVideo demo="streaming" frontend="angular" />
 
-[Try the Angular chat UI](/chat) to see the interaction.
-The code below targets **Threadplane 0.4.0-rc.3** on Angular 20–22. Upgrading an older application? Follow the [session provider migration](/docs/angular/chat/migrations/upgrading).
+You can also [try the Angular chat](/chat) without installing anything.
 
-## What does the architecture look like?
+## How do I connect the graph?
 
-The server runs a graph and streams updates. `@threadplane/langgraph` turns the updates into a session snapshot. The Angular binding exposes each field as a signal, so the transcript and the status indicator can read different parts of the same run.
+Follow the [installation guide](/docs/angular/langgraph/getting-started/installation) in a standalone Angular app, then start your graph with `langgraph dev`.
+It listens on port 2024.
 
-<ArchFlowDiagram />
+If you don't have a graph yet, use the example's: put your `OPENAI_API_KEY` in a `.env` file in `cockpit/langgraph/streaming/python`, then run `uv run langgraph dev` there.
 
-The chat doesn't know it's talking to LangGraph. The adapter doesn't know how messages get rendered.
-I like that separation because I can change the look of the welcome screen without touching the stream, or [swap the backend](/blog/what-changes-when-the-runtime-changes) without rewriting the page.
-
-## Connect the graph
-
-Start with a standalone Angular app and the [LangGraph installation guide](/docs/angular/langgraph/getting-started/installation).
-This example assumes the [streaming graph](https://github.com/cacheplane/threadplane/tree/main/cockpit/langgraph/streaming/python) is available through a LangGraph server on port 2024.
-For your own server, change `apiUrl` and match `assistantId` to the graph key in `langgraph.json`.
-If you only have a frontend, [use the fake agent](/docs/angular/chat/getting-started/try-without-a-backend) and skip this provider for now.
+Add this provider to the config you pass to `bootstrapApplication`:
 
 ```ts
 import type { ApplicationConfig } from '@angular/core';
@@ -46,13 +59,12 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-Add the provider to the config you pass to `bootstrapApplication`.
-The factory receives the selected thread in `context`. Forward it so opening another conversation loads that thread's messages.
+`assistantId` is the graph's key in `langgraph.json`.
+`context` carries the selected thread, so forward it. Without it, opening an old conversation has nothing to load.
 
-## Render the chat
+No server yet? [Use the fake agent](/docs/angular/chat/getting-started/try-without-a-backend) and come back to this step later.
 
-Import `ChatComponent` from the `@threadplane/angular/chat` entry point of the Angular package.
-Mount the following component on your chat route.
+## How do I show the reply and its progress?
 
 ```ts
 import { Component } from '@angular/core';
@@ -80,17 +92,71 @@ export class ChatPageComponent {
 }
 ```
 
-Send “Plan a weekend in Portland” and watch the Network panel alongside the transcript.
-The first submit creates a thread. As the graph streams message chunks, `agent.messages()` changes and the chat updates the assistant row.
-A tool can keep working after the text stops changing, so use `status()` for the run indicator.
-`isThreadLoading()` answers a separate question about reading saved history.
+`<chat>` renders the transcript and the composer.
+The paragraph under it answers a different question, and it asks the run rather than the text.
 
-### Give the reader a starting point
+`isThreadLoading()` is separate because reading saved history isn't a run.
+Nobody should see "Receiving response…" when all you did was open yesterday's conversation.
 
-The first thing I replace in a new chat is the empty state.
-A prompt like “Plan a weekend in Portland” tells the user what this assistant does and gives me a repeatable first turn while I work on the stream.
+## What does LangGraph send?
 
-Add `ChatWelcomeSuggestionComponent` from `@threadplane/angular/chat` to the component's imports. Replace the self-closing chat element in the template with this one.
+Let's ask it to "Plan a weekend in Portland" and watch.
+This is a recorded run of the example graph, with a scripted model so the words stay the same.
+Step through it, or press Play.
+
+<LangGraphStreamFigure />
+
+Your question is on screen before the server has said anything.
+Then each `messages` event adds a few words to the same assistant message.
+They all share one message ID, so Angular updates a row instead of adding one.
+
+Look at the end, too.
+After the last word there are still a few events to go, and `status()` is `running` through all of them.
+In this small graph that's a moment. Add a node that writes to a database after the reply and it could be seconds.
+
+That's why I don't like progress indicators that watch the text.
+"It hasn't changed in a while" can mean the model is thinking, a tool is working or the run is over.
+`status()` knows which.
+
+If you write your own message template, the same idea gives you your `track` expression: use `message.id`, never the text.
+
+## Why does the text arrive all at once?
+
+It streams on your machine, then you deploy and the whole answer pops in at the end.
+
+The server probably still streams.
+Something between it and the browser is collecting the response before passing it on.
+
+<BufferedProxyFigure />
+
+The reader on the right has only the progress line to go on.
+That's one more reason to take it from the run.
+
+To find out where the chunks stop, ask the server directly and leave Angular out of it:
+
+```bash
+curl -N http://localhost:2024/runs/stream \
+  -H 'content-type: application/json' \
+  -d '{
+    "assistant_id": "streaming",
+    "input": {"messages": [{"role": "user", "content": "Plan a weekend in Portland"}]},
+    "stream_mode": ["messages-tuple"]
+  }'
+```
+
+`-N` turns off curl's own buffering.
+If events trickle in here, run the same command against your public URL.
+If they arrive in one lump there, the proxy is holding them. On nginx the fix is `proxy_buffering off` for that location.
+
+If the direct call is lumpy too, look inside the graph.
+A node that waits for a complete answer before returning has nothing to stream.
+
+## What should the empty chat say?
+
+An empty transcript and a blinking cursor is a hard place to start.
+I'd rather give people a first message to press, and it gives you a repeatable prompt while you're working on the stream.
+
+Add `ChatWelcomeSuggestionComponent` to the component's imports and replace the chat element:
 
 ```html
 <chat style="height: 90dvh" [agent]="agent">
@@ -107,28 +173,21 @@ Add `ChatWelcomeSuggestionComponent` from `@threadplane/angular/chat` to the com
 </chat>
 ```
 
-The suggestion's label stays short. Its value is the full message the user sends.
-For the visual details, map your design system onto the [chat theme tokens](/docs/angular/chat/guides/theming).
-For example, these two properties change the user bubble and its text together.
+The label is short and the value is the full message that gets sent.
+For colors and type, set the [chat theme tokens](/docs/angular/chat/guides/theming).
 
-```css
-chat {
-  --tplane-chat-primary: #193753;
-  --tplane-chat-on-primary: #fff;
-}
-```
+## What else should I check before shipping?
 
-## Check the stream before shipping
+- **Refresh the page.** The reply is only there afterwards if you kept the thread ID and the server kept the thread. [Bookmarkable conversations](/blog/angular-chat-app-tutorial-with-langchain-langgraph) covers both halves.
+- **Press Stop while a tool is running.** The reply stops, but a write that already started may still finish. Give anything with side effects an idempotency key.
+- **Send something that needs approval.** The run can pause with the text looking finished. Check `agent.interrupts()`, and see [how approvals work](/blog/human-in-the-loop-langgraph-agents-in-angular).
 
-| Symptom | First check |
-| --- | --- |
-| Text appears all at once | Compare the arrival times of [message chunks](/docs/angular/langgraph/guides/streaming) at the server and the browser. A proxy may buffer the response. |
-| Stop ends the stream but a tool still writes data | Check the server's run status before submitting again. Give side effects an idempotency key. |
-| The reply disappears after refresh | Keep the thread ID in the app and restore it against the same server with [checkpoint persistence](/docs/angular/langgraph/guides/persistence). |
-| The run pauses after a tool request | Look at `agent.interrupts()`. A [pending approval](/blog/human-in-the-loop-langgraph-agents-in-angular) needs a decision on the original thread. |
+## Conclusion
 
-For the next step, add a [thread sidebar and bookmarkable URLs](/blog/angular-chat-app-tutorial-with-langchain-langgraph) or customize the [ChatComponent templates](/docs/angular/chat/components/chat).
+The text is what the reader came for, and it's a poor signal for anything else.
+Let the message grow in place, read progress from the run, and check the stream at the server before you blame the browser.
 
-<Callout type="info" title="Building this for an enterprise team?">
-If you're wiring the chat into a regulated, multi-tenant, or design-system-heavy environment, [talk to us about the enterprise track](/contact?source=blog_streaming_pillar&track=enterprise).
-</Callout>
+None of this is specific to LangGraph, by the way.
+Point the same component at an [AG-UI server](/blog/what-changes-when-the-runtime-changes) and only the provider changes.
+
+Have fun, and let me know where your stream gets stuck! 💚

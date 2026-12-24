@@ -4,7 +4,9 @@ description: How the subagents example dispatches task calls to real subgraphs, 
 
 # ChatSubagentCardComponent
 
-`ChatSubagentCardComponent` renders one delegated subagent as an expandable card: its name, a status pill, a message count, and — once expanded — the subagent's own transcript. The running example is a trip planner whose orchestrator delegates research, booking, and itinerary work to a child graph, and this page walks the files that make each dispatch show up as a card.
+The card leads with the task description when supplied. Below it, the agent name and message count identify the worker. If the task is missing, the name becomes the heading, with “Subagent” as the fallback. The status stays visible while you expand the card to read the full task and transcript.
+
+This example follows a trip planner that delegates research, booking, and itinerary work to a child graph.
 
 **Selector:** `chat-subagent-card`
 
@@ -18,7 +20,7 @@ import { ChatSubagentCardComponent } from '@threadplane/angular/chat';
 
 The Run tab shows the prebuilt `<chat>` composition beside a sidebar that lists the pipeline: orchestrator, then a research subagent, a booking subagent, and an itinerary subagent. One welcome suggestion, "Plan a trip from LAX to JFK", starts the run.
 
-Send it and the orchestrator calls one `task` tool three times, in that order. Each call renders in the transcript as a subagent card rather than as a generic tool-call chip. A card opens while its subagent is running, streams that subagent's answer inside itself, and collapses to a one-line summary when the dispatch completes. The cards stay in the transcript afterwards, so the finished run reads as three collapsed dispatches followed by the orchestrator's own summary of the trip.
+Send it and the orchestrator calls one `task` tool three times, in that order. Each call renders in the transcript as a subagent card rather than as a generic tool-call chip. A card opens while its subagent is running, streams that subagent's answer inside itself, and collapses to a compact summary when the dispatch completes. A manual toggle takes precedence over automatic expansion. The cards stay in the transcript afterwards, so the finished run reads as three collapsed dispatches followed by the orchestrator's own summary of the trip.
 
 ## How it is built
 
@@ -107,7 +109,7 @@ The `AgentSubagent` type is defined by `@threadplane/core` and re-exported by `@
 | Property | Type | Description |
 |----------|------|-------------|
 | `id` | `string` | Stable for the life of the session |
-| `name` | `string \| undefined` | Optional human-readable name. The card falls back to the literal `Subagent` when it is absent |
+| `name` | `string \| undefined` | Optional agent name. The transport namespace `tools` is ignored |
 | `description` | `string \| undefined` | The task the child was given, in the root agent's words |
 | `toolCallId` | `string \| undefined` | The root tool call that started this child, when the backend relates the two |
 | `parentId` | `string \| undefined` | The `id` of the child that started this one; absent for a child of the root agent |
@@ -128,7 +130,7 @@ The LangGraph session never reports `pending`: LangGraph names a child by a name
 
 ### Header
 
-The header is the `<chat-trace>` toggle button. It shows a chevron reflecting the expanded state, the `name` (or the literal `Subagent`), a color-coded status pill, and the message count ("1 message", "3 messages"). The spawning call's ID is not shown.
+The `<chat-trace>` toggle shows up to two lines of the task description when closed. Expand it to see the whole task. A chevron indicates whether the transcript is open. The status and message count remain visible in either state.
 
 ### Expansion
 
@@ -142,17 +144,9 @@ When expanded, the card renders the subagent's entire message list, not just the
 - The message content, rendered through `<chat-streaming-md>` so it streams as markdown
 - A [`<chat-tool-call-card>`](/docs/angular/chat/components/chat-tool-call-card) for each tool call the message references and the child's `toolCalls` list holds
 
-### Status pill colors
+### Status labels
 
-The pill reads **Pending**, **Running**, **Complete**, **Failed** or **Status unavailable**. It is styled through a `data-status` attribute that keeps the raw status value, and CSS selectors. The exported `statusColor()` helper returns the equivalent inline style string and is retained for existing consumers.
-
-| Status | Background | Text color |
-|--------|-----------|------------|
-| `pending` | `--tplane-chat-surface-alt` | `--tplane-chat-text-muted` |
-| `running` | `--tplane-chat-warning-bg` | `--tplane-chat-warning-text` |
-| `complete` | (none) | `--tplane-chat-success-text` |
-| `error` | `--tplane-chat-error-bg` | `--tplane-chat-error-text` |
-| `unknown` | `--tplane-chat-surface-alt` | `--tplane-chat-text-muted` |
+The card pairs a small icon with **Pending**, **Running**, **Complete**, **Failed** or **Status unavailable**. A supplied error message appears inside the expanded card. The `data-status` attribute keeps the raw status value for styling. Existing consumers can still call `statusColor()` for the legacy badge styles.
 
 ## Cards outside the transcript
 
@@ -174,16 +168,15 @@ The card reads these CSS custom properties:
 
 | Variable | Applied to |
 |----------|-----------|
-| `--tplane-chat-text` | Subagent name |
-| `--tplane-chat-text-muted` | Tool call id, message count, reasoning line, `pending` pill text |
-| `--tplane-chat-font-mono` | Tool call id |
-| `--tplane-chat-separator` | Divider between successive transcript messages |
-| `--tplane-chat-surface-alt` | `pending` pill background |
-| `--tplane-chat-warning-bg` / `--tplane-chat-warning-text` | `running` status pill |
-| `--tplane-chat-success-text` | `complete` status pill |
-| `--tplane-chat-error-bg` / `--tplane-chat-error-text` | `error` status pill |
-
-The card draws no background, border, or radius of its own. The only border anywhere in this pairing is the left rule on the expanded body, drawn by [`<chat-trace>`](/docs/angular/chat/components/chat-trace); any surrounding chrome comes from the host that places the card.
+| `--tplane-chat-text` | Task or fallback heading |
+| `--tplane-chat-text-muted` | Agent metadata, count, reasoning and neutral status text |
+| `--tplane-chat-surface` | Card surface |
+| `--tplane-chat-surface-alt` | Branch icon background and header hover |
+| `--tplane-chat-radius-bubble` | Card corners |
+| `--tplane-chat-separator` | Card border and transcript divider |
+| `--tplane-chat-warning-text` | Running icon |
+| `--tplane-chat-success-text` | Complete status |
+| `--tplane-chat-error-text` | Failure status and error message |
 
 ## Accessibility
 

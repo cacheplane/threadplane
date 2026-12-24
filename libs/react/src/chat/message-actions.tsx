@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ActionIcon } from '../internal/action-icon.js';
+import { MessageActionButton } from './internal/message-action-button.js';
+import { useState, type ReactNode } from 'react';
 import { MessageRating, type MessageRatingValue } from './message-rating.js';
-import { writeClipboard } from '../markdown/clipboard.js';
+import { CopyIcon, useCopyFeedback } from '../internal/copy-feedback.js';
 
 /** An explicitly authored action; IDs must be unique within the group. */
 export interface MessageAction {
@@ -74,7 +76,11 @@ export function MessageActions({
 export type BuiltInMessageActions =
   | boolean
   | {
-      /** Called with the copied text after the clipboard accepted it. */
+      /**
+       * Called with the copied text after the clipboard accepted it. That is
+       * the message content, except for an answer whose Intelligent UI blocks
+       * are rendered: there it is the prose without the blocks' source.
+       */
       readonly onCopy?: (content: string, messageId: string) => void;
       /** Adds thumbs up and down; called with the new rating, or null when it is cleared. */
       readonly onRate?: (
@@ -102,7 +108,11 @@ export type BuiltInMessageActions =
       ) => void | PromiseLike<unknown>;
     };
 
-/** Built-in Copy, and rating when asked, under one finished assistant message. Not part of the public entry. */
+/**
+ * Built-in Copy, and rating when asked, under one finished assistant message.
+ * Copy is left out when there is no text to copy, and the group with it when
+ * nothing else was asked for. Not part of the public entry.
+ */
 export function BuiltInActions({
   messageId,
   content,
@@ -115,93 +125,41 @@ export function BuiltInActions({
   /** A run is active, so a new one cannot start. */
   readonly running?: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
   const [rating, setRating] = useState<MessageRatingValue | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      clearTimeout(timer.current);
-    };
-  }, []);
   const onCopy = options === true ? undefined : options.onCopy;
   const onRate = options === true ? undefined : options.onRate;
   const onRegenerate = options === true ? undefined : options.onRegenerate;
+  const { copied, copy } = useCopyFeedback(content, () =>
+    onCopy?.(content, messageId)
+  );
   const copyLabel = copied ? 'Copied' : 'Copy';
+  // An answer that is only an interactive block has no prose.
+  const copyable = content.trim().length > 0;
+  if (!copyable && !onRegenerate && !onRate) return null;
   return (
     <div role="group" aria-label="Message actions" className="tp-message-actions tp-message-actions--built-in">
-      <button
-        type="button"
-        className="tp-message-actions__action tp-message-actions__action--icon-only"
-        data-copied={copied ? '' : undefined}
-        title={copyLabel}
-        onClick={(event) => {
-          writeClipboard(event.currentTarget.ownerDocument, content).then(
-            (written) => {
-              if (!written || !mounted.current) return;
-              setCopied(true);
-              clearTimeout(timer.current);
-              timer.current = setTimeout(() => setCopied(false), 2000);
-              onCopy?.(content, messageId);
-            },
-            () => undefined
-          );
-        }}
-      >
-        <span className="tp-message-actions__icon" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            focusable="false"
-          >
-            {copied ? (
-              <path d="M5 12.5l4.5 4.5L19 7.5" />
-            ) : (
-              <>
-                <rect x="9" y="9" width="11" height="11" rx="2" />
-                <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-              </>
-            )}
-          </svg>
-        </span>
-        <span className="tp-message-actions__label">{copyLabel}</span>
-      </button>
+      {copyable && (
+        <MessageActionButton
+          data-copied={copied ? '' : undefined}
+          title={copyLabel}
+          onClick={(event) => copy(event.currentTarget.ownerDocument)}
+        >
+          <CopyIcon copied={copied} />
+        </MessageActionButton>
+      )}
       {onRegenerate && (
-        <button
-          type="button"
-          className="tp-message-actions__action tp-message-actions__action--icon-only"
+        <MessageActionButton
           title="Regenerate"
           disabled={running}
           onClick={() => {
             if (!running) onRegenerate(messageId);
           }}
         >
-          <span className="tp-message-actions__icon" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              width="16"
-              height="16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              focusable="false"
-            >
-              <path d="M20 11a8 8 0 1 0-2.3 5.7" />
-              <path d="M20 4v7h-7" />
-            </svg>
-          </span>
-          <span className="tp-message-actions__label">Regenerate</span>
-        </button>
+          <ActionIcon>
+            <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+            <path d="M20 4v7h-7" />
+          </ActionIcon>
+        </MessageActionButton>
       )}
       {onRate && (
         <MessageRating
@@ -232,9 +190,7 @@ export function BuiltInUserActions({
       aria-label="Message actions"
       className="tp-message-actions tp-message-actions--built-in tp-message-actions--user"
     >
-      <button
-        type="button"
-        className="tp-message-actions__action tp-message-actions__action--icon-only"
+      <MessageActionButton
         aria-label="Edit message"
         title="Edit"
         disabled={disabled}
@@ -242,24 +198,11 @@ export function BuiltInUserActions({
           if (!disabled) onEdit();
         }}
       >
-        <span className="tp-message-actions__icon" aria-hidden="true">
-          <svg
-            viewBox="0 0 24 24"
-            width="16"
-            height="16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            focusable="false"
-          >
-            <path d="M12 20h9" />
-            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
-          </svg>
-        </span>
-        <span className="tp-message-actions__label">Edit</span>
-      </button>
+        <ActionIcon>
+          <path d="M12 20h9" />
+          <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" />
+        </ActionIcon>
+      </MessageActionButton>
     </div>
   );
 }

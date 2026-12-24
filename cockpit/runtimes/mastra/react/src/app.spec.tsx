@@ -76,15 +76,13 @@ function setup(update: Partial<MastraSnapshot> = {}) {
     },
   };
 }
-it('starts empty, discloses fictional private preview, and keeps the reservation preset inert', () => {
+it('starts empty, discloses fictional booking, and keeps the reservation preset inert', () => {
   const h = setup();
   expect(
     h.view.getByRole('heading', { name: 'Mastra reservations' })
   ).toBeTruthy();
   expect(h.view.getByText(/No real reservation/)).toBeTruthy();
-  expect(h.view.container.textContent).toContain(
-    'Private source-build preview'
-  );
+  expect(h.view.container.textContent).toContain('AG-UI');
   expect(h.view.container.textContent).not.toContain('https://private.test');
   expect(h.view.getByRole('status').textContent).toBe('Ready.');
   fireEvent.click(h.view.getByRole('button', { name: 'Reserve the campsite' }));
@@ -98,6 +96,33 @@ it('starts empty, discloses fictional private preview, and keeps the reservation
   expect(h.application.newConversation).not.toHaveBeenCalled();
   expect(h.onReady).toHaveBeenCalledTimes(1);
 });
+it('shows only observed packing items in the inspector and clears them with the session', () => {
+  const h = setup();
+  const panel = h.view.getByRole('complementary', { name: 'Packing list' });
+  expect(panel.textContent).toContain('No packing list observed');
+  act(() =>
+    h.update({
+      native: {
+        status: 'running',
+        state: {
+          packing_list: {
+            title: 'Yosemite',
+            items: [{ name: '<Tent>', qty: 2 }, null, { name: {} }],
+          },
+        },
+        transcript: [],
+        subagents: [],
+        run: { id: 'run' },
+      },
+    })
+  );
+  expect(panel.textContent).toContain('Yosemite');
+  expect(panel.querySelectorAll('li')).toHaveLength(1);
+  expect(panel.querySelector('li')?.textContent).toBe('<Tent> ×2');
+  act(() => h.update({ native: undefined, viewGeneration: 8 }));
+  expect(panel.textContent).not.toContain('Yosemite');
+});
+
 it('renders only actual ordinary text rows literally', () => {
   const h = setup({
     rows: [{ id: 'a', role: 'assistant', content: '<img> **literal**' }],

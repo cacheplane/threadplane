@@ -1,3 +1,4 @@
+import { selectExampleView } from './fixtures/example-inspector';
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 import { writeFile } from 'node:fs/promises';
 import { test, expect, type Page, type Locator, type APIRequestContext } from '@playwright/test';
@@ -51,8 +52,8 @@ test.describe('native MAF Website', () => {
       const response = await page.goto('/docs/react/runtimes/microsoft-agent-framework/overview');
       expect(response?.status()).toBe(200);
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
-      await expect(page.getByRole('heading', { name: 'React Microsoft Agent Framework expense preview', exact: true })).toBeVisible();
-      await expect(page.locator('[data-example-file="cockpit/runtimes/microsoft-agent-framework/react/src/approval-policy.ts"]')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Review an expense with Microsoft Agent Framework', exact: true })).toBeVisible();
+      await expect(page.locator('[data-example-file="cockpit/runtimes/microsoft-agent-framework/react/src/approval-policy.ts"]:visible')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath('docs.png') });
       await mode(page, 'Code');
@@ -78,7 +79,7 @@ test.describe('native MAF Website', () => {
       const iframe = await page.locator('iframe').elementHandle();
       const draft = await frame.getByRole('textbox', { name: 'Message', exact: true }).inputValue();
       await mode(page, 'Docs');
-      await expect(page.getByRole('heading', { name: 'React Microsoft Agent Framework expense preview', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Review an expense with Microsoft Agent Framework', exact: true })).toBeVisible();
       await mode(page, 'Code');
       await expect(page.getByRole('tabpanel')).toBeVisible();
       await mode(page, 'Run');
@@ -103,10 +104,13 @@ test.describe('native MAF Website', () => {
       await frame.getByRole('button', { name: decision, exact: true }).click();
       await expect(frame.getByRole('status')).toHaveText(decision === 'Approve' ? 'Fictional expense approved.' : 'Expense declined.');
       const literal = decision === 'Approve' ? approved : rejected;
+      await selectExampleView(frame, 'Expense');
       const result = frame.getByRole('region', { name: 'Observed backend result' }).locator('pre');
       await expect(result).toHaveText(literal);
-      for (const control of [result, frame.getByRole('textbox', { name: 'Message', exact: true }), frame.getByRole('button', { name: 'Send', exact: true }), frame.getByRole('button', { name: 'New conversation', exact: true }), frame.getByRole('status')]) await fits(control);
+      await fits(result);
       await page.screenshot({ path: info.outputPath('result.png') });
+      await selectExampleView(frame, 'Chat');
+      for (const control of [frame.getByRole('textbox', { name: 'Message', exact: true }), frame.getByRole('button', { name: 'Send', exact: true }), frame.getByRole('button', { name: 'New conversation', exact: true }), frame.getByRole('status')]) await fits(control);
       const after = await runs(request);
       expect(after).toHaveLength(2);
       const resumed = after[1];

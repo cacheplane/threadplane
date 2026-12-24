@@ -418,7 +418,7 @@ def shim(sha, args):
         command = args[2] if len(args) >= 3 and args[0] == "--config" else (args[0] if args else "")
         command_index = 2 if len(args) >= 3 and args[0] == "--config" else 0
         tail = args[command_index + 1:]
-        # CLI 0.4.21: pull BASE; build -f - -t LOCAL [--build-context K=V];
+        # CLI 0.4.32: pull BASE; build -f - -t LOCAL [--build-context K=V];
         # on non-amd64, buildx build adds --platform linux/amd64 --load
         # [--progress=quiet]. Its cleanup may run buildx rm. This workflow
         # supplies no docker_build_args or output/export flags. Keep ordinary
@@ -434,6 +434,13 @@ def shim(sha, args):
             return
         with state_lock(directory):
             state = read_status(directory)
+            # LangGraph CLI 0.4.32 reads RepoDigests after the push. Allow only
+            # that lookup and keep the push receipt as the evidence for pinning.
+            if state["status"] == "success" and args == [
+                "image", "inspect", "--format", "{{json .RepoDigests}}", manifest["expected_tag"]
+            ]:
+                os.execv(manifest["docker"], [manifest["docker"], *args])
+                return
             if state["status"] in ("success", "terminal-duplicate"):
                 erase_receipt(directory)
                 atomic_json(directory, "state.json", {**state, "status": "terminal-duplicate"})

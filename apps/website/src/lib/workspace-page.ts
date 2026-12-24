@@ -23,6 +23,7 @@ import { createElement, type ReactNode } from 'react';
 import { DocsExamples } from '../components/workspace/DocsExamples';
 import { GeneratedApiMode } from '../components/docs/api/GeneratedApiMode';
 import { getDocsExamples } from './docs-examples';
+import { packDocsExamples } from './docs-examples-wire';
 
 export interface WebsiteWorkspaceVariant {
   readonly resolution: WorkspaceResolution;
@@ -97,49 +98,63 @@ export async function getWebsiteWorkspacePage(options: {
     resolution,
     presentation,
     contentBundle: await getContentBundle(presentation),
+    // Sent as catalog positions and titles: the browser already holds the
+    // catalog, and whole records would repeat it in every docs page.
     runFallbackSlot: createElement(DocsExamples, {
       key: options.docsPath,
-      examples: getDocsExamples(),
+      examples: packDocsExamples(getDocsExamples()),
       framework:
         document?.scope === 'framework' ? frontend : options.framework ?? 'all',
     }),
     apiSlot: createElement(GeneratedApiMode, { docsPath: options.docsPath }),
-    // The shell reads the tree only for a mapped capability: to find its entry
-    // and to list its siblings. A docs-only page, which every API reference
-    // page is, has no entry, so sending the tree would only add page weight.
+    // The shell reads the tree for one thing on a docs route: to find the
+    // mapped capability's own entry. Its sibling list belongs to a navigation
+    // pane that docs routes replace with their own, so the page sends the
+    // entry inside its product and section and leaves the rest behind. A
+    // docs-only page, which every API reference page is, has no entry at all.
     navigationTree:
       resolution.kind !== 'mapped'
         ? []
-        : buildNavigationTree(cockpitManifest).map((product) => ({
-            ...product,
-            sections: product.sections.map((section) => ({
-              ...section,
-              entries: section.entries.flatMap((entry) => {
-                const target = parseDocsNarrativePath(entry.docsPath);
-                const descriptor = getFrontendCapabilityDescriptor(
-                  entry,
-                  frontend
-                );
-                const href =
-                  target?.scope === 'framework'
-                    ? docsNarrativeHref({ ...target, framework: frontend })
-                    : entry.docsPath;
-                if (!resolveNarrativeDocument(href)) return [];
-                if (frontend === 'react' && !descriptor) return [];
-                return [
-                  {
-                    ...entry,
-                    id: frontend === 'react' ? `${entry.id}:react` : entry.id,
-                    docsPath:
-                      target?.scope === 'framework'
-                        ? docsNarrativeHref({ ...target, framework: frontend })
-                        : entry.docsPath,
-                  },
-                ];
-              }),
-            })),
-          })),
+        : capabilityNavigationTree(frontend).flatMap((product) => {
+            const sections = product.sections.flatMap((section) => {
+              const entries = section.entries.filter(
+                (entry) => entry.id === resolution.identity.id
+              );
+              return entries.length ? [{ ...section, entries }] : [];
+            });
+            return sections.length ? [{ ...product, sections }] : [];
+          }),
   };
+}
+
+/** Every capability that has a guide in `frontend`, with that guide's route. */
+function capabilityNavigationTree(frontend: DocsFramework): NavigationProduct[] {
+  return buildNavigationTree(cockpitManifest).map((product) => ({
+    ...product,
+    sections: product.sections.map((section) => ({
+      ...section,
+      entries: section.entries.flatMap((entry) => {
+        const target = parseDocsNarrativePath(entry.docsPath);
+        const descriptor = getFrontendCapabilityDescriptor(entry, frontend);
+        const href =
+          target?.scope === 'framework'
+            ? docsNarrativeHref({ ...target, framework: frontend })
+            : entry.docsPath;
+        if (!resolveNarrativeDocument(href)) return [];
+        if (frontend === 'react' && !descriptor) return [];
+        return [
+          {
+            ...entry,
+            id: frontend === 'react' ? `${entry.id}:react` : entry.id,
+            docsPath:
+              target?.scope === 'framework'
+                ? docsNarrativeHref({ ...target, framework: frontend })
+                : entry.docsPath,
+          },
+        ];
+      }),
+    })),
+  }));
 }
 
 /**
@@ -148,7 +163,8 @@ export async function getWebsiteWorkspacePage(options: {
  * page throws at build time instead of rendering nothing.
  */
 export function getExampleCodeContext(
-  model: WebsiteWorkspaceVariant
+  model: WebsiteWorkspaceVariant,
+  codeFiles?: ExampleCodeContext['codeFiles']
 ): ExampleCodeContext | null {
   const { presentation, contentBundle } = model;
   if (presentation.kind !== 'capability') return null;
@@ -161,5 +177,6 @@ export function getExampleCodeContext(
     docsPath: presentation.docsPath,
     assetPaths,
     sources: contentBundle.codeSources,
+    codeFiles,
   };
 }

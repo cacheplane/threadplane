@@ -1,65 +1,99 @@
 ---
-title: Quickstart
-description: Build and inspect a local React RenderSpec example with authored data, registered views, and owned playback.
+title: "Quickstart"
+description: "Render a weekend in Portland, change a registered component and show a fallback for a missing view."
 ---
 
-# Render your first specification
+# Render a weekend in Portland
 
-Start with the [Specs & Elements example](/docs/react/render/guides/specs). Its samples run locally, so you can learn the renderer without an agent or provider credentials.
+Try the [json-render component gallery](/docs/react/render/guides/component-gallery) to compare native Angular and React views and inspect the JSON behind them.
 
-The React APIs are experimental, private source-build packages. Use a checkout with Node.js 22 and npm; React 19.2.4 is the tested runtime.
+Let's build an itinerary with two React components and a little JSON.
+It runs locally, so you can try it without connecting to an agent.
 
-~~~sh
-npm ci
-npx nx build cockpit-render-spec-rendering-react
-~~~
+## Goals
 
-The build installs local package artifacts into its isolated consumer. The project's browser verification command is:
+- Render a card with a heading and a stop.
+- Change how a stop looks without changing the spec.
+- Show a fallback when a component is missing.
 
-~~~sh
-npx nx e2e cockpit-render-spec-rendering-react
-~~~
+## How do I render the itinerary?
 
-## Play a complete local example
-
-Open **Run** on the Specs & Elements guide, choose **Card + Badge**, and press **Play**. Pause midway to compare the JSON prefix with its prepared display. **Finish** presents the complete sample; **Reset** clears playback.
-
-Read the same guide's source in this order:
-
-1. `specs.ts` defines the complete authored samples.
-2. `views.tsx` maps Heading, Text, Card, and Badge to React components.
-3. `projection.ts` validates and copies the supported partial display tree.
-4. `app.tsx` passes the tree and registry to `RenderSpec`.
-5. `playback.ts` owns parsing, seek, cancellation, and completion.
-
-## Preserve the application boundary
-
-After the source build, this complete client component renders a static authored tree. It needs no parser or agent:
+After [installing the packages](/docs/react/render/getting-started/installation), replace `App.tsx` with the following component.
 
 ~~~tsx
+'use client';
+
 import {
   RenderSpec,
   type ReactRenderRegistry,
   type RenderSpecData,
+  type RenderViewProps,
 } from '@threadplane/react/render';
 
-const registry: ReactRenderRegistry = {
-  Text: ({ props }) => <p>{String(props['text'] ?? '')}</p>,
-};
 const spec: RenderSpecData = {
-  root: 'summary',
+  root: 'trip',
   elements: {
-    summary: { type: 'Text', props: { text: 'A weekend in Portland' } },
+    trip: {
+      type: 'Card',
+      props: { title: 'A weekend in Portland' },
+      children: ['morning'],
+    },
+    morning: {
+      type: 'Stop',
+      props: { name: 'Portland Japanese Garden' },
+    },
   },
 };
 
-export function TripSummary() {
-  return <RenderSpec spec={spec} registry={registry} />;
+const registry: ReactRenderRegistry = {
+  Card: ({ props, children }) => (
+    <article>
+      <h2>{String(props['title'])}</h2>
+      {children}
+    </article>
+  ),
+  Stop: ({ props }) => <p>{String(props['name'])}</p>,
+};
+
+function MissingStop({ elementKey }: RenderViewProps) {
+  return <p>We don't have a view for {elementKey}.</p>;
+}
+
+export default function App() {
+  return <RenderSpec spec={spec} registry={registry} fallback={MissingStop} />;
 }
 ~~~
 
-A view receives resolved props and rendered children. It does not receive raw network authority. Missing partial references can wait; known types are selected from the authored registry.
+You should see **A weekend in Portland** with **Portland Japanese Garden** underneath it.
+Notice that `Card` simply renders `children`.
+`RenderSpec` has already looked up `morning` and supplied the `Stop` element.
 
-The example's completion means the finished parser output matches the validated source. It is not a model-response outcome. Seeking rebuilds parser state, while pausing cancels obsolete playback callbacks.
+## What if I change the registry?
 
-Next, add [state bindings](/docs/react/render/guides/state-store) or [element visibility](/docs/react/render/guides/element-rendering). Run user actions through [application-supplied handlers](/docs/react/render/guides/events).
+Try changing the `p` in `Stop` to a `strong` element.
+The name of the garden should now be bold.
+
+Next, remove the `Stop` entry from the registry.
+You'll see “We don't have a view for morning.”
+Remove the `fallback` prop as well and only the heading remains.
+
+## What happens as the JSON arrives?
+
+Open [Specs & Elements](/docs/react/render/guides/specs), choose **Run**, select **Card + Badge** and click **Play**.
+Pause halfway through and compare the JSON with the components you see.
+Choose **Finish** to render the entire card and **Reset** to start over.
+The example plays a local string, so you can repeat the same steps as often as you like.
+
+## Conclusion
+
+The spec describes where to put each stop.
+The registry determines how it looks.
+
+<CardGroup cols={2}>
+  <Card title="State store" href="/docs/react/render/guides/state-store">
+    Let the traveler edit the destination.
+  </Card>
+  <Card title="Component registry" href="/docs/react/render/guides/registry">
+    Wait for a name before displaying a stop.
+  </Card>
+</CardGroup>

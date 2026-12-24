@@ -9,7 +9,7 @@ export interface WelcomeSuggestionProps {
   readonly value: string;
   /** Receives the raw value on an enabled, unclaimed native button click. */
   readonly onSelect: (value: string) => void;
-  /** Optional literal tooltip and accessible description. */
+  /** Optional visible guidance and accessible description. */
   readonly description?: string;
   /** Decorative noninteractive phrasing content, hidden from assistive technology. */
   readonly icon?: ReactNode;
@@ -44,7 +44,14 @@ export function WelcomeSuggestion({
       <span className="tp-welcome-suggestion__icon" aria-hidden="true">
         {icon}
       </span>
-      <span className="tp-welcome-suggestion__label">{label}</span>
+      <span className="tp-welcome-suggestion__label">
+        {label}
+        {description && (
+          <span className="tp-welcome-suggestion__description" aria-hidden="true">
+            {description}
+          </span>
+        )}
+      </span>
       <span className="tp-welcome-suggestion__chevron" aria-hidden="true">
         ›
       </span>

@@ -1,0 +1,16 @@
+:::hooks
+function useProjection() {
+  const [monthly, setMonthly] = useState(35)
+  const [preview, setPreview] = useState(0)
+  const quarter = preview ? monthly * 3 : 0
+  const year = quarter * 4
+  return {monthly, setMonthly, preview, setPreview, quarter, year}
+}
+const {monthly, setMonthly, preview, setPreview, quarter, year} = useProjection()
+:::
+<stack>
+<slider label="Monthly deposit" min={1} max={100} value={monthly} onChange={setMonthly} />
+<toggle label="Include future deposits" value={preview} onChange={setPreview} />
+<metric label="Forecast after 12 months" value={"$" + year} />
+<chart title="New deposits" kind="bar" unit="USD" points={[["3 mo",quarter],["6 mo",quarter*2],["9 mo",quarter*3],["12 mo",year]]} />
+</stack>

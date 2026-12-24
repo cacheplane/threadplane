@@ -136,7 +136,7 @@ export function projectSubgraphs(
   let projection = active?.projection ?? {
     generation,
     messageIdPrefix,
-    baselineIds: state.messages.map((message) => message.id),
+    baselineIds: new Set(state.messages.map((m) => m.id)),
     resume: { turnIds: state.messages.map((message) => message.id) },
     sawAssistant: false,
     terminal: false,

@@ -1,11 +1,20 @@
 # @threadplane/content
 
 Framework-neutral content preparation, shared by the Angular and React bindings. `/markdown` owns an incremental document
-using the locked `@cacheplane/partial-markdown` 0.5.8 parser. The root stays empty;
+using the locked `@cacheplane/partial-markdown` 0.6.1 parser. The root stays empty;
 `/testing` remains a reserved stub.
 
+## Install
+
+`@threadplane/angular` declares this package as a peer, so npm installs it with the Angular package.
+Install it yourself only when your own code imports from it, and keep it on the same version as `@threadplane/core`.
+
+```bash
+npm install --save-exact @threadplane/content@0.5.0-rc.3 @threadplane/core@0.5.0-rc.3
+```
+
 `/json` exports `createJson`, an application-owned incremental JSON document using
-the exact `@cacheplane/json-stream` 0.1.1 kernel. It follows the Markdown document
+the exact `@cacheplane/json-stream` 0.1.2 kernel. It follows the Markdown document
 contract: explicit generation, source phase and content; suffix-only updates;
 cached immutable snapshots; subscriptions; terminal disposal outside views.
 
@@ -47,93 +56,36 @@ whether data is suitable for rendering and validate any application schema.
 JSON reads, no-ops, listener notifications, exception rollback/replay and disposal
 use the ownership semantics described below for Markdown. Disposal does not finish
 the parser. The generic React/Angular observer bindings can borrow a JSON owner;
-views unsubscribe without disposing it. This remains a private content foundation;
-automatic classification, RenderSpec views, SSR and public release are separate.
+views unsubscribe without disposing it. This is a content foundation;
+automatic classification, RenderSpec views and SSR are separate.
 
-`/a2ui` exports `createA2uiSurfaces`, an application-owned accumulator for
-already parsed, correctly shaped supported A2UI envelopes. Create one owner per
-caller-selected message and delivery generation. The caller applies envelopes,
-replaces the owner on that lifetime boundary, and disposes the old owner.
-
-`setValue(surfaceId, path, value)` writes one local edit, such as a typed
-character, into a live surface's data model. It replaces the value at `path`
-exactly as an agent `updateDataModel` would, publishes a new snapshot, and sends
-nothing anywhere. It returns `false` and publishes nothing for a surface that is
-not live or a primitive that is already there, and throws for a path that is not
-below the root.
-
-`createA2uiActionMessage(surface, componentId)` builds the v0.9 action message
-for one component's `action.event` from a surface snapshot. Context values are
-resolved against the snapshot's data model, the Button's literal text becomes `label`,
-and the data model is attached as `metadata.a2uiClientDataModel` only when the
-surface was created with `sendDataModel: true`. It returns `null` when there is
-no event action, and sends nothing.
-
-`evaluateA2uiChecks(surface)` returns the first failing validation check of each
-component as `{ componentId, message, path? }`, evaluated against the snapshot's
-data model. A check passes only when its condition resolves to `true`. It
-stores nothing and sends nothing.
-
-`resolveA2uiValue(surface, value)` resolves one authored value against the
-snapshot's data model: a literal is returned as it is, `{ path }` is read from
-the data model, a list is resolved item by item, and `{ call, args }` runs one
-of the basic catalog's functions (`formatString`, `formatNumber`,
-`formatCurrency`, `formatDate`, `pluralize`, `and`, `or`, `not`, `required`,
-`regex`, `length`, `numeric`, `email`). Numbers and plural forms use the
-viewer's locale. An unknown function gives `undefined`.
-
-Child templates (`children: { path, componentId }`) are understood by all
-three functions. `evaluateA2uiChecks` evaluates a templated component once per
-list item and reports that item's path as `basePath`.
-`createA2uiActionMessage` and `resolveA2uiValue` take the item's path as a last
-`basePath` argument, and then read paths without a leading slash from that
-item.
+`/a2ui` owns a 1.0 session and publishes immutable snapshots when a root is live. Use one store per conversation and creating agent. The store's `runtime` is the source of truth for actions, checks, templates and local edits.
 
 ```ts
 import { createA2uiSurfaces } from '@threadplane/content/a2ui';
+import { basicCatalogId } from '@threadplane/a2ui';
 
-// This owner belongs to one chosen message and delivery generation.
-const surfaces = createA2uiSurfaces();
-surfaces.apply({
-  version: 'v0.9',
-  createSurface: { surfaceId: 'booking', catalogId: 'application-catalog' },
-});
-surfaces.apply({
-  version: 'v0.9',
-  updateComponents: {
-    surfaceId: 'booking',
-    components: [{ id: 'root', component: 'Text', text: 'Choose a trip' }],
-  },
-});
-const snapshot = surfaces.getSnapshot();
-// snapshot.surfaces is immutable raw state; the host chooses how to render it.
-surfaces.dispose();
+const store = createA2uiSurfaces({ send: (frame, metadata) => console.log(frame, metadata) });
+const stop = store.subscribe(() => console.log(store.getSnapshot().surfaces.length));
+store.apply({ version: '1.0', createSurface: {
+  surfaceId: 'trip', catalogId: basicCatalogId,
+  components: [{ id: 'root', component: 'Text', text: { '@path': '/title' } }],
+  dataModel: { title: 'Lyon' }
+}});
+store.setValue('trip', '/title', 'Paris');
+stop();
+store.dispose();
 ```
 
-Creation and updates stay staged until both creation and a `root` component are
-available. Published snapshots preserve surface/component order, own and freeze
-nested data, and retain identity until a published command. Accepted input
-mutations cannot change retained snapshots. Supported values are finite scalars,
-null, undefined, plain records and arrays (including holes). Classes, cycles,
-accessors, symbol keys, nonfinite numbers and unsupported array properties throw
-before changing staged or published state. Hostile Proxy behavior is outside this
-plain-data boundary. Pointer paths use simple slash segments, without RFC6901
-unescaping; supported legacy array/deletion behavior is preserved.
+For asynchronous actions, return your submission promise from `send` or a `store.listen` handler. The store ignores repeat actions for that message until all returned promises settle. Handle any errors in your callback. The snapshot exposes `actionPending` while a submission is outstanding. A synchronous callback completes immediately.
 
-Borrow this owner with `useAgent` from `@threadplane/react` or `observeAgent` from
-`@threadplane/angular`. Subscriptions only observe: mounting and unmounting do not
-apply envelopes or dispose the owner. Each subscription has an independent,
-idempotent release. Disposal is terminal, releases staging and listeners, and
-retains the last readable snapshot; later `apply` calls throw.
+Use `createA2uiMessageReader()` to consume cumulative chat text. Call `reader.read(source, streaming)` as the source grows. The result includes the store and a rejection flag. A replacement source releases the old store. Call `reader.dispose()` at the end of the session. Use `replayA2uiSurface(snapshot)` for detached read-only views.
 
-This is a private accumulator foundation. It does not parse or classify text,
-infer message identity, deduplicate deliveries, expose renderer readiness, or
-provide catalog views, forms, validation, actions or publishing. Full legacy
-renderer parity and SSR remain separate work.
+Message text can be replayed on mount, during streaming or when restoring history. The reader validates RPC frames but never executes renderer functions, sends agent calls or consumes RPC replies. This applies to the Angular and React Chat renderers too. User edits and actions still work. For RPC, own a live `createA2uiSurfaces({ send, rendererFunctions })` session outside the view, apply each incoming frame once and dispose it when the conversation ends. Keep historical snapshots read-only.
 
 `/render-state` exports the runtime factory `createRenderState` and four readonly
 types: `RenderState`, `RenderStateValue`, `RenderStateSnapshot` and
-`RenderStateChange`. This optional private entry owns application state; its
+`RenderStateChange`. This optional entry owns application state; its
 runtime graph has no framework, backend SDK, parser or protocol dependency.
 The package root and its existing dependencies are unchanged.
 
@@ -229,6 +181,62 @@ disposing the projection releases all owners once and makes later projections
 inert. Previously returned rows remain readable. Keep this owner outside views
 and dispose it at the application transcript lifetime boundary.
 
+Every row carries `row.presentation`: its `format` (`pending`, `markdown`, `json-render` or `a2ui`), its `placement`, its ordered `parts`, whether a `surface` rather than prose is what the reader sees, and the `copyText` for Copy. A presentation describes the content, not the host: a framework treats a format as a surface only when the matching renderer is configured, and otherwise renders `row.markdown` with the normal actions. Every message the assistant did not write is plain Markdown, whatever its text.
+
+Text that starts with `{` follows the JSON Render rule. If the first character after the brace is neither `"` nor `}`, it is Markdown at once, so `{name} said` is prose. Otherwise it is a `json-render` candidate while it streams. When complete, text that parses is `json-render` and settled if `renderableSpec` accepts it (a plain object whose `root` names an own key of `elements` holding an object with a string `type`), and Markdown if not. Complete text that does not parse, such as a truncated spec or a spec followed by prose, stays an unsettled candidate with `surface: false`: a framework resolves it by applying `renderableSpec` to the tree its own partial parser built, and shows an unrenderable one as Markdown with actions.
+
+An application can supply `createMessageContent({ interactive: selectMessage })` to opt trusted assistant messages into interactive rendering. The predicate is asked on every projection, for each assistant message whose content names the `threadplane-ui-v1` language or, while it streams, ends in a line of fence marks that may still name it. A message selected later gains its parts and one no longer selected renders as plain Markdown. For a selected message, `row.presentation.parts` preserves the order of Markdown slices and interactive blocks.
+
+A block is a root-level `threadplane-ui-v1` code fence with no other info whose opening line starts at column 0; an indented fence, such as one under a list item, stays ordinary code. The Markdown parser decides the first half and a scan of the raw lines confirms the second. When the scan and the parser count a different number of designated fences, as they do when one sits inside an HTML block, no block in that message is interactive and Copy returns the raw content: pairing the two lists by position could attach authority to the wrong fence. A fence of four or more backticks is not recognised by the Markdown parser, so a block quoted inside one is still found.
+
+While an authorized message streams, a last fence that may still become a block is withheld from its Markdown slice, so the reader never sees an empty code block, or one labelled `thread`, turn into a block. That covers a last line that is only the fence marks (three backticks or tildes, with or without spaces after them), and an empty fence whose info string is a prefix of the language. Once the opening line ends without the language, or with another one, the fence is ordinary code. A message that is not authorized withholds nothing.
+
+Each interactive part includes its `key`, `index`, `position` (its child index in the Markdown root), `epoch`, untrusted JSX source and phase. The key is `${index}:${epoch}`. For each index the tracker keeps the epoch, the longest source seen in it, and whether a snapshot in it finished (`closed` or `complete`) or failed (`incomplete` for a reason other than `limit`). A new source keeps the epoch when:
+
+- the longest source starts with it, which covers a parser that withholds a line that may still close the fence and identical text streamed again from a prefix under a new generation;
+- it starts with the longest source and the epoch has neither finished nor failed, which is token streaming;
+- it equals the longest source, which is a reload.
+
+Anything else starts a new epoch. So does any change after a failure, a finished block that grows past the source it finished with, and every later block in a message once an earlier one changed epoch. An epoch is never reset. Two cases follow these rules and nothing else:
+
+- **A block over the limit has not failed.** `incomplete` with reason `limit` does not mark the epoch failed, so a fifth block, or any block in a message over the size limit, keeps one key while it streams.
+- **A block that goes away and comes back is compared, not bumped.** While it is absent it has no part. When it returns it keeps its epoch if its source is prefix-comparable with the longest source of that epoch, and starts a new one otherwise. Identical text streamed again from an empty prefix keeps its key from the first token to the last. The key is what is kept: while the block has no part a chat unmounts its renderer, so the block that returns starts from its authored defaults.
+
+Unchanged parts, and Markdown slices whose nodes did not change, keep their identity. `delivery.generation` is not part of a key.
+
+Only a complete delivery with an explicit closing fence can produce a complete answer; a `paused` delivery counts as a successful one. A closed fence during streaming stays provisional. A block is `incomplete` with a `reason` when it has no closing fence (`unclosed`), is past the limits from `interactiveLimits()` (`limit`) or belongs to a delivery that ended as `error`, `aborted` or `interrupted` (`delivery`); the other blocks stay usable. `copyText` is the raw content while a message streams. When it is complete and has interactive blocks, `copyText` is the prose with each block removed, from its opening line through its closing line or the end of the content, with one blank line left at the seam. The result is read again: if a block cannot be found, one would remain, or the number removed differs from the number of parts, it is the raw content. The original `row.markdown` remains available. Without opt-in, ordinary code, reasoning, tools and user content remain inert. Use a trusted route or stored association for selection, never the presence of a fence alone.
+
+The tracker, the fence scanner and the block locator load on first use, so an application whose messages are all plain Markdown never downloads them. The first time a selected message names the language, the projector starts loading them. Until they arrive that row's presentation is one Markdown part with every designated fence withheld, and its `copyText` is the raw content; program source is never shown as code in between. `content.subscribe(listener)` calls `listener` when projecting the same snapshot again would return different rows, which is that arrival.
+
+**A projector made this way does not return the blocks from one call.** The first projection of a selected message is always the withheld row, in every process and whatever was loaded before, so a server and a browser render the same thing. A caller that projects once and never listens (a server render, an export, a transport that delivers one final snapshot) gets neither code nor a part for the block. Such a caller hands the projector the tracker, and every projection is then complete and synchronous:
+
+```ts
+import { createMessageContent } from '@threadplane/content/messages';
+import { createMessageParts } from '@threadplane/content/message-parts';
+
+const content = createMessageContent({
+  interactive: (message) => trusted.has(message.id),
+  parts: createMessageParts,
+});
+const rows = content.project(snapshot); // interactive parts included
+```
+
+Importing `createMessageParts` puts the tracker in the application's first download. To keep it out and still project synchronously later, pass what `loadMessageParts()` resolves to: `createMessageContent({ interactive, parts: await loadMessageParts() })`.
+
+If loading fails, selected messages render as ordinary Markdown with a code block.
+
+`classifyMessageContent`, `renderableSpec` and `presentMessage` expose the same decisions to a host that does not use the projector. The tracker itself is `createMessageParts`, exported with the low-level `interactiveAnswerBlocks` locator from their own entry point, which loads them up front:
+
+```ts
+import { presentMessage } from '@threadplane/content/messages';
+import { createMessageParts } from '@threadplane/content/message-parts';
+
+const parts = createMessageParts(); // one per message
+const presentation = presentMessage(message, markdown, parts);
+```
+
+`/messages` exports their types and never the two functions: a bundler keeps a lazily loaded module out of an application's initial JavaScript only when nothing the application loads up front imports it, a re-export included. Passing a tracker to `presentMessage` authorizes interactive blocks for that message. Copy text without the blocks comes from the tracker's optional `prose(content, parts)` method, which the trackers of `createMessageParts` and `loadMessageParts` have; with a tracker that has none, Copy copies the raw content. This surface is experimental.
+
 The same `/messages` entry exports pure citation display helpers:
 `deriveDomain`, `deriveSourceType`, `deriveMonogram`, `monogramHue`,
 `monogramColor`, `formatPublished`, `citationTypeMeta`, `citationTypeLabel`, and
@@ -310,8 +318,8 @@ retains the last snapshot, does not finish, and is terminal. Later subscriptions
 are inert and updates throw. The unchanged generic React/Angular bindings can
 borrow this observer shape; releasing a view does not dispose the owner.
 
-Native views accept the whole `MarkdownSnapshot` through the private
-`@threadplane/react/markdown` and `@threadplane/angular/markdown` entries. The app
+Native views accept the whole `MarkdownSnapshot` through the
+`@threadplane/angular/markdown` entry and the `@threadplane/react/markdown` entry. The app
 owns this object and observes it with `useAgent` or `observeAgent`; the views do
 not parse, update, subscribe to or dispose it. Keep an owner outside rendering and
 release it when its document lifetime ends, independently of a view's lifetime.
@@ -332,8 +340,8 @@ alt-text fallback. HTML nodes render literally, not as inserted markup.
 
 The native views include semantic headings, lists, tasks and tables. Math stays
 delimited text and citations use numbered or unresolved text markers; there is no
-math engine, syntax highlighter, citation overlay or node registry. This remains
-a private feature, not a completed legacy extraction. Existing public Angular
+math engine, syntax highlighter, citation overlay or node registry. This is
+not a completed legacy extraction. Existing public Angular
 Markdown components and their lifecycle remain unchanged. SSR serialization,
 hydration and full legacy renderer parity are separate work.
 

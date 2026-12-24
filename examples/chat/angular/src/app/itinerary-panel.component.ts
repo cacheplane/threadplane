@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
+import { ChatOverflowMenuComponent } from '@threadplane/angular/chat/threads';
 import { DEMO_AGENT } from './shell/shell-tokens';
 import { ItineraryStop, ItineraryStore } from './itinerary-store';
 
 @Component({
   selector: 'app-itinerary-panel',
   standalone: true,
-  imports: [DragDropModule],
+  imports: [DragDropModule, ChatOverflowMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'itin',
@@ -30,19 +31,21 @@ import { ItineraryStop, ItineraryStore } from './itinerary-store';
         >{{ collapsed() ? 'expand_more' : 'expand_less' }}</button>
         <button
           type="button"
+          #actions
+          aria-haspopup="menu"
           class="itin__overflow"
           [attr.aria-expanded]="menuOpen()"
           aria-label="Itinerary actions"
           (click)="toggleMenu()"
         >more_vert</button>
       </div>
-      @if (menuOpen()) {
-        <div class="itin__menu" role="menu">
-          <button type="button" class="itin__menu-item" role="menuitem" (click)="reset()">
-            Reset demo data
-          </button>
-        </div>
-      }
+      <chat-overflow-menu
+        [anchor]="actions"
+        [open]="menuOpen()"
+        [items]="[{ id: 'reset', label: 'Reset demo data' }]"
+        (itemSelected)="reset()"
+        (closed)="menuOpen.set(false)"
+      />
     </div>
 
     <div cdkDropListGroup>
@@ -180,30 +183,10 @@ import { ItineraryStop, ItineraryStore } from './itinerary-store';
         background: var(--tplane-chat-surface-alt);
         color: var(--tplane-chat-text);
       }
-      .itin__menu {
-        position: absolute;
-        top: 100%;
-        right: 0;
-        background: var(--tplane-chat-bg);
-        border: 1px solid var(--tplane-chat-separator);
-        border-radius: var(--tplane-chat-radius-card);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-        z-index: 10;
-        min-width: 160px;
-      }
-      .itin__menu-item {
-        display: block;
-        width: 100%;
-        text-align: left;
-        background: transparent;
-        border: none;
-        color: var(--tplane-chat-text);
-        padding: 8px 12px;
-        cursor: pointer;
-        font: inherit;
-      }
-      .itin__menu-item:hover {
-        background: var(--tplane-chat-surface-alt);
+      .itin__head-actions button { min-width: 44px; min-height: 44px; }
+      button:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: 2px; }
+      @media (hover: none) {
+        .itin__stop .itin__remove, .itin__stop .itin__handle { opacity: 1; min-width: 44px; min-height: 44px; }
       }
       .itin__day {
         margin-bottom: 14px;
@@ -319,7 +302,7 @@ import { ItineraryStop, ItineraryStore } from './itinerary-store';
         transition: opacity 100ms ease;
         border-radius: 4px;
       }
-      .itin__stop:hover .itin__remove { opacity: 0.7; }
+      .itin__stop:hover .itin__remove, .itin__remove:focus-visible { opacity: 1; }
       .itin__remove:hover { opacity: 1 !important; color: var(--tplane-chat-text); }
       .itin__composer {
         margin-top: 6px;

@@ -2,6 +2,7 @@ import { computed, signal, untracked, type Signal, type WritableSignal } from '@
 import type { Agent, AgentLifecycle } from '../agent/angular-agent';
 import type {
   AgentCheckpoint,
+  AgentDecision,
   AgentError,
   AgentErrorDiagnostic,
   AgentInputBlock,
@@ -49,6 +50,7 @@ interface MockAgentMembers {
   readonly error: MockAgentField<AgentError | undefined>;
   readonly errorDiagnostic: MockAgentField<AgentErrorDiagnostic | undefined>;
   readonly plan: MockAgentField<readonly AgentPlanStep[] | undefined>;
+  readonly decisions: MockAgentField<readonly AgentDecision[] | undefined>;
   readonly usage: MockAgentField<AgentUsage | undefined>;
   readonly state: MockAgentField<PlainValue, unknown>;
   readonly interrupts: MockAgentField<readonly AgentInterrupt[] | undefined>;
@@ -167,6 +169,7 @@ export function mockAgent(opts: MockAgentOptions = {}): MockAgent {
     error: field('error', (error: AgentError | undefined) => fake.setError(error)),
     errorDiagnostic: patch('errorDiagnostic'),
     plan: patch('plan'),
+    decisions: patch('decisions'),
     usage: patch('usage'),
     state: patch('state'),
     interrupts: patch('interrupts'),

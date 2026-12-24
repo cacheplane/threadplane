@@ -116,48 +116,11 @@ function ThreadsOwner({ connection, onReady }: Props) {
     : 'Ready.';
   return (
     <ExampleLayout
+      example="chat/threads"
       className="threads-demo"
-      about={
-        <div className="seed-prompts" aria-label="Example prompts">
-          <button
-            type="button"
-            disabled={snapshot.busy || !snapshot.canSubmit}
-            onClick={() => {
-              const current = application.getSnapshot();
-              if (current.canSubmit && !current.busy)
-                application.setDraft(
-                  snapshot.viewGeneration,
-                  'Explain how saved conversations work in two sentences.'
-                );
-            }}
-          >
-            Try a question
-          </button>
-        </div>
-      }
-    >
-      <header>
-        <div>
-          <h1>Chat threads</h1>
-        </div>
-        <button
-          type="button"
-          disabled={snapshot.busy}
-          onClick={() => void application.newConversation()}
-        >
-          New conversation
-        </button>
-      </header>
-      <p>
-        The sidebar lists the conversations saved on the server: rename, pin,
-        reorder, archive, delete or move them into a project from each row menu,
-        and select a project to list only its conversations. Conversations
-        created on this page can be continued; their drafts last while this page
-        stays open and saved history is checked before continuing. Titles are
-        optional.
-      </p>
-      <div className="threads-layout">
+      inspector={
         <nav aria-label="Conversations" className="conversation-picker">
+          <h2>Saved conversations</h2>
           {directory && (
             <ThreadSidebar
               directory={directory}
@@ -190,58 +153,90 @@ function ThreadsOwner({ connection, onReady }: Props) {
             {notice}
           </p>
         </nav>
-        <section
-          className="conversation-panel"
-          aria-label="Selected conversation"
+      }
+    >
+      <header>
+        <div>
+          <h1>Chat threads</h1>
+        </div>
+        <button
+          type="button"
+          disabled={snapshot.busy}
+          onClick={() => void application.newConversation()}
         >
-          <MessageList
-            running={
-              snapshot.activity === 'creating' ||
-              snapshot.activity === 'running'
-            }
-            typingIndicator={{ announce: false }}
-            rows={snapshot.rows}
-            renderMessage={renderMessage}
-            label="Conversation"
-          />
-          <ExampleFooter>
-            {snapshot.error && <p role="alert">{snapshot.error}</p>}
-            <ChatInput
-              key={snapshot.viewGeneration}
-              label="Message"
-              value={snapshot.draft}
-              onValueChange={(text) =>
-                application.setDraft(snapshot.viewGeneration, text)
-              }
-              placeholder="Write a message…"
-              hint="Enter to send. Shift+Enter adds a new line."
-              busy={snapshot.busy}
-              disabled={
-                snapshot.activity === 'loading' ||
-                snapshot.activity === 'replacing' ||
-                (!snapshot.canSubmit && !snapshot.busy)
-              }
-              onStop={
-                snapshot.busy && snapshot.activity !== 'replacing'
-                  ? () => void application.stop()
-                  : undefined
-              }
-              onSubmit={(text) => {
-                const current = application.getSnapshot();
-                if (
-                  !current.canSubmit ||
-                  current.busy ||
-                  current.viewGeneration !== snapshot.viewGeneration
-                )
-                  return false;
-                void application.submit(text);
-                return true;
-              }}
-            />
-            <p role="status">{status}</p>
-          </ExampleFooter>
-        </section>
+          New conversation
+        </button>
+      </header>
+      <p>
+        Threads lists the conversations saved on the server. Rename, pin,
+        reorder, archive, delete or move them into a project from each row menu,
+        and select a project to list only its conversations. Conversations
+        created on this page can be continued; their drafts last while this page
+        stays open and saved history is checked before continuing. Titles are
+        optional.
+      </p>
+      <div className="seed-prompts" aria-label="Example prompts">
+        <button
+          type="button"
+          disabled={snapshot.busy || !snapshot.canSubmit}
+          onClick={() => {
+            const current = application.getSnapshot();
+            if (current.canSubmit && !current.busy)
+              application.setDraft(
+                snapshot.viewGeneration,
+                'Explain how saved conversations work in two sentences.'
+              );
+          }}
+        >
+          Try a question
+        </button>
       </div>
+      <MessageList
+        running={
+          snapshot.activity === 'creating' ||
+          snapshot.activity === 'running'
+        }
+        typingIndicator={{ announce: false }}
+        rows={snapshot.rows}
+        renderMessage={renderMessage}
+        label="Conversation"
+      />
+      <ExampleFooter>
+        {snapshot.error && <p role="alert">{snapshot.error}</p>}
+        <ChatInput
+          key={snapshot.viewGeneration}
+          label="Message"
+          value={snapshot.draft}
+          onValueChange={(text) =>
+            application.setDraft(snapshot.viewGeneration, text)
+          }
+          placeholder="Write a message…"
+          hint="Enter to send. Shift+Enter adds a new line."
+          busy={snapshot.busy}
+          disabled={
+            snapshot.activity === 'loading' ||
+            snapshot.activity === 'replacing' ||
+            (!snapshot.canSubmit && !snapshot.busy)
+          }
+          onStop={
+            snapshot.busy && snapshot.activity !== 'replacing'
+              ? () => void application.stop()
+              : undefined
+          }
+          onSubmit={(text) => {
+            const current = application.getSnapshot();
+            if (
+              !current.canSubmit ||
+              current.busy ||
+              current.viewGeneration !== snapshot.viewGeneration
+            )
+              return false;
+            void application.submit(text);
+            return true;
+          }}
+        />
+        <p role="status">{status}</p>
+      </ExampleFooter>
     </ExampleLayout>
   );
 }

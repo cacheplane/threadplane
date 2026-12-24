@@ -230,7 +230,7 @@ function observeOpening(
   id: string,
   declared: boolean,
   known: boolean,
-  baselineIds: readonly string[]
+  baselineIds: ReadonlySet<string>
 ): readonly Opening[] {
   if (openings.some((entry) => entry.id === id || entry.run === id))
     return openings;
@@ -238,7 +238,7 @@ function observeOpening(
     (entry) => entry.scope === scope && entry.run === undefined
   );
   if (declared) {
-    if (id.startsWith(RUN_PLACEHOLDER) || baselineIds.includes(id))
+    if (id.startsWith(RUN_PLACEHOLDER) || baselineIds.has(id))
       return openings;
     if (!unbound.length) return [...openings, { id, scope }];
     return [
@@ -251,7 +251,7 @@ function observeOpening(
   if (
     !id.startsWith(RUN_PLACEHOLDER) ||
     known ||
-    baselineIds.includes(id) ||
+    baselineIds.has(id) ||
     unbound.length !== 1 ||
     unbound[0].closed
   )
@@ -264,7 +264,7 @@ export function observeResponseIdentity(
   previous: ResponseIdentity | undefined,
   incoming: readonly Record<string, unknown>[],
   terminal: boolean,
-  baselineIds: readonly string[],
+  baselineIds: ReadonlySet<string>,
   /** The graph task the event's messages were streamed from, when it names
    * one (`messageMetadata.langgraph_checkpoint_ns`). */
   scope?: string
@@ -353,7 +353,7 @@ export function observeResponseIdentity(
         claims.find((entry) => entry.id === claim.id)!.items,
         claim.items
       ) ||
-      baselineIds.includes(claim.id) ||
+      baselineIds.has(claim.id) ||
       claims.some(
         (other) =>
           other.id !== claim.id && overlaps(other.references, claim.references)
@@ -370,7 +370,7 @@ export function observeResponseIdentity(
     if (
       openings.some((entry) => entry.run === owner.id && !entry.retired) ||
       owner.tainted ||
-      baselineIds.includes(owner.id) ||
+      baselineIds.has(owner.id) ||
       !items ||
       !same(items, claim.items) ||
       claims.some((other) => other.id === owner.id) ||

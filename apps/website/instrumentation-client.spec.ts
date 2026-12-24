@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // posthog-js is mocked to keep it out of jsdom on plain import, and to give
 // the "init was called with..." tests something to spy on.
-vi.mock('posthog-js', () => ({ default: { init: vi.fn() } }));
+const mockSdk = vi.hoisted(() => ({
+  default: { init: vi.fn(), capture: vi.fn(), __loaded: true },
+}));
+vi.mock('posthog-js/dist/module.slim', () => mockSdk);
 
 import { POSTHOG_INIT_OPTIONS } from './instrumentation-client';
 
@@ -24,6 +27,7 @@ describe('website posthog init options', () => {
       autocapture: true,
       capture_performance: { web_vitals: true },
       person_profiles: 'always',
+      __preview_deferred_init_extensions: true,
       disable_surveys: true,
     });
   });
@@ -50,6 +54,10 @@ describe('website posthog init call', () => {
   const originalLocation = window.location;
 
   afterEach(() => {
+    delete window.__tplanePreAnalytics;
+    vi.doMock('posthog-js/dist/module.slim', () => mockSdk);
+    vi.doUnmock('posthog-js/dist/extension-bundles');
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
     Object.defineProperty(window, 'location', {
       value: originalLocation,
@@ -65,13 +73,18 @@ describe('website posthog init call', () => {
     vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
     vi.resetModules();
 
-    const posthogModule = await import('posthog-js');
-    const initMock = vi.mocked(posthogModule.default.init);
+    const { AllExtensions } = await import('posthog-js/dist/extension-bundles');
+    const initMock = mockSdk.default.init;
     initMock.mockClear();
 
     const { POSTHOG_INIT_OPTIONS: reloadedOptions } = await import('./instrumentation-client');
 
-    expect(initMock).toHaveBeenCalledWith('dummy-token', reloadedOptions);
+    await vi.waitFor(() =>
+      expect(initMock).toHaveBeenCalledWith('dummy-token', {
+        ...reloadedOptions,
+        extensionClasses: AllExtensions,
+      })
+    );
   });
 
   it('disarms the pre-analytics beacon once PostHog has initialized', async () => {
@@ -80,17 +93,34 @@ describe('website posthog init call', () => {
     vi.resetModules();
     const disarm = vi.fn();
     window.__tplanePreAnalytics = { disarm };
-    const posthogModule = await import('posthog-js');
-    const initMock = vi.mocked(posthogModule.default.init);
+    const initMock = mockSdk.default.init;
     initMock.mockClear();
 
     await import('./instrumentation-client');
 
-    expect(initMock).toHaveBeenCalled();
+    await vi.waitFor(() => expect(initMock).toHaveBeenCalled());
     expect(disarm).toHaveBeenCalledTimes(1);
     // After init, not before: until then only the beacon can see a leave.
     expect(disarm.mock.invocationCallOrder[0]).toBeGreaterThan(initMock.mock.invocationCallOrder[0]);
-    delete window.__tplanePreAnalytics;
+  });
+
+  it('keeps the exit beacon armed if the SDK cannot initialize', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy-token');
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
+    vi.resetModules();
+    const disarm = vi.fn();
+    window.__tplanePreAnalytics = { disarm };
+    const posthog = mockSdk.default;
+    posthog.init.mockImplementationOnce(() => {
+      throw new Error('SDK unavailable');
+    });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await import('./instrumentation-client');
+    await vi.waitFor(() => expect(error).toHaveBeenCalled());
+    expect(disarm).not.toHaveBeenCalled();
+    const { trackStageProgress } = await import('./src/lib/analytics/client');
+    trackStageProgress('enter');
+    expect(posthog.capture).not.toHaveBeenCalled();
   });
 
   it('disarms the pre-analytics beacon when PostHog is not going to run at all', async () => {
@@ -100,15 +130,72 @@ describe('website posthog init call', () => {
     vi.resetModules();
     const disarm = vi.fn();
     window.__tplanePreAnalytics = { disarm };
-    const posthogModule = await import('posthog-js');
-    const initMock = vi.mocked(posthogModule.default.init);
+    const initMock = mockSdk.default.init;
     initMock.mockClear();
 
     await import('./instrumentation-client');
 
     expect(initMock).not.toHaveBeenCalled();
     expect(disarm).toHaveBeenCalledTimes(1);
-    delete window.__tplanePreAnalytics;
+  });
+
+  it('does not download the SDK on localhost without opt-in', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy-token');
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'false');
+    vi.resetModules();
+    const loadCore = vi.fn(() => mockSdk);
+    const loadExtensions = vi.fn(() => ({ AllExtensions: {} }));
+    vi.doMock('posthog-js/dist/module.slim', loadCore);
+    vi.doMock('posthog-js/dist/extension-bundles', loadExtensions);
+    await import('./instrumentation-client');
+    await vi.dynamicImportSettled();
+    expect(loadCore).not.toHaveBeenCalled();
+    expect(loadExtensions).not.toHaveBeenCalled();
+  });
+
+  it('starts both downloads in parallel and waits for both before init', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy-token');
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
+    vi.resetModules();
+    let release!: () => void;
+    const downloading = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const loadCore = vi.fn(() => downloading.then(() => mockSdk));
+    const loadExtensions = vi.fn(() =>
+      downloading.then(() => ({ AllExtensions: {} }))
+    );
+    vi.doMock('posthog-js/dist/module.slim', loadCore);
+    vi.doMock('posthog-js/dist/extension-bundles', loadExtensions);
+    mockSdk.default.init.mockClear();
+    try {
+      await import('./instrumentation-client');
+      await vi.waitFor(() => {
+        expect(loadCore).toHaveBeenCalledOnce();
+        expect(loadExtensions).toHaveBeenCalledOnce();
+      });
+      expect(mockSdk.default.init).not.toHaveBeenCalled();
+    } finally {
+      release();
+    }
+    await vi.waitFor(() => expect(mockSdk.default.init).toHaveBeenCalledOnce());
+  });
+
+  it('keeps the exit beacon armed when the extensions fail to load', async () => {
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy-token');
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
+    vi.resetModules();
+    const disarm = vi.fn();
+    window.__tplanePreAnalytics = { disarm };
+    mockSdk.default.init.mockClear();
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.doMock('posthog-js/dist/extension-bundles', () => {
+      throw new Error('Extensions blocked');
+    });
+    await import('./instrumentation-client');
+    await vi.waitFor(() => expect(error).toHaveBeenCalled());
+    expect(mockSdk.default.init).not.toHaveBeenCalled();
+    expect(disarm).not.toHaveBeenCalled();
   });
 
   it('calls posthog.init on a production host, with no capture-local opt-in', async () => {
@@ -124,12 +211,17 @@ describe('website posthog init call', () => {
     });
     vi.resetModules();
 
-    const posthogModule = await import('posthog-js');
-    const initMock = vi.mocked(posthogModule.default.init);
+    const { AllExtensions } = await import('posthog-js/dist/extension-bundles');
+    const initMock = mockSdk.default.init;
     initMock.mockClear();
 
     const { POSTHOG_INIT_OPTIONS: reloadedOptions } = await import('./instrumentation-client');
 
-    expect(initMock).toHaveBeenCalledWith('dummy-token', reloadedOptions);
+    await vi.waitFor(() =>
+      expect(initMock).toHaveBeenCalledWith('dummy-token', {
+        ...reloadedOptions,
+        extensionClasses: AllExtensions,
+      })
+    );
   });
 });

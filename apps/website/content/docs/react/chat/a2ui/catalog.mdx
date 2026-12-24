@@ -1,0 +1,68 @@
+---
+title: "Basic Catalog"
+description: "Use the 18 native Basic components, opt in to experimental Foundation and customize individual React views."
+---
+
+# React catalogs and overrides
+
+Compare the native controls and copy their 1.0 messages in the [component gallery](/docs/react/a2ui/guides/component-gallery).
+
+## Basic is the default
+
+The renderer selects a native React component from the catalog. The agent sends a catalog identifier and data. The application controls which implementations are installed.
+
+| Purpose | Basic component names |
+| --- | --- |
+| Text and media | Text, Icon, Image, Video, AudioPlayer |
+| Layout | Column, Row, List, Card, Tabs, Modal, Divider |
+| Interaction | Button, TextField, CheckBox, ChoicePicker, DateTimeInput, Slider |
+
+Import `a2uiBasicCatalog` from `@threadplane/react/a2ui`. To customize Basic, spread `a2uiBasicCatalog()` into a registry and replace one entry, such as `Text`. Pass that registry as `catalog`.
+
+## Experimental Foundation
+
+Foundation is experimental and pinned to **v1.0.0-alpha.12**. It adds 26 components and 31 functions. Basic remains available. Enable Foundation only in sessions that can render it.
+
+```ts
+import { createA2uiRuntime } from '@threadplane/a2ui';
+import { foundationCatalogId } from '@threadplane/a2ui/foundation';
+import { experimentalFoundation } from '@threadplane/react/a2ui/foundation';
+import '@threadplane/react/a2ui/styles.css';
+import '@threadplane/react/a2ui/foundation/styles.css';
+
+const extension = experimentalFoundation();
+const runtime = createA2uiRuntime({ ...extension.runtime, send: console.log });
+runtime.apply({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'preferences',
+    catalogId: foundationCatalogId,
+    components: [{ id: 'root', component: 'Switch', label: 'Alerts',
+                   checked: { '@path': '/alerts' } }],
+    dataModel: { alerts: false }
+  }
+});
+```
+
+Pass `catalogs={extension.catalogs}` to the React surface. Angular uses `experimentalFoundation` from `@threadplane/angular/a2ui/foundation` and `[catalogs]="extension.catalogs"`. Angular includes the control styles. For chat, pass the extension to `a2uiRenderer(extension)` or spread it onto `A2uiMessageSurfaces`. Keep that object stable for the session.
+
+Load Material Symbols Outlined for built-in icon names. To supply your own paths, use Angular’s `FOUNDATION_ICONS` token or React’s `FoundationIcons` context. Specify `@catalogId` when mixing catalogs. A name shared by two catalogs, such as Slider, resolves against its own catalog. Override just that view with `experimentalFoundation({ Slider: MySlider })`.
+
+Foundation’s `setValue`, `adjustValue` and `toggleValue` can modify model fields from a trusted user action. Keep authorization and secrets outside the surface model.
+
+| Purpose | Foundation component names |
+| --- | --- |
+| Containers | Column, Row, Card, Dialog, Divider, ButtonGroup |
+| Presentation | Text, Image, Icon, Badge, Banner, ProgressIndicator |
+| Actions and choices | Button, IconButton, Checkbox, Switch, RadioButton, SegmentedButton, Chips, OptionSelector, List |
+| Fields | TextField, Search, Slider, Datepicker, Timepicker |
+
+Names are case sensitive. Basic uses `CheckBox` and Foundation uses `Checkbox`. Basic Slider has one value and a step count. Foundation Slider supports a range with independent `value` and `endValue` bindings. A Basic Button wraps a child. A Foundation Button can supply `labelText` directly.
+
+## Write an override
+
+A custom component receives `A2uiV1ViewProps`. Read `node.props`, use `renderSlot(name)` once for each child group and pass `event.nativeEvent` to `node.press` from a user event. Respect disabled and read-only state. Check `node.canEdit(field)` before writing. Forward accessibility labels, descriptions and errors to the actual control.
+
+## Theme
+
+Threadplane’s default theme uses navy primary actions in light mode and amber in dark mode. Select a scheme with `data-theme` or import a preset from `@threadplane/react/a2ui/themes/`. The default and Material presets each have a light and dark file. Customize `--a2ui-primary`, `--a2ui-spacing-3` and `--a2ui-shape-medium` on the surface. The agent cannot set `createSurface.theme`.

@@ -1,5 +1,5 @@
 import { createSession } from '@threadplane/langgraph';
-import { createA2uiSurfaces } from '@threadplane/content/a2ui';
+import { createTripSurfaces } from './a2ui-trip-catalog.js';
 import { createMarkdown } from '@threadplane/content/markdown';
 import type { A2uiMessage } from '@threadplane/a2ui';
 import {
@@ -161,7 +161,7 @@ export function applicationFixture() {
       a2ui: {
         ownerFactory() {
           counters.owners++;
-          const raw = createA2uiSurfaces();
+          const raw = createTripSurfaces();
           return {
             getSnapshot: raw.getSnapshot,
             apply(message: A2uiMessage) {

@@ -14,7 +14,7 @@ export function captureValue(input: unknown): A2uiValue {
   const ancestors = new Set<object>();
   function capture(value: unknown): A2uiValue {
     if (value === null || value === undefined || typeof value === 'string' || typeof value === 'boolean')
-      return value;
+      return value as A2uiValue;
     if (typeof value === 'number' && Number.isFinite(value)) return value;
     if (typeof value !== 'object' || value === null)
       throw new TypeError('A2UI values must be finite plain data');

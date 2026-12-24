@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { browseDocsTrigger, hideDevelopmentIndicator } from './fixtures/workspace-controls';
 
 const cases = [
   { route: '/docs/angular/ag-ui/guides/interrupts?mode=api', mode: 'API' },
@@ -10,6 +11,10 @@ const cases = [
   { route: '/docs/api/react/useAgent?mode=run', mode: 'Run' },
   { route: '/docs/examples', mode: 'Run' },
 ] as const;
+
+test.beforeEach(async ({ page }) => {
+  await hideDevelopmentIndicator(page);
+});
 
 for (const width of [375, 1440]) {
   for (const { route, mode } of cases) {
@@ -24,12 +29,13 @@ for (const width of [375, 1440]) {
         mode,
         { timeout: 15_000 }
       );
-      if (width < 768)
-        await page
-          .getByRole('button', { name: 'Open navigation', exact: true })
-          .click();
+      if (width < 768) await browseDocsTrigger(page).click();
       await page
-        .getByRole('button', { name: 'Search docs', exact: true })
+        .getByRole('button', {
+          // The phone menu searches the API too and says so.
+          name: width < 768 ? 'Search docs and API' : 'Search docs',
+          exact: true,
+        })
         .click();
       const dialog = page.getByRole('dialog', {
         name: 'Search documentation',

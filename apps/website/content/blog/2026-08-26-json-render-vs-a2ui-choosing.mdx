@@ -1,111 +1,166 @@
 ---
 title: 'json-render vs A2UI: Choosing a Generative UI Contract'
-description: 'A fixed spec is easier to validate; A2UI updates over time and sends actions back. Which contract shape fits your surface.'
+description: 'Both contracts render only components you registered, and both bind data apart from layout. Choose by who owns the surface and where a click goes.'
 date: 2026-08-26
-tags: [generative-ui, a2ui, json-render, angular, agentic-ui]
+tags: [generative-ui, a2ui, json-render, angular, react, agentic-ui]
 author: brian
 featured: false
 draft: false
+next: { label: 'Compare the payloads, state and fallbacks in the docs', href: '/docs/angular/render/concepts/json-render-vs-a2ui' }
 ---
 
-**Start with json-render** for a receipt, summary or other result your application can validate as one spec.
-**Choose A2UI** when the agent needs to update that result over several turns or receive structured actions from it.
+Threadplane renders generative UI two ways: json-render specs and A2UI surfaces.
+Both keep the model to components you registered, and both can bind to data that arrives after the layout.
+So which one should you use?
+I ask one question: when the person clicks something, who needs to hear about it?
+If your app handles the click, start with json-render.
+If the agent needs it, use A2UI.
 
-Take order #1042. If a customer asks “What did I pay?”, a fixed receipt will do.
-If the customer can change delivery and the agent needs to recalculate the total on the same card, I would give that card an A2UI surface ID.
+Let's look at the same card in both contracts, then follow a click through each one.
 
-Compare the [Angular payloads and state updates](/docs/angular/render/concepts/json-render-vs-a2ui) for implementation details. Here is how I make the choice.
+## What does one card look like in each contract?
 
-## What's actually different?
+Here's the on-time card from the [json-render dashboard example](/docs/react/ag-ui/guides/json-render?mode=run): on-time arrivals at 84.2%, with a delta of +1.4%.
+Switch between the contracts and compare what arrives with what renders.
 
-This isn't a renderer shootout.
-The tradeoff is contract shape.
+<SameCardFigure />
 
-With json-render, the contract is _application-owned_.
-You define the schema, you validate the spec before anything mounts, and your handlers own what every event means.
+With json-render, the agent calls a `render_spec` tool with a spec: a `root` and a map of `elements`.
+`stat_card` isn't a standard component.
+It's a name the example's own catalog defines, along with the props it accepts.
+Before anything mounts, the example runs the whole spec through `dashboardSpec()`, its own validator.
+An unknown type, an extra prop or a binding to a path it doesn't expect rejects the spec.
 
-With A2UI, the surface is _agent-owned_.
-The agent creates it, keeps updating it over the life of the conversation, and gets structured actions back when the user interacts.
+The numbers aren't in the spec.
+`{ "$state": "/on_time/value" }` points into a render store.
+The agent's data tools write their results into graph state, AG-UI sends that state to the browser, and the app syncs it into the store.
+That's why the example's `render_spec` tool tells the agent to call it at most once a turn and leave data refreshes to the data tools.
 
-Let's look at the same order card in both shapes.
-First, as a json-render spec:
+With A2UI, the same card is three messages addressed to one surface.
+`createSurface` names the surface and the catalog it uses.
+`updateComponents` sends flat components from the A2UI 1.0 Basic catalog: a `Card`, a `Column` and three `Text` components.
+`updateDataModel` writes the values that the `{ "@path": ... }` bindings read.
 
-```json
-{
-  "root": "card",
-  "elements": {
-    "card": { "type": "Card", "props": {}, "children": ["body"] },
-    "body": { "type": "Column", "props": {}, "children": ["title", "total"] },
-    "title": { "type": "Text", "props": { "text": "Order #1042", "variant": "h4" } },
-    "total": { "type": "Text", "props": { "text": "$118.00" } }
-  }
+Notice what stayed the same.
+Both render only what's registered.
+Both keep structure and data apart, so "data arrives later" isn't a reason to pick A2UI.
+
+What changed is who owns the words.
+A json-render spec is written in your app's vocabulary and checked by your code.
+An A2UI surface is written in the protocol's vocabulary and addressed by id, and the agent can keep editing it: send components again by id, write new values to a path, or delete the surface.
+
+## Where does a click go?
+
+For me, this is the difference that decides it.
+Here's a button from each contract's example.
+Press it and see where it goes.
+
+<PressFigure />
+
+The json-render button comes from the [React render events guide](/docs/react/render/guides/events).
+Its `on.press` names an action, `saveTrip`, and the params to resolve from the store.
+When the person presses **Save trip**, the renderer calls the `saveTrip` handler your app registered, with the destination and the `source` the button adds.
+`onSuccess` then writes **Saved** to `/status`.
+The agent hears nothing unless your handler decides to tell it.
+An action that's missing from your handlers has nothing to run, so the model can name an action but only your code decides what it does.
+
+The A2UI button comes from the [A2UI booking form example](/docs/angular/chat/a2ui/overview).
+Its `action.event` names `bookingSubmit` and a context made of data-model paths.
+When the person presses **Search flights**, the renderer resolves those paths against the surface's data model and sends an action message back to the agent.
+The graph's `route()` sees `bookingSubmit` and runs `search_flights`, which answers with a new surface called `results`.
+The example's Angular component wires no handlers at all.
+
+json-render keeps the next decision in your app.
+A2UI hands it to the agent.
+
+## When should I start with json-render?
+
+I think json-render is the right default whenever the UI is a view of an answer:
+
+- A dashboard, a summary card or a results table.
+- A layout your app could validate end to end before showing it.
+- Buttons whose effects your app already knows how to perform, like save, filter or open a detail view.
+
+You own the catalog, so the vocabulary can match your domain.
+A `stat_card` with a `delta` prop is a lot easier for a model to get right than a nested column of text.
+You can snapshot a spec in a test and run it through the same validator the app uses.
+And when the agent wants a different layout, it sends a new spec, which your app checks again before it renders.
+
+The cost is that every interaction is yours to wire.
+If the agent should react to a click, your handler has to turn that click into a message.
+
+## When should I reach for A2UI?
+
+Reach for A2UI when the surface is part of the conversation:
+
+- A form the agent asked for and needs back.
+- A flow where each answer decides the next surface, like search, results and a confirmation.
+- A surface the agent keeps editing across turns.
+
+A2UI gives those flows parts you'd otherwise build yourself.
+Checks run in the browser and block a button's action until a field passes, such as a `required` check on a name.
+A surface created with `sendDataModel` sends its whole data model with each action, so the agent sees the form as it stands.
+
+The cost is protocol discipline.
+Messages have to arrive in a sensible order, the component whose id is `root` starts the tree, every component has to be in the catalog, and someone has to design what each action name means on the server.
+
+I like how the booking example handles that.
+The graph never lets the model write envelopes.
+It asks for structured output against a schema, wraps the result in envelopes in code, and falls back to a fixed form when the output doesn't validate.
+Then it routes on the action name it receives.
+I'd copy that shape for any A2UI agent, and I'd still validate every action again on the server.
+
+## How do I wire each one into chat?
+
+Chat tells them apart as the message streams.
+An assistant message that starts with `{` goes to json-render.
+One that starts with `---a2ui_JSON---` goes to A2UI.
+
+In Angular, pass your json-render catalog to `[views]` and an `a2uiRenderer()` to `[a2ui]`:
+
+```html
+<chat [agent]="agent" [views]="catalog" [a2ui]="a2ui" [handlers]="handlers" />
+```
+
+In React, pass the same pieces to `Chat` through `generativeUi`.
+The `registry` and `handlers` serve json-render, and `renderA2ui` draws each A2UI surface.
+Its `onAction` is where a press goes back to the agent, and the booking example sends it as the next message:
+
+```tsx
+import { useAgentSession } from '@threadplane/react';
+import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
+import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
+import { handlers, registry } from './trip-views';
+
+export function TripChat() {
+  const session = useAgentSession();
+  const generativeUi: MessageGenerativeUi = {
+    registry,
+    handlers,
+    renderA2ui: (content) => (
+      <A2uiMessageSurfaces
+        content={content}
+        onAction={(message) => void session.submit(JSON.stringify(message))}
+      />
+    ),
+  };
+  return <Chat generativeUi={generativeUi} />;
 }
 ```
 
-And as an A2UI JSONL stream:
-
-```jsonl
-{"version":"v0.9","createSurface":{"surfaceId":"order","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}
-{"version":"v0.9","updateComponents":{"surfaceId":"order","components":[{"id":"root","component":"Text","text":{"path":"/total"}}]}}
-{"version":"v0.9","updateDataModel":{"surfaceId":"order","path":"/total","value":"$118.00"}}
-```
-
-(I trimmed this one to the total line. The full card is just more components in the `updateComponents` envelope. What matters is the shape: structure in one message, data in another.)
-
-One is a document you can validate before you show it; the other is a conversation you subscribe to.
-
-## When does the fixed spec win?
-
-Whenever the UI is one answer: the agent responds once, the UI renders once, and it's done.
-
-Let's walk two scenarios to a verdict.
-
-A _structured result card_ in chat: the agent looks up an order and answers with a summary card.
-Nothing about that card changes after it lands, so there's no ongoing surface to manage.
-Verdict: json-render.
-You get to validate the whole spec before mount, and your handlers (not the protocol) decide what a click means.
-
-A _dashboard or results panel_ outside chat: your application already has the data and wants a model (or a config file, honestly) to describe the layout.
-Verdict: json-render again, driven directly through `<render-spec>`.
-The fixed contract is the feature here: explicit inputs on your own custom components, a schema you can lint, a spec you can snapshot in a test.
-
-One security note: in both paths, the registry is doing allowlist duty.
-A component name the model emits that isn't registered falls back instead of executing.
-json-render and A2UI share that posture, so it's not a reason to pick either.
-
-## When does the protocol win?
-
-Whenever the surface has to live past its first render.
-
-Let's consider the itinerary case.
-The agent proposes a three-day trip mid-conversation: the component structure arrives first, prices and times fill in as `updateDataModel` messages land, and two turns later the agent swaps day two entirely.
-That isn't one spec becoming one component tree.
-It's a surface being edited over time, and that's exactly what the envelope stream models.
-
-Now a form the _agent_ needs back.
-A _valid_ submit goes back to the agent as a structured action message on its own; create the surface with `sendDataModel` and the current data model rides along.
-Either way, user input flows back through the protocol, not through handlers you wire yourself.
-
-So the reasons to step up: incremental surfaces, data arriving separately from structure, and user actions as first-class protocol messages.
-
-For me, the real cost is protocol discipline.
-Envelopes have to be valid and arrive in a sensible order, the catalog has to support every component type the agent names, and someone has to actually design the action semantics.
-A fixed spec asks for none of that.
-
-## What does it cost to switch?
-
-In **Threadplane 0.4.0-rc.3**, `[views]` supplies the json-render registry to chat.
-For A2UI, import `a2uiRenderer` from `@threadplane/angular/a2ui` and pass the configured renderer to `[a2ui]`.
-The [entry point migration](/docs/angular/chat/migrations/upgrading) shows both bindings together.
-
-Try an invalid order before shipping either version. Remove the total or send a component outside the registered catalog.
-Reject the invalid data, keep the last verified order visible if available and show a plain-text fallback. A missing price should never become a zero-dollar order.
+That one line is the whole difference from the first figure.
+A json-render press stays in `handlers`.
+An A2UI press becomes a message, and the agent decides what it means.
 
 ## Conclusion
 
-The heuristic is short.
-If you can validate the entire UI before it renders, start with json-render.
-If the surface keeps changing after it lands (data trickling in, actions coming back, edits across turns), use A2UI.
+In summary, both contracts give the model a fixed vocabulary and keep execution in code you registered.
+Choose by who owns the surface once it lands.
+If your app owns it, and a click is something your code handles, start with json-render.
+If the agent owns it, and a click is something the agent needs to hear, use A2UI.
 
-The [mechanical comparison](/docs/angular/render/concepts/json-render-vs-a2ui) has the layer-by-layer details, the [generative UI guide](/docs/angular/chat/guides/generative-ui) wires up the json-render path end to end, and the [A2UI overview](/docs/angular/chat/a2ui/overview) does the same for surfaces.
-Try changing the shipping address on your own order card. Who needs to see that event, and who should update the total?
+Open the [json-render dashboard example](/docs/react/ag-ui/guides/json-render?mode=run) and the [A2UI booking form](/docs/angular/chat/a2ui/overview) side by side and click around.
+The [Angular comparison](/docs/angular/render/concepts/json-render-vs-a2ui) goes layer by layer through payloads, state, actions and fallbacks.
+
+Which one fits the next surface you're building?
+Let me know where your clicks need to go 🤔

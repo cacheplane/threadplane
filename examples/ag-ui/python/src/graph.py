@@ -50,9 +50,8 @@ from src.streaming.subagent_stream_handler import (
     SubagentStreamHandler,
     SubagentRunState,
 )
-from src.streaming.envelope_tool import render_a2ui_surface
-from src.streaming.envelope_normalizer import normalize_envelope_args
-from src.schemas.a2ui_v09 import A2UI_V09_SCHEMA_PROMPT
+from src.streaming.envelope_tool import A2uiEnvelope, render_a2ui_surface
+from src.schemas.a2ui_v1 import A2UI_V1_SCHEMA_PROMPT
 
 
 _TITLE_PROMPT = (
@@ -543,13 +542,6 @@ async def research(
 # rendering when an AI message content begins with this prefix.
 A2UI_PREFIX = "---a2ui_JSON---"
 
-# Catalog id for the A2UI v0.9 basic catalog; used when synthesizing a
-# createSurface envelope for a surface the model forgot to create.
-A2UI_BASIC_CATALOG_ID = (
-    "https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"
-)
-
-
 @tool
 async def generate_json_render_spec(request: str) -> str:
     """Dispatch the json-render schema sub-agent to render a UI surface
@@ -618,12 +610,8 @@ async def generate(state: State, config: RunnableConfig) -> dict:
     # false. The envelope shape carries list[dict] for components/contents
     # (untyped inner objects), which strict mode rejects with a 400
     # ('additionalProperties is required to be supplied and to be false').
-    # Typing the inner shapes would over-couple this example to the A2UI v0.9
-    # spec; instead we leave strict OFF and rely on the envelope-args
-    # normalizer (Python: src/streaming/envelope_normalizer.py; TS:
-    # libs/angular/chat/src/lib/a2ui/envelope-normalizer.ts) to canonicalize the
-    # four observed argument shapes (envelopes / envelope / positional /
-    # flat). The spike showed 80-93% canonical even without strict.
+    # A2uiEnvelope validates each frame when the tool runs and again before
+    # publishing the final surface. The renderer checks the catalog schema.
     #
     # bind_client_tools appends the client catalog stubs (from state["tools"],
     # populated by ag-ui-langgraph from RunAgentInput.tools) to the server
@@ -633,11 +621,11 @@ async def generate(state: State, config: RunnableConfig) -> dict:
         [search_documents, request_approval, research, gen_ui_tool],
         state,
     )
-    # Append A2UI v0.9 schema to system prompt when in a2ui mode, so the parent
+    # Append A2UI 1.0 schema to system prompt when in a2ui mode, so the parent
     # LLM knows how to construct the envelopes directly.
     system = SYSTEM_PROMPT
     if gen_ui_mode == "a2ui":
-        system = SYSTEM_PROMPT + "\n\n--- A2UI v0.9 SCHEMA ---\n" + A2UI_V09_SCHEMA_PROMPT + (
+        system = SYSTEM_PROMPT + "\n\n--- A2UI 1.0 SCHEMA ---\n" + A2UI_V1_SCHEMA_PROMPT + (
             "\n\nWhen rendering UI in a2ui mode, emit envelopes in this order: "
             "createSurface FIRST, then updateComponents (the first one must "
             "include the component with id 'root'), then any updateDataModel "
@@ -730,68 +718,18 @@ async def emit_generated_surface(state: State) -> dict:
         return {}
 
     if tool_name == "render_a2ui_surface":
-        # Sub-LLM returns a JSON array of v0.9 envelopes. Convert to JSONL
-        # (one envelope per line) and prepend the classifier sentinel.
+        # Tool results and partial events describe the same stream. Never
+        # invent a version or a missing create operation during finalization.
         try:
-            arr = json.loads(payload)
-            if isinstance(arr, list):
-                jsonl = "\n".join(json.dumps(env) for env in arr)
-            else:
-                jsonl = payload
-        except json.JSONDecodeError:
-            # Sub-LLM may have leading/trailing whitespace or markdown
-            # fencing despite the prompt instructions. Try to strip.
-            stripped = payload.strip()
-            if stripped.startswith("```"):
-                lines = stripped.split("\n")
-                stripped = "\n".join(line for line in lines if not line.startswith("```"))
-            try:
-                arr = json.loads(stripped)
-                jsonl = "\n".join(json.dumps(env) for env in arr) if isinstance(arr, list) else stripped
-            except json.JSONDecodeError:
-                arr = None
-                jsonl = payload  # let the parser deal with malformed lines
-
-        # v0.9 ordering: createSurface MUST be the first envelope — the
-        # surface store materializes the surface on createSurface and starts
-        # rendering once a component with id "root" arrives. Stamp every
-        # envelope with version "v0.9", move the (first) createSurface to
-        # the front while leaving the rest in emission order, and synthesize
-        # a basic-catalog createSurface when the model didn't emit one.
-        try:
-            if isinstance(arr, list):
-                envelopes = [dict(e) for e in arr if isinstance(e, dict)]
-                for env in envelopes:
-                    env.setdefault("version", "v0.9")
-                creates = [e for e in envelopes if "createSurface" in e]
-                rest = [e for e in envelopes if "createSurface" not in e]
-                if creates:
-                    reordered = creates[:1] + rest + creates[1:]
-                else:
-                    surface_id = next(
-                        (
-                            body.get("surfaceId")
-                            for e in rest
-                            for body in e.values()
-                            if isinstance(body, dict) and body.get("surfaceId")
-                        ),
-                        None,
-                    )
-                    synthesized = []
-                    if surface_id:
-                        synthesized = [{
-                            "version": "v0.9",
-                            "createSurface": {
-                                "surfaceId": surface_id,
-                                "catalogId": A2UI_BASIC_CATALOG_ID,
-                            },
-                        }]
-                    reordered = synthesized + rest
-                jsonl = "\n".join(json.dumps(env) for env in reordered)
-        except (TypeError, AttributeError, NameError):
-            # arr may be unbound or unexpected shape — fall back to existing jsonl.
-            pass
-
+            items = json.loads(payload)
+            if not isinstance(items, list) or not items:
+                return {}
+            envelopes = [A2uiEnvelope.model_validate(item) for item in items]
+        except ValueError:
+            return {}
+        if envelopes[0].createSurface is None:
+            return {}
+        jsonl = "\n".join(json.dumps(e.model_dump(exclude_none=True)) for e in envelopes)
         wrapped = A2UI_PREFIX + "\n" + jsonl + "\n"
     elif tool_name == "generate_json_render_spec":
         # json-render: classifier detects content starting with `{`, no

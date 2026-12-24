@@ -1,3 +1,4 @@
+import { requiredElement } from '../../test/required-element';
 import {
   act,
   cleanup,
@@ -17,7 +18,7 @@ const selection: DebugSelection = {
   pageGeneration: 1,
   rowKey: 'row',
 };
-const base: ChatDebugProps = {
+const base = {
   contextKey: 'owner',
   defaultOpen: true,
   current: { contextKey: 'owner', status: 'ready', values: { current: 'now' } },
@@ -29,7 +30,29 @@ const base: ChatDebugProps = {
   },
   selection,
   inspection: { status: 'ready', selection, values: { historical: 'then' } },
-};
+} satisfies ChatDebugProps;
+it('reports the active dock, resizes by keyboard and releases space on close', () => {
+  const onDockSizeChange = vi.fn();
+  const v = render(<ChatDebug {...base} onDockSizeChange={onDockSizeChange} />);
+  const handle = v.getByRole('separator', { name: 'Resize chat debug' });
+  const panel = v.getByRole('region', { name: 'Chat debug' });
+  Object.defineProperty(panel, 'offsetWidth', { value: 360 });
+  fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+  expect(panel.style.width).toBe('376px');
+  fireEvent.click(v.getByRole('button', { name: 'Dock left' }));
+  expect(onDockSizeChange).toHaveBeenLastCalledWith('left', 360);
+  fireEvent.keyDown(handle, { key: 'ArrowRight' });
+  expect(panel.style.width).toBe('376px');
+  fireEvent.click(v.getByRole('button', { name: 'Dock bottom' }));
+  expect(handle.getAttribute('aria-orientation')).toBe('horizontal');
+  expect(panel.style.width).toBe('');
+  Object.defineProperty(panel, 'offsetHeight', { value: 260 });
+  fireEvent.keyDown(handle, { key: 'ArrowUp' });
+  expect(panel.style.height).toBe('276px');
+  fireEvent.click(v.getByRole('button', { name: 'Close debug panel' }));
+  expect(onDockSizeChange).toHaveBeenLastCalledWith('bottom', 0);
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -140,7 +163,7 @@ it('distinguishes unknown, unavailable, empty state, unloaded and empty history'
     <ChatDebug
       {...base}
       current={{ contextKey: 'owner', status: 'unavailable' }}
-      checkpointPage={{ ...base.checkpointPage!, rows: [] }}
+      checkpointPage={{ ...base.checkpointPage, rows: [] }}
     />
   );
   expect(v.getByText('No saved checkpoints in this page.')).toBeTruthy();
@@ -230,7 +253,7 @@ it('disables replay and fork while busy and for a row that cannot be inspected',
   const onReplay = vi.fn(() => undefined);
   const onFork = vi.fn(() => undefined);
   const page = {
-    ...base.checkpointPage!,
+    ...base.checkpointPage,
     rows: [
       { rowKey: 'row', label: 'Checkpoint A', inspectable: true },
       { rowKey: 'dup', label: 'Checkpoint B', inspectable: false },
@@ -344,7 +367,7 @@ it('copies exactly the bounded displayed projection and reports resolved/rejecte
     )
   );
   expect(writeText).toHaveBeenCalledWith(
-    v.container.querySelector('pre')!.textContent
+    requiredElement(v.container.querySelector('pre')).textContent
   );
   expect(
     new TextEncoder().encode(writeText.mock.calls[0][0]).length
@@ -371,7 +394,7 @@ it('page replacement clears historical expansion and stale clipboard feedback', 
     value: { writeText },
   });
   const v = render(<ChatDebug {...base} />);
-  const detail = v.getByText('Displayed checkpoint values').closest('details')!;
+  const detail = requiredElement(v.getByText('Displayed checkpoint values').closest('details'));
   detail.open = true;
   fireEvent.click(
     v.getByRole('button', { name: 'Copy displayed checkpoint values' })
@@ -379,7 +402,7 @@ it('page replacement clears historical expansion and stale clipboard feedback', 
   v.rerender(
     <ChatDebug
       {...base}
-      checkpointPage={{ ...base.checkpointPage!, pageGeneration: 2 }}
+      checkpointPage={{ ...base.checkpointPage, pageGeneration: 2 }}
     />
   );
   expect(v.queryByText(/"then"/)).toBeNull();
@@ -387,7 +410,7 @@ it('page replacement clears historical expansion and stale clipboard feedback', 
   expect(v.queryByText('Copied displayed projection.')).toBeNull();
   v.rerender(<ChatDebug {...base} />);
   expect(
-    v.getByText('Displayed checkpoint values').closest('details')!.open
+    requiredElement(v.getByText('Displayed checkpoint values').closest('details')).open
   ).toBe(false);
 });
 it('links tabs and supports scoped keyboard focus and user-close restoration', () => {
@@ -529,8 +552,8 @@ it('suppresses controlled historical ready values for unavailable and undisplaye
     <ChatDebug
       {...base}
       checkpointPage={{
-        ...base.checkpointPage!,
-        rows: [{ ...base.checkpointPage!.rows[0], inspectable: false }],
+        ...base.checkpointPage,
+        rows: [{ ...base.checkpointPage.rows[0], inspectable: false }],
       }}
     />
   );
@@ -544,8 +567,8 @@ it('suppresses controlled historical ready values for unavailable and undisplaye
     <ChatDebug
       {...base}
       checkpointPage={{
-        ...base.checkpointPage!,
-        rows: [...rows, base.checkpointPage!.rows[0]],
+        ...base.checkpointPage,
+        rows: [...rows, base.checkpointPage.rows[0]],
       }}
     />
   );
@@ -627,7 +650,7 @@ it('server renders supplied values without browser effects or notifications', ()
 });
 it('uses composed pointer paths and arrow keys only within its own panel', () => {
   const v = render(<ChatDebug {...base} />);
-  const root = v.container.firstElementChild!;
+  const root = requiredElement(v.container.firstElementChild);
   const event = new Event('pointerdown', { bubbles: true });
   Object.defineProperty(event, 'composedPath', {
     value: () => [root, document],
@@ -638,7 +661,7 @@ it('uses composed pointer paths and arrow keys only within its own panel', () =>
   state.focus();
   fireEvent.keyDown(state, { key: 'ArrowRight' });
   expect(document.activeElement).toBe(v.getByRole('tab', { name: 'Timeline' }));
-  fireEvent.keyDown(document.activeElement!, { key: 'ArrowLeft' });
+  fireEvent.keyDown(requiredElement(document.activeElement), { key: 'ArrowLeft' });
   expect(document.activeElement).toBe(state);
 });
 
@@ -665,17 +688,17 @@ it.each([false, true])(
     };
     const view = render(value(2000));
     const disclosure = () =>
-      view.getByText('Displayed checkpoint values').closest('details')!;
+      requiredElement(view.getByText('Displayed checkpoint values').closest('details'));
     const copyButton = () =>
       view.getByRole('button', {
         name: 'Copy displayed checkpoint values',
       }) as HTMLButtonElement;
     disclosure().open = true;
-    const originalText = disclosure().querySelector('pre')!.textContent;
+    const originalText = requiredElement(disclosure().querySelector('pre')).textContent;
     await act(async () => fireEvent.click(copyButton()));
     expect(view.getByText('Copied displayed projection.')).toBeTruthy();
     view.rerender(value(2001));
-    expect(disclosure().querySelector('pre')!.textContent).toBe(originalText);
+    expect(requiredElement(disclosure().querySelector('pre')).textContent).toBe(originalText);
     expect(view.getByText(/Display truncated/)).toBeTruthy();
     expect.soft(disclosure().open).toBe(false);
     expect.soft(view.queryByText('Copied displayed projection.')).toBeNull();
@@ -693,7 +716,7 @@ it.each([false, true])(
     fireEvent.click(copyButton());
     expect(copyButton().disabled).toBe(true);
     view.rerender(value(2001));
-    expect(disclosure().querySelector('pre')!.textContent).toBe(originalText);
+    expect(requiredElement(disclosure().querySelector('pre')).textContent).toBe(originalText);
     expect.soft(disclosure().open).toBe(false);
     expect.soft(copyButton().disabled).toBe(false);
     await act(async () => finish());
@@ -717,7 +740,9 @@ it('can be driven by its owner: controlled open, initial dock and no launcher', 
   expect(
     v.getByRole('region', { name: 'Chat debug' }).getAttribute('data-dock')
   ).toBe('bottom');
-  expect(v.queryByRole('button', { name: /^(Open|Hide) debug panel$/ })).toBeNull();
+  expect(
+    v.queryByRole('button', { name: /^(Open|Hide) debug panel$/ })
+  ).toBeNull();
   fireEvent.click(v.getByRole('button', { name: 'Close debug panel' }));
   expect(onOpenChange).toHaveBeenCalledWith(false);
   // The owner has not changed `open`, so the panel stays open.

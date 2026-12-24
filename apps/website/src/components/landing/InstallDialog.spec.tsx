@@ -2,6 +2,7 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { frameworkPreference } from '../../lib/framework-preference';
 import { INSTALL_OPTIONS } from '../../lib/positioning';
 
 const trackCtaClickMock = vi.hoisted(() => vi.fn());
@@ -34,6 +35,7 @@ vi.mock('../ui/Button', () => ({
 }));
 
 beforeEach(() => {
+  frameworkPreference.setPreference('angular');
   trackCtaClickMock.mockClear();
   writeTextMock.mockClear();
   observeCopy.mockClear();
@@ -41,26 +43,41 @@ beforeEach(() => {
 });
 
 describe('InstallDialog', () => {
-  it('offers a truthful React source-build path without an npm install claim', async () => {
+  it('continues with the selected framework across dialog instances', async () => {
+    const { InstallDialog } = await import('./InstallDialog');
+    frameworkPreference.setPreference('react');
+    render(<InstallDialog open onClose={vi.fn()} />);
+    expect(screen.getByRole('tab', { name: 'React' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Angular' }));
+    expect(frameworkPreference.getSnapshot()).toBe('angular');
+  });
+
+  it('copies the full React command and links to the selected quickstart', async () => {
     const { InstallDialog } = await import('./InstallDialog');
     render(<InstallDialog open onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole('tab', { name: 'React' }));
     expect(
       screen.getByRole('tab', { name: 'React' }).getAttribute('aria-selected')
     ).toBe('true');
-    expect(screen.getByText(/not published to npm/i)).toBeTruthy();
-    expect(
-      screen
-        .getByRole('link', { name: /React quickstart/ })
-        .getAttribute('href')
-    ).toBe('/docs/react/getting-started/quickstart');
-    expect(screen.queryByTestId('install-command')).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: 'Copy install command' })
-    ).toBeNull();
+    const base = 'npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0';
+    for (const [label, adapter] of [
+      ['Try without a backend', ''],
+      ['LangGraph', 'langgraph'],
+      ['AG-UI', 'ag-ui'],
+    ]) {
+      fireEvent.click(screen.getByRole('radio', { name: label }));
+      const command = adapter ? `${base} @threadplane/${adapter}@0.4.0` : base;
+      expect(screen.getByTestId('install-command').textContent).toBe(command);
+      expect(screen.getByRole('link', { name: /React quickstart/ }).getAttribute('href')).toBe(
+        `/docs/react/${adapter ? adapter + '/' : ''}getting-started/quickstart`
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Copy install command' }));
+      await waitFor(() => expect(observeCopy).toHaveBeenLastCalledWith(command));
+      expect(writeTextMock).toHaveBeenLastCalledWith(command);
+    }
     fireEvent.click(screen.getByRole('tab', { name: 'Angular' }));
     expect(screen.getByTestId('install-command').textContent).toBe(
-      INSTALL_OPTIONS[0].command
+      INSTALL_OPTIONS[2].command
     );
   });
 

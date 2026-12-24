@@ -19,6 +19,14 @@ function storage(initial: Record<string, string> = {}) {
   };
 }
 describe('debug UI preferences', () => {
+  it('restores a stored decisions tab', () => {
+    const saved = { open: true, dock: 'right', tab: 'decisions' } as const;
+    const prefs = createDebugPreferences(
+      'one',
+      storage({ one: JSON.stringify(saved) })
+    );
+    expect(prefs.restore()).toEqual(saved);
+  });
   it('uses deterministic defaults with missing storage and defaultOpen', () => {
     expect(createDebugPreferences('one').restore()).toEqual(defaults);
     expect(createDebugPreferences('one', undefined, true).restore().open).toBe(

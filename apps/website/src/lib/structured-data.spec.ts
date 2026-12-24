@@ -110,6 +110,15 @@ describe('rootJsonLd', () => {
 });
 
 describe('blogPostingJsonLd', () => {
+  it('attributes editorial guides to the organization without using the founder profile', () => {
+    const data = blogPostingJsonLd({ ...SAMPLE_POST, authorName: 'Threadplane', organizationAuthor: true });
+    expect(data.author).toMatchObject({
+      '@type': 'Organization',
+      '@id': organizationJsonLd()['@id'],
+      name: 'Threadplane',
+    });
+  });
+
   it('carries headline, dates, author, and absolute urls', () => {
     const data = blogPostingJsonLd({ ...SAMPLE_POST, tags: ['angular'] });
     expect(data['@type']).toBe('BlogPosting');
@@ -246,6 +255,12 @@ describe('aboutPageJsonLd', () => {
     expect(person['url']).toBe('https://threadplane.ai/about');
   });
 
+  it("gives the Person the record's photo as an absolute image URL", () => {
+    const graph = aboutPageJsonLd({ ...AUTHOR, avatar: '/authors/brian-love.jpg' })['@graph'] as JsonLdNode[];
+    const person = graph.find((node) => node['@type'] === 'Person') as JsonLdNode;
+    expect(person['image']).toBe('https://threadplane.ai/authors/brian-love.jpg');
+  });
+
   it('omits profile, title, and bio fields for an author record that lacks them', () => {
     const graph = aboutPageJsonLd({ name: 'Anon' })['@graph'] as JsonLdNode[];
     const person = graph.find((node) => node['@type'] === 'Person') as JsonLdNode;
@@ -253,6 +268,7 @@ describe('aboutPageJsonLd', () => {
     expect('jobTitle' in person).toBe(false);
     expect('description' in person).toBe(false);
     expect('knowsAbout' in person).toBe(false);
+    expect('image' in person).toBe(false);
   });
 
   it('references the Organization the root layout mounts', () => {

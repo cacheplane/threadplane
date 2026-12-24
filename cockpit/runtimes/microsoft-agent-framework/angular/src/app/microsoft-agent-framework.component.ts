@@ -59,94 +59,73 @@ interface ExpenseDraft {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="runtimes/microsoft-agent-framework"
       title="Microsoft Agent Framework expenses"
       description="Review a fictional expense, then approve or decline it. No real expense is submitted."
     >
-      <div main class="maf-shell">
-      <chat placeholder="Ask about a fictional expense…" [welcomeDisabled]="true" [agent]="agent" class="maf-chat">
+      <chat main placeholder="Ask about a fictional expense…" [welcomeDisabled]="true" [agent]="agent" class="flex-1 min-w-0">
         <p chatFooterStatus role="status" class="example-submission-status">{{ agent.status() === 'running' ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>
-          <div chatWelcomeSuggestions>
-            @for (s of suggestions; track s.value) {
-              <chat-welcome-suggestion
-                [label]="s.label"
-                [value]="s.value"
-                [description]="s.description"
-                (selected)="send($event)"
-              />
-            }
-          </div>
-          <!-- The approval sits at the end of the transcript, inline. -->
-          <ng-template chatInterruptTemplate>
-            <chat-approval-card
-              [agent]="agent"
-              title="Expense approval required"
-              (action)="onAction($event)"
-            >
-              <ng-template #body>
-                <div class="approval-body">
-                  @if (approvalExpense(); as e) {
-                    <div class="approval-row">
-                      <span class="approval-label">Amount</span>
-                      <strong>{{ e.amount_usd | currency }}</strong>
-                    </div>
-                    <div class="approval-row">
-                      <span class="approval-label">Vendor</span>
-                      <strong>{{ e.vendor }}</strong>
-                    </div>
-                    <div class="approval-row">
-                      <span class="approval-label">Category</span>
-                      <code class="approval-code">{{ e.category }}</code>
-                    </div>
-                    @if (e.memo) {
-                      <div class="approval-memo">{{ e.memo }}</div>
-                    }
-                  } @else {
-                    <p>The agent requests approval for <code class="approval-code">{{ approvalToolName() }}</code>.</p>
-                  }
-                </div>
-              </ng-template>
-            </chat-approval-card>
-          </ng-template>
-        </chat>
-        <!-- #region shared-state-panel -->
-        <aside class="state-panel" data-testid="expense-state">
-          <h2 class="state-title">Shared state — expense</h2>
-          @if (expense(); as e) {
-            <dl class="state-grid">
-              <dt>Vendor</dt><dd>{{ e.vendor }}</dd>
-              <dt>Category</dt><dd>{{ e.category }}</dd>
-              <dt>Amount</dt><dd>{{ e.amount_usd | currency }}</dd>
-              <dt>Memo</dt><dd>{{ e.memo }}</dd>
-            </dl>
-          } @else {
-            <p class="state-empty">No expense drafted yet — it streams here while the agent fills in submit_expense.</p>
+        <div chatWelcomeSuggestions>
+          @for (s of suggestions; track s.value) {
+            <chat-welcome-suggestion
+              [label]="s.label"
+              [value]="s.value"
+              [description]="s.description"
+              (selected)="send($event)"
+            />
           }
-        </aside>
-        <!-- #endregion -->
-
+        </div>
+        <!-- The approval sits at the end of the transcript, inline. -->
+        <ng-template chatInterruptTemplate>
+          <chat-approval-card
+            [agent]="agent"
+            title="Expense approval required"
+            (action)="onAction($event)"
+          >
+            <ng-template #body>
+              <div class="approval-body">
+                @if (approvalExpense(); as e) {
+                  <div class="approval-row">
+                    <span class="approval-label">Amount</span>
+                    <strong>{{ e.amount_usd | currency }}</strong>
+                  </div>
+                  <div class="approval-row">
+                    <span class="approval-label">Vendor</span>
+                    <strong>{{ e.vendor }}</strong>
+                  </div>
+                  <div class="approval-row">
+                    <span class="approval-label">Category</span>
+                    <code class="approval-code">{{ e.category }}</code>
+                  </div>
+                  @if (e.memo) {
+                    <div class="approval-memo">{{ e.memo }}</div>
+                  }
+                } @else {
+                  <p>The agent requests approval for <code class="approval-code">{{ approvalToolName() }}</code>.</p>
+                }
+              </div>
+            </ng-template>
+          </chat-approval-card>
+        </ng-template>
+      </chat>
+      <!-- #region shared-state-panel -->
+      <div sidebar class="state-panel" data-testid="expense-state">
+        <h2 class="state-title">Shared state — expense</h2>
+        @if (expense(); as e) {
+          <dl class="state-grid">
+            <dt>Vendor</dt><dd>{{ e.vendor }}</dd>
+            <dt>Category</dt><dd>{{ e.category }}</dd>
+            <dt>Amount</dt><dd>{{ e.amount_usd | currency }}</dd>
+            <dt>Memo</dt><dd>{{ e.memo }}</dd>
+          </dl>
+        } @else {
+          <p class="state-empty">No expense drafted yet — it streams here while the agent fills in submit_expense.</p>
+        }
       </div>
+      <!-- #endregion -->
     </example-chat-layout>
   `,
   styles: [`
-    .maf-shell {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 280px;
-      gap: 16px;
-      height: 100%;
-    }
-
-    .maf-chat {
-      min-width: 0;
-      height: 100%;
-    }
-
-    .state-panel {
-      border-left: 1px solid var(--tplane-chat-separator);
-      padding: 16px;
-      overflow-y: auto;
-    }
-
     .state-title {
       margin: 0 0 12px;
       font-size: var(--tplane-chat-font-size-sm);
@@ -206,16 +185,6 @@ interface ExpenseDraft {
       margin-top: 4px;
       color: var(--tplane-chat-text-muted);
       font-style: italic;
-    }
-
-    @media (max-width: 720px) {
-      .maf-shell {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .state-panel {
-        display: none;
-      }
     }
   `],
 })

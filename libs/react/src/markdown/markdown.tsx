@@ -4,10 +4,7 @@ import {
   createContext,
   createElement,
   useContext,
-  useEffect,
   useMemo,
-  useRef,
-  useState,
   type ComponentType,
   type ReactNode,
 } from 'react';
@@ -21,7 +18,7 @@ import {
 import { MarkdownImage } from './markdown-image.js';
 import type { Citation } from '@threadplane/core';
 import { InlineCitation } from './inline-citation.js';
-import { writeClipboard } from './clipboard.js';
+import { CopyIcon, useCopyFeedback } from '../internal/copy-feedback.js';
 
 /** Supplies the accepted Markdown snapshot to present, with parser ownership retained by the caller. */
 export interface MarkdownProps {
@@ -538,16 +535,7 @@ function CodeBlock({
  * element's top inline-end corner and shows it on hover and focus.
  */
 export function MarkdownCopyButton({ text }: { readonly text: string }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      clearTimeout(timer.current);
-    };
-  }, []);
+  const { copied, copy } = useCopyFeedback(text);
   const label = copied ? 'Copied' : 'Copy code';
   return (
     <button
@@ -556,39 +544,9 @@ export function MarkdownCopyButton({ text }: { readonly text: string }) {
       aria-label={label}
       title={label}
       data-copied={copied ? '' : undefined}
-      onClick={(event) => {
-        writeClipboard(event.currentTarget.ownerDocument, text).then(
-          (written) => {
-            if (!written || !mounted.current) return;
-            setCopied(true);
-            clearTimeout(timer.current);
-            timer.current = setTimeout(() => setCopied(false), 2000);
-          },
-          () => undefined
-        );
-      }}
+      onClick={(event) => copy(event.currentTarget.ownerDocument)}
     >
-      <svg
-        viewBox="0 0 24 24"
-        width="16"
-        height="16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        focusable="false"
-      >
-        {copied ? (
-          <path d="M5 12.5l4.5 4.5L19 7.5" />
-        ) : (
-          <>
-            <rect x="9" y="9" width="11" height="11" rx="2" />
-            <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-          </>
-        )}
-      </svg>
+      <CopyIcon copied={copied} />
     </button>
   );
 }

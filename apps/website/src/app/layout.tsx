@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Script from 'next/script';
 import { Hanken_Grotesk, Inter, JetBrains_Mono } from 'next/font/google';
 import '@threadplane/design-tokens/tokens.css';
 import './global.css';
@@ -27,10 +28,17 @@ import { websiteShellCatalog } from '../lib/growth/website-content';
 
 /* The LLA family face is shared by headings, prose and navigation. Only
  * normal text is preloaded; italic, code and diagram faces load on demand.
- * Keeping display as a CSS alias avoids downloading a second headline face. */
+ * Keeping display as a CSS alias avoids downloading a second headline face.
+ *
+ * Keep the first readable prose face on slow connections. A late swap
+ * can make the docs workspace repaint the opening paragraph at a larger
+ * size when it takes over from the server article. */
 const sans = Hanken_Grotesk({
   subsets: ['latin'],
   style: ['normal'],
+  display: 'optional',
+  // Use a native sans-serif fallback even on devices without Arial.
+  fallback: ['system-ui', 'sans-serif'],
   variable: '--font-sans',
 });
 
@@ -75,7 +83,9 @@ const mono = JetBrains_Mono({
   // would briefly render in Arial with their columns misaligned. A real
   // monospace stack keeps the grid while JetBrains Mono loads.
   adjustFontFallback: false,
-  fallback: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+  // Resolve Menlo directly on Macs before probing the system aliases. This
+  // keeps code-heavy articles from paying for multiple font lookups at paint.
+  fallback: ['Menlo', 'ui-monospace', 'SFMono-Regular', 'Consolas', 'monospace'],
 });
 
 export const metadata: Metadata = {
@@ -119,6 +129,12 @@ export default async function RootLayout({
           initialized; instrumentation-client.ts disarms it once PostHog runs.
         */}
         <PreAnalyticsBeacon />
+        {/* Next resumes in a new task after an inline beforeInteractive script.
+            Keep this local so separating React DOM setup (instrumentation-client)
+            from router startup never adds a network round trip. */}
+        <Script id="renderer-ready" strategy="beforeInteractive">
+          {`performance.mark('threadplane:renderer-ready')`}
+        </Script>
         {/*
           Site-wide structured data, mounted once here so it is present on every
           route. Per-route nodes (BlogPosting, TechArticle) reference the
@@ -132,7 +148,7 @@ export default async function RootLayout({
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
-        <Nav githubStars={githubStars} />
+        <Nav starCount={githubStars?.toLocaleString('en-US')} />
         <div id="site-content">
           <main id="main-content" tabIndex={-1}>
             <WebsiteWorkspaceRoot>{children}</WebsiteWorkspaceRoot>

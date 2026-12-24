@@ -37,6 +37,7 @@ export const CHAT_SIDENAV_STYLES = `
     left: 0;
     bottom: 0;
     width: var(--tplane-chat-sidenav-width-drawer);
+    max-width: 100vw;
     z-index: var(--tplane-chat-z-drawer, 1001);
     /* The host is a fixed, drawer-width, full-height box at z-index 1001 that
      * stays put whether or not the drawer is open — only the inner .chat-sidenav
@@ -64,6 +65,8 @@ export const CHAT_SIDENAV_STYLES = `
     height: 100%;
     transition: transform var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
     transform: translateX(-100%);
+    padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+    padding-inline-start: env(safe-area-inset-left, 0px);
     /* Keep the closed/closing panel inert. The host is inert above, and the
      * panel can still be hit during its transform transition unless pointer
      * events are restored only for the open state below. */
@@ -72,6 +75,10 @@ export const CHAT_SIDENAV_STYLES = `
   :host([data-mode="drawer"][data-open="true"]) .chat-sidenav {
     transform: translateX(0);
     pointer-events: auto;
+  }
+  :host([data-mode="drawer"]) .chat-sidenav__action--close { min-height: 44px; min-width: 44px; }
+  @media (prefers-reduced-motion: reduce) {
+    :host([data-mode="drawer"]) .chat-sidenav { transition: none; }
   }
   .chat-sidenav__header {
     flex-shrink: 0;

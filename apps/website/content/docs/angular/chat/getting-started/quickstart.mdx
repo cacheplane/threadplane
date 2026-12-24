@@ -6,6 +6,8 @@ description: Install @threadplane/angular and the matching LangGraph adapter. Im
 
 Give the trip planner a composer, a transcript, and a visible response while the agent works. The `<chat>` composition binds these pieces to an agent; your application supplies the backend connection and decides where the conversation belongs.
 
+[Browse the Chat component gallery](/docs/angular/chat/guides/component-gallery) to compare Angular and React examples.
+
 <Callout type="info" title="Prerequisites">
 Angular 20–22 project with an agent provider configured. See [Agent Installation](/docs/angular/langgraph/getting-started/installation) if you need help.
 </Callout>
@@ -22,7 +24,7 @@ Yes. Every Threadplane package is MIT-licensed for commercial and noncommercial 
 <Step title="Install the package">
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.3 @threadplane/langgraph@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 ```
 
 `@threadplane/angular` provides `provideAgent()` and `injectAgent()`, and `@threadplane/langgraph` provides the `createSession()` factory the provider snippet below hands to it. `@threadplane/core` is the session contract both share. The LangChain packages are required peers of `@threadplane/langgraph`, and `marked` is the markdown renderer used for assistant messages.

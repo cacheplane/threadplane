@@ -23,27 +23,50 @@ export function acquireWorkspaceViewport(document: Document): () => void {
       value: style.getPropertyValue(name),
       priority: style.getPropertyPriority(name),
     }));
+    let initialHeight: number | undefined;
     let written: string[] | undefined;
     const update = () => {
       // Browser zoom owns its layout; only keyboard/browser chrome changes fit.
       if (viewport.scale !== 1) return;
-      const values = [
-        `${viewport.height}px`,
-        `${viewport.pageTop ?? view.scrollY + viewport.offsetTop}px`,
-        `${viewport.offsetTop}px`,
-      ];
+      const { height, offsetTop } = viewport;
+      const pageTop = viewport.pageTop ?? view.scrollY + offsetTop;
+      // Writing inherited properties on html restyles the entire article.
+      // Keep the CSS defaults when the first layout already fits. Once we
+      // write a value (e.g. for the keyboard), always restore it on resize.
+      if (
+        !written &&
+        height === initialHeight &&
+        pageTop === 0 &&
+        offsetTop === 0 &&
+        previous.every(({ value }) => !value) &&
+        view.CSS?.supports('height', '100dvh')
+      ) return;
+      const values = [`${height}px`, `${pageTop}px`, `${offsetTop}px`];
+      if (written && values.every((value, index) => value === written?.[index]))
+        return;
       written = values;
       properties.forEach((name, index) =>
         style.setProperty(name, values[index])
       );
     };
-    update();
+    // CSS supplies 100dvh until layout. Reading visualViewport during the
+    // shell commit forces the browser to lay out the entire article twice.
+    const initialLayout = view.ResizeObserver
+      ? new view.ResizeObserver(([entry]) => {
+          initialLayout?.disconnect();
+          initialHeight = entry.contentRect.height;
+          update();
+        })
+      : null;
+    if (initialLayout) initialLayout.observe(document.documentElement);
+    else update();
     viewport.addEventListener('resize', update);
     viewport.addEventListener('scroll', update);
     view.addEventListener('scroll', update);
     binding = {
       users: 0,
       dispose() {
+        initialLayout?.disconnect();
         viewport.removeEventListener('resize', update);
         viewport.removeEventListener('scroll', update);
         view.removeEventListener('scroll', update);

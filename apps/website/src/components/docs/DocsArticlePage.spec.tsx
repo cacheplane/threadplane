@@ -11,6 +11,8 @@ import { getNarrativeDocuments } from '../../lib/docs-catalog';
 import { getDocMetadataByPath } from '../../lib/docs';
 import { WebsiteSignals } from '../shared/WebsiteSignals';
 import { websiteContentCatalog } from '../../lib/growth/website-content';
+import { getWebsiteWorkspacePage } from '../../lib/workspace-page';
+import { expandContentBundle } from '../../lib/workspace-content-bundle';
 
 function find(node: ReactNode, type: unknown): any {
   if (Array.isArray(node)) return node.map(child => find(child, type)).find(Boolean);
@@ -43,6 +45,18 @@ describe('canonical documentation articles', () => {
     expect(find(tree, WebsiteSignals).props.catalog).toEqual({
       [pathname]: websiteContentCatalog()[pathname],
     });
+  });
+  it('sends the Code tab packed and keeps the raw sources on the server', async () => {
+    const pathname = '/docs/react/langgraph/guides/streaming';
+    const tree = await DocsArticlePage({ pathname });
+    const { contentBundle, docsSlot } = find(tree, WebsiteWorkspace).props;
+    expect(find(docsSlot, MdxRenderer).props.exampleCode.codeFiles).toBe(contentBundle.codeFiles);
+    const full = (await getWebsiteWorkspacePage({ docsPath: pathname, title: 'Streaming' })).contentBundle;
+    expect(Object.keys(contentBundle.codeFiles)).toEqual(Object.keys(full.codeFiles));
+    for (const file of Object.values(contentBundle.codeFiles)) expect(typeof file).toBe('object');
+    expect(contentBundle.codeSources).toEqual({});
+    expect(contentBundle.docSections).toEqual([]);
+    expect(expandContentBundle(contentBundle).codeFiles).toEqual(full.codeFiles);
   });
   it('renders shared middleware without a framework runtime', async () => {
     const tree = await DocsArticlePage({ pathname: '/docs/shared/middleware/getting-started/introduction' });

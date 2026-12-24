@@ -1,186 +1,115 @@
 ---
-description: The runtime API of @threadplane/a2ui - the JSONL parser, resolveDynamic, the pointer helpers, the two guards, and the client-side function registry.
+description: "Choose a JSONL reader, inspect an unknown frame and read resolved surface state."
 ---
 
-# Parser, Resolver, and Guards
+# Parsing and inspecting frames
 
-`@threadplane/a2ui` exports the runtime half of the package: a stream parser, a dynamic-value resolver, three pointer helpers, two type guards, and the client-side function registry the resolver dispatches through. The [schema reference](/docs/angular/a2ui/reference/schema) covers the types these helpers operate on.
+The package root exposes streaming, single-frame and whole-message APIs. All accept only A2UI 1.0.
 
-## createA2uiMessageParser()
+| API | When to use it |
+| --- | --- |
+| `decodeA2ui(value)` | Check a single unknown value and return an owned frame. Throws for invalid structure. |
+| `inspectA2ui(value)` | Get local diagnostics for a producer, including paths and suggested fixes. |
+| `inspectA2uiMessage(source, options?)` | Check a finished message for what is refused or left undrawn. |
+| `createA2uiMessageParser()` | Consume chunks with `push` and receive arrays of complete typed frames. Flush the final line with `end()`. |
+| `createA2uiStream(runtime)` | Apply newline-delimited frames directly to a runtime. |
+| `negotiateA2ui(peer)` | Check whether the peer advertises 1.0 Basic support. |
 
-```ts
-import { createA2uiMessageParser } from '@threadplane/a2ui';
-
-const parser = createA2uiMessageParser();
-const messages = parser.push(chunk);
-```
-
-`push(chunk)` appends the chunk to an internal buffer and returns every complete message found before the last newline.
-
-Important behavior from source:
-
-- the parser is JSONL-based;
-- a complete message requires a trailing newline;
-- CRLF works because each line is trimmed;
-- empty lines are ignored;
-- malformed lines are skipped silently;
-- unknown top-level envelopes are ignored (forward compatibility with future protocol versions, e.g. v1.0 message kinds);
-- a missing `version` field defaults to `'v0.9'`; a present `version` is preserved;
-- multiple messages can be returned from one chunk.
-
-The recognized envelope keys are `createSurface`, `updateComponents`, `updateDataModel`, and `deleteSurface`, checked in that order — the first one present on a line wins. The parser checks only for a known envelope key and a non-null object value. It does not validate each nested field.
-
-## resolveDynamic()
+## Inspect before applying
 
 ```ts
-import { resolveDynamic } from '@threadplane/a2ui';
+import { createA2uiRuntime, inspectA2ui } from '@threadplane/a2ui';
 
-const model = {
-  customer: { name: 'Ada' },
-  count: 2,
-};
-
-resolveDynamic({ path: '/customer/name' }, model); // "Ada"
-resolveDynamic(2, model); // 2
-```
-
-`resolveDynamic(value, model, scope?, registry?)` handles:
-
-| Input shape | Result |
-|-------------|--------|
-| bare literal (string, number, boolean) | returned as-is |
-| `{ path }` | the value at that model path |
-| `{ call }` | executes via the `A2uiFunctionRegistry` passed as the fourth argument (`createA2uiFunctionRegistry()` provides the standard set); `undefined` without a registry or for unknown names |
-| arrays | recursively resolved array values |
-| `null` or `undefined` | returned as-is |
-| unrecognized plain objects | returned as-is |
-
-Resolution order is fixed: `{ call }` function calls are checked **before** `{ path }` references (so a call's `args` never masquerade as a binding), then path refs resolve, then everything else passes through as a bare literal.
-
-Absolute paths start with `/`.
-
-Relative paths resolve against `scope.basePath` when a scope is supplied. Without a scope, a relative path is treated as root-relative by prefixing `/`.
-
-```ts
-resolveDynamic(
-  { path: 'name' },
-  { items: [{ name: 'Ada' }] },
-  { basePath: '/items/0', item: { name: 'Ada' } },
-); // "Ada"
-```
-
-`A2uiScope.item` is part of the public type, but the current resolver only uses `basePath`.
-
-## Pointer helpers
-
-```ts
-import { getByPointer, setByPointer, deleteByPointer } from '@threadplane/a2ui';
-```
-
-The pointer helpers use slash-separated paths:
-
-```ts
-const model = { customer: { name: 'Ada' } };
-
-getByPointer(model, '/customer/name'); // "Ada"
-setByPointer(model, '/customer/name', 'Grace');
-deleteByPointer(model, '/customer/name');
-```
-
-Current behavior is intentionally small:
-
-- empty pointer and `/` point at the root;
-- missing paths read as `undefined`;
-- `setByPointer()` returns a cloned object path rather than mutating the original root, and creates missing intermediate objects;
-- `deleteByPointer()` returns the original model when the parent path does not exist;
-- `deleteByPointer()` with an empty pointer or `/` returns `{}`;
-- `deleteByPointer()` on an **array index** sets it to `undefined` and preserves the array's length (the v0.9 array-delete rule).
-
-These helpers do not implement full RFC 6901 escaping semantics. Avoid keys that require `~0` or `~1` escaping unless you normalize them before they enter A2UI state.
-
-## Guards
-
-The public guards are:
-
-```ts
-isPathRef(value)      // narrows to { path: string }
-isFunctionCall(value) // narrows to { call: string; args?: Record<string, unknown> }
-```
-
-`isPathRef()` verifies the value is an object with a string `path`; `isFunctionCall()` verifies an object with a string `call`. Bare literals need no guard in v0.9 — a value that matches neither guard is a literal (or an unrecognized object that passes through unchanged).
-
-Use them when you need to branch on protocol values without importing internal renderer code.
-
-## Function registry
-
-A `{ call }` dynamic value names a client-side function. `createA2uiFunctionRegistry()` builds the map the resolver looks that name up in.
-
-```ts
-import { createA2uiFunctionRegistry, resolveDynamic } from '@threadplane/a2ui';
-
-const registry = createA2uiFunctionRegistry();
-
-resolveDynamic(
-  { call: 'formatCurrency', args: { value: { path: '/total' }, currency: 'USD' } },
-  { total: 42 },
-  undefined,
-  registry,
-); // "$42.00"
-```
-
-`createA2uiFunctionRegistry(overrides?)` returns an `A2uiFunctionRegistry`, which is a `ReadonlyMap<string, A2uiFunctionImpl>` seeded with the standard functions. Entries in `overrides` are added to the map, replacing a standard function of the same name.
-
-```ts
-import type { A2uiFunctionImpl } from '@threadplane/a2ui';
-
-const shout: A2uiFunctionImpl = (args, ctx) =>
-  String(ctx.resolveArg(args['value']) ?? '').toUpperCase();
-
-const registry = createA2uiFunctionRegistry({ shout });
-```
-
-Every implementation receives the raw `args` object and an `A2uiFunctionContext`:
-
-```ts
-interface A2uiFunctionContext {
-  resolveArg(value: unknown): unknown;
-  locale?: string;
+const runtime = createA2uiRuntime();
+function receive(input: unknown) {
+  const findings = inspectA2ui(input);
+  if (findings.length) return findings;
+  runtime.apply(input);
+  return [];
 }
 ```
 
-`resolveArg()` resolves one argument against the same model and scope the outer `resolveDynamic()` call was given, so an argument may itself be a `{ path }` binding or a nested `{ call }`. Arguments are **not** pre-resolved: an implementation that ignores `resolveArg` sees the wire value. `locale` is a BCP 47 tag for `Intl`-based formatting; `resolveDynamic()` does not set it, so the standard formatters fall back to the host default locale.
+The runtime checks the catalog and lifecycle against the current session. A structurally valid frame can still fail, for example when it targets a deleted surface. Handle errors at the transport boundary. JSONL readers limit each line to 1,048,576 UTF-16 code units by default.
 
-The standard set covers formatting, logic, and validation:
+## Inspect a finished message
 
-| Function | Args | Returns |
-|---|---|---|
-| `formatString` | `value` (template) | the template with each `${…}` expression interpolated |
-| `formatNumber` | `value`, `decimals?`, `grouping?` | an `Intl.NumberFormat` string |
-| `formatCurrency` | `value`, `currency`, `decimals?`, `grouping?` | an `Intl.NumberFormat` currency string |
-| `formatDate` | `value`, `format` | the date rendered through a Unicode TR35 pattern subset (`yyyy`, `MMMM`, `dd`, `HH`, `mm`, `a`, …) |
-| `pluralize` | `value`, plus a message per plural category (`zero?`, `one`, `other`, …) | the message for the value's `Intl.PluralRules` category |
-| `and` / `or` | `values` (array) | whether every / any resolved element is exactly `true` |
-| `not` | `value` | `true` unless the resolved value is exactly `true` |
-| `required` | `value` | `false` for `null`, `undefined`, an empty string, or an empty array |
-| `regex` | `value`, `pattern` | whether the string matches the pattern |
-| `length` | `value`, `min?`, `max?` | whether the string length falls in range |
-| `numeric` | `value`, `min?`, `max?` | whether the number falls in range |
-| `email` | `value` | whether the string has a `local@domain.tld` shape |
+`inspectA2uiMessage(source, options?)` answers whether a whole message draws. It applies the message to a private runtime and returns a `MessageFinding[]`. An empty array means that it found no problem, within the limits listed below. Use it in tests, in evaluations and when you debug a saved reply.
 
-The last five are the validators a check rule's `condition` typically calls — see `checks` in the [schema reference](/docs/angular/a2ui/reference/schema). They return booleans; this package computes them but does nothing with the result.
+```ts
+import { inspectA2uiMessage, type MessageFinding } from '@threadplane/a2ui';
+import { expect } from 'vitest';
 
-Inside `formatString`, a `${…}` expression may be a JSON-pointer path (absolute or relative), a nested named-argument call such as `${formatCurrency(value: /total, currency: 'USD')}`, a quoted string, a number, or a boolean. Write `\${` for a literal `${`. Nested calls dispatch through the same registry.
+export function describeProblems(content: string): string[] {
+  return inspectA2uiMessage(content).map(
+    ({ severity, code, line, fix }: MessageFinding) =>
+      `${severity} ${code}${line ? ` on line ${line}` : ''}: ${fix}`,
+  );
+}
 
-An unknown function name resolves to `undefined` and logs a one-time console warning per name.
+export function expectReplyDraws(content: string) {
+  // Inspection also accepts text without the marker, but a chat does not.
+  expect(content).toMatch(/^\s*---a2ui_JSON---/);
+  expect(describeProblems(content)).toEqual([]);
+}
+```
 
-## Validation vs handler wiring
+`source` is JSONL text or an array of frame objects. An array of JSONL strings or of content blocks is not an array of frames. When `message.content` is an array of content blocks, pass its text. A source that is neither a string nor an array throws.
 
-This package does not gate action dispatch on check rules and does not map actions to Angular handlers. `@threadplane/angular/a2ui` does both: its surface component evaluates every check rule against the live data model before an event action dispatches and emits a `VALIDATION_FAILED` error message when one fails. This package does execute client-side function calls, including your own, through the registry you pass to `resolveDynamic()`.
+Leading whitespace is skipped, and if the text then starts with the `---a2ui_JSON---` marker that the chat looks for, everything after the marker is inspected. A test can therefore pass `message.content` directly when it is a string.
 
-A practical boundary is:
+The presence of the marker is not checked. Text without it is still read as JSONL, but a chat only treats content that starts with the marker as A2UI. A reply that drops the marker is shown as text, or read as a render spec when it starts with `{`, even though inspection finds nothing. A test on a whole reply should assert the marker as well, as `expectReplyDraws` does above.
 
-- use `@threadplane/a2ui` to parse and inspect the protocol stream, and to resolve values against a model;
-- use app or server validation to decide whether a message is trusted;
-- use `@threadplane/angular/a2ui` and `@threadplane/angular/render` to display surfaces and wire interactions.
+`options` takes the same `RuntimeOptions` as `createA2uiRuntime`. Pass the catalogs, `allowDataModel`, `renderFallbacks` and other settings that your application uses, because they decide what is accepted. Options that cannot create a runtime throw.
 
-That split keeps protocol parsing deterministic and keeps privileged behavior in the host application.
+The inspection is read-only. Nothing is sent to the agent, no function call or response frame is run and no action is executed. Bindings are still resolved, which evaluates the catalog functions of the host as rendering does.
+
+### Finding fields
+
+| Field | Meaning |
+| --- | --- |
+| `severity` | `'error'` means that the chat does not draw the message, or a whole surface of it. `'warning'` means that the message draws, with something missing, a placeholder or something ignored. |
+| `code` | The code of the rejection, or one of the codes below. |
+| `fix` | A sentence that describes the problem. |
+| `path` | For a rejected frame, a JSON pointer into that frame where one is known. Otherwise `/`. |
+| `line` | The 1-based number of the frame: its non-empty line in text, counted after the chat marker, when there is one, or its position in an array. Set for rejections and `FUNCTION_CALL_IGNORED`. |
+| `surfaceId` | The surface, when known. |
+| `componentId` | The component, when known. |
+
+### Rejections
+
+The first refused frame ends the inspection, and that rejection is the only finding returned, because the chat stops there too. Every rejection is an `error`. These are common codes; the runtime can report others.
+
+| Code | Example cause |
+| --- | --- |
+| `INVALID_FRAME` | A line that is not JSON or is over the line limit, a frame without `version: "1.0"`, or `sendDataModel` without `allowDataModel`. |
+| `VALIDATION_FAILED` | An unrecognized property, a wrong value type, an unknown component type or an unknown function. |
+| `INTEGRITY_ERROR` | An update before its surface exists, or a second `createSurface` for one ID. |
+| `CATALOG_NOT_FOUND` | A catalog that the host did not register. |
+| `RECURSION_LIMIT_EXCEEDED` | A component that contains itself. |
+
+### Findings after every frame is applied
+
+| Code | Severity | Meaning |
+| --- | --- | --- |
+| `NO_SURFACE` | `error` | The message leaves no surface, so nothing is drawn. It creates none, or deletes every surface it creates. |
+| `NO_ROOT` | `error` | A surface has no component with the ID `root`. |
+| `UNKNOWN_COMPONENT_TYPE` | `error` | `root` has a type that no registered catalog defines, so nothing is drawn. |
+| `UNKNOWN_COMPONENT_TYPE` | `warning` | Another component has an unknown type. A placeholder is drawn. |
+| `CYCLIC_REFERENCE` | `warning` | A component contains itself. A placeholder is drawn. |
+| `UNDEFINED_CHILD` | `warning` | A component refers to a child that no message defines. Reported once for each component and missing child it refers to; `componentId` is the referring component. |
+| `UNATTACHED_COMPONENT` | `warning` | A defined component is not attached to `root`, so it is never drawn. |
+| `FUNCTION_CALL_IGNORED` | `warning` | The message holds a function call or response. Message text never runs function calls, so the frame is ignored. |
+
+`UNKNOWN_COMPONENT_TYPE` and `CYCLIC_REFERENCE` appear here only with `renderFallbacks`. Without it the runtime refuses the frame.
+
+### Limits
+
+A list template that names a component no message defines is not reported while its list is empty. It is reported once the list has an item. A `@path` binding with no data behind it is not reported either.
+
+The check for unattached components is conservative. A component counts as attached when any string in the properties of a reachable component equals its ID. An ID that matches ordinary text or an icon name, such as `search` or `close`, can therefore hide an unattached component.
+
+## Read a resolved component
+
+`runtime.surface(id)?.root` gives the current root. Read `node.props` for evaluated values, `node.slots` for child groups and `node.errors` for blocking validation messages. Subscribe to runtime changes and read the current view again. Dispose both the subscription and the runtime when the session ends.
+
+For plain model data, the package also exports `getByPointer`, `setByPointer` and `deleteByPointer`. They operate on supplied data. Send an update frame to change a live runtime.

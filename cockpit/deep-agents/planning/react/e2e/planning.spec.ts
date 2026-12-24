@@ -31,6 +31,12 @@ async function send(page: Page, text = 'Dispatch brief: KSFO to KASE') {
   await box.press('Enter');
 }
 const plan = (page: Page) => page.getByRole('complementary', { name: 'Plan' });
+// The confirming status shows before the app sends the checkpoint read, and a
+// release with nothing held does nothing: wait until the proxy holds the read.
+const heldCheckpoint = (request: APIRequestContext) =>
+  expect
+    .poll(async () => (await (await request.get('/__lifetime')).json()).activeState)
+    .toBe(true);
 for (const width of [375, 1280]) {
   test(`populated conversation scrolls independently of composer at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
@@ -38,7 +44,7 @@ for (const width of [375, 1280]) {
       `Dispatch question ${index + 1}: explain the runway, weather, and terrain considerations for this flight.`
     ).join('\n\n'));
     await expect(page.getByText('Response saved.', { exact: true })).toBeVisible();
-    const transcript = page.locator('.conversation-panel .tp-chat > .tp-chat-list');
+    const transcript = page.locator('.planning-chat > .tp-chat-list');
     const input = page.getByRole('textbox', { name: 'Message' });
     await expect.poll(() => transcript.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
     const inputBox = await input.boundingBox();
@@ -58,6 +64,7 @@ for (const width of [375, 1280]) {
       expect(await page.evaluate(() => scrollY)).toBe(0);
     }
     expect(await transcript.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    if (width === 375) await page.getByRole('button', { name: 'Plan', exact: true }).click();
     await plan(page).getByText('Saved plan', { exact: true }).scrollIntoViewIfNeeded();
     await expect(plan(page).getByText('Saved plan', { exact: true })).toBeInViewport();
     expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -89,6 +96,7 @@ test('mount is inert; the welcome suggestion sends and native live replacement b
   await expect(
     plan(page).getByText('Live plan · waiting for confirmation')
   ).toBeVisible();
+  await heldCheckpoint(request);
   await request.post('/__release-state');
   await request.post('/__release');
   await expect(page.getByText('Response saved.')).toBeVisible();
@@ -287,6 +295,7 @@ test('mobile, keyboard and reduced motion preserve readable literal plan without
       () => document.documentElement.scrollWidth <= innerWidth
     )
   ).toBe(true);
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   await expect(plan(page).getByText('3 of 4 completed')).toBeVisible();
   if (process.env.PLANNING_CAPTURE_SCREENSHOTS === '1')
     await page.screenshot({
@@ -294,8 +303,10 @@ test('mobile, keyboard and reduced motion preserve readable literal plan without
       fullPage: true,
     });
   await configure(request, { scenario: 'long-content' });
+  await page.getByRole('button', { name: 'Chat', exact: true }).click();
   await send(page, 'Long literal plan');
   await expect(page.getByText('Response saved.')).toBeVisible();
+  await page.getByRole('button', { name: 'Plan', exact: true }).click();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth

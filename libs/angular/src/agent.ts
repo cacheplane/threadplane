@@ -25,6 +25,10 @@ import {
   ɵwhenAgentDevelopmentHost,
   type AgentDevelopmentRuntimeFactory,
 } from './development-host';
+import {
+  ɵcreateDevelopmentTools,
+  type AgentDevtoolsFactory,
+} from './devtools/development-tools';
 
 /** The least a session must offer for an {@link Agent} to stand in front of it. */
 export interface AgentSessionLike {
@@ -150,6 +154,16 @@ export interface AgentSessionContext {
    * development build in a browser.
    */
   readonly developmentRuntime: AgentDevelopmentRuntimeFactory;
+  /**
+   * Connects the session to the AG-UI DevTools browser extension. A
+   * first-party session takes it as its `developmentTools` option and calls it
+   * with the adapter it is. Every session of one agent is given the same
+   * function, so they all report as one agent. A factory that picks fields
+   * from the context must pass this one on, or DevTools is told nothing.
+   * Absent in a production build, outside a browser, and on a page that opted
+   * out.
+   */
+  readonly developmentTools?: AgentDevtoolsFactory;
 }
 
 /** Configuration for one injected agent. */
@@ -350,6 +364,15 @@ function lifecycleSource(
     : undefined;
 }
 
+/** The agent's devtools factory. DevTools cannot stop an agent being created. */
+function developmentToolsFactory(): AgentDevtoolsFactory | undefined {
+  try {
+    return ɵcreateDevelopmentTools();
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Builds the {@link Agent} for a session factory. Call it in an injection
  * context; `provideAgent` does. The agent creates its first session at once,
@@ -364,7 +387,8 @@ function lifecycleSource(
  * registrar the host provides, or else with the page's collector host when
  * one is loaded. Its policy asks the current session's
  * `isDevelopmentRuntimeEnabled()` each time, and is false for a session
- * without that member. Each session is handed `context.developmentRuntime`.
+ * without that member. Each session is handed `context.developmentRuntime`,
+ * and in development `context.developmentTools`.
  */
 export function createAgent<TSession extends AgentSessionLike>(
   config: AgentConfig<TSession>
@@ -384,6 +408,8 @@ export function createAgent<TSession extends AgentSessionLike>(
       destroyRef.onDestroy(
         ɵwhenAgentDevelopmentHost((host) => host.registerPolicy(agent, policy))
       ));
+  // Built once: every session of this agent reports under its one agent id.
+  const developmentTools = developmentToolsFactory();
   const optionalCommands = new Set([
     ...OPTIONAL_MEMBERS,
     ...BACKEND_COMMANDS,
@@ -406,6 +432,12 @@ export function createAgent<TSession extends AgentSessionLike>(
   const threadId = signal<string | null>(initialThreadId);
   const isThreadLoading = signal(false);
   const sessionEpoch = signal(0);
+  /**
+   * The shown session, as a signal, so a reactive read of an optional member
+   * follows it. Commands still look the session up untracked, so calling one
+   * from an effect never makes the effect depend on which session is shown.
+   */
+  const shown = signal<AgentSessionLike | undefined>(undefined);
   const stopListeners = new Set<() => void>();
   const customEvents = signal<readonly AgentSessionCustomEvent[]>([]);
   const customListeners = new Set<(event: AgentSessionCustomEvent) => void>();
@@ -466,6 +498,7 @@ export function createAgent<TSession extends AgentSessionLike>(
             clientOptions,
             reportOperationFailure,
             developmentRuntime: ɵrelayDevelopmentRuntime,
+            ...(developmentTools && { developmentTools }),
           })
         )
       );
@@ -518,6 +551,7 @@ export function createAgent<TSession extends AgentSessionLike>(
       settle(() => old.dispose());
     }
     active = binding;
+    shown.set(session);
 
     let snapshot = session.getSnapshot();
     source.set(snapshot);
@@ -618,6 +652,7 @@ export function createAgent<TSession extends AgentSessionLike>(
     registry.unregister(lifecycle);
     const last = active;
     active = undefined;
+    shown.set(undefined);
     // A session still pending is disposed when it resolves.
     pending = undefined;
     const destroyedError = new Error('The agent was destroyed.');
@@ -674,6 +709,26 @@ export function createAgent<TSession extends AgentSessionLike>(
   };
   const commands = new Map<string, (...args: unknown[]) => unknown>();
   const fields = new Map<string, Signal<unknown>>();
+  const presence = new Map<string, Signal<boolean>>();
+
+  /**
+   * Whether the shown session or its snapshot holds an optional member, read
+   * reactively. The answer changes only when a session that has the member
+   * replaces one that lacks it, or back, so a `computed()` that checks one is
+   * recalculated then and not for each snapshot.
+   */
+  function present(key: string) {
+    let held = presence.get(key);
+    if (!held) {
+      held = computed(
+        () =>
+          holds((shown() ?? {}) as Members, key) ||
+          holds(source() as Members, key)
+      );
+      presence.set(key, held);
+    }
+    return held();
+  }
 
   function command(key: string) {
     if (key === 'onCustomEvent') return onCustomEvent;
@@ -738,6 +793,7 @@ export function createAgent<TSession extends AgentSessionLike>(
     if (Object.hasOwn(controls, key)) return true;
     if (PLUMBING.has(key)) return false;
     if (!active && REQUIRED_COMMANDS.has(key)) return true;
+    if (optionalCommands.has(key)) return present(key);
     return holds(session(), key) || holds(untracked(source), key);
   }
 
@@ -746,6 +802,9 @@ export function createAgent<TSession extends AgentSessionLike>(
     if (PLUMBING.has(key)) return undefined;
     // The commands every session has exist before the first one is adopted.
     if (!active && REQUIRED_COMMANDS.has(key)) return command(key);
+    // An optional member comes and goes with the session: read its presence
+    // reactively, so a check made before a session has it runs again after.
+    if (optionalCommands.has(key) && !present(key)) return undefined;
     const current = session();
     if (holds(current, key)) {
       const member = current[key];

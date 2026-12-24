@@ -5,6 +5,8 @@ import {
   type ToolCall,
 } from '@threadplane/core';
 import {
+  freezeOwnedMessages,
+  freezeToolCalls,
   ownMessage,
   ownToolCall,
   sameMessage,
@@ -136,6 +138,7 @@ export function reduceMessages(
       return state;
   }
   if (event.type === 'remove-pending-tools') {
+    if (!event.ids.length) return state;
     // Authoritative assistant corrections can retract unexecuted calls. Keep
     // running/settled facts and any call still owned by a distinct assistant.
     const toolCalls = state.toolCalls.filter(
@@ -150,7 +153,10 @@ export function reduceMessages(
     );
     return toolCalls.length === state.toolCalls.length
       ? state
-      : Object.freeze({ ...state, toolCalls: Object.freeze(toolCalls) });
+      : Object.freeze({
+          ...state,
+          toolCalls: freezeToolCalls(toolCalls, state.toolCalls),
+        });
   }
   if (event.type === 'tool-unsettled') {
     // Only an execution owner can withdraw a local running projection. This
@@ -160,7 +166,10 @@ export function reduceMessages(
     if (call?.status !== 'running') return state;
     const toolCalls = [...state.toolCalls];
     toolCalls[index] = ownToolCall({ ...call, status: 'pending' });
-    return Object.freeze({ ...state, toolCalls: Object.freeze(toolCalls) });
+    return Object.freeze({
+      ...state,
+      toolCalls: freezeToolCalls(toolCalls, state.toolCalls),
+    });
   }
   if (event.type === 'tool') {
     const index = state.toolCalls.findIndex(
@@ -179,7 +188,10 @@ export function reduceMessages(
     const toolCalls = [...state.toolCalls];
     if (index < 0) toolCalls.push(incoming);
     else toolCalls[index] = incoming;
-    return Object.freeze({ ...state, toolCalls: Object.freeze(toolCalls) });
+    return Object.freeze({
+      ...state,
+      toolCalls: freezeToolCalls(toolCalls, state.toolCalls),
+    });
   }
   if (event.type === 'complete') {
     let changed = false;
@@ -196,7 +208,12 @@ export function reduceMessages(
       });
     });
     return changed
-      ? Object.freeze({ ...state, messages: Object.freeze(messages) })
+      ? Object.freeze({
+          ...state,
+          messages: uniqueTranscripts.has(state.messages)
+            ? freezeUniqueMessages(messages)
+            : Object.freeze(messages),
+        })
       : state;
   }
 
@@ -207,53 +224,118 @@ export function reduceMessages(
 
 type TextEvent = Extract<MessageEvent, { type: 'message' }>;
 
+// Only history hydration and keyed reducer writes guarantee unique IDs.
+// Other inputs must retain first-occurrence lookup, even on a positional hit.
+const uniqueTranscripts = new WeakSet<readonly Message[]>();
+
+export function isUniqueTranscript(messages: readonly Message[]): boolean {
+  return uniqueTranscripts.has(messages);
+}
+
+export function freezeUniqueMessages(
+  messages: Message[],
+  unchangedHistory?: readonly Message[]
+): readonly Message[] {
+  uniqueTranscripts.add(messages);
+  return freezeOwnedMessages(messages, unchangedHistory);
+}
+
+// Subsequent turns retain earlier generation locks. A single active stream
+// repeatedly asks the same question of the same immutable lock array.
+type Lock = MessageState['canonical'][number];
+type Locks = MessageState['canonical'];
+const lastLockMiss = new WeakMap<Locks, Lock | null>();
+
+function freezeLocks(draft: Lock[], prior: Locks): Locks {
+  // Cache only reducer-created records. A caller could freeze its array while
+  // retaining mutable entries. Every new lock list starts without a miss.
+  if (!prior.length || lastLockMiss.has(prior)) lastLockMiss.set(draft, null);
+  return Object.freeze(draft);
+}
+
+function hasLock(locks: Locks, id: string, generation: string) {
+  if (!locks.length) return false;
+  const miss = lastLockMiss.get(locks);
+  if (miss?.id === id && miss.generation === generation) return false;
+  if (locks.some((entry) => entry.id === id && entry.generation === generation))
+    return true;
+  if (miss !== undefined) lastLockMiss.set(locks, { id, generation });
+  return false;
+}
+
 /** A values frame and its canonical replay each own one short-lived draft.
  * Later entries see earlier changes, but only frozen arrays leave the batch.
  * Single deltas avoid building a transcript-sized index. */
 export function createMessageBatch(state: MessageState, size: number) {
   let messages: Message[] | undefined;
-  let canonical: MessageState['canonical'][number][] | undefined;
-  const positions = size > 1 ? new Map<string, number>() : undefined;
-  const generations = size > 1 ? new Map<string, Set<string>>() : undefined;
+  let tailOnly = true;
+  let canonical: Lock[] | undefined;
+  let unique = !state.messages.length || uniqueTranscripts.has(state.messages);
+  let positions: Map<string, number> | undefined;
+  // Most IDs have one locked generation. Only allocate a set on a collision.
+  const generations =
+    size > 1 ? new Map<string, string | Set<string>>() : undefined;
 
   function remember(id: string, generation: string) {
     if (!generations) return;
     const known = generations.get(id);
-    if (known) known.add(generation);
-    else generations.set(id, new Set([generation]));
+    if (known === undefined) generations.set(id, generation);
+    else if (typeof known !== 'string') known.add(generation);
+    else if (known !== generation)
+      generations.set(id, new Set([known, generation]));
   }
 
   function indexState() {
-    if (!positions || !generations) return;
-    positions.clear();
+    positions = undefined;
+    if (!generations) return;
     generations.clear();
-    state.messages.forEach(({ id }, index) => {
-      if (!positions.has(id)) positions.set(id, index);
-    });
     for (const entry of state.canonical) remember(entry.id, entry.generation);
   }
   indexState();
 
-  function position(id: string) {
-    return positions
-      ? positions.get(id) ?? -1
-      : (messages ?? state.messages).findIndex((message) => message.id === id);
+  function position(id: string, hint?: number) {
+    const rows = messages ?? state.messages;
+    if (unique && hint !== undefined && rows[hint]?.id === id) return hint;
+    if (size <= 1) {
+      // A chunk usually targets the active assistant. A tail hit is only
+      // conclusive when an earlier occurrence of the same ID is impossible.
+      if (unique && rows.at(-1)?.id === id) return rows.length - 1;
+      return rows.findIndex((message) => message.id === id);
+    }
+    if (!positions) {
+      const index = new Map<string, number>();
+      rows.forEach(({ id }, i) => {
+        if (!index.has(id)) index.set(id, i);
+      });
+      positions = index;
+    }
+    return positions.get(id) ?? -1;
   }
 
   function finish(): MessageState {
     if (messages || canonical) {
       state = Object.freeze({
         ...state,
-        messages: messages ? Object.freeze(messages) : state.messages,
-        canonical: canonical ? Object.freeze(canonical) : state.canonical,
+        messages: messages
+          ? unique
+            ? freezeUniqueMessages(
+                messages,
+                tailOnly ? state.messages : undefined
+              )
+            : Object.freeze(messages)
+          : state.messages,
+        canonical: canonical
+          ? freezeLocks(canonical, state.canonical)
+          : state.canonical,
       });
       messages = undefined;
+      tailOnly = true;
       canonical = undefined;
     }
     return state;
   }
 
-  function apply(event: MessageEvent) {
+  function apply(event: MessageEvent, hint?: number) {
     if (event.type !== 'message') {
       // Tool events and identity reconciliation keep their existing ordering.
       // A reconciliation can remove a row and invalidate every later offset.
@@ -262,8 +344,11 @@ export function createMessageBatch(state: MessageState, size: number) {
       if (
         state.messages !== before.messages ||
         state.canonical !== before.canonical
-      )
+      ) {
+        unique =
+          !state.messages.length || uniqueTranscripts.has(state.messages);
         indexState();
+      }
       return;
     }
     const incoming = event.message;
@@ -272,21 +357,28 @@ export function createMessageBatch(state: MessageState, size: number) {
       (entry) => entry.from === incoming.id && entry.generation === generation
     );
     const id = event.existingId ?? alias?.to ?? incoming.id;
-    const index = position(id);
+    const index = position(id, hint);
     const previous = (messages ?? state.messages)[index];
+    const known = generations?.get(id);
     const locked = generations
-      ? generations.get(id)?.has(generation) ?? false
-      : (canonical ?? state.canonical).some(
-          (entry) => entry.id === id && entry.generation === generation
-        );
+      ? typeof known === 'string'
+        ? known === generation
+        : known?.has(generation) ?? false
+      : hasLock(canonical ?? state.canonical, id, generation);
     if (
       event.mode === 'delta' &&
       previous?.delivery.generation === generation &&
       (locked || previous.delivery.phase === 'complete')
     )
       return;
-    const next = mergeMessage(event, id, previous, locked);
+    // Recheck against the live batch at EOF. An intervening update may have
+    // replaced the row, and even an unchanged row still needs its canonical lock.
+    const next =
+      event.mode !== 'delta' && incoming === previous && incoming.id === id
+        ? previous
+        : mergeMessage(event, id, previous, locked);
     if (next !== previous) {
+      if (index < 0 || index !== state.messages.length - 1) tailOnly = false;
       messages ??= [...state.messages];
       if (index < 0) {
         positions?.set(id, messages.length);
@@ -308,11 +400,51 @@ export function createMessageBatch(state: MessageState, size: number) {
   }
 
   return {
-    get: (id: string): Message | undefined =>
-      (messages ?? state.messages)[position(id)],
+    get: (id: string, hint?: number): Message | undefined =>
+      (messages ?? state.messages)[position(id, hint)],
     apply,
     finish,
   };
+}
+
+/** Matching a unique live prefix proves each candidate needs exactly one new
+ * lock. A changed row still goes through the normal canonical merge at EOF. */
+export function replayCanonical(
+  state: MessageState,
+  candidates: readonly Message[]
+): MessageState {
+  if (!candidates.length) return state;
+  if (
+    !state.canonical.length &&
+    !state.aliases.length &&
+    uniqueTranscripts.has(state.messages) &&
+    candidates.every((m, i) => state.messages[i]?.id === m.id)
+  ) {
+    let messages: Message[] | undefined;
+    const canonical = candidates.map((message, i) => {
+      const previous = state.messages[i];
+      const id = message.id;
+      if (message !== previous) {
+        const next = mergeMessage(
+          { type: 'message', mode: 'canonical', message },
+          id,
+          previous,
+          false
+        );
+        if (next !== previous) (messages ??= [...state.messages])[i] = next;
+      }
+      return Object.freeze({ id, generation: message.delivery.generation });
+    });
+    return Object.freeze({
+      ...state,
+      messages: messages ? freezeUniqueMessages(messages) : state.messages,
+      canonical: freezeLocks(canonical, state.canonical),
+    });
+  }
+  const batch = createMessageBatch(state, candidates.length);
+  for (const [i, message] of candidates.entries())
+    batch.apply({ type: 'message', mode: 'canonical', message }, i);
+  return batch.finish();
 }
 
 function mergeMessage(

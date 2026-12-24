@@ -23,6 +23,7 @@ export const appConfig: ApplicationConfig = {
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             // Types `agent.state()`. No `tools` map is given, so the session
             // offers `clientTools`, which `<chat [clientTools]>` drives: it
             // sends the catalog and settles each call the browser runs.

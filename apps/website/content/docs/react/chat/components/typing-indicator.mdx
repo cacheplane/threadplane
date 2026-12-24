@@ -1,11 +1,11 @@
 ---
 title: TypingIndicator
-description: Show a controlled waiting label until the first assistant text arrives.
+description: Show a waiting label in React until the first assistant text arrives and avoid duplicate progress announcements.
 ---
 
 # TypingIndicator
 
-This experimental, private React source-build component presents a borrowed snapshot's waiting state. Import `TypingIndicator` and `isTyping` from `@threadplane/react/chat`, and import the stylesheet explicitly.
+Let's give someone waiting for the first word of an answer a little feedback.
 
 ~~~tsx
 import type { AgentSnapshot } from '@threadplane/core';
@@ -19,12 +19,22 @@ export function Waiting({ snapshot }: {
 }
 ~~~
 
-`isTyping` returns false unless `status` is `'running'`. While running, it returns true for an empty message list, a last user message, or a last assistant message whose string `content` is empty. Any assistant text, including whitespace, hides it; last tool and system messages also hide it. Only the last message matters. This bounded selector supports core's text-only messages and never changes the snapshot or owns execution.
+## When does it disappear?
 
-`active` is required. When false, the component renders nothing and reserves no layout. When true, it displays the literal `label` (default **Assistant is typing**) and three decorative, accessibility-hidden dots. `className` adds root classes. All props are readonly. There are no session, owner, or command props, timers, subscriptions, automatic scrolling, or focus changes.
+`isTyping` checks for `status === 'running'`.
+While the run's active, you'll see the indicator if the transcript is empty, the last message is from the user or the last assistant message has empty text.
 
-By default, the stable label appears in one polite, atomic status region. Token text never enters that region. Set `announce={false}` when another part of the application already announces submission progress: the label stays readable, with no status or live-region semantics. The native React example uses this policy to preserve its existing composer submission announcement.
+Even a space counts as assistant text.
+A final tool or system message also hides the indicator.
+Stop the run or have it report an error and the waiting label disappears.
 
-The stylesheet uses optional CSS dot animation; reduced-motion preferences disable it. The label stays readable with forced colors or without CSS, and wraps in narrow and right-to-left layouts.
+## What does a screen reader hear?
 
-[MessageList](/docs/react/chat/components/chat-message-list) renders this indicator after its rows whenever you pass `running`, and default [Chat](/docs/react/chat/components/chat) relies on that, so the indicator sits inside the scrolling transcript, before the error notice and composer. Set `typingIndicator={false}` on `MessageList` when you place your own. This slice does not add general run-activity slots, legacy content-array support, or complete runtime/typing parity.
+The label defaults to **Assistant is typing** in one polite status region.
+The dots are decorative and the stylesheet respects reduced motion.
+If your composer already announces progress, set `announce={false}`.
+The label stays visible.
+
+[MessageList](/docs/react/chat/components/chat-message-list) includes the indicator after its rows when you pass `running`.
+Use `typingIndicator={false}` if you render your own.
+[Chat](/docs/react/chat/components/chat) also accepts `typingIndicator={{ announce: false }}` or a [custom waiting message](/docs/react/chat/guides/render-props).

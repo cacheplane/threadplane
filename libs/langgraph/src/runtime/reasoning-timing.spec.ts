@@ -32,6 +32,25 @@ function timer() {
 }
 
 describe('reasoning timer', () => {
+  it('skips ID indexing for plain history and starts timing when reasoning appears', () => {
+    const t = timer();
+    let reads = 0;
+    const history = Array.from({ length: 256 }, (_, i) => ({
+      ...step(String(i), { content: 'Saved' }, true),
+      get id() {
+        reads++;
+        return String(i);
+      },
+    }));
+    expect(t.observe(0, history)).toBe(history);
+    expect(reads).toBe(0);
+    t.observe(50, [...history, step('tail', { reasoning: 'Plan' })]);
+    const answer = step('tail', { reasoning: 'Plan', content: 'Answer' });
+    expect(
+      t.observe(200, [...history, answer]).at(-1)?.reasoningDurationMs
+    ).toBe(150);
+  });
+
   it('measures from the first reasoning to the first answer text', () => {
     const t = timer();
     const thinking = [step('a', { reasoning: 'Plan' })];

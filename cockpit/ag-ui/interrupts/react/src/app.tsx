@@ -104,7 +104,16 @@ export function InterruptsDemo({
     ? 'Refund decision complete.'
     : 'Ready.';
   return (
-    <ExampleLayout className="streaming-demo">
+    <ExampleLayout
+      example="ag-ui/interrupts"
+      className="streaming-demo"
+      about={
+        <section aria-label="Runtime connection">
+          <h3>Runtime connection</h3>
+          <p>{connection.label}</p>
+        </section>
+      }
+    >
       <header>
         <div>
           <h1>AG-UI approvals</h1>
@@ -126,10 +135,6 @@ export function InterruptsDemo({
         it. No real payment is issued. The conversation continues after each
         completed decision.
       </p>
-      <section aria-label="Runtime connection">
-        <h2>Runtime connection</h2>
-        <p>{connection.label}</p>
-      </section>
       {/*
         Plain text rows, shown literally, each answered approval as a one-line
         record after the row it followed. A sent message offers Edit: the new

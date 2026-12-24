@@ -105,6 +105,7 @@ const RENDER_CAPABILITIES = [
   'render/registry',
   'render/repeat-loops',
   'render/computed-functions',
+  'render/intelligent-ui',
 ] as const;
 
 /**
@@ -440,14 +441,17 @@ test.describe('Production: live AG-UI provider canaries', () => {
         await page.goto(
           `${EXAMPLES_URL}/${mastra ? 'runtimes/mastra' : 'ag-ui/interrupts'}/`
         );
-        const initialResponse = nextAgentResponse(page);
-        await page
-          .getByText(
-            mastra ? 'Reserve the campsite' : 'Refund a duplicate charge',
-            { exact: true }
-          )
-          .click();
-        const initialEvents = await completedAgentEvents(await initialResponse);
+        // The visible hint is excluded from the button's accessible name.
+        const suggestion = page.getByRole('button', {
+          name: mastra ? 'Reserve the campsite' : 'Refund a duplicate charge',
+          exact: true,
+        });
+        await expect(suggestion).toBeVisible();
+        const [initialResponse] = await Promise.all([
+          nextAgentResponse(page),
+          suggestion.click(),
+        ]);
+        const initialEvents = await completedAgentEvents(initialResponse);
         expect(initialEvents).toEqual(
           expect.arrayContaining([
             expect.objectContaining({ type: 'CUSTOM', name: 'on_interrupt' }),
@@ -473,9 +477,7 @@ test.describe('Production: live AG-UI provider canaries', () => {
             : "Don't refund";
         await dialog.getByRole('button', { name: label, exact: true }).click();
         const response = await resumedResponse;
-        const command = response.request().postDataJSON()
-          .forwardedProps.command;
-        expect(command.resume.approved).toBe(approved);
+        const body = response.request().postDataJSON();
         const events = await completedAgentEvents(response);
         await expect(dialog).not.toBeVisible();
         const reply = page
@@ -483,13 +485,32 @@ test.describe('Production: live AG-UI provider canaries', () => {
           .last();
 
         if (mastra) {
-          expect(command.interruptEvent.toolCallId).toEqual(expect.any(String));
-          expect(command.interruptEvent.runId).toEqual(expect.any(String));
+          // Mastra resumes the protocol interrupt by <runId>::<toolCallId>.
+          expect(body.resume).toEqual([
+            {
+              interruptId: expect.stringMatching(/^[^:]+::[^:]+$/),
+              status: 'resolved',
+              payload: { approved },
+            },
+          ]);
+          const { interruptId } = body.resume[0];
+          const [, toolCallId] = interruptId.split('::');
+          expect(initialEvents).toContainEqual(
+            expect.objectContaining({
+              type: 'RUN_FINISHED',
+              outcome: expect.objectContaining({
+                type: 'interrupt',
+                interrupts: [
+                  expect.objectContaining({ id: interruptId, toolCallId }),
+                ],
+              }),
+            })
+          );
           expect(events).toEqual(
             expect.arrayContaining([
               expect.objectContaining({
                 type: 'TOOL_CALL_RESULT',
-                toolCallId: command.interruptEvent.toolCallId,
+                toolCallId,
                 content: expect.stringContaining(
                   approved ? 'Reserved North Pines' : 'Nothing was booked.'
                 ),
@@ -504,6 +525,7 @@ test.describe('Production: live AG-UI provider canaries', () => {
           if (approved) await expect(reply).not.toContainText(cancellation);
           else await expect(reply).not.toContainText('TP-0288');
         } else {
+          expect(body.forwardedProps.command.resume.approved).toBe(approved);
           await expect(reply).toContainText(
             approved
               ? 'Refund of $47.50 issued to'

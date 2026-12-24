@@ -1,55 +1,120 @@
 ---
 title: Installation
-description: Build the private React chat entries and run the repository's native conversation application.
+description: Install Threadplane in a React 19 app, load the chat styles, and choose the adapter for your server.
 ---
 
-# Prepare React chat
+# Install Threadplane for React
 
-The chat entry is part of experimental, private `@threadplane/react`, currently unpublished at `0.0.0`. Use a repository source build; this guide does not prescribe a public npm install.
+If you'd like to [try out Chat](/docs/react/getting-started/quickstart), you'll need three packages.
+You can add an adapter when you're ready to connect to your server.
 
-## Build the supplied application
+| Package | What we'll use it for |
+| --- | --- |
+| `@threadplane/react` | Components, hooks, and styles |
+| `@threadplane/core` | The session contract and the fake we'll use for testing |
+| `@threadplane/content` | Messages, Markdown, and generated content |
 
-Use Node.js 22 and npm 10 from the workspace root. The native example was locally verified with Node 22.23.2 and npm 10.9.8. React 19.2.4 is the tested runtime; React and React DOM `^19.2.4` are declared peers.
+## Install the packages
+
+Let's start with a React and TypeScript app.
+We'll use Vite in the [quickstart](/docs/react/getting-started/quickstart).
+
+<Steps>
+<Step title="Check your React version">
+
+Run the following from your application directory.
+
+~~~sh
+npm ls react react-dom
+~~~
+
+Both React and React DOM need to satisfy `^19.2.4`.
+If you're using an earlier version of React 19, update both packages and their types together.
+
+~~~sh
+npm install react@^19.2.4 react-dom@^19.2.4
+npm install -D @types/react@19 @types/react-dom@19
+~~~
+
+</Step>
+<Step title="Install Threadplane">
+
+~~~sh
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
+~~~
+
+Why specify the version three times?
+The React package requires the same version of core and content.
+When you upgrade, update all three in the same install and commit your lockfile.
+
+</Step>
+<Step title="Check the installed packages">
+
+~~~sh
+npm ls @threadplane/react @threadplane/core @threadplane/content
+~~~
+
+Look for `0.4.0` next to each package.
+If you're switching from a local build, check the [upgrade guide](/docs/react/chat/migrations/upgrading) for any file references you need to remove.
+
+</Step>
+</Steps>
+
+## Where do I import Chat?
+
+~~~tsx
+import type { AgentSession } from '@threadplane/core';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+export function TripPlanner({ session }: { session: AgentSession }) {
+  return <Chat session={session} />;
+}
+~~~
+
+`@threadplane/react/chat` is an import path in the package we just installed.
+Import the CSS once near the root of your application.
+Here we passed in a session, so the caller is responsible for disposing of it.
+In the [quickstart](/docs/react/getting-started/quickstart) we'll let `AgentProvider` handle that for us.
+
+## Add an adapter
+
+You can try [two messages without a backend](/docs/react/chat/getting-started/try-without-a-backend) with what we've installed so far.
+When you're ready to connect your agent, run the command for your server.
+
+~~~sh
+# LangGraph
+npm install --save-exact @threadplane/langgraph@0.4.0
+
+# AG-UI
+npm install --save-exact @threadplane/ag-ui@0.4.0
+~~~
+
+For A2UI on stable 0.4.0, install the matching protocol package. For native A2UI 1.0 in Chat, use the [prerelease install command](/docs/react/a2ui/getting-started/quickstart) instead.
+
+~~~sh
+npm install --save-exact @threadplane/a2ui@0.4.0
+~~~
+
+- [LangGraph](/docs/react/langgraph/getting-started/installation) needs a deployment URL and an assistant ID.
+- [AG-UI](/docs/react/ag-ui/getting-started/installation) needs an agent endpoint or a supplied agent.
+- [A2UI](/docs/react/a2ui/getting-started/quickstart) lets you work with surface messages.
+
+## Run the example app
+
+Already have a LangGraph server?
+Run the [native conversation example](https://github.com/cacheplane/threadplane/tree/main/examples/chat/native) from the root of the Threadplane repository on macOS or Linux.
 
 ~~~sh
 npm ci
-npx nx build react
-npx nx build native-conversation-react
-~~~
-
-The native example's tooling builds and installs its local candidate artifacts. An unconfigured build displays a setup screen. To serve a connected application, first run a reachable LangGraph deployment with an existing assistant, then supply its endpoint and assistant ID:
-
-~~~sh
 export NATIVE_LANGGRAPH_URL='http://127.0.0.1:2024'
 export NATIVE_ASSISTANT_ID='chat'
 npx nx serve native-conversation-react --configuration=development --port=4301
 ~~~
 
-Replace those values with your deployment and assistant. Serving requires both values. If the deployment requires a key, set `NATIVE_LANGGRAPH_API_KEY` in the server environment; the same-origin proxy adds it upstream. Never put it in browser configuration or a `VITE_` variable. The server prints its ready URL after preparation and strict type checking.
+Before deploying, configure your own same-origin proxy.
+Keep credentials such as `NATIVE_LANGGRAPH_API_KEY` on the server, allow the response to stream, and verify that you can send a second message and stop a run.
 
-The development server supports macOS and Linux; Windows development serving is unsupported. Full backend and fixture prerequisites live in `examples/chat/native/README.md`. A frontend build does not provision a model backend or the production same-origin proxy.
-
-For the smaller source example:
-
-~~~sh
-npx nx build cockpit-chat-messages-react
-~~~
-
-Open the [messages guide](/docs/react/chat/concepts/message-model) to run that example in the docs workspace.
-
-## Import the intended entry
-
-Use `@threadplane/react` for `useAgent`, `@threadplane/react/chat` for chat components, and `@threadplane/react/markdown` for `Markdown`. Import `@threadplane/react/chat/styles.css` once in the client entry. Styles are opt-in; importing the headless hook does not include chat JavaScript or CSS.
-
-The native example's `main.tsx` and `app.tsx` show its actual imports and application wiring. Avoid copying Angular providers or signal APIs into React.
-
-## Check the contract
-
-~~~sh
-npx nx test react
-npx nx run react:type-tests
-~~~
-
-`useAgent` renders the snapshot its session holds on the server and subscribes only in the browser, so hydration matches when the browser session holds the same snapshot. Keep backend credentials on the server and make browser authentication an application responsibility.
-
-Continue with [Quickstart](/docs/react/chat/getting-started/quickstart).
+<Callout type="warning" title="Keep your key on the server">
+A `VITE_` environment variable is visible to the browser.
+</Callout>

@@ -1,34 +1,20 @@
+import { TestBed } from '@angular/core/testing';
 import { describe, it, expect } from 'vitest';
 import { A2uiIconComponent, toMaterialSymbolName } from './icon.component';
 
-describe('A2uiIconComponent — v0.9 protocol', () => {
-  // v0.9: the `name` input is either a string (Material Symbols ligature,
-  // camelCase converted to snake_case) or an object { svgPath } rendered as
-  // an inline <svg><path> (viewBox "0 -960 960 960").
-  // Signal-based inputs require the angular() vite plugin for TestBed tests.
-
-  it('exports the component class', () => {
-    expect(A2uiIconComponent).toBeDefined();
-  });
-
-  describe('name shape discrimination', () => {
-    const svgPathOf = (name: string | { svgPath: string } | undefined): string | null =>
-      typeof name === 'object' && name !== null && typeof name.svgPath === 'string'
-        ? name.svgPath
-        : null;
-
-    it('treats a string name as a ligature (no svgPath)', () => {
-      expect(svgPathOf('check')).toBeNull();
-    });
-
-    it('extracts svgPath from an object name', () => {
-      expect(svgPathOf({ svgPath: 'M480-480Z' })).toBe('M480-480Z');
-    });
-
-    it('returns null for undefined', () => {
-      expect(svgPathOf(undefined)).toBeNull();
-    });
-  });
+it('switches between a local ligature, an inline path and an absent icon', () => {
+  const fixture = TestBed.createComponent(A2uiIconComponent);
+  const host: HTMLElement = fixture.nativeElement;
+  fixture.componentRef.setInput('name', 'arrowForward');
+  fixture.detectChanges();
+  expect(host.querySelector('span')?.textContent).toBe('arrow_forward');
+  fixture.componentRef.setInput('name', { svgPath: 'M480-480Z' });
+  fixture.detectChanges();
+  expect(host.querySelector('path')?.getAttribute('d')).toBe('M480-480Z');
+  expect(host.querySelector('span')).toBeNull();
+  fixture.componentRef.setInput('name', undefined);
+  fixture.detectChanges();
+  expect(host.querySelector('svg,span')).toBeNull();
 });
 
 describe('toMaterialSymbolName', () => {

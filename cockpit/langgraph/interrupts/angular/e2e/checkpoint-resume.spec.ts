@@ -123,8 +123,8 @@ test('checkpoint resume: rejection retains the paused branch after a competing a
   try {
     const before = (await modelJournal()).length;
     const paused = await run(api, threadId, { initial: true });
-    // Locked LangGraph 1.1.6 / API 0.7.96 marks a paused physical run successful;
-    // pending task and interrupt evidence distinguish this from graph completion.
+    // A paused physical run succeeds. Pending tasks and interrupts distinguish
+    // that state from graph completion.
     expect(paused.physical.status).toBe('success');
     owned(paused);
     expect(paused.saved.values).toEqual({
@@ -140,7 +140,9 @@ test('checkpoint resume: rejection retains the paused branch after a competing a
     expect(task).toMatchObject({ id: expect.stringMatching(/\S/), name: 'request_approval', error: null, result: null });
     expect(paused.final.tasks).toEqual([expect.objectContaining({ id: task.id, name: task.name })]);
     expect(task.interrupts).toEqual([{ id: expect.stringMatching(/\S/), value: { kind: 'refund_approval', ...draft } }]);
-    expect(paused.interrupts).toEqual(task.interrupts);
+    // The stream includes the absent response schema explicitly, while the
+    // saved task contains only the interrupt ID and value.
+    expect(paused.interrupts).toEqual([{ ...task.interrupts[0], response_schema: null }]);
     const initialRequests = (await modelJournal()).slice(before);
     expect(initialRequests).toHaveLength(2);
     expect(initialRequests[0].body?.response_format?.type).toBe('json_schema');

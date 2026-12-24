@@ -24,6 +24,8 @@ absent.
 npm install @threadplane/middleware
 # peer deps:
 npm install @langchain/core @langchain/langgraph
+# for model decisions' questions and policy helpers (@threadplane/core/decisions, 0.5.0 or later):
+npm install @threadplane/core@^0.5.0-rc.1
 ```
 
 ## Usage
@@ -90,6 +92,107 @@ import {
 } from '@threadplane/middleware/langgraph';
 ```
 
+## Model decisions
+
+A model decision asks a small classifier model closed questions inside a run, applies your
+policy to the answers, and stores a plain record in graph state under `decisions`. Clients
+read the records as `agent.decisions()` (Angular) or `useAgent().decisions` (React).
+
+- **`decisionsChannel()`** declares the `decisions` state channel. Records append, a record
+  with an existing id replaces it, and only the newest 50 are kept (`{ keep }` changes that).
+- **`conversationState(messages, { last = 8, maxChars = 16000 })`** turns LangChain messages
+  into plain `{ role, content, toolCalls? }` objects. System messages are dropped, and the
+  compact JSON never exceeds `maxChars`.
+- **`decide(definition, options)`** asks the questions, runs the definition's `resolve`, and
+  returns `{ record, answers, outcome }`. It writes nothing itself.
+
+Ask in a node of its own, so the record reaches the client in that step's state update
+before any generation starts:
+
+```ts
+import {
+  Annotation,
+  MessagesAnnotation,
+  StateGraph,
+  type LangGraphRunnableConfig,
+} from '@langchain/langgraph';
+import { TypeSafeClassifier } from '@langchain/typesafe';
+import { choice, defineDecision, pickOne } from '@threadplane/core/decisions';
+import { conversationState, decide, decisionsChannel } from '@threadplane/middleware/langgraph';
+
+const State = Annotation.Root({ ...MessagesAnnotation.spec, ...decisionsChannel() });
+
+// Built on first use and then reused, so its HTTP clients are shared across
+// decisions. Built inside a function, so a constructor that throws (no API key)
+// fails open in `decide` rather than at import.
+let classifier: TypeSafeClassifier | undefined;
+function decisionModel(): TypeSafeClassifier {
+  classifier ??= new TypeSafeClassifier({ model: 'jev-1.16.0' });
+  return classifier;
+}
+
+const route = defineDecision({
+  name: 'route',
+  version: '1',
+  questions: {
+    topic: choice('What is the user asking about?', {
+      billing: 'Charges, invoices or refunds',
+      bug: 'Something in the product is not working',
+    }),
+  },
+  resolve: ({ topic }) => {
+    const picked = pickOne(topic);
+    return picked ? { status: 'acted', selected: [picked] } : { status: 'abstained' };
+  },
+});
+
+async function classify(state: typeof State.State, config: LangGraphRunnableConfig) {
+  const { record } = await decide(route, {
+    input: conversationState(state.messages),
+    model: decisionModel,
+    config,
+  });
+  return { decisions: [record] };
+}
+
+const graph = new StateGraph(State).addNode('classify', classify); // then your agent node
+```
+
+Pass the node's `config` whole: it keeps the decision model's run nested under the node in
+traces, and its `signal` cancels the decision with the run.
+
+`definition` can be a plain object of the same shape if you do not use
+`@threadplane/core/decisions`; `decide` only needs `name`, `version?`, `questions` and
+`resolve?`. Without `resolve`, the outcome is `{ status: 'acted' }`.
+
+**Failures are open by default.** A model error, a timeout (`timeoutMs`, default 2000), a
+missing answer, an option the definition does not declare, or a `resolve` that throws or
+returns something that is not an outcome does not throw. `decide` resolves with
+`outcome: { status: 'failed', reason: 'error' | 'timeout' }`, `answers: undefined`, and a
+record whose `answers` is `{}`, so the run carries on and the client still sees what
+happened. The result's `error` holds what went wrong and is the place to log from; it is
+never written to the record. While developing, `onError: 'throw'` is the alternative.
+On a failed record, `model` and `requestId` are best-effort: they can be absent
+when the model library rejects the answer before returning it. Pass `onError: 'throw'` for
+a decision that must fail closed; a timeout then throws an `Error` named `TimeoutError`.
+Aborting `config.signal` always rejects with the signal's reason and produces no record. A `timeoutMs` that is not finite, or above
+2^31-1, sets no timer; zero or a negative value rejects with a `RangeError` before the model
+is called.
+
+**Pin the model version.** `jev-1.16.0` has a 24-month support guarantee. `jev-latest` (the
+classifier's default) moves, and the same conversation can be answered differently after
+it does. The record's `model` is the version that actually answered.
+
+**Records are plain data.** A record holds the answers, the outcome, the model, the request
+id, the latency, the input tokens when reported, and the correlation ids you pass as
+`correlate: { messageId, toolCallId }`. It never holds the input. The questions are added
+only with `includeQuestions: true`. Do not store LangChain answer objects in state. Note
+that LangChain traces a decision model's full input on its own run in LangSmith.
+
+**Policy defaults are starting points.** The thresholds in `pickOne`, `pickMany` and `band`
+are uncalibrated. Check them against labelled examples from your own traffic before you rely
+on them.
+
 ## Execution stores and receipt helper removal
 
 The receipt helpers `extractClientToolResultMessages`,
@@ -100,11 +203,11 @@ The receipt helpers `extractClientToolResultMessages`,
 remove those imports and any receipt-ingestion or message-filtering integration.
 There is no replacement receipt helper or compatibility alias.
 
-### Unreleased invocation ownership protocol
+### Invocation ownership protocol
 
-This source-tree change is unreleased. It does not imply that the currently published
-middleware version implements this contract. Upgrade the runtime, provider integration,
-and database together when adopting this code; no compatibility adapter is provided.
+Version 0.1.0 is the first npm release with the execution stores. Upgrade the runtime,
+provider integration, and database together when adopting them; no compatibility adapter
+is provided.
 
 The existing factory names now implement `acquire(key, invocation)` and
 `settle(key, { invocation, token, result })`. `claim`, `record`, `lookup`,
@@ -181,7 +284,115 @@ for external effects. Do not filter graph history from these records. Two Postgr
 stores using the same database, table, and tenant share ownership. The removed receipt
 helpers have no replacement and no new receipt table is introduced.
 
+## Experimental generative UI format selection
+
+This helper is experimental and unreleased. Its signature may change before a release.
+
+`selectGenerativeUiFormat` picks the format of the next answer from three separate
+inputs: what the user or app asked for, what the client says it can render, and what this
+deployment may produce.
+
+```ts
+import { selectGenerativeUiFormat } from '@threadplane/middleware/langgraph';
+
+const format = selectGenerativeUiFormat({
+  preference: state.gen_ui_mode,       // untrusted, from submit state
+  supported: state.gen_ui_formats,     // app-owned list from the client, or undefined
+  allowed: ['a2ui', 'json-render'],    // server configuration
+  fallback: 'a2ui',                    // default 'markdown'
+});
+```
+
+The formats are `'a2ui'`, `'json-render'`, `'intelligent-ui'` and `'markdown'`
+(`GenerativeUiFormat`).
+
+- The result is `preference` when it is one of those four names, is in `allowed`, and
+  `supported` is undefined or contains it.
+- A `'markdown'` preference is always honored, whatever `allowed` and `supported` say,
+  because every client reads Markdown.
+- Otherwise the result is `fallback`. A missing or unknown preference is the fallback. It
+  is never silently another format.
+- An undefined (or `null`) `supported` means the client did not advertise, and the
+  preference and the fallback are trusted. A value that is not an array rules out every
+  format but `'markdown'`.
+- `fallback` must be `'markdown'` or in `allowed`. If it is neither, the result is
+  `'markdown'`. When `supported` is given and leaves the fallback out, the result is
+  `'markdown'` too. In the example above, a client that sends `['json-render']` and asks
+  for nothing gets `'markdown'`, not `'a2ui'`.
+- The result is never a format outside `allowed`, or one the client ruled out through
+  `supported`, except `'markdown'`.
+
+Names are matched exactly. `state.gen_ui_mode` and `state.gen_ui_formats` are your own
+state keys; the helper reads no state itself. Advertised support only stops the server
+producing something the client cannot read. It never authorizes execution on the client.
+The A2UI capability shape `{ '1.0': { supportedCatalogIds } }` is separate and unchanged.
+
+`select_generative_ui_format` in the Python package behaves the same. Both are tested
+against one shared case table.
+
+## Experimental interactive answers
+
+This node is experimental and unreleased. It works with `@threadplane/intelligent-ui`,
+which is a **private preview package that is not on npm yet**. You cannot install it from
+the registry, so the `@threadplane/intelligent-ui/compiler` import and the `threadplane-ui`
+command below work only inside the Threadplane repository for now. `intelligentUIAnswer`
+itself has no dependency on that package: `instructions` is a string and `compile` is any
+function you pass.
+
+For an application with the Intelligent UI preview, add a dedicated final node.
+Generate `answer-instructions.txt` with `threadplane-ui instructions --message` from
+the same compiler version at build time. Use an unbound chat model.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { intelligentUIAnswer } from '@threadplane/middleware/langgraph';
+// Private preview, not on npm yet.
+import { compileMessage } from '@threadplane/intelligent-ui/compiler';
+
+const instructions = readFileSync('answer-instructions.txt', 'utf8');
+const answer = intelligentUIAnswer(model, instructions, { compile: compileMessage });
+// Register answer as a node in a graph with a messages reducer.
+```
+
+The node invokes the model with the instructions and history and returns the
+original assistant message, so the message keeps the ID its tokens streamed under. The
+instructions are never checkpointed. The node adds one callback handler to the config it
+passes to the model, to learn the model's run ID. When the provider sent no message ID and
+the run is not streaming messages (`graph.invoke()`, or `values` or `updates` streaming
+only), `@langchain/core` returns the message with no ID, so the node sets it to
+`run-<run id>`, the ID LangGraph streams such a message under. The node binds no client tools. Route that node to
+END. Only select its output in an opted-in renderer. The same graph can be served through
+a bridge that streams AG-UI text messages.
+
+The node rejects, and nothing enters graph state, when the model result:
+
+- has tool calls or invalid tool calls,
+- has no text,
+- was truncated or withheld, as far as its `response_metadata` says so. The node reads
+  `finish_reason`, `stop_reason`, `done_reason`, `finishReason` and `stopReason`, and
+  rejects the values `length`, `max_tokens`, `max_output_tokens`,
+  `model_context_window_exceeded`, `content_filter`, `content_filtered`,
+  `guardrail_intervened`, `safety`, `recitation` and `refusal` in any letter case. It also
+  rejects `status: 'incomplete'` and a non-null `incomplete_details`. Every key is read, so
+  a normal or empty value under one does not hide a truncating value under another. A
+  provider that reports truncation under another key or value is not detected,
+- has no message ID. An empty or blank ID counts as none, and so does an `lc_` ID that is
+  not an `lc_run-` ID, which is one LangChain generated for a message built without an ID.
+  This still rejects a model wrapper that returns a message without an ID and runs no
+  chat model.
+
+The optional `compile` callback is validation only and may be sync or async. It runs after those checks and before
+the node returns, and a compilation failure rejects the node. The original Markdown
+carries each UI block in a versioned fence. Without `compile`, a broken block is contained
+on the client. With it, a rejected node ends the run with an error after its tokens
+streamed.
+
 ## Peer dependencies
 
 `@langchain/core` and `@langchain/langgraph`. The package has no runtime dependencies of its
 own.
+
+The `@langchain/core` peer range stays `^1.0.0`: `decide` types its model structurally and
+imports nothing from `@langchain/core/decisions`. An app that uses a LangChain decision
+model, such as `TypeSafeClassifier` from `@langchain/typesafe`, brings `@langchain/core`
+1.4.0 or later itself.

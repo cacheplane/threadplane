@@ -76,7 +76,7 @@ jobs:
           exit 1
 
       - name: Install Railway CLI
-        run: npm install -g @railway/cli@4.68.0
+        run: bash tools/cli/setup.sh railway >> "$GITHUB_PATH"
 
       - name: Deploy
         working-directory: deployments/ag-ui-mastra

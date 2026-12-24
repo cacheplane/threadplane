@@ -5,10 +5,10 @@ Stream messages, show tool calls and request human approval in an Angular 20–2
 
 ## Try a simulated reply
 
-Install the 0.4.0-rc.3 release candidate in your Angular app.
+Install the Angular package in your app.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.4.0-rc.3
+npm install --save-exact @threadplane/angular@0.5.0-rc.3
 ```
 
 Import `ChatComponent` from `@threadplane/angular/chat`, an entry point inside
@@ -84,10 +84,10 @@ Signal prevents replacing its value through the binding but does not freeze data
 or add deep readonly types to caller-authored mutable fields.
 
 Keep the concrete session type when observing backend-specific fields. The
-LangGraph session exposes a broad readonly `values` map on its snapshot: `undefined`
-means no current application-values map is observed, while `{}` is an observed
-empty map. The binding preserves that field without inferring an application
-schema, validating values, or issuing extra reads. Values and messages arrive in
+LangGraph session publishes the graph's readonly `state` on its snapshot: `undefined`
+means no state is observed yet, while `{}` is an observed
+empty state. The binding preserves that field without inferring an application
+schema, validating it, or issuing extra reads. State and messages arrive in
 the same immutable snapshot. Observing adds no state-writing, SSR, or hydration
 support.
 
@@ -107,12 +107,11 @@ packages' `createSession`. This package does not claim full SSR or hydration
 support. The Angular peer range
 follows existing workspace policy; it is not a compatibility-matrix claim.
 
-Build with `npx nx build angular` (ng-packagr and partial Angular compilation).
-Run `npx nx test angular` and `npx nx run angular:type-tests` for real-session
-and strict type coverage. The tests use Angular 21.1.6.
+Working in the repository? Build with `npx nx build angular`, and run
+`npx nx test angular` and `npx nx run angular:type-tests`.
 
 `@threadplane/angular/chat` is a separate APF entry holding the chat UI: `<chat>`,
-its compositions and its headless primitives (see `chat/README.md`). Nothing in it
+its compositions and its headless primitives (see the [chat README](https://github.com/cacheplane/threadplane/blob/main/libs/angular/chat/README.md)). Nothing in it
 runs when it is imported: the first chat component an application creates sets up
 the chat styles and the development collector. It also exports two small standalone
 views. `TextTranscriptComponent` renders rows. Import it in your component's
@@ -283,15 +282,16 @@ While a session loads:
   commands reject with the same error.
 
 `createSession` runs in the agent's injection context each time, so it may call
-`inject()` before its first `await`. Its context has five fields: `threadId` (a string, or `null` for a
+`inject()` before its first `await`. Its context has six fields: `threadId` (a string, or `null` for a
 new thread), `onThreadId`, `clientOptions` from `AGENT_CLIENT_OPTIONS` (set with
 `provideAgentClientOptions`, otherwise `undefined`), `reportOperationFailure`
-(the host's operation failure reporter, otherwise `undefined`) and
-`developmentRuntime`. Each is an option of the LangGraph `createSession` under
-the same name, so `createSession({ assistantId, apiUrl, ...context })` passes
-all of them on with no cast. A factory that picks fields instead drops the ones
-it does not name. `clientOptions` is typed `object | undefined` because its
-shape belongs to the backend; the backend reads the fields it knows.
+(the host's operation failure reporter, otherwise `undefined`),
+`developmentRuntime` and, in development builds only, `developmentTools`. Each
+is an option of the LangGraph `createSession` under the same name, so
+`createSession({ assistantId, apiUrl, ...context })` passes all of them on with
+no cast. A factory that picks fields instead drops the ones it does not name.
+`clientOptions` is typed `object | undefined` because its shape belongs to the
+backend; the backend reads the fields it knows.
 
 ### Typed refs and several agents
 
@@ -358,6 +358,30 @@ the seam between a session and the collector:
 
 Collection happens only in an Angular development build running in a browser,
 and never after the opt-outs the telemetry package documents.
+
+#### AG-UI DevTools
+
+In an Angular development build running in a browser, each session factory call
+also receives `context.developmentTools`, which connects the session to the
+AG-UI DevTools browser extension:
+
+- The first-party sessions take it as their `developmentTools` option, so
+  `createSession({ ...context, ... })` passes it on. A factory that picks fields
+  from the context instead must pass
+  `developmentTools: context.developmentTools`, or the extension is told nothing.
+- After each event the session reports which parts of its state changed, by name
+  and never by value. A run armed in the extension's Simulate tab replaces the
+  session's next request. Every session of one agent reports as the same agent,
+  so a thread switch does not start a new one.
+- Signal reports from AG-UI sessions need an AG-UI DevTools version newer than
+  0.2.0. In 0.2.0 the Signals tab shows nothing for them. That version does read
+  reports from LangGraph sessions, and it can script runs on both.
+- An explicit `devtools` option on the session wins. On a LangGraph session
+  `devtools` replaces the reports and `scriptedRuns` replaces the scripted runs,
+  each on its own.
+
+Set `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` before the application
+starts to turn all of it off. Production builds contain none of it.
 
 ### Replacing or wrapping a member
 
@@ -597,6 +621,29 @@ because a list is not proof that a thread does not exist.
 `refreshOnTransition(signal, isActive, fn)` is the general form for a state
 machine of the app's own. Both take a function or anything with `refresh()`,
 swallow a rejected refresh, and must be called in an injection context.
+
+## Loading Devtools and json-render in Chat
+
+`ChatDebugComponent` from `@threadplane/angular/chat/debug` loads its panel on
+first open. Restoring a saved open panel also loads it.
+
+Import `views`, `signalStateStore` and `injectRenderHost` from
+`@threadplane/angular/chat` to keep the json-render runtime out of startup.
+Register tool cards in `[views]`. For a larger catalog, bind `[loadRender]` to
+a callback such as `() => import('./dashboard')`. Chat calls it on the first
+json-render spec. The module exports a `views` map and optional `directives`
+and `functions`. Keep schema libraries and nested render components inside
+that module. See the [dashboard example](https://threadplane.ai/docs/angular/chat/guides/generative-ui).
+
+Standalone components from `@threadplane/angular/render` still render
+synchronously. When a standalone surface is optional, load its containing
+component through an Angular deferred block or a lazy route.
+
+## A2UI surfaces
+
+Pass `a2uiRenderer()` from `@threadplane/angular/chat/a2ui` to the `[a2ui]` input on `<chat>` to load the native renderer on the first A2UI 1.0 message. For standalone forms, use `createA2uiRuntime()` from `@threadplane/a2ui` with `<a2ui-surface>`. See the [Angular guest form](https://threadplane.ai/docs/angular/a2ui/getting-started/quickstart).
+
+Chat validates RPC frames in assistant text without executing them. For renderer or agent functions, feed live frames directly to a host-owned `createA2uiRuntime()` session with a return channel. Keep replayed history separate. Chat forms still accept edits and user actions.
 
 ## Installation collection
 

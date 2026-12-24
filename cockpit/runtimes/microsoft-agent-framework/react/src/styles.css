@@ -27,44 +27,22 @@ button:disabled {
   cursor: default;
   opacity: 0.6;
 }
-.maf-demo {
-  width: min(100%, 52rem);
-  margin: auto;
-  padding: clamp(1rem, 4vw, 2rem);
-  overflow-wrap: anywhere;
-}
-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-  justify-content: space-between;
-}
-h1 {
-  font-size: clamp(1.6rem, 5vw, 2.1rem);
-  line-height: 1.15;
-  margin: 0.35rem 0;
-}
 h2 {
   font-size: 1.1rem;
 }
-.eyebrow,
 .preview-note {
+  margin: 8px 16px;
+  font-size: 0.85rem;
   color: var(--ds-text-secondary, light-dark(#4b5c70, #b5b5b5));
 }
-.eyebrow {
-  margin: 0;
-}
 .preset {
-  margin: 0.5rem 0 1rem;
+  align-self: start;
+  margin: 0 16px 8px;
 }
-.predictive-draft,
 .backend-result {
-  background: var(--ds-surface, light-dark(white, #1c1c1c));
-  border: 1px solid var(--ds-border, light-dark(#b9c4d1, #666666));
-  border-radius: 0.65rem;
-  padding: 1rem;
-  margin: 1rem 0;
+  border-top: 1px solid var(--ds-border, light-dark(#b9c4d1, #666666));
+  padding-top: 12px;
+  overflow-wrap: anywhere;
 }
 .expense-details {
   display: grid;
@@ -77,6 +55,7 @@ h2 {
 .expense-details dd {
   margin: 0;
   min-width: 0;
+  overflow-wrap: anywhere;
 }
 pre:where(:not(.tp-markdown *)) {
   white-space: pre-wrap;

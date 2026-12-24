@@ -1,0 +1,380 @@
+@import './answer.css';
+* {
+  box-sizing: border-box;
+}
+:root {
+  font: 16px/1.55 system-ui, sans-serif;
+  color: #202c28;
+  background: #f6f6f1;
+  --green: #10674f;
+}
+body,
+h1,
+h2,
+p,
+pre {
+  margin: 0;
+}
+.wrap {
+  width: min(1100px, 92%);
+  margin: auto;
+}
+header {
+  background: #fff;
+  border-bottom: 1px solid #daded8;
+}
+.bar,
+.brand,
+nav,
+.heading,
+.tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+header .bar {
+  min-height: 76px;
+}
+.brand {
+  font-weight: 660;
+  letter-spacing: -0.4px;
+  font-size: 18px;
+}
+.brand span {
+  font-size: 15px;
+  border-left: 1px solid #ccc;
+  padding-left: 14px;
+  margin-left: 5px;
+  color: #63716d;
+  font-weight: 450;
+}
+nav {
+  padding: 4px;
+  background: #f0f2ef;
+  border-radius: 10px;
+  gap: 0;
+}
+a,
+button {
+  font: 600 14px system-ui;
+  cursor: pointer;
+  background: none;
+  color: inherit;
+  text-decoration: none;
+  border: 0;
+  border-radius: 7px;
+  padding: 10px 15px;
+}
+[aria-current] {
+  background: white;
+  box-shadow: 0 1px 4px #1a3e3126;
+}
+.top {
+  margin: clamp(24px, 4vh, 56px) 0 28px;
+}
+h1 {
+  font-size: clamp(29px, 3.2vw, 42px);
+  font-weight: 590;
+  letter-spacing: -0.045em;
+  line-height: 1.13;
+  margin-bottom: 14px;
+}
+p {
+  color: #576761;
+  max-width: 670px;
+}
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin-bottom: 50px;
+  align-items: start;
+}
+section {
+  padding: clamp(22px, 3vw, 36px);
+  border-radius: 20px;
+  min-width: 0;
+}
+.recipe {
+  background: #fff;
+  border: 1px solid #dce1da;
+  box-shadow: 0 3px 7px #243b2b06;
+}
+.tag {
+  font: 650 11px system-ui;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green);
+}
+h2 {
+  font: normal 36px/1.2 Georgia, serif;
+  letter-spacing: -0.04em;
+  margin: 7px 0;
+}
+.roll {
+  width: 25%;
+  max-width: 110px;
+}
+.recipe p {
+  font-size: 15px;
+}
+
+.inspect {
+  background: #172924;
+  color: #f5f7f4;
+  padding: 26px;
+  box-shadow: 0 5px 12px #0619100d;
+}
+.inspect h2 {
+  font: 560 18px system-ui;
+  letter-spacing: -0.03em;
+}
+#status {
+  font: 13px system-ui;
+  color: #baf5d7;
+}
+#status:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+  margin-right: 7px;
+}
+.tabs {
+  justify-content: flex-start;
+  margin: 18px 0 12px;
+  color: #bfd0c9;
+  gap: 3px;
+}
+.tabs button {
+  font-weight: 480;
+  padding: 8px 12px;
+}
+[aria-pressed='true'],
+.tabs button:hover {
+  background: #32453d;
+  color: #fff;
+}
+pre {
+  background: #0f1f1b;
+  border-radius: 10px;
+  height: clamp(210px, 32vh, 285px);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 18px;
+  font: 13px/1.65 ui-monospace, monospace;
+  color: #d2ebdc;
+  tab-size: 2;
+}
+.foot {
+  margin-top: 20px;
+  font-size: 14px;
+  color: #c4d3cb;
+}
+#advance,
+#generate {
+  background: #aff4c8;
+  color: #163f30;
+  padding: 13px 17px;
+}
+#advance:hover {
+  background: #d5ffe4;
+}
+#advance:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+[hidden] {
+  display: none !important;
+}
+#modes {
+  margin-top: 18px;
+  border-radius: 10px;
+  padding: 4px;
+  width: fit-content;
+  display: flex;
+  flex-wrap: wrap;
+  background: #e5ebe5;
+}
+#modes a {
+  padding: 9px clamp(7px, 1.1vw, 14px);
+  font-size: 13px;
+  color: var(--green);
+}
+#modes a:hover {
+  background: #ffffffb0;
+}
+@media (min-width: 801px) and (min-height: 680px) {
+  .inspect {
+    position: sticky;
+    top: 18px;
+  }
+}
+#request {
+  padding: 18px 24px;
+  background: #fff;
+  border: 1px solid #dce1da;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+#request label {
+  font-weight: 600;
+  font-size: 14px;
+}
+#request textarea {
+  display: block;
+  font: inherit;
+  color: inherit;
+  margin: 12px 0;
+  width: 100%;
+  resize: vertical;
+  min-height: 70px;
+  padding: 10px 12px;
+  background: #fbfcfa;
+  border: 1px solid #c0cdc5;
+  border-radius: 8px;
+}
+#preset {
+  margin-left: auto;
+}
+#request small,
+#model {
+  font-size: 13px;
+  color: #52635a;
+}
+#request .options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 450;
+}
+#hold {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green);
+  flex: none;
+}
+#generate {
+  background: var(--green);
+  color: white;
+  min-width: 112px;
+}
+#generate:hover {
+  background: #064c39;
+}
+#programs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: #c8dcd3;
+  font-size: 13px;
+}
+#part {
+  border-color: #4a675c;
+  background: #233c35;
+  color: white;
+  font-size: 13px;
+}
+#part option {
+  color: white;
+  background: #233c35;
+}
+#updates {
+  color: #aff4c8;
+  font-size: 13px;
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+}
+#metrics {
+  color: #c8dcd3;
+  font: 13px/1.7 system-ui;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+}
+#problem {
+  color: #9b321c;
+  overflow-wrap: anywhere;
+}
+.recipe {
+  overflow-wrap: anywhere;
+}
+.recipe table {
+  table-layout: fixed;
+}
+@media (max-width: 600px) {
+  #modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    text-align: center;
+  }
+  #preset {
+    margin-left: 0;
+  }
+  .bar-row {
+    gap: 6px;
+    font-size: 12px;
+  }
+  answer-view label {
+    padding-inline: 12px;
+  }
+  #request {
+    padding: 16px;
+  }
+  #request textarea {
+    min-height: 176px;
+  }
+  #request .bar {
+    flex-wrap: wrap;
+  }
+  #generate {
+    width: 100%;
+    margin: 4px 0;
+  }
+}
+:focus-visible {
+  outline: 3px solid #ea9434;
+  outline-offset: 2px;
+}
+@media (max-width: 800px) {
+  .columns {
+    grid-template-columns: 1fr;
+  }
+  .wrap {
+    max-width: 570px;
+  }
+  .top {
+    margin-bottom: 24px;
+  }
+  .brand span {
+    display: none;
+  }
+  header .bar {
+    min-height: 65px;
+  }
+  .inspect {
+    padding: 20px;
+  }
+  h2 {
+    font-size: 30px;
+  }
+  a {
+    padding: 9px 11px;
+  }
+  pre {
+    height: 215px;
+    padding: 12px;
+    font-size: 12px;
+  }
+  .brand {
+    font-size: 16px;
+    gap: 5px;
+  }
+}

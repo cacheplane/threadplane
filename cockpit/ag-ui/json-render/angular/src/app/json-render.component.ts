@@ -38,7 +38,7 @@ const WELCOME_SUGGESTIONS = [
   standalone: true,
   imports: [ChatComponent, ChatWelcomeSuggestionComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="ag-ui/json-render"
       title="AG-UI airline dashboard"
       description="Ask for an airline dashboard, then filter the disruptions or change its layout. This example uses fixed demo data."
     >

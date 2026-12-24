@@ -1,6 +1,48 @@
 import { expect, test } from '@playwright/test';
 import { frameworkControl } from './fixtures/framework-controls';
 
+for (const route of [
+  '/blog/build-a-streaming-chat-ui-in-angular-with-langgraph',
+  '/docs/angular/langgraph/guides/streaming',
+]) {
+  test(`heading links stay inside the reading edge on ${route}`, async ({ page }) => {
+    await page.goto(route);
+    const anchor = page.locator('.docs-prose h2 .heading-anchor').first();
+    for (const width of [769, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await anchor.focus();
+      await expect(anchor).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
+test('API filters leave room for the search hint and package name', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/docs/api/angular/chat');
+  const workspace = page.locator('[data-workspace-shell]');
+  await expect(workspace).toHaveAttribute('data-hydrated', 'true');
+  const filters = workspace.locator('.api-reference-filters:visible');
+  const input = filters.locator('input');
+  await expect(input).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await input.evaluate((field: HTMLInputElement) => {
+    const style = getComputedStyle(field);
+    const context = document.createElement('canvas').getContext('2d');
+    if (!context) throw new Error('Cannot measure the search hint');
+    context.font = style.font;
+    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    return field.clientWidth - padding - context.measureText(field.placeholder).width;
+  })).toBeGreaterThanOrEqual(0);
+  for (const width of [768, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    const triggers = filters.locator('.docs-select-trigger');
+    await expect(triggers).toHaveCount(3);
+    for (const trigger of await triggers.all()) {
+      await expect(trigger).toHaveCSS('height', '44px');
+    }
+  }
+});
+
 for (const width of [375, 768, 1024, 1440, 1920]) {
   test(`shared page edges and controls align at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -23,7 +65,9 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
     const picker = await frameworkControl(page);
     await expect(picker).toBeVisible();
     const library = page.locator('.docs-sidebar-library:not(.docs-framework-dropdown) .docs-sidebar-lib-trigger:visible');
-    for (const control of [picker, library]) {
+    // Phones list libraries as drill-down rows in the Browse menu, which has no
+    // library dropdown trigger; the picker (opened above) is still checked.
+    for (const control of width < 768 ? [picker] : [picker, library]) {
       await expect(control).toHaveCSS('min-height', '44px');
       const bounds = await control.boundingBox();
       expect(bounds?.height).toBeGreaterThanOrEqual(44);
@@ -37,7 +81,7 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
     await expect(toolbar).toBeVisible();
     await expect(toolbar).toHaveCSS('padding-left', width < 768 ? '16px' : width < 1024 ? '24px' : '32px');
     for (const mode of await toolbar.locator('[data-workspace-toolbar-mode]').all()) {
-      await expect(mode).toHaveCSS('min-height', width < 768 ? '44px' : '36px');
+      await expect(mode).toHaveCSS('min-height', width < 768 ? '56px' : '36px');
     }
     if (width >= 1024) {
       const search = page.locator('.docs-control-plane-search-trigger');
@@ -48,13 +92,22 @@ for (const width of [375, 768, 1024, 1440, 1920]) {
   });
 }
 
+for (const width of [375, 1440]) {
+  test(`examples use the docs top spacing at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/docs/examples');
+    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+    await expect(page.locator('.docs-examples:visible')).toHaveCSS('padding-top', width < 768 ? '16px' : '24px');
+  });
+}
+
 test('generated API mode uses the same article padding as its reading view', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/docs/angular/langgraph/guides/streaming');
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
   const reading = page.locator('.docs-article-layout article');
   await expect(reading).toBeVisible();
-  await expect(reading).toHaveCSS('padding-top', '48px');
+  await expect(reading).toHaveCSS('padding-top', '24px');
   await expect(reading).toHaveCSS('padding-left', '32px');
   await page.goto('/docs/angular/langgraph/guides/streaming?mode=api');
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
@@ -62,7 +115,7 @@ test('generated API mode uses the same article padding as its reading view', asy
   await expect(mode).toBeVisible();
   const article = mode.locator('.api-reference-page');
   await expect(article.getByRole('heading', { name: 'API reference', exact: true })).toBeVisible();
-  await expect(article).toHaveCSS('padding-top', '48px');
+  await expect(article).toHaveCSS('padding-top', '24px');
   await expect(article).toHaveCSS('padding-left', '32px');
 });
 
@@ -85,6 +138,25 @@ for (const width of [768, 1024, 1440]) {
   });
 }
 
+test('discovery page actions line up on phones and across desktop columns', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/angular');
+  const actions = page.locator('.discovery-lead > div > .workflow-actions').first();
+  await expect(actions).toBeVisible();
+  expect(await actions.evaluate(row =>
+    [...row.children].every(button => button.clientWidth >= row.clientWidth - 2)
+  )).toBe(true);
+
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [821, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    const links = page.locator('.discovery-steps a');
+    await expect(links).toHaveCount(3);
+    const tops = await links.evaluateAll(rows => rows.map(row => row.getBoundingClientRect().top));
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+  }
+});
+
 test('long generated API names stay inside their article on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 900 });
   for (const path of [
@@ -95,6 +167,7 @@ test('long generated API names stay inside their article on a phone', async ({ p
     await page.goto(path);
     const name = page.locator('.api-reference-detail > h1').first();
     await expect(name).toBeVisible();
+    await expect(name).toHaveText(path.slice(path.lastIndexOf('/') + 1));
     const bounds = await name.evaluate(el => {
       const header = el.closest('.api-reference-detail');
       if (!header) throw new Error('Missing API article');
@@ -135,11 +208,38 @@ for (const route of ['/docs/angular/chat/getting-started/quickstart', '/docs/api
 const ROUTES = [
   '/', '/docs', '/chat', '/langgraph', '/ag-ui', '/render', '/pricing',
   '/solutions', '/solutions/compliance', '/solutions/analytics', '/solutions/customer-support', '/about', '/contact', '/privacy',
-  '/pilot-to-prod', '/blog', '/blog/threadplane-0-3-0',
+  '/pilot-to-prod', '/blog', '/blog/threadplane-0-3-0', '/blog/traces-vs-raw-message-history', '/blog/threadplane-0-4-0',
   '/docs/angular/chat/getting-started/quickstart', '/docs/api/angular/injectAgent', '/docs/api', '/docs/api/react',
   '/docs/angular/langgraph/guides/streaming?mode=api',
   '/docs/angular/langgraph/guides/streaming?mode=code',
   '/docs/react/langgraph/guides/streaming',
+  // Batch 1 (Approvals)
+  '/blog/when-should-an-agent-ask-a-human', '/blog/react-ag-ui-approvals', '/blog/agent-ui-beyond-chat',
+  // Batch 2 (Runtimes)
+  '/blog/we-measured-the-runtime-swap', '/blog/what-changes-when-the-runtime-changes',
+  '/blog/why-do-agent-ui-libraries-require-a-runtime',
+  // Batch 3 (Tutorials)
+  '/blog/build-an-aws-strands-agent-ui-in-angular-with-ag-ui',
+  '/blog/angular-chat-app-tutorial-with-ag-ui',
+  '/blog/angular-chat-app-tutorial-with-langchain-langgraph',
+  // Batch 4 (Concepts)
+  '/blog/what-is-a-threadplane', '/blog/durable-agent-interfaces',
+  '/blog/one-agent-backend-two-frontends', '/blog/react-langgraph-agent-ui',
+  // Batch 5: Contracts and APIs
+  '/blog/json-render-vs-a2ui-choosing', '/blog/what-inject-agent-returns', '/blog/ag-ui-vs-webmcp',
+  // Batch 6: production and testing posts
+  '/blog/storage-for-reinforcement-learning',
+  '/blog/agentic-ui-in-angular-production-patterns',
+  '/blog/langgraph-subgraphs-when-to-split',
+  '/blog/what-fixture-replay-cant-catch',
+  '/blog/debugging-angular-agent-ui-ag-ui-devtools',
+  // Batch 7 (Releases and trust); /blog/threadplane-0-3-0 is listed above
+  '/blog/threadplane-0-1-0', '/blog/threadplane-earns-grade-a-hvtrust',
+  // Batch 8 (Foundations)
+  '/blog/build-a-streaming-chat-ui-in-angular-with-langgraph',
+  '/blog/build-fullstack-agentic-angular-apps-using-ag-ui',
+  '/blog/human-in-the-loop-langgraph-agents-in-angular',
+  '/blog/human-in-the-loop-ag-ui-agents-in-angular',
 ];
 
 for (const width of [320, 375, 768, 1024, 1440, 1920]) {
@@ -185,16 +285,20 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
           [`${compact} .docs-sidebar-section-toggle, ${compact} .docs-sidebar-section-link, ${compact} .docs-sidebar-top-link`, { 'padding-right': 10, 'padding-left': 10 }],
           [`${compact} .docs-sidebar-section-links`, { 'padding-left': 9, 'margin-top': 3, 'margin-bottom': 6, 'margin-left': 10 }],
           [`${compact}:not([data-mobile]) .docs-sidebar-section-link`, { 'padding-top': 7, 'padding-bottom': 7 }],
-          ['[data-workspace-toolbar-mode]', { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 7, 'column-gap': 7 }],
+          // Phones stack each tab's icon over its label with a 2px gap.
+          ['[data-workspace-toolbar-mode]', window.innerWidth < 768
+            ? { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 2, 'column-gap': 2, 'padding-left': 6, 'padding-right': 6 }
+            : { 'padding-top': 6, 'padding-bottom': 6, 'row-gap': 7, 'column-gap': 7 }],
           ['[data-workspace-toolbar-context] ol, [data-workspace-toolbar-context] li', { 'row-gap': 10, 'column-gap': 10 }],
+          // The phone header's 44px docs menu button pulls its 24px icon onto the page gutter.
           ...(window.innerWidth < 768 ? [
-            ['[data-workspace-toolbar-mode]', { 'padding-left': 6, 'padding-right': 6 }] as [string, Record<string, number>],
+            ['.workspace-mobile-navigation-trigger', { 'margin-right': -10 }] as [string, Record<string, number>],
           ] : []),
         ];
         for (const element of document.querySelectorAll('body *')) {
           // Inline ink, glyphs and authored diagram coordinate systems are
           // optical geometry. Embedded apps have their own consumer styling.
-          if (element.closest('svg, iframe, code, nextjs-portal, .marker-highlight, .tp-diagram-figure, .arch-figure, .arch-flow-card')) continue;
+          if (element.closest('svg, iframe, code, nextjs-portal, .marker-highlight, .tp-diagram-figure, .arch-figure')) continue;
           const rect = element.getBoundingClientRect();
           const style = getComputedStyle(element);
           if (!rect.width || !rect.height || style.visibility === 'hidden') continue;
@@ -228,3 +332,40 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
     }
   });
 }
+
+test.describe('code blocks on a touch screen', () => {
+  test.use({ viewport: { width: 375, height: 800 }, hasTouch: true, isMobile: true });
+
+  for (const route of ['/docs/api/angular/injectAgent', '/docs/angular/chat/getting-started/installation']) {
+    test(`the Copy button sits beside the code, not over it, on ${route}`, async ({ page }) => {
+      await page.goto(route);
+      const block = page.locator('.docs-workspace-article .mdx-pre-wrap').first();
+      const copy = block.locator('.mdx-pre-copy');
+      await expect(copy).toBeVisible();
+      await expect(copy).toHaveCSS('margin-right', '4px');
+      await expect(block.locator('pre')).toHaveCSS('padding-right', '8px');
+      // A development render can replace the block while it streams in, so
+      // both boxes are read in one pass and the whole check is retried.
+      await expect(async () => {
+        const boxes = await block.evaluate((element) => {
+          const rect = (selector: string) => {
+            const box = element.querySelector(selector)?.getBoundingClientRect();
+            return box ? { x: box.x, y: box.y, width: box.width, height: box.height } : null;
+          };
+          return { copy: rect('.mdx-pre-copy'), code: rect('pre') };
+        });
+        const { copy: copyBox, code: codeBox } = boxes;
+        if (!copyBox || !codeBox) throw new Error('Missing code block boxes');
+        expect(codeBox.width).toBeGreaterThan(0);
+        expect(copyBox.width).toBeCloseTo(44, 0);
+        expect(copyBox.height).toBeCloseTo(44, 0);
+        const overlaps =
+          copyBox.x < codeBox.x + codeBox.width &&
+          copyBox.x + copyBox.width > codeBox.x &&
+          copyBox.y < codeBox.y + codeBox.height &&
+          copyBox.y + copyBox.height > codeBox.y;
+        expect(overlaps).toBe(false);
+      }).toPass({ timeout: 15_000 });
+    });
+  }
+});

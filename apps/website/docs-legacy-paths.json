@@ -117,23 +117,27 @@
     "runtimes/microsoft-agent-framework/overview",
     "runtimes/microsoft-agent-framework/quickstart"
   ],
+  "retiredA2ui": [
+    "A2uiClientCapabilities", "A2uiClientDataModel", "A2uiComponentView", "A2uiTheme",
+    "A2uiViewEntry", "A2uiViews", "a2uiClientCapabilities", "buildA2uiActionMessage",
+    "isFunctionCall", "isPathRef", "normalizeViewEntry"
+  ],
   "chatMoves": {
     "a2ui": [
       "A2UI_BASIC_CATALOG_ID", "A2UI_MIME_TYPE", "A2UI_WIRE_VERSION", "A2uiAction",
       "A2uiActionMessage", "A2uiAudioPlayerComponent", "A2uiButtonComponent", "A2uiCardComponent",
       "A2uiCatalogComponent", "A2uiCheck", "A2uiCheckBoxComponent", "A2uiChildren",
-      "A2uiChoicePickerComponent", "A2uiClientCapabilities", "A2uiClientDataModel",
-      "A2uiColumnComponent", "A2uiComponent", "A2uiComponentBase", "A2uiComponentView",
+      "A2uiChoicePickerComponent",
+      "A2uiColumnComponent", "A2uiComponent", "A2uiComponentBase",
       "A2uiDateTimeInputComponent", "A2uiDividerComponent", "A2uiErrorMessage", "A2uiEventAction",
       "A2uiFunctionAction", "A2uiFunctionCall", "A2uiIconComponent", "A2uiImageComponent",
       "A2uiListComponent", "A2uiModalComponent", "A2uiPathRef", "A2uiRowComponent",
       "A2uiSliderComponent", "A2uiSurface", "A2uiSurfaceComponent", "A2uiSurfaceState",
       "A2uiSurfaceStore", "A2uiTabsComponent", "A2uiTextComponent", "A2uiTextFieldComponent",
-      "A2uiTheme", "A2uiVideoComponent", "A2uiViewEntry", "A2uiViews", "DynamicBoolean",
+      "A2uiVideoComponent", "DynamicBoolean",
       "DynamicNumber", "DynamicString", "DynamicStringList", "DynamicValue", "PartialArgsBridge",
-      "a2uiBasicCatalog", "a2uiClientCapabilities", "buildA2uiActionMessage",
-      "createA2uiSurfaceStore", "createPartialArgsBridge", "emitBinding", "isFunctionCall",
-      "isPathRef", "normalizeEnvelopeArgs", "normalizeViewEntry"
+      "a2uiBasicCatalog",
+      "createA2uiSurfaceStore", "createPartialArgsBridge", "emitBinding", "normalizeEnvelopeArgs"
     ],
     "chat/citations": [
       "ChatCitationCardTemplateDirective", "ChatCitationPreviewComponent",

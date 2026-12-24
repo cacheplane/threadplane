@@ -46,13 +46,6 @@ body {
 .threads-demo button:disabled {
   cursor: default;
 }
-.threads-layout {
-  display: grid;
-  grid-template-columns: minmax(10rem, 14rem) minmax(0, 1fr);
-  gap: 1.25rem;
-  min-width: 0;
-  flex: 1;
-}
 .conversation-picker {
   min-width: 0;
 }
@@ -64,17 +57,6 @@ body {
 .conversation-notice:empty {
   display: none;
 }
-.conversation-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-.conversation-panel .tp-chat-list {
-  flex: 1;
-  min-height: 12rem;
-
-}
 [role='alert'] {
   color: var(--tp-chat-danger, light-dark(#a52323, #ff8a80));
 }
@@ -85,39 +67,5 @@ body {
 @media (max-width: 40rem) {
   .threads-demo {
     padding: 1rem;
-  }
-  .threads-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .conversation-panel .tp-chat-list {
-    max-height: 55dvh;
-  }
-}
-
-/* Keep the application-owned workspace beside its own scrollable transcript. */
-.tp-example.threads-demo .tp-example__content { overflow: hidden; }
-.tp-example.threads-demo .threads-layout {
-  flex: 1;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-  align-items: stretch;
-}
-.tp-example.threads-demo .conversation-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-.tp-example.threads-demo .conversation-panel > .tp-chat-list {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
-}
-.tp-example.threads-demo .conversation-panel > :not(.tp-chat-list) { flex-shrink: 0; }
-.tp-example.threads-demo .conversation-picker { min-height: 0; overflow: auto; }
-@media (max-width: 640px) {
-  .tp-example.threads-demo .threads-layout {
-    grid-template-rows: minmax(0, 12dvh) minmax(0, 1fr);
-    gap: 8px;
   }
 }

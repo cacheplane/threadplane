@@ -1,0 +1,85 @@
+---
+title: "Deployment"
+description: "Deploy an AG-UI endpoint behind a streaming proxy, restore a thread from saved events and check a follow-up request."
+---
+
+# Deploy your React app and AG-UI endpoint
+
+The trip planner works on your laptop.
+Let's make sure the first sentence still arrives before the last one when you deploy it.
+
+## Goals
+
+- Route the chat's requests to your agent.
+- Preserve streaming through your gateway.
+- Restore a thread after a page refresh.
+
+## What do I deploy?
+
+Build and serve your React app as usual.
+Run the agent separately and give it a POST route that accepts AG-UI input.
+The [local server](/docs/react/ag-ui/getting-started/quickstart) demonstrates the event format with canned data.
+For a graph backed by a model, see the [FastAPI example](/docs/react/ag-ui/reference/event-mapping).
+
+Forward `/api/agent` from your app's origin to the agent.
+Authenticate the caller and check their access to the requested thread on the server.
+Keep model keys there as well.
+If you use separate origins, configure the endpoint to accept your app's origin, request headers and preflight requests.
+
+Return `text/event-stream`, flush each event and disable response buffering for the streaming route.
+Forward the request body and preserve the thread and run IDs in the response.
+Check the gateway's idle timeout for long tool calls.
+
+## How can a traveler reopen a trip?
+
+Save the thread ID reported by `onThreadId` and supply it to `AgentProvider` when the traveler selects that trip.
+For replay, have your server retain the thread's ordered AG-UI events, including the conversation snapshots needed to restore the user's own messages.
+Add a GET route that returns JSON shaped like `{ events: [...] }`.
+
+~~~ts
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createSession(context: AgentSessionFactoryContext) {
+  const { createSession, httpReplay } = await import('@threadplane/ag-ui');
+  return createSession({
+    ...context,
+    url: '/api/agent',
+    replay: httpReplay({
+      url: id => '/api/threads/' + encodeURIComponent(id) + '/events',
+    }),
+  });
+}
+~~~
+
+This example expects both routes to exist.
+When the session gets a thread ID, it starts restoring the conversation.
+`session.ready` tells you when that first read settles.
+Use `load` for a later refresh when available.
+
+An empty replay, a 404 or a failed replay falls back to configured `persistence` or an empty conversation.
+A persistence store needs a stable thread ID.
+For a paused run, your backend also needs the saved execution state to accept a resume.
+
+## How do I check the deployed app?
+
+1. Ask for a long itinerary. Verify the browser receives several text events before the request closes.
+2. Ask about the coast. Check that the thread ID stays the same and the run ID changes.
+3. Reload the saved trip. Verify both questions return without a new POST.
+4. Try **Stop** on another turn. Check the server's logs to see whether it cancelled the work.
+
+## Conclusion
+
+A streaming POST delivers the current reply.
+A saved event history lets you rebuild a previous conversation.
+If only one works, [check the two requests independently](/docs/react/ag-ui/guides/troubleshooting).
+
+## What's next?
+
+<CardGroup cols={2}>
+  <Card title="Test the conversation" href="/docs/react/ag-ui/guides/testing">
+    Send a predictable sequence of events without calling a model.
+  </Card>
+  <Card title="Resume an AG-UI run" href="/docs/react/ag-ui/guides/interrupts">
+    Answer a question from a paused agent.
+  </Card>
+</CardGroup>

@@ -13,8 +13,8 @@ import { fileURLToPath } from 'node:url';
  *     fallback), never bare literals in a component rule.
  */
 
-const read = (path: string) =>
-  readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
+const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
+const read = (path: string) => readFileSync(file(path), 'utf8');
 
 const STYLESHEETS = {
   'chat/styles.css': read('./styles.css'),
@@ -22,12 +22,16 @@ const STYLESHEETS = {
   'a2ui/styles.css': read('../a2ui/styles.css'),
 };
 
+/* The stylesheet Angular chat puts on the page. Its source leaves out the
+   prefix its tokens share, so the module is loaded rather than read. */
+const { ROOT_TOKEN_STYLES }: { ROOT_TOKEN_STYLES: string } = await import(
+  /* @vite-ignore */ file('../../../angular/chat/shared/src/chat-tokens.ts')
+);
+
 const ANGULAR_TOKENS = new Set(
-  [
-    ...read('../../../angular/chat/shared/src/chat-tokens.ts').matchAll(
-      /(--tplane-chat-[a-z0-9-]+)\s*:/g,
-    ),
-  ].map((match) => match[1]),
+  [...ROOT_TOKEN_STYLES.matchAll(/(--tplane-chat-[a-z0-9-]+)\s*:/g)].map(
+    (match) => match[1],
+  ),
 );
 
 /* Angular tokens that are set at runtime or are consumer knobs, so they have

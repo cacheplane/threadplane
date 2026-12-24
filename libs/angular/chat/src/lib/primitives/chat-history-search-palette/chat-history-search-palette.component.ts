@@ -4,15 +4,22 @@ import {
   ChangeDetectionStrategy,
   ElementRef,
   effect,
+  inject,
   input,
   model,
   output,
-  signal,
+  computed,
+  linkedSignal,
+  afterRenderEffect,
+  untracked,
   viewChild,
 } from '@angular/core';
-import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
+import { installFixedChatViewport } from '../../compositions/shared/fixed-viewport';
+import {
+  ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS,
+  ɵCHAT_ROOT_STYLES as CHAT_ROOT_STYLES,
+} from '@threadplane/angular/chat/shared';
 import { CHAT_HISTORY_SEARCH_PALETTE_STYLES } from '../../styles/chat-history-search-palette.styles';
-import { injectChatRuntime } from '../../styles/chat-runtime';
 
 /** A conversation search result with an identifier, title, and optional secondary text. */
 export interface ThreadMatch {
@@ -20,6 +27,24 @@ export interface ThreadMatch {
   title: string;
   /** Optional secondary line, rendered muted under the title. */
   subtitle?: string;
+  /** Short date or relative time formatted by the host. */
+  dateLabel?: string;
+  /** Use an archive icon for this conversation. */
+  archived?: boolean;
+}
+
+// Treat the query as literal text and preserve the title’s original casing.
+function titleParts(title: string, query: string) {
+  const term = query.trim();
+  if (!term) return [title];
+  const literal = term.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+  return title.split(new RegExp('(' + literal + ')', 'iu'));
+}
+
+function searchStatus(query: string, count: number, loading: boolean) {
+  if (loading) return 'Loading results…';
+  if (!query.trim()) return count ? 'Recent conversations' : 'Type a conversation title.';
+  return count ? count + (count === 1 ? ' match' : ' matches') : 'No conversations match.';
 }
 
 let paletteInstanceCounter = 0;
@@ -32,111 +57,155 @@ let paletteInstanceCounter = 0;
   styles: [CHAT_HOST_TOKENS, CHAT_HISTORY_SEARCH_PALETTE_STYLES],
   template: `
     @if (open()) {
-      <button
-        type="button"
-        class="chat-history-search-palette__scrim"
-        aria-label="Close search"
-        (click)="closed.emit()"
-      ></button>
-      <div
-        class="chat-history-search-palette"
+      <dialog
+        #dialog
+        class="chat-history-search-palette chat-history-search-palette__scrim"
         role="dialog"
         aria-modal="true"
-        aria-label="Search conversations"
+        (click)="$event.target === dialog && closed.emit()"
+        (cancel)="onCancel($event)"
+        (compositionstart)="composing = true"
+        (compositionend)="composing = false"
+        (keyup.escape)="escapeHeld = false"
+        (keydown)="onDialogKeydown($event)"
+        [attr.aria-label]="label()"
+        [attr.aria-describedby]="description() ? listId + '-description' : null"
       >
-        <div class="chat-history-search-palette__input-row">
-          <svg class="chat-history-search-palette__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"/>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-          </svg>
-          <input
-            #inputEl
-            class="chat-history-search-palette__input"
-            type="text"
-            role="combobox"
-            aria-expanded="true"
-            [attr.aria-controls]="listId"
-            [attr.aria-activedescendant]="activeRowId()"
-            [placeholder]="placeholder()"
-            [value]="query()"
-            (input)="onInput($event)"
-            (keydown)="onInputKeydown($event)"
-          />
-          <button
-            type="button"
-            class="chat-history-search-palette__close"
-            aria-label="Close"
-            (click)="closed.emit()"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18"/>
-              <line x1="6" y1="6" x2="18" y2="18"/>
-            </svg>
-          </button>
-        </div>
-
-        @if (loading() && results().length === 0) {
-          <div class="chat-history-search-palette__skeleton" aria-hidden="true">
-            <div class="chat-history-search-palette__skeleton-row"></div>
-            <div class="chat-history-search-palette__skeleton-row"></div>
-            <div class="chat-history-search-palette__skeleton-row"></div>
+        <div class="chat-history-search-palette__panel">
+          <div class="chat-history-search-palette__input-row">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.1"/><path d="m16 16 5 5"/></svg>
+            <input
+              #field
+              autofocus
+              autocomplete="off"
+              aria-autocomplete="list"
+              [attr.aria-label]="label()"
+              class="chat-history-search-palette__input"
+              type="text"
+              role="combobox"
+              aria-expanded="true"
+              [attr.aria-controls]="listId"
+              [attr.aria-activedescendant]="activeRowId()"
+              [placeholder]="placeholder()"
+              [value]="query()"
+              (input)="onInput($event)"
+              (keydown)="onInputKeydown($event)"
+            />
+            @if (query()) {
+              <button type="button" aria-label="Clear search" (click)="clear(field)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m-6 0 6-6"/></svg>
+              </button>
+            }
+            <button type="button" class="chat-history-search-palette__close" [attr.aria-label]="closeLabel()" (click)="closed.emit()">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
           </div>
-        } @else if (results().length === 0 && query().length === 0) {
-          <div class="chat-history-search-palette__hint">Type to search your conversations.</div>
-        } @else if (results().length === 0) {
-          <div class="chat-history-search-palette__empty">No conversations match.</div>
-        } @else {
-          <ul class="chat-history-search-palette__list" role="listbox" [id]="listId">
-            @for (row of results(); let i = $index; track row.id) {
-              <li
-                class="chat-history-search-palette__row"
-                role="option"
-                tabindex="-1"
-                [id]="rowId(i)"
-                [attr.aria-selected]="i === activeIndex() ? 'true' : 'false'"
-                (click)="onRowClick(row.id)"
-                (keydown.enter)="onRowClick(row.id)"
-                (keydown.space)="onRowClick(row.id)"
-              >
-                <span class="chat-history-search-palette__row-title">{{ row.title }}</span>
-                @if (row.subtitle) {
-                  <span class="chat-history-search-palette__row-subtitle">{{ row.subtitle }}</span>
-                }
+          @if (description()) {
+            <p class="chat-history-search-palette__description" [id]="listId + '-description'">{{ description() }}</p>
+          }
+          <div role="status" class="chat-history-search-palette__status"
+            [class.chat-history-search-palette__hint]="!loading() && !results().length && !query().trim()"
+            [class.chat-history-search-palette__empty]="!loading() && !results().length && !!query().trim()">{{ status() }}</div>
+          @if (loading() && !results().length) {
+            <div class="chat-history-search-palette__skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+          } @else if (!loading() && !results().length && query().trim()) {
+            <div class="chat-history-search-palette__reset">
+              Try another title or a shorter phrase.
+              <button type="button" (click)="clear(field)">Clear query</button>
+            </div>
+          }
+          <ul class="chat-history-search-palette__list" role="listbox" aria-label="Conversations"
+              [id]="listId" [attr.aria-busy]="loading() || null">
+            @for (row of rows(); let i = $index; track row.id) {
+              <li class="chat-history-search-palette__row" role="option" tabindex="-1"
+                [id]="rowId(i)" [attr.aria-disabled]="loading() || null"
+                [attr.aria-selected]="i === activeIndex()"
+                (mousedown)="$event.preventDefault()"
+                (pointermove)="onPointer($event, row.id)"
+                (click)="select(row.id)" (keydown.enter)="select(row.id)" (keydown.space)="select(row.id)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="row.archived ? 'M3 4h18v4H3zM5 8v12h14V8M10 12h4' : 'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2Z'"/></svg>
+                <span class="chat-history-search-palette__text">
+                  <span class="chat-history-search-palette__row-title">@for (part of row.parts; track $index) {@if ($odd) {<mark>{{ part }}</mark>} @else {<ng-container>{{ part }}</ng-container>}}</span>
+                  @if (row.subtitle) {
+                    <span class="chat-history-search-palette__row-subtitle">{{ row.subtitle }}</span>
+                  }
+                </span>
+                @if (row.dateLabel) { <span class="chat-history-search-palette__date">{{ row.dateLabel }}</span> }
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v10H4m5-5-5 5 5 5"/></svg>
               </li>
             }
           </ul>
-        }
-      </div>
+          <div class="chat-history-search-palette__footer" aria-hidden="true">
+            <kbd>↑</kbd><kbd>↓</kbd><span>Move</span><kbd>↵</kbd><span>Open</span><kbd>Esc</kbd>Close
+          </div>
+        </div>
+      </dialog>
     }
   `,
 })
 export class ChatHistorySearchPaletteComponent {
-  protected readonly chatRuntime = injectChatRuntime();
   readonly open = model<boolean>(false);
   readonly query = model<string>('');
   readonly results = input<ThreadMatch[]>([]);
   readonly loading = input<boolean>(false);
   readonly placeholder = input<string>('Search conversations');
+  readonly label = input('Search conversations');
+  readonly closeLabel = input('Close');
+  readonly description = input<string>();
 
   readonly threadSelected = output<string>();
   readonly closed = output<void>();
 
-  protected readonly activeIndex = signal<number>(0);
+  protected readonly rows = computed(() => this.results().map(row => ({
+    ...row, parts: titleParts(row.title, this.query()),
+  })));
+  protected readonly status = computed(() =>
+    searchStatus(this.query(), this.results().length, this.loading()));
+
+  // Preserve the selected conversation when a refresh reorders its row.
+  private readonly activeId = linkedSignal({
+    source: () => ({ query: this.query(), results: this.results(), open: this.open() }),
+    computation: (source, previous): string | undefined => {
+      const id = previous?.value;
+      if (source.open && previous?.source.open && previous.source.query === source.query &&
+          typeof id === 'string' && source.results.some(row => row.id === id)) return id;
+      return source.results[0]?.id;
+    },
+  });
+
+  protected readonly activeIndex = computed(() => this.loading() ? -1 :
+    this.results().findIndex(row => row.id === this.activeId()));
   protected readonly listId = `chat-history-search-palette__results-${++paletteInstanceCounter}`;
 
-  private readonly inputEl = viewChild<ElementRef<HTMLInputElement>>('inputEl');
+  protected composing = false;
+  protected escapeHeld = false;
+  private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
-    effect(() => {
-      if (this.open()) {
-        this.activeIndex.set(0);
-        queueMicrotask(() => this.inputEl()?.nativeElement.focus());
-      }
+    // A standalone search dialog needs the theme, without the agent development host.
+    inject(CHAT_ROOT_STYLES);
+    installFixedChatViewport();
+    effect((onCleanup) => {
+      const dialog = this.dialog()?.nativeElement;
+      if (!dialog) return;
+      this.activeId.set(untracked(this.results)[0]?.id);
+      this.composing = false;
+      this.escapeHeld = false;
+      if (!dialog.showModal) return;
+      const opener = dialog.ownerDocument.activeElement;
+      dialog.showModal();
+      onCleanup(() => {
+        dialog.close();
+        // Angular can detach the view before native close restores focus.
+        if (opener instanceof HTMLElement && dialog.ownerDocument.activeElement === dialog.ownerDocument.body) {
+          opener.focus();
+        }
+      });
     });
-    effect(() => {
-      const max = this.results().length - 1;
-      if (max >= 0 && this.activeIndex() > max) {
-        this.activeIndex.set(max);
+    afterRenderEffect(() => {
+      const index = this.activeIndex();
+      if (index >= 0) {
+        this.dialog()?.nativeElement.querySelectorAll('[role="option"]')[index]?.scrollIntoView?.({ block: 'nearest' });
       }
     });
   }
@@ -146,7 +215,7 @@ export class ChatHistorySearchPaletteComponent {
   }
 
   protected activeRowId(): string | null {
-    return this.results().length > 0 ? this.rowId(this.activeIndex()) : null;
+    return this.activeIndex() >= 0 ? this.rowId(this.activeIndex()) : null;
   }
 
   protected onInput(e: Event): void {
@@ -155,34 +224,64 @@ export class ChatHistorySearchPaletteComponent {
   }
 
   protected onInputKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      this.closed.emit();
-      return;
-    }
+    if (this.composing || e.isComposing || e.keyCode === 229 || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || this.loading()) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       const max = this.results().length - 1;
       if (max < 0) return;
-      this.activeIndex.set(Math.min(this.activeIndex() + 1, max));
+      this.moveTo(Math.min(this.activeIndex() + 1, max));
       return;
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      this.activeIndex.set(Math.max(this.activeIndex() - 1, 0));
+      this.moveTo(Math.max(this.activeIndex() - 1, 0));
       return;
     }
     if (e.key === 'Enter') {
       e.preventDefault();
       const rows = this.results();
-      if (rows.length === 0) return;
       const row = rows[this.activeIndex()];
-      this.threadSelected.emit(row.id);
+      if (row && !e.repeat) this.select(row.id);
       return;
     }
   }
 
-  protected onRowClick(id: string): void {
-    this.threadSelected.emit(id);
+  private moveTo(index: number): void {
+    this.activeId.set(this.results()[index]?.id);
+  }
+
+  protected onPointer(event: PointerEvent, id: string): void {
+    if (!this.loading() && event.pointerType === 'mouse' && (event.movementX || event.movementY)) this.activeId.set(id);
+  }
+
+  protected clear(field: HTMLInputElement): void {
+    this.query.set('');
+    field.focus();
+  }
+
+  protected select(id: string): void {
+    if (!this.loading() && this.results().some(row => row.id === id)) this.threadSelected.emit(id);
+  }
+
+  protected onCancel(event: Event): void {
+    event.preventDefault();
+    if (!this.composing && !this.escapeHeld) this.closed.emit();
+  }
+
+  protected onDialogKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Tab' && !event.defaultPrevented && !event.isComposing) {
+      const controls = this.dialog()?.nativeElement.querySelectorAll<HTMLElement>('input, button');
+      if (controls?.length && event.target === controls[event.shiftKey ? 0 : controls.length - 1]) {
+        event.preventDefault();
+        controls[event.shiftKey ? controls.length - 1 : 0].focus();
+      }
+      return;
+    }
+    if (event.key !== 'Escape') return;
+    event.stopPropagation();
+    this.escapeHeld = true;
+    if (event.defaultPrevented || this.composing || event.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    if (!event.repeat && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) this.closed.emit();
   }
 }

@@ -8,6 +8,7 @@ import {
 import {
   changedSignals,
   convertEventMessages,
+  resolveDevelopmentTools,
   throttleListener,
 } from './session-hooks';
 import type { AgentTransport, StreamEvent } from './transport.types';
@@ -237,21 +238,20 @@ describe('throttle', () => {
 
 describe('generated UI capabilities', () => {
   it('rides every run that has input, and no run without', async () => {
-    const a2uiClientCapabilities = {
-      supportedCatalogIds: ['standard'],
-      inlineCatalogs: [{ id: 'inline' }],
+    const a2uiRendererCapabilities = {
+      '1.0': {supportedCatalogIds: ['standard']},
     };
-    const { session, stream } = fixture({ a2uiClientCapabilities });
+    const { session, stream } = fixture({ a2uiRendererCapabilities });
     await session.submit('Go');
     await session.submit(null);
     expect(stream.mock.calls[0][2]).toMatchObject({
-      a2ui_client_capabilities: a2uiClientCapabilities,
+      a2ui_renderer_capabilities: a2uiRendererCapabilities,
     });
     expect(stream.mock.calls[1][2]).toBeNull();
     const plain = fixture();
     await plain.session.submit('Go');
     expect(plain.stream.mock.calls[0][2]).not.toHaveProperty(
-      'a2ui_client_capabilities'
+      'a2ui_renderer_capabilities'
     );
   });
 });
@@ -567,6 +567,30 @@ describe('devtools', () => {
     expect(log.some((entry) => entry.startsWith('undefined:'))).toBe(false);
   });
 
+  it('closes the bracket of a run end before a run its sink submits', async () => {
+    const { log, devtools } = sink();
+    let next: Promise<unknown> | undefined;
+    const { session } = fixture({
+      devtools: {
+        ...devtools,
+        wrote(name) {
+          devtools.wrote(name);
+          if (log.at(-1) === 'run:end:status') next ??= session.submit('Again');
+        },
+      },
+    });
+    await session.submit('Go');
+    expect(await next).toBe('success');
+    const end = log.indexOf('run:end:status');
+    expect(log.slice(end, end + 4)).toEqual([
+      'run:end:status',
+      'run:end:messages',
+      'run:start:status',
+      'run:start:messages',
+    ]);
+    expect(log.some((entry) => entry.startsWith('undefined:'))).toBe(false);
+  });
+
   it('reports the names of differing fields only', () => {
     const { session } = fixture();
     const before = session.getSnapshot();
@@ -647,6 +671,211 @@ describe('scripted runs', () => {
     });
     expect(await session.submit('Go')).toBe('success');
     expect(stream).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('developmentTools', () => {
+  const scripted = {
+    frames: [
+      {
+        event: 'values',
+        data: { messages: [{ type: 'ai', id: 's', content: 'Scripted' }] },
+      },
+    ],
+  };
+  /** A sink that records nothing, for a test about the other half. */
+  const silentSink = {
+    begin: () => undefined,
+    end: () => undefined,
+    wrote: () => undefined,
+    outside: <R>(_label: string, run: () => R): R => run(),
+  };
+
+  it('sends one report per publication, with its cause and names', async () => {
+    const report = vi.fn();
+    const developmentTools = vi.fn(() => ({ report }));
+    const { session } = fixture({ developmentTools }, {}, [
+      { type: 'custom', data: { name: 'progress', data: 1 } },
+      answer(),
+    ]);
+    await session.submit('Go');
+    expect(report.mock.calls).toEqual([
+      ['run:start', ['status', 'messages']],
+      ['custom', ['custom']],
+      ['values', ['values', 'messages']],
+      ['run:end', ['status', 'messages']],
+    ]);
+    await session.submit('Again');
+    expect(developmentTools.mock.calls).toEqual([[{ adapter: 'langgraph' }]]);
+  });
+
+  it('reports a change no event caused under its label', async () => {
+    const report = vi.fn();
+    const { session } = fixture({ developmentTools: () => ({ report }) });
+    await session.setBranch('b');
+    expect(report.mock.calls).toEqual([['branch', ['branch']]]);
+  });
+
+  /** A transport whose every run answers with a message and state of its own. */
+  const distinctRuns = (): Partial<AgentTransport> => {
+    let run = 0;
+    return {
+      stream: async function* () {
+        run += 1;
+        yield {
+          type: 'values',
+          data: {
+            topic: `topic ${run}`,
+            messages: [{ type: 'ai', id: `a${run}`, content: `Done ${run}` }],
+          },
+        };
+      },
+    };
+  };
+  const twoRuns = [
+    ['run:start', ['status', 'messages']],
+    ['values', ['values', 'messages']],
+    ['run:end', ['status', 'messages']],
+    ['run:start', ['status', 'messages']],
+    ['values', ['values', 'messages']],
+    ['run:end', ['status', 'messages']],
+  ];
+
+  it('keeps each report its own when a subscriber submits as a run ends', async () => {
+    const report = vi.fn();
+    const { session } = fixture(
+      { developmentTools: () => ({ report }) },
+      distinctRuns()
+    );
+    let next: Promise<unknown> | undefined;
+    session.subscribe(() => {
+      if (session.getSnapshot().status === 'idle')
+        next ??= session.submit('Again');
+    });
+    await session.submit('Go');
+    expect(await next).toBe('success');
+    expect(report.mock.calls).toEqual(twoRuns);
+  });
+
+  it('keeps each report its own when the report of a run end submits', async () => {
+    let next: Promise<unknown> | undefined;
+    const report = vi.fn((cause: string, _changed: readonly string[]) => {
+      if (cause === 'run:end') next ??= session.submit('Again');
+    });
+    const { session } = fixture(
+      { developmentTools: () => ({ report }) },
+      distinctRuns()
+    );
+    await session.submit('Go');
+    expect(await next).toBe('success');
+    expect(report.mock.calls).toEqual(twoRuns);
+  });
+
+  it('keeps the event a subscriber acted on as the cause of its own changes', async () => {
+    const report = vi.fn();
+    const { session } = fixture({ developmentTools: () => ({ report }) });
+    session.subscribe(() => {
+      if (session.getSnapshot().state) void session.setBranch('b');
+    });
+    await session.submit('Go');
+    expect(report.mock.calls).toEqual([
+      ['run:start', ['status', 'messages']],
+      ['values', ['values', 'messages']],
+      ['branch', ['branch']],
+      ['run:end', ['status', 'messages']],
+    ]);
+  });
+
+  it('takes scripted runs from developmentTools', async () => {
+    const scripts = [scripted];
+    const { session, stream } = fixture({
+      developmentTools: () => ({
+        takeScriptedRun: (): unknown => scripts.shift() ?? null,
+      }),
+    });
+    expect(await session.submit('Go')).toBe('success');
+    expect(stream).not.toHaveBeenCalled();
+    expect(session.getSnapshot().messages.at(-1)?.content).toBe('Scripted');
+    expect(await session.submit('Again')).toBe('success');
+    expect(stream).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    42,
+    'run',
+    {},
+    { frames: 'none' },
+    { frames: [null] },
+    { frames: [...scripted.frames, { data: {} }] },
+    { frames: [{ event: 1, data: {} }] },
+  ])('calls the transport when developmentTools supplies %j', async (run) => {
+    const { session, stream } = fixture({
+      developmentTools: () => ({ takeScriptedRun: () => run }),
+    });
+    expect(await session.submit('Go')).toBe('success');
+    expect(stream).toHaveBeenCalledTimes(1);
+    expect(session.getSnapshot().messages.at(-1)?.content).toBe('Done');
+  });
+
+  it('does not ask for the half an explicit option covers', async () => {
+    const report = vi.fn();
+    const takeScriptedRun = vi.fn(() => scripted);
+    const developmentTools = () => ({ report, takeScriptedRun });
+
+    const own = fixture({ developmentTools, devtools: silentSink });
+    expect(await own.session.submit('Go')).toBe('success');
+    expect(report).not.toHaveBeenCalled();
+    expect(own.stream).not.toHaveBeenCalled();
+
+    takeScriptedRun.mockClear();
+    const other = fixture({
+      developmentTools,
+      scriptedRuns: { take: () => null },
+    });
+    expect(await other.session.submit('Go')).toBe('success');
+    expect(report).toHaveBeenCalled();
+    expect(takeScriptedRun).not.toHaveBeenCalled();
+    expect(other.stream).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not called when devtools and scriptedRuns are both given', async () => {
+    const developmentTools = vi.fn(() => ({ report: vi.fn() }));
+    const { session } = fixture({
+      developmentTools,
+      devtools: silentSink,
+      scriptedRuns: { take: () => null },
+    });
+    expect(await session.submit('Go')).toBe('success');
+    expect(developmentTools).not.toHaveBeenCalled();
+  });
+
+  it('leaves the session working when the factory throws', async () => {
+    const developmentTools = vi.fn(() => {
+      throw new Error('panel closed');
+    });
+    const { session, stream } = fixture({ developmentTools });
+    expect(await session.submit('Go')).toBe('success');
+    expect(stream).toHaveBeenCalledTimes(1);
+    expect(developmentTools).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the session working when what it built throws', async () => {
+    const fail = vi.fn(() => {
+      throw new Error('panel closed');
+    });
+    const { session, stream } = fixture({
+      developmentTools: () => ({ report: fail, takeScriptedRun: fail }),
+    });
+    expect(await session.submit('Go')).toBe('success');
+    expect(stream).toHaveBeenCalledTimes(1);
+    expect(fail).toHaveBeenCalled();
+  });
+
+  it.each([undefined, {}])('builds no hook from %j', (tools) => {
+    expect(resolveDevelopmentTools({ developmentTools: () => tools })).toEqual({
+      devtools: undefined,
+      scriptedRuns: undefined,
+    });
   });
 });
 

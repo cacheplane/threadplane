@@ -70,7 +70,7 @@ jobs:
       # lookup can create a paid replacement, so never use --name here.
       - name: Update existing cockpit-dev-free
         working-directory: deployments/shared-dev
-        run: uv run --with langgraph-cli==0.4.21 langgraph deploy --config langgraph.json --deployment-id 6d350054-14ea-4031-8463-010ec27f9059 --no-wait --tag "$GITHUB_SHA"
+        run: uv run --with langgraph-cli==0.4.32 langgraph deploy --config langgraph.json --deployment-id 6d350054-14ea-4031-8463-010ec27f9059 --no-wait --tag "$GITHUB_SHA"
         env:
           LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
 

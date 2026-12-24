@@ -70,9 +70,12 @@ const sourceFiles = [
 const mock = new LLMock({ port: 0, chunkSize: 12, latency: 100 });
 for (const topic of ['streaming', 'persistence', 'client-tools']) {
   const fixture = `cockpit/langgraph/${topic}/angular/e2e/fixtures/${topic}.json`;
-  mock.addFixturesFromJSON(
-    JSON.parse(readFileSync(join(root, fixture), 'utf8')).fixtures
-  );
+  // A catch-all from another lesson can match before the intended reply.
+  const prompt = Object.values(definitions).find((item) => item.topic === topic).prompt;
+  const replies = JSON.parse(readFileSync(join(root, fixture), 'utf8')).fixtures
+    .filter(({ match }) => match.userMessage === prompt);
+  assert(replies.length, `Missing fixture for ${topic}`);
+  mock.addFixturesFromJSON(replies);
   sourceFiles.push(fixture, `cockpit/langgraph/${topic}/python/src/graph.py`);
 }
 let backend;
@@ -247,7 +250,7 @@ try {
         else
           await expect(
             page.getByRole('button', {
-              name: frontend === 'react' ? 'Play' : 'Play or pause',
+              name: 'Play',
               exact: true,
             })
           ).toBeVisible();
@@ -279,7 +282,7 @@ try {
         if (demo === 'ui') {
           await page
             .getByRole('button', {
-              name: frontend === 'react' ? 'Play' : 'Play or pause',
+              name: 'Play',
               exact: true,
             })
             .click();
@@ -333,7 +336,7 @@ try {
             timeout: 45000,
           });
           if (frontend === 'react')
-            await expect(page.getByRole('status')).toHaveText(
+            await expect(page.getByRole('status').filter({ hasText: 'Response complete.' })).toHaveText(
               'Response complete.',
               { timeout: 30000 }
             );

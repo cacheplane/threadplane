@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   realpathSync,
@@ -35,7 +36,11 @@ try {
   const app = join(consumer, appPath);
   mkdirSync(app, { recursive: true });
   mkdirSync(join(consumer, 'cockpit/shared'), { recursive: true });
-  for (const file of ['react-example.tsx', 'react-example.css', 'tool-presentation.ts'])
+  for (const file of ['adaptive.css', 'example-info.ts']) {
+    const path = join('libs/example-layouts/src/lib', file);
+    cpSync(join(root, path), join(consumer, path));
+  }
+  for (const file of ['react-example.tsx', 'react-example.css', 'example-controls.css', 'tool-presentation.ts'])
     cpSync(join(root, 'cockpit/shared', file), join(consumer, 'cockpit/shared', file));
   cpSync(join(root, appPath, 'src'), join(app, 'src'), {
     recursive: true,
@@ -74,7 +79,11 @@ try {
         noEmit: true,
         types: ['react', 'react-dom'],
       },
-      files: [appPath + '/src/main.tsx'],
+      // approval.tsx is a short example meant to be quoted whole; main.tsx does
+      // not import it, so name it here to check it against the packed packages.
+      files: [appPath + '/src/main.tsx', appPath + '/src/approval.tsx'].filter(
+        (file, index) => index === 0 || existsSync(join(consumer, file))
+      ),
     })
   );
   checkTypes(consumer, 'tsconfig.json');

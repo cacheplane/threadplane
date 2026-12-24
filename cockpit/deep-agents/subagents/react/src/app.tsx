@@ -25,7 +25,7 @@ const SUGGESTIONS = [
 /**
  * Each observed `task` dispatch as a subagent card in place of its call. The
  * card shows the parent's literal request and result; child streams are not
- * linked to individual dispatches, so they stay in their own panel below.
+ * linked to individual dispatches, so the inspector lists them separately.
  */
 export function subagentCards(
   observations: ReadonlyMap<string, readonly ToolCard[]>
@@ -100,7 +100,47 @@ export function SubagentsDemo({
     ? 'Start a new conversation to continue.'
     : 'Ready.';
   return (
-    <ExampleLayout className="subagents-demo">
+    <ExampleLayout
+      className="subagents-demo"
+      example="deep-agents/subagents"
+      inspector={
+        <>
+          <section aria-label="Specialist roster">
+            <h2>Specialist roster</h2>
+            <p>field-researcher · weather-analyst</p>
+          </section>
+          <p aria-label="Observed dispatch count">
+            {snapshot.taskCount === null
+              ? 'Dispatch observations incomplete'
+              : `${snapshot.taskCount} observed task dispatches`}
+          </p>
+          {snapshot.childObservations.length > 0 && (
+            <details className="child-observations">
+              <summary>Child response observations</summary>
+              <p>
+                Local observations from this open conversation. These are not
+                restored execution history and are not linked to individual task
+                cards.
+              </p>
+              {snapshot.childObservations.map((child, index) => (
+                <section
+                  key={child.key}
+                  aria-label={`Observed namespace response`}
+                >
+                  <h3>Observed stream {index + 1}</h3>
+                  <p className="namespace">{JSON.stringify(child.namespace)}</p>
+                  <p className="child-observation-status">{child.status}</p>
+                  <details open>
+                    <summary>Observed transcript</summary>
+                    <pre>{child.text}</pre>
+                  </details>
+                </section>
+              ))}
+            </details>
+          )}
+        </>
+      }
+    >
       <header>
         <div>
           <h1>Deep Agents subagents</h1>
@@ -120,36 +160,6 @@ export function SubagentsDemo({
         weather. Stop cancels local delivery; it does not roll back backend
         work.
       </p>
-      <aside aria-label="Specialist roster">
-        field-researcher · weather-analyst
-      </aside>
-      <p aria-label="Observed dispatch count">
-        {snapshot.taskCount === null
-          ? 'Dispatch observations incomplete'
-          : `${snapshot.taskCount} observed task dispatches`}
-      </p>
-      {/* Child streams are not linked to dispatches, so they stay beside the transcript. */}
-      {snapshot.childObservations.length > 0 && (
-        <details className="child-observations">
-          <summary>Child response observations</summary>
-          <p>
-            Local observations from this open conversation. These are not
-            restored execution history and are not linked to individual task
-            cards.
-          </p>
-          {snapshot.childObservations.map((child, index) => (
-            <section key={child.key} aria-label={`Observed namespace response`}>
-              <h3>Observed stream {index + 1}</h3>
-              <p className="namespace">{JSON.stringify(child.namespace)}</p>
-              <p className="child-observation-status">{child.status}</p>
-              <details open>
-                <summary>Observed transcript</summary>
-                <pre>{child.text}</pre>
-              </details>
-            </section>
-          ))}
-        </details>
-      )}
       {/*
         Chat's defaults own the transcript: message rows, tool activity, a
         subagent card in place of each task call, the typing indicator and the

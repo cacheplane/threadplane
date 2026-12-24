@@ -1,42 +1,38 @@
 ---
 title: "Human Approval in Angular with AG-UI — A Worked Example"
-description: "Show a refund approval card in Angular chat, answer the pending AG-UI interrupt and check whether a failed resume reached the server."
+description: "An AG-UI approval is a question the server is waiting on. Build an Angular refund card that answers it once, and see which clicks really send something."
 date: 2026-06-04
 tags: [tutorial, AG-UI, angular, agents, hitl, interrupts]
 author: brian
 featured: true
+next:
+  label: 'Run the refund example'
+  href: '/docs/angular/ag-ui/guides/interrupts?mode=run'
 ---
 
-An approval in AG-UI starts with a pause on the server. Angular reads the pending decision from `agent.interrupts()`, shows the operator a refund card and sends the answer through `agent.resume()` with the original interrupt ID.
+An approval is a question your server is waiting on.
+It isn't settled when a dialog closes or when someone types "sure". It's settled when one answer reaches the server.
 
-[Try the refund demo](/docs/angular/ag-ui/guides/interrupts?mode=run) and choose **Refund a duplicate charge**. Check the proposed $47.50 and customer ID before you approve or decline. The server simulates the refund.
+Let's build a refund card in Angular where every button gives that answer, exactly once.
 
-<figure>
-  <img src="/blog/2026-06-04-human-in-the-loop-ag-ui-agents-in-angular/2.png" alt="The approval card dialog open over the chat, showing the structured refund payload (customer id, amount, reason)." width="1280" height="800" />
-  <figcaption>The original dialog view. The example below places the same decision inline.</figcaption>
-</figure>
+This version targets **Threadplane 0.4.0** on Angular 20–22.
+The server is the [AG-UI refund example](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/interrupts), and it only pretends to move money.
+New to AG-UI? [Start with a plain chat](/blog/build-fullstack-agentic-angular-apps-using-ag-ui), then come back.
 
-## When should you use an interrupt?
+## Goals
 
-Most tool calls don't need approval. Reads, searches and lookups can run unattended when they're authorized.
-I reach for an interrupt when a tool does something the operator wouldn't want to undo by hand, like sending mail, deleting a record or issuing a refund.
+- See how an AG-UI server announces a pause.
+- Build a card that approves, edits and declines.
+- Make sure one question gets one answer.
+- Have fun!
 
-The important detail here is _who waits_.
-The server has to stop before the write. Putting a confirmation button on a message after the write has already run is too late.
+## How does the server ask?
 
-## How does the backend announce the pause?
+The agent is a LangGraph graph behind FastAPI.
+It drafts a refund, calls `interrupt()` and stops.
 
-Start with the [AG-UI installation guide](/docs/angular/ag-ui/getting-started/installation) for **Threadplane 0.4.0-rc.3**.
-If you have an earlier adapter, review the [interrupt transport migration](/docs/angular/chat/migrations/upgrading). The default changed.
-
-| Evidence on the stream | Session configuration | How the answer travels |
-| --- | --- | --- |
-| Native interrupt outcome on `RUN_FINISHED` | Default `'protocol'` | Top-level `resume` entries |
-| `CUSTOM on_interrupt` from the example LangGraph bridge | `interruptTransport: 'auto'` | `forwardedProps.command.resume` when there is no native outcome |
-| Mastra command integration | `interruptTransport: 'mastra-command'` | A command with `resume` and `interruptEvent` |
-
-The [example server](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/interrupts/python) wraps a LangGraph refund graph in FastAPI.
-The [FastAPI entry point](https://github.com/cacheplane/threadplane/blob/main/cockpit/ag-ui/interrupts/python/src/server.py) gives us a useful comparison. It mounts the same graph twice with different interrupt settings.
+LangGraph and AG-UI both have a way to say "I'm waiting", and the bridge between them can use either.
+The example serves the same graph both ways:
 
 ```python
 from fastapi import FastAPI
@@ -45,20 +41,36 @@ from .edit_forking_agent import EditForkingAgent
 from .graph import graph
 from .native_agent import NativeRefundAgent
 
-agent = EditForkingAgent(name="interrupts", graph=graph)
+agent = EditForkingAgent(name="interrupts", graph=graph, emit_raw_events=False)
 app = FastAPI(title="cockpit-ag-ui-interrupts")
 add_langgraph_fastapi_endpoint(app, agent, path="/agent")
-native_agent = NativeRefundAgent(name="interrupts", graph=graph)
+native_agent = NativeRefundAgent(name="interrupts", graph=graph, emit_raw_events=False)
 add_langgraph_fastapi_endpoint(app, native_agent, path="/agent/native")
 ```
 
-The graph needs a checkpointer so the bridge can read the saved state between requests. The example uses `MemorySaver()` for development.
-The [native wrapper](https://github.com/cacheplane/threadplane/blob/main/cockpit/ag-ui/interrupts/python/src/native_agent.py) turns off the legacy notice and enables interrupt outcomes.
+`/agent` sends the bridge's own custom event.
+`/agent/native` puts the question in `RUN_FINISHED`, the way the AG-UI protocol describes it.
+Here are recorded runs of both. Pick an answer and compare:
 
-### Wire the adapter in app.config.ts
+<TwoWiresFigure />
 
-Route `/agent` to this server and add the provider to your Angular config.
-In `auto` mode a native outcome takes precedence over a custom notice.
+Both agents [turn the bridge's raw events off](/blog/build-fullstack-agentic-angular-apps-using-ag-ui#how-do-i-serve-the-agent), so your prompts stay private. Do the same on your own server.
+
+You don't build these envelopes yourself. The session reads and writes them.
+You tell it which one to expect, and you give it the decision.
+
+If your backend is something else, [what changes when the runtime changes](/blog/what-changes-when-the-runtime-changes) shows how several of them pause.
+
+## How do I connect Angular?
+
+Start the example's server from `cockpit/ag-ui/interrupts/python`:
+
+```bash
+OPENAI_API_KEY=your-key uv run uvicorn src.server:app --port 8000
+```
+
+In your Angular app, follow the [installation guide](/docs/angular/ag-ui/getting-started/installation) and [proxy `/agent`](/blog/build-fullstack-agentic-angular-apps-using-ag-ui#how-do-i-connect-angular) to that port.
+The endpoint uses the custom event, so ask for `auto`:
 
 ```ts
 import type { ApplicationConfig } from '@angular/core';
@@ -75,43 +87,37 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-To try the native path, proxy `/agent/native` too. Change the session URL to that path and omit `interruptTransport`. You can leave the refund component alone.
+Don't leave `interruptTransport` out here.
+The default, `'protocol'`, only reads native pauses, so the bridge's question never appears. The run looks finished and no card shows.
+For `/agent/native`, change the URL and drop that option.
 
-## What happens during a run?
+## How do I build the card?
 
-<figure>
-  <img src="/blog/2026-06-04-human-in-the-loop-ag-ui-agents-in-angular/1.png" alt="The Threadplane docs workspace showing the AG-UI interrupts welcome screen with two suggestion chips: 'Refund a duplicate charge' and 'Refund a chargeback.'" width="1280" height="800" />
-  <figcaption>The two starting prompts in the original refund workspace.</figcaption>
-</figure>
-
-A run starts. `TEXT_MESSAGE_CONTENT` events stream the assistant's acknowledgement and `messages()` updates incrementally.
-When the graph hits `request_approval`, the bridge can announce the pause with a custom event.
-Here is a simplified example of the JSON string you might see in a capture.
-
-```json
-{
-  "type": "CUSTOM",
-  "name": "on_interrupt",
-  "value": "{\"kind\":\"refund_approval\",\"amount\":47.5,\"customer_id\":\"cus_a8x2k\",\"reason\":\"Duplicate charge.\"}"
-}
-```
-
-The session parses a JSON-encoded `value` for you. With the native endpoint, look for `outcome.type` equal to `interrupt` on `RUN_FINISHED` and the draft in the interrupt's `metadata`.
-The Angular card reads `value` in either case.
-
-## Render the approval and send the decision
-
-The graph asks for one decision at a time. It sends `kind: 'refund_approval'` with the amount, customer ID and reason.
-The following component handles that single-pause contract. For a batch, collect one answer per required ID before resuming.
+The draft sits in a different place on each endpoint.
+On `/agent` it's the interrupt's `value`. On `/agent/native` it's nested in `value.langgraph.raw`.
+A small function finds it in both, so the component doesn't have to care:
 
 ```ts
 import { CurrencyPipe } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { Component, ElementRef, computed, effect, signal, viewChild } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
 import {
-  ChatComponent, ChatApprovalCardComponent, ChatInterruptTemplateDirective,
+  ChatApprovalCardComponent, ChatComponent, ChatInterruptTemplateDirective,
   type ChatApprovalAction,
 } from '@threadplane/angular/chat';
+
+interface RefundDraft {
+  kind: 'refund_approval';
+  amount: number;
+  customer_id: string;
+  reason: string;
+}
+
+function readDraft(value: unknown): RefundDraft | undefined {
+  const nested = (value as { langgraph?: { raw?: unknown } } | undefined)?.langgraph?.raw;
+  const draft = (nested ?? value) as RefundDraft | undefined;
+  return draft?.kind === 'refund_approval' ? draft : undefined;
+}
 
 @Component({
   selector: 'app-refund',
@@ -119,78 +125,109 @@ import {
   template: `
     <chat [agent]="agent">
       <ng-template chatInterruptTemplate>
-        @if (agent.interrupts()?.[0]; as pause) {
-          <chat-approval-card [agent]="agent" matchKind="refund_approval"
-            title="Review refund" approveLabel="Issue refund" cancelLabel="Decline"
-            (action)="answer(pause.id, $event)">
-            <ng-template #body let-draft>
-              {{ draft.amount | currency }} for {{ draft.customer_id }} — {{ draft.reason }}
-            </ng-template>
-          </chat-approval-card>
+        @if (draft(); as refund) {
+          @if (editing()) {
+            <form (submit)="save(amount.valueAsNumber); $event.preventDefault()">
+              <label>
+                Refund {{ refund.customer_id }}
+                <input #amount type="number" min="0.01" step="0.01" [value]="refund.amount" />
+              </label>
+              <button type="submit">Save</button>
+              <button type="button" (click)="onAction('cancel')">Don't refund</button>
+            </form>
+          } @else {
+            <chat-approval-card [agent]="agent" title="Issue this refund?"
+              approveLabel="Issue refund" cancelLabel="Don't refund" [showEdit]="true"
+              (action)="onAction($event)">
+              <ng-template #body>
+                {{ refund.amount | currency }} to {{ refund.customer_id }}. {{ refund.reason }}
+              </ng-template>
+            </chat-approval-card>
+          }
         }
       </ng-template>
     </chat>
-    @if (checkRequired()) {
-      <p role="alert">Check the server's decision record before trying again.</p>
-    }
   `,
 })
 export class RefundComponent {
   readonly agent = injectAgent();
-  readonly checkRequired = signal(false);
-  private sending = false;
+  readonly editing = signal(false);
+  readonly draft = computed(() => readDraft(this.agent.interrupts()?.[0]?.value));
+  readonly amountField = viewChild<ElementRef<HTMLInputElement>>('amount');
+  readonly focusAmount = effect(() => this.amountField()?.nativeElement.focus());
 
-  async answer(id: string, action: ChatApprovalAction) {
-    const pending = this.agent.interrupts();
-    if (this.sending || this.checkRequired() || !this.agent.resume || action === 'edit' ||
-        pending?.length !== 1 || pending[0].id !== id) return;
+  onAction(action: ChatApprovalAction) {
+    if (action === 'edit') this.editing.set(true);
+    else this.answer({ approved: action === 'approve' });
+  }
 
-    this.sending = true;
-    try {
-      const outcome = await this.agent.resume([{
-        interruptId: id, status: 'resolved', value: { approved: action === 'approve' },
-      }]);
-      this.checkRequired.set(outcome === 'error' || outcome === 'aborted');
-    } catch {
-      this.checkRequired.set(true);
-    } finally {
-      this.sending = false;
-    }
+  save(amount: number) {
+    if (amount > 0) this.answer({ approved: true, amount });
+  }
+
+  private answer(value: { approved: boolean; amount?: number }) {
+    const pause = this.agent.interrupts()?.[0];
+    if (!pause || !this.agent.resume) return;
+    this.editing.set(false);
+    void this.agent.resume([{ interruptId: pause.id, status: 'resolved', value }]);
   }
 }
 ```
 
-Both buttons resolve the question. The value `{ approved: false }` tells the graph that the operator declined the refund.
-The full [Angular component](https://github.com/cacheplane/threadplane/blob/main/cockpit/ag-ui/interrupts/angular/src/app/interrupts.component.ts) also handles **Edit**. It waits for Save before sending the revised amount.
+While the amount is being edited, the form takes the card's place.
+Leave the card up and its "Issue refund" button would still be there, sending the original amount.
+The `effect` moves focus into the form, because the button that opened it is gone.
 
-### Follow an edit back to Python
+Look at what `answer()` checks first.
+The session clears `interrupts()` as soon as an answer leaves, so a second press finds no pause and stops there.
+You don't need a `sending` flag.
 
-Suppose the operator edits $47.50 down to $40. On the compatibility endpoint the next POST carries this fragment.
+`save()` turns away an empty field.
+That matters more than it looks: an empty number input gives you `NaN`, JSON turns that into `null`, and this graph reads a missing amount as "use the original".
 
-```json
-{
-  "forwardedProps": {
-    "command": { "resume": { "approved": true, "amount": 40 } }
-  }
-}
-```
+## Which clicks reach the server?
 
-The bridge continues the graph from its checkpoint. The graph can now issue a simulated refund for the revised amount.
-Closing the card only tells you the operator decided. Wait for the server's receipt to show a completed refund.
+Here's that component as a figure.
+Someone has already typed "Yes, go ahead". Try the rest, and then try to answer twice.
 
-<figure>
-  <img src="/blog/2026-06-04-human-in-the-loop-ag-ui-agents-in-angular/3.png" alt="The chat history after the refund was approved and the run completed, showing the assistant's confirmation." width="1280" height="800" />
-  <figcaption>Run resumed and finished after Approve.</figcaption>
-</figure>
+<AnswerOnceFigure />
 
-## Verify both branches and a lost response
+The session holds typed messages back because the run needs a value it can read, and "sure, go for it" isn't one.
+If the operator opens the form and wanders off, nothing has been decided and the question stays open.
 
-1. Approve one draft. Check that the follow-up request uses the original thread ID and the graph returns one simulated receipt.
-2. Decline a fresh draft. The graph should acknowledge cancellation and skip the refund node.
-3. In a test environment, drop the response to a resume. The client may have lost the acknowledgement after the server accepted the decision. Block further answers until you have checked the server record. Reload the authoritative thread before offering another decision.
+The small line the card leaves, "Approved: Issue refund", is a note of what was pressed. Answers from your own form don't leave one.
+The message under it comes from the server, and that's the receipt.
 
-For recovery across restarts, the server needs durable storage and the app needs a way to restore the same thread.
-Validate the operator, pending ID and allowed amount on the server before any write.
+## Does the edited amount need checking?
 
-For the same request over the LangGraph API, see [how the graph pauses and resumes](/blog/human-in-the-loop-langgraph-agents-in-angular).
-For the text stream that leads up to the card, follow [one AG-UI reply into Angular](/blog/build-fullstack-agentic-angular-apps-using-ag-ui).
+Yes, on the server.
+The browser sends `"amount": 40` and the graph uses it. A changed request could just as easily say 4000.
+Before the payment call, compare it with what the customer actually paid.
+
+Check that this person may approve refunds while you're there, and save who decided what.
+The card helps someone make a good decision. It can't enforce one.
+
+## What if the connection drops after I press the button?
+
+Then you don't know, and neither does the browser.
+The server may have issued the refund and lost its connection before saying so.
+
+The chat shows an error rather than a receipt in that case, even though the card's note still says "Approved".
+Wait for the graph's message before you tell anyone the money moved.
+[React approvals with AG-UI](/blog/react-ag-ui-approvals) goes further into dropped connections and stale cards, and the session it uses is the same one.
+
+To check your own build:
+
+1. Approve one refund, and look for one POST and one receipt.
+2. Edit, save, and read the new amount in the receipt.
+3. Decline, and check that no refund happened.
+4. Double-click the button. You should still see one POST.
+
+## Conclusion
+
+Once you think of an approval as a question, the component gets short.
+Find the question, show it plainly, and send one answer for it, whether that's a yes, a yes with changes or a no.
+
+The [LangGraph version](/blog/human-in-the-loop-langgraph-agents-in-angular) of this refund looks at the other end: what your graph does when that answer arrives.
+
+Have fun, and let me know where it breaks! 💚

@@ -1,0 +1,48 @@
+{
+  "name": "launch-studio",
+  "projectType": "application",
+  "targets": {
+    "init": {
+      "command": "node marketing/launch/init.mjs",
+      "cache": false
+    },
+    "mix": {
+      "command": "node marketing/launch/produce.mjs mix"
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "marketing/launch",
+        "command": "node server.mjs"
+      }
+    },
+    "capture": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "marketing/launch",
+        "command": "node capture/cockpit.mjs"
+      }
+    },
+    "render": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "marketing/launch",
+        "command": "node produce.mjs render"
+      }
+    },
+    "smoke": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "marketing/launch",
+        "command": "node smoke.mjs"
+      }
+    },
+    "export": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "marketing/launch",
+        "command": "node produce.mjs export"
+      }
+    }
+  }
+}

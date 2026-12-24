@@ -1,8 +1,22 @@
-"""threadplane-middleware — LangGraph middleware for client-declared tools."""
+"""LangGraph middleware for client tools, custom events, model decisions and interactive answers."""
 
 from threadplane.middleware.langgraph.custom_events import emit_custom_event
+from threadplane.middleware.langgraph.decisions import (
+    adecide,
+    compile_questions,
+    conversation_state,
+    decide,
+    decisions_reducer,
+    decisions_reducer_keeping,
+    read_answers,
+)
+from threadplane.middleware.langgraph.generative_ui import (
+    GenerativeUiFormat,
+    select_generative_ui_format,
+)
+from threadplane.middleware.langgraph.intelligent_ui import intelligent_ui_answer
 from threadplane.middleware.langgraph.middleware import (
-    a2ui_client_capabilities,
+    a2ui_renderer_capabilities,
     announce_subagent,
     bind_client_tools,
     client_tool_names,
@@ -14,14 +28,24 @@ from threadplane.middleware.langgraph.middleware import (
 )
 
 __all__ = [
-    "a2ui_client_capabilities",
+    "GenerativeUiFormat",
+    "a2ui_renderer_capabilities",
+    "adecide",
     "announce_subagent",
     "bind_client_tools",
     "client_tool_names",
     "client_tool_specs",
+    "compile_questions",
+    "conversation_state",
+    "decide",
+    "decisions_reducer",
+    "decisions_reducer_keeping",
     "emit_custom_event",
     "has_client_tool_call",
     "has_server_tool_call",
+    "intelligent_ui_answer",
     "last_message",
+    "read_answers",
     "route_after_agent",
+    "select_generative_ui_format",
 ]

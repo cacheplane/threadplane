@@ -106,7 +106,48 @@ export function SubagentsDemo({
     ? 'Start a new conversation to continue.'
     : 'Ready.';
   return (
-    <ExampleLayout className="subagents-demo">
+    <ExampleLayout
+      example="chat/subagents"
+      className="subagents-demo"
+      inspector={
+        <>
+          <h2>Agent pipeline</h2>
+          {snapshot.observations.size ? (
+            <ol>
+              {Array.from(snapshot.observations.values()).flat().map((card) => (
+                <li key={card.id}>
+                  {card.role} — {card.resultText === undefined ? 'Request observed' : 'Result received'}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p>Research, booking and itinerary requests will appear here.</p>
+          )}
+          {snapshot.childObservations.length > 0 && (
+            <details className="child-observations">
+              <summary>Child response observations</summary>
+              <p>
+                Local observations from this open conversation. These are not
+                restored execution history and are not linked to individual task
+                cards.
+              </p>
+              {snapshot.childObservations.map((child) => (
+                <section
+                  key={child.key}
+                  aria-label={`${child.role} response observation`}
+                >
+                  <h3>
+                    {child.role[0].toUpperCase() + child.role.slice(1)} response
+                  </h3>
+                  <p className="child-observation-status">{child.status}</p>
+                  <pre>{child.text}</pre>
+                </section>
+              ))}
+            </details>
+          )}
+        </>
+      }
+    >
       <header>
         <div>
           <h1>Chat subagents</h1>
@@ -161,28 +202,6 @@ export function SubagentsDemo({
         // The footer status already announces "Receiving response…".
         typingIndicator={{ announce: false }}
       />
-      {snapshot.childObservations.length > 0 && (
-        <details className="child-observations">
-          <summary>Child response observations</summary>
-          <p>
-            Local observations from this open conversation. These are not
-            restored execution history and are not linked to individual task
-            cards.
-          </p>
-          {snapshot.childObservations.map((child) => (
-            <section
-              key={child.key}
-              aria-label={`${child.role} response observation`}
-            >
-              <h3>
-                {child.role[0].toUpperCase() + child.role.slice(1)} response
-              </h3>
-              <p className="child-observation-status">{child.status}</p>
-              <pre>{child.text}</pre>
-            </section>
-          ))}
-        </details>
-      )}
       <ExampleFooter>
         {snapshot.error && <p role="alert">{snapshot.error}</p>}
         <ChatInput

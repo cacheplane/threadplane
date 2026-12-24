@@ -47,12 +47,12 @@ describe('createHeroBridge', () => {
     const parent = { postMessage: vi.fn() } as unknown as Window;
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => void 0);
     const b = createHeroBridge({ referrer: '', parent, self });
-    const seen: boolean[] = [];
-    b.onVisibility((v) => seen.push(v));
+    const seen = vi.fn();
+    b.onVisibility(seen);
     listeners[0]({
       origin: 'https://threadplane.ai',
       source: parent,
-      data: { type: 'tplane-hero', visible: true },
+      data: { type: 'tplane-hero', visible: true, theme: 'light' },
     } as unknown as MessageEvent);
     listeners[0]({
       origin: 'https://evil.example',
@@ -69,7 +69,13 @@ describe('createHeroBridge', () => {
       source: {} as Window,
       data: { type: 'tplane-hero', visible: false },
     } as unknown as MessageEvent);
-    expect(seen).toEqual([true]);
+    expect(seen).toHaveBeenCalledExactlyOnceWith(true, 'light');
+    listeners[0]({
+      origin: 'https://threadplane.ai',
+      source: parent,
+      data: { type: 'tplane-hero', visible: false, theme: 'unknown' },
+    } as unknown as MessageEvent);
+    expect(seen).toHaveBeenLastCalledWith(false, undefined);
     warn.mockRestore();
   });
   it('allowlist contains the production and local website origins', () => {

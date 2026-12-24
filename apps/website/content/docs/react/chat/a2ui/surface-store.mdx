@@ -1,0 +1,36 @@
+---
+title: "Surface Store"
+description: "Keep a session across turns, observe React surface updates and dispose the store when the conversation ends."
+---
+
+# Manage live surfaces
+
+Use one store per conversation and creating agent when a follow-up message can update an earlier form. Feed each incoming frame once. Coordinate routing outside the visual component so rerenders cannot replay operations.
+
+```ts
+import { basicCatalogId } from '@threadplane/a2ui';
+import { createA2uiSurfaces } from '@threadplane/content/a2ui';
+
+const store = createA2uiSurfaces({
+  send: (frame, metadata) => console.log(frame, metadata)
+});
+store.apply({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'booking', catalogId: basicCatalogId,
+    dataModel: { city: 'Lisbon' },
+    components: [{ id: 'root', component: 'Text', text: { '@path': '/city' } }]
+  }
+});
+store.setValue('booking', '/city', 'Porto');
+```
+
+## Observe the store
+
+Inside a component, subscribe with `useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)`. Map `snapshot.surfaces` to `<A2uiSurface key={surface.surfaceId} surface={surface} surfaces={store} />`.
+
+The store publishes a snapshot after the surface has a root. Each snapshot owns its component descriptors and data. Earlier snapshots stay unchanged. Local edits update the model without submitting a turn. `store.runtime` is the same session used by the standalone renderer.
+
+## End a session
+
+Unsubscribe any manual listeners and call `store.dispose()`. A `deleteSurface` frame removes one surface while leaving other forms intact. Avoid recycling an old surface handle after deletion. If each response is self-contained, the [chat renderer](/docs/react/chat/a2ui/overview) handles the message lifetime for you.

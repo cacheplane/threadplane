@@ -7,9 +7,11 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 import {
   cockpitManifest,
   type CockpitManifestEntry,
@@ -39,6 +41,19 @@ import {
 const isTabletViewport = () =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(min-width: 48rem) and (max-width: 63.999rem)').matches;
+
+// The toolbar has separate phone and tablet drawers. Avoid building an
+// invisible second tree of navigation controls and API exports below 64rem.
+const compactToolbar = '(max-width: 63.999rem)';
+const isCompactToolbar = () =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia(compactToolbar).matches;
+const subscribeToolbar = (notify: () => void) => {
+  const query = window.matchMedia?.(compactToolbar);
+  query?.addEventListener('change', notify);
+  return () => query?.removeEventListener('change', notify);
+};
+const serverCompactToolbar = () => false;
 
 const toLabel = (value: string) =>
   value
@@ -124,10 +139,19 @@ export interface WorkspaceShellProps {
   readonly contextPaneLabel?: string;
   readonly mobileDialogLabel?: string;
   readonly mobileTitle?: string;
+  /** Title of the tablet context surface; defaults to `${mobileTitle} context`. */
+  readonly tabletContextTitle?: string;
   readonly renderContextPane?: WorkspaceContextPaneRenderer;
   readonly renderContextHeader?: WorkspaceContextPaneRenderer;
   readonly onContextAction?: (action: string) => void;
   readonly onMobileModalPresenceChange?: (present: boolean) => void;
+  /**
+   * Where the toolbar layout renders its phone navigation trigger. A host with
+   * a persistent header (the website) supplies a slot there so the control
+   * lives in the header instead of the sub-bar. Absent or null, the trigger
+   * stays in the toolbar. The tablet trigger is unaffected.
+   */
+  readonly mobileNavigationTriggerContainer?: Element | null;
 }
 
 export function WorkspaceShell({
@@ -146,12 +170,20 @@ export function WorkspaceShell({
   contextPaneLabel = 'Workspace context',
   mobileDialogLabel = 'Workspace control plane',
   mobileTitle = 'Workspace',
+  tabletContextTitle,
   renderContextPane,
   renderContextHeader,
   onContextAction,
   onMobileModalPresenceChange,
+  mobileNavigationTriggerContainer,
 }: WorkspaceShellProps) {
   const toolbarLayout = navigationLayout === 'toolbar';
+  const compact = useSyncExternalStore(
+    subscribeToolbar,
+    isCompactToolbar,
+    serverCompactToolbar
+  );
+  const showDesktopNavigation = !toolbarLayout || !compact;
   const defaultNavigationWidth = toolbarLayout ? 264 : undefined;
   const RootElement = rootElement;
   const rootRef = useRef<HTMLElement>(null);
@@ -378,6 +410,23 @@ export function WorkspaceShell({
     </h2>
   );
 
+  const mobileNavigationTrigger = (
+    <button
+      ref={mobileNavigationTriggerRef}
+      type="button"
+      className="workspace-mobile-navigation-trigger"
+      aria-expanded={isNavigationOpen}
+      onClick={() => {
+        setActiveUtility(null);
+        setUtilityOpenedOverlay(false);
+        setIsNavigationOpen(true);
+      }}
+    >
+      <Menu size={18} aria-hidden="true" />
+      <span data-workspace-navigation-label="">Browse docs</span>
+    </button>
+  );
+
   return (
     <RootElement
       ref={rootRef}
@@ -402,17 +451,19 @@ export function WorkspaceShell({
         inert={isMobileModalActive ? true : undefined}
         aria-hidden={isMobileModalActive ? true : undefined}
       >
-        <CockpitControlPlane
-          {...controlPlaneProps}
-          layout={toolbarLayout ? 'pane' : 'full'}
-          onUtilityDismissed={
-            toolbarLayout
-              ? () => toolbarUtilityTriggerRef.current?.focus()
-              : undefined
-          }
-          onModeSelected={handlePrimaryModeSelected}
-        />
-        {resizableNavigation && (
+        {showDesktopNavigation && (
+          <CockpitControlPlane
+            {...controlPlaneProps}
+            layout={toolbarLayout ? 'pane' : 'full'}
+            onUtilityDismissed={
+              toolbarLayout
+                ? () => toolbarUtilityTriggerRef.current?.focus()
+                : undefined
+            }
+            onModeSelected={handlePrimaryModeSelected}
+          />
+        )}
+        {resizableNavigation && showDesktopNavigation && (
           <NavigationResizeHandle
             width={navigationWidth}
             defaultWidth={defaultNavigationWidth}
@@ -456,7 +507,7 @@ export function WorkspaceShell({
       <MobileNavOverlay
         controlPlaneProps={controlPlaneProps}
         dialogLabel={`${mobileDialogLabel} context`}
-        title={`${mobileTitle} context`}
+        title={tabletContextTitle ?? `${mobileTitle} context`}
         variant="tablet"
         controlPlaneLayout="pane"
         isOpen={isTabletContextOpen}
@@ -511,26 +562,16 @@ export function WorkspaceShell({
             }}
             navigationTriggers={
               <>
-                <button
-                  ref={mobileNavigationTriggerRef}
-                  type="button"
-                  className="workspace-mobile-navigation-trigger"
-                  aria-label="Open navigation"
-                  aria-expanded={isNavigationOpen}
-                  onClick={() => {
-                    setActiveUtility(null);
-                    setUtilityOpenedOverlay(false);
-                    setIsNavigationOpen(true);
-                  }}
-                >
-                  <Menu size={18} aria-hidden="true" />
-                  <span>Browse docs</span>
-                </button>
+                {mobileNavigationTriggerContainer
+                  ? createPortal(
+                      mobileNavigationTrigger,
+                      mobileNavigationTriggerContainer
+                    )
+                  : mobileNavigationTrigger}
                 <button
                   ref={tabletContextTriggerRef}
                   type="button"
                   className="workspace-tablet-context-trigger"
-                  aria-label="Open context"
                   aria-expanded={isTabletContextOpen}
                   onClick={() => {
                     setActiveUtility(null);

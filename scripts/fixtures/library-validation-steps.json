@@ -57,18 +57,25 @@
       "sha256": "5e5dda834e87eed8869858040bf808e218c2b3f28a89f0e535cb42b9f706a347"
     },
     {
-      "step": "- name: Build and validate private React foundations",
+      "step": "- name: Build and validate Angular and React packages",
       "lanes": [
         "quality"
       ],
-      "sha256": "49e1e2853d2b70df03007215ced3a8124c72efc871250c9519e9c805b4d9a896"
+      "sha256": "69ca753917f47c513c08bccbb11dec95781c5f4f49fd4fb025f406e63f30a19b"
+    },
+    {
+      "step": "- name: Verify the generative UI engine",
+      "lanes": [
+        "quality"
+      ],
+      "sha256": "54b5ab9f1ea91686762b9cd4d37d08763adff392e7e0f486336a90b83dcd4eb2"
     },
     {
       "step": "- name: Verify isolated backend runtimes and types",
       "lanes": [
         "native"
       ],
-      "sha256": "00ad6a2e55612f21a5b92ae59fc7cbae515548ed617fa6f4e3a1485b8e12bb4b"
+      "sha256": "29127cde7accbcea557ff8a2724cfd84b732afa1d3aacd5fb1f62003ff627654"
     },
     {
       "step": "- name: Set up pinned Python for native approval proof",
@@ -111,7 +118,7 @@
       "lanes": [
         "native"
       ],
-      "sha256": "4cf511603e141dfcbc9ce239230d0849cfee2d0638ba9cb306a90ab1583d186c"
+      "sha256": "6a7adfbe65c07ab0c40305a710706dd75c6d5aefa8133cdb5b23808ad7d94fd3"
     },
     {
       "step": "- name: Verify durable tool ownership and PostgreSQL migration",
@@ -226,6 +233,13 @@
       "sha256": "f3ac7545563d686207960976b93ccd3b3176c5d32790c1170e4ffe65ccec0a4a"
     },
     {
+      "step": "- name: Verify A2UI 1.0 transport and installed native renderers",
+      "lanes": [
+        "packages"
+      ],
+      "sha256": "3c2f710931a422d41b0475bbb944536471c58e3ab52bf67db719eacdc7d41ab5"
+    },
+    {
       "step": "- name: Verify installed owned render state",
       "lanes": [
         "packages"
@@ -245,6 +259,13 @@
         "packages"
       ],
       "sha256": "305c23d400b96e4f4521e6554f9e9af1d5b61becfec167a50a7d07d39da1f07f"
+    },
+    {
+      "step": "- name: Verify decide with the real classifier packages in JavaScript and Python",
+      "lanes": [
+        "packages"
+      ],
+      "sha256": "d3a00e66588046c99c153634b46011e151e007077bb545ba21870847bf270754"
     },
     {
       "step": "- run: node scripts/verify-release-versions.mjs",

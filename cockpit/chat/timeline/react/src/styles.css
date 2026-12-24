@@ -68,12 +68,6 @@ body {
   outline: 2px solid var(--ds-accent, light-dark(#415873, #9dc1ff));
   outline-offset: 3px;
 }
-.timeline-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 1.5rem;
-  min-width: 0;
-}
 .timeline-demo .current-panel,
 .timeline-demo .history-panel,
 .timeline-demo .preview-panel,
@@ -83,15 +77,20 @@ body {
   gap: 1rem;
   min-width: 0;
 }
-.timeline-demo .current-panel,
+.timeline-demo .current-panel {
+  flex: 1;
+  min-height: 0;
+  gap: 0;
+}
+.timeline-demo .current-panel h2 {
+  padding: 0.5rem 1rem;
+}
 .timeline-demo .preview-panel {
-  border: 1px solid var(--ds-border, light-dark(#dce1e7, #666666));
-  border-radius: 0.6rem;
-  padding: 1rem;
-  background: var(--ds-surface, light-dark(white, #1c1c1c));
+  border-top: 1px solid var(--ds-border, light-dark(#dce1e7, #666666));
+  padding-top: 1rem;
 }
 .timeline-demo .checkpoint-picker {
-  max-height: 18rem;
+  max-height: 40dvh;
   overflow-y: auto;
   padding: 0.25rem;
 }
@@ -114,6 +113,8 @@ body {
 }
 .timeline-demo .current-panel > .tp-chat-list {
   flex: 1;
+  min-height: 0;
+  max-height: none;
 }
 .timeline-demo .preview-panel .tp-chat-list {
   max-height: 35dvh;
@@ -140,36 +141,5 @@ body {
 @media (max-width: 48rem) {
   .timeline-demo {
     padding: 1rem;
-  }
-  .timeline-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Keep the application-owned workspace beside its own scrollable transcript. */
-.tp-example.timeline-demo .tp-example__content { overflow: hidden; }
-.tp-example.timeline-demo .timeline-layout {
-  flex: 1;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr);
-  align-items: stretch;
-}
-.tp-example.timeline-demo .current-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-.tp-example.timeline-demo .current-panel > .tp-chat-list {
-  flex: 1;
-  min-height: 0;
-  max-height: none;
-}
-.tp-example.timeline-demo .current-panel > :not(.tp-chat-list) { flex-shrink: 0; }
-.tp-example.timeline-demo .history-panel { min-height: 0; overflow: auto; }
-@media (max-width: 768px) {
-  .tp-example.timeline-demo .timeline-layout {
-    grid-template-rows: minmax(0, 1fr) minmax(0, 20dvh);
-    gap: 8px;
   }
 }

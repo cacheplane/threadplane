@@ -2,9 +2,9 @@
  * The pre-analytics exit beacon: records visitors who leave before PostHog has
  * initialized.
  *
- * posthog-js arrives in a ~60KB chunk that shares the connection with
- * everything else on first load. Measured on production with Lighthouse mobile
- * and devtools throttling, it finished downloading at ~4.2s and sent its first
+ * PostHog's core and extensions share the connection with everything else
+ * on first load. In an earlier production measurement with Lighthouse mobile
+ * and devtools throttling, the SDK finished downloading at ~4.2s and sent its first
  * event — the `$pageview` — at ~4.5s. A visitor on a slow connection who
  * leaves before that is never recorded at all, so every PostHog figure for
  * short mobile visits (bounce rate, session length) is computed only from

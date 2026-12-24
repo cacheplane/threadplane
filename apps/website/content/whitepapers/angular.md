@@ -61,7 +61,9 @@ In the example, the workspace owner remains active while the analyst opens an ev
 
 ### Angular: observe in the injection context
 
-The native Angular observer requires an injection context and returns a readonly signal. The following source-build example receives an already-created session through an injection token. It only displays status. The surrounding application must provide that session and own its disposal.
+Angular's `observeAgent` reads the current session in an injection context and returns a read-only signal.
+Let's pass an existing session to a status component using an injection token.
+The application that provides the session decides when to dispose of it.
 
 <!-- example:session-angular -->
 
@@ -69,21 +71,37 @@ Use local signals for presentation state such as a draft or an expanded evidence
 
 ### React: subscribe to an existing owner
 
-The corresponding native React example receives the same kind of borrowed owner as a prop. It returns the current snapshot through `useAgent`; it does not start a run, submit a message, or stop the session.
+In React, we can pass the same session as a prop.
+`useAgent(session)` reads the snapshot and subscribes to changes.
+Displaying the status doesn't start a run.
 
 <!-- example:session-react -->
 
-React's external-store contract requires a stable snapshot between changes. Threadplane's native hook delegates to that mechanism and releases the subscription on unmount. The current implementation does not supply a server snapshot, so this example is a client integration and makes no SSR or hydration claim. [Primary reference: React useSyncExternalStore](https://react.dev/reference/react/useSyncExternalStore).
+The session must return the same snapshot until something changes.
+`useAgent` can also read an existing snapshot during server rendering without subscribing.
+If you hydrate that view, the first browser snapshot needs to match.
+The separate `useAgentState` hook currently needs a client-only view.
+See [React's external store contract](https://react.dev/reference/react/useSyncExternalStore).
 
-Create effectful application owners outside React rendering under an explicit lifetime policy. A lazy state initializer is not a safe hiding place for a constructor that starts sockets or work: development StrictMode can call initializers more than once. Mounting a view should remain an observation, and a user command should remain a command. [Primary reference: React StrictMode](https://react.dev/reference/react/StrictMode).
+What happens if a component opens a socket while it renders?
+In development, [React Strict Mode](https://react.dev/reference/react/StrictMode) can call the component and its state initializers more than once.
+Create the connection where you can also close it.
 
-### Keep published and native profiles distinct
+### Who owns the session?
 
-Published Angular uses provider-based adapter APIs such as `provideAgent` and `injectAgent`. Native Angular and React use the borrowed-owner pattern shown here and currently require the repository's source-build setup. Even similarly named methods may accept different arguments. The [Angular introduction](https://threadplane.ai/docs/angular/getting-started/introduction) describes the published integration; the [React introduction](https://threadplane.ai/docs/react/getting-started/introduction) explains the native React boundary. Neither is a substitute for the native Angular build instructions.
+If your application already owns a session, both status components can observe it.
+Unmounting either one releases its subscription.
+If you'd like a React subtree to own the session instead, pass a factory to `AgentProvider`.
+Its children can call `useAgent()` without passing a session.
+Unmounting the provider disposes of the sessions it created.
 
-For the native examples, use the [repository setup guide at the researched commit](https://github.com/cacheplane/threadplane/blob/5a66429ecfd86c2777a772af1ae165682c0e4c9f/examples/chat/native/README.md#setup-and-commands) and the [native Angular project targets](https://github.com/cacheplane/threadplane/blob/5a66429ecfd86c2777a772af1ae165682c0e4c9f/examples/chat/native/angular/project.json). That profile uses Node 22 and npm 10, root `npm ci`, then `npx nx build native-conversation-angular --configuration=production` or the corresponding React target. The tooling builds local candidate tarballs and installs isolated consumers using the root lockfile; it compiles against those installed declarations and runtimes. It does not obtain the private native bindings through a public npm installation.
+For the 0.4.0 examples, start with the [Angular introduction](https://threadplane.ai/docs/angular/getting-started/introduction) or [React installation guide](https://threadplane.ai/docs/react/chat/getting-started/installation).
+The React examples use packages built together from one checkout.
+You can test a local reply before choosing a backend.
 
-Serving requires `NATIVE_LANGGRAPH_URL` and `NATIVE_ASSISTANT_ID`; an optional API key stays in the server-side proxy environment. The native Angular consumer installs core, content, Angular, and the candidate LangGraph package. That candidate exposes the native runtime entry point, unlike the ordinary published LangGraph root. Build or serve through the documented targets so imports resolve to the intended profile. The compact observer above still expects the application to supply an existing session through its token; the setup guide demonstrates the surrounding owner and deployment configuration.
+To reproduce the earlier integration, see the [November setup instructions](https://github.com/cacheplane/threadplane/blob/5a66429ecfd86c2777a772af1ae165682c0e4c9f/examples/chat/native/README.md#setup-and-commands) and [Angular project configuration](https://github.com/cacheplane/threadplane/blob/5a66429ecfd86c2777a772af1ae165682c0e4c9f/examples/chat/native/angular/project.json) at the revision used for the research.
+Those examples include the proxy configuration for connecting to LangGraph.
+Keep credentials on the server.
 
 ## Reduce events into coherent observations
 
@@ -117,11 +135,15 @@ A composer has local state: the text being edited, an attachment selection, or a
 
 The user presses Send. The application validates the draft, captures the intended thread and request, and invokes the owner. It tracks whether that submission is being accepted and determines when to clear the draft. If submission is rejected before acceptance, the user should retain useful work. If it is accepted but the result is uncertain, restoring the draft and encouraging another Send can create duplicate work.
 
-The native minimal core session accepts text through `submit`, while published Angular adapters expose a different submission contract. Backend-specific sessions may add options. The status examples above intentionally do not hide this distinction behind a generic submit wrapper. Select the exact profile, then implement the command against its real type.
+The `AgentSession` contract accepts a string or an object with a `message` and optional `blocks` and `state`.
+Let's use a string for the analyst's request.
+If your application also accepts attachments, check that your adapter can send them before enabling the file picker.
 
 Use an event handler for this user intent. Angular template actions and React event callbacks can both delegate to an application service. Rendering should derive whether Send is available; it should not become the mechanism that sends. Reactive read helpers are valuable for loading data, but their cancellation and rerun behavior should not be casually adopted as the ownership policy for mutations. [Primary reference: Angular httpResource guidance](https://angular.dev/guide/http/http-resource).
 
-These paired source-build composers demonstrate one stable borrowed owner. The Angular example uses the injection token from the earlier status example; React receives its owner as a prop. Each keeps the draft local, blocks repeated submission while pending, and clears the draft only for a successful completion outcome.
+Both composers use an existing session.
+Angular gets it from the injection token in the status example and React receives it as a prop.
+Both keep the draft local, prevent a second submission while the first is pending and clear the draft only on success.
 
 <!-- example:composer-angular -->
 
@@ -169,7 +191,10 @@ Approval is a domain transition with an identity, a version, and an authority ch
 
 The invoice application can expose a decision token for proposal P-7 and a flag indicating whether the current view may respond. The token identifies the proposal the user reviewed. The server still verifies identity, permission, expiry, revision, and whether a decision already exists. Disabling a button helps prevent accidental duplicate interaction; it does not enforce those rules.
 
-A minimal core session does not include a universal resume method. The native LangGraph profile has a concrete resume capability, while published Angular and application-owned wrappers use different command shapes. The application should map its explicit approve or decline intent into the selected backend contract and retain the decision's status while that request is in flight.
+A session that can answer interrupts exposes the optional `resume` command.
+Check for it before offering a response.
+Send each answer with the ID of the pending interrupt and check which responses the backend supports.
+Keep the decision visible while the request is in flight.
 
 For a connection failure after approval, show that the decision or operation requires checking. Do not silently turn a retry button into a second approval. If another analyst already declined P-7, update the view with that authoritative result. If the proposal expired, fetch a new proposal and require a new decision on its contents.
 
@@ -190,16 +215,19 @@ The local [Angular interrupt guide](https://threadplane.ai/docs/angular/langgrap
 
 ## Dated compatibility and reference notes
 
-Checked on 7 November 2026. The examples illustrate real repository profiles rather than universal adapter parity. Native core, Angular, and React packages are private at 0.0.0; the published-line Angular packages are 0.3.7. The native observers borrow their owner and release only subscriptions. React's current observer has no server snapshot.
+The upstream review dates to 7 November 2026.
+The 0.4.0 examples use the session and component APIs in the repository.
+A useful check for both observers is to close the status panel while the transcript is still open.
+The transcript should continue to receive updates.
 
 ### Upstream and local support are separate facts
 
 | Area | Upstream research baseline | Repository baseline |
 | --- | --- | --- |
-| Angular | 22 active | Native test baseline 21.1.6; peer range includes 20–22 |
-| React | 19.3 | Native runtime baseline 19.2.4 |
-| AG-UI | Specification 1.0 | Client/core dependency range ^1.0.4 |
-| A2UI | Published specification v1.0 | Local wire constant v0.9 |
+| Angular | 22 active | Tested with 21.2.28, peer range includes 20–22 |
+| React | 19.3 | Tested with 19.2.4 |
+| AG-UI | Specification 1.0 | Client peer ^1.0.4, client and core locked at 1.0.5 |
+| A2UI | Published specification v1.0 | Local wire version `1.0` |
 | json-render | Changelog 0.22.0 | Local dependency 0.16.0 |
 | MCP / A2A | MCP 2026-07-28; A2A 1.0.0 | Protocol discussion is not a blanket implementation claim |
 

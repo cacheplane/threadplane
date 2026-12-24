@@ -53,7 +53,7 @@ it('starts lazily with native input and a nonsensitive connection label', () => 
   expect(ready).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('status', { name: 'Conversation status' }).textContent).toBe('Ready.');
   expect(
-    screen.getByRole('region', { name: 'Runtime connection' }).textContent
+    screen.getByRole('region', { name: 'Runtime connection', hidden: true }).textContent
   ).toContain('Shared runtime');
   expect(screen.queryByText('PRIVATE_ENDPOINT')).toBeNull();
   expect(application.submit).not.toHaveBeenCalled();

@@ -6,7 +6,7 @@ description: How the generative UI example authors a dashboard spec as message c
 
 An agent can return an interface rather than describe it. In this example, the model proposes a declarative json-render layout and the backend validates the operation before publishing the complete specification as assistant message content. The `<chat>` composition classifies that content and mounts it through the `views` registry you supply. The running example is an airline operations dashboard.
 
-Angular is the default Framework. Its render surface can update progressively as message content and state events arrive. Select **React** for the experimental native preview, which publishes confirmed layouts and data together only after verifying the exact saved checkpoint and tool evidence. Graph-state publication does not guarantee that browser painting happens atomically.
+The Angular example renders updates as message content and state events arrive. The [React dashboard example](/docs/react/chat/guides/generative-ui) waits for a saved checkpoint before displaying the layout and its data. For progressive updates, see [streaming in React](/docs/react/chat/guides/streaming).
 
 The detection and rendering are backend-neutral. This page uses `@threadplane/langgraph`; the same registry and store work over [AG-UI](/docs/angular/ag-ui/guides/json-render), where the backend delivers data differently.
 
@@ -68,7 +68,7 @@ The flow is prepare, required decision, admission, bounded execution when needed
 
 Action responses are derived from the executed receipt: an applied operation reports the actual layout or stored data, while rejected decisions, unsupported requests, and unfulfilled operations report no dashboard changes. Read-only interpretation uses model prose followed by an explicit no-change footer. Title generation is best effort and does not stream into the action response.
 
-A malformed decision with no executable calls can be saved as an honest no-op and the conversation can continue. A real failed or malformed tool batch does not become a confirmed native turn merely because the backend retained its prior state or recorded an outcome. The React preview fails closed, keeps its prior confirmed board, and requires **New** before further submissions when saved evidence cannot be confirmed.
+A malformed decision with no executable calls can be saved as an honest no-op and the conversation can continue. A real failed or malformed tool batch does not become a confirmed native turn merely because the backend retained its prior state or recorded an outcome. The React example disables submissions, keeps its prior confirmed board, and requires **New** before further submissions when saved evidence cannot be confirmed.
 
 ### Providing the agent
 
@@ -79,11 +79,17 @@ A malformed decision with no executable calls can be saved as an honest no-op an
 
 ### The view registry and the shared store
 
-The component supplies the two things the specification needs. `views()` maps each `type` a specification can name to an Angular component, and `signalStateStore({})` is the store the `$state` bindings resolve against.
+The component creates its shared store at startup so it can receive state updates immediately. Chat waits for the first json-render spec before loading the renderer and the application's dashboard components.
 
 <ExampleCode file="generative-ui.component.ts" title="generative-ui.component.ts" />
 
-Both travel as inputs on `<chat>`: `[views]` for the registry and `[store]` for the store.
+The `[loadRender]` callback imports a module that exports a `views` map. Each key matches a spec element type. Chat shares the request across messages and keeps using the latest spec and store while the code loads.
+
+<ExampleCode file="dashboard.ts" title="dashboard.ts" />
+
+If your app uses custom expressions, export `directives` or `functions` from that same module. Keep runtime imports of `@json-render/core`, Zod and nested `RenderElementComponent` views there. A static import in the app shell can bring them into the initial bundle.
+
+For small views and tool cards, bind `[views]` directly. Import `views`, `signalStateStore` and `injectRenderHost` from `@threadplane/angular/chat`. Chat needs tool names immediately, so register tool cards in `[views]` even when you also use `[loadRender]`. An explicit view wins if both maps contain the same name.
 
 <Callout type="warning" title="Pass an explicit store or the data never lands">
 `<chat>` forwards only an explicit `[store]` to the generative-UI surface. Without one, the surface falls back to a private store seeded from the specification itself, so the `state_update` payloads never reach the bound props and every card stays a skeleton.
@@ -93,7 +99,7 @@ Both travel as inputs on `<chat>`: `[views]` for the registry and `[store]` for 
 
 The pieces meet in the browser in a fixed order.
 
-The content classifier in `@threadplane/angular/chat` inspects each assistant message as it streams and decides from the start of the content: a `{` is a json-render specification, the `---a2ui_JSON---` sentinel is A2UI, and anything else is markdown. This backend supplies complete validated JSON through the correlated wrapper, rather than streaming raw model-authored JSON into the render surface.
+The content classifier in `@threadplane/angular/chat` inspects each assistant message as it streams and decides from the start of the content and the delivery phase: a `{` followed by `"` or `}` is a possible json-render specification, the `---a2ui_JSON---` sentinel is A2UI, and anything else is markdown. Once the message is complete, a candidate is a specification only if its root element has a type; other JSON renders as markdown. [Three formats in one conversation](#three-formats-in-one-conversation) has the full table. This backend supplies complete validated JSON through the correlated wrapper, rather than streaming raw model-authored JSON into the render surface.
 
 For general streaming specifications, the content goes through `@cacheplane/partial-json`, and a `ParseTreeStore` materializes a best-effort `Spec` from the parse tree on every chunk, so a signal holds a usable specification long before the JSON closes. The composition mounts that specification as `<chat-generative-ui>`, which renders it through `<render-spec>` from `@threadplane/angular/render` using the registry you passed. The surface also receives a `loading` input, true while the agent is still streaming, which a view component can read to draw a placeholder.
 
@@ -181,12 +187,129 @@ An element wires it as `"on": { "click": { "action": "submitForm", "params": {} 
 
 ## A2UI protocol
 
-For agents that emit A2UI payloads, the same classifier detects content prefixed with `---a2ui_JSON---` and hands it to the A2UI renderer instead. Pass `a2uiRenderer()` from `@threadplane/angular/a2ui` to `<chat [a2ui]>` to draw those surfaces with the built-in components, or `a2uiRenderer({ catalog })` for a custom catalog. Without `[a2ui]`, the content shows as its A2UI source text.
+For agents that emit A2UI 1.0 payloads, the same classifier detects content prefixed with `---a2ui_JSON---` and hands it to the A2UI renderer instead. Pass `a2uiRenderer()` from `@threadplane/angular/a2ui` to `<chat [a2ui]>` to draw those surfaces with the built-in components, or `a2uiRenderer({ catalog })` for a custom catalog. Without `[a2ui]`, the content shows as its A2UI source text.
 
+
+## Three formats in one conversation
+
+One conversation can hold a Render spec, an A2UI surface and a Markdown answer with Intelligent UI blocks.
+Chat decides from the content of each assistant message, so an earlier answer keeps its format when the next answer uses another one.
+
+| Format | The agent sends | Your application supplies | Local state lives in |
+| --- | --- | --- | --- |
+| JSON Render | A spec with `root` and `elements` as the whole message | `[views]` or `[loadRender]`, and optionally `[store]` and `[handlers]` | Your store, or a store for that message |
+| A2UI 1.0 | `---a2ui_JSON---` followed by JSONL envelopes as the whole message | `[a2ui]` with `a2uiRenderer()` | The A2UI surface model |
+| Intelligent UI | Markdown with up to four `threadplane-ui-v1` fences | `[intelligentUi]` with an `accepts` predicate | An isolated QuickJS guest for each block |
+
+Picture one airline thread.
+A traveler asks which flight delays to be told about, and a form fits: A2UI.
+The traveler asks for the operations dashboard and then filters it to cancellations, which updates views your application registered: JSON Render.
+The traveler asks what connection time is left if the first flight is 25 minutes late, and the model writes a small calculation with a slider: Intelligent UI.
+Moving that slider sends no request.
+
+<Callout type="warning" title="Intelligent UI is a private preview">
+`@threadplane/intelligent-ui` is not published to npm, so the third format cannot be installed yet.
+JSON Render and A2UI do not depend on it.
+</Callout>
+
+### Placement is separate from format
+
+Format is what the message is.
+Placement is where it renders.
+
+A Render spec or an A2UI stream is placed as the whole message: one surface in place of the text.
+Angular chat shows the message actions on every assistant message, surfaces included.
+An A2UI message can publish several surfaces, and they all belong to that one message.
+
+Intelligent UI blocks are placed inline.
+The message stays Markdown, the blocks render between the prose in order, and the message keeps its actions because the prose is the answer.
+JSON Render and A2UI have no inline form in this release.
+
+### Enabling each format
+
+Each input turns on one format.
+
+```ts
+import { signal } from '@angular/core';
+import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
+// intelligentUiRenderer: from the /angular/chat entry of the preview package.
+
+// In the component that hosts chat.
+// The IDs of the answers your own session received from a route you trust.
+private readonly trusted = signal(new Set<string>());
+
+protected readonly a2ui = a2uiRenderer(); // A2UI 1.0
+protected readonly answers = intelligentUiRenderer({
+  accepts: (message) => this.trusted().has(message.id),
+}); // Intelligent UI
+```
+
+```html
+<chat
+  [agent]="agent"
+  [views]="registry"
+  [store]="store"
+  [a2ui]="a2ui"
+  [intelligentUi]="answers"
+/>
+```
+
+`intelligentUiRenderer` is exported by the `/angular/chat` entry of `@threadplane/intelligent-ui`.
+The example leaves that import line out because the package cannot be installed yet.
+`agent`, `registry` and `store` are the members the earlier sections of this page set up.
+`a2uiRenderer` from `@threadplane/angular/chat/a2ui` defers the A2UI renderer until the first A2UI message; the `@threadplane/angular/a2ui` entry named above loads it eagerly, and both fill `[a2ui]`.
+`[views]`, or `[loadRender]` for a deferred catalog, turns on JSON Render.
+A message is treated as a surface only when its renderer is configured.
+Without `[a2ui]`, an A2UI message shows as its source.
+Without `[intelligentUi]`, or for a message that `accepts` refuses, a block shows as an ordinary code block.
+`<chat-popup>` and `<chat-sidebar>` forward `[intelligentUi]` and `[intelligentUiLabels]` to the inner chat.
+
+### How chat classifies a message
+
+Only assistant messages are classified.
+A user message or a tool result is plain Markdown whatever it contains, so fetched text never reaches your handlers or your store.
+React chat and Angular chat share one decision, `classifyMessageContent` from `@threadplane/content/messages`.
+
+| Content | While streaming | When complete |
+| --- | --- | --- |
+| Empty | Nothing yet | Markdown |
+| Starts with `---a2ui_JSON---` | A2UI | A2UI |
+| A strict prefix of that marker, such as `---` | Nothing yet | Markdown |
+| Starts with `{` followed by `"` or `}` | A possible spec, shown as a placeholder | A spec if its root element has a type, otherwise Markdown |
+| Anything else, including `{name} said hello` | Markdown | Markdown |
+
+<Callout type="info" title="Two behaviors changed on purpose">
+A completed JSON message that is not a renderable spec, such as `{"answer":42}`, now renders as Markdown with its message actions.
+Before, it entered the JSON Render path, downloaded the renderer and showed an empty bubble.
+A truncated spec that can still render keeps rendering.
+
+A completed message that is only a prefix of the A2UI marker, such as `---`, now renders as Markdown.
+Before, it stayed pending forever.
+While it streams it is still withheld.
+</Callout>
+
+### What Copy copies
+
+Copy copies prose.
+For a completed answer with rendered blocks, Copy copies the text with each block removed.
+Program source is never copied in place of the explanation.
+Without `[intelligentUi]`, the blocks show as code and Copy copies the content as it is.
+An answer that is only blocks has no prose, so chat shows no Copy control for it.
+
+### What an Intelligent UI block needs
+
+Three things, and the [Intelligent UI guide](/docs/angular/render/guides/intelligent-ui) covers each one in depth.
+
+- **Authorization by trusted provenance.** `accepts` returns `true` only for a message your own session received from a route you trust. The fence only locates a block. Never decide from the text.
+- **Limits.** A message can hold 4 blocks and 65,536 UTF-16 code units. A block over a limit, an unclosed block and every block of a failed run show a labelled fallback, and a broken block leaves its neighbors usable.
+- **Isolation.** A block runs in a QuickJS guest in a worker with no DOM, no network and no access to your handlers or store. The language is a restricted subset of JSX. Unrestricted browser JavaScript is not supported.
+
+`intelligentUiRenderer({ accepts })` is the ready-made level, `components: { range }` replaces a control, and `injectPartAnswer` is headless.
+The same guide has the [server helpers](/docs/angular/render/guides/intelligent-ui#prompt-and-validate-on-the-server) for TypeScript and Python and the [transports table](/docs/angular/render/guides/intelligent-ui#which-transports-carry-it).
 
 ## Classifying streamed content
 
-Use one classifier per message and feed full snapshots as they arrive. See [createContentClassifier](/docs/api/angular/chat/createContentClassifier) for the generated signal contract.
+Use one classifier per message and feed full snapshots as they arrive. `update(content, phase)` takes the delivery phase as an optional second argument, `'streaming'` unless you pass `'complete'`. Pass the phase of the message so that nothing stays pending after it completes. See [createContentClassifier](/docs/api/angular/chat/createContentClassifier) for the generated signal contract.
 
 ```typescript
 import { createContentClassifier } from '@threadplane/angular/chat';
@@ -217,8 +340,8 @@ const a2uiClassifier = createContentClassifier();
 
 a2uiClassifier.update(
   '---a2ui_JSON---\n' +
-  '{"version":"v0.9","createSurface":{"surfaceId":"s1","catalogId":"https://a2ui.org/specification/v0_9/catalogs/basic/catalog.json"}}\n' +
-  '{"version":"v0.9","updateComponents":{"surfaceId":"s1","components":[{"id":"root","component":"Text","text":"Hi"}]}}\n',
+  '{"version":"1.0","createSurface":{"surfaceId":"s1","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}\n' +
+  '{"version":"1.0","updateComponents":{"surfaceId":"s1","components":[{"id":"root","component":"Text","text":"Hi"}]}}\n',
 );
 
 a2uiClassifier.type();        // 'a2ui'

@@ -19,9 +19,9 @@ import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
   standalone: true,
   imports: [ChatComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="ag-ui/streaming"
       title="AG-UI streaming"
-      description="Watch an ordinary text reply arrive from the connected AG-UI agent. This experimental preview keeps the current conversation until you start a new one. Tools, pauses and uncertain outcomes require a new conversation."
+      description="Watch an ordinary text reply arrive from the connected AG-UI agent. This example keeps the current conversation until you start a new one. Tools, pauses and uncertain outcomes require a new conversation."
     >
       <chat placeholder="Ask a fictional streaming question…" [welcomeDisabled]="true" main [agent]="agent" class="flex-1 min-w-0">
         <p chatFooterStatus role="status" class="example-submission-status">{{ agent.status() === 'running' ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>

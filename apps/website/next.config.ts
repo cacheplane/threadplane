@@ -1,7 +1,10 @@
 import type ApiLegacyRedirects from './api-legacy-redirects.json';
+import type DocsGalleries from './src/lib/docs-galleries.json';
 import type LegacyPaths from './docs-legacy-paths.json';
+import type WhitepaperDownloads from './src/lib/whitepaper-downloads.json';
 import { composePlugins, withNx } from '@nx/next';
 import type { WithNxOptions } from '@nx/next/plugins/with-nx';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -17,9 +20,15 @@ const { resolveDocsBuildRevision }: typeof BuildRevision = createRequire(
 const apiLegacyRedirects: typeof ApiLegacyRedirects = createRequire(
   import.meta.url
 )('./api-legacy-redirects.json');
+const galleries: typeof DocsGalleries = createRequire(import.meta.url)(
+  './src/lib/docs-galleries.json'
+);
 const legacyPaths: typeof LegacyPaths = createRequire(import.meta.url)(
   './docs-legacy-paths.json'
 );
+const whitepaperDownloads: typeof WhitepaperDownloads = createRequire(
+  import.meta.url
+)('./src/lib/whitepaper-downloads.json');
 const { finalizeWebsiteContentTraces }: typeof TraceContent = createRequire(
   import.meta.url
 )('./trace-content.cjs');
@@ -61,6 +70,30 @@ const apiMoves = {
   'langgraph/LangGraphThreadsAdapter':
     'langgraph/createLangGraphThreadDirectory',
 };
+
+// These 0.4.0 exports describe the older wire format. Keep links to their
+// contracts without presenting the names as exports of the 1.0 runtime.
+const a2uiArchive = 'shared/a2ui/reference/sdk-0-4-0';
+const archivedA2uiMoves = [
+  ...moveDocs(
+    'api/a2ui/:name(A2uiClientCapabilities|A2uiClientDataModel|A2uiTheme)',
+    a2uiArchive + '#client-metadata'
+  ),
+  ...moveDocs(
+    'api/a2ui/:name(resolveDynamic|A2uiScope|isFunctionCall|isPathRef)',
+    a2uiArchive + '#dynamic-values'
+  ),
+  ...moveDocs(
+    'api/a2ui/:name(A2uiFunctionContext|A2uiFunctionImpl|A2uiFunctionRegistry|createA2uiFunctionRegistry)',
+    a2uiArchive + '#client-functions'
+  ),
+  ...moveDocs(
+    'api/content/a2ui/:name(A2uiCheckFailure|A2uiValidationErrorMessage|createA2uiActionMessage|evaluateA2uiChecks|resolveA2uiValue)',
+    a2uiArchive + '#validation-and-actions'
+  ),
+  ...moveDocs('api/langgraph/A2uiClientCapabilities', a2uiArchive + '#langgraph-sessions'),
+  ...moveDocs('api/react/a2ui/a2uiClientCapabilities', a2uiArchive + '#react-catalogs'),
+];
 
 const adapterMoves = ['ag-ui', 'langgraph'].flatMap((adapter) => [
   ...['injectAgent', 'provideAgent', 'AgentConfig'].flatMap((name) =>
@@ -118,6 +151,10 @@ export const nextConfig: WithNxOptions = {
   // keep `next dev` from writing a second, generated copy into this app.
   agentRules: false,
   experimental: {
+    // The on-demand route cache uses literal filenames just like prerendering.
+    // Keep it in memory on case-insensitive volumes so e.g. MockAgent and
+    // mockAgent stay distinct after the first request (see apiStaticParams).
+    isrFlushToDisk: !existsSync(join(websiteAppDir, 'NEXT.CONFIG.TS')),
     // Next 16.4 made `next build` shell out to the `tsc` CLI by default. That
     // applies project-reference file-list rules and checks spec files, which
     // the in-process checker this app has always used does not. Keep the
@@ -146,6 +183,10 @@ export const nextConfig: WithNxOptions = {
       '../../cockpit/**/*.py',
       '../../cockpit/**/*.ts',
       '../../cockpit/**/*.tsx',
+      '../../cockpit/render/intelligent-ui/*.mts',
+      '../../libs/intelligent-ui/demo/answer-view.ts',
+      '../../libs/intelligent-ui/demo/chart.ts',
+      '../../libs/intelligent-ui/demo/react.tsx',
       '../../deployments/ag-ui-mastra/*.mjs',
       '../../nx.json',
       // The docs search route reads these at request time. Unlike
@@ -172,6 +213,13 @@ export const nextConfig: WithNxOptions = {
       moveDocs(`api/${from}`, `api/${to}`)
     ),
     ...adapterMoves,
+    ...archivedA2uiMoves,
+    ...['chat', 'angular/chat', 'angular/a2ui'].flatMap((entry) =>
+      moveDocs(
+        `api/${entry}/:name(${legacyPaths.retiredA2ui.join('|')})`,
+        'angular/a2ui/guides/message-protocol'
+      )
+    ),
     ...chatMoves,
     ...packageMoves,
     // Framework entry guides now start with a working conversation.
@@ -222,6 +270,11 @@ export const nextConfig: WithNxOptions = {
     },
   ],
   rewrites: async () => [
+    // Full-page galleries and embedded previews share one static entry per library.
+    ...Object.values(galleries).map(({ path, entry }) => ({
+      source: path,
+      destination: entry,
+    })),
     {
       source: '/ingest/static/:path*',
       destination: 'https://us-assets.i.posthog.com/static/:path*',
@@ -232,6 +285,14 @@ export const nextConfig: WithNxOptions = {
     },
   ],
   headers: async () => [
+    // Browsers prefer the response filename over the link's download attribute.
+    // Keep direct links viewable inline and use the same name when saving.
+    ...Object.values(whitepaperDownloads).map(({ pdf, download }) => ({
+      source: `/${pdf}`,
+      headers: [
+        { key: 'Content-Disposition', value: `inline; filename="${download}"` },
+      ],
+    })),
     {
       source: '/ingest/:path*',
       headers: [

@@ -281,7 +281,7 @@ it('deploys the Website independently while verification waits for both same-run
   assert.match(producer, /node-version: 22/);
   assert.match(producer, /- run: npm ci/);
   const deploy = readNamedStep(producer, 'Build, deploy, and alias the Website preview');
-  assert.equal(createHash('sha256').update(deploy.trimEnd()).digest('hex'), '1b3ee088594724e2f38fdb25f0689663bf91d42a55472e5eb4ff728c94575587', 'preserve the original deployment command and environment');
+  assert.equal(createHash('sha256').update(deploy.trimEnd()).digest('hex'), '8d3102a733632600926220acb630adf34b46ee24188f9389aa7e68d9c0ca9f74', 'preserve the locked deployment command and environment');
   assert.ok(producer.indexOf('Require preview bypass secrets') < producer.indexOf(deploy));
   assert.doesNotMatch(verify, /vercel build|Build, deploy, and alias the Website preview/);
   assert.doesNotMatch(producer, /assemble-examples|download-artifact|playwright|website:deployed-e2e|continue-on-error/);
@@ -318,7 +318,12 @@ it('partitions every original Library step without changing its commands or drop
   assert.match(job, /fail-fast: false/);
   const fixture = JSON.parse(await readFile('scripts/fixtures/library-validation-steps.json', 'utf8'));
   const steps = job.split(/(?=^ {6}- )/m).slice(1);
-  assert.equal(steps.length, fixture.steps.length + 1, 'only the fresh foundation prerequisite is added');
+  assert.equal(steps.length, fixture.steps.length + 2, 'only the foundation prerequisite and tarball verification are added');
+  const packed = readNamedStep(job, 'Verify packed manifests and README install commands');
+  assert.match(packed, /if: matrix\.lane == 'packages'/);
+  assert.match(packed, /run: node scripts\/verify-release-versions\.mjs --packed$/m);
+  const build = job.indexOf('npx nx run-many -t build --projects=$LIBS --configuration=production');
+  assert.ok(build >= 0 && job.indexOf(packed) > build);
   for (const expected of fixture.steps) {
     const step = steps.find(step => step.trimStart().startsWith(expected.step + '\n'));
     assert.ok(step, expected.step);
@@ -336,13 +341,25 @@ it('partitions every original Library step without changing its commands or drop
     } else assert.equal(guards.length, 0, expected.step);
     assert.equal(createHash('sha256').update(normalized.trimEnd()).digest('hex'), expected.sha256, expected.step);
   }
-  const prerequisite = readNamedStep(job, 'Build private foundations for isolated validation');
+  const prerequisite = readNamedStep(job, 'Build SDK packages for isolated validation');
   assert.match(prerequisite, /if: matrix.lane == 'native' \|\| matrix.lane == 'packages'/);
   assert.match(prerequisite, /run: npx nx run-many -t build --projects=\$FOUNDATIONS --parallel=2 --skip-nx-cache/);
   assert.ok(job.indexOf(prerequisite) < job.indexOf('Verify isolated backend runtimes and types'));
   assert.match(readNamedStep(job, 'Verify native owner with pinned Mastra service'), /if: matrix.lane == 'packages'/);
   assert.match(readNamedStep(job, 'Set up pinned Python for native approval proof'), /if: matrix.lane == 'native' \|\| matrix.lane == 'packages'/);
   assert.deepEqual(readJobNeeds(job), ['ci-scope']);
+});
+
+it('checks the packed release after building and before both npm publish paths', async () => {
+  const { steps } = parseYaml(await readFile('.github/workflows/publish.yml', 'utf8')).jobs.publish;
+  const build = steps.findIndex(step => step.run?.includes('nx run-many -t lint,test,build'));
+  const check = steps.findIndex(step => step.run === 'node scripts/verify-release-versions.mjs --packed --tag "$RELEASE_TAG"');
+  assert.ok(build >= 0 && check > build);
+  assert.equal(steps[check].if, undefined);
+  assert.equal(steps[check]['continue-on-error'], undefined);
+  for (const name of ['Publish to npm', 'Publish to npm (dry run)']) {
+    assert.ok(steps.findIndex(step => step.name === name) > check, name);
+  }
 });
 
 it('runs the production copy gate through its minimal target while retaining the full Website suite', async () => {
@@ -558,15 +575,21 @@ it('requires Library validation and its independent package producer for compati
   assert.match(step, /RESULT_LIBRARY_PACKAGE: \$\{\{ needs.library-package.result \}\}/);
 });
 
-it('pins every Vercel CLI invocation and its estree dependency to available releases', async () => {
+it('runs every Vercel invocation from the audited tool lock', async () => {
   const workflow = withoutYamlCommentLines(await readFile('.github/workflows/ci.yml', 'utf8'));
-  const invocations = [...workflow.matchAll(/\bnpm exec[^\n]*?-- vercel(?=\s)/g)];
-  assert.equal(invocations.length, 19, 'cover every preview, promotion, and demo CLI invocation');
-  for (const invocation of invocations) {
-    assert.equal(invocation[0], 'npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel',
-      'keep the verified CLI and avoid the published estree version with a missing tarball');
+  const manifest = JSON.parse(await readFile('tools/cli/vercel/package.json', 'utf8'));
+  assert.equal(manifest.dependencies.vercel, '64.2.0');
+  assert.equal(manifest.dependencies['@types/estree'], '1.0.8');
+  assert.doesNotMatch(workflow, /(?:npx|npm exec).*\bvercel\b/);
+  let count = 0;
+  for (const name of ['website-preview-deploy', 'website-preview-e2e', 'deploy', 'demo-deploy', 'ag-ui-demo-deploy']) {
+    const job = readJobBlock(workflow, name);
+    const commands = [...job.matchAll(/(?:^\s+|run: |\$\(|8m )vercel (?:pull|build|deploy|inspect|alias|promote)\b/gm)];
+    const setup = job.indexOf('bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"');
+    assert.ok(setup >= 0 && setup < commands[0]?.index, name);
+    count += commands.length;
   }
-  assert.doesNotMatch(workflow, /\bnpx\s+vercel(?:@|\s)/, 'no floating CLI dependency installation');
+  assert.equal(count, 19);
 });
 
 it('partitions preview builds without weakening provenance or production assembly', async () => {
@@ -601,6 +624,15 @@ it('partitions preview builds without weakening provenance or production assembl
   assert.match(readNamedStep(preview, 'Build and assemble Angular examples for the preview'), /npx tsx scripts\/assemble-examples.ts --skip-build --build-artifacts=output\/website-preview-downloads/);
   assert.doesNotMatch(readNamedStep(readJobBlock(workflow, 'deploy'), 'Build and assemble Angular examples'), /--skip-build|--build-artifacts/);
 });
+
+for (const jobName of ['deploy', 'ag-ui-demo-deploy', 'website-preview-e2e']) {
+  it(`keeps Python setup without saving an empty uv cache in ${jobName}`, async () => {
+    const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
+    const setup = jobs[jobName].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
+    assert.equal(setup?.with?.['python-version'], '3.12');
+    assert.equal(setup.with['enable-cache'], false);
+  });
+}
 
 it('does not save an unused uv package cache for Website example build shards', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
@@ -770,10 +802,27 @@ function readNamedStep(job, name) {
   return job.slice(start, end);
 }
 
+it('pins each deployment base image by digest', async () => {
+  const files = spawnSync('git', ['ls-files', '-z', '*Dockerfile*'], { encoding: 'utf8' });
+  assert.equal(files.status, 0, files.stderr);
+  assert.ok(files.stdout.includes('deployments/company-scraper/Dockerfile'));
+  for (const file of files.stdout.split('\0').filter(Boolean)) {
+    const stages = new Set();
+    const dockerfile = await readFile(file, 'utf8');
+    const from = /^[ \t]*FROM\s+(?:--platform=\S+\s+)?(\S+)(?:\s+AS\s+(\S+))?/gim;
+    const bases = [...dockerfile.matchAll(from)];
+    assert.ok(bases.length, file);
+    for (const [, image, stage] of bases) {
+      if (!stages.has(image)) assert.match(image, /@sha256:[0-9a-f]{64}$/, file);
+      if (stage) stages.add(stage);
+    }
+  }
+});
+
 const pinnedPostgresImage =
-  'public.ecr.aws/docker/library/postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d';
+  'public.ecr.aws/docker/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93';
 const pinnedPostgresMirror =
-  'docker.io/library/postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d';
+  'docker.io/library/postgres@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93';
 
 function readStepRunBlock(step) {
   const match = /^ {8}run: \|\n((?:(?: {10}[^\n]*|)\n?)+)/m.exec(step);
@@ -781,9 +830,13 @@ function readStepRunBlock(step) {
   return match[1].replace(/^ {10}/gm, '').trimEnd();
 }
 
+function expectedPostgresBuild(image) {
+  return ['build', '-t', 'postgres:16', '-',
+    `FROM ${image}\nRUN apk upgrade --no-cache && rm /usr/local/bin/gosu\nUSER postgres\n`];
+}
+
 async function runPostgresPreparation(failingCommand, failedPullImages = []) {
-  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
-  const script = readStepRunBlock(readNamedStep(job, 'Prepare pinned PostgreSQL integration image'));
+  const script = 'scripts/prepare-postgres-image.sh';
   const directory = await mkdtemp(join(tmpdir(), 'ci-postgres-preparation-'));
   const log = join(directory, 'docker-arguments.jsonl');
   try {
@@ -792,10 +845,11 @@ async function runPostgresPreparation(failingCommand, failedPullImages = []) {
     await writeFile(docker, `#!${process.execPath}\n` +
       `const { appendFileSync } = require('node:fs');\n` +
       `const args = process.argv.slice(2);\n` +
+      `if (args[0] === 'build') args.push(require('node:fs').readFileSync(0, 'utf8'));\n` +
       `appendFileSync(process.env.DOCKER_ARGUMENT_LOG, JSON.stringify(args) + '\\n');\n` +
       `if (args[0] === process.env.FAIL_DOCKER_COMMAND || (args[0] === 'pull' && JSON.parse(process.env.FAIL_DOCKER_PULL_IMAGES).includes(args[1]))) process.exit(args[0] === 'pull' ? 41 : 42);\n`);
     await chmod(docker, 0o755);
-    const result = spawnSync('/bin/bash', ['-e', '-c', script], {
+    const result = spawnSync('/bin/bash', [script], {
       encoding: 'utf8',
       env: {
         ...process.env,
@@ -838,13 +892,9 @@ describe('CI workflow', () => {
     const verify = readNamedStep(job, 'Verify durable tool ownership and PostgreSQL migration');
     assert.equal((job.match(/- name: Prepare pinned PostgreSQL integration image/g) ?? []).length, 1);
     assert.equal(pinnedPostgresMirror.split('@')[1], pinnedPostgresImage.split('@')[1]);
-    assert.equal(readStepRunBlock(prepare),
-      `postgres_image='${pinnedPostgresImage}'\n` +
-      `if ! docker pull "$postgres_image"; then\n` +
-      `  postgres_image='${pinnedPostgresMirror}'\n` +
-      `  docker pull "$postgres_image"\n` +
-      `fi\n` +
-      `docker tag "$postgres_image" postgres:16`);
+    assert.equal(withoutLibraryLaneGuard(prepare).trimEnd(),
+      '      - name: Prepare pinned PostgreSQL integration image\n' +
+      '        run: bash scripts/prepare-postgres-image.sh');
     assert.equal(job.slice(job.indexOf(prepare) + prepare.length).trimStart().startsWith(verify.trimStart()), true,
       'the real verifier must be the next GitHub step after successful preparation');
     for (const step of [prepare, verify]) {
@@ -858,10 +908,10 @@ describe('CI workflow', () => {
     assert.match(source, /await migrationScenario\(\)/);
   });
 
-  it('executes the production PostgreSQL preparation block with exactly the pinned pull and local tag', async () => {
+  it('executes the production PostgreSQL preparation block with exactly the pinned pull and local build', async () => {
     const { result, calls } = await runPostgresPreparation();
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(calls, [['pull', pinnedPostgresImage], ['tag', pinnedPostgresImage, 'postgres:16']]);
+    assert.deepEqual(calls, [['pull', pinnedPostgresImage], expectedPostgresBuild(pinnedPostgresImage)]);
   });
 
   it('uses the identical pinned mirror only after the primary pull fails', async () => {
@@ -870,29 +920,29 @@ describe('CI workflow', () => {
     assert.deepEqual(calls, [
       ['pull', pinnedPostgresImage],
       ['pull', pinnedPostgresMirror],
-      ['tag', pinnedPostgresMirror, 'postgres:16'],
+      expectedPostgresBuild(pinnedPostgresMirror),
     ]);
   });
 
-  it('stops before tagging when both pinned registry pulls fail', async () => {
+  it('stops before building when both pinned registry pulls fail', async () => {
     const { result, calls } = await runPostgresPreparation('pull');
     assert.equal(result.status, 41, result.stderr);
     assert.deepEqual(calls, [['pull', pinnedPostgresImage], ['pull', pinnedPostgresMirror]]);
   });
 
-  it('fails without a mirror pull when tagging the primary image fails', async () => {
-    const { result, calls } = await runPostgresPreparation('tag');
+  it('fails without a mirror pull when building from the primary image fails', async () => {
+    const { result, calls } = await runPostgresPreparation('build');
     assert.equal(result.status, 42, result.stderr);
-    assert.deepEqual(calls, [['pull', pinnedPostgresImage], ['tag', pinnedPostgresImage, 'postgres:16']]);
+    assert.deepEqual(calls, [['pull', pinnedPostgresImage], expectedPostgresBuild(pinnedPostgresImage)]);
   });
 
-  it('fails without another pull when tagging the fallback image fails', async () => {
-    const { result, calls } = await runPostgresPreparation('tag', [pinnedPostgresImage]);
+  it('fails without another pull when building from the fallback image fails', async () => {
+    const { result, calls } = await runPostgresPreparation('build', [pinnedPostgresImage]);
     assert.equal(result.status, 42, result.stderr);
     assert.deepEqual(calls, [
       ['pull', pinnedPostgresImage],
       ['pull', pinnedPostgresMirror],
-      ['tag', pinnedPostgresMirror, 'postgres:16'],
+      expectedPostgresBuild(pinnedPostgresMirror),
     ]);
   });
 
@@ -973,7 +1023,7 @@ describe('CI workflow', () => {
     const step = readNamedStep(job, 'Verify native conversation tooling');
     assert.match(step, /run: npx nx run native-conversation-react:tooling-test\s*$/);
     assert.ok(job.indexOf(step) > job.indexOf('- run: npm ci'));
-    assert.ok(job.indexOf(step) < job.indexOf('Build and validate private React foundations'));
+    assert.ok(job.indexOf(step) < job.indexOf('Build and validate Angular and React packages'));
     assert.doesNotMatch(withoutLibraryLaneGuard(step), /continue-on-error|\|\|\s*true|set\s+\+e|if:/);
     assert.equal((job.match(/npx nx run native-conversation-\w+:tooling-test/g) ?? []).length, 1, 'shared tooling runs once');
     for (const framework of ['react', 'angular']) {
@@ -1034,7 +1084,7 @@ describe('CI workflow', () => {
   it('requires the native same-document review after foundations and Chromium, keeping early tests independent', async () => {
     const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
     const early = job.indexOf('node --test scripts/react-parity/*.spec.mjs fixtures/react-parity/traces.spec.mjs');
-    const build = job.indexOf('Build and validate private React foundations');
+    const build = job.indexOf('Build and validate Angular and React packages');
     const chromium = job.indexOf(CHROMIUM_INSTALL);
     const review = job.indexOf('node scripts/react-parity/review-native-ag-ui.mjs --verify');
     assert.ok(early >= 0 && early < build);
@@ -1044,7 +1094,7 @@ describe('CI workflow', () => {
   it('requires the installed LangGraph package proof after the library build and Chromium while preserving framework-only package gates', async () => {
     const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
     const candidate = job.indexOf('node scripts/react-parity/verify-langgraph-package.mjs');
-    assert.ok(candidate > job.indexOf('Build and validate private React foundations'));
+    assert.ok(candidate > job.indexOf('Build and validate Angular and React packages'));
     assert.ok(candidate > job.indexOf(CHROMIUM_INSTALL));
     // The proof packs dist/libs/langgraph, so the production library build comes first.
     assert.ok(candidate > job.indexOf('run-many -t build --projects=$LIBS --configuration=production'));
@@ -1062,7 +1112,7 @@ describe('CI workflow', () => {
     const step = readNamedStep(job, 'Verify installed owned Markdown');
     assert.match(step, /node scripts\/react-parity\/verify-markdown\.mjs/);
     assert.doesNotMatch(withoutLibraryLaneGuard(step), /continue-on-error|\|\|\s*true|if:/);
-    assert.ok(job.indexOf('Build and validate private React foundations') < job.indexOf('Verify installed owned Markdown'));
+    assert.ok(job.indexOf('Build and validate Angular and React packages') < job.indexOf('Verify installed owned Markdown'));
     assert.ok(job.indexOf('Install Chromium for packed runtime consumers') < job.indexOf('Verify installed owned Markdown'));
     for (const command of ['verify-ag-ui-package.mjs', 'verify-langgraph-package.mjs', 'review-native-ag-ui.mjs --verify', 'verify-packages.mjs', 'verify-angular-package.mjs']) assert.ok(job.includes(command));
   });
@@ -1070,7 +1120,7 @@ describe('CI workflow', () => {
   it('requires the installed AG-UI package proof after the library build, Chromium and service setup without replacing source proofs', async () => {
     const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
     const candidate = job.indexOf('node scripts/react-parity/verify-ag-ui-package.mjs');
-    for (const prerequisite of ['Build and validate private React foundations', CHROMIUM_INSTALL, 'npm ci --prefix deployments/ag-ui-mastra', 'npm test --prefix deployments/ag-ui-mastra']) assert.ok(candidate > job.indexOf(prerequisite));
+    for (const prerequisite of ['Build and validate Angular and React packages', CHROMIUM_INSTALL, 'npm ci --prefix deployments/ag-ui-mastra', 'npm test --prefix deployments/ag-ui-mastra']) assert.ok(candidate > job.indexOf(prerequisite));
     // The proof packs dist/libs/ag-ui, so the production library build comes first.
     assert.ok(candidate > job.indexOf('run-many -t build --projects=$LIBS --configuration=production'));
     assert.ok(job.match(/LIBS: ([^\n]+)/)?.[1].split(',').includes('ag-ui'));
@@ -1139,7 +1189,7 @@ describe('CI workflow', () => {
     assert.match(source, /node --test scripts\/react-parity\/\*\.spec\.mjs fixtures\/react-parity\/traces\.spec\.mjs/);
     assert.match(source, /inventory\.mjs --check/);
     assert.match(source, /node scripts\/react-parity\/verify-boundaries\.mjs/);
-    const build = readNamedStep(job, 'Build and validate private React foundations');
+    const build = readNamedStep(job, 'Build and validate Angular and React packages');
     assert.ok(job.includes(`FOUNDATIONS: ${foundationProjects.join(',')}`));
     assert.match(job, /LIBS: langgraph,ag-ui,a2ui,telemetry/);
     assert.match(build, /run-many -t lint test type-tests build --projects=\$FOUNDATIONS/);
@@ -1168,7 +1218,7 @@ describe('CI workflow', () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const promotes = workflow
       .split('\n')
-      .filter((line) => line.includes('-- vercel promote'));
+      .filter((line) => line.includes('vercel promote'));
 
     assert.ok(promotes.length >= 1, 'expected the Website promotion');
     for (const line of promotes) {
@@ -1535,7 +1585,7 @@ describe('CI workflow', () => {
     assert.match(previewStep, /id:\s*deploy_website/);
     assert.match(
       previewStep,
-      /-- vercel deploy[^\n]*--prebuilt[^\n]*--prod[^\n]*--skip-domain/
+      /vercel deploy[^\n]*--prebuilt[^\n]*--prod[^\n]*--skip-domain/
     );
     assert.match(previewStep, /new URL\(process\.argv\[1\]\)/);
     assert.match(previewStep, /process\.stdout\.write\(parsed\.origin\)/);
@@ -1559,7 +1609,7 @@ describe('CI workflow', () => {
     assert.match(freshnessStep, /fresh=true.*GITHUB_OUTPUT/);
     assert.match(
       promoteStep,
-      /-- vercel promote "\$\{\{ steps\.deploy_website\.outputs\.deployment_url \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\} --yes/
+      /vercel promote "\$\{\{ steps\.deploy_website\.outputs\.deployment_url \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\} --yes/
     );
     assert.match(
       promoteStep,
@@ -1654,25 +1704,25 @@ describe('CI workflow', () => {
     );
     assert.match(examples, /working-directory:\s*deploy\/examples/);
     assert.match(examples, /"projectName":"threadplane-examples"/);
-    assert.match(examples, /-- vercel pull --yes --environment=preview/);
-    assert.match(examples, /-- vercel deploy --prebuilt --yes/);
+    assert.match(examples, /vercel pull --yes --environment=preview/);
+    assert.match(examples, /vercel deploy --prebuilt --yes/);
     assert.doesNotMatch(examples, /--prod/);
     assert.match(examples, /set -euo pipefail/);
     assert.match(examples, /new URL\(process\.argv\[1\]\)/);
     assert.match(
       examples,
-      /-- vercel alias set "\$url" "\$\{\{ steps\.aliases\.outputs\.examples \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/
+      /vercel alias set "\$url" "\$\{\{ steps\.aliases\.outputs\.examples \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/
     );
 
     assert.match(website, /"projectName":"threadplane"/);
-    assert.match(website, /-- vercel pull --yes --environment=preview/);
+    assert.match(website, /vercel pull --yes --environment=preview/);
     assert.match(
       website,
       /NEXT_PUBLIC_COCKPIT_RUNTIME_BASE_URL:\s*https:\/\/\$\{\{ steps\.aliases\.outputs\.examples \}\}/
     );
     assert.match(website, /GROWTH_FORM_POLICY:\s*growth_v1/);
-    assert.match(website, /-- vercel build --token/);
-    assert.match(website, /-- vercel deploy --prebuilt --archive=tgz --yes/);
+    assert.match(website, /vercel build --token/);
+    assert.match(website, /vercel deploy --prebuilt --archive=tgz --yes/);
     assert.doesNotMatch(website, /--skip-domain/);
     assert.doesNotMatch(website, /--prod/);
     assert.match(website, /set -euo pipefail/);
@@ -1683,14 +1733,14 @@ describe('CI workflow', () => {
     // and an overrun that already printed its URL is confirmed explicitly
     // instead of failing a deployment that succeeded.
     for (const step of [examples, website]) {
-      assert.match(step, /timeout --kill-after=10s 8m npm exec[^\n]*-- vercel deploy --prebuilt[^\n]*> "\$deploy_log" \|\| deploy_status=\$\?/);
-      assert.doesNotMatch(step, /-- vercel deploy[^\n]*\| tail/);
+      assert.match(step, /timeout --kill-after=10s 8m vercel deploy --prebuilt[^\n]*> "\$deploy_log" \|\| deploy_status=\$\?/);
+      assert.doesNotMatch(step, /vercel deploy[^\n]*\| tail/);
       assert.match(step, /\[ "\$deploy_status" -ne 124 \] \|\| \[ -z "\$url" \]/);
-      assert.match(step, /-- vercel inspect "\$url" --wait --timeout 4m --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/);
+      assert.match(step, /vercel inspect "\$url" --wait --timeout 4m --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/);
     }
     assert.match(
       website,
-      /-- vercel alias set "\$url" "\$\{\{ steps\.aliases\.outputs\.website \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/
+      /vercel alias set "\$url" "\$\{\{ steps\.aliases\.outputs\.website \}\}" --scope=\$\{\{ secrets\.VERCEL_ORG_ID \}\}/
     );
 
     assert.match(suite, /BASE_URL:\s*https:\/\/\$\{\{ steps\.aliases\.outputs\.website \}\}/);
@@ -1787,7 +1837,7 @@ describe('CI workflow', () => {
     // Each `vercel deploy --prod` must sit behind the freshness gate.
     const promotions = workflow
       .split(/^ {6}- /m)
-      .filter((step) => /-- vercel deploy[^\n]*--prod/.test(step));
+      .filter((step) => /vercel deploy[^\n]*--prod/.test(step));
 
     assert.ok(
       promotions.length >= 4,
@@ -2473,6 +2523,30 @@ describe('guarded current-main manual recovery', () => {
     assert.match(readNamedStep(readJobBlock(workflow, 'ci-guards'), 'Test CI scope classifier'), /scripts\/ci-queue-evidence\.spec\.mjs/);
     assert.match(await readFile('scripts/vite.config.mts', 'utf8'), /'ci-queue-evidence\.spec\.mjs'/);
   });
+  it('runs production smoke after successful deployments even when the queue already verified their prerequisites', async () => {
+    const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
+    const job = readJobBlock(workflow, 'production-smoke');
+    // An explicit status function overrides the implicit success() on skipped ancestors.
+    assert.match(readJobFieldBlock(job, 'if'), /!cancelled\(\)/);
+    const github = { ref: 'refs/heads/main', event_name: 'push' };
+    const needs = Object.fromEntries(readJobNeeds(job).map(name => [name, { result: 'success' }]));
+    needs['ci-scope'].outputs = { main_run: 'true', queue_verified: 'true' };
+    const run = (overrides = {}) => evaluateJobIf(workflow, 'production-smoke', { github, needs, ...overrides });
+    assert.equal(run(), true);
+    assert.equal(run({ cancelled: true }), false);
+    assert.equal(run({ github: { ...github, event_name: 'merge_group' } }), false);
+    assert.equal(run({ github: { ...github, ref: 'refs/heads/other' } }), false);
+    for (const name of Object.keys(needs)) {
+      for (const result of ['skipped', 'failure', 'cancelled']) {
+        assert.equal(run({ needs: { ...needs, [name]: { ...needs[name], result } } }), false, `${name} ${result}`);
+      }
+    }
+    needs['ci-scope'].outputs.queue_verified = 'false';
+    assert.equal(run(), true);
+    assert.equal(run({ github: { ...github, event_name: 'workflow_dispatch' } }), true);
+    needs['ci-scope'].outputs.main_run = 'false';
+    assert.equal(run(), false);
+  });
   it('deploys only after full success in this run or merge-queue evidence for this commit', async () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const parents = readJobNeeds(readJobBlock(workflow, 'deploy'));
@@ -2628,7 +2702,7 @@ it('executes the final Website freshness fence before unchanged-artifact promoti
   const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'deploy');
   const promotion = readNamedStep(job, 'Promote verified Website artifact unchanged');
   assert.match(promotion, /steps.website_promotion_freshness.outputs.fresh == 'true'/);
-  assert.match(promotion, /npm exec[^\n]*?-- vercel promote "\$\{\{ steps.deploy_website.outputs.deployment_url \}\}"/);
+  assert.match(promotion, /vercel promote "\$\{\{ steps.deploy_website.outputs.deployment_url \}\}"/);
 });
 
 it('representative smoke includes the canonical tagged Theming graph', async () => {
@@ -2658,7 +2732,7 @@ it('requires installed native React readiness immediately after owned render sta
   const owner = readNamedStep(job, 'Verify installed owned render state');
   assert.match(owner, /run: node scripts\/react-parity\/verify-render-state\.mjs/);
   assert.equal(job.slice(job.indexOf(owner) + owner.length, job.indexOf(step)).trim(), '', 'readiness immediately follows owner proof');
-  for (const prerequisite of ['Build and validate private React foundations', 'Install Chromium for packed runtime consumers', CHROMIUM_INSTALL]) assert.ok(job.indexOf(prerequisite) >= 0 && job.indexOf(prerequisite) < job.indexOf(step));
+  for (const prerequisite of ['Build and validate Angular and React packages', 'Install Chromium for packed runtime consumers', CHROMIUM_INSTALL]) assert.ok(job.indexOf(prerequisite) >= 0 && job.indexOf(prerequisite) < job.indexOf(step));
 });
 
 
@@ -2672,13 +2746,51 @@ it('runs the Angular list wrapper regression in Firefox on the first chat shard'
   assert.ok(job.indexOf(install) < job.indexOf(regression));
 });
 
+it('verifies the generative UI engine in the Library quality lane', async () => {
+  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'library');
+  const step = readNamedStep(job, 'Verify the generative UI engine');
+  assert.match(step, /if: matrix\.lane == 'quality'/);
+  assert.match(step, /npx nx run-many -t lint test check-package --projects=intelligent-ui --parallel=1 --skip-nx-cache\s*$/);
+  assert.doesNotMatch(step, /continue-on-error|\|\|\s*true|set\s+\+e/);
+  const project = JSON.parse(await readFile('libs/intelligent-ui/project.json', 'utf8'));
+  for (const target of ['lint', 'test', 'check-package']) assert.ok(project.targets[target], target);
+  assert.ok(!project.tags.includes('scope:library'), 'the tag would require an API reference; ci-scope.mjs schedules this job by path');
+});
+
+it('verifies the React generative UI example on the first chat shard', async () => {
+  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
+  const step = readNamedStep(job, 'Verify the React generative UI example');
+  assert.match(step, /if: matrix\.shard == 1/);
+  assert.match(step, /npx nx run-many -t lint test e2e --projects=examples-chat-react --skip-nx-cache\s*$/);
+  assert.doesNotMatch(step, /continue-on-error|\|\|\s*true|set\s+\+e/);
+  // After Chromium and the Python environment, which the e2e target needs.
+  assert.ok(job.indexOf('uv sync') < job.indexOf(step));
+  assert.ok(job.indexOf('browser: chromium') < job.indexOf(step));
+  const project = JSON.parse(await readFile('examples/chat/react/project.json', 'utf8'));
+  assert.equal(project.targets.e2e.options.config, 'examples/chat/react/e2e/playwright.config.ts');
+  assert.equal(project.targets.e2e.options.skipInstall, true);
+  assert.ok(project.tags.includes('scope:examples-chat'), 'a change to the example must schedule this job');
+  assert.match(job, /examples\/chat\/react\/e2e\/test-results\//);
+});
+
+it('runs measured history in all three browsers on the first chat shard', async () => {
+  const job = readJobBlock(await readFile('.github/workflows/ci.yml', 'utf8'), 'examples-chat-e2e');
+  const install = readNamedStep(job, 'Install WebKit for measured history');
+  const regression = readNamedStep(job, 'Verify Angular measured history in Chromium, Firefox and WebKit');
+  for (const step of [install, regression]) assert.match(step, /if: matrix\.shard == 1/);
+  assert.match(install, browserInstallPattern('webkit'));
+  assert.ok(job.indexOf(install) < job.indexOf(regression));
+  assert.match(regression, /npx nx run examples-chat-angular:build-measured-history/);
+  assert.match(regression, /npx playwright test --config examples\/chat\/angular\/measured-history\/playwright.config.ts\s*$/);
+});
+
 it('bounds every Playwright dependency install and configures Ubuntu downloads first', async () => {
   for (const file of ['ci.yml', 'aimock-drift.yml']) {
     const workflow = withoutYamlCommentLines(await readFile(`.github/workflows/${file}`, 'utf8'));
     const steps = workflow.split(/(?=^      - )/m);
     const installs = steps.map((step, index) => ({ step, index })).filter(({ step }) => step.includes(BROWSER_INSTALL_ACTION));
     assert.doesNotMatch(workflow, /npx playwright install/, `${file} installs browsers only through ${BROWSER_INSTALL_ACTION}`);
-    assert.equal(installs.length, file === 'ci.yml' ? 12 : 1, `enumerate actual install callers in ${file}`);
+    assert.equal(installs.length, file === 'ci.yml' ? 13 : 1, `enumerate actual install callers in ${file}`);
     for (const { step, index } of installs) {
       assert.match(step, /timeout-minutes: 10/);
       assert.match(steps[index - 1], /name: Configure bounded Ubuntu package downloads/);

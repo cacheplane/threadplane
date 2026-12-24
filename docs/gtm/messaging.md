@@ -2,21 +2,27 @@
 
 > Operational doc. Hero copy, proof rows, comparison framing, launch lines. Edited by humans as we iterate. The durable category claim lives in [gtm.md §2](../../gtm.md).
 
+## Shared positioning
+
+Threadplane is the open-source UI layer for AI agents. Help people follow progress, inspect generated views, make decisions and return to saved work inside their own applications. The backend owns execution and persistence.
+
+Introduce frameworks on [Angular](https://threadplane.ai/angular) and [React](https://threadplane.ai/react). Explain workflow decisions on [human approvals](https://threadplane.ai/human-in-the-loop) and [durable threads](https://threadplane.ai/durable-threads). Use shared pages for outcomes and architecture. Reserve framework and package specifics for the relevant examples, tutorials and install instructions.
+
 ## Positioning for Angular teams
 
 > For Angular teams building AI agents on LangGraph, AG-UI, or custom backends, Threadplane is the open-source thread-plane for agents: it turns streaming agent events into production-ready Angular experiences: chat, durable threads, interrupts, subagents, planning, memory, generative UI, fallbacks, observability, and tests. Unlike React-first agent UI stacks or raw streaming SDKs, Threadplane is Angular-native, DI-friendly, design-system-first, self-hostable, and built for enterprise Angular apps.
 
 ## Homepage and discovery
 
-Lead with **The open source (and free) threadplane for agents**. Keep the homepage focused on what people can do across frameworks and runtimes. Link to both the [React quickstart](https://threadplane.ai/docs/react/getting-started/quickstart) and the [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart). Explain React’s source-build requirements in setup guidance. Use [Angular AI chat UI](https://threadplane.ai/chat) for that specific product search.
+Lead with **The open source threadplane for agents**. Keep the homepage focused on what people can do across frameworks and runtimes. Link to both the [React quickstart](https://threadplane.ai/docs/react/getting-started/quickstart) and the [Angular quickstart](https://threadplane.ai/docs/angular/getting-started/quickstart). Explain React’s source-build requirements in setup guidance. Use [Angular AI chat UI](https://threadplane.ai/chat) for that specific product search.
 
-The homepage install action opens the versioned commands. The secondary action opens the [generative UI example](https://threadplane.ai/docs/angular/chat/guides/generative-ui?mode=run). The install dialog lists the tested Angular majors and release channel. Source copy lives in `apps/website/src/lib/positioning.ts` and commands in `apps/website/src/lib/installation.ts`.
+The homepage install dialog and the generative UI demo follow the selected framework. The Angular tab shows versioned commands. The React tab explains how to build from source. Shared copy lives in `apps/website/src/lib/positioning.ts` and install commands in `apps/website/src/lib/installation.ts`.
 
 ## The five durable differentiation points
 
 Repeat across the site, comparison pages, and content.
 
-1. **Angular-native, not React-translated.** Signals, DI, OnPush, standalone components, Angular testing patterns, design-system ownership.
+1. **Native framework bindings.** Angular uses signals and dependency injection. React reads snapshots from an application-owned session with a hook. Describe the current availability of each integration.
 2. **Complete agent UI, not just stream plumbing.** Messages, status, errors, tool progress, interrupts, branching/history, thread persistence, reload, fallbacks, tests.
 3. **Generative UI that respects the enterprise design system.** Approved components from your design system; no arbitrary code shipping.
 4. **Enterprise OSS posture.** MIT, no app/runtime content telemetry by default, no required cloud, self-hosting, optional paid support/SLA.
@@ -26,7 +32,7 @@ Repeat across the site, comparison pages, and content.
 
 - "No telemetry" → "**App telemetry off by default**" with link to `libs/telemetry/README.md` for the minimal opt-out package install ping.
 - "All Angular versions" (pricing) → **real compatibility matrix** with supported/experimental/planned/unsupported.
-- A2UI: present Threadplane's support as **"A2UI v0.9 (stable)"** — the implementation targets Google's A2UI v0.9.1 stable release, and every envelope carries `"version": "v0.9"` on the wire.
+- Angular and React support [A2UI 1.0](https://a2ui.org/specification/v1.0-a2ui/) in chat and standalone surfaces. Basic is the default catalog. Foundation is experimental and requires explicit registration.
 - "Threadplane" → **"Threadplane"** (category sweep, with care for substring overlap per existing memory note).
 
 ## Contact page (Direction A.v2, locked)

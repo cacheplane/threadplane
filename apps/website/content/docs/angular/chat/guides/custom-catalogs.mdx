@@ -5,7 +5,7 @@ description: Compose custom component catalogs for generative UI using ViewRegis
 
 # Custom Catalogs
 
-Both json-render specs and A2UI surfaces render through a `ViewRegistry`. Compose catalogs using `views`, `withViews`, and `withoutViews` from `@threadplane/angular/render`. Pass a json-render catalog to `<chat>` through `[views]`. Pass an A2UI catalog through `[a2ui]`, as `a2uiRenderer({ catalog })` from `@threadplane/angular/a2ui`.
+Both json-render specs and A2UI surfaces render through a `ViewRegistry`. Compose catalogs using `views`, `withViews`, and `withoutViews` from `@threadplane/angular/chat`. Pass a json-render catalog to `<chat>` through `[views]`. Pass an A2UI catalog through `[a2ui]`, as `a2uiRenderer({ catalog })` from `@threadplane/angular/a2ui`.
 
 ## Using the Built-In A2UI Catalog
 
@@ -24,7 +24,7 @@ protected readonly a2ui = a2uiRenderer();
 ## Adding Custom Components
 
 ```typescript
-import { withViews } from '@threadplane/angular/render';
+import { withViews } from '@threadplane/angular/chat';
 import { a2uiBasicCatalog, a2uiRenderer } from '@threadplane/angular/a2ui';
 
 const catalog = withViews(a2uiBasicCatalog(), {
@@ -45,7 +45,7 @@ If the page also renders json-render specs with the same components, bind the ca
 ## Overriding Built-In Components
 
 ```typescript
-import { views } from '@threadplane/angular/render';
+import { views } from '@threadplane/angular/chat';
 import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
 
 const catalog = views({
@@ -57,7 +57,7 @@ const catalog = views({
 ## Removing Components
 
 ```typescript
-import { withoutViews } from '@threadplane/angular/render';
+import { withoutViews } from '@threadplane/angular/chat';
 import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
 
 const catalog = withoutViews(a2uiBasicCatalog(), 'Modal', 'Video');
@@ -66,7 +66,7 @@ const catalog = withoutViews(a2uiBasicCatalog(), 'Modal', 'Video');
 ## Custom-Only (No A2UI)
 
 ```typescript
-import { views } from '@threadplane/angular/render';
+import { views } from '@threadplane/angular/chat';
 
 const catalog = views({
   Chart: MyChartComponent,

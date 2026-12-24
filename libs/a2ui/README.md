@@ -1,6 +1,6 @@
 # @threadplane/a2ui
 
-The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](https://github.com/cacheplane/threadplane), the open-source thread-plane for agents, targeting the **A2UI v0.9.1 stable release**. It defines the wire format an agent uses to drive a UI surface, plus the parser and resolver that read it — framework-agnostic, pure TypeScript, no Angular dependency, usable in any TypeScript environment.
+The TypeScript runtime for [Threadplane](https://github.com/cacheplane/threadplane) handles A2UI 1.0 messages, model changes, validation and actions. The same runtime powers the native Angular and React renderers.
 
 <p align="center">
   <a href="https://www.npmjs.com/package/@threadplane/a2ui">
@@ -11,134 +11,105 @@ The A2UI (Agent-to-UI) protocol layer behind generative UI in [Threadplane](http
   </a>
 </p>
 
-## What it does
-
-- **Protocol type system** — full TypeScript type vocabulary for every A2UI v0.9 message, component, dynamic value, action, and client→agent message.
-- **Streaming message parser** — `createA2uiMessageParser()` returns a stateful parser that accepts JSONL chunks from a streaming agent response and emits typed `A2uiMessage` values as lines complete.
-- **Dynamic value resolution** — `resolveDynamic()` resolves a dynamic value (bare literal or `{ path }` binding) against a client data model; `isPathRef` / `isFunctionCall` guards narrow dynamic values before use.
-- **JSON-pointer utilities** — `getByPointer`, `setByPointer`, and `deleteByPointer` navigate and mutate the A2UI client data model using JSON-pointer paths, including the v0.9 array-delete rule (index set to `undefined`, length preserved).
-- **Runtime-neutral** — pure TypeScript, no runtime dependencies, works in browsers and Node.js alike. Consumed by `@threadplane/angular/chat` to render agent-emitted generative UI.
-
-## Install
+## Installation
 
 ```bash
-npm install --save-exact @threadplane/a2ui@0.4.0-rc.3
+npm install --save-exact @threadplane/a2ui@0.5.0-rc.3
 ```
 
-No peer dependencies required.
+Install the matching framework package for a native renderer. Import the surface from `@threadplane/angular/a2ui` or `@threadplane/react/a2ui`. React applications also import `@threadplane/react/a2ui/styles.css` once.
 
-## Quick start
+## A2UI Basic 1.0
 
-### Parse a streaming A2UI response
+The protocol package includes the 18 Basic components’ schemas, 14 functions, validation, streaming, model updates and action dispatch. The default runtime advertises Basic alone.
 
-```typescript
-import { createA2uiMessageParser } from '@threadplane/a2ui';
-import type { A2uiMessage } from '@threadplane/a2ui';
+Create one runtime per session **and creating agent**. Never share a runtime across agents. An edit updates the local model. An action or function message calls `send`. The host owns transport and delivery errors.
 
-const parser = createA2uiMessageParser();
+```ts
+import { basicCatalogId, createA2uiRuntime, createA2uiStream } from '@threadplane/a2ui';
 
-// Feed chunks as they arrive from your agent's streaming response:
-function onChunk(chunk: string): void {
-  const messages: A2uiMessage[] = parser.push(chunk);
-  for (const msg of messages) {
-    if ('createSurface' in msg) {
-      console.log('New surface:', msg.createSurface.surfaceId);
-    } else if ('updateComponents' in msg) {
-      console.log('Components for:', msg.updateComponents.surfaceId);
-    } else if ('updateDataModel' in msg) {
-      console.log('Data model update at:', msg.updateDataModel.path ?? '/');
-    } else if ('deleteSurface' in msg) {
-      console.log('Delete surface:', msg.deleteSurface.surfaceId);
-    }
+const runtime = createA2uiRuntime({
+  send(message, metadata) {
+    // Send the strict message as application/a2ui+json.
+    // Pass metadata separately through the host transport.
+    console.log(message.version, Object.keys(metadata));
+  },
+});
+const guest = { '@path': '/guest' };
+const checks = [{
+  condition: { '@call': 'required', args: { value: guest } },
+  message: 'Enter a guest name.',
+}];
+runtime.apply({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'booking',
+    catalogId: basicCatalogId,
+    dataModel: { guest: '' },
+    components: [
+      { id: 'root', component: 'Column', children: ['name', 'save'] },
+      { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
+      { id: 'save', component: 'Button', child: 'title', '@checks': checks,
+        action: { event: { name: 'saveGuest', context: { guest } } } },
+      { id: 'title', component: 'Text', text: 'Save guest' },
+    ],
+  },
+});
+
+// For subsequent JSONL input, call stream.push(chunk) and stream.end() at EOF.
+const stream = createA2uiStream(runtime);
+```
+
+* Angular applications import `A2uiSurfaceComponent` from `@threadplane/angular/a2ui` and use `<a2ui-surface [runtime]="runtime" surfaceId="booking" />`.
+* React applications import `A2uiSurface` from `@threadplane/react/a2ui` and use `<A2uiSurface runtime={runtime} surfaceId="booking" />`. Keep the runtime stable across renders. Use the existing `@threadplane/react/a2ui/styles.css` and theme imports.
+* The default A2UI theme follows the system color scheme. Set `data-theme="light"` or `data-theme="dark"` on a wrapper to select Threadplane navy or yellow actions. Existing Material stylesheets and CSS variable overrides remain available.
+* Use `catalog` for Basic overrides. For a trusted extension register its document in the runtime's `catalogs` array and pass a view map such as `{ [document.catalogId]: { Slider: MySlider } }` to the surface's `catalogs` input or prop. Specify `@catalogId` on components outside the surface default. A missing extension view stays inert even if Basic has a component with that name. No catalog URL is fetched.
+* React views receive `node` and `renderSlot(name)`. Angular views receive `node` and `spec` as signal inputs. Render each child in `node().slots[name]` through `<render-element [elementKey]="child.key" [spec]="spec()" />`. Declare writable fields on the runtime with `writableFields: { [document.catalogId]: { Slider: ['value', 'endValue'] } }`. Omitted component types allow only `value`. Use `node.canEdit(field)` and `node.write(field, value)` for independent writable bindings. Invoke `node.press()` for the component's action.
+* Read `runtime.surface(id)` for the current view and `runtime.model(id)` for a detached model copy. Call `runtime.dispose()` on session end or source replacement. For history, create a separate runtime with `readOnly: true`. Never replay an effectful stream into a live session. Invalid frames throw. The JSONL reader stops after a malformed or oversized line (default limit 1,048,576 UTF-16 code units).
+
+## Experimental Foundation
+
+Foundation is experimental and pinned to **v1.0.0-alpha.12**. It adds 26 components and 31 functions. Basic remains available. Enable Foundation only in sessions that can render it.
+
+```ts
+import { createA2uiRuntime } from '@threadplane/a2ui';
+import { foundationCatalogId } from '@threadplane/a2ui/foundation';
+import { experimentalFoundation } from '@threadplane/react/a2ui/foundation';
+import '@threadplane/react/a2ui/styles.css';
+import '@threadplane/react/a2ui/foundation/styles.css';
+
+const extension = experimentalFoundation();
+const runtime = createA2uiRuntime({ ...extension.runtime, send: console.log });
+runtime.apply({
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'preferences',
+    catalogId: foundationCatalogId,
+    components: [{ id: 'root', component: 'Switch', label: 'Alerts',
+                   checked: { '@path': '/alerts' } }],
+    dataModel: { alerts: false }
   }
-}
+});
 ```
 
-Every envelope carries `"version": "v0.9"`. The component whose `id` is `"root"` is the tree root — rendering can begin as soon as it arrives, and the tree fills in progressively.
+Pass `catalogs={extension.catalogs}` to the React surface. Angular uses `experimentalFoundation` from `@threadplane/angular/a2ui/foundation` and `[catalogs]="extension.catalogs"`. Angular includes the control styles. For chat, pass the extension to `a2uiRenderer(extension)` or spread it onto `A2uiMessageSurfaces`. Keep that object stable for the session.
 
-### Resolve dynamic values against a data model
+Load Material Symbols Outlined for built-in icon names. To supply your own paths, use Angular’s `FOUNDATION_ICONS` token or React’s `FoundationIcons` context. Specify `@catalogId` when mixing catalogs. A name shared by two catalogs, such as Slider, resolves against its own catalog. Override just that view with `experimentalFoundation({ Slider: MySlider })`.
 
-```typescript
-import { resolveDynamic } from '@threadplane/a2ui';
+Foundation’s `setValue`, `adjustValue` and `toggleValue` can modify model fields from a trusted user action. Keep authorization and secrets outside the surface model.
 
-const model = { user: { name: 'Alice' } };
+## Migration from 0.9 and 0.9.1
 
-// Bare literal — passes through unchanged
-const label = resolveDynamic('Submit', model);
-// => 'Submit'
+**Breaking change.** The root entry points now require `version: "1.0"` on every frame. The existing 1.0 subpaths remain available. Old or unversioned chat messages render an inactive notice. Regenerate them from their source data if they need to be interactive.
 
-// Path binding — resolves against the model via JSON pointer
-const name = resolveDynamic({ path: '/user/name' }, model);
-// => 'Alice'
-```
+Use `a2uiRendererCapabilities()` or `runtime.capabilities` as the `a2uiRendererCapabilities` option on LangGraph and AG-UI sessions. The Python state key is `a2ui_renderer_capabilities`. Read `caps["1.0"]["supportedCatalogIds"]`. The capability object does not contain executable inline catalogs. Use `event.userMessage` for transcript labels and CSS for host theming.
 
-### JSON-pointer utilities
-
-```typescript
-import { getByPointer, setByPointer, deleteByPointer } from '@threadplane/a2ui';
-
-const model = { items: [{ id: 1 }, { id: 2 }] };
-
-getByPointer(model, '/items/0/id');       // => 1
-const updated = setByPointer(model, '/items/0/id', 99);
-const removed = deleteByPointer(updated, '/items/0/id');
-```
-
-## Capabilities
-
-### Protocol message parsing
-
-`createA2uiMessageParser()` returns an `A2uiMessageParser` with a single `push(chunk: string): A2uiMessage[]` method. The parser is stateful — it buffers partial lines between calls and emits complete messages as JSONL lines arrive. Malformed lines are silently skipped (safe for mid-stream partial JSON), and unknown envelope keys — such as future v1.0 messages — are skipped rather than treated as errors.
-
-```typescript
-const parser = createA2uiMessageParser();
-const messages = parser.push(chunk); // A2uiMessage[]
-```
-
-### Dynamic value resolution
-
-`resolveDynamic(value, model, scope?)` resolves A2UI v0.9 dynamic values:
-
-- Bare literals (string, number, boolean, string arrays, plain objects) — pass through unchanged.
-- `{ path: string }` — looked up in `model` via JSON pointer. If an `A2uiScope` is provided, relative paths resolve against `scope.basePath` (used inside `children` templates).
-- `{ call: string, args? }` — client-side function calls, executed through the registry passed as the fourth argument (`createA2uiFunctionRegistry()` provides the standard set: `formatString` with `${...}` interpolation, `formatNumber`, `formatCurrency`, `formatDate`, `pluralize`, `and`, `or`, `not`). Args resolve recursively. Without a registry, or for unknown names, calls resolve to `undefined`.
-
-Type guards:
-
-| Guard | Narrows to |
-|---|---|
-| `isPathRef(v)` | `{ path: string }` |
-| `isFunctionCall(v)` | `{ call: string; args?: Record<string, unknown> }` |
-
-### JSON-pointer utilities
-
-Three immutable helpers operate on `Record<string, unknown>` data models:
-
-| Function | Description |
-|---|---|
-| `getByPointer(model, pointer)` | Read the value at `pointer`. Returns `undefined` if the path does not exist. |
-| `setByPointer(model, pointer, value)` | Return a new model with `value` written at `pointer`. |
-| `deleteByPointer(model, pointer)` | Return a new model with the key at `pointer` removed. Array indices are set to `undefined`, preserving length (v0.9 rule). |
-
-Pointers follow standard `/segment/segment` syntax. An empty pointer (`''` or `'/'`) targets the root.
-
-### Type system
-
-`@threadplane/a2ui` exports the complete A2UI v0.9 type vocabulary. Categories include:
-
-- **Protocol constants** — `A2UI_WIRE_VERSION` (`'v0.9'`), `A2UI_MIME_TYPE` (`'application/a2ui+json'`), `A2UI_BASIC_CATALOG_ID`
-- **Envelopes** — `A2uiMessage`, `A2uiCreateSurface`, `A2uiUpdateComponents`, `A2uiUpdateDataModel`, `A2uiDeleteSurface`
-- **Components** — `A2uiComponent`, `A2uiComponentBase`, `A2uiCatalogComponent`, plus per-component shapes: `A2uiText`, `A2uiImage`, `A2uiIcon`, `A2uiVideo`, `A2uiAudioPlayer`, `A2uiRow`, `A2uiColumn`, `A2uiList`, `A2uiCard`, `A2uiTabs`, `A2uiModal`, `A2uiDivider`, `A2uiButton`, `A2uiCheckBox`, `A2uiTextField`, `A2uiDateTimeInput`, `A2uiChoicePicker`, `A2uiSlider`
-- **Dynamic values** — `DynamicString`, `DynamicNumber`, `DynamicBoolean`, `DynamicStringList`, `DynamicValue`, `A2uiPathRef`, `A2uiFunctionCall`
-- **Actions and checks** — `A2uiAction`, `A2uiEventAction`, `A2uiFunctionAction`, `A2uiCheck`, `A2uiCheckable`
-- **Client → agent** — `A2uiActionMessage`, `A2uiErrorMessage`, `A2uiClientDataModel`, `A2uiClientCapabilities`
-- **Theming** — `A2uiTheme`
-- **Parser and scope** — `A2uiMessageParser`, `A2uiScope`, `A2uiChildren`
-
-## Reliability
-
-Pure TypeScript with no runtime dependencies. No `Buffer`, no `process`, no DOM — safe in any TypeScript environment. Follows the repo's patch-only `0.0.x` release policy. The "Library — lint / test / build" CI job runs on every pull request.
+1. Configure the producer explicitly or pass version-keyed capabilities to `negotiateA2ui`. It returns `1.0` only when the peer advertises the 1.0 Basic catalog, otherwise `undefined`. Never switch an active surface's version, infer from prop names or retry by translating a failed frame.
+2. Run `inspectA2ui(frame)` locally for migration hints. Review component IDs, collisions and references in child lists, tabs, modals and templates. Convert bindings only in dynamic positions. Keep `updateDataModel.path`, template paths and ordinary application data intact. Use `@accessibility`, `@checks`, `@catalogId` and `@metadata` for component mixins. Escape a literal leading `@` with `@@` in evaluated dictionaries. To check whether a whole finished message draws, run `inspectA2uiMessage(source)`.
+3. Create the surface before updating it. Every update needs a value. A null value deletes a named property, resets the root object or preserves an array slot as null. Review old literal nulls manually. Bind TextField values and replace `validationRegexp` with a regex check. Repeat blocking predicates on the button. Basic Text supports headings, emphasis, strong text, lists and inline code. Links and images show labels and alt text without navigation or media requests. HTML is escaped.
+4. Use `runtime.a2aMetadata()` for outgoing A2A messages to the creating agent. Requests for `sendDataModel` fail unless the host sets `allowDataModel: true`. Only opt in if every field can be shared. Pass transport metadata separately from the action frame.
+5. RPC is opt-in. Register `rendererFunctions` with a catalog ID, name, explicit `allowedCallers: 'agentOnly'` or `'rendererOrAgent'`, argument and result predicates, and a `run` handler. Register separate `agentFunctions` contracts for `runtime.callAgent(surfaceId, call)`. The runtime checks correlated responses and times out after 30 seconds by default. It rejects remote privileged operations and nested calls in renderer RPC arguments. A handler may still finish locally after cancellation, so use side-effect-safe handlers. For reactive calls, declare the same function in a trusted catalog document and provide its matching `agentFunctions` contract. Set `catalogId` on the call if the surface uses a different default. Identical reactive calls share work within one surface. Use this only for cacheable reads. Explicit `callAgent` calls remain independent. Pending checks follow the core’s non-failing pending behavior. Validate the action again on the server. The host handles catalog negotiation and AG-UI transport for 1.0.
 
 ## License
 
-MIT. See [LICENSE](../../LICENSE).
+MIT. See [LICENSE.md](LICENSE.md) and [NOTICE.md](NOTICE.md) for the catalog and bundled engine attributions.

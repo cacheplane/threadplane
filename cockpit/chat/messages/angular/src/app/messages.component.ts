@@ -38,7 +38,7 @@ import { MESSAGES_AGENT, type MessagesState } from './agent-ref';
     ExampleTranscriptDirective,
   ],
   template: `
-    <example-chat-layout sidebarWidth="18rem" title="Chat messages"
+    <example-chat-layout example="chat/messages" title="Chat messages"
       description="Ask a question and watch the answer arrive. Continue after the response is saved.">
       <button headerActions type="button" [disabled]="isLoading()" (click)="newConversation()">New conversation</button>
       <section main class="chat-demo">
@@ -75,7 +75,7 @@ import { MESSAGES_AGENT, type MessagesState } from './agent-ref';
           <!-- #endregion -->
         </div>
       </section>
-      <div sidebar class="panel">
+      <div about class="panel">
         <h3 class="cap">Primitives used</h3>
         <ul class="info-list">
           <li>Message list</li>
@@ -125,7 +125,6 @@ import { MESSAGES_AGENT, type MessagesState } from './agent-ref';
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding: 0 1rem 1rem;
       background: var(--tplane-chat-bg);
       color: var(--tplane-chat-text);
     }

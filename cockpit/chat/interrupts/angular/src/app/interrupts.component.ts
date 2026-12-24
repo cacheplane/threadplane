@@ -51,7 +51,7 @@ const SUGGESTIONS = [
     ExampleChatLayoutComponent,
   ],
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="chat/interrupts"
       title="Chat interrupts"
       description="Explore flight approvals with demo data. Confirm or cancel a saved booking request; no real ticket is purchased."
     >
@@ -87,7 +87,6 @@ const SUGGESTIONS = [
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding: 1rem;
       background: var(--tplane-chat-bg);
       color: var(--tplane-chat-text);
     }

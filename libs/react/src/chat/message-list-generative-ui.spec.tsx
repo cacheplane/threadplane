@@ -85,6 +85,56 @@ describe('MessageList generativeUi', () => {
     expect(view.queryByRole('status')).toBeNull();
   });
 
+  it.each([false, true])(
+    'renders named slots and nested item repeats in chat (progressive: %s)',
+    (progressive) => {
+      const content = JSON.stringify({
+        root: 'panel',
+        state: { groups: [{ rows: ['France', 'Italy'] }, { rows: ['Chile'] }] },
+        elements: {
+          panel: {
+            type: 'Panel',
+            slots: { header: ['title'] },
+            children: ['groups'],
+          },
+          title: { type: 'Line', props: { text: 'Trips' } },
+          groups: {
+            type: 'Box',
+            repeat: { statePath: '/groups' },
+            children: ['rows'],
+          },
+          rows: {
+            type: 'Box',
+            repeat: { statePath: { $item: 'rows' } },
+            children: ['line'],
+          },
+          line: { type: 'Line', props: { text: { $item: '' } } },
+        },
+      });
+      const view = render(
+        <MessageList
+          rows={rows(assistant(content))}
+          generativeUi={{
+            progressive,
+            registry: {
+              ...registry,
+              Panel: ({ slots, children }) => (
+                <section>
+                  {slots?.['header']}
+                  {children}
+                </section>
+              ),
+              Box: ({ children }) => <div>{children}</div>,
+            },
+          }}
+        />
+      );
+      expect(
+        [...view.container.querySelectorAll('p')].map((p) => p.textContent)
+      ).toEqual(['Trips', 'France', 'Italy', 'Chile']);
+    }
+  );
+
   it('renders on the server', () => {
     const html = renderToString(
       <MessageList rows={rows(assistant(SPEC))} generativeUi={specs} />
@@ -271,6 +321,37 @@ describe('MessageList generativeUi', () => {
       ).toEqual(['09']);
     });
 
+    it('renders complete slot IDs while the next ID is still streaming', () => {
+      const at = streamed();
+      const content = JSON.stringify({
+        root: 'panel',
+        elements: {
+          title: { type: 'Line', props: { text: 'Trips' } },
+          city: { type: 'Line', props: { text: 'Wrong prefix' } },
+          cityName: { type: 'Line', props: { text: 'Lyon' } },
+          panel: { type: 'Panel', slots: { header: ['title', 'cityName'] } },
+        },
+      });
+      const options: MessageGenerativeUi = {
+        progressive: true,
+        registry: {
+          ...registry,
+          Panel: ({ slots }) => <header>{slots?.['header']}</header>,
+        },
+      };
+      const view = render(
+        <MessageList
+          rows={at(content, content.lastIndexOf('cityName') + 4)}
+          generativeUi={options}
+        />
+      );
+      expect(view.container.querySelector('header')?.textContent).toBe('Trips');
+      view.rerender(
+        <MessageList rows={at(content, content.length, false)} generativeUi={options} />
+      );
+      expect(view.container.querySelector('header')?.textContent).toBe('TripsLyon');
+    });
+
     it('waits for a child ID to finish before rendering it', () => {
       const at = streamed();
       const view = render(
@@ -329,7 +410,7 @@ describe('MessageList generativeUi', () => {
   });
 
   describe('renderA2ui', () => {
-    const A2UI = '---a2ui_JSON---\n{"version":"v0.9","createSurface":{"surfaceId":"trip"}}\n';
+    const A2UI = '---a2ui_JSON---\n{"version":"1.0","createSurface":{"surfaceId":"trip"}}\n';
     const calls: MessageA2uiContent[] = [];
     const a2ui: MessageGenerativeUi = {
       renderA2ui: (content) => {

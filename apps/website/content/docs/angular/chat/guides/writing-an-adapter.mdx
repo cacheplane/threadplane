@@ -215,7 +215,7 @@ export class App {
 }
 ```
 
-`createSession` receives a context: `threadId` (the thread to open, or `null` for a new conversation), `onThreadId` (call it with the id of a thread your session created), `clientOptions` and `reportOperationFailure`. The echo session ignores it because it has no threads. The agent owns every session the factory returns and disposes it.
+`createSession` receives a context: `threadId` (the thread to open, or `null` for a new conversation), `onThreadId` (call it with the id of a thread your session created), `clientOptions`, `reportOperationFailure`, `developmentRuntime` and `developmentTools`. The last two connect a session to development tooling, and a custom backend can ignore them. The echo session ignores the whole context because it has no threads. The agent owns every session the factory returns and disposes it.
 
 <Callout type="tip" title="Typed access to your own members">
 `injectAgent()` is typed by the core contract. To reach fields and commands your session adds, create a ref with `createAgentRef<MySession>('my-agent')`, pass it to `provideAgent(ref, config)` and inject with `injectAgent(ref)`. If your session adds an optional command of its own, list its name in the config's `optionalCommands` so the agent reads it as `undefined` while the session lacks it.
@@ -341,10 +341,10 @@ Want to distribute your session as an npm package? Keep the following in mind.
 ```json
 {
   "peerDependencies": {
-    "@threadplane/core": ">=0.3.0 <0.4.0"
+    "@threadplane/core": ">=0.4.0 <0.5.0"
   },
   "devDependencies": {
-    "@threadplane/core": "0.4.0-rc.3"
+    "@threadplane/core": "0.4.0"
   }
 }
 ```
@@ -355,13 +355,13 @@ A session imports only `@threadplane/core`, so the package needs no Angular peer
 {
   "peerDependencies": {
     "@angular/core": "^20.0.0 || ^21.0.0 || ^22.0.0",
-    "@threadplane/angular": ">=0.3.0 <0.4.0",
-    "@threadplane/core": ">=0.3.0 <0.4.0"
+    "@threadplane/angular": ">=0.4.0 <0.5.0",
+    "@threadplane/core": ">=0.4.0 <0.5.0"
   }
 }
 ```
 
-The conformance suites live in `@threadplane/core/testing`, part of the same package, so there is nothing extra to install for them; add `@threadplane/angular/chat` as a development dependency only if you want its Vitest-bound runners.
+The conformance suites ship with `@threadplane/core` at `@threadplane/core/testing`. For the Vitest runners, add `@threadplane/angular` as a development dependency and import them from `@threadplane/angular/chat/testing`.
 
 While `@threadplane/core` is pre-1.0, every minor release can carry a breaking change. Use an explicit range that stops before the next minor, and widen it as you verify newer releases. The backend packages in this repository pin the exact version they were built against.
 

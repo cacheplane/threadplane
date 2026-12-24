@@ -21,6 +21,13 @@ test.describe('Blog landing page', () => {
     await expect(page.locator('a[href^="/blog/"]').first()).toBeVisible();
   });
 
+  test('every post card shows its cover art', async ({ page }) => {
+    await page.goto('/blog');
+    const cards = page.locator('.post-card');
+    expect(await cards.count()).toBeGreaterThan(0);
+    await expect(page.locator('.post-card .post-card-cover svg')).toHaveCount(await cards.count());
+  });
+
   test('clicking a tag chip filters the list via ?tag=', async ({ page }) => {
     await page.goto('/blog');
     await page.locator('.blog-topic-picker summary').click();

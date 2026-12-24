@@ -86,6 +86,8 @@ export interface AgUiTopic {
 }
 
 const STOCK_LANGGRAPH_AGENT = 'LangGraphAgent';
+/** Raw events repeat the model input, system prompt included. Never send them. */
+const NO_RAW_EVENTS = 'emit_raw_events=False';
 
 /**
  * Parse a topic's `src/server.py` for a mounted `LangGraphAgent` subclass.
@@ -155,7 +157,10 @@ function detectAssignedBridgeAgent(
  *   via ag-ui-langgraph's LangGraphAgent wrapper.
  * - microsoft-agent-framework: `deps/<mod>/src/agent.py` exposes an `agent`
  *   object (agent_framework Agent / AgentFrameworkAgent); the bridge mounts
- *   the agent object directly — there is no wrapper class.
+ *   the agent object directly — there is no wrapper class. The bridge (1.8+)
+ *   refuses to register an endpoint without an explicit authorization mode;
+ *   the aggregated server authenticates one shared X-Internal-Token and has
+ *   no per-caller identity, so the mount declares `single_user=True`.
  * - aws-strands: `deps/<mod>/src/agent.py` exposes an `agent` object that is
  *   already a configured ag_ui_strands.StrandsAgent (per-tool ToolBehavior
  *   config must ride with the example module, so the generator mounts the
@@ -199,7 +204,7 @@ const FRAMEWORK_ADAPTERS: Record<PythonHostedFramework, FrameworkAdapter> = {
         `    app,\n` +
         `    ${
           t.bridgeAgent ? boundName(t.bridgeAgent) : STOCK_LANGGRAPH_AGENT
-        }(name="${topic}", graph=${mod}_graph),\n` +
+        }(name="${topic}", graph=${mod}_graph, ${NO_RAW_EVENTS}),\n` +
         `    path="/agent/${topic}",\n` +
         `)`;
       if (!t.nativeBridgeAgent) return ordinary;
@@ -210,7 +215,7 @@ const FRAMEWORK_ADAPTERS: Record<PythonHostedFramework, FrameworkAdapter> = {
         `    app,\n` +
         `    ${boundName(
           t.nativeBridgeAgent
-        )}(name="${topic}", graph=${mod}_graph),\n` +
+        )}(name="${topic}", graph=${mod}_graph, ${NO_RAW_EVENTS}),\n` +
         `    path="/agent/${topic}/native",\n` +
         `)`
       );
@@ -226,6 +231,7 @@ const FRAMEWORK_ADAPTERS: Record<PythonHostedFramework, FrameworkAdapter> = {
       `    app,\n` +
       `    ${mod}_agent,\n` +
       `    path="/agent/${topic}",\n` +
+      `    single_user=True,\n` +
       `)`,
   },
   'aws-strands': {
@@ -431,18 +437,19 @@ ${mounts}
 export interface UnionConstraints {
   /** Package upper bounds a topic's own dependency carries that the union
    *  cannot see (a transitive requirement such as agent-framework-ag-ui's
-   *  `ag-ui-protocol<0.2`). Keyed by package; value is `<X.Y` form. */
+   *  `ag-ui-protocol<1.1`). Keyed by package; value is `<X.Y` form. */
   caps?: Record<string, string>;
 }
 
 const KNOWN_CAPS: Record<PythonHostedFramework, Record<string, string>> = {
   langgraph: {},
   'aws-strands': {},
-  // `agent-framework-ag-ui` 1.2.1 (the pinned release; 1.4.0 still caps the same way)
-  // declares ag-ui-protocol>=0.1.19,<0.2.
+  // `agent-framework-ag-ui` 1.8.2 (the pinned release) declares
+  // ag-ui-protocol>=0.1.19,<1.1. Releases 1.2.1 through 1.4.0 capped it below
+  // 0.2, which is what split this runtime into deployments/ag-ui-maf.
   // Only the caps listed here are enforced; a new transitive cap elsewhere surfaces at the
   // deploy workflow's pip boot gate instead.
-  'microsoft-agent-framework': { 'ag-ui-protocol': '<0.2' },
+  'microsoft-agent-framework': { 'ag-ui-protocol': '<1.1' },
 };
 
 function capsFor(topics: AgUiTopic[]): Record<string, string> {
@@ -621,8 +628,10 @@ export function generateAgUiDeployment(options: GenerateOptions): void {
 }
 
 /**
- * The deployments the repo ships. MAF is alone because its bridge caps
- * ag-ui-protocol below 1.0 while every other Python runtime is on 1.0.
+ * The deployments the repo ships. MAF was split out when its bridge capped
+ * ag-ui-protocol below 1.0. Since agent-framework-ag-ui 1.8.2 it runs on
+ * protocol 1.0 like every other Python runtime, so the cap no longer forces
+ * the split; folding it back into ag-ui-dev is a separate change.
  */
 export const DEPLOYMENTS: ReadonlyArray<{
   dir: string;

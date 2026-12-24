@@ -14,6 +14,7 @@ import {
 } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 /** Closed invocation: source root is derived from this module, never a CLI path. */
 export function parseProofArguments(arguments_) {
   const names = ['retain', 'python', 'environment', 'home', 'tmpdir'];
@@ -382,9 +383,9 @@ export async function runInstalledApplicationProof(options) {
     const graph = join(root, 'cockpit/ag-ui/a2ui/python/src/graph.py'),
       lock = join(root, 'package-lock.json');
     const graphHash =
-        'bd4aeef6efecc482b05e1fdd421879a4b494a5016da828498dc3cdcb2c9e3fba',
+        'a233fd798f850905eec93d1f1578b3e287bb6dceae19324180922832aa07b22c',
       lockHash =
-        '0c690840f385f4b70069ad79da76a9dba8817e7eb9264dbba7706719e49d41f6';
+        '2cbc04f9e575c7b29ee2fddc735b15f495d110f99e38dd3275514d589146ebb9';
     assert.equal(hash(readFileSync(graph)), graphHash);
     assert.equal(hash(readFileSync(lock)), lockHash);
     const inputs = {},
@@ -402,6 +403,8 @@ export async function runInstalledApplicationProof(options) {
       ...files(join(root, appPath, 'src')),
       join(root, 'cockpit/shared/react-example.tsx'),
       join(root, 'cockpit/shared/react-example.css'),
+      join(root, 'libs/example-layouts/src/lib/adaptive.css'),
+      join(root, 'libs/example-layouts/src/lib/example-info.ts'),
       ...files(join(root, 'libs/cockpit-a2ui-react/src')),
       ...files(join(root, 'libs/cockpit-runtime-bridge/src')),
     ].filter(
@@ -768,10 +771,7 @@ export async function runInstalledApplicationProof(options) {
   if (failure) throw failure;
   return report;
 }
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     await runInstalledApplicationProof(
       parseProofArguments(process.argv.slice(2))

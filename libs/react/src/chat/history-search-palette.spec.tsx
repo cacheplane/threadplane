@@ -41,9 +41,49 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('HistorySearchPalette', () => {
+  it('shows recent metadata, highlights literally and clears back to the input', () => {
+    const p = {
+      ...props(),
+      results: [{ id: 'a', title: 'Lisbon [A]', dateLabel: 'Today' }],
+    };
+    const view = render(<HistorySearchPalette {...p} />);
+    expect(view.getByRole('status').textContent).toBe('Recent conversations');
+    expect(view.getByRole('option').textContent).toContain('Today');
+    view.rerender(<HistorySearchPalette {...p} query="[a]" />);
+    expect(view.getByRole('option').querySelector('mark')?.textContent).toBe(
+      '[A]'
+    );
+    const clear = view.getByRole('button', { name: 'Clear search' });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(p.onQueryChange).toHaveBeenCalledWith('');
+    expect(document.activeElement).toBe(view.getByRole('combobox'));
+  });
+
+  it('tracks the keyboard viewport while the search field retains focus', () => {
+    const viewport = Object.assign(new EventTarget(), {
+      scale: 1,
+      height: 720,
+      offsetTop: 0,
+    });
+    vi.stubGlobal('visualViewport', viewport);
+    const view = render(<HistorySearchPalette {...props()} />);
+    const dialog = view.getByRole('dialog');
+    viewport.height = 322;
+    viewport.offsetTop = 144;
+    viewport.dispatchEvent(new Event('resize'));
+    expect(dialog.style.getPropertyValue('--tp-chat-viewport-height')).toBe(
+      '322px'
+    );
+    expect(dialog.style.getPropertyValue('--tp-chat-viewport-top')).toBe(
+      '144px'
+    );
+    expect(document.activeElement).toBe(view.getByRole('combobox'));
+  });
   it('exports the controlled primitive and renders only a marker on the server', () => {
     expect(typeof HistorySearchPalette).toBe('function');
     const p = props();

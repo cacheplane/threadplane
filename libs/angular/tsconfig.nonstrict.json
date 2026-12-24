@@ -5,8 +5,13 @@
   "extends": "../core/tsconfig.nonstrict.json",
   "files": [
     "chat/src/public-api.ts",
+    "chat/a2ui/public-api.ts",
     "a2ui/public-api.ts",
+    "a2ui/v1/public-api.ts",
+    "a2ui/foundation/public-api.ts",
     "chat/debug/public-api.ts",
+    "chat/debug/inspectors-api.ts",
+    "chat/intelligent-ui/public-api.ts",
     "render/registry/public-api.ts",
     "render/deferred/public-api.ts",
     "chat/math/public-api.ts",

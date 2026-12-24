@@ -15,21 +15,29 @@
     "noImplicitOverride": true,
     "noImplicitReturns": true,
     "noUnusedLocals": true,
-    // TypeScript 7 drops `baseUrl`, and since TypeScript 5.0 the `paths` below
-    // no longer need it (they resolve against this file's directory). It cannot
-    // go yet: Nx's buildable-library executors (`@nx/angular:package`,
-    // `@nx/js:tsc`) write a generated tsconfig under `tmp/<projectRoot>/build/`
-    // that re-declares `paths` with workspace-root-relative dist outputs such as
-    // `dist/libs/telemetry/browser`. Those entries are non-relative, so without a
-    // `baseUrl` TypeScript reports TS5090 and discards the whole `paths` map,
-    // and every library that depends on another library fails to compile.
-    // Removing this needs an Nx fix (or the Nx TS-solution setup) first.
     "baseUrl": ".",
     "paths": {
+      "@threadplane/intelligent-ui": ["libs/intelligent-ui/dist/types/intelligent-ui/src/index.d.ts","libs/intelligent-ui/src/index.ts"],
+      "@threadplane/intelligent-ui/angular": ["libs/intelligent-ui/dist/types/intelligent-ui/src/angular","dist/packages/intelligent-ui/angular","libs/intelligent-ui/src/angular.ts"],
+      "@threadplane/intelligent-ui/angular/chat": ["libs/intelligent-ui/dist/types/intelligent-ui/src/angular-chat","dist/packages/intelligent-ui/angular-chat","libs/intelligent-ui/src/angular-chat.ts"],
+      "@threadplane/intelligent-ui/compiler": ["libs/intelligent-ui/src/compiler-api.ts"],
+      "@threadplane/intelligent-ui/messages": ["libs/intelligent-ui/src/messages.ts"],
+      "@threadplane/intelligent-ui/react": ["libs/intelligent-ui/src/react.ts"],
+      "@threadplane/intelligent-ui/react/chat": ["libs/intelligent-ui/src/react-chat.ts"],
+      "@threadplane/intelligent-ui/effects": ["libs/intelligent-ui/src/effects.ts"],
+      "@threadplane/intelligent-ui/effect": ["libs/intelligent-ui/src/effect.ts"],
+      "@threadplane-internal/embedded-theme": ["libs/example-layouts/src/lib/install-embedded-theme.ts"],
+      "@threadplane-internal/intelligent-ui-demo/*": ["libs/intelligent-ui/demo/*"],
+      "@threadplane-internal/intelligent-ui-cockpit/*": ["cockpit/render/intelligent-ui/*"],
       "@threadplane/angular": ["libs/angular/src/public-api.ts"],
       "@threadplane/angular/a2ui": ["libs/angular/a2ui/public-api.ts"],
+      "@threadplane/angular/chat/a2ui": ["libs/angular/chat/a2ui/public-api.ts"],
+      "@threadplane/angular/a2ui/v1": ["libs/angular/a2ui/v1/public-api.ts"],
+      "@threadplane/angular/a2ui/foundation": ["libs/angular/a2ui/foundation/public-api.ts"],
       "@threadplane/angular/chat": ["libs/angular/chat/src/public-api.ts"],
       "@threadplane/angular/chat/debug": ["libs/angular/chat/debug/public-api.ts"],
+      "@threadplane/angular/chat/debug/inspectors": ["libs/angular/chat/debug/inspectors-api.ts"],
+      "@threadplane/angular/chat/intelligent-ui": ["libs/angular/chat/intelligent-ui/public-api.ts"],
       "@threadplane/angular/chat/math": ["libs/angular/chat/math/public-api.ts"],
       "@threadplane/angular/chat/shared": ["libs/angular/chat/shared/public-api.ts"],
       "@threadplane/angular/chat/citations": ["libs/angular/chat/citations/public-api.ts"],
@@ -43,11 +51,13 @@
       "@threadplane/angular/render/deferred": ["libs/angular/render/deferred/public-api.ts"],
       "@threadplane/angular/testing": ["libs/angular/testing/src/public-api.ts"],
       "@threadplane/core": ["libs/core/src/index.ts"],
+      "@threadplane/core/decisions": ["libs/core/src/decisions/index.ts"],
       "@threadplane/core/tools": ["libs/core/src/tools/index.ts"],
       "@threadplane/core/testing": ["libs/core/src/testing/index.ts"],
       "@threadplane/content": ["libs/content/src/index.ts"],
       "@threadplane/content/markdown": ["libs/content/src/markdown/index.ts"],
       "@threadplane/content/messages": ["libs/content/src/messages/index.ts"],
+      "@threadplane/content/message-parts": ["libs/content/src/message-parts/index.ts"],
       "@threadplane/content/json": ["libs/content/src/json/index.ts"],
       "@threadplane/content/a2ui": ["libs/content/src/a2ui/index.ts"],
       "@threadplane/content/render-state": ["libs/content/src/render-state/index.ts"],
@@ -57,9 +67,13 @@
       "@threadplane/react/markdown": ["libs/react/src/markdown/index.ts"],
       "@threadplane/react/render": ["libs/react/src/render/index.ts"],
       "@threadplane/react/a2ui": ["libs/react/src/a2ui/index.ts"],
+      "@threadplane/react/a2ui/v1": ["libs/react/src/a2ui/v1/index.tsx"],
+      "@threadplane/react/a2ui/foundation": ["libs/react/src/a2ui/foundation/index.tsx"],
       "@threadplane/design-tokens": ["libs/design-tokens/src/index.ts"],
       "@threadplane/ag-ui": ["libs/ag-ui/src/public-api.ts"],
       "@threadplane/a2ui": ["libs/a2ui/src/index.ts"],
+      "@threadplane/a2ui/v1": ["libs/a2ui/src/v1/index.ts"],
+      "@threadplane/a2ui/foundation": ["libs/a2ui/src/foundation/index.ts"],
       "@threadplane/cockpit-langgraph-streaming-python": [
         "cockpit/langgraph/streaming/python/src/index.ts"
       ],

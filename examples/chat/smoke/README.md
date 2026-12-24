@@ -7,21 +7,20 @@ external consumer.
 
 ## Run
 
-Installation requires Node >=22.22.3 and exactly npm 11.6.0. This tested npm
-release fixes the detached-peer resolver failure affecting Angular 21/22.
-Use the scoped command below to select it without changing global npm:
+Installation requires Node >=22.22.3 and exactly npm 11.21.3. Use the
+scoped command below to run the pinned CLI without changing global npm.
 
 ```bash
-npm exec --yes --package=npm@11.6.0 -- node examples/chat/smoke/cli.mjs
+bash tools/cli/setup.sh npm node examples/chat/smoke/cli.mjs
 ```
 
 `--no-install` can generate a consumer with another npm version. The CLI checks
 npm after the installation choice and before packing or changing the target.
-The generated consumer pins `@langchain/langgraph-sdk` to the workspace-tested
-`1.10.0`. This keeps compatibility checks from resolving the unavailable upstream
-`1.14.0` tarball; the library's supported SDK peer range remains unchanged.
+The generated consumer pins `@langchain/langgraph-sdk` to `1.10.0` so the smoke
+test uses the same SDK version as the workspace lockfile. Your application can
+use any version in the peer range declared by `@threadplane/langgraph`.
 
-The following direct commands also work when npm 11.6.0 is already on PATH.
+The following direct commands also work when npm 11.21.3 is already on PATH.
 
 ```bash
 npx nx run examples-chat-smoke:run
@@ -34,21 +33,34 @@ smoke, include `--runtime`. It requires installation and automatically runs the
 production build before launching Chromium:
 
 ```bash
-npm exec --yes --package=npm@11.6.0 -- node examples/chat/smoke/cli.mjs --non-interactive --install --runtime
+bash tools/cli/setup.sh npm node examples/chat/smoke/cli.mjs --non-interactive --install --runtime
 ```
 
 `--runtime` launches Chromium through the root `@playwright/test` dependency.
 Install its browser locally first when needed with `npx playwright install chromium`.
+Use `--runtime --port 4567` to override the runtime server’s default port of `4300`.
+
+CI also prerenders four Chat instances with every combination of the optional
+footer and welcome suggestions. To reproduce the hydration check from the
+workspace root, set `target` to the installed consumer directory and run
+
+```bash
+npm --prefix "$target" run ng -- build --configuration hydration
+node examples/chat/smoke/hydration.mjs "$target/dist/hydration/browser"
+```
+
+The check verifies server markup, browser errors and two sends across the
+transition from the welcome screen to the transcript.
 
 ## Flow
 
 1. Prompts for target directory (default: `~/tmp/threadplane`).
 2. If the target exists, asks: refresh / update in place / cancel.
-3. Resolves the latest `@threadplane/angular/chat` version from npm; prompts to override.
+3. Resolves the latest `@threadplane/angular` version from npm and prompts for an override.
 4. Copies `template/` (Angular CLI scaffold sans `src/app/`) into the target.
 5. Copies `examples/chat/angular/src/app/` into the target's `src/app/`.
-6. Selects an exact Angular compatibility lane with `--angular-major 20|21|22` (default: `21`) and rewrites all Angular, Angular CLI, and TypeScript pins from the registry.
-7. Pins `@threadplane/*` deps to the resolved version, then runs `npm install` with strict peer resolution (`legacy-peer-deps=false`).
+6. Selects exact Angular, CLI and TypeScript versions from `angular-versions.mjs` with `--angular-major 20|21|22` (default `21`).
+7. Sets the `@threadplane/*` ranges and installs with strict peer resolution (`legacy-peer-deps=false`). Fresh consumers use `npm install`. In-place updates run `npm update` so npm resolves the new Angular peers together and refreshes dependencies within their declared ranges.
 8. Optionally runs the production build and, with `--runtime`, checks the
    generated `/embed` page in Chromium. The runtime smoke stubs only the
    cold-start thread search and telemetry ingest API calls, so no backend is
@@ -79,11 +91,17 @@ the demo. It imports one symbol from each package and injects an agent built
 by `provideFakeAgent` from `@threadplane/angular/testing`, so the runtime smoke
 proves the packaged provider works in the consumer without a backend.
 
-The placeholder `"@threadplane/angular/chat": "*"` in `template/package.json` is a
+The placeholder `"@threadplane/angular": "*"` in `template/package.json` is a
 valid semver range ("any version"); the CLI replaces it with the
 explicit `^X.Y.Z` it resolved before writing. The template supplies a
 direct dependency closure for the default Angular 21 scaffold, while the
 generator owns the exact Angular version pins for every generated consumer.
+
+The template overrides affected dependency versions in the Angular 20 and 21
+build tools. Check `npm audit` in a fresh consumer for each supported major
+when updating the pins. Remove overrides once the tools resolve patched versions
+on their own. In-place updates refresh the previous scaffold's KaTeX, Zod and
+`ws` pins and preserve custom versions and overrides.
 
 ## Don't run `npm install` directly in `template/`
 

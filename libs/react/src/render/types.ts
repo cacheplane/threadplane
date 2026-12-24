@@ -1,10 +1,13 @@
 import type { ComponentType, ReactNode } from 'react';
-import type { UIElement } from '@json-render/core';
+import type { DirectiveRegistry, UIElement } from '@json-render/core';
 import type { DeepReadonly } from '@threadplane/core';
 
 /** Readonly element definition with component type, unresolved props, children, visibility, repeat configuration, and event bindings. */
 export type RenderElementData = DeepReadonly<
-  Pick<UIElement, 'type' | 'props' | 'children' | 'visible' | 'repeat' | 'on'>
+  Pick<
+    UIElement,
+    'type' | 'props' | 'children' | 'slots' | 'visible' | 'repeat' | 'on'
+  >
 >;
 /** Caller-prepared tree identified by a root key, a record of keyed element definitions, and optional initial state. */
 export interface RenderSpecData {
@@ -31,6 +34,8 @@ export interface RenderViewProps {
   readonly props: Readonly<Record<string, RenderValue>>;
   readonly bindings?: Readonly<Record<string, string>>;
   readonly children?: ReactNode;
+  /** Named groups of children rendered in the same repeat scopes as the default children. */
+  readonly slots?: Readonly<Record<string, ReactNode>>;
   readonly elementKey: string;
   readonly loading?: boolean;
   /**
@@ -132,6 +137,8 @@ interface RenderSpecBaseProps {
   readonly spec: RenderSpecData | null;
   readonly registry: ReactRenderRegistry;
   readonly functions?: ReactRenderFunctions;
+  /** Application directives used in props, visibility conditions and action parameters. */
+  readonly directives?: DirectiveRegistry;
   readonly loading?: boolean;
   /** Renders an element whose type the registry does not name. Without it, such elements are left out. */
   readonly fallback?: ComponentType<RenderViewProps>;

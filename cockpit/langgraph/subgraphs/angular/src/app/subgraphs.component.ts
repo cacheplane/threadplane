@@ -51,7 +51,6 @@ const WELCOME_SUGGESTIONS = [
       --st-direct: #e0a850;
     }
     .panel {
-      padding: 1rem;
       display: flex;
       flex-direction: column;
       gap: 1rem;
@@ -107,7 +106,7 @@ const WELCOME_SUGGESTIONS = [
     }
   `,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="langgraph/subgraphs"
       title="LangGraph subgraphs"
       description="A factual question enters a research child graph. A greeting answers directly. The child receives a topic, not the parent conversation."
     >

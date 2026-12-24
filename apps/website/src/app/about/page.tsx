@@ -44,6 +44,9 @@ export default function AboutPage() {
           </header>
           <div className="about-story-grid" data-about-biography>
             <aside className="about-author" aria-label="About the author">
+              {author.avatar ? (
+                <img className="about-author-photo" src={author.avatar} alt="" width={160} height={160} />
+              ) : null}
               <h2>{author.name}</h2>
               <p>{author.role}</p>
               <Button

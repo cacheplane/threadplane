@@ -134,6 +134,7 @@ describe('ChatInterruptPanelComponent', () => {
     fixture.detectChanges();
     expect(root.querySelector('.chat-interrupt-panel__body')?.textContent).toBe('Approve the refund?');
     root.querySelector<HTMLButtonElement>('.btn-primary')?.click();
+    root.querySelector<HTMLButtonElement>('.btn-primary')?.click();
     expect(actions).toEqual(['accept']);
 
     agent.interrupts.set([]);
@@ -141,36 +142,25 @@ describe('ChatInterruptPanelComponent', () => {
     expect(root.querySelector('.chat-interrupt-panel')).toBeNull();
   });
 
-  it('is defined', () => {
-    expect(ChatInterruptPanelComponent).toBeDefined();
-    expect(typeof ChatInterruptPanelComponent).toBe('function');
-  });
-
-  it('exports InterruptAction union type (compile-time check)', () => {
-    const action: InterruptAction = 'accept';
-    expect(['accept', 'edit', 'respond', 'ignore']).toContain(action);
-  });
-
-  it('all four action values are valid InterruptAction literals', () => {
-    const validActions: InterruptAction[] = ['accept', 'edit', 'respond', 'ignore'];
-    expect(validActions).toHaveLength(4);
-  });
-
-  it('template assigns primary/secondary/tertiary classes to buttons', () => {
-    // The component template is a string literal in the @Component decorator.
-    // Assert the class strings appear so a regression that drops one is caught.
-    const meta = Reflect.getOwnPropertyDescriptor(ChatInterruptPanelComponent, 'ɵcmp')?.value as
-      | { template?: string }
-      | undefined;
-    // Fall back: source check via the component's template string accessor.
-    // Some Angular versions expose template via ɵcmp; if absent, skip — the
-    // class hierarchy is also covered by the smoke checklist.
-    if (meta?.template) {
-      expect(meta.template).toContain('chat-interrupt-panel__btn--primary');
-      expect(meta.template).toContain('chat-interrupt-panel__btn--secondary');
-      expect(meta.template).toContain('chat-interrupt-panel__btn--tertiary');
-    } else {
-      expect(true).toBe(true);
-    }
+  it('groups review actions in a warning and unlocks them for the next interrupt', () => {
+    const agent = mockAgent({ interrupts: [{ id: 'first', value: 'Reserve seats?' }] });
+    const fixture = TestBed.createComponent(ChatInterruptPanelComponent);
+    fixture.componentRef.setInput('agent', agent);
+    const actions: InterruptAction[] = [];
+    fixture.componentInstance.action.subscribe((action) => actions.push(action));
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const panel = root.querySelector('[role="status"][data-tone="warning"]');
+    const buttons = Array.from(panel!.querySelectorAll<HTMLButtonElement>('.tp-status-panel__actions button'));
+    expect(buttons.map((button) => button.textContent)).toEqual(['Accept', 'Edit', 'Respond', 'Ignore']);
+    buttons[1].click();
+    buttons[2].click();
+    buttons[3].click();
+    fixture.detectChanges();
+    expect(actions).toEqual(['edit', 'respond', 'ignore']);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    agent.interrupts.set([{ id: 'second', value: 'Book a hotel?' }]);
+    fixture.detectChanges();
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
   });
 });

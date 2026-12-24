@@ -35,6 +35,7 @@ type ConfirmBookingProps = ClientToolViewProps<typeof confirmBookingSchema>;
     <chat-approval-card
       [agent]="agent"
       [request]="request()"
+      [autoFocus]="true"
       title="Confirm this fictional booking?"
       approveLabel="Confirm booking"
       cancelLabel="Don't book"

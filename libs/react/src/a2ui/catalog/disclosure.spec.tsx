@@ -1,22 +1,15 @@
 import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
-import { cleanup, fireEvent, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { A2uiSurfaceSnapshot } from '@threadplane/content/a2ui';
+import { surface, Host, store } from '../../../test/a2ui.js';
 import { A2uiSurface } from '../index';
-import { a2uiSurfaceSpec } from '../surface-spec';
 
-type Component = A2uiSurfaceSnapshot['components'][number];
-const surface = (
-  components: readonly Record<string, unknown>[],
-  dataModel: A2uiSurfaceSnapshot['dataModel'] = {}
-): A2uiSurfaceSnapshot => ({
-  surfaceId: 's1',
-  catalogId: 'basic',
-  components: components as unknown as readonly Component[],
-  dataModel,
+const text = (id: string, value: string) => ({
+  id,
+  component: 'Text',
+  text: value,
 });
-const text = (id: string, value: string) => ({ id, component: 'Text', text: value });
 const tabs = (extra: readonly Record<string, unknown>[] = []) =>
   surface(
     [
@@ -25,7 +18,7 @@ const tabs = (extra: readonly Record<string, unknown>[] = []) =>
         component: 'Tabs',
         tabs: [
           { title: 'Plan', child: 'a' },
-          { title: { path: '/second' }, child: 'b' },
+          { title: { '@path': '/second' }, child: 'b' },
           { title: 'Notes <b>', child: 'c' },
           ...extra,
         ],
@@ -39,7 +32,9 @@ const tabs = (extra: readonly Record<string, unknown>[] = []) =>
 
 beforeEach(() => {
   // jsdom has no modal dialog; model the open flag and the close event.
-  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) {
+  HTMLDialogElement.prototype.showModal = vi.fn(function (
+    this: HTMLDialogElement
+  ) {
     this.setAttribute('open', '');
   });
   HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) {
@@ -50,65 +45,59 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('A2UI Tabs', () => {
-  it('converts tabs to ordered children and literal titles', () => {
-    const { spec } = a2uiSurfaceSpec(tabs());
-    expect(spec?.elements['root']).toEqual({
-      type: 'Tabs',
-      props: { tabTitles: ['Plan', 'Stay', 'Notes <b>'] },
-      children: ['a', 'b', 'c'],
-    });
-  });
-
-  it('keeps titles aligned when a tab is missing, repeated or malformed', () => {
-    const { spec } = a2uiSurfaceSpec(
-      tabs([
-        { title: 'Ghost', child: 'missing' },
-        { title: 'Again', child: 'a' },
-        { title: 'No child' },
-        'junk',
-        { title: { path: '/absent' }, child: 'd' },
-        { title: 7, child: 'e' },
-      ] as never)
+  it('keeps titles and tab bodies aligned through a pending child', () => {
+    const view = render(
+      <A2uiSurface surface={tabs([{ title: 'More', child: 'pending' }])} />
     );
-    // d and e are not components, so only the three real tabs remain.
-    expect(spec?.elements['root'].children).toEqual(['a', 'b', 'c']);
-    expect(spec?.elements['root'].props['tabTitles']).toEqual([
+    const titles = view.getAllByRole('tab');
+    expect(titles.slice(0, 3).map((tab) => tab.textContent)).toEqual([
       'Plan',
       'Stay',
       'Notes <b>',
     ]);
+    fireEvent.click(titles[1]);
+    expect(view.getByRole('tabpanel').textContent).toBe('Stay body');
   });
 
-  it('reads titles through escaped and array pointers, and blanks unreadable ones', () => {
-    const { spec } = a2uiSurfaceSpec(
-      surface(
-        [
-          {
-            id: 'root',
-            component: 'Tabs',
-            tabs: [
-              { title: { path: '/a~1b/0' }, child: 'a' },
-              { title: { path: '/n' }, child: 'b' },
-              { title: { path: '/a~1b/x' }, child: 'c' },
-              { title: { path: '/toString' }, child: 'd' },
-            ],
-          },
-          text('a', 'A'),
-          text('b', 'B'),
-          text('c', 'C'),
-          text('d', 'D'),
-        ],
-        { 'a/b': ['First'], n: 3 }
-      )
+  it('reads titles through escaped and array pointers', () => {
+    const view = render(
+      <A2uiSurface
+        surface={surface(
+          [
+            {
+              id: 'root',
+              component: 'Tabs',
+              tabs: [
+                { title: { '@path': '/a~1b/0' }, child: 'a' },
+                { title: { '@path': '/n' }, child: 'b' },
+              ],
+            },
+            text('a', 'A'),
+            text('b', 'B'),
+          ],
+          { 'a/b': ['First'], n: 'Second' }
+        )}
+      />
     );
-    expect(spec?.elements['root'].props['tabTitles']).toEqual(['First', '3', '', '']);
+    expect(view.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'First',
+      'Second',
+    ]);
   });
 
   it('renders a tab list with one labelled panel showing the first tab', () => {
     const view = render(<A2uiSurface surface={tabs()} />);
     const all = view.getAllByRole('tab');
-    expect(all.map((tab) => tab.textContent)).toEqual(['Plan', 'Stay', 'Notes <b>']);
-    expect(all.map((tab) => tab.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
+    expect(all.map((tab) => tab.textContent)).toEqual([
+      'Plan',
+      'Stay',
+      'Notes <b>',
+    ]);
+    expect(all.map((tab) => tab.getAttribute('aria-selected'))).toEqual([
+      'true',
+      'false',
+      'false',
+    ]);
     expect(all.map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
     for (const tab of all) expect(tab.getAttribute('type')).toBe('button');
     const panel = view.getByRole('tabpanel');
@@ -127,8 +116,12 @@ describe('A2UI Tabs', () => {
     fireEvent.click(view.getByRole('tab', { name: 'Stay' }));
     const panel = view.getByRole('tabpanel');
     expect(panel.textContent).toBe('Stay body');
-    expect(view.getByRole('tab', { name: 'Stay' }).getAttribute('aria-selected')).toBe('true');
-    expect(panel.getAttribute('aria-labelledby')).toBe(view.getByRole('tab', { name: 'Stay' }).id);
+    expect(
+      view.getByRole('tab', { name: 'Stay' }).getAttribute('aria-selected')
+    ).toBe('true');
+    expect(panel.getAttribute('aria-labelledby')).toBe(
+      view.getByRole('tab', { name: 'Stay' }).id
+    );
     expect(view.queryByText('Plan body')).toBeNull();
   });
 
@@ -182,29 +175,73 @@ describe('A2UI Tabs', () => {
       <A2uiSurface
         surface={surface(
           [
-            { id: 'root', component: 'Tabs', tabs: [{ title: { path: '/t' }, child: 'a' }] },
+            {
+              id: 'root',
+              component: 'Tabs',
+              tabs: [{ title: { '@path': '/t' }, child: 'a' }],
+            },
             text('a', 'Plan body'),
           ],
           { t: 'Only' }
         )}
       />
     );
-    expect(view.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Only']);
+    expect(view.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Only',
+    ]);
     expect(view.getByRole('tab').getAttribute('aria-selected')).toBe('true');
     expect(view.getByRole('tabpanel').textContent).toBe('Plan body');
   });
 
-  it('renders nothing for tabs without any usable tab', () => {
-    for (const value of [undefined, [], 'x', [{ title: 'T' }]]) {
-      const view = render(
-        <A2uiSurface
-          surface={surface([
-            { id: 'root', component: 'Tabs', ...(value === undefined ? {} : { tabs: value }) },
-          ])}
-        />
-      );
-      expect(view.container.firstElementChild?.childElementCount).toBe(0);
-      cleanup();
+  it('forgets a removed keyboard selection when the tabs return', () => {
+    const root = (ids: string[]) => ({
+      id: 'root',
+      component: 'Tabs',
+      tabs: ids.map((child) => ({ title: child, child })),
+    });
+    const surfaces = store([
+      root(['a', 'b', 'c']),
+      text('a', 'First'), text('b', 'Second'), text('c', 'Third'),
+    ]);
+    const view = render(<StrictMode><Host surfaces={surfaces} /></StrictMode>);
+    const update = (ids: string[]) => act(() => {
+      surfaces.apply({
+        version: '1.0',
+        updateComponents: { surfaceId: 's', components: [root(ids)] },
+      });
+    });
+    const selected = () => view.getByRole('tab', { selected: true });
+    selected().focus();
+    fireEvent.keyDown(selected(), { key: 'End' });
+    expect(selected().textContent).toBe('c');
+    update(['a']);
+    expect(selected().textContent).toBe('a');
+    update(['a', 'b', 'c']);
+    expect(selected().textContent).toBe('a');
+    expect(view.getByRole('tabpanel').textContent).toBe('First');
+    expect(view.getAllByRole('tab').map((tab) => tab.tabIndex)).toEqual([0, -1, -1]);
+    expect(document.activeElement).toBe(selected());
+    fireEvent.keyDown(selected(), { key: 'ArrowRight' });
+    expect(selected().textContent).toBe('b');
+    const outside = document.createElement('button');
+    view.container.after(outside);
+    try {
+      outside.focus();
+      update(['a']);
+      update(['a', 'b', 'c']);
+      expect(document.activeElement).toBe(outside);
+      expect(selected().textContent).toBe('a');
+    } finally {
+      outside.remove();
+      surfaces.dispose();
+    }
+  });
+
+  it('rejects empty or malformed tabs', () => {
+    for (const tabs of [[], 'x', [{ title: 'T' }]]) {
+      expect(() =>
+        surface([{ id: 'root', component: 'Tabs', tabs }])
+      ).toThrow();
     }
   });
 
@@ -216,7 +253,9 @@ describe('A2UI Tabs', () => {
   });
 });
 
-const modal = (extra: Record<string, unknown> = { trigger: 't', content: 'c' }) =>
+const modal = (
+  extra: Record<string, unknown> = { trigger: 't', content: 'c' }
+) =>
   surface([
     { id: 'root', component: 'Column', children: ['m', 'after'] },
     { id: 'm', component: 'Modal', ...extra },
@@ -226,12 +265,12 @@ const modal = (extra: Record<string, unknown> = { trigger: 't', content: 'c' }) 
   ]);
 
 describe('A2UI Modal', () => {
-  it('converts the trigger then the content to children', () => {
-    expect(a2uiSurfaceSpec(modal()).spec?.elements['m']).toEqual({
-      type: 'Modal',
-      props: {},
-      children: ['t', 'c'],
-    });
+  it('keeps trigger and content in their authored order', () => {
+    const view = render(<A2uiSurface surface={modal()} />);
+    expect(view.getByRole('button').textContent).toBe('Details');
+    expect(view.queryByText('Fare rules')).toBeNull();
+    fireEvent.click(view.getByRole('button'));
+    expect(view.getByRole('dialog').textContent).toContain('Fare rules');
   });
 
   it('shows only the trigger until it is opened', () => {
@@ -242,6 +281,20 @@ describe('A2UI Modal', () => {
     expect(trigger.tabIndex).toBe(0);
     expect(view.container.querySelector('dialog')).toBeNull();
     expect(view.queryByText('Fare rules')).toBeNull();
+  });
+
+  it('leaves Escape to the native modal without dismissing a parent drawer', () => {
+    const parent = vi.fn();
+    const view = render(
+      <div onKeyDown={parent}>
+        <A2uiSurface surface={modal()} />
+      </div>
+    );
+    fireEvent.click(view.getByRole('button', { name: 'Details' }));
+    expect(fireEvent.keyDown(view.getByRole('dialog'), { key: 'Escape' })).toBe(
+      true
+    );
+    expect(parent).not.toHaveBeenCalled();
   });
 
   it('opens a native modal dialog named by the trigger', () => {
@@ -308,13 +361,40 @@ describe('A2UI Modal', () => {
   });
 
   it('opens an empty dialog without content and renders nothing without a trigger', () => {
-    const view = render(<A2uiSurface surface={modal({ trigger: 't' })} />);
+    const view = render(
+      <A2uiSurface surface={modal({ trigger: 't', content: 'pending' })} />
+    );
     fireEvent.click(view.getByRole('button', { name: 'Details' }));
-    expect(view.container.querySelector('.a2ui-modal__panel')?.textContent).toBe('Close');
+    expect(
+      view.container.querySelector('.a2ui-modal__panel')?.textContent
+    ).toBe('Close');
     cleanup();
-    const none = render(<A2uiSurface surface={modal({})} />);
+    const none = render(
+      <A2uiSurface surface={modal({ trigger: 'pending', content: 'c' })} />
+    );
     expect(none.queryByRole('button')).toBeNull();
     expect(none.getByText('After')).toBeTruthy();
+  });
+
+  it('mounts the trigger once its reference resolves without exposing body content', () => {
+    const surfaces = store([
+      { id: 'root', component: 'Modal', trigger: 'open', content: 'body' },
+      text('body', 'Fare rules'),
+    ]);
+    const view = render(<Host surfaces={surfaces} />);
+    expect(view.queryByRole('button')).toBeNull();
+    expect(view.queryByText('Fare rules')).toBeNull();
+    act(() =>
+      surfaces.apply({
+        version: '1.0',
+        updateComponents: {
+          surfaceId: 's',
+          components: [text('open', 'Review')],
+        },
+      })
+    );
+    fireEvent.click(view.getByRole('button', { name: 'Review' }));
+    expect(view.getByRole('dialog').textContent).toContain('Fare rules');
   });
 
   it('server renders the trigger closed', () => {

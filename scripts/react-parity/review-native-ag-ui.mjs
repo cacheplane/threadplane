@@ -3,7 +3,8 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import { createReviewServer } from '../../fixtures/react-parity/native-ag-ui/server.mjs';
 
 const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -259,10 +260,7 @@ export async function runReview(
   }
 }
 
-if (
-  process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href
-) {
+if (isEntryPoint(import.meta.url)) {
   const args = process.argv.slice(2);
   if (args.some((arg) => arg !== '--verify') || args.length > 1) {
     console.error(

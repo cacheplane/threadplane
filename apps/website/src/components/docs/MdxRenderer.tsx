@@ -9,7 +9,7 @@ import { CodeGroup } from './mdx/CodeGroup';
 import { Pre } from './mdx/CodeBlock';
 import { FeatureChips } from './mdx/FeatureChips';
 import { mdxHeadingComponents } from './mdx/headings';
-import { ArchFlowDiagram } from './ArchFlowDiagram';
+import { ComponentGallery } from './ComponentGallery';
 import { DocsDemoVideo } from './DocsDemoVideo';
 import { LearningWorkbenchEmbed } from '../workbench/LearningWorkbenchEmbed';
 import {
@@ -31,10 +31,11 @@ import {
   ToolFlow,
   PersistenceModel,
 } from './diagrams';
-import { mdxCompileOptions } from './mdx-options';
+import { mdxCompileComponents, mdxCompileOptions } from './mdx-options';
 import { createExampleCode } from './mdx/ExampleCode';
 import { StreamedFragmentScroll } from './StreamedFragmentScroll';
 import type { ExampleCodeContext } from '../../lib/example-code';
+import { blogMdxComponents } from '../blog/blog-mdx-components';
 
 /**
  * Intrinsic size of each SVG diagram in `public/blog/diagrams`.
@@ -61,8 +62,8 @@ const mdxComponents = {
   Card,
   CardGroup,
   CodeGroup,
-  ArchFlowDiagram,
   DocsDemoVideo,
+  ComponentGallery,
   LearningWorkbench: LearningWorkbenchEmbed,
   StackDiagram,
   HumanApprovalFlow,
@@ -82,7 +83,14 @@ const mdxComponents = {
   ToolFlow,
   PersistenceModel,
   FeatureChips,
+  ...mdxCompileComponents,
   pre: Pre,
+  // GFM emits a disabled checkbox followed by the task text as siblings.
+  li: ({ children, className, ...rest }: React.LiHTMLAttributes<HTMLLIElement>) => (
+    <li {...rest} className={className}>
+      {className?.split(' ').includes('task-list-item') ? <label>{children}</label> : children}
+    </li>
+  ),
   // Explicit width/height let the browser reserve the box before the file
   // loads, which keeps layout shift at zero. Presentation stays in global.css
   // so it cannot silently override the shared bare-image rule, and so an
@@ -102,7 +110,11 @@ const mdxComponents = {
       />
     );
   },
-  table: ({ children, ...rest }: React.HTMLAttributes<HTMLTableElement>) =>
+  table: ({
+    children,
+    'data-scroll-label': scrollLabel,
+    ...rest
+  }: React.HTMLAttributes<HTMLTableElement> & { 'data-scroll-label'?: string }) =>
     // A reference table renders as entries at every width (docs.css), so it
     // never scrolls and must not be announced or tabbed to as a scroller.
     (rest as Record<string, unknown>)['data-shape'] === 'reference' ? (
@@ -113,7 +125,7 @@ const mdxComponents = {
       // tabIndex + role: a scrollable region must be keyboard-reachable
       // (WCAG 2.1.1) — without it, keyboard users can never see the clipped
       // columns the scroller hides.
-      <div className="docs-table-scroll" tabIndex={0} role="region" aria-label="Table, scrolls horizontally">
+      <div className="docs-table-scroll" tabIndex={0} role="region" aria-label={scrollLabel ?? 'Table, scrolls horizontally'}>
         <table {...rest}>{children}</table>
       </div>
     ),
@@ -126,18 +138,22 @@ interface MdxRendererProps {
   exampleCode?: ExampleCodeContext | null;
   /** Route of the page being rendered, so a docs-only failure can name it. */
   docsPath?: string;
+  /** `blog` adds the blog-only components (figures, code chrome) over the docs set. */
+  variant?: 'docs' | 'blog';
 }
 
 export function MdxRenderer({
   source,
   exampleCode = null,
   docsPath,
+  variant = 'docs',
 }: MdxRendererProps) {
   const content = (
     <MDXRemote
       source={source}
       components={{
         ...mdxComponents,
+        ...(variant === 'blog' ? blogMdxComponents : {}),
         ExampleCode: createExampleCode(exampleCode, docsPath),
       }}
       options={mdxCompileOptions}

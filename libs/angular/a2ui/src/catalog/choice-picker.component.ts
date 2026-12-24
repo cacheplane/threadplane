@@ -15,7 +15,8 @@ interface ResolvedOption {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="a2ui-cp" [attr.role]="displayStyle() === 'chips' || !isSingleSelect() ? 'group' : 'radiogroup'" [attr.aria-label]="label() || null">
+    <div class="a2ui-cp" [attr.role]="displayStyle() === 'chips' || !isSingleSelect() ? 'group' : 'radiogroup'" [attr.aria-label]="label() || null"
+      [attr.aria-describedby]="errorText() ? _groupName + '-error' : null">
       @if (label()) {
         <span class="a2ui-cp__label">{{ label() }}</span>
       }
@@ -36,6 +37,7 @@ interface ResolvedOption {
           @for (opt of visibleOptions(); track opt.value) {
             <button
               type="button"
+              [disabled]="disabled()"
               [class]="isSelected(opt.value) ? 'a2ui-cp__chip a2ui-cp__chip--selected' : 'a2ui-cp__chip'"
               [attr.aria-pressed]="isSelected(opt.value)"
               (click)="onChipToggle(opt.value)"
@@ -50,6 +52,7 @@ interface ResolvedOption {
               <input
                 [type]="isSingleSelect() ? 'radio' : 'checkbox'"
                 class="a2ui-cp__checkbox"
+                [disabled]="disabled()"
                 [attr.name]="isSingleSelect() ? _groupName : null"
                 [checked]="isSelected(opt.value)"
                 (change)="onCheckChange(opt.value, $event)"
@@ -60,8 +63,8 @@ interface ResolvedOption {
         </div>
       }
       @if (errorText()) {
-      <div class="a2ui-check-error" role="alert">{{ errorText() }}</div>
-    }
+        <div class="a2ui-check-error" role="alert" [id]="_groupName + '-error'">{{ errorText() }}</div>
+      }
     </div>
   `,
   styles: [`
@@ -136,18 +139,20 @@ export class A2uiChoicePickerComponent {
   private readonly host = injectRenderHost();
 
   readonly label = input<string>('');
-  /** v0.9 prop: current selection (string[]). Normalized in `valueArray`
+  /** 1.0 prop: current selection (string[]). Normalized in `valueArray`
    * because LLMs sometimes seed the data model with a scalar (e.g. `"5"`)
    * instead of an array (`["5"]`); we coerce so .includes() works either way. */
   readonly value = input<string | string[] | undefined>(undefined);
   /** Resolved options with plain string labels (surface-to-spec resolves DynamicString). */
   readonly options = input<ResolvedOption[]>([]);
-  /** v0.9 prop: 'mutuallyExclusive' (single-select, default) or 'multipleSelection'. */
+  /** 1.0 prop: 'mutuallyExclusive' (single-select, default) or 'multipleSelection'. */
   readonly variant = input<'mutuallyExclusive' | 'multipleSelection'>('mutuallyExclusive');
-  /** v0.9 prop: render as 'checkbox' rows (default) or 'chips'. */
+  /** 1.0 prop: render as 'checkbox' rows (default) or 'chips'. */
   readonly displayStyle = input<'checkbox' | 'chips'>('checkbox');
-  /** v0.9 prop: when true, show a client-side option filter input. */
+  /** 1.0 prop: when true, show a client-side option filter input. */
   readonly filterable = input<boolean>(false);
+  /** Keep local filtering available even when selections are read-only. */
+  readonly disabled = input<boolean>(false);
   /** Live validation message written by the surface's check gate
    * (bound to /_a2uiChecks/<id>); empty when valid. */
   readonly errorText = input<string>('');
@@ -170,9 +175,20 @@ export class A2uiChoicePickerComponent {
   /** Local, client-side option filter (only rendered when filterable). */
   protected readonly filterText = signal('');
 
+  // Match React's first occurrence for duplicate values, including chip keys.
+  private readonly distinctOptions = computed(() => {
+    const seen = new Set<string>();
+    return this.options().filter(({ value }) => {
+      if (seen.has(value)) return false;
+      seen.add(value);
+      return true;
+    });
+  });
+
   protected readonly visibleOptions = computed<ResolvedOption[]>(() => {
+    const opts = this.distinctOptions();
+    if (!this.filterable()) return opts;
     const f = this.filterText().trim().toLowerCase();
-    const opts = this.options();
     return f ? opts.filter(o => o.label.toLowerCase().includes(f)) : opts;
   });
 
@@ -205,14 +221,12 @@ export class A2uiChoicePickerComponent {
   }
 
   private toggled(value: string, checked: boolean): string[] {
-    const current = [...this.valueArray()];
-    const idx = current.indexOf(value);
-    if (checked && idx === -1) {
-      current.push(value);
-    } else if (!checked && idx !== -1) {
-      current.splice(idx, 1);
-    }
-    // Pass the updated array directly (typed value, no JSON stringification needed).
-    return current;
+    const selected = new Set(this.valueArray());
+    if (checked) selected.add(value);
+    else selected.delete(value);
+    // Include selections hidden by a local search, in declared option order.
+    return this.distinctOptions()
+      .filter(option => selected.has(option.value))
+      .map(option => option.value);
   }
 }

@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+
+// Export contract fixtures need a callable value for each supported name.
+const stubExport = () => undefined;
 
 /**
  * The plain declaration proofs below compile hundreds of mutated fixtures.
@@ -138,9 +142,16 @@ export declare function citationSourceVisual(citation: Citation): CitationSource
   }
 });
 
-test('content messages requires exactly its factory and nine pure display functions', () => {
+test('content messages requires exactly its factory, presentation functions and nine pure display functions', () => {
   const names = [
     'createMessageContent',
+    'classifyMessageContent',
+    'renderableSpec',
+    'a2uiMarker',
+    'interactiveLimits',
+    'interactiveEligible',
+    'loadMessageParts',
+    'presentMessage',
     'deriveDomain',
     'deriveSourceType',
     'deriveMonogram',
@@ -151,7 +162,7 @@ test('content messages requires exactly its factory and nine pure display functi
     'citationTypeLabel',
     'citationSourceVisual',
   ];
-  const entry = Object.fromEntries(names.map((name) => [name, () => {}]));
+  const entry = Object.fromEntries(names.map((name) => [name, stubExport]));
   assert.doesNotThrow(() =>
     packageVerifier.assertSupportedExports('content/messages', entry)
   );
@@ -167,10 +178,66 @@ test('content messages requires exactly its factory and nine pure display functi
     () =>
       packageVerifier.assertSupportedExports('content/messages', {
         ...entry,
-        surprise: () => {},
+        surprise: stubExport,
       }),
     /unexpected exports/
   );
+});
+
+test('content message-parts owns the tracker and the locator, and content messages exports neither', () => {
+  const entry = { createMessageParts: stubExport, interactiveAnswerBlocks: stubExport };
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/message-parts', entry));
+  for (const name of Object.keys(entry)) {
+    const missing = { ...entry };
+    delete missing[name];
+    assert.throws(() => packageVerifier.assertSupportedExports('content/message-parts', missing), /missing supported contract/);
+    // A value export of content/messages would be in every chat's initial load.
+    assert.ok(!packageVerifier.supportedExportNames('content/messages').includes(name));
+  }
+  assert.throws(() => packageVerifier.assertSupportedExports('content/message-parts', { ...entry, surprise: stubExport }), /unexpected exports/);
+});
+
+test('content messages never reaches the parts tracker through a static import', () => {
+  // A bundler keeps a lazily loaded module out of the initial JavaScript only
+  // when no module loaded up front imports it statically, and an unused
+  // re-export counts. So nothing the entry reaches may import the tracker,
+  // the scanner or the Copy prose except through import() or for types.
+  const messages = fileURLToPath(new URL('../../libs/content/src/messages/', import.meta.url));
+  const reach = (entry) => {
+    const seen = new Set();
+    const visit = (file) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      // Statements that survive compilation: not `import type` or `export type`.
+      for (const [, specifier] of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+'(\.[^']+)'/gm)) {
+        const next = join(dirname(file), specifier.replace(/\.js$/, '.ts'));
+        if (existsSync(next)) visit(next);
+      }
+    };
+    visit(entry);
+    return [...seen].map((file) => relative(messages, file));
+  };
+  const lazy = ['create-message-parts.ts', 'interactive.ts', 'message-prose.ts'];
+  const eager = reach(join(messages, 'index.ts'));
+  assert.ok(eager.includes('create-message-content.ts') && eager.includes('load-message-parts.ts'));
+  assert.deepEqual(eager.filter((file) => lazy.includes(file)), []);
+  assert.match(readFileSync(join(messages, 'load-message-parts.ts'), 'utf8'), /import\('\.\/create-message-parts\.js'\)/);
+  // The entry that exports them reaches all three.
+  const parts = reach(join(messages, '../message-parts/index.ts'));
+  assert.deepEqual(lazy.filter((file) => !parts.includes(file)), []);
+  // esbuild writes a chunk for a dynamic import even when it drops the code
+  // that would load it, and moves whatever that chunk shares with the
+  // application into the initial JavaScript. So the lazy modules share one
+  // tiny module and no package: the Markdown parser is handed to them.
+  for (const file of lazy) {
+    const source = readFileSync(join(messages, file), 'utf8');
+    const imported = [...source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'/gm)].map(([, specifier]) => specifier);
+    assert.deepEqual(
+      imported.filter((specifier) => !['./create-message-parts.js', './interactive.js', './message-prose.js', './interactive-policy.js'].includes(specifier)),
+      [],
+      `${file} imports a module an application may load up front`
+    );
+  }
 });
 
 test('plain declaration proof checks exact opt-in Markdown preview contract', t => {
@@ -267,7 +334,7 @@ test('plain declaration proof checks navigation, sidebar and thread-list type-on
   writeFileSync(join(directory, 'package.json'), JSON.stringify({ name: '@threadplane/react', type: 'module', exports: { './chat': { types: './chat.d.ts' } } }));
   writeFileSync(join(consumer, 'package.json'), '{"type":"module"}');
   const declaration = `export interface ThreadRenameFormProps { readonly value: string; readonly onValueChange: (value: string) => void; readonly onSubmit: () => void; readonly onCancel: () => void; readonly pending?: boolean; readonly error?: string; readonly label?: string; readonly className?: string; }
-export interface HistorySearchResult { readonly id: string; readonly title: string; readonly subtitle?: string; }
+export interface HistorySearchResult { readonly id: string; readonly title: string; readonly subtitle?: string; readonly dateLabel?: string; readonly archived?: boolean; }
 export interface HistorySearchPaletteProps { readonly open: boolean; readonly query: string; readonly results: readonly HistorySearchResult[]; readonly onQueryChange: (query: string) => void; readonly onSelect: (id: string) => void; readonly onClose: () => void; readonly loading?: boolean; readonly label?: string; readonly description?: string; readonly placeholder?: string; readonly closeLabel?: string; readonly className?: string; readonly returnFocusTo?: HTMLElement | null; }
 export interface TimelineItem { readonly id: string; readonly label: string; readonly description?: string; readonly disabled?: boolean; }
 export interface TimelineProps { readonly items: readonly TimelineItem[]; readonly onSelect: (id: string) => void; readonly selectedId?: string | null; readonly label?: string; readonly className?: string; readonly onReplay?: (id: string) => void; readonly onFork?: (id: string) => void; readonly renderItem?: (item: TimelineItem, isSelected: boolean, index: number) => import('react').ReactNode; }
@@ -650,6 +717,14 @@ export interface ChatProps { readonly onRetry?: () => void; readonly renderMessa
     ['HistorySearchResult', 'readonly id: string;', 'id: string;'],
     ['HistorySearchResult', 'readonly title: string;', 'readonly title?: string;'],
     ['HistorySearchResult', 'readonly subtitle?: string;', 'readonly subtitle?: number;'],
+    ['HistorySearchResult', 'readonly dateLabel?: string;', ''],
+    ['HistorySearchResult', 'readonly dateLabel?: string;', 'readonly dateLabel?: number;'],
+    ['HistorySearchResult', 'readonly dateLabel?: string;', 'readonly dateLabel: string;'],
+    ['HistorySearchResult', 'readonly dateLabel?: string;', 'dateLabel?: string;'],
+    ['HistorySearchResult', 'readonly archived?: boolean;', ''],
+    ['HistorySearchResult', 'readonly archived?: boolean;', 'readonly archived?: string;'],
+    ['HistorySearchResult', 'readonly archived?: boolean;', 'readonly archived: boolean;'],
+    ['HistorySearchResult', 'readonly archived?: boolean;', 'archived?: boolean;'],
     ['HistorySearchPaletteProps', 'readonly open: boolean;', 'readonly open?: boolean;'],
     ['HistorySearchPaletteProps', 'readonly query: string;', 'query: string;'],
     ['HistorySearchPaletteProps', 'readonly results: readonly HistorySearchResult[];', 'readonly results: HistorySearchResult[];'],
@@ -823,7 +898,7 @@ export interface ChatProps { readonly onRetry?: () => void; readonly renderMessa
 
 test('React chat entry supports resolveToolOutcome', () => {
   const entry = {};
-  for (const name of packageVerifier.supportedExportNames('react/chat')) entry[name] = () => {};
+  for (const name of packageVerifier.supportedExportNames('react/chat')) entry[name] = stubExport;
   assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/chat', entry));
   delete entry.resolveToolOutcome;
   assert.throws(() => packageVerifier.assertSupportedExports('react/chat', entry), /resolveToolOutcome/);
@@ -832,18 +907,18 @@ test('React chat entry supports resolveToolOutcome', () => {
 test('React chat entry supports the outcome registry and status panel', () => {
   for (const name of ['toolOutcomes', 'StatusPanel']) {
     const entry = {};
-    for (const supported of packageVerifier.supportedExportNames('react/chat')) entry[supported] = () => {};
+    for (const supported of packageVerifier.supportedExportNames('react/chat')) entry[supported] = stubExport;
     delete entry[name];
     assert.throws(() => packageVerifier.assertSupportedExports('react/chat', entry), new RegExp(name));
   }
 });
 
 test('core testing entry exposes only the fake session factory and the session conformance suites', () => {
-  const entry = () => Object.fromEntries(packageVerifier.supportedExportNames('core/testing').map((name) => [name, () => {}]));
+  const entry = () => Object.fromEntries(packageVerifier.supportedExportNames('core/testing').map((name) => [name, stubExport]));
   assert.throws(() => packageVerifier.assertSupportedExports('core/testing', {}), /createFakeAgentSession/);
-  assert.throws(() => packageVerifier.assertSupportedExports('core/testing', { createFakeAgentSession() {} }), /agentSessionConformanceScenarios/);
+  assert.throws(() => packageVerifier.assertSupportedExports('core/testing', { createFakeAgentSession: stubExport }), /agentSessionConformanceScenarios/);
   assert.doesNotThrow(() => packageVerifier.assertSupportedExports('core/testing', entry()));
-  assert.throws(() => packageVerifier.assertSupportedExports('core/testing', { ...entry(), mockAgent() {} }), /unexpected/);
+  assert.throws(() => packageVerifier.assertSupportedExports('core/testing', { ...entry(), mockAgent: stubExport }), /unexpected/);
   for (const name of packageVerifier.supportedExportNames('core/testing')) {
     const partial = entry();
     delete partial[name];
@@ -853,14 +928,14 @@ test('core testing entry exposes only the fake session factory and the session c
 
 test('JSON feature exposes only its owned factory', () => {
   assert.throws(() => packageVerifier.assertSupportedExports('content/json', {}), /createJson/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/json', { createJson() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('content/json', { createJson() {}, createJsonOwner() {} }), /unexpected/);
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/json', { createJson: stubExport }));
+  assert.throws(() => packageVerifier.assertSupportedExports('content/json', { createJson: stubExport, createJsonOwner: stubExport }), /unexpected/);
 });
 import * as packageVerifier from './verify-packages.mjs';
 test('render-state exposes exactly its owned factory', () => {
   assert.throws(() => packageVerifier.assertSupportedExports('content/render-state', {}), /createRenderState/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/render-state', { createRenderState() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('content/render-state', { createRenderState() {}, createStateStore() {} }), /unexpected/);
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/render-state', { createRenderState: stubExport }));
+  assert.throws(() => packageVerifier.assertSupportedExports('content/render-state', { createRenderState: stubExport, createStateStore: stubExport }), /unexpected/);
 });
 const renderStateTypes = ['RenderState', 'RenderStateValue', 'RenderStateSnapshot', 'RenderStateChange'];
 function installedOwner(t, declaration) {
@@ -908,22 +983,20 @@ test('private SDK compile graph derives the SDK and its Zod version from the roo
   assert.deepEqual(packageVerifier.lockedRenderStateSdk(lock), { '@json-render/core': '0.16.0', zod: '4.3.6' });
   assert.throws(() => packageVerifier.lockedRenderStateSdk({ packages: {} }), /Missing root lock/);
 });
-test('selected public protocol package enumerates its actual legacy ESM root without inventing subpaths', () => {
-  const protocol = { name: '@threadplane/a2ui', type: 'module', types: './src/index.d.ts', module: './src/index.js', main: './src/index.js' };
-  assert.deepEqual(packageVerifier.consumerSpecifiers(protocol), ['@threadplane/a2ui']);
-  for (const key of ['types', 'main']) assert.throws(() => packageVerifier.consumerSpecifiers({ ...protocol, [key]: undefined }));
-  assert.throws(() => packageVerifier.consumerSpecifiers({ ...protocol, name: '@threadplane/content' }));
-  assert.throws(() => packageVerifier.consumerSpecifiers({ ...protocol, type: 'commonjs' }));
-  for (const fields of [{ main: './src/../outside.js' }, { types: './src/../index.d.ts' }, { main: './src\\index.js' }, { main: 'index.js' }, { types: './src/index.ts' }]) assert.throws(() => packageVerifier.consumerSpecifiers({ ...protocol, ...fields }));
+test('the 1.0 protocol package exposes the root, versioned alias and opt-in Foundation', () => {
+  const protocol = JSON.parse(readFileSync(new URL('../../libs/a2ui/package.json', import.meta.url), 'utf8'));
+  assert.deepEqual(packageVerifier.consumerSpecifiers(protocol).sort(), ['@threadplane/a2ui', '@threadplane/a2ui/foundation', '@threadplane/a2ui/v1']);
 });
-test('A2UI feature exposes exactly its owned factory', () => {
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', {}), /createA2uiActionMessage/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiActionMessage() {} }), /createA2uiSurfaces/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {} }), /createA2uiActionMessage/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {} }), /evaluateA2uiChecks/);
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {}, evaluateA2uiChecks() {} }), /resolveA2uiValue/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {}, evaluateA2uiChecks() {}, resolveA2uiValue() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { createA2uiSurfaces() {}, createA2uiActionMessage() {}, evaluateA2uiChecks() {}, resolveA2uiValue() {}, createOwner() {} }), /unexpected/);
+test('A2UI content exports its session, reader and read-only replay helpers', () => {
+  {
+    const exports = {};
+    for (const name of ['createA2uiSurfaces', 'createA2uiMessageReader', 'replayA2uiSurface']) {
+      assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', exports), new RegExp(name));
+      exports[name] = stubExport;
+    }
+    assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/a2ui', exports));
+    assert.throws(() => packageVerifier.assertSupportedExports('content/a2ui', { ...exports, unrelated: stubExport }), /unexpected/);
+  }
 });
 test('optional local peers require explicit selection and validate selected artifacts independent of traversal order', () => {
   const manifests = {
@@ -967,8 +1040,8 @@ const reactMarkdown = { types: './src/markdown/index.d.ts', import: './src/markd
 
 test('React Markdown exposes exactly its implemented component', () => {
   assert.throws(() => packageVerifier.assertSupportedExports('react/markdown', {}), /Markdown/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/markdown', { Markdown() {}, MarkdownComponentsProvider() {}, MarkdownCopyButton() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('react/markdown', { Markdown() {}, MarkdownComponentsProvider() {}, MarkdownCopyButton() {}, createMarkdown() {} }), /unexpected/);
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/markdown', { Markdown: stubExport, MarkdownComponentsProvider: stubExport, MarkdownCopyButton: stubExport }));
+  assert.throws(() => packageVerifier.assertSupportedExports('react/markdown', { Markdown: stubExport, MarkdownComponentsProvider: stubExport, MarkdownCopyButton: stubExport, createMarkdown: stubExport }), /unexpected/);
 });
 test('React Markdown cannot disappear from package validation or consumer enumeration', (t) => {
   const exports = { '.': { types: './src/index.d.ts', import: './src/index.js', default: './src/index.js' } };
@@ -1016,15 +1089,12 @@ test('installed native contracts reject the former empty scaffold exports', () =
 function fixture(t, change = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'threadplane-package-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
-  const manifest = { name: '@threadplane/react', private: true, type: 'module', license: 'MIT', exports: { '.': { types: './src/index.d.ts', import: './src/index.js', default: './src/index.js' }, './markdown': reactMarkdown }, ...change.manifest };
+  const manifest = { name: '@threadplane/react', type: 'module', license: 'MIT', exports: { '.': { types: './src/index.d.ts', import: './src/index.js', default: './src/index.js' }, './markdown': reactMarkdown }, ...change.manifest };
   if (manifest.name === '@threadplane/react' && !Object.hasOwn(change.manifest ?? {}, 'peerDependencies')) manifest.peerDependencies = { 'react-dom': '^19.2.4' };
-  // React is the one private foundation. Every other package is published: public,
-  // at the release version, with its repository directory.
-  if (manifest.name !== '@threadplane/react') {
-    if (!Object.hasOwn(change.manifest ?? {}, 'private')) delete manifest.private;
-    manifest.version ??= '0.3.7';
-    manifest.repository ??= { type: 'git', directory: `libs/${manifest.name.slice('@threadplane/'.length)}` };
-  }
+  // Every package is published: public, at the release version, with its
+  // repository directory.
+  manifest.version ??= '0.3.7';
+  manifest.repository ??= { type: 'git', directory: `libs/${manifest.name.slice('@threadplane/'.length)}` };
   // Keep unrelated export mutations valid now that Markdown is mandatory.
   if (manifest.name === '@threadplane/react' && !change.omitMarkdown) manifest.exports = { './markdown': reactMarkdown, ...manifest.exports };
   if (manifest.name === '@threadplane/react' && !change.omitDebug) manifest.exports = { './debug': reactDebug, './debug/styles.css': './src/debug/styles.css', ...manifest.exports };
@@ -1032,7 +1102,7 @@ function fixture(t, change = {}) {
   for (const [path, text] of Object.entries(files)) if (text !== null) { mkdirSync(dirname(join(directory, path)), { recursive: true }); writeFileSync(join(directory, path), text); }
   return directory;
 }
-test('accepts private ESM exports with declarations and client directive', (t) => assert.deepEqual(validatePackage(fixture(t)), []));
+test('accepts published ESM exports with declarations and client directive', (t) => assert.deepEqual(validatePackage(fixture(t)), []));
 for (const [peer, meta] of [[undefined, undefined], ['*', undefined], ['^18.0.0', undefined], ['^19.2.4', { 'react-dom': { optional: true } }]]) {
   test(`React requires compatible nonoptional react-dom peer ${peer} ${JSON.stringify(meta)}`, (t) => {
     assert.ok(validatePackage(fixture(t, { manifest: { peerDependencies: peer ? { 'react-dom': peer } : {}, peerDependenciesMeta: meta } })).some(error => /react-dom peer/.test(error)));
@@ -1055,20 +1125,17 @@ test('package validation rejects final-role manifest dependencies without import
 });
 const angularManifest = { name: '@threadplane/angular', exports: { './package.json': { default: './package.json' }, '.': { types: './types/threadplane-angular.d.ts', default: './fesm2022/threadplane-angular.mjs' } } };
 const angularFiles = { 'types/threadplane-angular.d.ts': 'export {};', 'fesm2022/threadplane-angular.mjs': 'export {};' };
-for (const name of ['core', 'content', 'angular']) {
+for (const name of ['core', 'content', 'angular', 'react']) {
   const manifest = name === 'angular' ? { name: '@threadplane/angular' } : { name: `@threadplane/${name}` };
   const files = name === 'angular' ? { 'types/threadplane-angular.d.ts': 'export {};', 'fesm2022/threadplane-angular.mjs': 'export {};' } : {};
   const exports = name === 'angular' ? { '.': { types: './types/threadplane-angular.d.ts', default: './fesm2022/threadplane-angular.mjs' } } : { '.': { types: './src/index.d.ts', import: './src/index.js', default: './src/index.js' } };
   test(`${name} is a published package: private, unversioned and unattributed manifests are rejected`, (t) => {
     assert.deepEqual(validatePackage(fixture(t, { manifest: { ...manifest, exports }, files })), []);
     assert.ok(validatePackage(fixture(t, { manifest: { ...manifest, exports, private: true }, files })).some((error) => error.includes('cannot be private')));
-    for (const change of [{ version: '0.0.0' }, { repository: { type: 'git' } }, { repository: { type: 'git', directory: 'libs/react' } }])
+    for (const change of [{ version: '0.0.0' }, { repository: { type: 'git' } }, { repository: { type: 'git', directory: 'libs/elsewhere' } }])
       assert.ok(validatePackage(fixture(t, { manifest: { ...manifest, exports, ...change }, files })).some((error) => error.includes('release version and repository directory')), JSON.stringify(change));
   });
 }
-test('React stays the one private foundation', (t) => {
-  assert.ok(validatePackage(fixture(t, { manifest: { private: false } })).some((error) => error.includes('must remain private')));
-});
 test('package validation accepts published Angular APF declarations and default ESM exports', (t) => {
   const directory = fixture(t, { manifest: angularManifest, files: angularFiles });
   assert.deepEqual(validatePackage(directory), []);
@@ -1125,7 +1192,8 @@ test('React chat requires its real supported export', () => {
   supported.useThreadRouting = component;
   assert.throws(() => packageVerifier.assertSupportedExports('react/chat', {}), /ApprovalCard/);
   for (const name of Object.keys(supported)) {
-    const { [name]: _omitted, ...rest } = supported;
+    const rest = { ...supported };
+    delete rest[name];
     assert.throws(() => packageVerifier.assertSupportedExports('react/chat', rest), new RegExp(`missing supported contract ${name}$`));
   }
   assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/chat', supported));
@@ -1143,13 +1211,15 @@ test('React chat requires its real supported export', () => {
 test('React render requires exactly the RenderSpec, lifecycle recorder, RenderDevtools and RenderPendingFallback runtime exports', () => {
   const RenderSpec = () => null;
   const createRenderLifecycle = () => ({});
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', {}), /A2uiSurface/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {} }), /a2uiBasicCatalog/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {} }), /useA2uiSurfaceWriter/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {}, useA2uiSurfaceWriter() {} }), /A2uiMessageSurfaces/);
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {}, useA2uiSurfaceWriter() {}, A2uiMessageSurfaces() {} }), /a2uiClientCapabilities/);
-  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {}, useA2uiSurfaceWriter() {}, A2uiMessageSurfaces() {}, a2uiClientCapabilities() {} }));
-  assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { A2uiSurface() {}, a2uiBasicCatalog() {}, useA2uiSurfaceWriter() {}, A2uiMessageSurfaces() {}, a2uiClientCapabilities() {}, surfaceToSpec() {} }), /unexpected/);
+  {
+    const exports = {};
+    for (const name of ['A2uiSurface', 'a2uiBasicCatalog', 'useA2uiSurfaceWriter', 'A2uiMessageSurfaces', 'a2uiRendererCapabilities', 'A2uiV1Surface']) {
+      assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', exports), new RegExp(name));
+      exports[name] = stubExport;
+    }
+    assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/a2ui', exports));
+    assert.throws(() => packageVerifier.assertSupportedExports('react/a2ui', { ...exports, unrelated: stubExport }), /unexpected/);
+  }
   const RenderDevtools = () => null;
   assert.throws(() => packageVerifier.assertSupportedExports('react/render', {}), /RenderSpec/);
   assert.throws(() => packageVerifier.assertSupportedExports('react/render', { RenderSpec }), /createRenderLifecycle/);
@@ -1236,7 +1306,7 @@ for (const entry of [null, 42, []]) {
   });
 }
 for (const [label, change] of [
-  ['public manifest', { manifest: { private: false } }],
+  ['private manifest', { manifest: { private: true } }],
   ['missing declaration target', { files: { 'src/index.d.ts': null } }],
   ['missing root export', { manifest: { exports: {} } }],
   ['non-declaration types target', { manifest: { exports: { '.': { types: './src/index.js', import: './src/index.js', default: './src/index.js' } } } }],
@@ -1298,10 +1368,10 @@ test('installation footprint counts actual package files and bytes separately fr
 const reactDebug = { types: './src/debug/index.d.ts', import: './src/debug/index.js', default: './src/debug/index.js' };
 test('React Debug exposes exactly the passive components and the DevTools hook', () => {
  assert.throws(() => packageVerifier.assertSupportedExports('react/debug', {}), /ChatDebug/);
- assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug() {} }), /StateDiff/);
- assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug() {}, StateDiff() {} }), /useAgentDevtools/);
- assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug() {}, StateDiff() {}, useAgentDevtools() {} }));
- assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug() {}, StateDiff() {}, useAgentDevtools() {}, createSession() {} }), /unexpected/);
+ assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug: stubExport }), /StateDiff/);
+ assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug: stubExport, StateDiff: stubExport }), /useAgentDevtools/);
+ assert.doesNotThrow(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug: stubExport, StateDiff: stubExport, useAgentDevtools: stubExport }));
+ assert.throws(() => packageVerifier.assertSupportedExports('react/debug', { ChatDebug: stubExport, StateDiff: stubExport, useAgentDevtools: stubExport, createSession: stubExport }), /unexpected/);
 });
 test('production root and chat bundle evidence rejects Debug JS or CSS', () => {
  for (const suffix of ['index.js', 'chat-debug.js', 'styles.css']) {
@@ -1324,8 +1394,14 @@ for (const [name, files, diagnostic] of [
 
 test('Debug CSS uses the established chat theme tokens and scopes every rule', () => {
  const css = readFileSync(new URL('../../libs/react/src/debug/styles.css', import.meta.url), 'utf8');
- const supported = new Set(['text', 'surface', 'border', 'accent', 'on-accent', 'muted', 'danger', 'gap']);
- for (const [, token] of css.matchAll(/var\(--tp-chat-([a-z-]+)/g)) assert.ok(supported.has(token), `Unknown chat token: ${token}`);
+ const supported = new Set(['text', 'bg', 'surface', 'border', 'accent', 'on-accent', 'muted', 'danger', 'gap']);
+ // The viewport hook writes geometry on the dock itself, independently of the theme.
+ const viewport = readFileSync(new URL('../../libs/react/src/chat/internal/use-chat-viewport.ts', import.meta.url), 'utf8');
+ for (const [, token] of css.matchAll(/var\(--tp-chat-([a-z-]+)/g)) {
+  if (token === 'viewport-height' || token === 'viewport-top') {
+   assert.ok(viewport.includes(`--tp-chat-${token}`), `Missing viewport measurement: ${token}`);
+  } else assert.ok(supported.has(token), `Unknown chat token: ${token}`);
+ }
  for (const token of ['text', 'surface', 'border', 'accent', 'on-accent']) assert.ok(css.includes(`--tp-chat-${token},`), `Expected established ${token} token`);
  for (const [, selector] of css.matchAll(/(?:^|})\s*([^{}]+)\{/g)) {
   if (selector.trim().startsWith('@media')) continue;

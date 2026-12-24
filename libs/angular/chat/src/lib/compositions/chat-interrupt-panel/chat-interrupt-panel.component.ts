@@ -2,11 +2,13 @@ import {
   Component,
   computed,
   input,
+  linkedSignal,
   output,
   ChangeDetectionStrategy,
 } from '@angular/core';
 import { pendingInterrupt, type Agent, type AgentInterrupt } from '../../agent';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
+import { ChatStatusPanelComponent } from '../../primitives/chat-status-panel/chat-status-panel.component';
 import { injectChatRuntime } from '../../styles/chat-runtime';
 
 /** Review actions emitted by the interrupt panel for the host to handle. */
@@ -43,82 +45,52 @@ export function interruptReasonText(interrupt: AgentInterrupt | undefined): stri
 @Component({
   selector: 'chat-interrupt-panel',
   standalone: true,
+  imports: [ChatStatusPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     CHAT_HOST_TOKENS,
     `
-    .chat-interrupt-panel {
-      background: var(--tplane-chat-surface);
-      color: var(--tplane-chat-text);
-      border: 1px solid var(--tplane-chat-separator);
-      border-radius: var(--tplane-chat-radius-card);
-      padding: 14px 16px;
-      font-size: var(--tplane-chat-font-size-sm);
-    }
-    .chat-interrupt-panel__eyebrow {
-      font-family: ui-monospace, Menlo, Consolas, monospace;
-      font-size: var(--tplane-chat-font-size-xs);
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--tplane-chat-warning-text);
-      margin: 0 0 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .chat-interrupt-panel__dot {
-      width: 6px;
-      height: 6px;
-      border-radius: var(--tplane-chat-radius-launcher);
-      background: var(--tplane-chat-warning-text);
-      flex: 0 0 6px;
-    }
+    :host { display: block; }
     .chat-interrupt-panel__body {
-      margin: 0 0 12px;
-      color: var(--tplane-chat-text);
+      margin: 0;
       white-space: pre-wrap;
-    }
-    .chat-interrupt-panel__actions {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      align-items: center;
+      max-width: 100%;
+      max-height: min(40dvh, 40rem);
+      overflow: auto;
     }
     .btn {
-      border: 0;
+      min-height: 32px;
       padding: 6px 14px;
+      border: 1px solid transparent;
       border-radius: var(--tplane-chat-radius-button);
-      font-size: 12px;
+      font: inherit;
       font-weight: 500;
-      cursor: pointer;
-      transition: transform var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease), opacity var(--tplane-chat-motion-duration-slow) var(--tplane-chat-motion-ease);
-    }
-    .btn:hover { transform: scale(1.03); }
-    .btn-primary { background: var(--tplane-chat-primary); color: var(--tplane-chat-on-primary); }
-    .btn-secondary { background: transparent; color: var(--tplane-chat-text); border: 1px solid var(--tplane-chat-separator); }
-    .btn-text {
       background: transparent;
-      color: var(--tplane-chat-text-muted);
-      padding: 6px 10px;
+      color: var(--tplane-chat-text);
+      cursor: pointer;
     }
-    .btn-text:hover { color: var(--tplane-chat-text); }
+    .btn-primary { background: var(--tplane-chat-primary); color: var(--tplane-chat-on-primary); }
+    .btn-secondary { border-color: var(--tplane-chat-separator); }
+    .btn-text { color: var(--tplane-chat-text-muted); }
+    .btn-primary:enabled:hover { opacity: 0.9; }
+    .btn-secondary:enabled:hover, .btn-text:enabled:hover {
+      background: var(--tplane-chat-surface);
+      color: var(--tplane-chat-text);
+    }
+    .btn:focus-visible { outline: 2px solid var(--tplane-chat-focus-ring); outline-offset: 2px; }
+    .btn:disabled { opacity: 0.6; cursor: default; }
+    @media (pointer: coarse) { .btn { min-height: 44px; } }
+    @media (forced-colors: active) { .btn { border-color: ButtonText; } }
     `,
   ],
   template: `
     @if (interrupt()) {
-      <div role="alert" class="chat-interrupt-panel">
-        <p class="chat-interrupt-panel__eyebrow">
-          <span class="chat-interrupt-panel__dot" aria-hidden="true"></span>
-          Agent paused — review needed
-        </p>
+      <div chatStatusPanel class="chat-interrupt-panel" role="status" tone="warning" lead="Agent paused. Review needed.">
         <p class="chat-interrupt-panel__body">{{ interruptReason() }}</p>
-        <div class="chat-interrupt-panel__actions">
-          <button type="button" class="btn btn-primary" (click)="action.emit('accept')">Accept</button>
-          <button type="button" class="btn btn-secondary" (click)="action.emit('edit')">Edit</button>
-          <button type="button" class="btn btn-secondary" (click)="action.emit('respond')">Respond</button>
-          <button type="button" class="btn btn-text" (click)="action.emit('ignore')">Ignore</button>
-        </div>
+        <button chatStatusPanelActions type="button" [disabled]="answered()" class="btn btn-primary" (click)="choose('accept')">Accept</button>
+        <button chatStatusPanelActions type="button" [disabled]="answered()" class="btn btn-secondary" (click)="choose('edit')">Edit</button>
+        <button chatStatusPanelActions type="button" [disabled]="answered()" class="btn btn-secondary" (click)="choose('respond')">Respond</button>
+        <button chatStatusPanelActions type="button" [disabled]="answered()" class="btn btn-text" (click)="choose('ignore')">Ignore</button>
       </div>
     }
   `,
@@ -130,6 +102,17 @@ export class ChatInterruptPanelComponent {
   readonly action = output<InterruptAction>();
 
   readonly interrupt = computed(() => getInterruptFromAgent(this.agent()));
+
+  protected readonly answered = linkedSignal({
+    source: computed(() => this.interrupt()?.id),
+    computation: () => false,
+  });
+
+  protected choose(action: InterruptAction): void {
+    if (this.answered()) return;
+    if (action === 'accept' || action === 'ignore') this.answered.set(true);
+    this.action.emit(action);
+  }
 
   readonly interruptReason = computed(() => interruptReasonText(this.interrupt()));
 }

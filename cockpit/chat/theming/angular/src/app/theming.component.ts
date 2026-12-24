@@ -7,26 +7,9 @@ import type { LangGraphSession } from '@threadplane/langgraph';
 
 // #region theme-presets
 const THEMES: Record<string, Record<string, string>> = {
-  dark: {
-    '--tplane-chat-bg': '#1c1c1c',
-    '--tplane-chat-surface': '#1c1c1c',
-    '--tplane-chat-surface-alt': 'color-mix(in srgb, #e0e0e0 7%, #1c1c1c)',
-    '--tplane-chat-primary': '#3b82f6',
-    '--tplane-chat-on-primary': '#07111f',
-    '--tplane-chat-text': '#e0e0e0',
-    '--tplane-chat-separator': '#767676',
-    '--tplane-chat-text-muted': '#a3a3a3',
-  },
-  light: {
-    '--tplane-chat-bg': '#ffffff',
-    '--tplane-chat-surface': '#ffffff',
-    '--tplane-chat-surface-alt': 'color-mix(in srgb, #1a1a1a 7%, #ffffff)',
-    '--tplane-chat-primary': '#2563eb',
-    '--tplane-chat-on-primary': '#ffffff',
-    '--tplane-chat-text': '#1a1a1a',
-    '--tplane-chat-separator': '#858a94',
-    '--tplane-chat-text-muted': '#6b7280',
-  },
+  // The standard themes use the same website colors as every example.
+  dark: {},
+  light: {},
   ocean: {
     '--tplane-chat-bg': '#111b31',
     '--tplane-chat-surface': '#111b31',
@@ -61,7 +44,9 @@ const THEMES: Record<string, Record<string, string>> = {
   imports: [ChatComponent, ExampleChatLayoutComponent, TitleCasePipe],
   template: `
     <!-- #region theme-picker -->
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="chat/theming"
+      [attr.data-theme]="activeTheme() === 'light' ? 'light' : 'dark'"
+      [style]="palette()"
       title="Chat theming"
       description="Ask an aviation question and watch the answer arrive. Switch palettes at any time; your conversation and draft stay in place. Continue after the response is saved."
     >
@@ -76,6 +61,7 @@ const THEMES: Record<string, Record<string, string>> = {
           @for (name of themeNames; track name) {
             <button
               class="theme-button"
+              [attr.aria-pressed]="activeTheme() === name"
               [class.theme-button--active]="activeTheme() === name"
               (click)="setTheme(name)">
               {{ name | titlecase }}
@@ -104,8 +90,6 @@ const THEMES: Record<string, Record<string, string>> = {
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding: 1rem;
-      background: var(--tplane-chat-bg);
       color: var(--tplane-chat-text);
     }
 
@@ -134,7 +118,8 @@ const THEMES: Record<string, Record<string, string>> = {
       color: var(--tplane-chat-text);
       cursor: pointer;
       font: inherit;
-      font-size: var(--tplane-chat-font-size-xs);
+      font-size: 14px;
+      min-height: 44px;
       font-weight: 600;
       line-height: var(--tplane-chat-line-height-tight);
       text-align: left;
@@ -184,18 +169,10 @@ export class ThemingComponent {
   protected readonly themeNames = Object.keys(THEMES);
   protected readonly activeTheme = signal('dark');
 
-  constructor() {
-    this.setTheme(this.activeTheme());
-  }
+  protected readonly palette = computed(() => THEMES[this.activeTheme()]);
 
   setTheme(name: string) {
-    const theme = THEMES[name];
-    if (!theme) return;
-    this.activeTheme.set(name);
-    document.documentElement.style.colorScheme = name === 'light' ? 'light' : 'dark';
-    Object.entries(theme).forEach(([key, value]) => {
-      document.documentElement.style.setProperty(key, value);
-    });
+    if (Object.hasOwn(THEMES, name)) this.activeTheme.set(name);
   }
 }
 // #endregion

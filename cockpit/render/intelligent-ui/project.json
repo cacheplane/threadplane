@@ -1,0 +1,26 @@
+{
+  "name": "cockpit-intelligent-ui-playback",
+  "projectType": "library",
+  "tags": ["scope:cockpit-examples"],
+  "targets": {
+    "prepare-runtime": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        {
+          "target": "package",
+          "projects": ["intelligent-ui"]
+        }
+      ],
+      "outputs": ["{workspaceRoot}/dist/cockpit-assets/intelligent-ui"],
+      "options": {
+        "command": "tsx cockpit/render/intelligent-ui/prepare.mts"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint",
+      "options": {
+        "lintFilePatterns": ["cockpit/render/intelligent-ui/*.{mts,ts}"]
+      }
+    }
+  }
+}

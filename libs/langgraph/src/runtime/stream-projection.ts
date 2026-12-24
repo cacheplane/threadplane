@@ -1,6 +1,7 @@
 import {
   completeDelivery,
   streamingDelivery,
+  ɵsameMessageHistory,
   type AgentError,
   type AgentRecovery,
   type Message,
@@ -8,12 +9,18 @@ import {
 } from '@threadplane/core';
 import {
   createMessageBatch,
+  isUniqueTranscript,
   reduceMessages,
-  type MessageEvent,
+  replayCanonical,
   type MessageState,
 } from './message-reducer.js';
 import type { StreamEvent } from './transport.types.js';
-import { ownMessage, ownToolCall } from './ownership.js';
+import {
+  pendingToolCallIds,
+  ownMessage,
+  ownToolCall,
+  sameMessage,
+} from './ownership.js';
 import { record, roleOf } from './wire-message.js';
 import { projectCitations } from './citation-projection.js';
 import { projectReasoning } from './reasoning-projection.js';
@@ -25,8 +32,6 @@ import {
 } from './response-identity.js';
 
 export { record } from './wire-message.js';
-
-type CanonicalMessage = Extract<MessageEvent, { type: 'message' }>;
 
 export interface StreamProjection {
   readonly responseIdentity?: ResponseIdentity;
@@ -42,14 +47,15 @@ export interface StreamProjection {
     readonly turnEnded?: boolean;
     readonly excludedIds?: readonly string[];
   };
-  readonly baselineIds: readonly string[];
+  readonly baselineIds: ReadonlySet<string>;
   /** Historical completed calls may echo, but cannot become a new invocation. */
   readonly baselineCallIds?: readonly string[];
   readonly currentAssistantId?: string;
   readonly sawAssistant: boolean;
   readonly terminal: boolean;
   readonly paused: boolean;
-  readonly canonical: readonly CanonicalMessage[];
+  /** Owned terminal candidates in wire order, including repeated IDs. */
+  readonly canonical: readonly Message[];
   readonly toolAssistantIds?: readonly string[];
   readonly toolCallIds?: readonly string[];
   /** Publish each full message's wire extras as `Message.extra`. */
@@ -98,6 +104,10 @@ export function settledCall(
     : { ...base, status: 'complete' as const, result: content, ...parts };
 }
 
+// A negative search remains valid across assistant-only tail updates with
+// the same owned call list. New calls and edits to tool results invalidate it.
+const checkedResults = new WeakMap<readonly Message[], ReadonlySet<string>>();
+
 /** Pure projection of text and finalized tool data from root stream events.
  * Values are interim while the stream is open. EOF or a distinct next assistant
  * confirms a terminal candidate. Same-ID chunks invalidate only that message's
@@ -137,9 +147,14 @@ export function projectStream(
     record(raw['response_metadata'])?.['model_provider'] === 'openai'
       ? canonicalId(id)
       : id;
-  const normalizeIds = (ids: readonly string[]) => [
-    ...new Set(ids.map(canonicalId)),
-  ];
+  // Membership lists were normalized on the first frame. Without aliases
+  // or model-run openings, no ID can have acquired a different owner.
+  const normalizeIds = (ids: readonly string[]) =>
+    projection.responseIdentity &&
+    !identity.evidence.aliases.length &&
+    !identity.evidence.openings?.length
+      ? ids
+      : [...new Set(ids.map(canonicalId))];
   projection = {
     ...projection,
     responseIdentity: identity.evidence,
@@ -150,8 +165,7 @@ export function projectStream(
       (candidate) =>
         !identity.merges.some(
           (binding) =>
-            binding.from === candidate.message.id ||
-            binding.to === candidate.message.id
+            binding.from === candidate.id || binding.to === candidate.id
         )
     ),
     ...(projection.toolAssistantIds
@@ -169,7 +183,7 @@ export function projectStream(
         }
       : {}),
   };
-  const candidates: CanonicalMessage[] = [];
+  const candidates: Message[] = [];
   const removedToolIds: string[] = [];
   const anchor =
     projection.userId === undefined
@@ -205,9 +219,17 @@ export function projectStream(
     };
   }
   const batch = createMessageBatch(state, incoming.length);
-  const baselineIds =
-    incoming.length > 1 ? new Set(projection.baselineIds) : undefined;
-  const firstCandidate = new Map<string, CanonicalMessage>();
+  // A single terminal snapshot usually needs no lookup. Materialize the
+  // first occurrence of each ID only for step transitions or prior candidates.
+  let firstCandidate: Map<string, Message> | undefined;
+  function candidateIndex() {
+    if (!firstCandidate) {
+      firstCandidate = new Map();
+      for (const m of candidates)
+        if (!firstCandidate.has(m.id)) firstCandidate.set(m.id, m);
+    }
+    return firstCandidate;
+  }
   for (const [position, raw] of incoming.entries()) {
     const role = roleOf(raw);
     if (!role) continue;
@@ -217,10 +239,8 @@ export function projectStream(
     // output items, or a model run's placeholder id bound to the response
     // that run opened. Equal text, node names and adjacency never do.
     const id = projectedId(raw, wireId);
-    const previous = batch.get(id);
-    const baseline = baselineIds
-      ? baselineIds.has(id)
-      : projection.baselineIds.includes(id);
+    const previous = batch.get(id, position);
+    const baseline = projection.baselineIds.has(id);
     const calls = Array.isArray(raw['tool_calls'])
       ? raw['tool_calls']
           .map(record)
@@ -290,18 +310,14 @@ export function projectStream(
         (mode === 'delta' ||
           content !== previous?.content ||
           previous?.delivery.generation === projection.generation));
-    const message: Message = {
+    const projected: Message = {
       id,
       role,
       content,
       // An echo of a message from an earlier turn is inert: it keeps what
       // the transcript already holds, as its delivery does.
-      ...(!current && previous
-        ? {
-            ...(previous.blocks ? { blocks: previous.blocks } : {}),
-            ...(previous.extra ? { extra: previous.extra } : {}),
-          }
-        : { ...(blocks ? { blocks } : {}), ...(extra ? { extra } : {}) }),
+      blocks: !current && previous ? previous.blocks : blocks,
+      extra: !current && previous ? previous.extra : extra,
       citations: projectCitations(raw),
       reasoning: projectReasoning(raw),
       delivery:
@@ -310,12 +326,23 @@ export function projectStream(
           : role === 'assistant'
           ? streamingDelivery(projection.generation)
           : completeDelivery(projection.generation, 'success'),
-      ...(typeof raw['name'] === 'string' ? { name: raw['name'] } : {}),
-      ...(typeof raw['tool_call_id'] === 'string'
-        ? { toolCallId: raw['tool_call_id'] }
-        : {}),
-      ...(finalizedCalls ? { toolCallIds: callIds } : {}),
+      name: typeof raw['name'] === 'string' ? raw['name'] : undefined,
+      toolCallId:
+        typeof raw['tool_call_id'] === 'string'
+          ? raw['tool_call_id']
+          : undefined,
+      toolCallIds: finalizedCalls ? callIds : undefined,
     };
+    // Compare the complete projection before interim snapshot rules can
+    // conceal a shorter correction or an omitted canonical field.
+    const message =
+      terminal &&
+      !current &&
+      previous &&
+      mode === 'snapshot' &&
+      sameMessage(previous, projected)
+        ? previous
+        : projected;
     if (
       role === 'assistant' &&
       current &&
@@ -329,17 +356,17 @@ export function projectStream(
         // projected candidates take precedence over candidates from prior events.
         const completedStep =
           (terminal
-            ? firstCandidate.get(projection.currentAssistantId)
+            ? candidateIndex().get(projection.currentAssistantId)
             : undefined) ??
           projection.canonical.find(
-            (candidate) =>
-              candidate.message.id === projection.currentAssistantId
+            (candidate) => candidate.id === projection.currentAssistantId
           );
         if (completedStep)
           batch.apply({
-            ...completedStep,
+            type: 'message',
+            mode: 'canonical',
             message: {
-              ...completedStep.message,
+              ...completedStep,
               delivery: completeDelivery(projection.generation, 'success'),
             },
           });
@@ -352,7 +379,7 @@ export function projectStream(
           ? {
               terminal: false,
               canonical: projection.canonical.filter(
-                (candidate) => candidate.message.id !== id
+                (candidate) => candidate.id !== id
               ),
             }
           : {}),
@@ -367,16 +394,17 @@ export function projectStream(
         provisionalId: binding.from,
         message,
       });
-    } else {
-      batch.apply({ type: 'message', mode, message });
+    } else if (message !== previous || state.aliases.length > 0) {
+      // An identical historical snapshot cannot change this batch. Keep its
+      // canonical candidate below for the independent end-of-stream decision.
+      batch.apply({ type: 'message', mode, message }, position);
     }
-    const candidate: CanonicalMessage = {
-      type: 'message',
-      mode: 'canonical',
-      message: ownMessage(message),
-    };
-    candidates.push(candidate);
-    if (terminal && !firstCandidate.has(id)) firstCandidate.set(id, candidate);
+    if (terminal) {
+      const candidate = ownMessage(message);
+      candidates.push(candidate);
+      if (firstCandidate && !firstCandidate.has(id))
+        firstCandidate.set(id, candidate);
+    }
     // Only full messages from terminal state carry finalized arguments here.
     // AIMessageChunk/tool_call_chunks remain private until that final state.
     if (finalizedCalls) {
@@ -405,23 +433,41 @@ export function projectStream(
         };
     }
   }
+  const previousMessages = state.messages;
   state = batch.finish();
   // A ToolMessage is conclusive execution evidence, even when it precedes its
   // matching AI message in a batch. Its string content remains wire text.
-  for (const message of state.messages) {
-    if (message.role !== 'tool' || !message.toolCallId) continue;
-    const call = state.toolCalls.find(
-      (entry) => entry.id === message.toolCallId
-    );
-    if (call?.status === 'pending')
-      state = reduceMessages(state, {
-        type: 'tool',
-        toolCall: settledCall(
-          call,
-          message.content,
-          projection.toolEvidence?.[message.toolCallId]
-        ),
-      });
+  const pending = pendingToolCallIds(state.toolCalls);
+  if (pending?.size) {
+    const calls = state.toolCalls;
+    const checked =
+      checkedResults.get(previousMessages) === pending &&
+      (state.messages === previousMessages ||
+        ɵsameMessageHistory(previousMessages, state.messages));
+    if (!checked) {
+      for (const message of state.messages) {
+        if (
+          message.role !== 'tool' ||
+          !message.toolCallId ||
+          !pending.has(message.toolCallId)
+        )
+          continue;
+        const call = state.toolCalls.find(
+          (entry) => entry.id === message.toolCallId
+        );
+        if (call?.status === 'pending')
+          state = reduceMessages(state, {
+            type: 'tool',
+            toolCall: settledCall(
+              call,
+              message.content,
+              projection.toolEvidence?.[message.toolCallId]
+            ),
+          });
+      }
+    }
+    if (calls === state.toolCalls && isUniqueTranscript(state.messages))
+      checkedResults.set(state.messages, pending);
   }
   // Settle wire evidence before pruning so ToolMessages later in this same
   // batch remain conclusive. Only obsolete pending calls lose their projection.
@@ -448,12 +494,14 @@ export function projectStream(
     projection = {
       ...projection,
       terminal: projection.sawAssistant || payload,
-      canonical: [
-        ...projection.canonical.filter(
-          (previous) => !firstCandidate.has(previous.message.id)
-        ),
-        ...candidates,
-      ],
+      canonical: projection.canonical.length
+        ? [
+            ...projection.canonical.filter(
+              (previous) => !candidateIndex().has(previous.id)
+            ),
+            ...candidates,
+          ]
+        : candidates,
     };
   }
   return { state, projection };
@@ -484,9 +532,7 @@ export function finalizeProjection(
   state: MessageState,
   projection: StreamProjection
 ) {
-  const batch = createMessageBatch(state, projection.canonical.length);
-  for (const event of projection.canonical) batch.apply(event);
-  return batch.finish();
+  return replayCanonical(state, projection.canonical);
 }
 
 /** The shared interruption vocabulary, keyed by recovery value. The neutral
@@ -534,6 +580,21 @@ export function unansweredError(): AgentError {
   return {
     kind: 'connection',
     message: CONNECTION_COPY,
+    retryable: true,
+    recovery: 'retry',
+  };
+}
+
+/** Shown when a status check finds the thread holds no trace of the turn. */
+export const NOT_SENT_COPY = 'Your message was not sent. Try again.';
+
+/** A status check read the thread and found no trace of a plain submission
+ * whose run was never reported: nothing to wait for, so `retry()` can send the
+ * same command again, after reading the thread once more. */
+export function notSentError(): AgentError {
+  return {
+    kind: 'connection',
+    message: NOT_SENT_COPY,
     retryable: true,
     recovery: 'retry',
   };

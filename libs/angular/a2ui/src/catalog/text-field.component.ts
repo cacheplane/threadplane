@@ -1,12 +1,15 @@
-import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
+import {
+  ChangeDetectionStrategy, Component, Directive, ElementRef, Renderer2, inject,
+  input, computed, type OnChanges,
+} from '@angular/core';
 import type { Spec } from '@json-render/core';
 import { injectRenderHost } from '@threadplane/angular/render';
 import { emitBinding } from './emit-binding';
 
-/** v0.9 TextField variant values ('date' was removed — DateTimeInput owns dates). */
+/** 1.0 TextField variant values ('date' was removed — DateTimeInput owns dates). */
 type TextFieldVariant = 'longText' | 'number' | 'shortText' | 'obscured';
 
-/** Maps v0.9 variant to HTML input[type] or textarea. */
+/** Maps 1.0 variant to HTML input[type] or textarea. */
 const TYPE_MAP: Record<TextFieldVariant, string> = {
   shortText: 'text',
   longText: 'text',    // handled by textarea below
@@ -14,9 +17,26 @@ const TYPE_MAP: Record<TextFieldVariant, string> = {
   obscured: 'password',
 };
 
+// An incomplete number such as "-" has an empty DOM value. If the model
+// echoes that empty string, assigning it again would erase the browser's
+// draft. Only write external changes that differ from the current value.
+@Directive({ selector: 'input[a2uiFieldValue]' })
+export class FieldValueDirective implements OnChanges {
+  private readonly element = inject<ElementRef<HTMLInputElement>>(ElementRef);
+  private readonly renderer = inject(Renderer2);
+  readonly a2uiFieldValue = input.required<string>();
+
+  ngOnChanges(): void {
+    const field = this.element.nativeElement;
+    const value = String(this.a2uiFieldValue() ?? '');
+    if (field.value !== value) this.renderer.setProperty(field, 'value', value);
+  }
+}
+
 /** Renders an A2UI text, number, password, or multiline field and writes edits to its bound state. */
 @Component({
   selector: 'a2ui-text-field',
+  imports: [FieldValueDirective],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -27,6 +47,7 @@ const TYPE_MAP: Record<TextFieldVariant, string> = {
       @if (variant() === 'longText') {
         <textarea
           [id]="_inputId"
+          [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
           [value]="value()"
           [placeholder]="placeholder()"
           rows="4"
@@ -36,16 +57,17 @@ const TYPE_MAP: Record<TextFieldVariant, string> = {
       } @else {
         <input
           [id]="_inputId"
+          [attr.aria-describedby]="errorText() ? _inputId + '-error' : null"
           [type]="htmlInputType()"
-          [value]="value()"
+          [a2uiFieldValue]="value()"
           [placeholder]="placeholder()"
-          [pattern]="validationRegexp() || ''"
+          [attr.pattern]="validationRegexp() || null"
           class="a2ui-tf__input"
           (input)="onInput($event)"
         />
       }
       @if (errorText()) {
-        <div class="a2ui-check-error" role="alert">{{ errorText() }}</div>
+        <div class="a2ui-check-error" role="alert" [id]="_inputId + '-error'">{{ errorText() }}</div>
       }
     </div>
   `,
@@ -85,10 +107,10 @@ export class A2uiTextFieldComponent {
   private readonly host = injectRenderHost();
 
   readonly label = input<string>('');
-  /** v0.9 prop: resolved string value. */
+  /** 1.0 prop: resolved string value. */
   readonly value = input<string>('');
   readonly placeholder = input<string>('');
-  /** v0.9 prop: input variant (default 'shortText'). */
+  /** 1.0 prop: input variant (default 'shortText'). */
   readonly variant = input<TextFieldVariant>('shortText');
   /** Enforced by the surface's check gate as an implicit regex rule (plus the native pattern attribute). */
   readonly validationRegexp = input<string>('');

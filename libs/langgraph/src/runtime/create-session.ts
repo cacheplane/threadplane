@@ -1,8 +1,10 @@
 import {
+  agentDecisionsFromState,
   agentPlanFromState,
   completeDelivery,
   projectErrorDiagnostic,
   readState,
+  STOPPED_TOOL_RESULT,
   type InferState,
   type StateDeclaration,
   type AgentClientTools,
@@ -39,21 +41,26 @@ import {
   convertEventMessages,
   convertSavedMessages,
   errorClass,
+  readScriptedRun,
+  resolveDevelopmentTools,
   safely,
   throttleListener,
-  type A2uiClientCapabilities,
+  type A2uiRendererCapabilities,
   type LangGraphDevelopmentRuntime,
   type LangGraphDevelopmentRuntimeFactory,
+  type LangGraphDevelopmentToolsFactory,
   type LangGraphDevtoolsSink,
   type LangGraphScriptedRuns,
   type LangGraphTelemetryEvent,
   type LangGraphTelemetrySink,
 } from './session-hooks.js';
 export type {
-  A2uiClientCapabilities,
+  A2uiRendererCapabilities,
   LangGraphDevelopmentInstall,
   LangGraphDevelopmentRuntime,
   LangGraphDevelopmentRuntimeFactory,
+  LangGraphDevelopmentTools,
+  LangGraphDevelopmentToolsFactory,
   LangGraphDevtoolsSignal,
   LangGraphDevtoolsSink,
   LangGraphScriptedRun,
@@ -120,6 +127,7 @@ import type {
   LangGraphMessageMetadata,
   LangGraphToolProgress,
   LangGraphWireInterrupt,
+  LangGraphPublication,
   LangGraphSnapshot,
   LangGraphState,
   LangGraphSubgraph,
@@ -230,6 +238,7 @@ import {
   finalizeProjection,
   interruptionError,
   unansweredError,
+  notSentError,
   isTranscriptEvent,
   projectStream,
   record,
@@ -268,7 +277,7 @@ export interface SessionOptions {
    * run-creation POST must not silently create another run. A supplied numeric
    * maxRetries explicitly opts into SDK request retries. Custom transports own
    * their retry policy; joining a known run is separate from replaying submit. */
-  readonly clientOptions?: LangGraphClientOptions;
+  readonly clientOptions?: LangGraphClientOptions | undefined;
   /** Where client-tool executions are recorded, for a session created with tools. */
   readonly executionStore?: ToolExecutionStore;
   /**
@@ -349,9 +358,9 @@ export interface SessionOptions {
   readonly throttle?: number | false;
   /**
    * Generated UI capabilities to advertise to the graph. They are sent with
-   * every run that has input, under the `a2ui_client_capabilities` state key.
+   * every run that has input, under the `a2ui_renderer_capabilities` state key.
    */
-  readonly a2uiClientCapabilities?: A2uiClientCapabilities;
+  readonly a2uiRendererCapabilities?: A2uiRendererCapabilities;
   /** Receives the session's runtime telemetry events. `false` is the same as omitting it. */
   readonly telemetry?: LangGraphTelemetrySink | false;
   /**
@@ -402,6 +411,12 @@ export interface SessionOptions {
   readonly devtools?: LangGraphDevtoolsSink;
   /** Development only: a source of scripted runs that stand in for the network. */
   readonly scriptedRuns?: LangGraphScriptedRuns;
+  /**
+   * A factory a framework binding passes through its session context. It is
+   * called once, with `{ adapter: 'langgraph' }`, and serves whichever of
+   * `devtools` and `scriptedRuns` is not given.
+   */
+  readonly developmentTools?: LangGraphDevelopmentToolsFactory | undefined;
 }
 
 /**
@@ -686,6 +701,52 @@ const noTools: readonly ToolCall[] = Object.freeze([]);
  */
 const STOP_SETTLE_DELAYS_MS = [50, 100, 200, 400, 800, 1500] as const;
 
+/**
+ * Results for the tool calls a stopped run left unanswered on the thread.
+ * Nothing says how far a cancelled tool got, and a tool that had finished
+ * saves no result either, so every unanswered call is told the same. The
+ * message id comes from the call's, so writing it twice leaves one result.
+ * A browser tool is answered by the session that ran it and is skipped.
+ * Only the newest answer is looked at: a result has to follow its call, and
+ * the write can only add to the end of the thread.
+ */
+function stoppedResults(
+  held: readonly unknown[],
+  ownTool: (name: string) => boolean
+) {
+  const answered = new Set<unknown>();
+  const calls = new Map<string, string>();
+  const typeOf = (raw: unknown) => (raw as { type?: unknown } | null)?.type;
+  let newest = held.length - 1;
+  while (newest >= 0 && typeOf(held[newest]) === 'tool') newest -= 1;
+  if (newest < 0 || typeOf(held[newest]) !== 'ai') return [];
+  for (const raw of held.slice(newest)) {
+    const message = raw as {
+      type?: unknown;
+      tool_call_id?: unknown;
+      tool_calls?: unknown;
+    } | null;
+    if (message?.type === 'tool') answered.add(message.tool_call_id);
+    if (message?.type !== 'ai' || !Array.isArray(message.tool_calls)) continue;
+    for (const call of message.tool_calls as {
+      id?: unknown;
+      name?: unknown;
+    }[])
+      if (typeof call?.id === 'string' && typeof call.name === 'string')
+        calls.set(call.id, call.name);
+  }
+  return [...calls]
+    .filter(([id, name]) => !answered.has(id) && !ownTool(name))
+    .map(([id, name]) => ({
+      type: 'tool',
+      id: `stopped-${id}`,
+      tool_call_id: id,
+      name,
+      content: STOPPED_TOOL_RESULT,
+      status: 'error',
+    }));
+}
+
 /** The text of an assistant message a stopped run left unsaved. */
 interface StoppedAnswer {
   readonly id: string;
@@ -744,6 +805,12 @@ interface Attempt {
   /** A retry of an unanswered command: the thread is read for this turn's
    * message before anything is sent again. */
   verifyUnsent?: boolean;
+  /** A status check found the thread without this turn's message. Its retry
+   * sends again only after a fresh read still shows no trace of it. */
+  checkedAbsent?: boolean;
+  /** A retry of a command a status check found absent: an unreadable thread
+   * sends nothing, since the message may have arrived since the check. */
+  confirmUnsent?: boolean;
   /** For telemetry: when the command began. */
   startedAt?: number;
   /** For the development collector: what created the request. */
@@ -908,14 +975,10 @@ export function createSession(
     typeof options.developmentRuntime === 'function'
       ? buildDevelopmentRuntime(options.developmentRuntime, developmentEnabled)
       : options.developmentRuntime;
-  const devtools = options.devtools;
-  const scriptedRuns = options.scriptedRuns;
-  const a2uiClientCapabilities = options.a2uiClientCapabilities
+  const { devtools, scriptedRuns } = resolveDevelopmentTools(options);
+  const a2uiRendererCapabilities = options.a2uiRendererCapabilities
     ? ownValue({
-        supportedCatalogIds: options.a2uiClientCapabilities.supportedCatalogIds,
-        ...(options.a2uiClientCapabilities.inlineCatalogs !== undefined
-          ? { inlineCatalogs: options.a2uiClientCapabilities.inlineCatalogs }
-          : {}),
+        '1.0': {supportedCatalogIds: options.a2uiRendererCapabilities['1.0'].supportedCatalogIds},
       })
     : undefined;
   const throttleMs =
@@ -953,8 +1016,8 @@ export function createSession(
     state?: LangGraphInputState
   ): Record<string, unknown> {
     const payload = createSubmitPayload(messages, activeCatalog(), state);
-    if (a2uiClientCapabilities)
-      payload['a2ui_client_capabilities'] = a2uiClientCapabilities;
+    if (a2uiRendererCapabilities)
+      payload['a2ui_renderer_capabilities'] = a2uiRendererCapabilities;
     return payload;
   }
   /** The payload of a run that adds no user message; null when it has
@@ -964,8 +1027,8 @@ export function createSession(
     state?: LangGraphInputState
   ): Record<string, unknown> | null {
     const payload = createContinuationPayload(messages, activeCatalog(), state);
-    if (payload && a2uiClientCapabilities)
-      payload['a2ui_client_capabilities'] = a2uiClientCapabilities;
+    if (payload && a2uiRendererCapabilities)
+      payload['a2ui_renderer_capabilities'] = a2uiRendererCapabilities;
     return payload;
   }
   /** Tools declared after creation, through `clientTools.setCatalog`. A
@@ -978,8 +1041,7 @@ export function createSession(
   function takeScript() {
     if (!scriptedRuns) return null;
     try {
-      const script = scriptedRuns.take();
-      return script && Array.isArray(script.frames) ? script : null;
+      return readScriptedRun(scriptedRuns.take());
     } catch {
       return null;
     }
@@ -1553,19 +1615,20 @@ export function createSession(
     const inputBlocked = submissionBlock();
     const versions = currentVersions();
     const plan = agentPlanFromState(values);
+    const decisions = agentDecisionsFromState(values);
     lifecycle.observe({
       error,
       interrupts,
       toolCalls: state.toolCalls,
     });
     const reading = readPublishedState();
-    const before = devtools && publication.getSnapshot();
+    const reportWrites = takeWriteReport();
     const streamingToolCalls = projectStreamingToolCalls(
       streamingCalls,
       [],
-      state.toolCalls.map((call) => call.id)
+      streamingCalls.size ? state.toolCalls.map((call) => call.id) : []
     );
-    publication.publish({
+    const next: LangGraphPublication = {
       status,
       history: historyPage,
       ...(checkpointPage
@@ -1608,6 +1671,7 @@ export function createSession(
       state: reading.state,
       ...(reading.issues ? { stateIssues: reading.issues } : {}),
       ...(plan ? { plan } : {}),
+      ...(decisions ? { decisions } : {}),
       interrupts: identifyInterrupts(interrupts),
       subgraphs: withStreamingCalls(
         relateSubgraphs(
@@ -1633,36 +1697,40 @@ export function createSession(
           )
         : state.toolCalls,
       ...(error ? { error } : {}),
-    });
-    if (devtools && before) reportWrites(before);
+    };
+    publication.publish(next, reportWrites);
     // Last, so a lifecycle listener runs where a snapshot listener would.
     lifecycle.flush();
   }
-  /** What the next publication is attributed to in a development tool. */
+  /** What the next publication is attributed to in a development tool. That
+   * publication takes it, so one a listener causes never reads or clears it. */
   let writeLabel: { readonly event?: string; readonly label?: string } = {};
   let customWrite = false;
-  function reportWrites(before: LangGraphSnapshot) {
+  function takeWriteReport() {
     const sink = devtools;
-    if (!sink) return;
+    if (!sink) return undefined;
     const { event, label = 'run:end' } = writeLabel;
+    const custom = customWrite;
     writeLabel = {};
-    const names = [
-      ...changedSignals(before, publication.getSnapshot()),
-      ...(customWrite ? (['custom'] as const) : []),
-    ];
     customWrite = false;
-    const write = () => {
-      for (const name of names) sink.wrote(name);
+    return (before: LangGraphSnapshot, after: LangGraphSnapshot) => {
+      const names = [
+        ...changedSignals(before, after),
+        ...(custom ? (['custom'] as const) : []),
+      ];
+      const write = () => {
+        for (const name of names) sink.wrote(name);
+      };
+      safely(() => {
+        if (event === undefined) return sink.outside(label, write);
+        sink.begin(event);
+        try {
+          write();
+        } finally {
+          sink.end();
+        }
+      });
     };
-    safely(() => {
-      if (event === undefined) return sink.outside(label, write);
-      sink.begin(event);
-      try {
-        write();
-      } finally {
-        sink.end();
-      }
-    });
   }
   function invalidateCheck() {
     revision += 1;
@@ -2041,6 +2109,7 @@ export function createSession(
     // The backend drops what a cancelled run had not saved. The answer text
     // the session showed is written to the thread, so a reload still has it.
     const answers = stopped && attempt ? unsavedAnswers(attempt) : [];
+    const cutShort = stopped && attempt ? unansweredCalls(attempt) : false;
     if (stoppedFork)
       stoppedFork.state = uncertainCheckpoint(stoppedFork.state);
     retained = retainBranch ?? (branch ? previousRetained : undefined);
@@ -2049,7 +2118,7 @@ export function createSession(
     for (const entry of dropped) entry.resolve('aborted');
     if (dropped.length) void cancelRuns(dropped);
     const cancelling = stopped ? cancelStopped(stopped) : undefined;
-    if (stopped && cancelling && answers.length)
+    if (stopped && cancelling && (answers.length || cutShort))
       keepStoppedAnswers(
         stopped,
         cancelling,
@@ -2130,7 +2199,7 @@ export function createSession(
 
   /** The assistant text of a stopped attempt, by the ids the session shows. */
   function unsavedAnswers(attempt: Attempt): readonly StoppedAnswer[] {
-    const before = new Set(attempt.projection.baselineIds);
+    const before = attempt.projection.baselineIds;
     return state.messages
       .filter(
         (message) =>
@@ -2141,13 +2210,25 @@ export function createSession(
       .map((message) => ({ id: message.id, content: message.content }));
   }
 
+  /** Whether the stopped attempt shows a tool call the backend was running. */
+  function unansweredCalls(attempt: Attempt): boolean {
+    return state.toolCalls.some(
+      (call) =>
+        call.status === 'pending' &&
+        !definitions.has(call.name) &&
+        !!attempt.projection.toolCallIds?.includes(call.id)
+    );
+  }
+
   /**
    * Writes the text of a stopped answer to the thread once the backend has
    * stopped the run. A cancelled run saves nothing of the step it was in, so
    * without the write a reload shows the question with no answer and the next
-   * run does not know what was said. Only text is written: a tool call cut
-   * short has no result to go with it. A message the thread already holds is
+   * run does not know what was said. A message the thread already holds is
    * left alone, and so is a run that ended any other way than by the cancel.
+   * A stop during a tool leaves the thread on an answer whose tool call has
+   * no result, and a model rejects that history on the next run. Each such
+   * call gets a result saying the run was stopped; see `stoppedResults`.
    * The write goes on top of the newest checkpoint, which is the stopped
    * run's own, also on a branch; it is skipped when that checkpoint does not
    * hold the turn's prompt.
@@ -2195,7 +2276,10 @@ export function createSession(
           id: answer.id,
           content: answer.content,
         }));
-      if (messages.length) await updateState(id, { messages }, signal);
+      // A result follows its call, so the results come before any new text.
+      const results = stoppedResults(held, (name) => definitions.has(name));
+      if (results.length || messages.length)
+        await updateState(id, { messages: [...results, ...messages] }, signal);
     })()
       .catch(() => undefined)
       .finally(() => {
@@ -2338,6 +2422,22 @@ export function createSession(
 
   /** Whether any saved checkpoint in the page holds this turn's own user
    * message: proof the backend received the request that carried it. */
+  /** A plain submission no run was ever reported for: no stream answered it
+   * and no run id or unsafe evidence was seen, so sending the same command
+   * again cannot duplicate a run the session knows of. */
+  function resendable(attempt: Attempt) {
+    return (
+      !!getRunStatus &&
+      attempt.input.kind === 'submit' &&
+      attempt.groups === 0 &&
+      !attempt.branch &&
+      attempt.projection.userId !== undefined &&
+      !attempt.physical?.received &&
+      !attempt.physical?.evidence.runId &&
+      !attempt.physical?.evidence.unsafe
+    );
+  }
+
   function holdsTurn(attempt: Attempt, history: ThreadState[]) {
     const userId = attempt.projection.userId;
     if (userId === undefined) return false;
@@ -2515,8 +2615,10 @@ export function createSession(
       // thread is asked first: a turn it already holds is adopted or left to
       // a status check, and only a turn it does not hold is sent again.
       attempt.verifyUnsent = false;
+      const confirm = attempt.confirmUnsent;
+      attempt.confirmUnsent = false;
+      let history: ThreadState[] | undefined;
       if (getHistory && !script) {
-        let history: ThreadState[] | undefined;
         try {
           history = await getHistory(thread(), attempt.controller.signal);
         } catch {
@@ -2545,6 +2647,12 @@ export function createSession(
             return;
           }
         }
+      }
+      if (confirm && !history) {
+        // Fail closed: the message may have arrived since the status check,
+        // and an unreadable thread cannot show that it did not.
+        settle(attempt, 'interrupted', interruptionError(attemptCanCheck()));
+        return;
       }
     }
     try {
@@ -2950,7 +3058,7 @@ export function createSession(
               generation: attempt.generation,
               messageIdPrefix: `${attempt.generation}-step-${groups}`,
               userId: attempt.projection.userId,
-              baselineIds: state.messages.map((message) => message.id),
+              baselineIds: new Set(state.messages.map((m) => m.id)),
               sawAssistant: false,
               terminal: false,
               paused: false,
@@ -3003,15 +3111,7 @@ export function createSession(
       // creation request rejected with no response from anything. Nothing
       // answered, so there is no run to ask about, and `retry()` can send the
       // same command again once the thread shows no trace of it.
-      let unanswered =
-        !!getRunStatus &&
-        attempt.input.kind === 'submit' &&
-        attempt.groups === 0 &&
-        !attempt.branch &&
-        !attempt.physical?.received &&
-        !attempt.physical?.evidence.runId &&
-        !attempt.physical?.evidence.unsafe &&
-        isUnansweredRunCreation(raw);
+      let unanswered = resendable(attempt) && isUnansweredRunCreation(raw);
       let error = unanswered
         ? unansweredError()
         : failureProjection(raw, protectedTransport, false, attemptCanCheck());
@@ -3146,7 +3246,7 @@ export function createSession(
       projection: {
         generation,
         userId,
-        baselineIds: state.messages.map((m) => m.id),
+        baselineIds: new Set(state.messages.map((m) => m.id)),
         sawAssistant: false,
         terminal: false,
         paused: false,
@@ -4376,6 +4476,7 @@ export function createSession(
         'retry'
       );
       if (previous.unanswered) attempt.verifyUnsent = true;
+      if (previous.checkedAbsent) attempt.confirmUnsent = true;
     });
     // No attempt means nothing ran: `aborted`, as for an ignored submit.
     return dispatch(beginning, () => attempt);
@@ -4458,7 +4559,24 @@ export function createSession(
       await publication.command(() => {
         if (disposed || captured.revision !== revision || !history) return;
         const recovered = reconcile(captured.attempt, history);
-        if (!recovered) return;
+        if (!recovered) {
+          // No run was ever reported for this plain submission and the thread
+          // holds no trace of it: there is nothing left to wait for. Offer the
+          // same command again; `retry()` reads the thread once more first.
+          if (
+            !resendable(captured.attempt) ||
+            holdsTurn(captured.attempt, history)
+          )
+            return;
+          recoveryAttempt = undefined;
+          checkController = undefined;
+          retained = undefined;
+          captured.attempt.unanswered = true;
+          captured.attempt.checkedAbsent = true;
+          replayable = { attempt: captured.attempt, state };
+          publish('error', notSentError());
+          return;
+        }
         // Interrupted deliveries are already complete: recovered canonical
         // history carries the conclusive success stamp in this aggregate.
         const recoveredState = {

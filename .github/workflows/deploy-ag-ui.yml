@@ -88,7 +88,7 @@ jobs:
             /tmp/bootgate-venv/bin/python -c "import server; print('boot ok:', len(server.app.routes), 'routes')"
 
       - name: Install Railway CLI
-        run: npm install -g @railway/cli@4.68.0
+        run: bash tools/cli/setup.sh railway >> "$GITHUB_PATH"
 
       - name: Deploy
         working-directory: deployments/${{ matrix.deployment.dir }}

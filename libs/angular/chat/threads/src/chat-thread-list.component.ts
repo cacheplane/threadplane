@@ -1,4 +1,5 @@
 // libs/angular/chat/threads/src/chat-thread-list.component.ts
+import { injectFocusAfterDelete } from './focus-after-delete';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -101,7 +102,7 @@ const EXTRA_ACTION_PREFIX = 'extra:';
     @if (showNewThreadButton()) {
       <button type="button" class="chat-thread-list__new" (click)="newThreadRequested.emit()">+ New thread</button>
     }
-    <ul class="chat-thread-list">
+    <ul class="chat-thread-list" tabindex="-1" aria-label="Threads">
       @for (thread of visibleThreads(); track thread.id) {
         <li
           class="chat-thread-list__item-wrap"
@@ -232,7 +233,7 @@ export class ChatThreadListComponent {
   protected readonly menuOpenForId = signal<string | null>(null);
   protected readonly menuAnchor = signal<HTMLElement | null>(null);
   /** Cursor-anchored position when the menu was opened via right-click.
-   *  Mutually exclusive with `menuAnchor` — set one, null the other. */
+   *  Keep the row trigger as the focus target when positioning at the cursor. */
   protected readonly menuAnchorPos = signal<{ x: number; y: number } | null>(null);
   protected readonly confirmDeleteId = signal<string | null>(null);
 
@@ -379,7 +380,8 @@ export class ChatThreadListComponent {
     event.preventDefault();
     if (!this.showKebab()) return;
     if (this.editingThreadId() !== null) return;
-    this.menuAnchor.set(null);
+    const row = event.currentTarget as HTMLElement;
+    this.menuAnchor.set(row.querySelector<HTMLElement>('button'));
     this.menuAnchorPos.set({ x: event.clientX, y: event.clientY });
     this.menuOpenForId.set(threadId);
   }
@@ -479,6 +481,8 @@ export class ChatThreadListComponent {
     }
   }
 
+  private readonly focusAfterDelete = injectFocusAfterDelete();
+
   protected async performDelete(): Promise<void> {
     const threadId = this.confirmDeleteId();
     this.confirmDeleteId.set(null);
@@ -486,6 +490,7 @@ export class ChatThreadListComponent {
     const a = this.actions();
     if (!a?.delete) return;
 
+    this.focusAfterDelete(this.visibleThreads().findIndex((row) => row.id === threadId));
     this.pendingHidden.update((s) => new Set([...s, threadId]));
     try {
       await a.delete(threadId);

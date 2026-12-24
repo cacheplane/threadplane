@@ -141,10 +141,30 @@ test('interrupt: CUSTOM on_interrupt + RUN_FINISHED outcome (spike 05a-interrupt
 
   const finished = events.at(-1);
   assert.equal(finished.outcome.type, 'interrupt');
-  assert.equal(finished.outcome.interrupts[0].toolCallId, value.toolCallId);
+  const [interrupt] = finished.outcome.interrupts;
+  assert.equal(interrupt.id, `${value.runId}::${value.toolCallId}`);
+  assert.deepEqual(value, { ...interrupt.metadata.mastra, toolCallId: interrupt.toolCallId });
 
   // Stash for the resume test below (node:test runs serially by default).
   globalThis.__pendingInterrupt = value;
+});
+
+test('resume: a native AG-UI decision takes precedence over a legacy command', async () => {
+  const prompt = 'Please reserve the North Pines campsite for 2 nights.';
+  const { events } = await runAgent(baseInput('native', 'native-1', prompt));
+  const [interrupt] = events.at(-1).outcome.interrupts;
+  const resumed = await runAgent({
+    ...baseInput('native', 'native-2', prompt),
+    resume: [{ interruptId: interrupt.id, status: 'resolved', payload: { approved: true } }],
+    forwardedProps: {
+      command: {
+        interruptEvent: { runId: 'stale', toolCallId: 'stale' },
+        resume: { approved: false },
+      },
+    },
+  });
+  assert.equal(resumed.events.at(-1).type, 'RUN_FINISHED');
+  assert.equal(resumed.events.find((e) => e.type === 'TOOL_CALL_RESULT').toolCallId, interrupt.toolCallId);
 });
 
 test('resume: command.interruptEvent{toolCallId,runId} completes the run (spike 05c-resume-correct)', async () => {

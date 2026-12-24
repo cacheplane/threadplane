@@ -14,6 +14,7 @@ import {
 import { dirname, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { isEntryPoint } from '../entry-point.mjs';
 import { buildSync } from 'esbuild';
 import {
   fileHashes,
@@ -78,7 +79,12 @@ export function validateMarkdown(root) {
   assert.deepEqual(errors, [], errors.join('\n'));
 }
 export function assertMarkdownFeatureExports(entry) {
-  const names = ['codeBlockTitle', 'createMarkdown', 'markdownUrl'];
+  const names = [
+    'codeBlockTitle',
+    'createA2uiTextSnapshot',
+    'createMarkdown',
+    'markdownUrl',
+  ];
   for (const name of names) assert.equal(typeof entry[name], 'function', `Markdown feature missing ${name}`);
   assert.deepEqual(Object.keys(entry).sort(), names, 'Markdown feature has unexpected exports');
 }
@@ -574,6 +580,11 @@ try {
   const root = await import('@threadplane/content'); assert.deepEqual(Object.keys(root), []);
   ${assertMarkdownFeatureExports.toString()}
   const feature = await import('@threadplane/content/markdown'); assertMarkdownFeatureExports(feature);
+  const passive = feature.createA2uiTextSnapshot('choice=["opt_a"] [Help](https://example.invalid)');
+  const paragraph = passive.root.children[0];
+  assert.equal(paragraph.type, 'paragraph');
+  assert.ok(paragraph.children.every(child => child.type === 'text'));
+  assert.equal(paragraph.children.map(child => child.text).join(''), 'choice=["opt_a"] Help');
   const owner = feature.createMarkdown({generation:'a',phase:'streaming',content:''}); const first = owner.getSnapshot(); assert.equal(first.root,null);
   let notifications=0; const release=owner.subscribe(()=>notifications++); assert.equal(owner.getSnapshot(),first);
   owner.update({generation:'a',phase:'streaming',content:'![alt](/url)'}); const partial=owner.getSnapshot();
@@ -786,10 +797,7 @@ export async function reviewMarkdown(directory, signal) {
     await server.close();
   }
 }
-if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
-) {
+if (isEntryPoint(import.meta.url)) {
   try {
     if (
       process.argv.length === 2 ||

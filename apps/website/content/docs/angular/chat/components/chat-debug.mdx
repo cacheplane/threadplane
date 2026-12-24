@@ -4,7 +4,7 @@ description: How the debug example mounts the chat-debug panel against a multi-n
 
 # ChatDebugComponent
 
-For the experimental native React first slice, select **React** in the example UI or open [the React preview](/docs/angular/chat/components/chat-debug?frontend=react). It uses the separate private `@threadplane/react/debug` entry point and explicit stylesheet, with application-owned reads and lifetime management. Current state and selected historical state are separate; historical diff, Replay/Fork and full devtools parity remain planned. The API below documents Angular.
+The [React debug guide](/docs/react/chat/components/chat-debug) shows how to import `ChatDebug` and its stylesheet, inspect a checkpoint, and compare two states.
 
 `ChatDebugComponent` is a docked development panel for inspecting an agent. It reads the agent's checkpoint history and current state and renders them in a floating panel, and it ships from a debug-only secondary entry point so applications can keep the implementation out of production bundles unless they opt in. The running example mounts it beside the prebuilt `<chat>` composition, which is how it is meant to be used: the chat produces the runs, the panel inspects them.
 
@@ -18,7 +18,7 @@ import { ChatDebugComponent } from '@threadplane/angular/chat/debug';
 
 ## What the demo does
 
-The Run tab mounts `<chat>` and `<chat-debug>`, both bound to the same LangGraph agent, inside the shared example layout shell, `<example-chat-layout>`. The panel keeps itself out of the layout — its host renders `display: contents`, and the launcher and the panel are both fixed-position — so all it adds to the page is a small round status pill in the top-right corner above the chat. Click the pill and the docked Chat Devtools panel opens, with a Timeline tab listing the agent's checkpoints and a State tab pretty-printing the agent's current state under a Copy button. Pressing Escape or clicking outside the panel closes it.
+In the Run tab, choose **Devtools** beside **New conversation**. The Timeline tab lists checkpoints and the State tab shows the agent's current state. The chat stays usable while you inspect it. Press Escape or choose **Close** to restore the full chat area.
 
 Before the first turn the Timeline tab shows its empty state: "No checkpoints yet. Send a message to populate the timeline." Send a message through the composer and it fills, one row per checkpoint the run wrote. The dock buttons in the header move the panel between the left, bottom and right edges, and the choice is persisted, as is the open state and the selected tab.
 
@@ -75,11 +75,27 @@ provideAgent({
 
 ### Mounting the panel
 
-The component projects `<chat>` and `<chat-debug>` into `<example-chat-layout>` and binds one field on each. `injectAgent()` returns the agent provided above, and it is handed straight to both `[agent]` inputs. Nothing else is bound, so the panel runs on its defaults: docked right, closed on first load, with the floating launcher visible.
+The example passes the same agent from `injectAgent()` to `<chat>` and `<chat-debug>`. It places the inspector beside `<example-chat-layout>` and uses a header button to open it. The layout reserves the panel's measured width or height as padding, so the header, transcript and composer move together when you resize or change docks.
 
 <ExampleCode file="debug.component.ts" />
 
 The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well as `state()`. The Timeline tab appears whenever the agent can report checkpoints. A LangGraph session created with `historyState: true` publishes an empty list from the start, so the tab shows its empty state before the first turn and fills as the thread saves states. While `checkpoints()` is `undefined`, as it stays on a session created without `historyState` and on a backend that keeps no history, the panel shows the State tab alone.
+
+## Resizing the panel
+
+Drag the inner edge of the panel or focus the resize handle and use the arrow keys. Left and right docks share a width. The bottom dock keeps a separate height.
+
+To keep the composer visible in a full-screen chat, set `[closeOnOutsideClick]="false"` and reserve the measured space on the chat container. The sidenav launcher already disables outside-click dismissal.
+
+```css
+.chat-shell {
+  box-sizing: border-box;
+  height: 100dvh;
+  padding-left: var(--tplane-chat-debug-claim-left, 0px);
+  padding-right: var(--tplane-chat-debug-claim-right, 0px);
+  padding-bottom: var(--tplane-chat-debug-claim-bottom, 0px);
+}
+```
 
 ## Inputs
 
@@ -88,6 +104,7 @@ The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well a
 | `agent` | `DebugAgent \| DebugAgentWithHistory \| null` | `null` | Agent to inspect. The panel renders nothing while this is `null`; the floating launcher still appears, but opening it shows no content. An agent whose `checkpoints()` holds a loaded history enables the Timeline tab. |
 | `dock` | `'right' \| 'bottom' \| 'left'` | `'right'` | Initial dock position, used when no persisted position exists. When a sibling `<chat-sidebar>` is on the page and the user has not clicked a dock button this session, an auto-dock effect forces `bottom` on open. |
 | `defaultOpen` | `boolean` | `false` | Initial open state, used when no persisted state exists. |
+| `closeOnOutsideClick` | `boolean` | `true` | Set to `false` to keep the inspector open while interacting with chat. Escape and Close still dismiss it. |
 | `launcher` | `'floating' \| 'none'` | `'floating'` | Shows the built-in floating launcher, or hides it when another surface opens the panel. |
 | `storageKey` | `string` | `'chat-debug'` | Local storage key prefix for the persisted open, dock and tab state. |
 
@@ -124,7 +141,9 @@ The footer button appears only when an agent is bound and the debug entry point 
 
 ## Production bundles
 
-The implementation lives under `@threadplane/angular/chat/debug`; the main `@threadplane/angular/chat` entry point does not export it. Importing it yourself, as the example does, always puts it in the bundle. The sidenav's lazy import is different: it is gated on an internal flag that is true whenever `ngDevMode` is true, and otherwise only when a `THREADPLANE_CHAT_DEBUG` compile-time constant is defined as `true`. The canonical Angular demo defines that constant per build configuration — `false` for `production`, and `true` for a separate `production-debug` configuration.
+Importing `ChatDebugComponent` from `@threadplane/angular/chat/debug` includes the launcher and saved preferences at startup. The first time the panel opens with an agent, Angular loads the dock controls and the Timeline, State and Decisions inspectors together. A saved open preference or `[defaultOpen]="true"` can trigger that request on page load.
+
+The sidenav also defers the launcher. It offers Devtools in development and in builds that explicitly define `THREADPLANE_CHAT_DEBUG` as `true`. The canonical Angular demo sets the flag to `false` for `production` and `true` for `production-debug`.
 
 Keep debug controls of your own outside the panel. The panel intentionally exposes a small fixed surface, so consumers do not expect application-specific controls to appear in it.
 

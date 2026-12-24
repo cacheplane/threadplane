@@ -45,7 +45,7 @@ const SUGGESTIONS = [
  *
  * Path attribution uses arguments only and does not inspect successful results.
  * A failed read can appear; body not read means no matching request was observed.
- * The React preview separately validates inspected reads. No Memory visibility
+ * The React example separately validates inspected reads. No Memory visibility
  * behavior is inferred from this Skills contract.
  */
 @Component({
@@ -53,7 +53,7 @@ const SUGGESTIONS = [
   standalone: true,
   imports: [ChatComponent, ChatWelcomeSuggestionComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="deep-agents/skills"
       title="Deep Agents skills"
       description="Inspect progressive disclosure of skill metadata, instructions, and reference files. Aviation examples use fixed sample data. Stop cancels local delivery; backend work may continue."
     >
@@ -114,7 +114,6 @@ const SUGGESTIONS = [
         display: flex;
         flex-direction: column;
         gap: 0.75rem;
-        padding: 1rem;
         background: var(--tplane-chat-bg);
         color: var(--tplane-chat-text);
       }

@@ -140,7 +140,7 @@ provideAgent({
 | `interruptTransport` | `'protocol' \| 'auto' \| 'legacy-command' \| 'mastra-command'` | Optional. How a pause is answered. Defaults to `'protocol'`. |
 | `replay` | `ReplaySource` | Optional. Loads the thread's events from your server when the session is created. |
 | `persistence` | `SessionPersistence` | Optional. Application-owned storage for the thread. Needs a `threadId` the application chose. |
-| `a2uiClientCapabilities` | `{ supportedCatalogIds, inlineCatalogs? }` | Optional. Advertises A2UI catalog support to the agent in every request's state. |
+| `a2uiRendererCapabilities` | `{ '1.0': { supportedCatalogIds } }` | Optional. Advertises A2UI catalog support to the agent in every request's state. |
 | `telemetry` | `SessionTelemetrySink \| false` | Optional. App-owned sink for session lifecycle events. |
 
 ### Factory config for route params and DI
@@ -179,7 +179,7 @@ providers: [
 
 A session belongs to one thread. The `threadId` in the provider config is where the agent starts: a string, `null`, or a signal the agent follows. `agent.switchThread(id)`, or a change of that signal to a different id, asks the factory for a new session with `context.threadId` set, stops and disposes the old one, and keeps every signal and command on the agent the same reference. `agent.threadId()` is the thread the agent is on, and `agent.isThreadLoading()` is true while the selected thread's history is read.
 
-A session that is given no `threadId` names the new conversation's thread itself, publishes it as `session.threadId`, and reports it through `context.onThreadId`, so `agent.threadId()` is set from the first run. A factory that spreads the context passes that callback on; one that names fields must pass `onThreadId` itself.
+A session that is given no `threadId` names the new conversation's thread itself, publishes it as `session.threadId`, and reports it through `context.onThreadId`, so `agent.threadId()` is set from the first run. A factory that spreads the context passes that callback on; one that names fields must pass `onThreadId` itself. The same holds for `developmentTools`, which connects the session to the AG-UI DevTools browser extension in development builds: without `developmentTools: context.developmentTools`, the session reports nothing to the extension.
 
 The AG-UI protocol carries events, not snapshots, and defines no server-side endpoint for "fetch the messages of thread X". A new session for an existing thread therefore starts empty unless you give it a source to restore from:
 

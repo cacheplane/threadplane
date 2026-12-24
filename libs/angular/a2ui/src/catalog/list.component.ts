@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Component, computed, input } from '@angular/core';
 import type { Spec } from '@json-render/core';
 import { RenderElementComponent } from '@threadplane/angular/render';
 
@@ -6,7 +6,6 @@ import { RenderElementComponent } from '@threadplane/angular/render';
 @Component({
   selector: 'a2ui-list',
   standalone: true,
-  changeDetection: ChangeDetectionStrategy.Default,
   imports: [RenderElementComponent],
   template: `
     <div [class]="listClass()" [style.align-items]="alignmentCss()">
@@ -35,7 +34,7 @@ export class A2uiListComponent {
   readonly childKeys = input<string[]>([]);
   readonly spec = input.required<Spec>();
   readonly direction = input<'vertical' | 'horizontal'>('vertical');
-  /** v0.9 prop: cross-axis alignment (default 'stretch'). */
+  /** 1.0 prop: cross-axis alignment (default 'stretch'). */
   readonly align = input<'start' | 'center' | 'end' | 'stretch'>('stretch');
   // Framework inputs required by the render harness.
   readonly bindings = input<Record<string, string>>({});

@@ -71,7 +71,7 @@ const WELCOME_SUGGESTIONS = [
     }
     .btn--primary {
       background: var(--ds-accent);
-      color: #08243a;
+      color: var(--ds-text-inverted);
       border: 0;
       border-radius: var(--ds-radius-sm);
       padding: 6px 12px;
@@ -81,7 +81,7 @@ const WELCOME_SUGGESTIONS = [
     }
   `,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="langgraph/interrupts"
       title="LangGraph interrupts"
       description="Review a simulated refund, then approve, edit, or decline it. No real charge is issued."
     >

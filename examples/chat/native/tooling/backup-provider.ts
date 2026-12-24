@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { runCanonicalProvider, type Options } from './canonical-provider';
@@ -150,6 +150,7 @@ export function acceptBackupCapture(
       reason:
         'Delete 1 backups (2.5 GB): proof-delete. This permanently removes them from storage and cannot be undone.',
       ids: ['proof-delete'],
+      total_gb: 2.5,
     });
     const [call, ...extra] = callsOf(item.paused);
     assert.deepEqual(extra, []);
@@ -394,8 +395,9 @@ export async function runBackupProvider(options: Options) {
   return acceptBackupCapture(capture, options.evidenceDirectory);
 }
 if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === resolve(__dirname, 'backup-provider.ts')
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(resolve(__dirname, 'backup-provider.ts'))
 ) {
   const controller = new AbortController(),
     abort = () => controller.abort();

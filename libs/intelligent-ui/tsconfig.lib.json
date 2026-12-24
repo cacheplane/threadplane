@@ -1,0 +1,19 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "noEmit": false,
+    "rootDir": "..",
+    "outDir": "dist/types"
+  },
+  "include": [
+    "src/index.ts",
+    "src/effects.ts",
+    "src/effect.ts",
+    "src/compiler-api.ts",
+    "src/messages.ts",
+    "src/react.ts",
+    "src/angular.ts"
+  ]
+}

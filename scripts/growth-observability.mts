@@ -1,5 +1,4 @@
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { isEntryPoint } from './entry-point.mjs';
 import {
   createDatabaseExecutor,
   readObservationHealth,
@@ -247,10 +246,7 @@ async function readEmail(): Promise<string> {
   }
   return Buffer.concat(chunks).toString('utf8');
 }
-if (
-  process.argv[1] &&
-  pathToFileURL(resolve(process.argv[1])).href === import.meta.url
-) {
+if (isEntryPoint(import.meta.url)) {
   void runGrowthObservability(process.argv.slice(2), {
     createDatabase: () => createDatabaseExecutor(),
     loadKeyring: () => parseEmailHmacKeyringEnvironment(process.env),

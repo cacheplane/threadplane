@@ -50,15 +50,6 @@ body {
   min-height: 8rem;
   max-height: 40dvh;
 }
-.time-travel-demo section {
-  border: 1px solid var(--ds-border, light-dark(#dce1e6, #666666));
-  border-radius: 0.5rem;
-  padding: 1rem;
-}
-.time-travel-demo section h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
-}
 .time-travel-demo section p + p {
   margin-top: 0.5rem;
 }
@@ -97,7 +88,9 @@ body {
 }
 
 .time-travel-demo section header {
-  flex-wrap: wrap;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 .time-travel-demo section ol > li {
   margin-bottom: 1rem;

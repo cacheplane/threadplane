@@ -84,7 +84,8 @@ function loopingAnimationTargets(): { file: string; target: string }[] {
       );
       const selectorList = source.slice(start + 1, open);
       for (const raw of selectorList.split(',')) {
-        const target = raw.trim().replace(/^:host(\([^)]*\))?\s*/, '');
+        // Host conditions may include a nested :not(.subagent).
+        const target = raw.trim().replace(/^:host(?:\((?:[^()]|\([^()]*\))*\))?\s*/, '');
         out.push({ file, target });
       }
     }
@@ -105,6 +106,24 @@ function reducedMotionLoopBlock(): { selectors: string[]; body: string } {
     body: media.slice(open + 1, close),
   };
 }
+
+describe('ROOT_TOKEN_STYLES — declarations', () => {
+  it('writes every root declaration as a prefixed custom property', () => {
+    const body = ROOT_TOKEN_STYLES.replace(/@keyframes[\s\S]*$/, '');
+    // Every line of the token layer is a selector, a brace or a declaration.
+    const names = [...body.matchAll(/^\s*([\w-]+):\s/gm)].map((match) => match[1]);
+    expect(names.length).toBeGreaterThan(300);
+    expect(names.filter((name) => !/^--(?:tplane-chat|a2ui)-[a-z]/.test(name))).toEqual([]);
+    expect(names.filter((name) => /^--(?:tplane-chat|a2ui)-.*(?:tplane-chat|--)/.test(name))).toEqual([]);
+  });
+
+  it('keeps the A2UI tokens that do not depend on the scheme', () => {
+    expect(ROOT_TOKEN_STYLES).toContain('--a2ui-spacing-1: 4px;');
+    expect(ROOT_TOKEN_STYLES).toContain('--a2ui-typography-h1-size: 32px;');
+    expect(ROOT_TOKEN_STYLES).toContain('--a2ui-typography-h1-line-height: 1.2;');
+    expect(ROOT_TOKEN_STYLES).toContain('--a2ui-card-bg: var(--a2ui-surface);');
+  });
+});
 
 describe('ROOT_TOKEN_STYLES — edge-claim primitive', () => {
   it.each([

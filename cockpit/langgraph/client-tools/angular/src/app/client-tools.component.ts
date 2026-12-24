@@ -83,7 +83,7 @@ function waitForAbortableDelay(ms: number, signal: AbortSignal): Promise<void> {
   standalone: true,
   imports: [ChatComponent, ExampleChatLayoutComponent],
   template: `
-    <example-chat-layout
+    <example-chat-layout example="langgraph/client-tools"
       title="LangGraph client tools"
       description="Try simulated weather, a slow status check, a weather panel or snapshot, and a fictional booking decision. These browser tools use authored data; no real weather service or booking is contacted."
     >

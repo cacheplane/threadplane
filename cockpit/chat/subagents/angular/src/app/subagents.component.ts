@@ -36,7 +36,7 @@ const SUGGESTIONS = [
   ],
   template: `
     <!-- #region template -->
-    <example-chat-layout sidebarWidth="18rem"
+    <example-chat-layout example="chat/subagents"
       title="Chat subagents"
       description="Explore model-generated planning suggestions from research, booking, and itinerary specialists. These are suggestions only: no live availability or prices, and no actual booking or purchase."
     >
@@ -73,7 +73,6 @@ const SUGGESTIONS = [
       display: flex;
       flex-direction: column;
       gap: 0.75rem;
-      padding: 1rem;
       background: var(--tplane-chat-bg);
       color: var(--tplane-chat-text);
     }

@@ -57,6 +57,7 @@ export const activeThreadIdState = signal<string | null>(null);
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             throttle: 16,
           }),
         threadId: activeThreadIdState,
@@ -70,7 +71,7 @@ export const activeThreadIdState = signal<string | null>(null);
   // #endregion
   template: `
     <!-- #region chat-and-sidebar -->
-    <example-chat-layout sidebarPosition="right" sidebarWidth="18rem"
+    <example-chat-layout example="chat/threads"
       title="Chat threads"
       description="Conversations are listed from the LangGraph server. Use each row menu to rename, pin, reorder, archive, delete or move a conversation into a project; project names are kept in the LangGraph Store. Select a project to list only its conversations. Titles are optional."
     >
@@ -96,7 +97,6 @@ export const activeThreadIdState = signal<string | null>(null);
   `,
   styles: [`
     .panel {
-      padding: 1rem;
       background: var(--tplane-chat-bg);
       color: var(--tplane-chat-text);
     }

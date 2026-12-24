@@ -25,10 +25,11 @@ import {
 } from '@threadplane/angular';
 import {
   createLangGraphClient,
+  type LangGraphRunOptions,
   type LangGraphSubmitState,
   type LangGraphTelemetrySink,
 } from '@threadplane/langgraph';
-import { DEMO_AGENT_REF, type DemoAgent, type DemoState } from './agent-ref';
+import { DEMO_AGENT_REF, type DemoAgent, type DemoSession, type DemoBlockSettings, type DemoState } from './agent-ref';
 import { createDemoSession, SUBAGENT_TOOL_NAMES } from './demo-session';
 import type { DemoThreadDirectory } from './demo-threads';
 import { ItineraryStore, type ItineraryStop } from '../itinerary-store';
@@ -57,6 +58,9 @@ import { MapCanvasComponent } from '../map-canvas.component';
 import { ItineraryPanelComponent } from '../itinerary-panel.component';
 import { DEMO_AGENT } from './shell-tokens';
 import { createCanonicalDemoRuntimeTelemetrySink, oncePerAgent } from './runtime-telemetry';
+import { createIntelligentUiProvenance } from './intelligent-ui-provenance';
+import { e2eIntelligentUiRefused } from './e2e-overrides';
+import { answerSettings, demoIntelligentUi } from '../intelligent-ui';
 import { environment } from '../../environments/environment';
 
 export type DemoMode = 'embed' | 'popup' | 'sidebar';
@@ -76,6 +80,17 @@ const threadIdState = signal<string | null>(null);
 // agent creates delegates telemetry to this sink so it can read the live
 // model selection + injected telemetry service (which the static config can't).
 let telemetrySink: LangGraphTelemetrySink | undefined;
+// Which assistant messages may host Intelligent UI blocks. Module scope for
+// the same reason: `createSession` below tells it when a session starts.
+const intelligentUiProvenance = createIntelligentUiProvenance({ refused: e2eIntelligentUiRefused });
+// The Gen UI preference at the time of the read. Populated by the DemoShell
+// `agent` field initializer, like `telemetrySink`: `createSession` below
+// wraps each session's regenerate and edit with it.
+let readGenUiMode: (() => string) | undefined;
+/** Where the person left the controls, as the run carries them. Empty says they moved none. */
+function usedSettings(): { intelligent_ui_settings: DemoBlockSettings[] } {
+  return { intelligent_ui_settings: answerSettings.read() };
+}
 
 /**
  * The agent the shell hands out: the injected agent, with `submit` adding the
@@ -86,20 +101,110 @@ let telemetrySink: LangGraphTelemetrySink | undefined;
  * derived agent (`DEMO_AGENT`) to every surface. A run with no message (`submit(null)`) is passed
  * through untouched: it continues the thread from its saved state.
  *
- * `regenerate` is the session's own command: it answers a prompt again from
- * the checkpoint saved before it. Only the prompt's text is sent again, so a
- * regenerated run does not carry the selections this submit adds.
+ * `regenerate` and `edit` are the session's own commands: they answer a
+ * prompt again from the checkpoint saved before it. Only the prompt's text is
+ * sent again, so those runs do not carry the selections this submit adds.
+ * The Gen UI preference reaches them another way: see `withRerunPreference`.
+ *
+ * `onTurn`, when given, is told the state each turn is sent with, before the
+ * run starts, and returns the call to make when that run has ended.
  */
 export function withSubmitState(
   agent: DemoAgent,
   readState: () => LangGraphSubmitState<DemoState>,
+  onTurn?: (state: LangGraphSubmitState<DemoState>) => () => void,
 ): DemoAgent {
   const submit: DemoAgent['submit'] = (input, options) => {
     if (input == null) return agent.submit(input, options);
     const given = typeof input === 'string' ? { message: input } : input;
-    return agent.submit({ ...given, state: { ...given.state, ...readState() } }, options);
+    const state = readState();
+    const ended = onTurn?.(state);
+    const run = agent.submit({ ...given, state: { ...given.state, ...state } }, options);
+    if (ended) void run.then(ended, ended);
+    return run;
   };
   return withAgentOverrides(agent, { submit });
+}
+
+/**
+ * The session the agent runs on: `session`, with `regenerate` and `edit`
+ * carrying the Gen UI preference.
+ *
+ * Both restart a turn from the checkpoint saved before its prompt and resend
+ * only text. That checkpoint holds an earlier turn's `gen_ui_mode`, or none,
+ * so an Intelligent UI answer would be regenerated as something else. These
+ * send the current preference as run metadata (`metadata.gen_ui_mode`), where
+ * the graph reads it; the answer is produced in the format chosen now, as the
+ * next submitted turn would be. Metadata belongs to that one run, while the
+ * server keeps `config.configurable` on the thread. The model and effort
+ * selections are still the checkpoint's.
+ *
+ * `onTurn`, when given, is told the preference and the ids of the messages
+ * on screen, without the prompt the turn sends again, before the run starts.
+ * It returns the call to make when that run has ended.
+ *
+ * `readMetadata`, when given, adds to the run's metadata: where the person
+ * left the controls, which these runs cannot carry as input state either.
+ *
+ * The two commands are wrapped on the session, not on the agent, so a
+ * session that cannot branch keeps not offering them.
+ */
+export function withRerunPreference(
+  session: DemoSession,
+  readMode: () => string | null | undefined,
+  onTurn?: (mode: string, transcript: readonly string[]) => () => void,
+  readMetadata?: () => LangGraphRunOptions['metadata'],
+): DemoSession {
+  const withPreference = (options: LangGraphRunOptions | undefined, mode: string): LangGraphRunOptions => ({
+    ...options,
+    metadata: { ...options?.metadata, ...readMetadata?.(), gen_ui_mode: mode },
+  });
+  /** The ids on screen, without `promptId`: that message is the turn's own. */
+  const without = (promptId: string | undefined): string[] =>
+    session.getSnapshot().messages.map((message) => message.id).filter((id) => id !== promptId);
+  /** The prompt an assistant message answers: the last user message before it. */
+  const promptOf = (messageId: string): string | undefined => {
+    const messages = session.getSnapshot().messages;
+    const at = messages.findIndex((message) => message.id === messageId);
+    for (let index = at - 1; index >= 0; index--) {
+      if (messages[index].role === 'user') return messages[index].id;
+    }
+    return undefined;
+  };
+  function turn<T>(mode: string, promptId: string | undefined, start: () => Promise<T>): Promise<T> {
+    const ended = onTurn?.(mode, without(promptId));
+    let run: Promise<T>;
+    try {
+      run = start();
+    } catch (error) {
+      ended?.();
+      throw error;
+    }
+    if (ended) void run.then(ended, ended);
+    return run;
+  }
+  // The session's own commands, called on the session.
+  const { regenerate: again, edit: change } = session;
+  const regenerate: DemoSession['regenerate'] = again && ((messageId, options) => {
+    const mode = readMode();
+    if (mode == null) return again.call(session, messageId, options);
+    return turn(mode, promptOf(messageId), () => again.call(session, messageId, withPreference(options, mode)));
+  });
+  const edit: DemoSession['edit'] = change && ((messageId, content, options) => {
+    const mode = readMode();
+    if (mode == null) return change.call(session, messageId, content, options);
+    return turn(mode, messageId, () => change.call(session, messageId, content, withPreference(options, mode)));
+  });
+  // Own members are copied with their descriptors so getters such as
+  // `threadId` keep reading the session.
+  return Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(session),
+      ...(regenerate && { regenerate: { value: regenerate, enumerable: true } }),
+      ...(edit && { edit: { value: edit, enumerable: true } }),
+    },
+  ) as DemoSession;
 }
 
 /** Parse `/embed`, `/embed/<threadId>`, `/popup/<threadId>` etc. into
@@ -194,15 +299,27 @@ export function isConflict(err: unknown): boolean {
         // the source of truth.
         threadIdState.set(id);
       },
-      createSession: async (context) =>
-        createDemoSession(context, {
+      createSession: async (context) => {
+        // A new session shows another thread, or this one restored: nothing
+        // the shell saw being produced before vouches for its messages.
+        intelligentUiProvenance.sessionStarted();
+        const session = createDemoSession(context, {
           // Relates `research` tool calls to the child graphs they start, so
           // agent.subagents() carries each child's tool call and task.
           subagentToolNames: SUBAGENT_TOOL_NAMES,
           // At most one render per frame while tokens stream.
           throttle: 16,
           telemetry: (event) => telemetrySink?.(event),
-        }),
+        });
+        // A regenerated or edited turn is asked for in the current Gen UI
+        // preference, and recorded like a submitted one.
+        return withRerunPreference(
+          session,
+          () => readGenUiMode?.(),
+          (mode, transcript) => intelligentUiProvenance.turnSubmitted(mode, transcript),
+          usedSettings,
+        );
+      },
     }),
     { provide: DEMO_AGENT, useFactory: () => inject(DemoShell).agent },
   ],
@@ -279,7 +396,11 @@ export class DemoShell {
       );
       measure();
       if (typeof ResizeObserver === 'undefined') return;
-      const observer = new ResizeObserver(measure);
+      const observer = new ResizeObserver(() => {
+        measure();
+        this.shellWidth.set(shell.clientWidth);
+      });
+      observer.observe(shell);
       observer.observe(toolbar, { box: 'border-box' });
       destroyRef.onDestroy(() => observer.disconnect());
     });
@@ -423,14 +544,6 @@ export class DemoShell {
       window.addEventListener('resize', onResize);
       inject(DestroyRef).onDestroy(() => window.removeEventListener('resize', onResize));
     }
-
-    effect(() => {
-      const q = this.searchQuery();
-      if (this.searchDebounceTimer !== null) clearTimeout(this.searchDebounceTimer);
-      this.searchDebounceTimer = setTimeout(() => {
-        this.searchQueryDebounced.set(q);
-      }, 150);
-    });
   }
 
   /** Parsed URL — single source for both the active mode AND the URL's
@@ -513,9 +626,11 @@ export class DemoShell {
   readonly effort = signal<string>(this.persistence.read('effort') ?? 'default');
 
   /**
-   * GenUI dispatch mode for the next UI-render prompt. Controls which
-   * sub-LLM tool the graph calls (generate_a2ui_schema vs
-   * generate_json_render_spec). Persisted across reloads.
+   * GenUI format for the next UI-render prompt: which tool the graph binds
+   * (render_a2ui_surface or generate_json_render_spec), or, for
+   * 'intelligent-ui', that the answer itself carries interactive blocks.
+   * It changes the next turn only; earlier answers keep their own format.
+   * Persisted across reloads.
    */
   readonly genUiMode = signal<string>(this.persistence.read('genUiMode') ?? 'a2ui');
 
@@ -553,11 +668,6 @@ export class DemoShell {
   /** Current palette query. Two-way bound. */
   protected readonly searchQuery = signal<string>('');
 
-  /** Debounced query — applied 150ms after the last keystroke. */
-  private readonly searchQueryDebounced = signal<string>('');
-
-  private searchDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-
   /** Viewport width, refreshed on window resize. Drives drawer push/overlay decision. */
   private readonly viewportWidth = signal<number>(
     typeof window !== 'undefined' ? window.innerWidth : 1440,
@@ -574,12 +684,13 @@ export class DemoShell {
     (this.persistence.read('sidenavMode') as 'expanded' | 'collapsed' | null) ?? 'expanded',
   );
 
-  /** Computed sidenav mode: App mode forces drawer (the cockpit reclaims the
-   *  full width for the map + overlay), then viewport forces drawer below
-   *  768px, else user preference. */
+  /** Available width after the debug dock has taken its share of the viewport. */
+  private readonly shellWidth = signal(0);
   protected readonly sidenavMode = computed<ChatSidenavMode>(() => {
-    if (this.appMode() === 'on') return 'drawer';
-    return this.viewportWidth() >= 768 ? this.storedDesktopMode() : 'drawer';
+    if (this.appMode() === 'on' || this.viewportWidth() < 768) return 'drawer';
+    // A side dock can leave too little space for the expanded nav and composer.
+    if (this.shellWidth() > 0 && this.shellWidth() < 680) return 'collapsed';
+    return this.storedDesktopMode();
   });
 
   /** Active threads filtered by the selected project (or all when none selected). */
@@ -589,17 +700,26 @@ export class DemoShell {
     return sel === null ? all : all.filter((t) => t.projectId === sel);
   });
 
-  /** Client-side title filter over the loaded threads. */
+  /** Only loaded titles are searched. The empty query shows the five most recent active threads. */
   protected readonly searchResults = computed<ThreadMatch[]>(() => {
-    const q = this.searchQueryDebounced().toLowerCase().trim();
-    if (!q) return [];
-    const active = this.threadsSvc.threads()
-      .filter((t) => (t.title ?? '').toLowerCase().includes(q))
-      .map((t) => ({ id: t.id, title: t.title ?? t.id }));
-    const archived = this.threadsSvc.archivedThreads()
-      .filter((t) => (t.title ?? '').toLowerCase().includes(q))
-      .map((t) => ({ id: t.id, title: t.title ?? t.id, subtitle: 'Archived' }));
-    return [...active, ...archived].slice(0, 50);
+    const q = this.searchQuery().trim().toLowerCase();
+    const active = this.threadsSvc.threads();
+    const rows = q
+      ? [...active, ...this.threadsSvc.archivedThreads()]
+          .filter(row => (row.title || row.id).toLowerCase().includes(q))
+          .slice(0, 50)
+      : [...active].sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0)).slice(0, 5);
+    const names = new Map(this.projectsSvc.projects().map(p => [p.id, p.name]));
+    const date = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+    return rows.map(row => ({
+      id: row.id,
+      title: row.title || row.id,
+      subtitle: [row.projectId && names.get(row.projectId), row.archived && 'Archived']
+        .filter(Boolean).join(' · '),
+      archived: row.archived,
+      dateLabel: row.updatedAt != null && Number.isFinite(row.updatedAt)
+        ? date.format(row.updatedAt) : undefined,
+    }));
   });
 
   protected readonly modeOptions = [
@@ -623,8 +743,9 @@ export class DemoShell {
   ]);
 
   protected readonly genUiOptions = signal<readonly { value: string; label: string }[]>([
-    { value: 'a2ui',        label: 'A2UI' },
-    { value: 'json-render', label: 'json-render' },
+    { value: 'a2ui',           label: 'A2UI' },
+    { value: 'json-render',    label: 'json-render' },
+    { value: 'intelligent-ui', label: 'Intelligent UI' },
   ]);
 
   protected readonly themeOptions = signal<readonly { value: string; label: string }[]>([
@@ -708,15 +829,36 @@ export class DemoShell {
     telemetrySink = oncePerAgent(
       createCanonicalDemoRuntimeTelemetrySink(this.telemetry, () => this.model()),
     );
+    readGenUiMode = () => untracked(() => this.genUiMode());
     const injected = injectAgent(DEMO_AGENT_REF);
     void this.telemetry.capture('tplane:browser_chat_init', { surface: TELEMETRY_SURFACE });
-    return withSubmitState(injected, () => ({
-      model: this.model(),
-      reasoning_effort: this.effort() === 'default' ? null : this.effort(),
-      gen_ui_mode: this.genUiMode(),
-      itinerary: this.itinerary.stops().map((stop) => ({ ...stop })),
-    }));
+    return withSubmitState(
+      injected,
+      () => ({
+        model: this.model(),
+        reasoning_effort: this.effort() === 'default' ? null : this.effort(),
+        gen_ui_mode: this.genUiMode(),
+        ...usedSettings(),
+        itinerary: this.itinerary.stops().map((stop) => ({ ...stop })),
+      }),
+      // The record of what this shell asked its own agent for, made as the
+      // turn is sent: the mode it carried and the messages already shown.
+      (state) => intelligentUiProvenance.turnSubmitted(
+        state.gen_ui_mode,
+        untracked(() => injected.messages()).map((message) => message.id),
+      ),
+    );
   })();
+
+  /**
+   * The `[intelligentUi]` value of every chat surface, in every Gen UI mode:
+   * an earlier Intelligent UI answer stays interactive after the preference
+   * moves on. It accepts a message by provenance only; see
+   * `intelligent-ui-provenance.ts`.
+   */
+  readonly answers = demoIntelligentUi(
+    (message) => intelligentUiProvenance.accepts(message, () => this.agent.messages()),
+  );
 
   /** Typed read: proves DemoState flows through DI. Not used at runtime. */
   protected readonly _demoModel: string | null | undefined = this.agent.state()?.model;
@@ -925,6 +1067,7 @@ export class DemoShell {
 
   protected onSearchSelect(threadId: string): void {
     this.onThreadSelected(threadId);
+    this.drawerOpen.set(false);
     this.paletteOpen.set(false);
     this.searchQuery.set('');
   }
@@ -936,6 +1079,7 @@ export class DemoShell {
     this.searchOpener = this.drawerModalOpen()
       ? this.host.querySelector<HTMLElement>('chat-sidenav [aria-label="Search conversations"]')
       : this.document.activeElement as HTMLElement | null;
+    this.searchQuery.set('');
     this.paletteOpen.set(true);
   }
 

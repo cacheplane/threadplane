@@ -9,11 +9,13 @@ import {
   Injector,
   input,
   isDevMode,
+  linkedSignal,
   OnInit,
   reflectComponentType,
   runInInjectionContext,
   signal,
   viewChildren,
+  type DestroyableInjector,
   type Signal,
   type Type,
 } from '@angular/core';
@@ -24,24 +26,27 @@ declare const ngDevMode: boolean;
 import { ɵRENDER_COLLECTION_POLICY as RENDER_COLLECTION_POLICY, ɵRENDER_TELEMETRY as RENDER_TELEMETRY } from '@threadplane/angular/render/registry';
 import { THREADPLANE_PACKAGE_VERSION as packageVersion } from './package-version';
 import {
+  DEFAULT_MAX_ACTION_STEPS,
   evaluateVisibility,
   resolveBindings,
   resolveElementProps,
+  resolveRepeatItemStatePath,
+  resolveRepeatStatePath,
 } from '@json-render/core';
 import type {
   ActionConfirm,
-  ActionOnError,
   ActionOnSuccess,
   Spec,
   UIElement,
 } from '@json-render/core';
 
 import { RENDER_CONTEXT } from './contexts/render-context';
-import { RENDER_HOST, type RenderHost } from './contexts/render-host';
+import { RENDER_HOST, type RenderHost } from '@threadplane/angular/render/registry';
 import { REPEAT_SCOPE } from './contexts/repeat-scope';
 import type { RepeatScope } from './contexts/repeat-scope';
 import { buildPropResolutionContext } from './internals/prop-signal';
 import { isElementReady } from './internals/element-readiness';
+import { handlerPromise } from './internals/handler-result';
 import type { AngularComponentRenderer, NormalizedEntry } from '@threadplane/angular/render/registry';
 import { ɵelementDevtoolsState as elementDevtoolsState, ɵRENDER_DEVTOOLS_TRACKER as RENDER_DEVTOOLS_TRACKER } from '@threadplane/angular/render/registry';
 
@@ -50,7 +55,7 @@ import { ɵelementDevtoolsState as elementDevtoolsState, ɵRENDER_DEVTOOLS_TRACK
  * raises NG0303 for any input the component doesn't declare. We strip
  * undeclared keys before mounting so simple view components (`StatCard`,
  * `Container`, etc.) don't get spammed with framework-only inputs
- * (`bindings`, `emit`, `loading`, `childKeys`, `spec`) they ignore. */
+ * (`bindings`, `emit`, `loading`, `childKeys`, `slotKeys`, `spec`) they ignore. */
 /** `null` means reflection failed (likely uncompiled / non-component) — in
  * that case we pass inputs through unmodified rather than swallow them.
  * An empty Set means the component genuinely declares zero inputs (e.g. a
@@ -280,6 +285,7 @@ export class RenderElementComponent implements OnInit {
       this.ctx.store,
       this.repeatScope ?? undefined,
       this.ctx.functions,
+      this.ctx.directives,
     ),
   );
 
@@ -291,7 +297,7 @@ export class RenderElementComponent implements OnInit {
    *  Delegates to `isElementReady` which checks:
    *  1. Any undefined-valued resolved prop (state binding still loading).
    *  2. A sync Standard-Schema gate if the registry entry declares a schema.
-   *  Framework-injected keys (bindings, emit, loading, childKeys, spec) are
+   *  Framework-injected keys (bindings, emit, loading, childKeys, slotKeys, spec) are
    *  excluded — only consumer-resolved props matter for readiness. */
   readonly notReady = computed<boolean>(() => {
     if (this.mountedReal()) return false;
@@ -335,48 +341,69 @@ export class RenderElementComponent implements OnInit {
     repeatIndex?: number,
   ): void {
     const el = this.element();
-    if (!el?.on) return;
+    if (this.destroyed || !el?.on) return;
     const binding = el.on[event];
     if (!binding) return;
     const bindings = Array.isArray(binding) ? binding : [binding];
+    const scope = repeatIndex === undefined ? this.repeatScope : this.repeatScopes()[repeatIndex];
     for (const b of bindings) {
+      if (this.destroyed) return;
+      if (typeof b?.action !== 'string') continue;
       if (b.preventDefault) preventDefaultOn(payload);
       if (b.confirm && !this.askForConfirmation(b.confirm)) continue;
 
-      const handler = this.ctx.handlers?.[b.action];
-      if (!handler) continue;
+      if (!Object.hasOwn(this.ctx.handlers ?? {}, b.action)) continue;
+      const budget = { remaining: DEFAULT_MAX_ACTION_STEPS };
+      const success = () => this.runSteps(b.onSuccess, budget, scope);
+      const onError = (error: unknown) =>
+        this.runSteps(b.onError, budget, scope, error instanceof Error ? error.message : String(error));
 
-      // `params` are DynamicValues: `{ $state: '/x' }`, `{ $item: 'y' }` and
-      // friends resolve against the store and this element's repeat scope,
-      // exactly as an element prop would. The payload wins on key collisions.
-      const resolved = resolveElementProps(
-        (b.params ?? {}) as Record<string, unknown>,
-        repeatIndex === undefined
-          ? this.propCtx()
-          : this.repeatPropCtxs()[repeatIndex] ?? this.propCtx(),
-      );
-      const params = { ...resolved, ...(payload ?? {}) };
-
-      let result: unknown;
+      let pending: void | Promise<void>;
       try {
-        result = runInInjectionContext(this.parentInjector, () => handler(params));
+        const result = this.dispatchAction(b.action, b.params, scope, payload);
+        pending = result ? result.then(success) : success();
+        if (pending && b.onError) pending = pending.catch(onError);
       } catch (error) {
         if (!b.onError) throw error;
-        this.runOnError(b.onError, error);
-        continue;
+        pending = onError(error);
       }
-      if (result instanceof Promise) {
-        result.then(
-          () => this.runOnSuccess(b.onSuccess),
-          (error: unknown) => {
-            if (!b.onError) return;
-            this.runOnError(b.onError, error);
-          },
-        );
-      } else {
-        this.runOnSuccess(b.onSuccess);
-      }
+      // As before, a rejection with no further error handler ends the binding.
+      if (pending) void pending.catch(() => undefined);
     }
+  }
+
+  /** Keep synchronous steps in the event turn. The same budget applies when
+   * a failed success step switches execution to the binding's error steps. */
+  private runSteps(
+    steps: ActionOnSuccess | undefined,
+    budget: { remaining: number },
+    scope: RepeatScope | null | undefined,
+    message?: string,
+  ): void | Promise<void> {
+    if (!steps) return;
+    const list = Array.isArray(steps) ? steps : [steps];
+    let index = 0;
+    const next = (): void | Promise<void> => {
+      while (index < list.length && budget.remaining > 0 && !this.destroyed) {
+        const step = list[index++];
+        budget.remaining--;
+        if (!step || typeof step !== 'object') continue;
+        if ('navigate' in step) {
+          if (message === undefined && typeof step.navigate === 'string') this.navigate(step.navigate);
+        } else if ('set' in step) {
+          if (!step.set || typeof step.set !== 'object' || Array.isArray(step.set)) continue;
+          for (const [path, value] of Object.entries(step.set)) {
+            if (this.destroyed) return;
+            this.ctx.store.set(path, message !== undefined && value === '$error.message' ? message : value);
+          }
+        } else if (typeof step.action === 'string') {
+          if (step.params !== undefined && (!step.params || typeof step.params !== 'object' || Array.isArray(step.params))) continue;
+          const result = this.dispatchAction(step.action, step.params, scope);
+          if (result) return result.then(next);
+        }
+      }
+    };
+    return next();
   }
 
   /** Asks the user to confirm before running a binding's handler. Returns
@@ -405,43 +432,19 @@ export class RenderElementComponent implements OnInit {
     location.assign(url.href);
   }
 
-  /** Runs an `ActionBinding.onSuccess` follow-up. */
-  private runOnSuccess(onSuccess: ActionOnSuccess | undefined): void {
-    if (!onSuccess || this.destroyed) return;
-    if ('navigate' in onSuccess) {
-      this.navigate(onSuccess.navigate);
-      return;
-    }
-    if ('set' in onSuccess) {
-      for (const [path, value] of Object.entries(onSuccess.set)) {
-        this.ctx.store.set(path, value);
-      }
-      return;
-    }
-    this.dispatchAction(onSuccess.action);
-  }
-
-  /** Runs an `ActionBinding.onError` follow-up. `'$error.message'` in a `set`
-   *  map is replaced by the thrown error's message, matching `executeAction`
-   *  in `@json-render/core`. */
-  private runOnError(onError: ActionOnError, error: unknown): void {
-    if (this.destroyed) return;
-    if ('set' in onError) {
-      const message = error instanceof Error ? error.message : String(error);
-      for (const [path, value] of Object.entries(onError.set)) {
-        this.ctx.store.set(path, value === '$error.message' ? message : value);
-      }
-      return;
-    }
-    this.dispatchAction(onError.action);
-  }
-
-  /** Dispatches a handler by name with no params — the follow-up form of
-   *  `onSuccess` / `onError`. */
-  private dispatchAction(name: string): void {
-    const handler = this.ctx.handlers?.[name];
-    if (!handler) return;
-    runInInjectionContext(this.parentInjector, () => handler({}));
+  /** Re-read the row and state after earlier steps, including async writes. */
+  private dispatchAction(
+    name: string,
+    params: Record<string, unknown> | undefined,
+    scope: RepeatScope | null | undefined,
+    payload?: Record<string, unknown>,
+  ): Promise<unknown> | undefined {
+    const { handlers, store, functions, directives } = this.ctx;
+    if (!handlers || !Object.hasOwn(handlers, name)) return undefined;
+    const row = scope ? { ...scope, item: store.get(scope.basePath) } : undefined;
+    const ctx = buildPropResolutionContext(store, row, functions, directives);
+    const resolved = resolveElementProps(params ?? {}, ctx);
+    return handlerPromise(runInInjectionContext(this.parentInjector, () => handlers[name]({ ...resolved, ...payload })));
   }
 
   /** Element-scoped host injected by mounted view components via
@@ -472,6 +475,20 @@ export class RenderElementComponent implements OnInit {
     this.invokeHandlers(event);
   };
 
+  /** Keep slotKeys defined when a patch removes slots. NgComponentOutlet
+   * resets omitted inputs to undefined. Preserve legacy props of that name. */
+  private readonly slotInputs = computed(() => {
+    const el = this.element();
+    const slots = el?.slots;
+    if (!slots || typeof slots !== 'object' || Array.isArray(slots)) {
+      return Object.hasOwn(el?.props ?? {}, 'slotKeys') ? {} : { slotKeys: {} };
+    }
+    const slotKeys = Object.fromEntries(Object.entries(slots).map(([name, keys]) => [
+      name, Array.isArray(keys) ? keys.filter(key => typeof key === 'string') : [],
+    ]));
+    return { slotKeys };
+  });
+
   /** Resolved inputs for non-repeat elements. */
   readonly resolvedInputs = computed(() => {
     const el = this.element();
@@ -485,13 +502,14 @@ export class RenderElementComponent implements OnInit {
       emit: this.emitFn,
       loading: this.ctx.loading ?? false,
       childKeys: el.children ?? [],
+      ...this.slotInputs(),
       spec: this.spec(),
     };
   });
 
   /** `resolvedInputs` filtered down to keys the target component actually
    * declares — silences NG0303 dev-mode warnings from framework-only
-   * inputs (bindings/emit/loading/childKeys/spec) passed to simple view
+   * inputs (bindings/emit/loading/childKeys/slotKeys/spec) passed to simple view
    * components that don't declare them. */
   readonly filteredResolvedInputs = computed(() =>
     filterInputsForClass(this.mountClass() as Type<unknown> | null, this.resolvedInputs()),
@@ -499,23 +517,20 @@ export class RenderElementComponent implements OnInit {
 
   // --- Repeat support ---
 
-  /** Items from the state array for repeat elements. */
-  private readonly repeatItems = computed<unknown[]>(() => {
-    const el = this.element();
-    if (!el?.repeat) return [];
-    const items = this.ctx.store.get(el.repeat.statePath);
-    return Array.isArray(items) ? items : [];
-  });
-
   /** One RepeatScope per repeat item, shared between injectors and inputs. */
-  private readonly repeatScopes = computed(() => {
-    const el = this.element();
-    if (!el?.repeat) return [];
-    return this.repeatItems().map((item, index) => ({
+  private readonly repeatScopes = computed<RepeatScope[]>(() => {
+    const path = this.element()?.repeat?.statePath;
+    // A streamed repeat may arrive before its path or parent scope.
+    if (typeof path !== 'string' && typeof path?.$item !== 'string') return [];
+    const absolute = resolveRepeatStatePath(path, this.repeatScope?.basePath);
+    if (absolute === undefined || (absolute !== '' && !absolute.startsWith('/'))) return [];
+    const items = this.ctx.store.get(absolute);
+    if (!Array.isArray(items)) return [];
+    return items.map((item, index) => ({
       item,
       index,
-      basePath: `${el.repeat!.statePath}/${index}`,
-    } satisfies RepeatScope));
+      basePath: resolveRepeatItemStatePath(absolute, index),
+    }));
   });
 
   /** One prop-resolution context per repeat item. Every per-item derivation —
@@ -524,23 +539,31 @@ export class RenderElementComponent implements OnInit {
    *  row they belong to instead of the parent scope. */
   private readonly repeatPropCtxs = computed(() =>
     this.repeatScopes().map(scope =>
-      buildPropResolutionContext(this.ctx.store, scope, this.ctx.functions),
+      buildPropResolutionContext(this.ctx.store, scope, this.ctx.functions, this.ctx.directives),
     ),
   );
 
-  /** One child Injector per repeat item, providing RepeatScope and a
-   *  row-scoped RenderHost (so `injectRenderHost().emit(…)` carries the row). */
-  readonly repeatInjectors = computed(() => {
-    return this.repeatScopes().map((scope, index) =>
-      Injector.create({
+  /** Keep the injector for a given row path across store writes. Replacing
+   * it would remount the outlet and cancel in-flight child actions. */
+  readonly repeatInjectors = linkedSignal<RepeatScope[], DestroyableInjector[]>({
+    source: this.repeatScopes,
+    computation: (rows, previous) => rows.map(({ basePath }, index) => {
+      if (previous?.source[index]?.basePath === basePath) return previous.value[index];
+      const scopes = this.repeatScopes;
+      const scope: RepeatScope = {
+        index,
+        basePath,
+        get item() { return scopes()[index]?.item; },
+      };
+      return Injector.create({
         providers: [
           { provide: REPEAT_SCOPE, useValue: scope },
           { provide: RENDER_HOST, useValue: this.hostForRepeatIndex(index) },
         ],
         parent: this.parentInjector,
-      }),
-    );
-  });
+      });
+    }),
+  }).asReadonly();
 
   /** Per-index latch behind {@link RenderElementComponent.repeatNotReady}; written by a constructor
    *  effect because Angular forbids signal writes inside a computed. */
@@ -591,6 +614,7 @@ export class RenderElementComponent implements OnInit {
         emit: (event: string) => this.invokeHandlers(event, undefined, index),
         loading: this.ctx.loading ?? false,
         childKeys: el.children ?? [],
+        ...this.slotInputs(),
         spec: this.spec(),
       };
     });

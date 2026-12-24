@@ -90,7 +90,9 @@ def build_durable_execution_graph():
             "messages": ([question] if question is not None else []) + [response],
             "step": "generate",
         }
-        question_id = getattr(question, "id", None)
+        # LangChain can assign a local ID when constructing a HumanMessage.
+        # Only an ID supplied with the question can identify the caller's turn.
+        question_id = question.id if question is not None and "id" in question.model_fields_set else None
         answer_id = getattr(response, "id", None)
         if (
             isinstance(question_id, str) and question_id

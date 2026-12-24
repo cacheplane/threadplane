@@ -1,0 +1,18 @@
+{
+  "overview": {
+    "pdf": "whitepaper.pdf",
+    "download": "threadplane-prototype-to-production.pdf"
+  },
+  "angular": {
+    "pdf": "whitepapers/angular.pdf",
+    "download": "threadplane-connecting-agents.pdf"
+  },
+  "render": {
+    "pdf": "whitepapers/render.pdf",
+    "download": "threadplane-generative-interfaces.pdf"
+  },
+  "chat": {
+    "pdf": "whitepapers/chat.pdf",
+    "download": "threadplane-agent-experiences.pdf"
+  }
+}

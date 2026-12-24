@@ -158,6 +158,7 @@ describe('WelcomeSuggestion', () => {
     const button = view.getByRole('button', { name: '<b>Literal</b>' });
     expect(button.getAttribute('title')).toBe('<img src=x>');
     expect(button.getAttribute('aria-description')).toBe('<img src=x>');
+    expect(view.getByText('<img src=x>').hidden).toBe(false);
     expect(button.classList.contains('custom')).toBe(true);
     expect(button.querySelector('b, img')).toBeNull();
     expect(view.queryByRole('img')).toBeNull();

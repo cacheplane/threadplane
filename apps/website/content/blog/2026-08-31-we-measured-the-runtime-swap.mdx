@@ -1,6 +1,6 @@
 ---
 title: 'We Measured the Runtime Swap: Three Non-LangGraph Backends, One Angular Contract'
-description: 'Strands, Microsoft Agent Framework, and Mastra against the neutral Agent contract. Messages, tools, and state ported. Both defects we found were ours.'
+description: 'We pointed one session at AWS Strands, Microsoft Agent Framework and Mastra. Messages, tools and state held. Approvals broke twice, both in our adapter.'
 date: 2026-08-31
 tags: [AG-UI, angular, architecture, portability, agentic-ui]
 author: brian
@@ -8,197 +8,141 @@ featured: false
 draft: false
 ---
 
-Streaming messages and tool calls worked across AWS Strands, Microsoft Agent Framework and Mastra in our **August 2026** experiment. The Strands state test was partial. Testing approvals exposed two bugs in our adapter.
+We pointed one Angular session at three agent runtimes with no LangGraph anywhere in them, and recorded what each one put on the wire.
+Messages, tool calls and shared state crossed without a single change to our adapter.
+Approvals broke twice.
+Both breaks were in our code, and I don't think we'd have found either one any other way.
 
-## What can you reproduce today?
+By the end of this post you'll know what "speaks AG-UI" actually guarantees, and the one place it didn't.
 
-The [Angular session diff](/blog/what-changes-when-the-runtime-changes) shows how to switch a streaming app on **Threadplane 0.4.0-rc.3**.
-To check the wire format independently of a live model, open the [recorded transcripts](https://github.com/cacheplane/threadplane/tree/main/libs/ag-ui/fixtures/runtime-transcripts) and run the adapter tests from a checkout with its workspace dependencies installed.
+## What did we run?
 
-```bash
-npx nx test ag-ui --skip-nx-cache
-```
+The three runtimes were AWS Strands and Microsoft Agent Framework in Python, and Mastra in TypeScript.
+Each one spoke AG-UI through its own upstream integration.
+Our code on the server side is thin, and it's all in the open.
+Mastra's integration is an in-process bridge rather than an HTTP endpoint, so its example runs behind a small Node service in [`deployments/ag-ui-mastra`](https://github.com/cacheplane/threadplane/tree/main/deployments/ag-ui-mastra).
+Each example also carries a subagent emitter, which we'll get to at the end.
 
-- Compare `strands-interrupt.sse` with `strands-resume.request.json`. The [HTTP resume test](https://github.com/cacheplane/threadplane/blob/main/libs/ag-ui/src/runtime/resume-http.spec.ts) checks the outgoing ID and payload against the capture. The test server supplies a synthetic completion.
-- Inspect `mastra-reinterrupt.sse` alongside the [interrupt evidence tests](https://github.com/cacheplane/threadplane/blob/main/libs/ag-ui/src/runtime/interrupt-evidence-http.spec.ts). A second pause is a different result from a completed turn.
+We drove every server with live model calls on August 31, 2026, until it produced the four things we cared about: streaming text, a tool call, shared state and a human approval.
+Then we saved the raw Server-Sent Events and replayed them through the protocol client and our session, event for event.
 
-Those tests check specific captured exchanges. The original live results below predate the [0.4 session migration](/docs/angular/chat/migrations/upgrading) and do not establish how a newer server will behave.
+That's the part I'd encourage you to copy.
+A screenshot of a working demo proves one path worked once.
+A recorded transcript replayed in a test proves what the runtime actually sent, and it keeps proving it every time the suite runs.
 
-## Original field notes
+The Angular side didn't move.
+The [AG-UI streaming example](https://github.com/cacheplane/threadplane/tree/main/cockpit/ag-ui/streaming) and the Strands, Microsoft Agent Framework and Mastra examples share one `app.config.ts`, byte for byte.
+The only thing that changes between them is the URL the session connects to.
 
-The previous post in this series ended on an admission rather than a conclusion.
+## What crossed without a change?
 
-I'd spent several thousand words showing that swapping the agent runtime under an Angular app costs one import line at the component level.
-Then I had to point out that every AG-UI backend in our repository was itself a LangGraph graph.
-That was a transport swap over one runtime, not a runtime swap.
-I wrote that I believed the neutral contract would hold against a genuinely different runtime, and a belief isn't a measurement.
-
-So we measured it.
-
-We picked three runtimes that have no LangGraph anywhere in them: AWS Strands, Microsoft Agent Framework, and Mastra.
-Two languages.
-Real servers, driven by real model calls, with the Server-Sent Events captured off the wire and replayed through the shipped client.
-
-The short version is that the contract held where it mattered and broke in two places, and both of the breaks were ours.
-
-## What was actually run?
-
-Each runtime got a server standing on its upstream AG-UI integration, not on anything we wrote to make the numbers look good.
-Microsoft Agent Framework runs behind `agent-framework-ag-ui`.
-Strands runs behind the community `ag-ui-strands` bridge, pinned to a git reference because the published release crashes on multi-agent routes.
-Mastra needed about two hundred lines of Node hosting code, because the upstream package ships an in-process bridge and a mount for its own chat frontend, rather than a plain HTTP endpoint.
-
-Every server was driven with live model calls until it produced each surface we cared about: streaming text, a tool call, shared state, and a human approval.
-The raw event stream from each of those runs was saved.
-Those captures then went back through schema validation and the protocol client's own `verifyEvents`, and through the adapter reducer, event for event.
-
-A screenshot of a working demo proves that one path worked once.
-A committed transcript replayed through the real client proves what the runtime put on the wire, and it keeps proving it every time the test suite runs.
-
-## What was the result?
+Here's the measured support, as the [adapter guide](/docs/choosing-an-adapter#measured-runtime-support) publishes it today.
 
 | Runtime | Messages | Tool calls | State | Interrupts | Subagents |
 | --- | --- | --- | --- | --- | --- |
-| LangGraph (baseline) | Yes | Yes | Yes | Yes | Yes |
-| AWS Strands | Yes | Yes | Partial | Yes | Yes |
-| Microsoft Agent Framework | Yes | Yes | Yes | Yes | Yes |
-| Mastra | Yes | Yes | Yes | Yes | Yes |
+| LangGraph (via the AG-UI bridge) | Yes | Yes | Yes | Yes | Yes |
+| AWS Strands (Python) | Yes | Yes | Partial | Yes | Yes |
+| Microsoft Agent Framework (Python) | Yes | Yes | Yes | Yes | Yes |
+| Mastra (TypeScript) | Yes | Yes | Yes | Yes | Yes |
 
-Messages, tool calls, and shared state crossed three non-LangGraph runtimes with zero changes to the adapter.
-Not one line!
-The Angular side of each example is the same `injectAgent()` call and the same `<chat>` element that the LangGraph demos use.
+Messages, tool calls and state needed nothing from us.
+The interrupts column is "Yes" because of three pull requests we merged the same day.
+Let's look at why.
 
-For me, that's the claim I actually wanted to test. 💚
+## Why did approvals break?
 
-There's one note on the Mastra interrupt cell.
-It was verified live against a real model in the development harness.
-Its resume round trip is covered by tests that replay the captured transcripts through the shipped protocol client.
-The production service for it doesn't exist yet.
-I'm not going to call that cell production-proven, because it isn't.
+An approval starts with the agent pausing.
+The runtime has to tell the client "I've stopped, and I'm waiting for a person," and the protocol gives it a way to do that: the `RUN_FINISHED` event can carry an outcome of type `interrupt`, listing what's pending.
 
-## Both real failures were ours
+Our adapter didn't read that outcome.
+It watched for a `CUSTOM` event named `on_interrupt`, which is what the LangGraph bridge sends.
+Every AG-UI backend we'd tested before was LangGraph behind that bridge, so the convention looked like the protocol.
 
-I think this is the most useful part of the exercise.
+Pick a runtime and compare.
 
-We went in expecting the negative cells to indict the protocol or the upstream bridges.
-The two hard failures indicted us.
+<PauseReplayFigure />
 
-### We keyed interrupts on a convention, not on the protocol
-
-Our AG-UI adapter detected a human-in-the-loop pause by watching for a `CUSTOM` event with the name `on_interrupt`.
-I flagged that in the previous post as a fragility, and I was right about the fragility and wrong about the shape of the risk.
-I assumed a runtime that didn't adopt the convention would simply have no interrupt support.
-
-What actually happens is worse.
-
-Strands and Microsoft Agent Framework both signal an interrupt the way the protocol says to.
-The run-finished event carries an outcome object naming the pending interrupts.
-Neither of them emits the custom event at all.
-Our handler for that event read the status and ignored the outcome.
-
+Strands and Microsoft Agent Framework pause exactly the way the protocol says to, and they never send `on_interrupt`.
 So the run didn't fail.
-It finalized as a success, with a tool call sitting there waiting for an approval the UI never asked for.
-The adapter's `interrupt` signal stayed undefined.
-It failed silently, which only means it took longer to notice.
+It finished as a success, with a tool call sitting there waiting for an approval the screen never asked for.
+The figure's "before" state isn't a guess.
+We replayed both recordings through the adapter as it was just before the fix, and that's what it did: no interrupt, and a run recorded as a success.
 
-The fix was small once the cause was clear, and it landed in [#888](https://github.com/cacheplane/threadplane/pull/888).
-Both conventions are now recognized.
-Updated September 9, 2026: the adapter retains both forms in one session. Native batches take precedence in `auto` mode regardless of arrival order; the Mastra integration explicitly selects `mastra-command` so the resume includes its decision and suspended-tool correlation.
+I'd rather have had an error.
+A silent success only means it takes longer to notice.
+
+The fix in [#888](https://github.com/cacheplane/threadplane/pull/888) reads the interrupt outcome on `RUN_FINISHED`.
+Mastra sends both signals, which is why its approval card appeared even before the fix.
+
+## How does a resume find its pause?
+
+Mastra's card showing up didn't mean Mastra worked.
+When you clicked Approve, our adapter sent the decision in the one shape the LangGraph bridge reads, `forwardedProps.command.resume`, and nothing else.
+
+Mastra needs to know *which* suspended tool call the decision answers, and in which run.
+Without those it can't find the suspension, so it paused again.
+That second pause is recorded in `mastra-reinterrupt.sse`.
+
+Strands and Microsoft Agent Framework wanted something else again: one structured entry for each pending interrupt, naming it by ID.
+Strands only reads those entries from the protocol's own top-level `resume` array.
+
+So three runtimes gave us three different answers to the same question.
+[#889](https://github.com/cacheplane/threadplane/pull/889) made the adapter carry the interrupt's identity on the resume, and [#891](https://github.com/cacheplane/threadplane/pull/891) upgraded the protocol packages so the top-level array could be sent at all.
+
+Your code doesn't see any of that.
+Today you call `agent.resume(responses)`, and the session shapes the request from how the pause arrived and the `interruptTransport` you configured.
+Since December 15, 2026, the Mastra example uses the default `protocol` transport, and its bridge accepts the same top-level `resume` entry as the other two.
 
 I want to name the mistake precisely, because "we had a bug" isn't the lesson.
-We built a protocol adapter and then tested it exclusively against one bridge implementation of that protocol.
-A bridge convention and a protocol primitive are different things.
-A test suite that only ever sees one backend can't tell you which of the two you depend on.
-
-### Our resume payload was shaped like LangGraph
-
-The second defect is the same mistake wearing different clothes.
-
-When the user approves the pending action, the adapter sends the resume value back.
-It sent exactly the shape the LangGraph bridge reads, under `forwardedProps.command.resume`.
-That works for LangGraph.
-It's a coincidence anywhere else.
-
-Mastra needs the interrupt's identity carried with the value, specifically the tool-call id and the run id of the suspended run.
-Without those it can't find the suspension to resume.
-
-Strands and Microsoft Agent Framework want something else entirely: the top-level `resume` array the protocol itself defines, carrying one entry per interrupt id.
-Microsoft additionally wants an entry addressing every pending interrupt.
-Send it nothing addressable and it raises an error.
-
-That's four runtimes with three different answers to how a resume identifies itself.
-
-The adapter now derives the outgoing shape from how the interrupt arrived, which is the only signal available that isn't a hardcoded runtime name.
-That work is in [#889](https://github.com/cacheplane/threadplane/pull/889).
-The protocol-package upgrade in [#891](https://github.com/cacheplane/threadplane/pull/891) is what made the standard top-level array sendable at all.
-The application-facing call didn't change.
-You still write `submit({ resume })` and the adapter decides what goes on the wire.
-
-Both defects share a root.
-Neither would have been found by another demo, another end-to-end test, or another review of our own code.
-They were only findable by pointing the adapter at software written by people who had never heard of us.
+We built a protocol adapter and tested it against one implementation of the protocol.
+A test suite that only ever sees one backend can't tell you whether you depend on the protocol or on that backend's habits.
+Software written by people who'd never heard of us could.
 
 ## What stayed partial?
 
-One cell didn't go fully green.
+Shared state on Strands is the one cell that isn't a full "Yes."
 
-**Shared state on Strands is partial.**
-Its bridge sends whole-document snapshots and never sends a patch, and a tool only contributes state if it opts in through a per-tool hook.
-A snapshot replaces the document; it doesn't merge into it.
-So every hook has to return the entire state object.
-A hook that returns just the key it touched will erase its siblings.
-That's a real hazard.
-It's documented in the example.
-The cause is the upstream bridge, not the protocol and not us.
+The Strands bridge never sends a `STATE_DELTA`.
+A tool only contributes state if it opts in through a per-tool hook, and the bridge sends what the hook returns as a whole-document `STATE_SNAPSHOT`.
+A snapshot replaces the state.
+It doesn't merge into it.
 
-**Subagents were the last column to converge, and the fix was one seam per runtime.**
+In the [Strands example](https://github.com/cacheplane/threadplane/tree/main/cockpit/runtimes/aws-strands), the schedule state has two keys, `availability` and `booking`.
+Here's what happens when the booking hook gets that wrong.
 
-The protocol standardized the events (`SUBAGENT_STARTED`, `SUBAGENT_FINISHED`, `SUBAGENT_ERROR`, plus a `subagentRunId` attribution field on ordinary content events), and the adapter consumes them directly.
-What no runtime does is emit them natively.
-Each one reports delegation in its own dialect: Strands surfaces the specialist's tool use and forwards its token stream, Microsoft Agent Framework streams the specialist's updates in-process into the tool body where the in-tree emitter merges them across the bridge boundary, and Mastra forwards the child's chunks on the parent stream, where its bridge drops them and withholds the delegation tool call until the child resolves.
-So each demo backend carries a small emitter (roughly 190 to 360 lines each) that translates its runtime's dialect into the standard events at the bridge boundary.
+<SnapshotStateFigure />
 
-All three cards stream live.
-Mastra's took one more seam than the others: the emitter observes the runtime's public stream through a tee ahead of the bridge, emits the delegation tool call eagerly, and forwards the child's deltas itself, because the bridge would otherwise have painted the card only at completion.
-That extra seam belongs to the runtime's bridge rather than to the protocol or the adapter, and the bridge itself is left unmodified.
-If you're building on server-declared subagents today, the contract to target is the protocol's own events; the emitter is the per-runtime cost, and it's small.
+That's why every hook in the example returns the complete schedule.
+The cause is the upstream bridge, not the protocol and not the adapter, and the example documents it next to the hooks.
 
-## What did the deploy check find?
+## What about subagents?
 
-Measuring the deploy path surfaced something unrelated.
+Subagents were the last column to turn green.
+The protocol has dedicated events for them (`SUBAGENT_STARTED`, `SUBAGENT_FINISHED`, `SUBAGENT_ERROR`, plus a `subagentRunId` on ordinary content events), and our adapter consumes them directly.
 
-One of our AG-UI demo topics had been dead in production for two and a half months.
-Its imports were written in a form that resolves when the topic is served from its own directory in development.
-In the aggregated deployment layout they don't resolve, so every image built since the middle of June crashed on startup.
-The deploy command uploads and detaches, so it reports success at upload time.
-The platform kept serving the last image that booted.
-Nothing was red anywhere.
-The route had been returning a not-found for months.
+None of the three runtimes sends them natively, though.
+Each one reports delegation in its own way, so each example backend carries a small emitter that translates it into the standard events at the bridge boundary.
+Each emitter sits beside a wire capture of how its runtime reports delegation, like [the one for Strands](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md).
+If you're building on delegated agents today, I think the protocol's events are the contract to target, and the emitter is the per-runtime cost.
 
-The fix in [#899](https://github.com/cacheplane/threadplane/pull/899) was two import statements.
-The deploy workflow now installs the exact dependency set, imports the server, and fails the job if it can't boot.
+## Can you replay it yourself?
 
-Verify the route, not the exit code.
-A deploy step that exits zero has told you that a file was uploaded.
-It hasn't told you that anything is running, and if your platform keeps the previous image alive on failure, the absence of an alarm isn't evidence.
+Yes, and I'd encourage it.
+The transcripts are committed in [`libs/ag-ui/fixtures/runtime-transcripts`](https://github.com/cacheplane/threadplane/tree/main/libs/ag-ui/fixtures/runtime-transcripts), verbatim from the wire, and the adapter's tests replay them.
+From a checkout with its dependencies installed:
+
+```bash
+npx nx test ag-ui
+```
+
+Compare `strands-interrupt.sse` with `strands-resume.request.json`, then open `mastra-interrupt.sse` beside `mastra-reinterrupt.sse`.
+The next time either the detection or the resume shape regresses, a test fails instead of a demo.
 
 ## Conclusion
 
-The neutral `Agent` contract is portable across runtimes for messages, tool calls, and state.
-That's now measured against three implementations in two languages.
+The neutral session contract held across three runtimes in two languages for messages, tool calls and state.
+Interrupts are portable now, and they weren't before, in a way no amount of testing against our own backends would have shown.
 
-Interrupts are portable as of these fixes, and they weren't before, in a way no amount of internal testing would have revealed.
-
-Subagents are portable through a per-runtime emitter that speaks the protocol's own events, streaming on all three runtimes.
-
-The matrix now lives in the [adapter guide](/docs/choosing-an-adapter), with a cause column on every gap.
-It's split three ways: the protocol can't express it, the upstream bridge doesn't emit it, or our adapter failed to consume it.
-That third category is the one I care about keeping honest, and it's currently empty.
-
-The transcripts for messages, tool calls, state, and interrupts are committed as test fixtures, verbatim from the wire.
-The subagent captures are committed as wire-capture documents alongside each backend, and the subagent transcript the suite replays is synthetic, built to the event shape those captures record.
-Interrupt detection and resume shaping are now pinned to what three real runtimes actually sent us on a specific day.
-The next regression in either one fails a test.
-
-For me, that's the difference between a portability claim and a portability guarantee.
-If you point the adapter at a runtime we haven't tried, let me know where it breaks.
+For me, that's the difference between claiming portability and measuring it.
+The [runtime docs](/docs/angular/runtimes/getting-started/introduction) have each runtime's quickstart and how it connects, and [what changes in your Angular code](/blog/what-changes-when-the-runtime-changes) shows the swap from the app's side.
+If you point the session at a runtime we haven't tried, please let me know where it breaks.

@@ -1,7 +1,7 @@
-import { Component, ChangeDetectionStrategy, computed } from '@angular/core';
+import { Component, ChangeDetectionStrategy, computed, signal } from '@angular/core';
 import { ChatComponent, ChatApprovalCardComponent, ChatInterruptTemplateDirective, ChatWelcomeSuggestionComponent, type ChatApprovalAction } from '@threadplane/angular/chat';
 import { injectAgent } from '@threadplane/angular';
-import type { Session } from '@threadplane/ag-ui';
+import type { Session, PauseId } from '@threadplane/ag-ui';
 import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
 
 const WELCOME_SUGGESTIONS = [
@@ -62,99 +62,79 @@ interface Booking {
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <example-chat-layout
+    <example-chat-layout example="runtimes/aws-strands"
       title="AWS Strands meetings"
       description="Review a fictional meeting, then approve or decline it. No real meeting is booked."
     >
-      <div main class="strands-shell">
-      <chat placeholder="Ask about a fictional meeting…" [welcomeDisabled]="true" [agent]="agent" class="strands-chat">
-        <p chatFooterStatus role="status" class="example-submission-status">{{ agent.status() === 'running' ? 'Receiving response…' : agent.error() ? 'Response failed. Try again.' : 'Ready.' }}</p>
-          <div chatWelcomeSuggestions>
-            @for (s of suggestions; track s.value) {
-              <chat-welcome-suggestion
-                [label]="s.label"
-                [value]="s.value"
-                [description]="s.description"
-                (selected)="send($event)"
-              />
-            }
-          </div>
-          <!-- The approval sits at the end of the transcript, inline. -->
-          <ng-template chatInterruptTemplate>
+      <chat main placeholder="Ask about a fictional meeting…" [welcomeDisabled]="true" [agent]="agent" class="flex-1 min-w-0">
+        <p chatFooterStatus role="status" class="example-submission-status">{{ answering() ? 'Sending decision…' : agent.status() === 'running' ? 'Receiving response…' : confirmation() || (agent.error() ? 'Response failed.' : 'Ready.') }}</p>
+        <div chatWelcomeSuggestions>
+          @for (s of suggestions; track s.value) {
+            <chat-welcome-suggestion
+              [label]="s.label"
+              [value]="s.value"
+              [description]="s.description"
+              (selected)="send($event)"
+            />
+          }
+        </div>
+        <!-- The approval sits at the end of the transcript, inline. -->
+        <ng-template chatInterruptTemplate>
+          @if (proposal(); as current) {
             <chat-approval-card
               [agent]="agent"
               title="Booking approval required"
-              (action)="onAction($event)"
+              (action)="onAction($event, current)"
             >
               <ng-template #body>
                 <div class="approval-body">
-                  @if (approvalBooking(); as b) {
                     <div class="approval-row">
                       <span class="approval-label">Topic</span>
-                      <strong>{{ b.topic }}</strong>
+                      <strong>{{ current.topic }}</strong>
                     </div>
                     <div class="approval-row">
                       <span class="approval-label">Slot</span>
-                      <strong>{{ b.slot }}</strong>
+                      <strong>{{ current.slot }}</strong>
                     </div>
-                  } @else {
-                    <p>The agent requests approval for <code class="approval-code">{{ approvalToolName() }}</code>.</p>
-                  }
                 </div>
               </ng-template>
             </chat-approval-card>
-          </ng-template>
-        </chat>
-        <aside class="state-panel" data-testid="schedule-state">
-          <h2 class="state-title">Shared state — schedule</h2>
-          @if (availability(); as a) {
-            <section class="state-section">
-              <h3 class="state-heading">Availability — {{ a.day }}</h3>
-              <ul class="slot-list">
-                @for (slot of a.slots; track slot) {
-                  <li class="slot">{{ slot }}</li>
-                }
-              </ul>
-            </section>
+          } @else if (!answering()) {
+            <p role="alert">Unable to verify this proposal. Check its status before continuing.</p>
           }
-          @if (booking(); as b) {
-            <section class="state-section" data-testid="booking-state">
-              <h3 class="state-heading">Booking — {{ b.status }}</h3>
-              <dl class="state-grid">
-                <dt>Topic</dt><dd>{{ b.topic }}</dd>
-                <dt>Slot</dt><dd>{{ b.slot }}</dd>
-              </dl>
-            </section>
-          }
-          @if (!availability() && !booking()) {
-            <p class="state-empty">Nothing scheduled yet — availability and the pending booking snapshot here.</p>
-          }
-        </aside>
-
-        <!-- region approval-card -->
-        <!-- endregion -->
+        </ng-template>
+      </chat>
+      <div sidebar class="state-panel" data-testid="schedule-state">
+        <h2 class="state-title">Shared state — schedule</h2>
+        @if (availability(); as a) {
+          <section class="state-section">
+            <h3 class="state-heading">Availability — {{ a.day }}</h3>
+            <ul class="slot-list">
+              @for (slot of a.slots; track slot) {
+                <li class="slot">{{ slot }}</li>
+              }
+            </ul>
+          </section>
+        }
+        @if (booking(); as b) {
+          <section class="state-section" data-testid="booking-state">
+            <h3 class="state-heading">Booking — {{ b.status }}</h3>
+            <dl class="state-grid">
+              <dt>Topic</dt><dd>{{ b.topic }}</dd>
+              <dt>Slot</dt><dd>{{ b.slot }}</dd>
+            </dl>
+          </section>
+        }
+        @if (!availability() && !booking()) {
+          <p class="state-empty">Nothing scheduled yet — availability and the pending booking snapshot here.</p>
+        }
       </div>
+
+      <!-- region approval-card -->
+      <!-- endregion -->
     </example-chat-layout>
   `,
   styles: [`
-    .strands-shell {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 280px;
-      gap: 16px;
-      height: 100%;
-    }
-
-    .strands-chat {
-      min-width: 0;
-      height: 100%;
-    }
-
-    .state-panel {
-      border-left: 1px solid var(--tplane-chat-separator);
-      padding: 16px;
-      overflow-y: auto;
-    }
-
     .state-title {
       margin: 0 0 12px;
       font-size: var(--tplane-chat-font-size-sm);
@@ -229,16 +209,6 @@ interface Booking {
       color: var(--tplane-chat-text);
       font-family: var(--tplane-chat-font-mono);
     }
-
-    @media (max-width: 720px) {
-      .strands-shell {
-        grid-template-columns: minmax(0, 1fr);
-      }
-
-      .state-panel {
-        display: none;
-      }
-    }
   `],
 })
 export class AwsStrandsComponent {
@@ -265,42 +235,70 @@ export class AwsStrandsComponent {
   // endregion
 
   // region approval-wiring
-  /**
-   * The pending approval request from the protocol-standard interrupt
-   * outcome. `agent.interrupts()` lists the outcome's entries; each Strands
-   * entry carries the tool name under `reason` and the tool's interrupt
-   * payload under `metadata.reason`.
-   */
-  private readonly approvalEntry = computed(() => {
-    return this.agent.interrupts()?.[0] as
-      | { reason?: string; metadata?: { reason?: { topic?: string; slot?: string } } }
-      | undefined;
-  });
-
-  protected readonly approvalToolName = computed(() => this.approvalEntry()?.reason ?? 'a tool call');
-
-  protected readonly approvalBooking = computed(() => {
-    const pending = this.approvalEntry()?.metadata?.reason;
-    return pending?.topic !== undefined ? pending : this.booking();
+  protected readonly answering = signal(false);
+  protected readonly confirmation = signal('');
+  protected readonly proposal = computed(() => {
+    const decision = this.agent.decision();
+    const run = this.agent.run();
+    const end = run?.terminal;
+    if (decision?.kind !== 'native' || decision.attempt || decision.command ||
+        decision.interrupts.length !== 1 || run?.outcome !== 'paused' ||
+        decision.sourceRunId !== run.id || end?.type !== 'RUN_FINISHED' ||
+        end.threadId !== this.agent.threadId() || end.runId !== run.id ||
+        end.outcome?.type !== 'interrupt') return undefined;
+    const [interrupt] = decision.interrupts;
+    const meeting = interrupt.metadata?.['reason'] as Partial<Booking> | undefined;
+    if (interrupt.reason !== 'book_meeting' || interrupt.subagentRunId || interrupt.expiresAt ||
+        typeof meeting?.topic !== 'string' || !meeting.topic.trim() ||
+        typeof meeting.slot !== 'string' || !meeting.slot.trim()) return undefined;
+    const rows = this.agent.transcript();
+    const pending = rows.flatMap(row => row.role === 'assistant' && !row.subagentRunId ? row.toolCalls ?? [] : [])
+      .filter(call => call.function.name === 'book_meeting' &&
+        !rows.some(row => row.role === 'tool' && row.toolCallId === call.id));
+    if (pending.length !== 1) return undefined;
+    const [call] = pending;
+    try {
+      const args = JSON.parse(call.function.arguments);
+      if (args.topic !== meeting.topic || args.slot !== meeting.slot || Object.keys(args).length !== 2) return undefined;
+    } catch { return undefined; }
+    return { pause: decision.id, interruptId: interrupt.id, source: run.id, thread: end.threadId,
+      topic: meeting.topic, slot: meeting.slot, call: call.id };
   });
 
   protected send(text: string): void {
+    this.confirmation.set('');
     void this.agent.submit({ message: text });
   }
 
-  protected onAction(action: ChatApprovalAction): void {
-    if (action === 'approve') {
-      this.answer({ approved: true });
-    } else if (action === 'cancel') {
-      this.answer({ approved: false });
+  protected async onAction(action: ChatApprovalAction, shown: {pause: PauseId}): Promise<void> {
+    const p = this.proposal();
+    if (!p || p !== shown || this.answering() || (action !== 'approve' && action !== 'cancel')) return;
+    const approved = action === 'approve';
+    this.answering.set(true);
+    this.confirmation.set('Outcome unknown. Check the booking before trying again.');
+    try {
+      const outcome = await this.agent.resume(
+        [{ interruptId: p.interruptId, status: 'resolved', value: { approved } }],
+        { pause: p.pause }
+      );
+      const run = this.agent.run();
+      const end = run?.terminal;
+      const results = this.agent.transcript().filter(m => m.role === 'tool' && m.toolCallId === p.call);
+      const [row] = results;
+      if (outcome !== 'success' || this.agent.decision() || run?.outcome !== 'success' ||
+          end?.type !== 'RUN_FINISHED' || end.threadId !== p.thread || end.runId !== run.id ||
+          run.id === p.source || end.outcome?.type !== 'success' || end.outcome.pendingToolCallIds?.length ||
+          results.length !== 1 || row.role !== 'tool' || row.error || row.subagentRunId || typeof row.content !== 'string') return;
+      const receipt = JSON.parse(row.content);
+      const status = approved ? 'booked' : 'declined';
+      if (receipt.decisionId === p.call && receipt.status === status && receipt.topic === p.topic &&
+          receipt.slot === p.slot && receipt.reservation === (approved ? 'demo-' + p.call : null))
+        this.confirmation.set('Meeting ' + status + '.');
+    } catch {
+      // A dropped stream or unreadable receipt leaves the decision unresolved.
+    } finally {
+      this.answering.set(false);
     }
-  }
-
-  /** Answers the pending interrupt with `value`. */
-  private answer(value: { approved: boolean }): void {
-    const interrupt = this.agent.interrupts()?.[0];
-    if (!interrupt) return;
-    void this.agent.resume([{ interruptId: interrupt.id, status: 'resolved', value }]);
   }
   // endregion
 }

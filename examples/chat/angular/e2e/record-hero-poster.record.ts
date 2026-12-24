@@ -1,51 +1,43 @@
 /**
- * NOT a test. Captures a frame of the hero walkthrough as the website's
- * server-rendered poster (1200x720, webp). Run through record-hero.config.ts:
- *   npx playwright test --config examples/chat/angular/e2e/record-hero.config.ts record-hero-poster
- *
- * Capture the completed first answer during the replay's two-second hold.
- * Wait for its final sentence and data-streaming=false, not elapsed time from
- * approval. Load fonts before that critical beat. The still omits the scripted
- * cursor and inert takeover control; the website supplies the real action.
- * Immediate empty-composer and absent-A2UI checks before and after screenshot
- * prevent a capture that crosses into the second prompt from being written.
+ * Capture the actual approval dialog, including the backups selected for deletion.
+ * npx playwright test -c examples/chat/angular/e2e/record-hero.config.ts
  */
 import { expect, test } from '@playwright/test';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 
-const OUT = resolve(__dirname, '../../../../apps/website/public/screenshots/hero-walkthrough-poster.webp');
+for (const mobile of [false, true]) {
+  test.describe(mobile ? 'phone' : 'desktop', () => {
+    test.use(mobile ? { viewport: { width: 390, height: 988 }, deviceScaleFactor: 2 } : {});
 
-test('capture hero poster', async ({ page }) => {
-  await page.goto('/hero');
-  await expect(page.locator('.hero__take')).toBeVisible();
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  // The scripted cursor types prompt 1, sends, and the replay pauses on the
-  // approval interrupt; the script then presses Accept.
-  const interruptPanel = page.locator('chat-interrupt-panel');
-  await interruptPanel.waitFor({ timeout: 60_000 });
-  await interruptPanel.waitFor({ state: 'detached', timeout: 60_000 });
-  const answer = page.locator('[data-hero-surface] chat-message[data-role="assistant"]').last();
-  await expect(answer).toContainText('and any others not older than 90 days.');
-  await expect(answer).toHaveAttribute('data-streaming', 'false');
-  // Confirm the live control and replay beat before preparing the still image.
-  await expect(page.locator('.hero__take')).toBeVisible();
-  expect(await page.locator('[data-hero-surface] textarea').inputValue()).toBe('');
-  expect(await page.locator('a2ui-surface').count()).toBe(0);
-  expect(await page.locator('[data-hero-surface] chat-message[data-role="user"]').count()).toBe(1);
-  // The website supplies the real Play/Takeover control. Exclude its inert
-  // recorded counterpart while preserving exactly the live frame's geometry.
-  const takeover = page.locator('.hero__take');
-  const takeoverBox = await takeover.boundingBox();
-  await takeover.evaluate((element) => { element.style.visibility = 'hidden'; });
-  await page.locator('hero-cursor').evaluate((element) => { element.style.visibility = 'hidden'; });
-  await expect(takeover).toBeHidden();
-  expect(await takeover.boundingBox()).toEqual(takeoverBox);
-  const png = await page.screenshot({ type: 'png', fullPage: false });
-  // A capture that crosses into the next prompt must not replace the asset.
-  expect(await page.locator('[data-hero-surface] textarea').inputValue()).toBe('');
-  expect(await page.locator('a2ui-surface').count()).toBe(0);
-  expect(await page.locator('[data-hero-surface] chat-message[data-role="user"]').count()).toBe(1);
-  await sharp(png).webp({ quality: 82 }).toFile(OUT);
-  console.log(`wrote ${OUT}`);
-});
+    test('capture both themes at the same approval', async ({ page }) => {
+      await page.goto('/hero');
+      await page.evaluate(() => document.fonts.ready);
+      const approval = page.getByRole('dialog', { name: 'Delete database backups?' });
+      await expect(approval).toBeVisible({ timeout: 60_000 });
+      await expect(approval.getByRole('button', { name: 'Delete 3 backups' })).toBeVisible();
+      await expect(approval.locator('li')).toHaveCount(3);
+      // Leave space for the website's own control and hide the scripted pointer.
+      await page.addStyleTag({ content: '.hero__take, hero-cursor { visibility: hidden !important; }' });
+
+      for (const theme of ['dark', 'light']) {
+        await page.evaluate((scheme) => {
+          const root = document.documentElement;
+          root.setAttribute('data-color-scheme', scheme);
+          root.setAttribute('data-threadplane-chat-theme', scheme);
+          root.setAttribute('data-theme', 'default-' + scheme);
+        }, theme);
+        await expect(approval).toBeInViewport({ ratio: 1, timeout: 1500 });
+        await expect(page.locator('vite-error-overlay')).toHaveCount(0);
+        const png = await page.screenshot({ animations: 'disabled' });
+        expect(await approval.isVisible()).toBe(true);
+        const file = `hero-walkthrough-poster${mobile ? '-mobile' : ''}${theme === 'light' ? '-light' : ''}.webp`;
+        const image = sharp(png);
+        if (mobile) image.resize({ width: 585 });
+        const info = await image.webp({ quality: 85, effort: 6 })
+          .toFile(resolve(__dirname, '../../../../apps/website/public/screenshots', file));
+        if (mobile) expect(info.size).toBeLessThanOrEqual(36_000);
+      }
+    });
+  });
+}

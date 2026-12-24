@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { capabilityModules, frontendCapabilityModules } from '@threadplane/cockpit-registry';
 import entrypoints from '../../content/api/entrypoints.json';
-import { specialDocsPages } from './docs-config';
+import { findDocsPage, specialDocsPages } from './docs-config';
 import {
   documentCatalog,
   getDocumentVariant,
@@ -33,10 +33,30 @@ describe('explicit narrative document catalog', () => {
   });
 
   it('keeps logical identities and canonical variant destinations unique', () => {
-    expect(documentCatalog).toHaveLength(123);
+    const angularOnly = documentCatalog.filter(({variants}) => variants.angular && !variants.react);
+    expect(angularOnly.map(doc => doc.id).sort()).toEqual([
+      'chat/components/chat-activity-template',
+      'chat/components/chat-interrupt-template',
+      'chat/components/chat-run-activity-template',
+      'chat/components/chat-tool-call-card',
+      'chat/components/chat-tool-call-template',
+      'langgraph/concepts/angular-signals',
+    ]);
+    for (const id of ['langgraph/concepts/react-hooks', 'chat/guides/render-props', 'chat/guides/client-boundaries']) {
+      expect(getDocumentVariant(id,'react')?.href).toBe('/docs/react/' + id);
+      expect(getDocumentVariant(id,'angular')).toBeUndefined();
+    }
     expect(new Set(documentCatalog.map(doc => doc.id)).size).toBe(documentCatalog.length);
     const variants = getNarrativeDocuments();
-    expect(variants).toHaveLength(195);
+    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(121);
+    expect(getDocumentVariant('runtimes/aws-strands/agentcore', 'react')?.href)
+      .toBe('/docs/react/runtimes/aws-strands/agentcore');
+    expect(getDocumentVariant('chat/components/chat', 'react')?.title).toBe('Chat');
+    expect(getDocumentVariant('chat/components/chat', 'angular')?.title).toBe('ChatComponent');
+    const lessons = (scope: 'angular' | 'react') =>
+      variants.filter(doc => doc.scope === scope && doc.lessonId).map(doc => doc.id);
+    expect(lessons('react')).toEqual(lessons('angular'));
+    expect(lessons('react')).toHaveLength(42);
     expect(getDocumentVariant('chat/components/chat-message', 'react')).toMatchObject({
       source: 'react/chat/components/chat-message.mdx',
       apiEntrypointIds: ['react/chat'],
@@ -71,11 +91,12 @@ describe('explicit narrative document catalog', () => {
     expect(resolveNarrativeDocument('/docs/angular/langgraph/guides/streaming?frontend=react')?.scope).toBe('angular');
   });
 
-  it('exposes shared middleware once and includes it in each framework inventory', () => {
+  it('includes shared middleware and the A2UI archive once in both inventories', () => {
     const shared = getNarrativeDocuments('shared');
-    expect(shared).toHaveLength(4);
+    expect(shared.filter(doc => doc.library === 'middleware')).toHaveLength(4);
+    expect(shared.filter(doc => doc.library !== 'middleware').map(doc => doc.id))
+      .toEqual(['a2ui/reference/sdk-0-4-0']);
     for (const doc of shared) {
-      expect(doc.library).toBe('middleware');
       expect(doc.href).toBe(`/docs/shared/${doc.id}`);
       expect(getDocumentVariant(doc.id, 'angular')).toBeUndefined();
       expect(getDocumentVariant(doc.id, 'react')).toBeUndefined();
@@ -107,7 +128,7 @@ describe('explicit narrative document catalog', () => {
       expect(react, topic).toMatchObject({ id: topic, scope: 'react', order: angular.order });
       expect(resolveNarrativeDocument(react.href), topic).toEqual(react);
       expect(react.lessonId, topic).toBeUndefined();
-      expect(react.apiEntrypointIds, topic).toBeUndefined();
+      expect(react.apiEntrypointIds?.some(id => id.startsWith('angular')), topic).not.toBe(true);
     }
   });
 
@@ -132,13 +153,47 @@ describe('explicit narrative document catalog', () => {
       expect(doc).not.toHaveProperty('capabilityId');
       const source = fs.readFileSync(path.join(contentRoot, doc.source), 'utf8');
       expect(source).toContain(framework === 'react'
-        ? '/docs/react/langgraph/guides/streaming'
+        ? '/docs/react/langgraph/getting-started/quickstart'
         : '/docs/angular/langgraph/getting-started/quickstart');
       if (framework === 'react') {
-        expect(source).toMatch(/private.*source.build/i);
+        expect(source).toContain('/docs/react/chat/getting-started/installation');
         expect(source).not.toMatch(/npm (?:install|i) @threadplane\/react/);
       }
     }
+  });
+
+  it.each(['angular', 'react'] as const)('embeds the native gallery on the %s A2UI guide', (framework) => {
+    const doc = getDocumentVariant('a2ui/guides/component-gallery', framework)!;
+    expect(doc.href).toBe(`/docs/${framework}/a2ui/guides/component-gallery`);
+    expect(findDocsPage('a2ui', 'guides', 'component-gallery')?.title).toBe(doc.title);
+    expect(doc.lessonId).toBeUndefined();
+    expect(doc.apiEntrypointIds).toContain(`${framework}/a2ui`);
+    const source = fs.readFileSync(path.join(contentRoot, doc.source), 'utf8');
+    expect(source).toContain('<ComponentGallery library="a2ui" />');
+    expect(source).toContain('/docs/galleries/a2ui');
+    expect(source).toContain(`/docs/${framework}/chat/a2ui/catalog`);
+  });
+
+  it.each(['angular', 'react'] as const)('connects the %s Chat gallery to its guide and API', framework => {
+    const doc = getDocumentVariant('chat/guides/component-gallery', framework);
+    if (!doc) throw new Error(`Missing ${framework} Chat guide`);
+    expect(doc.href).toBe(`/docs/${framework}/chat/guides/component-gallery`);
+    expect(findDocsPage('chat', 'guides', 'component-gallery')?.title).toBe(doc.title);
+    expect(doc.apiEntrypointIds).toContain(`${framework}/chat`);
+    const source = fs.readFileSync(path.join(contentRoot, doc.source), 'utf8');
+    expect(source).toContain('<ComponentGallery library="chat" />');
+    expect(source).toContain('/docs/galleries/chat');
+  });
+
+  it.each(['angular', 'react'] as const)('connects the %s json-render gallery to its guide and API', framework => {
+    const doc = getDocumentVariant('render/guides/component-gallery', framework);
+    if (!doc) throw new Error(`Missing ${framework} json-render guide`);
+    expect(doc.href).toBe(`/docs/${framework}/render/guides/component-gallery`);
+    expect(findDocsPage('render', 'guides', 'component-gallery')?.title).toBe(doc.title);
+    expect(doc.apiEntrypointIds).toContain(`${framework}/render`);
+    const source = fs.readFileSync(path.join(contentRoot, doc.source), 'utf8');
+    expect(source).toContain('<ComponentGallery library="render" />');
+    expect(source).toContain('/docs/galleries/json-render');
   });
 
   it('offers the same workbench journey in each framework with honest runnable links', () => {

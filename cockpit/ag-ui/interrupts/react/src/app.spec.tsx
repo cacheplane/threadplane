@@ -79,7 +79,7 @@ it.each(['Shared runtime', 'Developer runtime'] as const)(
       h.view.getByRole('heading', { name: 'AG-UI approvals' })
     ).toBeTruthy();
     expect(
-      h.view.getByRole('region', { name: 'Runtime connection' }).textContent
+      h.view.getByRole('region', { name: 'Runtime connection', hidden: true }).textContent
     ).toContain(label);
     expect(
       h.view.getByRole('region', { name: 'Conversation' }).querySelector('ol')

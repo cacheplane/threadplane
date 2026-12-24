@@ -19,7 +19,7 @@ import {
   noLinks,
   file,
 } from './retained-build.mjs';
-import { preparationEnvironment, selectedFramework } from './commands.mjs';
+import { nxBin, preparationEnvironment, selectedFramework } from './commands.mjs';
 import { readViewProof } from './view-proof.mjs';
 import { assertVerification } from './verification-checks.mjs';
 
@@ -147,7 +147,7 @@ export async function verify({
         const result = spawnSync(
           process.execPath,
           [
-            join(root, 'node_modules/nx/bin/nx.js'),
+            nxBin(root),
             'test',
             'native-conversation-' + framework,
             '--skip-nx-cache',
@@ -187,8 +187,9 @@ export async function verify({
 }
 
 if (
-  process.argv[1] &&
-  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+  process.argv[1] !== undefined &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
 ) {
   try {
     const options = parseArguments(process.argv.slice(2));

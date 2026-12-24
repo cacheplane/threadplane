@@ -13,10 +13,15 @@ export interface SdkEntrypoint extends ApiEntrypoint {
 }
 const definitions: [string, ApiFramework, string, string?][] = [
   ['a2ui', 'shared', 'src/index.ts'],
+  ['a2ui/v1', 'shared', 'src/v1/index.ts'],
+  ['a2ui/foundation', 'shared', 'src/foundation/index.ts'],
   ['ag-ui', 'shared', 'src/public-api.ts'],
   ['angular', 'angular', 'src/public-api.ts'],
   ['angular/chat', 'angular', 'chat/src/public-api.ts'],
+  ['angular/chat/a2ui', 'angular', 'chat/a2ui/public-api.ts'],
   ['angular/a2ui', 'angular', 'a2ui/public-api.ts'],
+  ['angular/a2ui/v1', 'angular', 'a2ui/v1/public-api.ts'],
+  ['angular/a2ui/foundation', 'angular', 'a2ui/foundation/public-api.ts'],
   ['angular/chat/debug', 'angular', 'chat/debug/public-api.ts'],
   ['angular/chat/math', 'angular', 'chat/math/public-api.ts'],
   ['angular/chat/citations', 'angular', 'chat/citations/public-api.ts'],
@@ -28,7 +33,7 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ['angular/render', 'angular', 'render/src/public-api.ts'],
   ['angular/testing', 'angular', 'testing/src/public-api.ts'],
   ['content', 'shared', 'src/index.ts'],
-  ...['markdown', 'messages', 'json', 'a2ui', 'render-state', 'testing'].map(
+  ...['markdown', 'messages', 'message-parts', 'json', 'a2ui', 'render-state', 'testing'].map(
     (name) =>
       [`content/${name}`, 'shared', `src/${name}/index.ts`] as [
         string,
@@ -38,10 +43,13 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ),
   ['core', 'shared', 'src/index.ts'],
   ['core/tools', 'shared', 'src/tools/index.ts'],
+  ['core/decisions', 'shared', 'src/decisions/index.ts'],
   ['core/testing', 'shared', 'src/testing/index.ts'],
   ['langgraph', 'shared', 'src/public-api.ts'],
   ['middleware/langgraph', 'backend', 'src/langgraph/index.ts'],
   ['react', 'react', 'src/index.ts'],
+  ['react/a2ui/v1', 'react', 'src/a2ui/v1/index.tsx'],
+  ['react/a2ui/foundation', 'react', 'src/a2ui/foundation/index.tsx'],
   ...['chat', 'markdown', 'render', 'debug', 'a2ui'].map(
     (name) =>
       [`react/${name}`, 'react', `src/${name}/index.ts`] as [
@@ -70,6 +78,7 @@ export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
     );
     const docLibrary = [
       'angular/chat',
+      'angular/chat/a2ui',
       'angular/chat/debug',
       'angular/chat/math',
       'angular/chat/citations',
@@ -85,7 +94,14 @@ export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
       ? 'chat'
       : id === 'react/render' || id === 'angular/render'
       ? 'render'
-      : id === 'react/a2ui' || id === 'angular/a2ui'
+      : [
+          'react/a2ui/foundation',
+          'angular/a2ui/foundation',
+          'react/a2ui',
+          'angular/a2ui',
+          'react/a2ui/v1',
+          'angular/a2ui/v1',
+        ].includes(id)
       ? 'a2ui'
       : project;
     return {
@@ -114,8 +130,12 @@ const REEXPORTED_ENTRIES: Readonly<Record<string, string>> = {
     'libs/angular/render/registry/public-api.ts',
   '@threadplane/angular/render/deferred':
     'libs/angular/render/deferred/public-api.ts',
+  '@threadplane/angular/chat/debug/inspectors':
+    'libs/angular/chat/debug/inspectors-api.ts',
   '@threadplane/angular/chat/shared':
     'libs/angular/chat/shared/public-api.ts',
+  '@threadplane/angular/chat/intelligent-ui':
+    'libs/angular/chat/intelligent-ui/public-api.ts',
 };
 const EXCLUDED_ENTRY_SOURCES = new Set(Object.values(REEXPORTED_ENTRIES));
 /** The re-exported entry points, which the API generator resolves to source. */
@@ -124,6 +144,7 @@ export function reexportedEntries(): Readonly<Record<string, string>> {
 }
 /** Assets and install implementation exports are intentionally outside TypeScript reference. */
 export const EXCLUDED_EXPORTS = new Set([
+  'a2ui/package.json',
   // The development runtime alone; `telemetry/browser` re-exports and
   // documents every symbol it has.
   'telemetry/browser/development',
@@ -132,6 +153,10 @@ export const EXCLUDED_EXPORTS = new Set([
   'angular/render/registry',
   // An internal entry point: chat loads the renderer on demand through it.
   'angular/render/deferred',
+  // Internal inspector components loaded when the Devtools panel opens.
+  'angular/chat/debug/inspectors',
+  // Internal: what chat loads to show the interactive blocks of an answer.
+  'angular/chat/intelligent-ui',
   // Internal: what chat shares with the entry points it loads on demand;
   // `angular/chat` re-exports and documents what is public.
   'angular/chat/shared',
@@ -146,6 +171,7 @@ export const EXCLUDED_EXPORTS = new Set([
   'react/chat/styles.css',
   'react/debug/styles.css',
   'react/a2ui/styles.css',
+  'react/a2ui/foundation/styles.css',
   'react/a2ui/themes/default-light.css',
   'react/a2ui/themes/default-dark.css',
   'react/a2ui/themes/material-light.css',

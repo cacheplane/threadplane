@@ -175,7 +175,11 @@ export function MemoryDemo({
     ? 'Response saved.'
     : 'Ready.';
   return (
-    <ExampleLayout className="memory-demo">
+    <ExampleLayout
+      className="memory-demo"
+      example="deep-agents/memory"
+      inspector={<MemoryPanel memory={snapshot.memory} />}
+    >
       <header>
         <div>
           <h1>Deep Agents Memory</h1>
@@ -221,19 +225,21 @@ export function MemoryDemo({
           Recall
         </button>
       </div>
-      <label>
-        Saved conversations{' '}
-        <select
+      <label className="ex-history">
+        Saved conversations
+        <select className="ex-select"
           aria-label="Saved conversations"
           value={snapshot.threadId ?? ''}
-          disabled={snapshot.busy}
+          disabled={snapshot.busy || snapshot.history.length === 0}
           onChange={(event) => {
             if (!event.target.value) return;
             setDraft('');
             void application.selectConversation(event.target.value);
           }}
         >
-          <option value="">Choose a saved conversation</option>
+          <option value="" disabled>
+            {snapshot.history.length ? 'Choose a saved conversation' : 'No saved conversations yet'}
+          </option>
           {snapshot.history.map((entry) => (
             <option key={entry.id} value={entry.id}>
               {entry.label}
@@ -241,50 +247,42 @@ export function MemoryDemo({
           ))}
         </select>
       </label>
-      <div className="memory-workspace">
-        <div className="memory-chat">
-          <MessageList
-            running={
-              snapshot.activity === 'creating' ||
-              snapshot.activity === 'running'
-            }
-            typingIndicator={{ announce: false }}
-            rows={snapshot.rows}
-            renderMessage={renderRow}
-            label="Conversation"
-          />
-          {snapshot.scopeWarning && (
-            <p role="alert" data-testid="memory-scope-warning">
-              {snapshot.scopeWarning}
-            </p>
-          )}
-          <ExampleFooter>
-            {snapshot.error && <p role="alert">{snapshot.error}</p>}
-            <ChatInput
-              key={snapshot.viewGeneration}
-              label="Message"
-              value={draft}
-              onValueChange={setDraft}
-              placeholder="Teach the agent or ask what it remembers…"
-              hint="Enter to send. Shift+Enter adds a new line."
-              busy={snapshot.busy}
-              disabled={!snapshot.canSubmit && !snapshot.busy}
-              onStop={snapshot.busy ? () => void application.stop() : undefined}
-              onSubmit={(text) => {
-                const current = application.getSnapshot();
-                if (!current.canSubmit || current.busy || !text.trim())
-                  return false;
-                void application.submit(text);
-                return true;
-              }}
-            />
-            <p role="status">{status}</p>
-          </ExampleFooter>
-        </div>
-        <aside className="memory-sidebar" aria-label="Memory sidebar">
-          <MemoryPanel memory={snapshot.memory} />
-        </aside>
-      </div>
+      <MessageList
+        running={
+          snapshot.activity === 'creating' || snapshot.activity === 'running'
+        }
+        typingIndicator={{ announce: false }}
+        rows={snapshot.rows}
+        renderMessage={renderRow}
+        label="Conversation"
+      />
+      {snapshot.scopeWarning && (
+        <p role="alert" data-testid="memory-scope-warning">
+          {snapshot.scopeWarning}
+        </p>
+      )}
+      <ExampleFooter>
+        {snapshot.error && <p role="alert">{snapshot.error}</p>}
+        <ChatInput
+          key={snapshot.viewGeneration}
+          label="Message"
+          value={draft}
+          onValueChange={setDraft}
+          placeholder="Teach the agent or ask what it remembers…"
+          hint="Enter to send. Shift+Enter adds a new line."
+          busy={snapshot.busy}
+          disabled={!snapshot.canSubmit && !snapshot.busy}
+          onStop={snapshot.busy ? () => void application.stop() : undefined}
+          onSubmit={(text) => {
+            const current = application.getSnapshot();
+            if (!current.canSubmit || current.busy || !text.trim())
+              return false;
+            void application.submit(text);
+            return true;
+          }}
+        />
+        <p role="status">{status}</p>
+      </ExampleFooter>
     </ExampleLayout>
   );
 }

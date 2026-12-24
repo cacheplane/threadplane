@@ -53,6 +53,16 @@ def malformed_payload(graph):
     return payload
 
 
+def submit_frame(context):
+    return {
+        "version": "1.0",
+        "action": {
+            "name": "bookingSubmit", "surfaceId": "booking", "sourceComponentId": "submit",
+            "timestamp": "2026-12-01T00:00:00Z", "context": context,
+        },
+    }
+
+
 class RawToolCallModel(BaseChatModel):
     """Replace only provider generation; retain inherited structured parsing."""
 
@@ -99,6 +109,31 @@ class BookingFormTests(unittest.TestCase):
                     for option in options:
                         option["label"] = f"Display {option['value']}"
                 self.assertEqual(graph.BookingFormSpec.model_validate(payload).model_dump(), payload)
+
+    def test_native_surface_and_action_contract(self):
+        for graph in self.graphs:
+            payload = form_payload(graph)
+            self.assertEqual(picker(payload, "origin")["value"], {"@path": "/origin"})
+            content = graph._wrap_envelopes(graph.BookingFormSpec.model_validate(payload))
+            frames = [json.loads(line) for line in content.splitlines()[1:]]
+            self.assertTrue(all(frame["version"] == "1.0" for frame in frames))
+            self.assertIn("/v1_0/", frames[0]["createSurface"]["catalogId"])
+            for passengers in ("003", "3", 3):
+                booking = submit_frame({"origin": ["SFO"], "passengers": passengers, "fare_class": ["Business"]})
+                data = graph._parse_submit_payload(json.dumps(booking))
+                self.assertEqual(data["passengers"], 3)
+                self.assertEqual(graph._format_party(data), "3 passengers  •  Business")
+            for passengers in ("", "0", "2.5", "-4", "1e2", "9007199254740992", True):
+                self.assertFalse(graph._is_submit_event(json.dumps(submit_frame({"passengers": passengers}))))
+            submit = submit_frame({"origin": ["SFO"]})
+            self.assertTrue(graph._is_submit_event(json.dumps(submit)))
+            self.assertEqual(graph._parse_submit_payload(json.dumps(submit)), {"origin": "SFO"})
+            for invalid in ({"action": submit["action"]}, {**submit, "version": "v0.9"},
+                            submit_frame({"origin": 42}),
+                            submit_frame({"dest": ["JFK", "MIA"]}),
+                            submit_frame({"origin": {"literalString": "SFO"}})):
+                self.assertFalse(graph._is_submit_event(json.dumps(invalid)))
+                self.assertIsNone(graph._parse_submit_payload(json.dumps(invalid)))
 
     def test_observed_economomy_typo_is_validation_error(self):
         for graph in self.graphs:
@@ -198,7 +233,7 @@ class BookingFormTests(unittest.TestCase):
         histories = (
             ("blank", [HumanMessage(content="Book a flight")], {"origin": [], "dest": [], "date": "", "passengers": 1, "fare_class": ["Economy"]}),
             ("seeded", [HumanMessage(content="I want to fly LAX to JFK")], {"origin": ["LAX"], "dest": ["JFK"], "date": "", "passengers": 1, "fare_class": ["Economy"]}),
-            ("prior", [HumanMessage(content=json.dumps({"action": {"name": "bookingSubmit", "context": prior}})), HumanMessage(content=json.dumps({"action": {"name": "modifySearch", "context": {"formId": "booking"}}}))], prior),
+            ("prior", [HumanMessage(content=json.dumps(submit_frame(prior))), HumanMessage(content="Modify search")], prior),
         )
         for graph in self.graphs:
             constants_before = deepcopy((graph._AIRPORT_OPTIONS, graph._FARE_OPTIONS, graph._BLANK_FORM_DEFAULTS))

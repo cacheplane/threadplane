@@ -13,6 +13,7 @@ export interface FrameScheduler {
 export interface PlaybackSnapshot {
   readonly selected: number;
   readonly label: string;
+  readonly speed: 1 | 2 | 4;
   readonly position: number;
   readonly total: number;
   readonly phase: 'paused' | 'playing' | 'complete' | 'error';
@@ -25,6 +26,7 @@ export interface Playback {
   subscribe(listener: () => void): () => void;
   play(): void;
   pause(): void;
+  setSpeed(speed: 1 | 2 | 4): void;
   seek(position: number): void;
   select(index: number): void;
   finish(): void;
@@ -86,6 +88,7 @@ export function createPlayback(
     }
     const next: PlaybackSnapshot = {
       selected,
+      speed: snapshot?.speed ?? 1,
       label: sample?.label ?? 'Unavailable sample',
       position: 0,
       total: sample?.json.length ?? 0,
@@ -145,7 +148,7 @@ export function createPlayback(
     frame = scheduler.request(() => {
       if (!live || generation !== current || !snapshot.playing) return;
       frame = undefined;
-      advance(Math.min(snapshot.total, snapshot.position + 4), true);
+      advance(Math.min(snapshot.total, snapshot.position + 4 * snapshot.speed), true);
       schedule(current);
     });
   }
@@ -195,6 +198,9 @@ export function createPlayback(
       if (!live || !snapshot.playing) return;
       revoke();
       publish({ ...snapshot, playing: false, phase: 'paused' });
+    },
+    setSpeed(speed) {
+      if (live && speed !== snapshot.speed) publish({ ...snapshot, speed });
     },
     seek,
     select(index) {

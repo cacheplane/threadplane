@@ -27,9 +27,9 @@ it('registers native AG-UI A2UI React with resolvable authored assets and Angula
   ]);
   for (const asset of react?.codeAssetPaths ?? []) expect(existsSync(new URL('../../../../' + asset, import.meta.url))).toBe(true);
   const frontends = getCockpitFrontends();
-  expect(frontends).toHaveLength(82);
-  expect(frontends.filter(entry => entry.frontend === 'react')).toHaveLength(41);
-  expect(frontends.filter(entry => entry.frontend === 'angular')).toHaveLength(41);
+  expect(frontends).toHaveLength(84);
+  expect(frontends.filter(entry => entry.frontend === 'react')).toHaveLength(42);
+  expect(frontends.filter(entry => entry.frontend === 'angular')).toHaveLength(42);
   expect(frontends.filter(entry => entry.port === 4647)).toHaveLength(1);
 });
 it('resolves native A2UI sources with the canonical backend, prompt and documentation identity', () => {
@@ -42,9 +42,9 @@ it('resolves native A2UI sources with the canonical backend, prompt and document
   for (const asset of react?.codeAssetPaths ?? []) expect(existsSync(new URL('../../../../' + asset, import.meta.url))).toBe(true);
   expect(getFrontendCapabilityDescriptor(identity, 'angular')).toBe(canonical);
   const frontends = getCockpitFrontends();
-  expect(frontends.filter(entry => entry.frontend === 'react')).toHaveLength(41);
-  expect(frontends.filter(entry => entry.frontend === 'angular')).toHaveLength(41);
-  expect(frontends).toHaveLength(82);
+  expect(frontends.filter(entry => entry.frontend === 'react')).toHaveLength(42);
+  expect(frontends.filter(entry => entry.frontend === 'angular')).toHaveLength(42);
+  expect(frontends).toHaveLength(84);
   expect(frontends.find(entry => entry.project === 'cockpit-chat-a2ui-react')).toMatchObject({ port: 4646, runtimePath: 'chat/a2ui/react' });
 });
 it('resolves native Chat Debug while preserving the canonical Angular frontend', () => {
@@ -647,7 +647,7 @@ describe('registered React public previews', () => {
   });
 
   it('keeps legacy Angular descriptors and unsupported React topics honest', () => {
-    expect(capabilityModules).toHaveLength(41);
+    expect(capabilityModules).toHaveLength(42);
     expect(
       getFrontendCapabilityDescriptor(streaming, 'angular')?.runtimeUrl
     ).toBe('langgraph/streaming');

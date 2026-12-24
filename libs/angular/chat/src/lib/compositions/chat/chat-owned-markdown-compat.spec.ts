@@ -14,10 +14,10 @@ import { ChatGenerativeUiComponent } from '../../primitives/chat-generative-ui/c
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
 import {
   A2uiMessageSurfacesComponent,
-  A2uiSurfaceComponent,
+  A2uiV1SurfaceComponent,
   a2uiBasicCatalog,
-  a2uiRenderer,
 } from '@threadplane/angular/a2ui';
+import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
 import { ChatStreamingMdComponent, STREAMING_MARKDOWN_CONTRACT_VIOLATION_POLICY, type StreamingMarkdownDocument } from '../../streaming/streaming-markdown.component';
 import { createContentClassifier, type ContentClassifier } from '../../streaming/content-classifier';
 import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
@@ -125,7 +125,9 @@ describe('Chat owned markdown compatibility', () => {
     view.agent.messages.set([raw]);
     await view.settle();
     expect(view.md().document().phase).toBe('complete');
-    expect(update).toHaveBeenCalledTimes(1);
+    // The appended content, then the completion: a phase change classifies again.
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(update).toHaveBeenLastCalledWith(raw.content, 'complete');
     Object.assign(delivery, { generation: 'replacement', phase: 'streaming' });
     view.agent.messages.set([raw]);
     await view.settle();
@@ -167,7 +169,7 @@ describe('Chat owned markdown compatibility', () => {
     raw.content = content;
     view.agent.messages.set([raw]);
     expect(() => view.fixture.detectChanges()).toThrow(`contract violation: ${reason}`);
-    expect(update).toHaveBeenCalledWith(content);
+    expect(update).toHaveBeenCalledWith(content, raw.delivery.phase);
     expect(classifier.markdown()).toBe(content);
     expect(view.body().textContent).toBe(before);
   });
@@ -363,8 +365,8 @@ describe('Chat owned markdown compatibility', () => {
       metadata.update(kind === 'json-render'
         ? JSON.stringify({ root: 'root', elements: { root: { type: 'Text', props: { text: 'Same-row rich answer' } } } })
         : '---a2ui_JSON---' +
-          JSON.stringify({ version: 'v0.9', createSurface: { surfaceId: 'same-row', catalogId: 'basic' } }) + '\n' +
-          JSON.stringify({ version: 'v0.9', updateComponents: { surfaceId: 'same-row', components: [{ id: 'root', component: 'Text', text: 'Same-row rich answer' }] } }) + '\n');
+          JSON.stringify({ version: '1.0', createSurface: { surfaceId: 'same-row', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' } }) + '\n' +
+          JSON.stringify({ version: '1.0', updateComponents: { surfaceId: 'same-row', components: [{ id: 'root', component: 'Text', text: 'Same-row rich answer' }] } }) + '\n');
       expect(metadata.type()).toBe(kind);
       if (kind === 'json-render') {
         vi.spyOn(classifier, 'spec').mockImplementation(() => metadata.spec());
@@ -374,12 +376,13 @@ describe('Chat owned markdown compatibility', () => {
         // The root guard remains live even though markdown did not change.
         view.fixture.componentRef.setInput('placeholder', 'Metadata available');
         await view.settle();
-        expect(body.querySelector('a2ui-surface')).toBeNull();
+        expect(body.querySelector('a2ui-v1-surface')).toBeNull();
       }
       view.fixture.componentRef.setInput('views', a2uiBasicCatalog());
       if (kind === 'a2ui') view.fixture.componentRef.setInput('a2ui', a2uiRenderer());
       await view.settle();
-      const richTag = kind === 'json-render' ? 'CHAT-GENERATIVE-UI' : 'A2UI-MESSAGE-SURFACES';
+      const richTag = kind === 'json-render' ? 'CHAT-GENERATIVE-UI' : 'DIV';
+      if (kind === 'a2ui') expect(body.querySelector('.chat-a2ui-message > chat-deferred-a2ui')).not.toBeNull();
       expect([...body.children].map(child => child.tagName)).toEqual([
         'CHAT-TOOL-CALLS', 'CHAT-TOOL-VIEWS', 'CHAT-STREAMING-MD', richTag, 'SPAN',
       ]);
@@ -393,11 +396,11 @@ describe('Chat owned markdown compatibility', () => {
         const rich = view.row().query(By.directive(ChatGenerativeUiComponent)).componentInstance as ChatGenerativeUiComponent;
         expect(rich.handlers()).toBe(handlers); expect(rich.loading()).toBe(true);
       } else {
-        const rich = view.row().query(By.directive(A2uiSurfaceComponent)).componentInstance as A2uiSurfaceComponent;
+        const rich = view.row().query(By.directive(A2uiMessageSurfacesComponent)).componentInstance as A2uiMessageSurfacesComponent;
         expect(rich.handlers()).toBe(handlers);
         view.fixture.componentRef.setInput('a2ui', undefined);
         await view.settle();
-        expect(body.querySelector('a2ui-surface')).toBeNull();
+        expect(body.querySelector('a2ui-v1-surface')).toBeNull();
       }
       expect(view.body()).toBe(body);
       expect(view.md()).toBe(markdown);
@@ -427,15 +430,15 @@ describe('Chat owned markdown compatibility', () => {
 
   it('hands A2UI content to the [a2ui] renderer and shows it as text without one', async () => {
     const content = '---a2ui_JSON---' +
-      JSON.stringify({ version: 'v0.9', createSurface: { surfaceId: 'first', catalogId: 'basic' } }) + '\n' +
-      JSON.stringify({ version: 'v0.9', updateComponents: { surfaceId: 'first', components: [{ id: 'root', component: 'Text', text: 'A2UI answer' }] } }) + '\n';
+      JSON.stringify({ version: '1.0', createSurface: { surfaceId: 'first', catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json' } }) + '\n' +
+      JSON.stringify({ version: '1.0', updateComponents: { surfaceId: 'first', components: [{ id: 'root', component: 'Text', text: 'A2UI answer' }] } }) + '\n';
     const view = await mount([answer(), answer('surface', content)]);
     const markdown = view.md(); const document = markdown.document();
     const classifier = view.observed.classifiers.get('surface')!.classifier;
     const update = vi.spyOn(classifier, 'update');
     const body = view.body('surface');
     // No renderer: the A2UI source as text, and no surface.
-    expect(body.querySelector('a2ui-surface')).toBeNull();
+    expect(body.querySelector('a2ui-v1-surface')).toBeNull();
     expect(body.querySelector('.chat-a2ui-source')?.textContent).toBe(content);
     const catalog = a2uiBasicCatalog();
     view.fixture.componentRef.setInput('a2ui', a2uiRenderer({ catalog })); await view.settle();
@@ -444,16 +447,17 @@ describe('Chat owned markdown compatibility', () => {
     const renderer = view.row('surface').query(By.directive(A2uiMessageSurfacesComponent)).componentInstance as A2uiMessageSurfacesComponent;
     expect(renderer.source()).toBe(content.slice('---a2ui_JSON---'.length));
     expect(renderer.options()).toEqual({ catalog });
-    const surfaceComponent = view.row('surface').query(By.directive(A2uiSurfaceComponent)).componentInstance as A2uiSurfaceComponent;
+    const surfaceComponent = view.row('surface').query(By.directive(A2uiV1SurfaceComponent)).componentInstance as A2uiV1SurfaceComponent;
     expect(surfaceComponent.catalog()).toBe(catalog);
     const handlers = { selected: () => true };
     view.fixture.componentRef.setInput('handlers', handlers); await view.settle();
     expect(renderer.handlers()).toBe(handlers);
     expect(update).not.toHaveBeenCalled();
     expect(body.lastElementChild?.className).toBe('chat-message__caret');
-    expect([...body.children].map(child => child.tagName)).toEqual(['CHAT-TOOL-CALLS', 'CHAT-TOOL-VIEWS', 'A2UI-MESSAGE-SURFACES', 'SPAN']);
+    expect([...body.children].map(child => child.tagName)).toEqual(['CHAT-TOOL-CALLS', 'CHAT-TOOL-VIEWS', 'DIV', 'SPAN']);
+    expect(body.querySelector('.chat-a2ui-message > chat-deferred-a2ui')).not.toBeNull();
     view.fixture.componentRef.setInput('a2ui', undefined); await view.settle();
-    expect(body.querySelector('a2ui-surface')).toBeNull();
+    expect(body.querySelector('a2ui-v1-surface')).toBeNull();
     expect(body.querySelector('.chat-a2ui-source')?.textContent).toBe(content);
     expect(view.md()).toBe(markdown); expect(view.md().document()).toBe(document);
   });

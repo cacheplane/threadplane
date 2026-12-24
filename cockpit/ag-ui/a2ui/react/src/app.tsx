@@ -14,7 +14,7 @@ import { A2uiSurface } from '../../../../../libs/cockpit-a2ui-react/src/index';
 function humanText(content: string) {
   try {
     const value = JSON.parse(content);
-    if (value.version === 'v0.9') {
+    if (value.version === '1.0') {
       const labels: Record<string, string> = {
         bookingSubmit: 'Search flights',
         flightSelect: 'Select demonstration flight',
@@ -75,7 +75,7 @@ export function A2uiDemo({
     ? 'Preview confirmed.'
     : 'Ready.';
   return (
-    <ExampleLayout className="a2ui-demo">
+    <ExampleLayout example="ag-ui/a2ui" className="a2ui-demo">
       <header>
         <div>
           <h1>Plan a flight</h1>

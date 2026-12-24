@@ -6,8 +6,9 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   WorkspaceProviderProps,
   WorkspaceShellProps,
@@ -64,6 +65,7 @@ vi.mock('@threadplane/workspace-react', async (importOriginal) => {
 });
 
 import { WebsiteWorkspace } from './WebsiteWorkspace';
+import { packShikiHtml } from '../../lib/packed-code';
 import { WebsiteWorkspaceRoot } from './WebsiteWorkspaceRoot';
 
 const emptyContent: ContentBundle = {
@@ -274,6 +276,27 @@ describe('WebsiteWorkspace', () => {
     await waitFor(() => expect(activeWorkspaceMode()).toBe('Run'));
   });
 
+  it('shows the Code tab the highlighter markup rebuilt from the packed file the page sent', async () => {
+    const html =
+      '<pre class="shiki shiki-themes github-light tokyo-night" style="background-color:#fff;--shiki-dark-bg:#1a1b26" tabindex="0"><code>' +
+      '<span class="line"><span style="color:#D73A49;--shiki-dark:#BB9AF7">const</span><span style="color:#24292E;--shiki-dark:#C0CAF5"> a &#x3C; b &#x26;&#x26; c;</span></span>\n' +
+      '<span class="line"></span></code></pre>';
+    const packed = packShikiHtml(html);
+    expect(typeof packed).toBe('object');
+    const path = '/docs/angular/langgraph/guides/streaming';
+    const resolution = mappedResolution('streaming', 'streaming', ['Docs', 'Code']);
+    window.history.replaceState({}, '', `${path}?mode=code`);
+    renderWorkspace({ resolution, presentation: mappedPresentation(resolution), routePath: path,
+      requestedMode: 'code', contentBundle: { ...emptyContent, codeFiles: { 'example.ts': packed } } });
+    await waitFor(() => expect(activeWorkspaceMode()).toBe('Code'));
+    // The shell receives ordinary markup, as it did when the page sent it whole.
+    expect(mocks.latestProviderProps?.contentBundle.codeFiles['example.ts']).toBe(html);
+    const pane = document.querySelector('.workspace-code-pane');
+    expect(pane?.querySelector('pre.shiki')?.textContent).toBe('const a < b && c;\n');
+    expect(pane?.querySelectorAll('span.line')).toHaveLength(2);
+    expect(pane?.querySelector('span.line > span')?.getAttribute('style')).toBe('color:#D73A49;--shiki-dark:#BB9AF7');
+  });
+
   it('keeps the frontend selector off ordinary Angular documentation pages', () => {
     renderWorkspace();
     expect(screen.queryByLabelText('Example UI')).toBeNull();
@@ -323,7 +346,8 @@ describe('WebsiteWorkspace', () => {
       modeNavigationLabel: 'Documentation modes',
       contextPaneLabel: 'Documentation context',
       mobileDialogLabel: 'Documentation control plane',
-      mobileTitle: 'Documentation',
+      mobileTitle: 'Browse',
+      tabletContextTitle: 'Documentation context',
       rootElement: 'section',
     });
     expect(
@@ -332,6 +356,53 @@ describe('WebsiteWorkspace', () => {
     expect(document.querySelector('[data-workspace-shell]')?.tagName).toBe(
       'SECTION'
     );
+  });
+
+  describe('docs menu button slot in the site header', () => {
+    afterEach(() => {
+      document.querySelector('nav[data-site-navigation]')?.remove();
+    });
+
+    const mountHeader = () => {
+      const nav = document.createElement('nav');
+      nav.setAttribute('data-site-navigation', '');
+      document.body.appendChild(nav);
+      return nav;
+    };
+    const addSlot = (nav: Element) => {
+      const slot = document.createElement('div');
+      slot.setAttribute('data-workspace-navigation-slot', '');
+      nav.appendChild(slot);
+      return slot;
+    };
+    const expectTriggerIn = (slot: HTMLElement) =>
+      expect(within(slot).getByRole('button', { name: 'Browse docs' })).toBeTruthy();
+
+    it('moves the trigger into a slot that appears after the surface mounts (client navigation from a non-docs page)', async () => {
+      window.history.replaceState({}, '', '/docs/angular/langgraph/guides/streaming');
+      const nav = mountHeader();
+      render(frameworkRoute('angular'));
+      // jsdom exposes the phone and tablet buttons together before the portal mounts.
+      const triggers = screen.getAllByRole('button', { name: 'Browse docs' });
+      expect(triggers).toHaveLength(2);
+      for (const trigger of triggers)
+        expect(trigger.closest('[data-workspace-toolbar]')).toBeTruthy();
+
+      const slot = addSlot(nav);
+      await waitFor(() => expectTriggerIn(slot));
+    });
+
+    it('follows a replaced slot after navigating back to a docs route', async () => {
+      window.history.replaceState({}, '', '/docs/angular/langgraph/guides/streaming');
+      const nav = mountHeader();
+      const first = addSlot(nav);
+      render(frameworkRoute('angular'));
+      await waitFor(() => expectTriggerIn(first));
+
+      first.remove();
+      const second = addSlot(nav);
+      await waitFor(() => expectTriggerIn(second));
+    });
   });
 
   it('isolates persistent site chrome for the full mobile modal presence', () => {
@@ -401,6 +472,68 @@ describe('WebsiteWorkspace', () => {
       expect(screen.getByRole('button', { name: 'Search docs' })).toBeTruthy();
     }
   );
+
+  it.each(['code', 'api'] as const)('opens a direct %s link without mounting Docs first', async (mode) => {
+    const path = '/docs/angular/langgraph/guides/streaming';
+    window.history.replaceState({}, '', `${path}?mode=${mode}`);
+    const resolution = mappedResolution('streaming', 'streaming', [
+      'Docs', 'Code', 'API',
+    ]);
+    const mounted = vi.fn();
+    function Article() {
+      React.useEffect(() => {
+        mounted();
+      }, []);
+      return <article>Streaming</article>;
+    }
+    renderWorkspace({
+      routePath: path,
+      resolution,
+      presentation: mappedPresentation(resolution),
+      docsSlot: <Article />,
+      apiSlot: <article>Guide API</article>,
+    });
+    await waitFor(() =>
+      expect(activeWorkspaceMode()).toBe(mode === 'code' ? 'Code' : 'API')
+    );
+    expect(mounted).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Docs' }));
+    expect((await screen.findByRole('article')).textContent).toBe('Streaming');
+  });
+
+  it('skips the guide API index when search leaves the standalone reference', async () => {
+    const path = '/docs/angular/langgraph/guides/testing';
+    const mounted = vi.fn();
+    function GuideApi() {
+      React.useEffect(() => { mounted(); }, []);
+      return <article>Guide API</article>;
+    }
+    window.history.replaceState({}, '', '/docs/api');
+    const view = renderWorkspace({
+      routePath: '/docs/api',
+      defaultMode: 'API',
+      apiSlot: <article>Standalone reference</article>,
+    });
+    expect(screen.getByText('Standalone reference')).toBeTruthy();
+    window.history.pushState({}, '', path);
+    view.rerender(
+      <RuntimeTargetProvider>
+        <WebsiteWorkspace
+          resolution={docsOnlyResolution}
+          presentation={docsOnlyPresentation}
+          contentBundle={emptyContent}
+          navigationTree={[]}
+          routePath={path}
+          docsSlot={<article>Guide text</article>}
+          apiSlot={<GuideApi />}
+        />
+      </RuntimeTargetProvider>
+    );
+    expect(await screen.findByText('Guide text')).toBeTruthy();
+    expect(mounted).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'API', exact: true }));
+    expect(await screen.findByText('Guide API')).toBeTruthy();
+  });
 
   it('keeps one shell instance mounted while route registrars change', async () => {
     const source = mappedResolution(
@@ -969,6 +1102,42 @@ describe('WebsiteWorkspace', () => {
     expect(replacement.searchParams.has('keep')).toBe(false);
     expect(mocks.replace).not.toHaveBeenCalled();
     replaceHistory.mockRestore();
+  });
+
+  it('only starts an example on demand and keeps it for the same capability', async () => {
+    const workspace = (topic: string, requestedMode: string | null) => {
+      const resolution = mappedResolution(topic, topic, ['Docs', 'Run', 'Code', 'API']);
+      return (
+        <RuntimeTargetProvider>
+          <WebsiteWorkspace
+            resolution={resolution}
+            presentation={mappedPresentation(resolution)}
+            contentBundle={{ ...emptyContent, runtimeUrl: 'https://runtime.example.test/demo' }}
+            navigationTree={[]}
+            routePath={`/docs/angular/langgraph/guides/${topic}`}
+            docsSlot={<article>{topic}</article>}
+            requestedMode={requestedMode}
+          />
+        </RuntimeTargetProvider>
+      );
+    };
+    const { rerender } = render(workspace('streaming', null));
+    await waitFor(() => expect(activeWorkspaceMode()).toBe('Docs'));
+    for (const mode of [null, 'code', 'api']) {
+      rerender(workspace('streaming', mode));
+      expect(document.querySelector('[data-workspace-panel="Run"]')).toBeNull();
+    }
+    rerender(workspace('streaming', 'run'));
+    await waitFor(() => expect(document.querySelector('iframe')).toBeTruthy());
+    const frame = document.querySelector('iframe');
+    rerender(workspace('streaming', null));
+    expect(document.querySelector('iframe')).toBe(frame);
+    rerender(workspace('streaming', 'run'));
+    expect(document.querySelector('iframe')).toBe(frame);
+    rerender(workspace('persistence', null));
+    expect(document.querySelector('iframe')).toBeNull();
+    rerender(workspace('streaming', null));
+    expect(document.querySelector('iframe')).toBeNull();
   });
 
   it('uses the Website same-origin ingest proxy for the real runtime iframe', async () => {

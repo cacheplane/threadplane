@@ -52,7 +52,7 @@ Splitting extraction from narration is deliberate: the card needs typed fields, 
 
 <ExampleCode file="graph.py" region="request-approval" title="graph.py — the interrupt" />
 
-Notice the `kind` field on the payload. It is not required by LangGraph; it is how the frontend tells this interrupt apart from any other one the graph might raise. Notice too that the node validates what came back: a resume value that is not a dictionary, or one whose `approved` is missing or false, is treated as a rejection.
+Notice the `kind` field on the payload. It is not required by LangGraph; it is how the frontend tells this interrupt apart from any other one the graph might raise. Notice too that the node validates what came back: every resume value is treated as a rejection unless it is a dictionary whose `approved` is the boolean `true`. The text `"false"` is truthy in Python, so a looser check would issue the refund.
 
 <Callout type="tip" title="A resumed node re-executes from the top">
 LangGraph resumes by running the interrupting node again, and `interrupt()` returns the resume value instead of pausing a second time. Every line above the `interrupt()` call runs again, including on later retries, so keep that stretch free of side effects. Reading state, as the example does, is safe; charging a card there is not.

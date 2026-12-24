@@ -1,7 +1,8 @@
 .docs-examples {
   max-width: 1120px;
   margin-inline: 0;
-  padding: var(--site-page-top) var(--site-gutter) 64px;
+  /* Same top as guides and API pages, which sit under the same toolbar. */
+  padding: var(--docs-page-top) var(--site-gutter) 64px;
   color: var(--color-text-primary);
   font-family: var(--font-sans);
 }
@@ -22,7 +23,7 @@
 }
 .docs-examples-filters {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 2fr minmax(160px, 1fr) minmax(160px, 1fr);
   gap: 16px;
   margin-top: 36px;
 }
@@ -123,10 +124,12 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 4px;
 }
-@media (max-width: 640px) {
-  .docs-examples {
-    padding-top: 32px;
+@media (max-width: 1023px) {
+  .docs-examples-filters input {
+    font-size: 16px;
   }
+}
+@media (max-width: 640px) {
   .docs-examples-filters,
   .docs-examples-grid {
     grid-template-columns: 1fr;

@@ -176,7 +176,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Test CI scope classifier
-        run: node --test scripts/configure-ci-apt.spec.mjs scripts/install-playwright-browser.spec.mjs scripts/commit-staged-via-api.spec.mjs scripts/ci-queue-evidence.spec.mjs scripts/ci-scope.spec.mjs scripts/cockpit-dependencies.spec.mjs scripts/cockpit-matrix.spec.mjs scripts/cockpit-frontend-matrix.spec.mjs scripts/cockpit-ports.spec.mjs scripts/cockpit-runtime-bridge-coverage.spec.mjs scripts/react-cockpit/ag-ui-client-tools-configuration.spec.mjs scripts/react-cockpit/runtimes-microsoft-agent-framework-configuration.spec.mjs scripts/react-cockpit/runtimes-aws-strands-configuration.spec.mjs scripts/react-cockpit/chat-theming-configuration.spec.mjs scripts/react-cockpit/consumer-preparation.spec.mjs scripts/website-angular-startup.spec.mjs scripts/website-agents-startup.spec.mjs scripts/footprint/initial-load.spec.mjs
+        run: node --test scripts/entry-point.spec.mjs scripts/configure-ci-apt.spec.mjs scripts/install-playwright-browser.spec.mjs scripts/commit-staged-via-api.spec.mjs scripts/ci-queue-evidence.spec.mjs scripts/ci-scope.spec.mjs scripts/cockpit-dependencies.spec.mjs scripts/cockpit-matrix.spec.mjs scripts/cockpit-frontend-matrix.spec.mjs scripts/cockpit-ports.spec.mjs scripts/cockpit-runtime-bridge-coverage.spec.mjs scripts/react-cockpit/ag-ui-client-tools-configuration.spec.mjs scripts/react-cockpit/runtimes-microsoft-agent-framework-configuration.spec.mjs scripts/react-cockpit/runtimes-aws-strands-configuration.spec.mjs scripts/react-cockpit/chat-theming-configuration.spec.mjs scripts/react-cockpit/consumer-preparation.spec.mjs scripts/website-angular-startup.spec.mjs scripts/website-agents-startup.spec.mjs scripts/footprint/initial-load.spec.mjs cockpit/runtimes/aws-strands/agentcore-proxy/proxy.test.mjs
       - name: Test Debug static configuration without Python workers
         run: node --test --test-name-pattern='^debug ' scripts/react-cockpit/chat-debug-configuration.spec.mjs
       - name: Validate CI workflow guards
@@ -275,10 +275,13 @@ jobs:
           node --test scripts/react-parity/*.spec.mjs fixtures/react-parity/traces.spec.mjs
           node scripts/react-parity/inventory.mjs --check --drift warn
           node scripts/react-parity/verify-boundaries.mjs
-      - name: Build and validate private React foundations
+      - name: Build and validate Angular and React packages
         if: matrix.lane == 'quality'
         run: npx nx run-many -t lint test type-tests build --projects=$FOUNDATIONS --parallel=2
-      - name: Build private foundations for isolated validation
+      - name: Verify the generative UI engine
+        if: matrix.lane == 'quality'
+        run: npx nx run-many -t lint test check-package --projects=intelligent-ui --parallel=1 --skip-nx-cache
+      - name: Build SDK packages for isolated validation
         if: matrix.lane == 'native' || matrix.lane == 'packages'
         run: npx nx run-many -t build --projects=$FOUNDATIONS --parallel=2 --skip-nx-cache
       - name: Verify isolated backend runtimes and types
@@ -290,6 +293,7 @@ jobs:
           npx nx run ag-ui:runtime-quality
           npx nx run ag-ui:runtime-type-tests
           npx nx run ag-ui:type-tests
+          npx nx run middleware:type-tests
       - name: Set up pinned Python for native approval proof
         if: matrix.lane == 'native' || matrix.lane == 'packages'
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57
@@ -316,13 +320,7 @@ jobs:
         if: matrix.lane == 'native'
       - name: Prepare pinned PostgreSQL integration image
         if: matrix.lane == 'native'
-        run: |
-          postgres_image='public.ecr.aws/docker/library/postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d'
-          if ! docker pull "$postgres_image"; then
-            postgres_image='docker.io/library/postgres@sha256:ca0bd484cb98bf4b24eb1010e73fb3fcbd6714d240fbc1a10eea5b7dbecb641d'
-            docker pull "$postgres_image"
-          fi
-          docker tag "$postgres_image" postgres:16
+        run: bash scripts/prepare-postgres-image.sh
       - name: Verify durable tool ownership and PostgreSQL migration
         if: matrix.lane == 'native'
         run: node node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.base.json scripts/react-parity/verify-tool-claims.ts
@@ -330,6 +328,9 @@ jobs:
         if: matrix.lane == 'native'
       - run: npx nx run-many -t build --projects=$LIBS --configuration=production
         if: matrix.lane == 'packages'
+      - name: Verify packed manifests and README install commands
+        if: matrix.lane == 'packages'
+        run: node scripts/verify-release-versions.mjs --packed
       - name: Verify production builds strip the devtools hook
         if: matrix.lane == 'packages'
         run: npx nx run angular:test-devtools-bundle
@@ -437,6 +438,11 @@ jobs:
       - name: Verify installed owned A2UI surfaces
         if: matrix.lane == 'packages'
         run: node scripts/react-parity/verify-a2ui-surfaces.mjs
+      - name: Verify A2UI 1.0 transport and installed native renderers
+        if: matrix.lane == 'packages'
+        run: |
+          node scripts/react-parity/verify-a2ui-v1-transport.mjs
+          node scripts/react-parity/verify-a2ui-v1.mjs
       - name: Verify installed owned render state
         if: matrix.lane == 'packages'
         run: node scripts/react-parity/verify-render-state.mjs
@@ -451,6 +457,13 @@ jobs:
           node scripts/react-parity/verify-angular-package.mjs
           node scripts/react-parity/verify-middleware-package.mjs
           node scripts/react-parity/verify-middleware-conformance.mjs
+      - name: Verify decide with the real classifier packages in JavaScript and Python
+        if: matrix.lane == 'packages'
+        timeout-minutes: 10
+        # Replays fixtures/decisions/systemone; uses the uv and Python set up above.
+        # --require-all: every case must replay a real recording, made by the
+        # hand-run scripts/decisions/live-check.ts.
+        run: node node_modules/tsx/dist/cli.mjs --tsconfig tsconfig.base.json scripts/react-parity/verify-middleware-decisions.ts --require-all
       - name: Verify initial-load size budgets
         if: matrix.lane == 'packages'
         # Minimal Angular and React chat apps built from the packed packages;
@@ -542,12 +555,17 @@ jobs:
           browser: chromium
       - name: Generate, install, build, and run consumer
         run: >-
-          npm exec --yes --package=npm@11.6.0 -- node examples/chat/smoke/cli.mjs
+          bash tools/cli/setup.sh npm node examples/chat/smoke/cli.mjs
           --non-interactive --fresh
           --target "${{ runner.temp }}/threadplane-angular-${{ matrix.angular }}"
           --local-dist-root dist/libs
           --angular-major "${{ matrix.angular }}"
           --install --build --runtime
+      - name: Hydrate prerendered Chat with optional projected content
+        run: |
+          target="${{ runner.temp }}/threadplane-angular-${{ matrix.angular }}"
+          npm --prefix "$target" run ng -- build --configuration hydration
+          node examples/chat/smoke/hydration.mjs "$target/dist/hydration/browser"
       - name: Upload compatibility diagnostics on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -580,6 +598,8 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || github.sha }}
+          # The release posts' specs read the code at their release tags.
+          fetch-depth: 0
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         with:
           node-version: 22
@@ -826,6 +846,15 @@ jobs:
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: chromium
+      - name: Smoke test React against the local LangGraph agent
+        if: matrix.shard == 1
+        run: npx nx run examples-chat:e2e-react
+      - name: Verify the React generative UI example
+        if: matrix.shard == 1
+        run: npx nx run-many -t lint test e2e --projects=examples-chat-react --skip-nx-cache
+      - name: Unit test the Angular chat example
+        if: matrix.shard == 1
+        run: npx nx test examples-chat-angular --skip-nx-cache
       - run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --shard=${{ matrix.shard }}/4
       - name: Configure bounded Ubuntu package downloads
         if: matrix.shard == 1
@@ -839,6 +868,21 @@ jobs:
       - name: Verify Angular list wrappers in Firefox
         if: matrix.shard == 1
         run: npx nx e2e examples-chat-angular --skip-nx-cache --skipInstall -- --browser=firefox --grep="ordinary list paragraphs"
+      - name: Configure bounded Ubuntu package downloads
+        if: matrix.shard == 1
+        run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
+      - name: Install WebKit for measured history
+        if: matrix.shard == 1
+        timeout-minutes: 10
+        uses: ./.github/actions/install-playwright-browser
+        with:
+          browser: webkit
+      - name: Verify Angular measured history in Chromium, Firefox and WebKit
+        if: matrix.shard == 1
+        run: |
+          npx tsc -p examples/chat/angular/measured-history/tsconfig.spec.json
+          npx nx run examples-chat-angular:build-measured-history
+          npx playwright test --config examples/chat/angular/measured-history/playwright.config.ts
       - name: Upload Playwright trace on failure
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -847,6 +891,7 @@ jobs:
           path: |
             test-results/
             examples/chat/angular/e2e/test-results/
+            examples/chat/react/e2e/test-results/
           retention-days: 7
 
   examples-chat-e2e-summary:
@@ -920,6 +965,10 @@ jobs:
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: chromium
+      - name: Build and smoke test React against the local AG-UI agent
+        run: |
+          npx nx run examples-ag-ui:build-react
+          npx nx run examples-ag-ui:e2e-react
       - run: npx nx e2e examples-ag-ui-angular --skip-nx-cache --skipInstall
       - name: Upload Playwright trace on failure
         if: failure()
@@ -1409,6 +1458,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Install Vercel CLI
+        run: bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"
       - name: Derive deterministic preview aliases
         id: aliases
         run: |
@@ -1440,16 +1491,16 @@ jobs:
           cat > .vercel/project.json <<'EOF'
           {"projectId":"${{ secrets.VERCEL_WEBSITE_PROJECT_ID }}","orgId":"${{ secrets.VERCEL_ORG_ID }}","projectName":"threadplane"}
           EOF
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+          vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
           rm -rf .vercel/output
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel build --token=${{ secrets.VERCEL_TOKEN }}
+          vercel build --token=${{ secrets.VERCEL_TOKEN }}
           # `vercel deploy` prints the deployment URL as soon as it exists and
           # then waits for readiness. That wait has hung after Vercel already
           # reported the deployment Ready, until the job limit cancelled it.
           # Bound it, and when it overruns confirm readiness explicitly.
           deploy_log=$(mktemp)
           deploy_status=0
-          timeout --kill-after=10s 8m npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel deploy --prebuilt --archive=tgz --yes --token=${{ secrets.VERCEL_TOKEN }} > "$deploy_log" || deploy_status=$?
+          timeout --kill-after=10s 8m vercel deploy --prebuilt --archive=tgz --yes --token=${{ secrets.VERCEL_TOKEN }} > "$deploy_log" || deploy_status=$?
           url=$(tail -n 1 "$deploy_log")
           if [ "$deploy_status" -ne 0 ]; then
             if [ "$deploy_status" -ne 124 ] || [ -z "$url" ]; then
@@ -1457,11 +1508,11 @@ jobs:
               exit "$deploy_status"
             fi
             echo "::warning::vercel deploy did not return within 8 minutes; confirming $url is ready"
-            npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel inspect "$url" --wait --timeout 4m --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
+            vercel inspect "$url" --wait --timeout 4m --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
           fi
           url=$(node -e 'const parsed = new URL(process.argv[1]); if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) throw new Error("Vercel returned a non-origin Website preview URL"); process.stdout.write(parsed.origin)' "$url")
           echo "website deployment: $url"
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel alias set "$url" "${{ steps.aliases.outputs.website }}" --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
+          vercel alias set "$url" "${{ steps.aliases.outputs.website }}" --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
 
   website-preview-e2e:
     name: Website — e2e (deployed preview)
@@ -1494,6 +1545,7 @@ jobs:
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
+          enable-cache: false
       - run: npm ci
       - name: Configure bounded Ubuntu package downloads
         run: sudo "$(command -v node)" scripts/configure-ci-apt.mjs
@@ -1502,6 +1554,8 @@ jobs:
         uses: ./.github/actions/install-playwright-browser
         with:
           browser: chromium
+      - name: Install Vercel CLI
+        run: bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"
       - name: Derive deterministic preview aliases
         id: aliases
         run: |
@@ -1541,14 +1595,14 @@ jobs:
           cat > .vercel/project.json <<'EOF'
           {"projectId":"${{ secrets.VERCEL_EXAMPLES_PROJECT_ID }}","orgId":"${{ secrets.VERCEL_ORG_ID }}","projectName":"threadplane-examples"}
           EOF
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+          vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
           # `vercel deploy` prints the deployment URL as soon as it exists and
           # then waits for readiness. That wait has hung after Vercel already
           # reported the deployment Ready, until the job limit cancelled it.
           # Bound it, and when it overruns confirm readiness explicitly.
           deploy_log=$(mktemp)
           deploy_status=0
-          timeout --kill-after=10s 8m npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel deploy --prebuilt --yes --token=${{ secrets.VERCEL_TOKEN }} > "$deploy_log" || deploy_status=$?
+          timeout --kill-after=10s 8m vercel deploy --prebuilt --yes --token=${{ secrets.VERCEL_TOKEN }} > "$deploy_log" || deploy_status=$?
           url=$(tail -n 1 "$deploy_log")
           if [ "$deploy_status" -ne 0 ]; then
             if [ "$deploy_status" -ne 124 ] || [ -z "$url" ]; then
@@ -1556,11 +1610,11 @@ jobs:
               exit "$deploy_status"
             fi
             echo "::warning::vercel deploy did not return within 8 minutes; confirming $url is ready"
-            npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel inspect "$url" --wait --timeout 4m --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
+            vercel inspect "$url" --wait --timeout 4m --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
           fi
           url=$(node -e 'const parsed = new URL(process.argv[1]); if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) throw new Error("Vercel returned a non-origin examples preview URL"); process.stdout.write(parsed.origin)' "$url")
           echo "examples deployment: $url"
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel alias set "$url" "${{ steps.aliases.outputs.examples }}" --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
+          vercel alias set "$url" "${{ steps.aliases.outputs.examples }}" --scope=${{ secrets.VERCEL_ORG_ID }} --token=${{ secrets.VERCEL_TOKEN }}
       - name: Run the Website suite against the aliased preview
         # Use all four CPUs for the remote PR suite; no local runtimes run here.
         run: npx nx run website:deployed-e2e --skip-nx-cache --workers=4
@@ -1922,6 +1976,7 @@ jobs:
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
+          enable-cache: false
       - uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
         if: steps.deploy_preflight.outputs.relevant == 'true' || steps.examples_changed.outputs.changed == 'true'
         with:
@@ -1934,6 +1989,9 @@ jobs:
       #   VERCEL_EXAMPLES_PROJECT_ID — examples project id
       - if: steps.deploy_preflight.outputs.relevant == 'true' || steps.examples_changed.outputs.changed == 'true'
         run: npm ci
+      - name: Install Vercel CLI
+        if: steps.deploy_preflight.outputs.relevant == 'true' || steps.examples_changed.outputs.changed == 'true'
+        run: bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"
       - name: Resolve deploy targets
         if: steps.deploy_preflight.outputs.relevant == 'true'
         id: affected
@@ -1975,7 +2033,7 @@ jobs:
           cat > .vercel/project.json <<EOF
           {"projectId":"${{ secrets.VERCEL_WEBSITE_PROJECT_ID }}","orgId":"${{ secrets.VERCEL_ORG_ID }}","projectName":"threadplane"}
           EOF
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
           rm -rf .vercel/output
       - name: Deploy immutable Website preview
         if: steps.freshness.outputs.stale != 'true' && steps.affected.outputs.website == 'true'
@@ -1990,8 +2048,8 @@ jobs:
           GROWTH_FORM_POLICY: growth_v1
           THREADPLANE_DOCS_BUILD_REVISION: ${{ github.sha }}
         run: |
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
-          url=$(npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel deploy --prebuilt --archive=tgz --prod --skip-domain --yes --token=${{ secrets.VERCEL_TOKEN }} | tail -n 1)
+          vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+          url=$(vercel deploy --prebuilt --archive=tgz --prod --skip-domain --yes --token=${{ secrets.VERCEL_TOKEN }} | tail -n 1)
           preview_origin=$(node -e 'const parsed = new URL(process.argv[1]); if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) throw new Error("Vercel returned a non-origin Website preview URL"); process.stdout.write(parsed.origin)' "$url")
           echo "deployment_url=$preview_origin" >> "$GITHUB_OUTPUT"
           echo "preview_origin=$preview_origin" >> "$GITHUB_OUTPUT"
@@ -2008,8 +2066,8 @@ jobs:
           cat > .vercel/project.json <<EOF
           {"projectId":"${{ secrets.VERCEL_EXAMPLES_PROJECT_ID }}","orgId":"${{ secrets.VERCEL_ORG_ID }}","projectName":"threadplane-examples"}
           EOF
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
+          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          vercel deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
       - name: Verify Website preview runtime embedding policy
         if: steps.freshness.outputs.stale != 'true' && steps.affected.outputs.website == 'true'
         run: |
@@ -2059,7 +2117,7 @@ jobs:
         # cannot read the team from .vercel/project.json and falls back to the
         # token's default team — a personal one here, which fails with
         # "Deployment doesn't belong to current team". Scope it explicitly.
-        run: npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel promote "${{ steps.deploy_website.outputs.deployment_url }}" --scope=${{ secrets.VERCEL_ORG_ID }} --yes --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel promote "${{ steps.deploy_website.outputs.deployment_url }}" --scope=${{ secrets.VERCEL_ORG_ID }} --yes --token=${{ secrets.VERCEL_TOKEN }}
       - name: Verify production Website documentation
         id: docs_production
         if: steps.freshness.outputs.stale != 'true' && steps.affected.outputs.website == 'true' && steps.website_promotion_freshness.outputs.fresh == 'true'
@@ -2134,6 +2192,9 @@ jobs:
           fi
       - run: npm ci
         if: steps.freshness.outputs.stale != 'true'
+      - name: Install Vercel CLI
+        if: steps.freshness.outputs.stale != 'true'
+        run: bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"
       - name: Build and assemble canonical demo
         if: steps.freshness.outputs.stale != 'true'
         env:
@@ -2153,8 +2214,8 @@ jobs:
           cat > .vercel/project.json <<EOF
           {"projectId":"${{ secrets.VERCEL_DEMO_PROJECT_ID }}","orgId":"${{ secrets.VERCEL_ORG_ID }}","projectName":"threadplane-demo"}
           EOF
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
+          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          vercel deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
       - name: Verify canonical demo build stamp
         if: steps.freshness.outputs.stale != 'true'
         env:
@@ -2321,8 +2382,15 @@ jobs:
         uses: astral-sh/setup-uv@cec208311dfd045dd5311c1add060b2062131d57 # v8.0.0
         with:
           python-version: '3.12'
+          enable-cache: false
       - if: steps.freshness.outputs.stale != 'true' && steps.ag_ui_changed.outputs.changed == 'true'
         run: npm ci
+      - name: Install Vercel CLI
+        if: steps.freshness.outputs.stale != 'true' && steps.ag_ui_changed.outputs.changed == 'true'
+        run: bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"
+      - name: Install Railway CLI
+        if: steps.freshness.outputs.stale != 'true' && steps.ag_ui_changed.outputs.changed == 'true'
+        run: bash tools/cli/setup.sh railway >> "$GITHUB_PATH"
       - name: Build and assemble AG-UI demo
         if: steps.freshness.outputs.stale != 'true' && steps.ag_ui_changed.outputs.changed == 'true'
         env:
@@ -2341,15 +2409,15 @@ jobs:
           {"projectId":"${{ secrets.VERCEL_AG_UI_DEMO_PROJECT_ID }}","orgId":"${{ secrets.VERCEL_ORG_ID }}","projectName":"threadplane-ag-ui-demo"}
           EOF
           cd deploy/ag-ui-demo
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
-          npm exec --yes --package=vercel@64.2.0 --package=@types/estree@1.0.8 -- vercel deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
+          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          vercel deploy --prebuilt --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
       - name: Deploy AG-UI backend to Railway
         if: steps.freshness.outputs.stale != 'true' && steps.ag_ui_changed.outputs.changed == 'true'
         working-directory: examples/ag-ui/python
         env:
           RAILWAY_TOKEN: ${{ secrets.AG_UI_DEMO_RAILWAY_TOKEN }}
         run: |
-          npx --yes @railway/cli@4 up --service ag-ui-demo --detach
+          railway up --service ag-ui-demo --detach
 
       # Advance only when the whole job succeeded and is non-stale, including
       # no-change runs that successfully processed the baseline. A stale run,
@@ -2364,7 +2432,14 @@ jobs:
     name: Production smoke
     needs: [ci-scope, deploy, demo-deploy, ag-ui-demo-deploy]
     runs-on: ubuntu-24.04
-    if: needs.ci-scope.result == 'success' && needs.ci-scope.outputs.main_run == 'true' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # Queue-verified pushes skip upstream checks. Override the implicit success()
+    # and require every deployment to have succeeded in this run.
+    if: >-
+      needs.ci-scope.result == 'success' && needs.ci-scope.outputs.main_run == 'true' &&
+      !cancelled() && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.deploy.result == 'success' && needs.demo-deploy.result == 'success' &&
+      needs.ag-ui-demo-deploy.result == 'success'
     permissions:
       contents: write
     steps:

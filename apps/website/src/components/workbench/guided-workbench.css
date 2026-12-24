@@ -35,7 +35,7 @@
   min-height: 72px;
   padding: 16px 24px;
 }
-.tp-learn[data-guided] .tp-learn-header h3 {
+.tp-learn[data-guided] .tp-learn-header h2 {
   color: var(--color-accent, #172f41);
   font-size: 22px;
   line-height: 1.2;
@@ -117,7 +117,7 @@
   padding: 24px;
   background: var(--learn-surface);
 }
-.tp-learn .tp-learn-lesson-explanation h4 {
+.tp-learn .tp-learn-lesson-explanation h3 {
   margin: 0 0 12px;
   color: var(--color-accent, #172f41);
   font-size: 24px;
@@ -263,7 +263,7 @@
   .tp-learn[data-guided] .tp-learn-lesson .tp-learn-milestones {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .tp-learn[data-guided] .tp-learn-header h3 {
+  .tp-learn[data-guided] .tp-learn-header h2 {
     font-size: 21px;
   }
   .tp-learn[data-guided] .tp-learn-badge {
@@ -277,7 +277,7 @@
   .tp-learn-lesson-explanation {
     overflow: visible;
   }
-  .tp-learn .tp-learn-lesson-explanation h4 {
+  .tp-learn .tp-learn-lesson-explanation h3 {
     font-size: 22px;
   }
   .tp-learn .tp-learn-lesson-navigation button {

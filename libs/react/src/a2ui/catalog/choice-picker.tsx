@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import type { RenderViewProps } from '../../render/index.js';
-import { useA2uiSurfaceWriter } from '../surface-context.js';
+import { useA2uiInputWriter } from '../surface-context.js';
 import { useA2uiCheckError } from './check-error.js';
 
 interface Option {
@@ -49,11 +49,12 @@ export function A2uiChoicePicker({
   props,
   bindings,
   elementKey,
+  set,
 }: RenderViewProps) {
   const id = useId();
   const error = useA2uiCheckError(elementKey);
   const [filter, setFilter] = useState('');
-  const { editable, write } = useA2uiSurfaceWriter();
+  const { editable, write } = useA2uiInputWriter(set);
   const path = bindings?.['value'];
   const disabled = !editable || path === undefined;
   const single = props['variant'] !== 'multipleSelection';

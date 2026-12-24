@@ -67,6 +67,47 @@ describe('ChatSelectComponent', () => {
     expect(host.querySelector('.chat-select__label')?.textContent).toContain('Pick one');
   });
 
+  it('focuses the selected option and skips disabled options when navigating', () => {
+    fixture.componentInstance.value.set('b');
+    trigger().click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(optionEls()[1]);
+    optionEls()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    expect(document.activeElement).toBe(optionEls()[0]);
+  });
+
+  it('falls back to the first enabled option for a disabled selection', () => {
+    setSignalInput(fixture, 'options', [OPTS[2], OPTS[0]]);
+    fixture.componentInstance.value.set('c');
+    trigger().click();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(optionEls()[1]);
+  });
+
+  it('mounts inside the owning dialog and consumes Escape before it reaches the dialog', () => {
+    const dialog = document.createElement('dialog');
+    dialog.open = true;
+    document.body.append(dialog);
+    dialog.append(host);
+    try {
+      let escaped = false;
+      dialog.onkeydown = () => { escaped = true; };
+      trigger().click();
+      fixture.detectChanges();
+      const option = dialog.querySelector<HTMLElement>('[role=option]')!;
+      expect(document.activeElement).toBe(option);
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      option.dispatchEvent(escape);
+      fixture.detectChanges();
+      expect(escape.defaultPrevented).toBe(true);
+      expect(escaped).toBe(false);
+      expect(document.activeElement).toBe(trigger());
+      expect(dialog.querySelector('[role=listbox]')).toBeNull();
+    } finally {
+      dialog.remove();
+    }
+  });
+
   it('opens the menu on trigger click', () => {
     expect(menu()).toBeNull();
     trigger().click();

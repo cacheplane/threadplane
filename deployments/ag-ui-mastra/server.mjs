@@ -16,8 +16,8 @@
 // - An Observable error becomes a RUN_ERROR frame on the stream, not a
 //   dropped socket.
 import http from 'node:http';
-import { mkdirSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { mkdirSync, existsSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { MastraAgent } from '@ag-ui/mastra';
 import { createMastra } from './agents.mjs';
@@ -200,7 +200,8 @@ export function createAgUiServer() {
 // createAgUiServer() and bind an ephemeral port instead.
 const invokedDirectly =
   process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
 if (invokedDirectly) {
   const PORT = process.env.PORT ? Number(process.env.PORT) : 8321;
   createAgUiServer().listen(PORT, () => {
