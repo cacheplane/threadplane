@@ -134,8 +134,14 @@ export function checkExample(framework: string) {
           () => document.documentElement.scrollWidth <= innerWidth
         )
       ).toBe(true);
+      // The React build names its deployed folder; Angular's is set on assembly.
+      const base = framework === 'react' ? '/render/intelligent-ui/react/' : '/';
       expect(assets).toEqual(
-        expect.arrayContaining(['/runtime/engine.wasm', '/runtime/worker.js'])
+        expect.arrayContaining(
+          ['main.js', 'runtime/engine.wasm', 'runtime/worker.js'].map(
+            (file) => base + file
+          )
+        )
       );
       expect(errors).toEqual([]);
     }
