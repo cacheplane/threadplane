@@ -152,13 +152,16 @@ export function locateBlocks(
   const blocks = new Map<number, InteractiveAnswerPart>();
   if (!document.content.includes(limits.language)) return blocks;
   const overlong = document.content.length > limits.messageUnits;
+  // Match the Markdown tree's line endings. The size limit still applies
+  // to the original message, including both code units of each CRLF.
+  const content = document.content.replace(/\r\n?/g, '\n');
   let index = 0;
   // A Markdown parser implicitly closes open fences at EOF. A UI must have an
   // explicit closing line, including when the last line has no trailing LF.
   const check =
     document.phase === 'complete' ? createParser() : undefined;
-  check?.push(document.content + '\n');
-  const fences = scanFences(document.content);
+  check?.push(content + '\n');
+  const fences = scanFences(content);
   // The scan knows fences only and the parser knows blocks. When they count
   // the designated fences differently (one sits inside an HTML block, say),
   // a node cannot be paired with its lines, so no block is interactive.
