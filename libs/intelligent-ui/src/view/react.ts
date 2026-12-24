@@ -3,6 +3,7 @@
 import {
   createElement,
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -21,6 +22,7 @@ import {
   type AnswerSource,
 } from '../binding.js';
 import type { InteractivePart } from '../part-feed.js';
+import type { AnswerSettings } from '../settings.js';
 import { useAnswer, usePartAnswer } from '../react-hooks.js';
 import {
   createAnswerView,
@@ -30,6 +32,7 @@ import {
   type RangeMount,
 } from './dom.js';
 import { mergeLabels, type AnswerLabels } from './labels.js';
+import { createSettingsReporter } from './settings-report.js';
 import { installAnswerStyles } from './styles.js';
 
 /** Controls an application replaces in the default renderer. */
@@ -134,6 +137,11 @@ export type IntelligentAnswerProps = {
        * different messages.
        */
       readonly rowId?: string;
+      /**
+       * Remembers where people leave the controls. It needs `rowId`. See
+       * `createAnswerSettings`.
+       */
+      readonly settings?: AnswerSettings;
       readonly source?: never;
     }
   | {
@@ -141,6 +149,7 @@ export type IntelligentAnswerProps = {
       readonly source: AnswerSource;
       readonly part?: never;
       readonly rowId?: never;
+      readonly settings?: never;
     }
 );
 
@@ -224,10 +233,40 @@ function useOwnElement() {
 function PartAnswer(
   props: IntelligentAnswerProps & { readonly part: InteractivePart }
 ) {
-  const { part, rowId, options } = props;
+  const { part, rowId, options, settings } = props;
   const [host, own] = useOwnElement();
   const answer = usePartAnswer(part, { ...watchOwn(options, own), rowId });
-  return createElement(Shell, { ...props, host, answer, phase: part.phase });
+  // What the reporter reads when a message is sent.
+  const now = useRef({ settings, rowId, part });
+  useLayoutEffect(() => {
+    now.current = { settings, rowId, part };
+  });
+  const [reporter] = useState(() =>
+    createSettingsReporter(
+      () => now.current.settings,
+      () => ({ message: now.current.rowId, block: now.current.part.index })
+    )
+  );
+  const shown =
+    part.phase === 'incomplete' || answer.status === 'error'
+      ? null
+      : answer.frame;
+  useLayoutEffect(() => reporter.frame(shown), [reporter, shown]);
+  useEffect(() => reporter.release, [reporter]);
+  const send = answer.input;
+  const input = useCallback<AnswerInput>(
+    (index, value) => {
+      reporter.used();
+      send(index, value);
+    },
+    [reporter, send]
+  );
+  return createElement(Shell, {
+    ...props,
+    host,
+    answer: { ...answer, input },
+    phase: part.phase,
+  });
 }
 function SourceAnswer(
   props: IntelligentAnswerProps & { readonly source: AnswerSource }

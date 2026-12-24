@@ -7,7 +7,9 @@
     "check": "tsc --noEmit"
   },
   "dependencies": {
+    "@remotion/bundler": "4.0.545",
     "@remotion/cli": "4.0.545",
+    "@remotion/renderer": "4.0.545",
     "lucide-react": "1.77.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

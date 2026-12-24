@@ -97,11 +97,17 @@ export function assertDeferredChatFeatures(stats) {
   const initial = paths(shippedInputs(stats, undefined, false));
   const all = paths(shippedInputs(stats));
   const inspectors = 'threadplane-angular-chat-debug-inspectors.mjs';
+  const inspectorsEntry = /threadplane-angular-chat-debug-inspectors\.mjs$/;
   assert.ok(all.some(path => path.endsWith(inspectors)), 'Missing reachable Devtools inspectors');
   assert.ok(all.some(path => path.includes('@json-render/core/')), 'Missing reachable json-render runtime');
   const eager = initial.filter(path => path.endsWith(inspectors) ||
     path.includes('@json-render/core/') || path.includes('/zod/'));
   assert.equal(eager.length, 0, `Eager Chat dependencies: ${eager.slice(0, 4).join(', ')}`);
+  // Opening Devtools must not load A2UI. An app that also renders A2UI holds the
+  // engine in a shared chunk, so follow the chunks the inspectors import too.
+  const engine = paths(shippedInputs(stats, inspectorsEntry, false))
+    .filter(path => path.includes('@threadplane/a2ui/') || path.endsWith('/engine.generated.js'));
+  assert.equal(engine.length, 0, `Devtools inspectors load the A2UI engine: ${engine.slice(0, 4).join(', ')}`);
 }
 
 /**

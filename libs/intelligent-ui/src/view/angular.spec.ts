@@ -15,6 +15,7 @@ import {
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import type { ChatIntelligentUiRenderer } from '@threadplane/angular/chat';
 import {
+  createAnswerSettings,
   AnswerViewComponent,
   IntelligentAnswerComponent,
   injectPartAnswer,
@@ -645,3 +646,38 @@ test.each(recordedTurns)(
   },
   30000
 );
+
+test('a used block is listed with its values until it starts over or leaves, and nothing is sent', async () => {
+  const settings = createAnswerSettings();
+  const h = runtime();
+  const { el, set, fixture } = mount(IntelligentAnswerComponent, {
+    part: block('complete'),
+    rowId: 'a1',
+    settings,
+    options: { loadRuntime: h.loadRuntime },
+  });
+  const shown = () =>
+    vi.waitFor(() => {
+      fixture.detectChanges();
+      return must(rangeOf(el, 'Copies'));
+    }, slow);
+  const use = (range: HTMLInputElement) => {
+    range.value = '40';
+    range.dispatchEvent(new Event('input'));
+  };
+  const range = await shown();
+  expect(settings.read()).toEqual([]);
+  use(range);
+  expect(settings.read()).toEqual([
+    { message: 'a1', block: 0, controls: [{ label: 'Copies', value: 30 }], shows: [] },
+  ]);
+  // The same key in another message is another block.
+  set({ rowId: 'a2' });
+  const next = await shown();
+  expect(settings.read()).toEqual([]);
+  use(next);
+  expect(settings.read().map((b) => b.message)).toEqual(['a2']);
+  fixture.destroy();
+  expect(settings.read()).toEqual([]);
+  expect(request).not.toHaveBeenCalled();
+});

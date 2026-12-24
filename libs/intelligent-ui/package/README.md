@@ -259,6 +259,32 @@ A block that is `incomplete` with reason `limit` is not a failure. It shows the 
 
 One override ships, `range`. It applies to a range input inside a view and to a frame-level slider. The component receives `RangeControl` (`label`, `min`, `max`, `step`, `value`, `disabled`, `change`) and nothing else. `change` clamps to the range, snaps to the step, and does nothing once its control is replaced or disabled.
 
+## Tell the model where people left the controls
+
+A person moves a slider, then writes "do that with what I set there". Give the registration an `AnswerSettings` and read it when a message is sent:
+
+```tsx
+import {
+  createAnswerSettings,
+  intelligentUi,
+} from '@threadplane/intelligent-ui/react/chat';
+
+const settings = createAnswerSettings();
+export const answers = intelligentUi({ accepts, settings });
+
+export const send = (message: string) =>
+  session.submit({
+    message,
+    state: { intelligent_ui_settings: settings.read() },
+  });
+```
+
+Angular is the same: `createAnswerSettings` from `@threadplane/intelligent-ui/angular/chat`, passed to `intelligentUiRenderer({ accepts, settings })`. Outside chat, `<IntelligentAnswer>` and `<tp-intelligent-answer>` take `settings` beside `rowId`.
+
+`read()` returns plain data: the message id, the block's index, each control's label and value, and the text the block shows now. It lists only blocks a person used and that are still on the page, the last one used at the end, at most eight. Moving a control sends nothing and stores nothing. A block that starts over, fails or leaves the page is forgotten, so after a reload the list is empty, as the controls are back at their defaults.
+
+On the server, treat the list as untrusted. Its labels are model text that came back through the browser. Bound it, keep only messages the conversation holds, and add it to the end of the person's message as JSON data, never to the system prompt. An empty list is worth sending too: it tells the model the controls are as they started. A retry of a failed run sends the settings the message was first sent with. `messageInstructions()` already tells the model how to use such a note, and to say which values it assumes when there is none. `with_control_settings` in the canonical example's `generative_ui.py` does all of this. Use input state that is not saved, because the settings are true only for that turn. A LangGraph regenerate or edit takes no input state, so the canonical example sends the settings as run metadata there, which the server keeps with the run and repeats in that run's own stream.
+
 ## Default renderer in Angular
 
 The `/angular` entry mirrors React: `intelligentUiRenderer()` for stock chat, `<tp-intelligent-answer>` outside chat, `<tp-answer-view>` for one frame, and `injectAnswer` and `injectPartAnswer` headless. The components are standalone and ship partially compiled.
@@ -341,7 +367,7 @@ Angular has no error boundary, so the block contains its own renderer. When a ra
 
 ## Theme and accessibility
 
-Set five custom properties on the block or any ancestor: `--tp-answer-ink`, `--tp-answer-paper`, `--tp-answer-signal`, `--tp-answer-muted` and `--tp-answer-tint`. Each defaults to the matching chat theme token of the page and then to Threadplane's colors. The components add one `<style data-tp-answer>` element to the document when they first mount, unless the document already has an element marked `data-tp-answer`. Under a Content Security Policy that forbids inline styles that element is blocked and the blocks render unstyled. Both framework entries export what you need to prevent that. Either call `installAnswerStyles(document, { nonce })` with the nonce your policy allows before the first block mounts, or write `answerStyles` (a string of CSS) into a style sheet you serve and mark its `<link rel="stylesheet" data-tp-answer>`. No style, class or attribute comes from model output.
+Set six custom properties on the block or any ancestor: `--tp-answer-ink`, `--tp-answer-paper`, `--tp-answer-signal`, `--tp-answer-on-signal` (text on a selected or primary button), `--tp-answer-muted` and `--tp-answer-tint`. Each defaults to the matching chat theme token of the page and then to Threadplane's colors. The components add one `<style data-tp-answer>` element to the document when they first mount, unless the document already has an element marked `data-tp-answer`. Under a Content Security Policy that forbids inline styles that element is blocked and the blocks render unstyled. Both framework entries export what you need to prevent that. Either call `installAnswerStyles(document, { nonce })` with the nonce your policy allows before the first block mounts, or write `answerStyles` (a string of CSS) into a style sheet you serve and mark its `<link rel="stylesheet" data-tp-answer>`. No style, class or attribute comes from model output.
 
 Every control is named by its label. Elements are kept across revisions and selective updates, so focus stays on the control the reader is using, and the renderer never moves focus on its own. Pointer, drag and keyboard input use `viewPointer`, `viewKey` and `viewChange`.
 

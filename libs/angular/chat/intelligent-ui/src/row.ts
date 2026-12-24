@@ -105,13 +105,16 @@ function trackedMarkdown(
     const before = prior?.document;
     if (prior && before?.generation === document.generation && before.phase === document.phase &&
       before.content === document.content) return prior;
+    let delta = document.content;
     if (parser && before?.generation === document.generation && before.phase === 'streaming' &&
       document.content.startsWith(before.content)) {
-      parser.push(document.content.slice(before.content.length));
+      delta = document.content.slice(before.content.length);
+      // A trailing CR already supplied the newline for a split CRLF.
+      if (before.content.endsWith('\r')) delta = delta.replace(/^\n/, '');
     } else {
       parser = createParser();
-      parser.push(document.content);
     }
+    parser.push(delta.replace(/\r\n?/g, '\n'));
     if (document.phase === 'complete') parser.finish();
     // The tracker reads node fields only, so the parser's own tree will do.
     return (prior = { document, root: parser.root as unknown as MarkdownSnapshot['root'] });

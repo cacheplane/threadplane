@@ -79,7 +79,33 @@ The example passes the same agent from `injectAgent()` to `<chat>` and `<chat-de
 
 <ExampleCode file="debug.component.ts" />
 
-The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well as `state()`. The Timeline tab appears whenever the agent can report checkpoints. A LangGraph session created with `historyState: true` publishes an empty list from the start, so the tab shows its empty state before the first turn and fills as the thread saves states. While `checkpoints()` is `undefined`, as it stays on a session created without `historyState` and on a backend that keeps no history, the panel shows the State tab alone.
+The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well as `state()`. The Timeline tab appears whenever the agent can report checkpoints. A LangGraph session created with `historyState: true` publishes an empty list from the start, so the tab shows its empty state before the first turn and fills as the thread saves states. While `checkpoints()` is `undefined`, as it stays on a session created without `historyState` and on a backend that keeps no history, the panel has no Timeline tab.
+
+## The A2UI tab
+
+When the chat rejects an A2UI message, it shows `This interactive message is unavailable.` in place of the message. In development, the A2UI tab and the browser console tell you why.
+
+In a development build, a chat that has an A2UI renderer, set with `[a2ui]="a2ui"` where the component declares `a2ui = a2uiRenderer();`, inspects each A2UI message when it finishes streaming, or as soon as the chat rejects it. Without a renderer, the content is shown as text and nothing is inspected. It prints one console line for each finding, with `console.error` for an error and `console.warn` for a warning. A rejected line prints like this:
+
+```text
+[threadplane] A2UI message not drawn: line 2, /updateComponents/components/1/foo ("t"): Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'
+```
+
+While the page is rendering at least one A2UI message, the panel adds an `A2UI` tab after the other tabs. It reads `A2UI · n` when `n` messages have an error. The console line does not name the message, but each row of the tab does: `Message 2` is the second entry in the agent's `messages()`, a count that includes tool messages. The tab lists only the A2UI messages that the page is rendering now, so rows go away when you switch conversations. Rows are newest first, and each one shows an outcome:
+
+| Outcome | Meaning |
+| --- | --- |
+| `Streaming…` | The message is still arriving. |
+| `Not drawn` | The chat draws none of the message. |
+| `1 surface not drawn`, `n surfaces not drawn` | An error stops those surfaces from being drawn. Other surfaces of the same message may still draw. |
+| `Drawn, 1 warning`, `Drawn, n warnings` | The message is drawn, with warnings to read. |
+| `Drawn` | No problems were found. |
+
+Under the outcome, each finding lists `Error` or `Warning`, its code and text, and, where they are known, the line, surface, component, path and offending source line. The console and the tab both stop at the first 50 findings of a message, errors first, and then say in one more line how many are left. A message with more than 500 components is not inspected. One console warning says so, and the message has no row in the tab once it finishes streaming. If a runtime option changes on a finished message, such as a catalog that your app registers late, the message is inspected again and its row is updated.
+
+Production builds do not inspect, print or record anything, so the tab never appears there. Server rendering prints and records nothing either. A test or story that renders a rejected A2UI message on purpose now prints a `console.error` in development, and no option turns these lines off. If your suite fails on console errors, assert that line for such a fixture.
+
+To check a message in a test or an evaluation without rendering it, call `inspectA2uiMessage` from `@threadplane/a2ui`. It returns the findings for a message string. See [Parsing and inspecting frames](/docs/angular/a2ui/reference/parser-resolver-guards).
 
 ## Resizing the panel
 
@@ -141,7 +167,7 @@ The footer button appears only when an agent is bound and the debug entry point 
 
 ## Production bundles
 
-Importing `ChatDebugComponent` from `@threadplane/angular/chat/debug` includes the launcher and saved preferences at startup. The first time the panel opens with an agent, Angular loads the dock controls and the Timeline, State and Decisions inspectors together. A saved open preference or `[defaultOpen]="true"` can trigger that request on page load.
+Importing `ChatDebugComponent` from `@threadplane/angular/chat/debug` includes the launcher and saved preferences at startup. The first time the panel opens with an agent, Angular loads the dock controls and the inspectors for all of its tabs together. A saved open preference or `[defaultOpen]="true"` can trigger that request on page load.
 
 The sidenav also defers the launcher. It offers Devtools in development and in builds that explicitly define `THREADPLANE_CHAT_DEBUG` as `true`. The canonical Angular demo sets the flag to `false` for `production` and `true` for `production-debug`.
 

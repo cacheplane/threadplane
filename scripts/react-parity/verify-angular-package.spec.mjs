@@ -92,7 +92,7 @@ test('Angular consumer refuses missing or mixed-major toolchain entries', () => 
 test('configured Chat keeps inspectors and json-render reachable only through lazy chunks', () => {
   const stats = { outputs: {
     'main.js': { entryPoint: 'src/main.ts', imports: [{ path: 'optional.js', kind: 'dynamic-import' }], inputs: {} },
-    'optional.js': { inputs: {
+    'optional.js': { entryPoint: 'node_modules/@threadplane/angular/fesm2022/threadplane-angular-chat-debug-inspectors.mjs', inputs: {
       'node_modules/@threadplane/angular/fesm2022/threadplane-angular-chat-debug-inspectors.mjs': { bytesInOutput: 20 },
       'node_modules/@json-render/core/dist/index.mjs': { bytesInOutput: 5 },
     } },
@@ -105,6 +105,24 @@ test('configured Chat keeps inspectors and json-render reachable only through la
   stats.outputs['main.js'].inputs = {};
   stats.outputs['main.js'].imports = [];
   assert.throws(() => angularVerifier.assertDeferredChatFeatures(stats), /Missing/);
+});
+test('Devtools inspectors never load the A2UI engine, directly or through a shared chunk', () => {
+  const inspectors = 'node_modules/@threadplane/angular/fesm2022/threadplane-angular-chat-debug-inspectors.mjs';
+  const outputs = {
+    'main.js': { entryPoint: 'src/main.ts', imports: [
+      { path: 'inspectors.js', kind: 'dynamic-import' },
+      { path: 'form.js', kind: 'dynamic-import' },
+    ], inputs: {} },
+    'inspectors.js': { entryPoint: inspectors, imports: [], inputs: { [inspectors]: { bytesInOutput: 20 } } },
+    'form.js': { imports: [{ path: 'shared.js', kind: 'import-statement' }], inputs: { 'node_modules/@json-render/core/dist/index.mjs': { bytesInOutput: 5 } } },
+    'shared.js': { inputs: { 'node_modules/@threadplane/a2ui/src/v1/engine.generated.js': { bytesInOutput: 10 } } },
+  };
+  angularVerifier.assertDeferredChatFeatures({ outputs });
+  outputs['inspectors.js'].imports.push({ path: 'shared.js', kind: 'import-statement' });
+  assert.throws(() => angularVerifier.assertDeferredChatFeatures({ outputs }), /Devtools inspectors load the A2UI engine: .*engine\.generated\.js/);
+  outputs['inspectors.js'].imports = [];
+  outputs['inspectors.js'].inputs['node_modules/@threadplane/a2ui/src/index.js'] = { bytesInOutput: 1 };
+  assert.throws(() => angularVerifier.assertDeferredChatFeatures({ outputs }), /Devtools inspectors load the A2UI engine/);
 });
 test('configured Chat keeps the interactive block code reachable only through lazy chunks', () => {
   const content = 'node_modules/@threadplane/content/src/messages/';

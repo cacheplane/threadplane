@@ -103,6 +103,18 @@ function contractViolationReason(
 }
 
 /**
+ * Line endings as LF; the parser throws on a CR in a fence's opening line.
+ * `prior` is the source already pushed, so an LF completing its CR is dropped.
+ * Mirrors the private helper in `libs/content/src/markdown/create-markdown.ts`.
+ */
+function parserText(source: string, prior = ''): string {
+  return (prior.endsWith('\r') ? source.replace(/^\n/, '') : source).replace(
+    /\r\n?/g,
+    '\n'
+  );
+}
+
+/**
  * Renders one explicitly-versioned markdown document through the shared view
  * registry. A generation owns one parser session; append-only updates preserve
  * parser and subtree identity, while generation changes replace the session.
@@ -202,7 +214,7 @@ export class ChatStreamingMdComponent {
 
     const parser = this.parser as PartialMarkdownParser;
     const delta = supplied.content.slice(prior.content.length);
-    if (delta.length > 0) parser.push(delta);
+    if (delta.length > 0) parser.push(parserText(delta, prior.content));
     if (supplied.phase === 'complete') parser.finish();
     this.materializedRoot = materialize(
       parser.root
@@ -212,7 +224,7 @@ export class ChatStreamingMdComponent {
 
   private replaceFrom(supplied: StreamingMarkdownDocument): void {
     const parser = this.createParser();
-    parser.push(supplied.content);
+    parser.push(parserText(supplied.content));
     if (supplied.phase === 'complete') parser.finish();
     const root = materialize(parser.root) as MarkdownDocumentNode | null;
 

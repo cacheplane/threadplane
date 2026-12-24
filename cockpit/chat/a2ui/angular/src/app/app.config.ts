@@ -23,6 +23,7 @@ export const appConfig: ApplicationConfig = {
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             throttle: 16,
             // The graph also runs a background title model after each visible turn.
             transcriptNodeNames: ['build_form', 'search_flights', 'confirm_booking'],

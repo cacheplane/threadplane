@@ -457,7 +457,7 @@ Cost for a message with *N* blocks drops from *N* full-message Markdown parses p
 | **Lazy compile of durable source in the browser** (this release) | Works on every transport, including ones that buffer or have no server hook. Restores from history with no extra storage. Early interaction. | Babel in a lazy chunk. Runs on the caller's thread today. |
 | Trusted server artifacts | No compiler in the browser. One compile per answer. | Needs a durable, authenticated channel for programs, and a compiler-version stamp. Custom events and `state_update` are transient and already mean something else. Duplicates work when the server also validates. |
 
-This release ships the first and specifies the second. `Program` gains nothing yet; when server artifacts land they carry `{ language, compiler }` and the client refuses a mismatch and falls back to compiling the source. Moving the lazy compile into the existing worker is the next step and is tracked as an open risk: compile is bounded (65,536 units, 128 speculative parses, 32 revisions) but it is on the main thread.
+This release ships the first and specifies the second. `Program` gains nothing yet; when server artifacts land they carry `{ language, compiler }` and the client refuses a mismatch and falls back to compiling the source. The lazy compile stays on the main thread. Measured in Chromium on 18 recorded answers (300 to 1,034 characters, streamed by line): with a 6x CPU slowdown the first block's longest step is 21 ms and later blocks stay under 7 ms. The slowest input found, 60,000 characters of inner functions, blocks once for 62 ms, or 442 ms at 6x. That does not justify a second worker and its messages. Measure again if the limits (65,536 units, 128 speculative parses, 32 revisions) are raised.
 
 Authenticated history: the source is the message content, so it has exactly the authentication of the transcript. No second fetch and no answers endpoint.
 
@@ -617,14 +617,14 @@ Model output is never asserted byte for byte. Invariants are.
 
 ## 13. Open risks
 
-1. Browser compile runs on the caller's thread until it moves into the worker.
+1. Browser compile runs on the caller's thread. Recorded answers stay well under a 50 ms step; a hostile answer near the size limit can block a slow phone once for about 0.4 s (7.2).
 2. `ag-ui-langgraph` renames some records in its final snapshot. Two recorded live runs kept the assistant message ID, so the block did not restart. Tool-bearing turns were not captured.
 3. On AG-UI a non-last assistant message is stamped `success` before the run outcome is known, so its blocks can reach `complete` in a run that later fails.
 4. Guest deadlines are wall-clock. A throttled device can reject a valid block.
 5. CI runs the engine's lint, unit tests and package check in the Library quality lane. Its own browser suites and `verify-*` scripts still run locally only.
 6. Durable user edits are not restored.
 7. **Existing on main:** `@cacheplane/partial-markdown` 0.6.1 throws on any fenced code block whose opening line ends in a carriage return. One such message breaks the transcript in both chats, with or without this feature. It needs a parser fix or line-ending normalization.
-8. **Existing on main:** parsing a deeply nested JSON candidate is slow on the caller's thread (about 4.6 s at 3,000 levels). React chat contains the eventual failure; nothing caps the depth.
+8. JSON parsing time grew with the square of the number of nodes: a dashboard of 1,000 elements took 3 to 5 s on a fast laptop. `@cacheplane/json-stream` 0.1.2 and `@cacheplane/partial-json` 0.3.2 parse one large chunk in time proportional to its length. **Still open:** each update still reads the whole tree, so the total for an answer streamed in many small chunks grows faster than its length. Beyond about 2,000 levels, projecting the tree overflows the stack. React chat contains the failure; nothing caps the depth.
 9. The live model runs predate the `managed` default and the registration-only entries. Those are covered by replay in browsers, not by a paid run.
 
 ## 14. Left to the builder

@@ -1,6 +1,7 @@
 import { NetworkDiagram } from './NetworkDiagram';
 import {
   checkpointHistory,
+  liveEvaluationFlow,
   renderEventFlow,
   toolViewFlow,
 } from './teaching-flows';
@@ -15,4 +16,8 @@ export function RenderEventFlow() {
 
 export function CheckpointHistory() {
   return <NetworkDiagram definition={checkpointHistory} />;
+}
+
+export function LiveEvaluationFlow() {
+  return <NetworkDiagram definition={liveEvaluationFlow} />;
 }

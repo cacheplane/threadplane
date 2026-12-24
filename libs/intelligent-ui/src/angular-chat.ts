@@ -15,17 +15,25 @@ import { IntelligentAnswerComponent } from './view/angular.js';
 import type { AnswerComponents } from './view/angular.js';
 import type { AnswerLabels } from './view/labels.js';
 import { chatOptions, createPreload } from './preload.js';
+import type { AnswerSettings } from './settings.js';
 
 export type { AnswerBindingOptions, WorkerPolicy } from './binding.js';
 export type { InteractivePart } from './part-feed.js';
 export type { AnswerComponents, AnswerRange } from './view/angular.js';
 export type { RangeControl } from './view/range.js';
 export type { AnswerLabels } from './view/labels.js';
+export {
+  createAnswerSettings,
+  type AnswerBlockSettings,
+  type AnswerControl,
+  type AnswerSettings,
+} from './settings.js';
 
 interface Registration {
   readonly components?: AnswerComponents;
   readonly labels?: Partial<AnswerLabels>;
   readonly options?: AnswerBindingOptions;
+  readonly settings?: AnswerSettings;
   readonly preload?: () => void;
 }
 // What the placeholders say before the renderer, which owns the defaults,
@@ -49,6 +57,7 @@ const UNAVAILABLE = 'This interactive block is unavailable.';
         [components]="registration().components"
         [labels]="text()"
         [options]="registration().options"
+        [settings]="registration().settings"
       />
     } @loading {
       <div class="tp-answer" aria-busy="true">
@@ -130,6 +139,11 @@ export interface IntelligentUiRendererOptions<M> {
    * ```
    */
   readonly options?: AnswerBindingOptions;
+  /**
+   * Remembers where people leave the controls of these blocks, for the next
+   * message. Left out, nothing is remembered. See `createAnswerSettings`.
+   */
+  readonly settings?: AnswerSettings;
 }
 /** The value of `[intelligentUi]` on `<chat>`, `<chat-popup>` and `<chat-sidebar>`. */
 export interface IntelligentUiRenderer<M> {
@@ -148,12 +162,13 @@ export interface IntelligentUiRenderer<M> {
 export function intelligentUiRenderer<M extends { readonly id: string }>(
   options: IntelligentUiRendererOptions<M>
 ): IntelligentUiRenderer<M> {
-  const { accepts, components, labels } = options;
+  const { accepts, components, labels, settings } = options;
   const binding = chatOptions(options.options);
   const registration: Registration = {
     components,
     labels,
     options: binding,
+    settings,
     preload: createPreload(binding),
   };
   return {

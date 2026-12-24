@@ -1,9 +1,9 @@
 // AG-UI HTTP/SSE hosting service for Mastra agents (Lane B).
 //
-// Upstream @ag-ui/mastra ships NO plain AG-UI HTTP endpoint — only the
-// in-process `MastraAgent` bridge and a mount for its own chat frontend
-// runtime. This hand-written service is the missing piece: it subscribes to
-// `MastraAgent.run(input)` (the raw AG-UI event Observable) and encodes each
+// Upstream @ag-ui/mastra ships NO plain AG-UI HTTP endpoint (still true at
+// 2.1.1) — only the in-process `MastraAgent` bridge and a mount for its own
+// chat frontend runtime. This hand-written service is the missing piece: it
+// subscribes to `MastraAgent.run(input)` (the raw AG-UI event Observable) and encodes each
 // event as an SSE `data: {json}` frame — exactly what @ag-ui/client's
 // HttpAgent consumes, and exactly what the Python lane's FastAPI bridges
 // emit for the other runtimes.
@@ -24,6 +24,7 @@ import { createMastra } from './agents.mjs';
 import { createSubagentInjector, createBridgeCapability } from './subagent-emitter.mjs';
 import { withDelegationTee } from './streaming-tee.mjs';
 import { beginTurn } from './edit-truncation.mjs';
+import { interruptNotices, withNativeResume } from './interrupt-compat.mjs';
 
 // Process-wide, so the stand-down latch survives across runs: once the
 // installed @ag-ui/mastra is seen emitting SUBAGENT_* itself, every later run
@@ -52,6 +53,12 @@ function json(res, status, body) {
   res.writeHead(status, { 'content-type': 'application/json' });
   res.end(JSON.stringify(body));
 }
+
+const SSE_HEADERS = {
+  'content-type': 'text/event-stream',
+  'cache-control': 'no-cache',
+  connection: 'keep-alive',
+};
 
 // #region sse-frame
 /** One SSE frame per AG-UI event — the wire shape @ag-ui/client parses. */
@@ -104,6 +111,19 @@ export function createAgUiServer() {
       return;
     }
 
+    // @ag-ui/mastra 2.x reads a resume only from top-level `resume`; a
+    // legacy `forwardedProps.command` resume is rewritten into that shape.
+    // A malformed command ends the run on the stream with RUN_ERROR, as it
+    // did when the 1.x bridge read the command itself.
+    try {
+      input = withNativeResume(input);
+    } catch (err) {
+      res.writeHead(200, SSE_HEADERS);
+      res.write(sseFrame({ type: 'RUN_STARTED', threadId: input.threadId, runId: input.runId }));
+      res.end(sseFrame({ type: 'RUN_ERROR', message: String(err?.message ?? err) }));
+      return;
+    }
+
     // An edit or a regenerate replaces its turn: drop from memory what the
     // request dropped and put working memory back as it was before. `rewound`
     // is that restored state. The bridge writes the request's state into
@@ -119,11 +139,7 @@ export function createAgUiServer() {
       return;
     }
 
-    res.writeHead(200, {
-      'content-type': 'text/event-stream',
-      'cache-control': 'no-cache',
-      connection: 'keep-alive',
-    });
+    res.writeHead(200, SSE_HEADERS);
 
     // #region run-and-stream
     // One injector per run with two inputs, both writing through the same
@@ -136,7 +152,13 @@ export function createAgUiServer() {
     // - `eventsFor()`: the bridge's own AG-UI events, with its later buffered
     //   TOOL_CALL_START/ARGS/END copies for a synthesized id dropped.
     const injector = createSubagentInjector(bridgeCapability);
-    const write = (event) => res.write(sseFrame(event));
+    // @ag-ui/mastra 2.x ends a suspended run with the interrupt outcome only;
+    // the `CUSTOM on_interrupt` notice 1.x sent with it is rebuilt here, just
+    // ahead of that RUN_FINISHED (see interrupt-compat.mjs).
+    const write = (event) => {
+      for (const notice of interruptNotices(event)) res.write(sseFrame(notice));
+      res.write(sseFrame(event));
+    };
     const observe = (chunk) => {
       for (const e of injector.chunk(chunk)) write(e);
     };
@@ -151,40 +173,8 @@ export function createAgUiServer() {
       resourceId: input.threadId,
     });
 
-    // The examples send the original Mastra command. Bridge 2.x accepts
-    // AG-UI resume entries keyed by the suspended run and tool call.
-    const command = input.forwardedProps?.command;
-    const pending = command?.interruptEvent;
-    if (
-      input.resume === undefined &&
-      typeof pending?.runId === 'string' && pending.runId &&
-      typeof pending.toolCallId === 'string' && pending.toolCallId &&
-      command.resume !== undefined
-    ) {
-      input = {
-        ...input,
-        resume: [{
-          interruptId: `${pending.runId}::${pending.toolCallId}`,
-          status: 'resolved',
-          payload: command.resume,
-        }],
-      };
-    }
     const sub = bridge.run(input).subscribe({
       next: (event) => {
-        // Preserve the notice older clients read before the terminal outcome.
-        if (event.type === 'RUN_FINISHED' && event.outcome?.type === 'interrupt') {
-          for (const interrupt of event.outcome.interrupts) {
-            const data = interrupt.metadata?.mastra;
-            if (data?.type === 'mastra_suspend') {
-              write({
-                type: 'CUSTOM',
-                name: 'on_interrupt',
-                value: JSON.stringify({ ...data, toolCallId: interrupt.toolCallId, subagentRunId: interrupt.subagentRunId }),
-              });
-            }
-          }
-        }
         for (const e of injector.eventsFor(event)) write(e);
         if (rewound !== undefined && event.type === 'RUN_STARTED')
           write({ type: 'STATE_SNAPSHOT', snapshot: rewound });

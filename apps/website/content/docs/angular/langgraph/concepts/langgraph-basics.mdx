@@ -209,8 +209,8 @@ def propose_action(state: State) -> dict:
     }
 
 def execute_action(state: State) -> dict:
-    # Only runs after human approves
-    if not state.get("approval", {}).get("approved"):
+    # Only a real True counts as approval
+    if state.get("approval", {}).get("approved") is not True:
         return {"messages": [{"role": "assistant", "content": "Email cancelled."}]}
     send_email(state["pending_action"])
     return {"messages": [{"role": "assistant", "content": "Email sent."}]}

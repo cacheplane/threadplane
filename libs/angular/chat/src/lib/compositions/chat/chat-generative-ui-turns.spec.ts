@@ -352,6 +352,19 @@ describe('ChatComponent [intelligentUi]', () => {
     expect(view.copyText('a')).toBe(content);
   });
 
+  it('tracks a block across a split CRLF and copies only the prose', async () => {
+    const content = (intro + fence('first\nsecond') + '\n\nDone.').replaceAll('\n', '\r\n');
+    const split = content.indexOf('first\r') + 'first\r'.length;
+    const view = await mount(
+      [assistant('a', content.slice(0, split), streamingDelivery('run'))],
+      { intelligentUi: renderer() },
+    );
+    await view.publish([assistant('a', content, done)]);
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0].part()).toMatchObject({ phase: 'complete', source: 'first\nsecond' });
+    expect(view.copyText('a')).toBe('Fuel first.\n\nDone.');
+  });
+
   it('keeps a block instance across streaming updates and replaces it with its epoch', async () => {
     const streaming = streamingDelivery('run');
     const view = await mount(

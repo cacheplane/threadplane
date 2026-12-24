@@ -11,12 +11,19 @@ import type { InteractivePart } from './part-feed.js';
 import type { AnswerComponents } from './view/react.js';
 import type { AnswerLabels } from './view/labels.js';
 import { chatOptions, createPreload } from './preload.js';
+import type { AnswerSettings } from './settings.js';
 
 export type { AnswerBindingOptions, WorkerPolicy } from './binding.js';
 export type { InteractivePart } from './part-feed.js';
 export type { AnswerComponents } from './view/react.js';
 export type { RangeControl } from './view/range.js';
 export type { AnswerLabels } from './view/labels.js';
+export {
+  createAnswerSettings,
+  type AnswerBlockSettings,
+  type AnswerControl,
+  type AnswerSettings,
+} from './settings.js';
 
 // The renderer, the feed and everything behind them load with the first
 // authorized block. A transcript without one never asks for this module.
@@ -61,6 +68,11 @@ export interface IntelligentUiOptions<M, P = never> {
    */
   readonly options?: AnswerBindingOptions;
   /**
+   * Remembers where people leave the controls of these blocks, for the next
+   * message. Left out, nothing is remembered. See `createAnswerSettings`.
+   */
+  readonly settings?: AnswerSettings;
+  /**
    * `createMessageParts` from `@threadplane/content/message-parts`, handed
    * to chat unchanged as the slot's `parts`. Leave it out and chat loads the
    * block tracker the first time an authorized message names the block
@@ -101,7 +113,7 @@ export interface IntelligentUiSlot<M, P = never> {
 export function intelligentUi<M extends { readonly id: string }, P = never>(
   options: IntelligentUiOptions<M, P>
 ): IntelligentUiSlot<M, P> {
-  const { accepts, components, labels, parts } = options;
+  const { accepts, components, labels, parts, settings } = options;
   const binding = chatOptions(options.options);
   const preload = createPreload(binding);
   function render(props: IntelligentUiPartProps<M>): ReactNode {
@@ -130,6 +142,7 @@ export function intelligentUi<M extends { readonly id: string }, P = never>(
         components,
         labels: merged,
         options: binding,
+        settings,
       })
     );
   }

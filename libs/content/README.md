@@ -10,11 +10,11 @@ using the locked `@cacheplane/partial-markdown` 0.6.1 parser. The root stays emp
 Install it yourself only when your own code imports from it, and keep it on the same version as `@threadplane/core`.
 
 ```bash
-npm install --save-exact @threadplane/content@0.5.0-rc.2 @threadplane/core@0.5.0-rc.2
+npm install --save-exact @threadplane/content@0.5.0-rc.3 @threadplane/core@0.5.0-rc.3
 ```
 
 `/json` exports `createJson`, an application-owned incremental JSON document using
-the exact `@cacheplane/json-stream` 0.1.1 kernel. It follows the Markdown document
+the exact `@cacheplane/json-stream` 0.1.2 kernel. It follows the Markdown document
 contract: explicit generation, source phase and content; suffix-only updates;
 cached immutable snapshots; subscriptions; terminal disposal outside views.
 

@@ -1094,6 +1094,19 @@ describe('withRerunPreference — regenerate and edit', () => {
     });
   });
 
+  it('sends where the person left the controls beside the preference, read when the run starts', () => {
+    const { session, regenerate, edit } = fakeSession();
+    const used = [{ message: 'a1', block: 0, controls: [{ label: 'MPG', value: 31 }], shows: [] }];
+    let metadata = {};
+    const derived = withRerunPreference(session, () => 'intelligent-ui', undefined, () => metadata);
+    metadata = { intelligent_ui_settings: used };
+    void derived.regenerate?.('a2');
+    void derived.edit?.('u2', 'Again');
+    const sent = { metadata: { gen_ui_mode: 'intelligent-ui', intelligent_ui_settings: used } };
+    expect(regenerate).toHaveBeenCalledWith('a2', sent);
+    expect(edit).toHaveBeenCalledWith('u2', 'Again', sent);
+  });
+
   it('tells the record which turn is open, without the prompt that turn sends again, and ends it with the run', async () => {
     const { session, settle } = fakeSession();
     const events: string[] = [];

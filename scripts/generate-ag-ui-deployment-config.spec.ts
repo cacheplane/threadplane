@@ -1,5 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import {
+  existsSync,
   mkdtempSync,
   mkdirSync,
   writeFileSync,
@@ -129,7 +130,7 @@ describe('generateAgUiDeployment', () => {
       'from deps.subagents.src.streaming.subagent_emitting_agent import SubagentEmittingAgent'
     );
     expect(server).toContain(
-      'SubagentEmittingAgent(name="subagents", graph=subagents_graph)'
+      'SubagentEmittingAgent(name="subagents", graph=subagents_graph, emit_raw_events=False)'
     );
     expect(server).not.toContain('LangGraphAgent(name="subagents"');
     // Every LangGraph topic in the repo mounts a subclass now (each owns a
@@ -168,20 +169,48 @@ describe('generateAgUiDeployment', () => {
     // The ordinary endpoint mounts the topic's own copy of EditForkingAgent,
     // aliased because every LangGraph topic owns a class of that name.
     expect(server).toContain(
-      'interrupts_EditForkingAgent(name="interrupts", graph=interrupts_graph)'
+      'interrupts_EditForkingAgent(name="interrupts", graph=interrupts_graph, emit_raw_events=False)'
     );
     expect(server).toContain('path="/agent/interrupts"');
     expect(server).toContain(
       'from deps.interrupts.src.native_agent import NativeRefundAgent'
     );
     expect(server).toContain(
-      'NativeRefundAgent(name="interrupts", graph=interrupts_graph)'
+      'NativeRefundAgent(name="interrupts", graph=interrupts_graph, emit_raw_events=False)'
     );
     expect(server).toContain('path="/agent/interrupts/native"');
     expect(server).not.toContain('path="/agent/streaming/native"');
     expect(
       statSync(join(outDir, 'deps/interrupts/src/native_agent.py')).isFile()
     ).toBe(true);
+  });
+
+  it('never streams raw LangGraph events, which carry the system prompt', () => {
+    generateAgUiDeployment({
+      repoRoot: REPO_ROOT,
+      outDir,
+      frameworks: DEV_FRAMEWORKS,
+    });
+    const server = readFileSync(join(outDir, 'server.py'), 'utf8');
+    const topics = readdirSync(resolve(REPO_ROOT, 'cockpit/ag-ui'))
+      .map((topic) =>
+        resolve(REPO_ROOT, 'cockpit/ag-ui', topic, 'python/src/server.py')
+      )
+      .filter(existsSync);
+    expect(topics.length).toBeGreaterThan(0);
+    const sources = [
+      ...topics,
+      resolve(REPO_ROOT, 'examples/ag-ui/python/src/server.py'),
+    ].map((path) => ({ path, text: readFileSync(path, 'utf8') }));
+    for (const { path, text } of [
+      { path: 'generated server.py', text: server },
+      ...sources,
+    ]) {
+      const agents = text.match(/\w*Agent\(name=[^\n]*/g) ?? [];
+      expect(agents.length, path).toBeGreaterThan(0);
+      for (const agent of agents)
+        expect(agent, path).toContain('emit_raw_events=False');
+    }
   });
 
   it('writes requirements.txt with GENERATED header and union of example deps', () => {
@@ -349,7 +378,7 @@ describe('buildServerPy framework adapters', () => {
       'from deps.interrupts.src.graph import graph as interrupts_graph'
     );
     expect(server).toContain(
-      'LangGraphAgent(name="interrupts", graph=interrupts_graph)'
+      'LangGraphAgent(name="interrupts", graph=interrupts_graph, emit_raw_events=False)'
     );
     expect(server).not.toContain('agent_framework_ag_ui');
   });
@@ -421,15 +450,15 @@ describe('buildServerPy framework adapters', () => {
       'from deps.tool_views.src.edit_forking_agent import EditForkingAgent as tool_views_EditForkingAgent'
     );
     expect(server).toContain(
-      'streaming_EditForkingAgent(name="streaming", graph=streaming_graph)'
+      'streaming_EditForkingAgent(name="streaming", graph=streaming_graph, emit_raw_events=False)'
     );
     expect(server).toContain(
-      'tool_views_EditForkingAgent(name="tool-views", graph=tool_views_graph)'
+      'tool_views_EditForkingAgent(name="tool-views", graph=tool_views_graph, emit_raw_events=False)'
     );
     // A name one topic uses keeps its plain import.
     expect(server).toContain('import SubagentEmittingAgent\n');
     expect(server).toContain(
-      '    SubagentEmittingAgent(name="subagents", graph=subagents_graph)'
+      '    SubagentEmittingAgent(name="subagents", graph=subagents_graph, emit_raw_events=False)'
     );
   });
 
@@ -453,12 +482,12 @@ describe('buildServerPy framework adapters', () => {
     expect(server).toContain(
       'add_langgraph_fastapi_endpoint(\n' +
         '    app,\n' +
-        '    SubagentEmittingAgent(name="subagents", graph=subagents_graph),\n' +
+        '    SubagentEmittingAgent(name="subagents", graph=subagents_graph, emit_raw_events=False),\n' +
         '    path="/agent/subagents",\n' +
         ')'
     );
     expect(server).toContain(
-      'LangGraphAgent(name="interrupts", graph=interrupts_graph)'
+      'LangGraphAgent(name="interrupts", graph=interrupts_graph, emit_raw_events=False)'
     );
     expect(server).not.toContain('LangGraphAgent(name="subagents"');
   });

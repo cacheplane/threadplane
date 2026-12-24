@@ -4,6 +4,14 @@ description: Follow Angular chat releases from 0.0.19 through the move to @threa
 
 # Changelog
 
+## 0.5.0-rc.3
+
+Chat now renders saved conversations on the server without calling `requestAnimationFrame`. Use [`localEvents`](/docs/angular/chat/a2ui/overview#handle-an-event-locally) for actions that belong in a local handler. Basic controls link to their validation errors.
+
+Chat keeps a rejected A2UI stream inactive as more chunks arrive and handles Windows line endings in fenced code. If you build message rows by hand, review the new `presentation` field in the [upgrade guide](/docs/angular/chat/migrations/upgrading).
+
+See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.3). Stable installs still use `0.4.0`.
+
 ## 0.5.0-rc.2
 
 Chat hydrates when the footer or welcome suggestions are absent. The optional `[loadRender]` input loads a json-render catalog on demand. TestBed can now compile the installed Chat component.
