@@ -15,6 +15,7 @@ import {
   isCampaignSendWindow,
 } from './campaign-schedule.ts';
 import { installRuntimeEvidenceSql } from './observability/install-runtime-enrichment.ts';
+import { canonicalJson } from './replay-json.ts';
 
 const FULFILLMENT_ALLOWED_PRIOR_STOPS = new Set([
   'unsubscribe',
@@ -2007,21 +2008,6 @@ export async function markProviderAcceptanceUnknown(
     );
     return job;
   });
-}
-
-function canonicalJson(value: unknown): string {
-  function normalize(candidate: unknown): unknown {
-    if (Array.isArray(candidate)) return candidate.map(normalize);
-    if (candidate !== null && typeof candidate === 'object') {
-      return Object.fromEntries(
-        Object.entries(candidate as Record<string, unknown>)
-          .sort(([left], [right]) => left.localeCompare(right))
-          .map(([key, item]) => [key, normalize(item)])
-      );
-    }
-    return candidate;
-  }
-  return JSON.stringify(normalize(value));
 }
 
 export async function persistJobArtifact(
