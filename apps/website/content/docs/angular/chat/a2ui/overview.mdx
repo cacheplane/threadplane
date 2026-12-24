@@ -4,7 +4,7 @@ description: "Follow a flight search from LangGraph to a native Angular form usi
 
 # A2UI in Angular chat
 
-For native A2UI 1.0 in Chat, install the [0.5.0-rc.2 packages](/docs/angular/a2ui/getting-started/quickstart). Upgrade the session adapter and producer together. [Regenerate saved 0.9 and 0.9.1 surfaces](/docs/angular/a2ui/guides/message-protocol) to keep them interactive.
+For native A2UI 1.0 in Chat, install the [0.5.0-rc.3 packages](/docs/angular/a2ui/getting-started/quickstart). Upgrade the session adapter and producer together. [Regenerate saved 0.9 and 0.9.1 surfaces](/docs/angular/a2ui/guides/message-protocol) to keep them interactive.
 
 The flight demo lets you edit the route, date and passenger count before asking the agent to search. Choose a flight in the results to send its identifier back to the agent. The agent owns the booking state. The native Angular controls use the Threadplane theme.
 
@@ -33,9 +33,9 @@ A local edit changes the model. A button event resolves its context at activatio
 
 ### Handle an event locally
 
-The `localEvents` option is available on main after `0.5.0-rc.2`. On RC.2, use a custom `runtime.send` if you need to handle delivery yourself. It takes over delivery for every event.
+Starting with `0.5.0-rc.3`, use `localEvents` to send specific event names to the chat’s `[handlers]` map. This lets a local preview run without sending a turn to the agent.
 
-With the newer renderer, opt specific event names into the chat's `[handlers]` map. This lets a local preview run without sending a turn to the agent.
+On earlier candidates, a custom `runtime.send` can handle delivery for every event.
 
 ```ts
 readonly renderer = a2uiRenderer({ localEvents: ['preview'] });
