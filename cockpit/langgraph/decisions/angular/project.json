@@ -1,0 +1,102 @@
+{
+  "name": "cockpit-langgraph-decisions-angular",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "cockpit/langgraph/decisions/angular/src",
+  "projectType": "application",
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "outputs": [
+        "{options.outputPath.base}"
+      ],
+      "options": {
+        "outputPath": {
+          "base": "dist/cockpit/langgraph/decisions/angular",
+          "browser": ""
+        },
+        "browser": "cockpit/langgraph/decisions/angular/src/main.ts",
+        "tsConfig": "cockpit/langgraph/decisions/angular/tsconfig.app.json",
+        "styles": [
+          "cockpit/langgraph/decisions/angular/src/styles.css"
+        ]
+      },
+      "configurations": {
+        "production": {
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1mb",
+              "maximumError": "1.7mb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "10kb",
+              "maximumError": "16kb"
+            }
+          ],
+          "outputHashing": "none"
+        },
+        "development": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true,
+          "fileReplacements": [
+            {
+              "replace": "cockpit/langgraph/decisions/angular/src/environments/environment.ts",
+              "with": "cockpit/langgraph/decisions/angular/src/environments/environment.development.ts"
+            }
+          ]
+        },
+        "cockpit": {
+          "optimization": false,
+          "extractLicenses": false,
+          "sourceMap": true,
+          "fileReplacements": [
+            {
+              "replace": "cockpit/langgraph/decisions/angular/src/environments/environment.ts",
+              "with": "cockpit/langgraph/decisions/angular/src/environments/environment.development.ts"
+            }
+          ],
+          "browser": "cockpit/langgraph/decisions/angular/src/main.cockpit.ts"
+        }
+      },
+      "defaultConfiguration": "production"
+    },
+    "serve": {
+      "continuous": true,
+      "executor": "@angular/build:dev-server",
+      "configurations": {
+        "production": {
+          "buildTarget": "cockpit-langgraph-decisions-angular:build:production"
+        },
+        "development": {
+          "buildTarget": "cockpit-langgraph-decisions-angular:build:development"
+        },
+        "cockpit": {
+          "buildTarget": "cockpit-langgraph-decisions-angular:build:cockpit"
+        }
+      },
+      "defaultConfiguration": "development",
+      "options": {
+        "proxyConfig": "cockpit/langgraph/decisions/angular/proxy.conf.mjs"
+      }
+    },
+    "smoke": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "cockpit/langgraph/decisions/angular",
+        "command": "npx tsx -e \"import { langgraphDecisionsAngularModule } from './src/index.ts'; const module = langgraphDecisionsAngularModule; if (module.id !== 'langgraph-decisions-angular' || module.title !== 'LangGraph Model Decisions (Angular)') { throw new Error('Unexpected module shape for ' + module.id); }\""
+      }
+    },
+    "e2e": {
+      "executor": "@nx/playwright:playwright",
+      "options": {
+        "config": "cockpit/langgraph/decisions/angular/e2e/playwright.config.ts"
+      }
+    }
+  },
+  "tags": [
+    "scope:cockpit-e2e",
+    "scope:cockpit-examples"
+  ]
+}

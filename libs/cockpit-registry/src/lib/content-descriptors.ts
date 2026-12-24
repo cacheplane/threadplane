@@ -242,6 +242,34 @@ const capabilityModuleData: RegisteredCapabilityModule[] = [
     devPort: 4308,
   },
   {
+    id: 'langgraph-decisions-python',
+    runtimeAdapter: 'langgraph',
+    manifestIdentity: {
+      product: 'langgraph',
+      section: 'core-capabilities',
+      topic: 'decisions',
+      page: 'overview',
+      language: 'python',
+    },
+    title: 'LangGraph Model Decisions (Python)',
+    docsPath: '/docs/angular/langgraph/concepts/model-decisions',
+    promptAssetPaths: ['cockpit/langgraph/decisions/python/prompts/decisions.md'],
+    codeAssetPaths: [
+      'cockpit/langgraph/decisions/angular/src/app/decisions.component.ts',
+      'cockpit/langgraph/decisions/angular/src/app/offered-panel.component.ts',
+      'cockpit/langgraph/decisions/angular/src/app/offered.ts',
+      'cockpit/langgraph/decisions/angular/src/app/schemas.ts',
+      'cockpit/langgraph/decisions/angular/src/app/components/weather-card.component.ts',
+      'cockpit/langgraph/decisions/angular/src/app/components/flight-status.component.ts',
+      'cockpit/langgraph/decisions/angular/src/app/components/departures-board.component.ts',
+      'cockpit/langgraph/decisions/angular/src/app/components/airport-info.component.ts',
+      'cockpit/langgraph/decisions/angular/src/app/app.config.ts',
+    ],
+    backendAssetPaths: ['cockpit/langgraph/decisions/python/src/graph.py'],
+    runtimeUrl: 'langgraph/decisions',
+    devPort: 4309,
+  },
+  {
     id: 'ag-ui-interrupts-python',
     runtimeAdapter: 'ag-ui',
     manifestIdentity: {
@@ -1052,6 +1080,7 @@ const reactExamples = [
   { topic: 'interrupts', title: 'LangGraph Interrupts (React)' },
   { topic: 'memory', title: 'LangGraph Memory (React)' },
   { topic: 'client-tools', title: 'LangGraph Client Tools (React)' },
+  { topic: 'decisions', title: 'LangGraph Model Decisions (React)' },
   { topic: 'persistence', title: 'LangGraph Persistence (React)' },
   { topic: 'durable-execution', title: 'LangGraph Durable Execution (React)' },
   { topic: 'subgraphs', title: 'LangGraph Subgraphs (React)' },
@@ -1550,7 +1579,7 @@ export const frontendCapabilityModules: readonly RegisteredCapabilityModule[] =
       if (!canonical || !frontend) throw new Error(`${topic} frontend registration is missing`);
       return freezeCapabilityDescriptor({
         ...canonical, id: `langgraph-${topic}-python-react`, frontend: 'react', title,
-        codeAssetPaths: ['app.tsx', 'application.ts', ...(topic === 'client-tools' ? ['tools.ts', 'booking.tsx'] : []), ...(topic === 'time-travel' ? ['checkpoint-history.ts'] : []), ...(['time-travel', 'deployment-runtime'].includes(topic) ? ['canonical-history.ts'] : []), 'connection.ts', 'main.tsx'].map((file) => `cockpit/langgraph/${topic}/react/src/${file}`),
+        codeAssetPaths: ['app.tsx', 'application.ts', ...(topic === 'client-tools' ? ['tools.ts', 'booking.tsx'] : []), ...(topic === 'decisions' ? ['tools.ts', 'components.tsx', 'offered.ts', 'offered-panel.tsx'] : []), ...(topic === 'time-travel' ? ['checkpoint-history.ts'] : []), ...(['time-travel', 'deployment-runtime'].includes(topic) ? ['canonical-history.ts'] : []), 'connection.ts', 'main.tsx'].map((file) => `cockpit/langgraph/${topic}/react/src/${file}`),
         runtimeUrl: frontend.runtimePath, devPort: frontend.port,
       });
     }),

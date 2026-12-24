@@ -315,13 +315,13 @@ describe('entryPointProblems', () => {
 });
 
 describe('Cockpit Angular runtime bridge coverage', () => {
-  test('the capability registry contains exactly 42 unique Angular projects', async () => {
+  test('the capability registry contains exactly 43 unique Angular projects', async () => {
     const projects = await registryAngularProjects();
 
-    assert.equal(projects.length, 42, 'expected exactly 42 registry Angular projects');
+    assert.equal(projects.length, 43, 'expected exactly 43 registry Angular projects');
     assert.equal(
       new Set(projects).size,
-      42,
+      43,
       'expected every registry Angular project to be unique',
     );
   });

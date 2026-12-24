@@ -8,6 +8,7 @@ import { langgraphSubgraphsPythonModule } from '../../../../cockpit/langgraph/su
 import { langgraphTimeTravelPythonModule } from '../../../../cockpit/langgraph/time-travel/python/src/index';
 import { langgraphDeploymentRuntimePythonModule } from '../../../../cockpit/langgraph/deployment-runtime/python/src/index';
 import { langgraphClientToolsPythonModule } from '../../../../cockpit/langgraph/client-tools/python/src/index';
+import { langgraphDecisionsPythonModule } from '../../../../cockpit/langgraph/decisions/python/src/index';
 import { agUiInterruptsPythonModule } from '../../../../cockpit/ag-ui/interrupts/python/src/index';
 import { agUiStreamingPythonModule } from '../../../../cockpit/ag-ui/streaming/python/src/index';
 import { agUiToolViewsPythonModule } from '../../../../cockpit/ag-ui/tool-views/python/src/index';
@@ -207,6 +208,7 @@ const EXPECTED_DESCRIPTOR_IDS = [
   'langgraph-time-travel-python',
   'langgraph-deployment-runtime-python',
   'langgraph-client-tools-python',
+  'langgraph-decisions-python',
   'ag-ui-interrupts-python',
   'ag-ui-streaming-python',
   'ag-ui-tool-views-python',
@@ -252,6 +254,7 @@ const legacyCapabilityModules = [
   langgraphTimeTravelPythonModule,
   langgraphDeploymentRuntimePythonModule,
   langgraphClientToolsPythonModule,
+  langgraphDecisionsPythonModule,
   agUiInterruptsPythonModule,
   agUiStreamingPythonModule,
   agUiToolViewsPythonModule,
@@ -383,7 +386,7 @@ describe('registry content descriptors', () => {
     );
   });
 
-  it('classifies all 42 application descriptors explicitly without product heuristics', () => {
+  it('classifies all 43 application descriptors explicitly without product heuristics', () => {
     const adapters = capabilityModules.map(
       (descriptor) => descriptor.runtimeAdapter
     );
@@ -392,9 +395,9 @@ describe('registry content descriptors', () => {
       'utf8'
     );
 
-    expect(adapters).toHaveLength(42);
+    expect(adapters).toHaveLength(43);
     expect(adapters.filter((adapter) => adapter === 'langgraph')).toHaveLength(
-      25
+      26
     );
     expect(adapters.filter((adapter) => adapter === 'ag-ui')).toHaveLength(10);
     expect(adapters.filter((adapter) => adapter === 'none')).toHaveLength(7);

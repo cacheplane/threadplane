@@ -65,6 +65,7 @@ export const COCKPIT_DOCS_LINKS: Readonly<Record<string, string>> = {
     '/docs/angular/langgraph/guides/deployment',
   // The demo's visible half is the browser-declared tool, which `chat` documents.
   'langgraph/core-capabilities/client-tools': '/docs/angular/chat/guides/client-tools',
+  'langgraph/core-capabilities/decisions': '/docs/angular/langgraph/concepts/model-decisions',
 
   // AG-UI
   'ag-ui/getting-started/overview': '/docs/angular/ag-ui/getting-started/introduction',

@@ -27,9 +27,9 @@ it('registers native AG-UI A2UI React with resolvable authored assets and Angula
   ]);
   for (const asset of react?.codeAssetPaths ?? []) expect(existsSync(new URL('../../../../' + asset, import.meta.url))).toBe(true);
   const frontends = getCockpitFrontends();
-  expect(frontends).toHaveLength(84);
-  expect(frontends.filter(entry => entry.frontend === 'react')).toHaveLength(42);
-  expect(frontends.filter(entry => entry.frontend === 'angular')).toHaveLength(42);
+  expect(frontends).toHaveLength(86);
+  expect(frontends.filter(entry => entry.frontend === 'react')).toHaveLength(43);
+  expect(frontends.filter(entry => entry.frontend === 'angular')).toHaveLength(43);
   expect(frontends.filter(entry => entry.port === 4647)).toHaveLength(1);
 });
 it('resolves native A2UI sources with the canonical backend, prompt and documentation identity', () => {
@@ -42,9 +42,9 @@ it('resolves native A2UI sources with the canonical backend, prompt and document
   for (const asset of react?.codeAssetPaths ?? []) expect(existsSync(new URL('../../../../' + asset, import.meta.url))).toBe(true);
   expect(getFrontendCapabilityDescriptor(identity, 'angular')).toBe(canonical);
   const frontends = getCockpitFrontends();
-  expect(frontends.filter(entry => entry.frontend === 'react')).toHaveLength(42);
-  expect(frontends.filter(entry => entry.frontend === 'angular')).toHaveLength(42);
-  expect(frontends).toHaveLength(84);
+  expect(frontends.filter(entry => entry.frontend === 'react')).toHaveLength(43);
+  expect(frontends.filter(entry => entry.frontend === 'angular')).toHaveLength(43);
+  expect(frontends).toHaveLength(86);
   expect(frontends.find(entry => entry.project === 'cockpit-chat-a2ui-react')).toMatchObject({ port: 4646, runtimePath: 'chat/a2ui/react' });
 });
 it('resolves native Chat Debug while preserving the canonical Angular frontend', () => {
@@ -554,6 +554,44 @@ describe('registered React public previews', () => {
       )?.runtimeUrl
     ).toBe('langgraph/client-tools');
   });
+  it('resolves model decisions from the React concept page with all authored source contracts', () => {
+    const react = getFrontendCapabilityDescriptor(
+      { ...streaming, topic: 'decisions' },
+      'react'
+    );
+    expect(react?.docsPath).toBe('/docs/react/langgraph/concepts/model-decisions');
+    expect(react?.runtimeUrl).toBe('langgraph/decisions/react');
+    expect(react?.devPort).toBe(4633);
+    expect(react?.codeAssetPaths).toEqual(
+      [
+        'app.tsx',
+        'application.ts',
+        'tools.ts',
+        'components.tsx',
+        'offered.ts',
+        'offered-panel.tsx',
+        'connection.ts',
+        'main.tsx',
+      ].map((file) => `cockpit/langgraph/decisions/react/src/${file}`)
+    );
+    expect(react?.backendAssetPaths).toContain(
+      'cockpit/langgraph/decisions/python/src/graph.py'
+    );
+    for (const asset of [
+      ...(react?.codeAssetPaths ?? []),
+      ...(react?.backendAssetPaths ?? []),
+      ...(react?.promptAssetPaths ?? []),
+    ])
+      expect(existsSync(new URL('../../../../' + asset, import.meta.url))).toBe(
+        true
+      );
+    expect(
+      getFrontendCapabilityDescriptor(
+        { ...streaming, topic: 'decisions' },
+        'angular'
+      )?.runtimeUrl
+    ).toBe('langgraph/decisions');
+  });
   it('resolves memory with literal React sources and the existing Python graph and prompt', () => {
     const react = getFrontendCapabilityDescriptor(
       { ...streaming, topic: 'memory' },
@@ -647,7 +685,7 @@ describe('registered React public previews', () => {
   });
 
   it('keeps legacy Angular descriptors and unsupported React topics honest', () => {
-    expect(capabilityModules).toHaveLength(42);
+    expect(capabilityModules).toHaveLength(43);
     expect(
       getFrontendCapabilityDescriptor(streaming, 'angular')?.runtimeUrl
     ).toBe('langgraph/streaming');

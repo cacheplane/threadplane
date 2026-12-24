@@ -1,0 +1,138 @@
+[
+  {
+    "name": "weather_card",
+    "description": "Current weather at one airport: temperature, conditions and wind.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "airport": {
+          "type": "string"
+        },
+        "temperatureC": {
+          "type": "number"
+        },
+        "conditions": {
+          "type": "string"
+        },
+        "windKts": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "airport",
+        "temperatureC",
+        "conditions",
+        "windKts"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "flight_status",
+    "description": "The status of one flight: route, scheduled and estimated times, and gate.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "flight": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "scheduled": {
+          "type": "string"
+        },
+        "estimated": {
+          "type": "string"
+        },
+        "gate": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "flight",
+        "origin",
+        "destination",
+        "scheduled",
+        "estimated",
+        "gate"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "departures_board",
+    "description": "A list of the next departures from one airport.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "airport": {
+          "type": "string"
+        },
+        "departures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "flight": {
+                "type": "string"
+              },
+              "destination": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "flight",
+              "destination",
+              "time"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "airport",
+        "departures"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "airport_info",
+    "description": "Facts about one airport: name, city, elevation and runways.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "city": {
+          "type": "string"
+        },
+        "elevationFt": {
+          "type": "number"
+        },
+        "runways": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "code",
+        "name",
+        "city",
+        "elevationFt",
+        "runways"
+      ],
+      "additionalProperties": false
+    }
+  }
+]
