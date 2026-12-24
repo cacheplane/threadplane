@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { A2uiValue } from '@threadplane/content/a2ui';
+import type { RenderValue, RenderViewProps } from '../render/index.js';
 
 /** What a mounted surface offers its input components. */
 export interface A2uiSurfaceWriter {
@@ -14,11 +15,31 @@ const READ_ONLY: A2uiSurfaceWriter = Object.freeze({
   write: () => undefined,
 });
 
-export const A2uiSurfaceContext = createContext<A2uiSurfaceWriter>(READ_ONLY);
+/** Null outside a surface, so a catalog input can tell "no surface" from a read-only one. */
+export const A2uiSurfaceContext = createContext<A2uiSurfaceWriter | null>(null);
 
 /** The surrounding surface's write channel; read-only outside an editable `A2uiSurface`. */
 export function useA2uiSurfaceWriter(): A2uiSurfaceWriter {
-  return useContext(A2uiSurfaceContext);
+  return useContext(A2uiSurfaceContext) ?? READ_ONLY;
+}
+
+/**
+ * Internal: where a catalog input writes. Inside a surface, the surface. In a
+ * `RenderSpec` tree with a store, the view's own `set`, so the catalog also
+ * serves as a registry for a JSON Render spec. Read-only otherwise.
+ */
+export function useA2uiInputWriter(
+  set: RenderViewProps['set']
+): A2uiSurfaceWriter {
+  const surface = useContext(A2uiSurfaceContext);
+  if (surface !== null) return surface;
+  if (set === undefined) return READ_ONLY;
+  return {
+    editable: true,
+    write: (path, value) => {
+      if (path !== undefined) set(path, value as RenderValue);
+    },
+  };
 }
 
 /** Internal: which components can send an event action from this surface, and how. */

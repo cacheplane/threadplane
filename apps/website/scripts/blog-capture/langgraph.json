@@ -1,0 +1,8 @@
+{
+  "graphs": {
+    "streaming": "./langgraph_graphs.py:streaming",
+    "interrupts": "./langgraph_graphs.py:interrupts"
+  },
+  "dependencies": ["."],
+  "python_version": "3.12"
+}

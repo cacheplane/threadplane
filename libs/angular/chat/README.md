@@ -215,6 +215,64 @@ Import `a2uiRenderer` from `@threadplane/angular/chat/a2ui`. Set `readonly rende
 
 The original `@threadplane/angular/a2ui` import loads the renderer eagerly. Use it for server-rendered messages or `<a2ui-surface [runtime]="runtime" surfaceId="booking" />` for a session outside chat. For experimental Foundation, import `experimentalFoundation` from `@threadplane/angular/a2ui/foundation` and pass `experimentalFoundation()` to `a2uiRenderer`. See the [protocol guide](../../a2ui/README.md) for the full setup. Load Material Symbols Outlined for built-in icons.
 
+### Interactive blocks in an answer (experimental)
+
+`[intelligentUi]` renders interactive blocks inside a Markdown answer. A block is a root-level fenced code block whose language is `threadplane-ui-v1` and whose opening fence starts in column one. The prose around it stays Markdown, and up to four blocks render in order.
+
+```ts
+import type { ChatIntelligentUiRenderer } from '@threadplane/angular/chat';
+
+protected readonly answers: ChatIntelligentUiRenderer = {
+  component: AnswerBlockComponent,
+  accepts: (message) => this.trusted().has(message.id),
+};
+```
+
+```html
+<chat [agent]="agent" [views]="registry" [a2ui]="a2ui" [intelligentUi]="answers" />
+```
+
+- **`accepts` is the authorization.** The fence only locates a block. Return true only for a message the application trusts by provenance, never because of what its text says. Chat asks again when the message object changes; read a signal inside `accepts` when the answer can change without a new message. Without a renderer, or for a message `accepts` refuses, the fence stays an ordinary code block.
+- **`component`** is a standalone component that declares four inputs: `part` (the `InteractivePart` with its `key`, `source`, `phase` and `reason`), `message`, `options` and `labels`. Chat creates one instance for each `part.key` and keeps it while the key lasts, so a growing source arrives as a new `part` on the same instance and a replaced source as a new instance. The source is untrusted: run it only in a sandbox.
+- **Fallbacks.** A block that did not finish (an unclosed fence, a fifth block, or a run that ended in an error) shows `labels.incomplete` and no renderer. A renderer that throws while it is created or first rendered shows `labels.unavailable` with a `labels.retry` control; the prose and the other blocks stay. Chat tries the renderer again when the reader asks and once when the block reaches a later phase. An error in a later change detection, an effect or asynchronous work is the renderer's to handle.
+- **`[intelligentUiLabels]`** replaces any of the three English strings: `{ incomplete, unavailable, retry }`.
+- **Streaming.** While a trailing fence of an authorized message may still become a block, Chat withholds it, so the reader never sees a code block turn into a block. That covers a last line that is only the fence marks and a fence whose info string is still arriving. A message that is not authorized withholds nothing.
+- **Copy copies prose.** For a completed answer with blocks, Copy copies the content with each block removed. Without `[intelligentUi]`, or when `accepts` declines the message, the blocks show as code and Copy copies the content as it is, as React chat does. An answer that is only blocks has no prose, so Chat shows no Copy control for it; `<chat-message-actions [canCopy]="false">` does the same in a custom row.
+- **Cost.** Chat imports nothing from the engine that runs a block: the compiler and the sandbox load with the renderer the application registers. The code that finds, tracks and hosts blocks is not in the initial JavaScript either. Chat loads it the first time a message that names the block language is one `accepts` authorizes, so an application with no renderer, and answers with ordinary code, never download it. Until it arrives that answer shows its prose and its ordinary code blocks, with only the fences that name the block language withheld; then the blocks appear in place. A message `accepts` refuses withholds nothing at any time. Nothing is requested from the agent. If the code cannot load, every fence shows as code. A chat's first render never places a block, and a server never loads this code: a server-rendered answer is its prose with those fences withheld, the browser's first render is the same markup, and the blocks follow in the same tick once the code is there. A message pays for a second Markdown parse and a parts tracker only while a renderer is set, the message names the block language and `accepts` authorizes it.
+
+`ChatPopupComponent` and `ChatSidebarComponent` forward `[intelligentUi]` and `[intelligentUiLabels]` to the inner chat.
+
+The ready-made renderer is `intelligentUiRenderer({ accepts, components?, labels?, options? })` from `@threadplane/intelligent-ui/angular/chat`. That entry holds only the registration, so the renderer stays out of the initial chunks; importing the same function from `@threadplane/intelligent-ui/angular`, which also exports the renderer, puts about 30 kB of it there. `options.workers` selects the worker policy: `'managed'` by default (a block releases its worker off screen and restores its state on return), `'always'` or `'pooled'`. It returns a `ChatIntelligentUiRenderer` whose component defers the real renderer, and `components: { range: StepperComponent }` replaces every range control with a standalone component that has one input, `control`.
+
+```ts
+import { intelligentUiRenderer } from '@threadplane/intelligent-ui/angular/chat';
+
+protected readonly answers = intelligentUiRenderer({
+  accepts: (message) => this.trusted().has(message.id),
+});
+```
+
+`@threadplane/intelligent-ui` is a private preview and is not on npm. `@threadplane/angular` does not depend on it: the slot is structural, and the example at the top of this section supplies its own component.
+
+What a block can and cannot do:
+
+- **Limits.** `interactiveLimits()` from `@threadplane/content/messages` holds them: the tag `threadplane-ui-v1`, 4 blocks and 65,536 UTF-16 code units for a message. A broken block leaves its neighbors usable.
+- **Isolation is the renderer's job.** Chat hands the renderer untrusted source and never evaluates it. The preview renderer runs it in a QuickJS guest in a worker with no DOM, no network and no access to `[handlers]` or `[store]`. The block language is a restricted subset of JSX; unrestricted browser JavaScript is not supported.
+- **Placement.** A JSON Render spec or an A2UI stream is the whole message. Blocks are inline in a Markdown answer. Angular chat shows the message actions in both cases.
+
+### How Chat decides what a message is
+
+Chat classifies each assistant message from its own content and delivery phase with `classifyMessageContent` from `@threadplane/content/messages`, the decision React chat uses too. A message is JSON Render when it is a spec whose root element has a type, A2UI when it starts with `---a2ui_JSON---`, and Markdown otherwise. One conversation can mix all three with `[intelligentUi]` blocks.
+
+Only assistant messages are classified. A user, system or tool message, or a message with any other role, is plain text or Markdown whatever it contains, so fetched text never reaches the application's handlers or store.
+
+Two behaviors changed with the shared classifier:
+
+- **Completed JSON that is not a spec renders as Markdown.** A completed `{"answer":42}` used to enter the JSON Render path, download the renderer and show an empty bubble. It now renders as Markdown, and the renderer does not load. A truncated spec that can still render keeps rendering.
+- **A completed marker prefix renders as Markdown.** A completed message that is only `---`, or any strict prefix of `---a2ui_JSON---`, used to stay pending forever. It now renders as Markdown. While it streams it is still withheld.
+
+`ContentClassifier.update(content, phase)` takes the delivery phase as an optional second argument, and `ChatComponent.classifyMessage` reads the `role` of the message it is given.
+
 ### Streaming markdown
 
 `<chat-streaming-md>` renders markdown token-by-token as the agent streams. The `cacheplaneMarkdownViews` registry maps each CommonMark node type to an Angular component.

@@ -245,6 +245,13 @@ export const createWebsitePlaywrightConfig = (
                   reuseExistingServer,
                   timeout: 180_000,
                 },
+                {
+                  command: 'npx nx run cockpit-render-intelligent-ui-angular:serve:cockpit --port 4407',
+                  cwd: '../..',
+                  url: 'http://localhost:4407',
+                  reuseExistingServer,
+                  timeout: 180_000,
+                },
               ]
             : []),
           {
@@ -441,6 +448,13 @@ export const createWebsitePlaywrightConfig = (
                   timeout: 180_000,
                 },
                 {
+                  command: 'node scripts/react-cockpit/serve.mjs render-intelligent-ui --no-parent',
+                  cwd: '../..',
+                  url: 'http://127.0.0.1:4650',
+                  reuseExistingServer,
+                  timeout: 180_000,
+                },
+                {
                   command: 'npx nx run cockpit-chat-messages-python:smoke && node scripts/react-cockpit/serve.mjs chat-messages --no-parent',
                   cwd: '../..',
                   url: 'http://127.0.0.1:4620',
@@ -560,6 +574,14 @@ export const createWebsitePlaywrightConfig = (
         ]
       : undefined,
   });
+  if (environment['WEBSITE_E2E_REACT_TOPIC'] === 'render-intelligent-ui') {
+    config.testMatch = '**/react-intelligent-ui-preview.spec.ts';
+    if (Array.isArray(config.webServer)) {
+      config.webServer = config.webServer.filter(server =>
+        [localURL, 'http://localhost:4407', 'http://127.0.0.1:4650'].includes(server.url ?? '')
+      );
+    }
+  }
   if (environment['WEBSITE_E2E_REACT_TOPIC'] === 'ag-ui-client-tools') {
     config.testMatch = '**/react-ag-ui-client-tools-preview.spec.ts';
     if (Array.isArray(config.webServer)) {

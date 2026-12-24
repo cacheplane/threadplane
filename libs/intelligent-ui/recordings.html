@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Interactive answer lab · Threadplane</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/demo/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <svg
+            width="26"
+            height="26"
+            viewBox="0 0 26 26"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            aria-hidden="true"
+          >
+            <path d="M1 6h17l6 6M1 12h13l7 7M1 18h10l5 5" /></svg
+          >Threadplane <span>Answer lab</span>
+        </div>
+        <nav aria-label="Renderer">
+          <a href="?renderer=angular">Angular</a
+          ><a href="?renderer=react">React</a>
+        </nav>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="top">
+        <h1>Streaming an interactive answer</h1>
+        <p id="recorded-intro">
+          Move the slider, then continue the recorded stream. The ingredients
+          should reflect your edit as soon as they appear.
+        </p>
+        <div id="modes" aria-label="Examples">
+          <a id="studio-link">Print studio</a>
+          <a id="retreat-link">Team retreat</a>
+          <a id="recipe-link">Sourdough</a>
+          <a href="/workers.html">Worker lab</a>
+          <a href="/hooks.html">Hooks playground</a>
+          <a id="switch" hidden>Live OpenAI</a>
+        </div>
+      </div>
+      <form id="request" hidden>
+        <div class="bar">
+          <label for="prompt">What should the calculator do?</label>
+          <select id="preset" aria-label="Example prompt">
+            <option value="retreat">Team retreat</option>
+            <option value="studio">Print studio</option>
+            <option value="pasta">Pasta recipe</option>
+          </select>
+          <span id="model"></span>
+        </div>
+        <textarea id="prompt" rows="4" required maxlength="800"></textarea>
+        <div class="bar options">
+          <label
+            ><input type="checkbox" id="hold" /> Pause rendering after the first
+            control</label
+          >
+          <button id="generate" type="submit" disabled>Generate</button>
+        </div>
+        <small
+          >Generate sends your prompt to OpenAI. Control changes stay in this
+          tab.</small
+        >
+      </form>
+      <div class="columns">
+        <section aria-label="Interactive answer" class="recipe">
+          <div id="recorded-heading">
+            <div class="heading">
+              <div>
+                <div class="tag">Recipe calculator</div>
+                <h2>Sourdough rolls</h2>
+              </div>
+              <svg
+                class="roll"
+                viewBox="0 0 130 86"
+                fill="none"
+                stroke="#653617"
+                stroke-linecap="round"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <ellipse
+                  cx="65"
+                  cy="71"
+                  rx="55"
+                  ry="8"
+                  fill="#efddc2"
+                  stroke="none"
+                />
+                <path
+                  d="M10 53C10 32 33 10 67 10c27 0 53 21 53 42 0 13-18 20-54 20-36 0-56-7-56-19Z"
+                  fill="#e7a654"
+                />
+                <path
+                  d="M11 51c17 13 84 17 108-2M43 16Q23 32 30 48Q34 29 54 12M68 10Q46 28 52 48Q56 27 80 12M94 17Q76 28 77 46Q84 28 104 24"
+                  fill="#ffdda2"
+                />
+                <path
+                  d="m18 45 2-3m17 8 3-2m5-8 1-4m15 15 4-1m-2-15 3-3m25 11 2-4m6 10 3-2m4-10 3 2m-41 17 4-1m-42 9 11 2m44 1 9-1"
+                />
+              </svg>
+            </div>
+            <p>One roll per person. The original batch makes three.</p>
+          </div>
+          <div id="studio-heading" hidden>
+            <div class="tag">Order estimate</div>
+            <h2>Print studio</h2>
+            <p>
+              Matte prints cost $2 each and gloss prints cost $3. Setup costs
+              $15 per design. Rush delivery adds $25 per order.
+            </p>
+          </div>
+          <div id="retreat-heading" hidden>
+            <div class="tag">Trip planner</div>
+            <h2>Team retreat</h2>
+            <p>
+              Plan a three-day trip. Rooms cost $90 per person per day and lunch
+              adds $16. Transport is a one-time fare per person.
+            </p>
+          </div>
+          <div id="live-heading" hidden>
+            <div class="tag">Live answer</div>
+            <h2>Calculator</h2>
+            <p id="hint">
+              Generate a calculator to try the controls as they arrive.
+            </p>
+          </div>
+          <answer-view></answer-view>
+          <p id="problem" role="alert" hidden></p>
+          <div id="fallback" hidden>
+            For three rolls, use 225 g of bread flour, 144 g of water, 45 g of
+            starter and 5 g of sea salt.
+          </div>
+        </section>
+        <section aria-label="Stream inspector" class="inspect">
+          <div class="bar">
+            <h2>Stream inspector</h2>
+            <span id="status" role="status">Starting</span>
+          </div>
+          <div class="tabs" role="group" aria-label="Inspect revision">
+            <button aria-pressed="true">Source</button
+            ><button aria-pressed="false">Program</button
+            ><button aria-pressed="false">Frame</button>
+          </div>
+          <div id="programs" hidden>
+            <select id="part" aria-label="Compiled revision">
+              <option value="">Follow latest</option>
+            </select>
+            <span id="bytes"></span>
+          </div>
+          <pre tabindex="0" aria-label="Inspector content"></pre>
+          <div id="metrics" hidden></div>
+          <div id="updates" role="status" hidden></div>
+          <div class="bar foot">
+            <span id="revision"></span
+            ><button id="advance" disabled>Continue stream</button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/demo/main.ts"></script>
+  </body>
+</html>

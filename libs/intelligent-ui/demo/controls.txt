@@ -1,0 +1,18 @@
+:::hooks
+function usePrintShop() {
+  const [copies, setCopies] = useControl({label: "Copies", value: 10, min: 1, max: 100})
+  const [paper, setPaper] = useControl({label: "Paper", value: "Matte", options: ["Matte", "Gloss"]})
+  const [rush, setRush] = useControl({label: "Rush", value: false})
+  const printCost = copies * (paper === "Gloss" ? 4 : 3)
+  const rushCost = rush ? 18 : 0
+  const total = printCost + rushCost
+  function reset() { setCopies(10); setPaper("Matte"); setRush(false) }
+  return {printCost, rushCost, total, reset}
+}
+const {printCost, rushCost, total, reset} = usePrintShop()
+:::
+<stack>
+<metric label="Total" value={"$" + total} />
+<chart title="Quote" kind="bar" unit="USD" points={[["Printing",printCost],["Rush",rushCost]]} />
+<button label="Reset" onPress={reset} />
+</stack>

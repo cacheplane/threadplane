@@ -14,6 +14,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import type { Agent } from '../../agent';
 import type { ViewRegistry } from '@threadplane/angular/render';
 import type { ChatA2uiRenderer } from '../chat/chat-a2ui';
+import type { ChatIntelligentUiInputs, ChatIntelligentUiRenderer } from '../chat/chat-intelligent-ui';
 import type { ClientToolRegistry } from '../../client-tools/tool-def';
 import { ChatComponent } from '../chat/chat.component';
 import { ChatInterruptTemplateDirective } from '../chat/chat-interrupt-template.directive';
@@ -138,6 +139,8 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
         [agent]="agent()"
         [views]="views()"
         [a2ui]="a2ui()"
+        [intelligentUi]="intelligentUi()"
+        [intelligentUiLabels]="intelligentUiLabels()"
         [clientTools]="clientTools()"
         [modelOptions]="modelOptions()"
         [showModelPicker]="showModelPicker()"
@@ -169,6 +172,10 @@ export class ChatSidebarComponent {
   readonly views = input<ViewRegistry | undefined>(undefined);
   /** Passed to the inner `<chat [a2ui]>`; see `ChatComponent.a2ui`. */
   readonly a2ui = input<ChatA2uiRenderer | undefined>(undefined);
+  /** Passed to the inner `<chat [intelligentUi]>`; see `ChatComponent.intelligentUi`. */
+  readonly intelligentUi = input<ChatIntelligentUiRenderer | undefined>(undefined);
+  /** Passed to the inner `<chat [intelligentUiLabels]>`; see `ChatComponent.intelligentUiLabels`. */
+  readonly intelligentUiLabels = input<Partial<ChatIntelligentUiInputs['labels']> | undefined>(undefined);
   /** Frontend-declared client tools forwarded to the inner `<chat>`. */
   readonly clientTools = input<ClientToolRegistry | undefined>(undefined);
   /** Forwarded to the inner <chat>. When non-empty, a model picker pill

@@ -547,7 +547,10 @@ const SUPPORTED_EXPORTS = {
   'react/markdown': ['Markdown', 'MarkdownComponentsProvider', 'MarkdownCopyButton'],
   'react/render': ['RenderSpec', 'createRenderLifecycle', 'RenderDevtools', 'RenderPendingFallback'],
   'react/a2ui': ['A2uiSurface', 'a2uiBasicCatalog', 'useA2uiSurfaceWriter', 'A2uiMessageSurfaces', 'a2uiRendererCapabilities', 'A2uiV1Surface'],
-  'content/messages': ['createMessageContent', 'deriveDomain', 'deriveSourceType', 'deriveMonogram', 'monogramHue', 'formatPublished', 'monogramColor', 'citationTypeMeta', 'citationTypeLabel', 'citationSourceVisual'],
+  // The tracker and the locator are message-parts only: a value re-exported by
+  // content/messages would load with every chat. Unexpected exports fail below.
+  'content/messages': ['createMessageContent', 'classifyMessageContent', 'renderableSpec', 'a2uiMarker', 'interactiveLimits', 'interactiveEligible', 'loadMessageParts', 'presentMessage', 'deriveDomain', 'deriveSourceType', 'deriveMonogram', 'monogramHue', 'formatPublished', 'monogramColor', 'citationTypeMeta', 'citationTypeLabel', 'citationSourceVisual'],
+  'content/message-parts': ['createMessageParts', 'interactiveAnswerBlocks'],
   'content/json': ['createJson'],
   'content/a2ui': ['createA2uiSurfaces', 'createA2uiMessageReader', 'replayA2uiSurface'],
   'content/render-state': ['createRenderState'],
@@ -571,7 +574,7 @@ export function assertSupportedExports(project, entry) {
     if (!supported(entry[name], name))
       throw new Error(`${project} missing supported contract ${name}`);
   if (
-    ['core/decisions', 'core/testing', 'react', 'react/debug', 'react/chat', 'react/markdown', 'react/render', 'react/a2ui', 'content/messages', 'content/json', 'content/a2ui', 'content/render-state'].includes(project) &&
+    ['core/decisions', 'core/testing', 'react', 'react/debug', 'react/chat', 'react/markdown', 'react/render', 'react/a2ui', 'content/messages', 'content/message-parts', 'content/json', 'content/a2ui', 'content/render-state'].includes(project) &&
     Object.keys(entry).some((name) => !expected.includes(name))
   )
     throw new Error(`${project} has unexpected exports`);

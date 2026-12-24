@@ -16,6 +16,20 @@ vi.mock(
 );
 
 describe('ChatPage', () => {
+  it('uses static posters for decorative feature art without hidden playback controls', async () => {
+    const { container } = render(await ChatPage());
+    const posters = container.querySelectorAll(
+      '.library-feature-art [aria-hidden="true"] img'
+    );
+    expect(Array.from(posters, (img) => img.getAttribute('src'))).toEqual([
+      '/media/capabilities/visible-light.png',
+      '/media/capabilities/reviewable-light.png',
+    ]);
+    expect(
+      container.querySelector('.library-feature-art :is(video, button)')
+    ).toBeNull();
+  });
+
   it('pairs an Angular search result with a demo, setup and component reference', async () => {
     render(await ChatPage());
     expect(metadata.title).toBe('Angular AI Chat UI for LangGraph and AG-UI | Threadplane');

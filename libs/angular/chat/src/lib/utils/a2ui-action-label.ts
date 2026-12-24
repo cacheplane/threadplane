@@ -31,7 +31,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** "bookingSubmit" → "Booking submit". "addToCart" → "Add to cart". */
 function humanizeCamelCase(name: string): string {
-  const spaced = name.replace(/([a-z])([A-Z])/g, '$1 $2');
+  const spaced = name.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').trim();
   const lower = spaced.toLowerCase();
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }

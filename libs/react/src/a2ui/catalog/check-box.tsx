@@ -1,5 +1,5 @@
 import type { RenderViewProps } from '../../render/index.js';
-import { useA2uiSurfaceWriter } from '../surface-context.js';
+import { useA2uiInputWriter } from '../surface-context.js';
 import { useA2uiCheckError } from './check-error.js';
 
 /**
@@ -11,9 +11,10 @@ export function A2uiCheckBox({
   props,
   bindings,
   elementKey,
+  set,
 }: RenderViewProps) {
   const error = useA2uiCheckError(elementKey);
-  const { editable, write } = useA2uiSurfaceWriter();
+  const { editable, write } = useA2uiInputWriter(set);
   const path = bindings?.['value'];
   const label = typeof props['label'] === 'string' ? props['label'] : '';
   const box = (

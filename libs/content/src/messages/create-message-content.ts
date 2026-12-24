@@ -5,6 +5,18 @@ import type {
   ToolContract,
 } from '@threadplane/core';
 import { createMarkdown } from '../markdown/create-markdown.js';
+import type { MessageParts } from './create-message-parts.js';
+import {
+  interactiveEligible,
+  interactiveLimits,
+  opensInteractiveFence,
+  withholdInteractive,
+} from './interactive-policy.js';
+import { loadMessageParts } from './load-message-parts.js';
+import {
+  presentMessage,
+  type MessagePresentation,
+} from './present-message.js';
 import type {
   Markdown,
   MarkdownDocument,
@@ -36,6 +48,13 @@ export interface MessageRow<
   readonly role: Message['role'];
   readonly message: Message;
   readonly markdown: MarkdownSnapshot;
+  /**
+   * How the message is shown: format, placement, ordered parts and Copy text.
+   * Always set. `markdown` stays the whole-document snapshot.
+   *
+   * @experimental
+   */
+  readonly presentation: MessagePresentation;
   /** Independently owned backend reasoning; absent for omitted or empty text. */
   readonly reasoning?: MarkdownSnapshot;
   /**
@@ -54,14 +73,73 @@ export interface MessageContent<
     ToolContract
   >
 > {
-  /** Pure and idempotent: identical messages and tool calls return the same array. */
+  /**
+   * Pure and idempotent: identical messages and tool calls return the same
+   * array, as long as the `interactive` option answers the same for each.
+   */
   project(snapshot: AgentSnapshot<TTools>): readonly MessageRow<TTools>[];
+  /**
+   * Calls `listener` when projecting the same snapshot again would return
+   * different rows. That happens once, and only for a projector made without
+   * the `parts` option: the code that tracks interactive blocks loads the
+   * first time an authorized message needs it, and until then such a message
+   * is projected as its Markdown with the designated fences left out. A
+   * caller that projects once and never listens does not get those blocks;
+   * pass `parts` instead. Returns a function that removes the listener.
+   * Absent on a projector that never changes its answer by itself.
+   *
+   * @experimental
+   */
+  readonly subscribe?: (listener: () => void) => () => void;
   /** Releases every Markdown owner. Returned rows stay readable. */
   dispose(): void;
 }
 
-/** Optional Markdown owner factory override used when constructing transcript projections. */
+/** Options for a transcript projection. */
 export interface MessageContentOptions {
+  /**
+   * Opt in by trusted provenance. Never infer permission from model text.
+   * Called on every projection, for each message that passes
+   * `interactiveEligible` and whose content names the interactive language
+   * or, while it streams, ends in a line of fence marks that may become it
+   * (which the closing line of an ordinary code block is too). A selected message's
+   * designated fences become interactive parts of `row.presentation`. The
+   * answer may change for an unchanged message: one selected later gains its
+   * parts, and one no longer selected renders as plain Markdown.
+   *
+   * Without `parts`, the code that tracks the parts is loaded the first time
+   * a selected message names the language. Until it arrives, the row's
+   * presentation is one Markdown part with the designated fences left out,
+   * so the block is neither code nor a part; `subscribe` on the projector
+   * reports the arrival. That first projection is the same in every process,
+   * whatever was loaded before. A caller that projects once, such as a
+   * server render or an export, passes `parts`.
+   *
+   * @experimental
+   */
+  readonly interactive?: (message: Message) => boolean;
+  /**
+   * Makes the tracker of one message: `createMessageParts` from
+   * `@threadplane/content/message-parts`, or the function
+   * `loadMessageParts()` resolves to. With it every projection is complete
+   * and synchronous: a selected message has its interactive parts from the
+   * first call, nothing is loaded and `subscribe` never calls back. Importing
+   * `createMessageParts` puts the tracker in the application's first
+   * download, which is what leaving this out avoids.
+   *
+   * @experimental
+   * @example
+   * ```ts
+   * import { createMessageParts } from '@threadplane/content/message-parts';
+   *
+   * const content = createMessageContent({
+   *   interactive: (message) => trusted.has(message.id),
+   *   parts: createMessageParts,
+   * });
+   * const rows = content.project(snapshot); // blocks included
+   * ```
+   */
+  readonly parts?: () => MessageParts;
   /** @internal Test seam. */
   readonly markdownFactory?: typeof createMarkdown;
 }
@@ -78,6 +156,53 @@ export function createMessageContent<
   const reasoningOwners = new Map<string, Markdown>();
   const runOwners = new Map<string, Markdown>();
   const all = [owners, reasoningOwners, runOwners];
+  const trackers = new Map<string, MessageParts>();
+  const { language } = interactiveLimits();
+  // How each message the application selected is presented: by its tracker,
+  // or, until the tracker has loaded, as Markdown with its fences withheld.
+  type Mode = 'tracked' | 'withheld';
+  let selected = new Map<string, Mode>();
+  const listeners = new Set<() => void>();
+  let watching = false;
+  // This projector's own tracker factory: handed in, or loaded on first use.
+  // undefined: not here yet. null: loading failed. Never read from module
+  // state, so a projection is the same in a process that loaded it before.
+  let create: (() => MessageParts) | null | undefined = options.parts;
+  const arrived = (): void => {
+    if (!disposed) for (const listener of [...listeners]) listener();
+  };
+  const select = (message: Message): Mode | undefined => {
+    if (!options.interactive || !interactiveEligible(message)) return undefined;
+    const tagged = message.content.includes(language);
+    // A last line that is an opening fence may still name the language.
+    // Asking now keeps that fence out of the Markdown before it does.
+    if (
+      !tagged &&
+      !(
+        message.delivery.phase === 'streaming' &&
+        opensInteractiveFence(message.content)
+      )
+    )
+      return undefined;
+    if (options.interactive(message) !== true) return undefined;
+    if (create) return 'tracked';
+    // Without the tracker a designated fence stays ordinary code.
+    if (create === null) return undefined;
+    if (tagged && !watching) {
+      watching = true;
+      loadMessageParts().then(
+        (loaded) => {
+          create = loaded;
+          arrived();
+        },
+        () => {
+          create = null;
+          arrived();
+        }
+      );
+    }
+    return 'withheld';
+  };
   const projectMarkdown = (
     collection: Map<string, Markdown>,
     id: string,
@@ -109,9 +234,19 @@ export function createMessageContent<
         readonly toolCalls: readonly ToolCall<TTools>[];
       };
       const projectedCalls = next.toolCalls;
+      if (disposed) return rows;
+      const answers = new Map<string, Mode>();
+      for (const message of next.messages) {
+        const answer = select(message);
+        if (answer !== undefined) answers.set(message.id, answer);
+      }
+      const earlier = selected;
+      selected = answers;
       if (
-        disposed ||
-        (next.messages === messages && next.toolCalls === toolCalls)
+        next.messages === messages &&
+        next.toolCalls === toolCalls &&
+        earlier.size === answers.size &&
+        [...answers].every(([id, answer]) => earlier.get(id) === answer)
       )
         return rows;
       const present = new Set(next.messages.map((message) => message.id));
@@ -122,6 +257,8 @@ export function createMessageContent<
           collection.delete(id);
         }
       }
+      for (const id of trackers.keys())
+        if (!present.has(id)) trackers.delete(id);
       const previous = new Map(rows.map((row) => [row.id, row]));
       // A run starts at a reasoning step that does not continue an earlier one
       // and takes every later reasoning step reached through tool messages only.
@@ -198,7 +335,10 @@ export function createMessageContent<
             message.toolCallId === call.id
         );
         const old = previous.get(message.id);
+        const answer = answers.get(message.id);
+        const answered = answer === earlier.get(message.id);
         if (
+          answered &&
           old?.message === message &&
           old.markdown === markdown &&
           old.reasoning === reasoning &&
@@ -207,11 +347,40 @@ export function createMessageContent<
           calls.every((call, index) => call === old.toolCalls[index])
         )
           return old;
+        let presentation = old?.presentation;
+        if (
+          !presentation ||
+          !answered ||
+          old?.message !== message ||
+          old.markdown !== markdown
+        ) {
+          let tracker = trackers.get(message.id);
+          const make = answer === 'tracked' ? create : undefined;
+          if (make && !tracker) trackers.set(message.id, (tracker = make()));
+          // A tracker that is not asked sees its blocks go away.
+          if (!make) tracker?.update(markdown, message, false);
+          const next = presentMessage(
+            message,
+            answer === 'withheld' ? withholdInteractive(markdown) : markdown,
+            make ? tracker : undefined
+          );
+          // A tracker returns the same array while no part changed.
+          presentation =
+            presentation &&
+            presentation.parts === next.parts &&
+            presentation.format === next.format &&
+            presentation.placement === next.placement &&
+            presentation.surface === next.surface &&
+            presentation.copyText === next.copyText
+              ? presentation
+              : next;
+        }
         return Object.freeze({
           id: message.id,
           role: message.role,
           message,
           markdown,
+          presentation,
           ...(reasoning === undefined ? {} : { reasoning }),
           ...(reasoningRun === undefined ? {} : { reasoningRun }),
           toolCalls: Object.freeze(calls),
@@ -226,13 +395,21 @@ export function createMessageContent<
       toolCalls = next.toolCalls;
       return rows;
     },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
+      listeners.clear();
       for (const collection of all) {
         for (const owner of collection.values()) owner.dispose();
         collection.clear();
       }
+      trackers.clear();
     },
   };
 }

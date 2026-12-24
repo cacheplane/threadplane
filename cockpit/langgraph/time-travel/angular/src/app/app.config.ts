@@ -21,6 +21,7 @@ export const appConfig: ApplicationConfig = {
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             // Keep each checkpoint's state, and read the history page again
             // after every run: the timeline lists `agent.checkpoints()`.
             historyState: true,

@@ -516,7 +516,13 @@ export function Chat({
       )
       ?.focus();
   }, [waiting]);
-  const rows = useMessageContent(snapshot, session, content);
+  const rows = useMessageContent(
+    snapshot,
+    session,
+    content,
+    generativeUi?.intelligentUi?.accepts,
+    generativeUi?.intelligentUi?.parts
+  );
   const inputBlocked = snapshot.inputBlocked !== undefined;
   const transcriptHost = useMemo<TranscriptHost>(
     () => ({ focusComposer: () => composer.current?.focus(), inputBlocked }),

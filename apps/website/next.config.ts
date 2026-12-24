@@ -183,6 +183,10 @@ export const nextConfig: WithNxOptions = {
       '../../cockpit/**/*.py',
       '../../cockpit/**/*.ts',
       '../../cockpit/**/*.tsx',
+      '../../cockpit/render/intelligent-ui/*.mts',
+      '../../libs/intelligent-ui/demo/answer-view.ts',
+      '../../libs/intelligent-ui/demo/chart.ts',
+      '../../libs/intelligent-ui/demo/react.tsx',
       '../../deployments/ag-ui-mastra/*.mjs',
       '../../nx.json',
       // The docs search route reads these at request time. Unlike

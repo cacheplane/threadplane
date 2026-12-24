@@ -65,6 +65,7 @@
     {"id": "export:libs/a2ui/src/index.ts#FunctionContract", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#Inbound", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#Json", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#MessageFinding", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#Model", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#Outbound", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#RendererFunction", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
@@ -79,6 +80,7 @@
     {"id": "export:libs/a2ui/src/index.ts#createA2uiStream", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#decodeA2ui", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#inspectA2ui", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "export:libs/a2ui/src/index.ts#inspectA2uiMessage", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/a2ui/src/index.ts#negotiateA2ui", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "export:libs/angular/a2ui/public-api.ts#A2uiNode", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "export:libs/angular/a2ui/public-api.ts#A2uiRendererCapabilities", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
@@ -98,6 +100,7 @@
     {"id": "source:libs/a2ui/src/foundation/schema.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "source:libs/a2ui/src/foundation/tokens.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "source:libs/a2ui/src/v1/date-time.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
+    {"id": "source:libs/a2ui/src/v1/inspect-message.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "source:libs/a2ui/src/v1/media.ts", "taskIds": ["T19"], "treatment": "shared", "status": "complete"},
     {"id": "source:libs/angular/a2ui/foundation/buttons.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
     {"id": "source:libs/angular/a2ui/foundation/choices.ts", "taskIds": ["T27"], "treatment": "react", "status": "complete"},
@@ -10411,7 +10414,7 @@
       "status": "planned"
     },
     {
-      "id": "source:libs/angular/chat/src/lib/devtools/devtools-emitter.ts",
+      "id": "source:libs/angular/src/devtools/devtools-emitter.ts",
       "taskIds": [
         "T17"
       ],
@@ -10429,7 +10432,7 @@
       "reason": "Development-only render report for the AG-UI DevTools UI tab (names, keys, types and states; never props); stripped from production builds."
     },
     {
-      "id": "source:libs/angular/chat/src/lib/devtools/devtools-scripted-runs.ts",
+      "id": "source:libs/angular/src/devtools/devtools-scripted-runs.ts",
       "taskIds": [
         "T17"
       ],
@@ -12198,6 +12201,125 @@
       "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevelopmentRuntimeFactory",
       "taskIds": ["T08"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/langgraph root since the packaging cutover: the package root is the session runtime, with no Angular code."
+    },
+    {
+      "id": "source:libs/angular/src/devtools/development-tools.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only factory that gives each session its devtools reports and scripted runs; stripped from production builds."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275AgUiDevtoolsSignal",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275DevtoolsEmitter",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275DevtoolsPseudoEvent",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275LangGraphDevtoolsSignal",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275createDevtoolsEmitter",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275AgUiScriptedRun",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275DevtoolsScriptedRuns",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275LangGraphScriptedRun",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275devtoolsScriptedRuns",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#\u0275createDevelopmentTools",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "internal",
+      "status": "planned",
+      "reason": "Development-only \u0275 devtools seam shared by the Angular adapters; not a public API and no React surface is promised."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#AgentDevtoolsFactory",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/devtools/development-tools.ts",
+      "reason": "Same type in both frameworks: the development-only devtools factory on the session context, which a backend calls once per session; it has no production behavior."
+    },
+    {
+      "id": "export:libs/angular/src/public-api.ts#AgentSessionDevtools",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "target": "libs/react/src/devtools/development-tools.ts",
+      "reason": "Same type in both frameworks: the development-only devtools factory on the session context, which a backend calls once per session; it has no production behavior."
     },
     {
       "id": "source:libs/angular/src/development-host.ts",
@@ -16142,7 +16264,7 @@
       ],
       "treatment": "shared",
       "status": "in-progress",
-      "reason": "Private incremental content factory on published json-stream 0.1.1; classification, rendering and SSR remain separate."
+      "reason": "Private incremental content factory on published json-stream 0.1.2; classification, rendering and SSR remain separate."
     },
     {
       "id": "source:libs/content/src/json/create-json.ts",
@@ -16667,7 +16789,7 @@
       ],
       "treatment": "react",
       "status": "in-progress",
-      "note": "Development-only useAgentDevtools reports which of status, messages, toolCalls and error each core snapshot change wrote, as the Angular adapters' devtools-emitter.ts reports do, under the caller's langgraph or ag-ui vocabulary. Scripted runs need the adapter transport and are not ported. Production builds fold it away."
+      "note": "Development-only useAgentDevtools reports which of status, messages, toolCalls and error each core snapshot change wrote, as the Angular adapters' devtools-emitter.ts reports do, under the caller's langgraph or ag-ui vocabulary. Deprecated for the session context's developmentTools, whose sessions report for themselves and take scripted runs; it sends nothing for those. Production builds fold it away."
     },
     {
       "id": "source:libs/react/src/devtools/protocol.ts",
@@ -16676,7 +16798,52 @@
       ],
       "treatment": "react",
       "status": "in-progress",
-      "note": "Shared page side of the threadplane:devtools wire protocol for the React signals and render reports: event name, report shapes and bounds, and the __THREADPLANE_DEVTOOLS_DISABLED__ opt-out."
+      "note": "Shared page side of the threadplane:devtools wire protocol for the React provider, signals and render reports: event name, signal vocabularies, report shapes and bounds, and the __THREADPLANE_DEVTOOLS_DISABLED__ opt-out."
+    },
+    {
+      "id": "source:libs/react/src/devtools/development-tools.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Development-only factory that gives each provider session its devtools reports and scripted runs under one agent id, mirroring Angular's development-tools.ts; stripped from production builds."
+    },
+    {
+      "id": "source:libs/react/src/devtools/scripted-runs.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Development-only scripted runs for the AG-UI DevTools run simulator (arm, disarm, ack), a copy of Angular's devtools-scripted-runs.ts; stripped from production builds."
+    },
+    {
+      "id": "source:libs/react/src/devtools/self-reporting.ts",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Marks provider sessions whose backend reports for itself, so the deprecated useAgentDevtools does not report them twice."
+    },
+    {
+      "id": "export:libs/react/src/index.ts#AgentDevtoolsFactory",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Type of the development-only developmentTools factory AgentProvider hands each session, the counterpart of the Angular type of the same name. Verified with source specs over real LangGraph and AG-UI sessions."
+    },
+    {
+      "id": "export:libs/react/src/index.ts#AgentSessionDevtools",
+      "taskIds": [
+        "T17"
+      ],
+      "treatment": "react",
+      "status": "in-progress",
+      "note": "Type of the development-only developmentTools factory AgentProvider hands each session, the counterpart of the Angular type of the same name. Verified with source specs over real LangGraph and AG-UI sessions."
     },
     {
       "id": "entry:libs/content/src/a2ui/index.ts",
@@ -18257,7 +18424,7 @@
       ],
       "treatment": "infrastructure",
       "status": "complete",
-      "reason": "Inspect LangGraph checkpoints in React, compare two supplied states and report development updates with useAgentDevtools."
+      "reason": "Inspect LangGraph checkpoints in React, compare two supplied states and connect a session to AG-UI DevTools during development."
     },
     {
       "id": "doc:apps/website/content/docs/react/chat/components/chat-input.mdx",
@@ -21771,6 +21938,16 @@
       "note": "Public export of the framework-neutral @threadplane/ag-ui root since the packaging cutover: the package root is the session runtime, with no Angular code."
     },
     {
+      "id": "export:libs/ag-ui/src/public-api.ts#SessionDevelopmentTools",
+      "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
+    },
+    {
+      "id": "export:libs/ag-ui/src/public-api.ts#SessionDevelopmentToolsFactory",
+      "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
+    },
+    {
       "id": "export:libs/ag-ui/src/public-api.ts#SessionDevtools",
       "taskIds": ["T12", "T13"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/ag-ui root since the packaging cutover: the package root is the session runtime, with no Angular code."
@@ -21939,6 +22116,16 @@
       "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevelopmentRuntime",
       "taskIds": ["T08"], "treatment": "shared", "status": "complete",
       "note": "Public export of the framework-neutral @threadplane/langgraph root since the packaging cutover: the package root is the session runtime, with no Angular code."
+    },
+    {
+      "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevelopmentTools",
+      "taskIds": ["T08"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
+    },
+    {
+      "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevelopmentToolsFactory",
+      "taskIds": ["T08"], "treatment": "shared", "status": "complete",
+      "note": "Type of the developmentTools session option: a framework binding's devtools factory and what it builds."
     },
     {
       "id": "export:libs/langgraph/src/public-api.ts#LangGraphDevtoolsSignal",
@@ -22222,6 +22409,48 @@
     {"id": "source:libs/langgraph/src/runtime/testing/checkpoint-thread.ts", "taskIds": ["T10"], "treatment": "internal", "status": "in-progress", "reason": "Private test fixture building checkpoint threads for edit and version specs; excluded from public exports and production packages."},
     {"id": "source:libs/react/src/chat/internal/transcript-host.ts", "taskIds": ["T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/internal/transcript-host.ts", "reason": "Internal host that lets the message list open the editor and switcher for a user row; not part of the public surface."},
     {"id": "source:libs/react/src/chat/message-editor.tsx", "taskIds": ["T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/message-editor.tsx", "reason": "Source of the React MessageEditor."},
-    {"id": "source:libs/react/src/chat/message-versions.tsx", "taskIds": ["T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/message-versions.tsx", "reason": "Source of the React MessageVersions."}
+    {"id": "source:libs/react/src/chat/message-versions.tsx", "taskIds": ["T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/message-versions.tsx", "reason": "Source of the React MessageVersions."},
+    {"id": "asset:libs/angular/chat/intelligent-ui/ng-package.json", "taskIds": ["T02", "T36", "T37"], "treatment": "infrastructure", "status": "planned"},
+    {"id": "component:libs/angular/chat/intelligent-ui/src/part.component.ts#ChatIntelligentUiPartComponent", "taskIds": ["T23", "T26"], "treatment": "angular-only", "status": "in-progress", "reason": "Angular host for one interactive block inside the lazily loaded entry: it creates the registered block component and shows the incomplete and unavailable fallbacks with Retry. React draws the same states in libs/react/src/chat/message-list.tsx."},
+    {"id": "source:libs/angular/chat/intelligent-ui/public-api.ts", "taskIds": ["T23", "T26"], "treatment": "internal", "status": "in-progress", "reason": "Angular secondary entry point that <chat [intelligentUi]> loads on the first accepted message that names the block language. Internal, every export is ɵ-prefixed. React Chat renders the same blocks in message-list.tsx with the tracker from loadMessageParts or generativeUi.intelligentUi.parts."},
+    {"id": "source:libs/angular/chat/intelligent-ui/src/part.component.ts", "taskIds": ["T23", "T26"], "treatment": "angular-only", "status": "in-progress", "reason": "Angular block host and fallback states for the lazily loaded entry; React draws them in libs/react/src/chat/message-list.tsx."},
+    {"id": "source:libs/angular/chat/intelligent-ui/src/row.ts", "taskIds": ["T23", "T26"], "treatment": "angular-only", "status": "in-progress", "reason": "Places interactive blocks among the Markdown root children of one Angular row, using the shared tracker and classifier that Chat hands it. React reads row.presentation.parts from createMessageContent instead."},
+    {"id": "source:libs/angular/chat/src/lib/compositions/chat/chat-intelligent-ui.ts", "taskIds": ["T22", "T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "Types of the Angular [intelligentUi] input. React takes the same registration as generativeUi.intelligentUi."},
+    {"id": "source:libs/angular/chat/src/lib/markdown/intelligent-ui-runtime.ts", "taskIds": ["T23", "T26"], "treatment": "angular-only", "status": "in-progress", "reason": "Angular loader for the lazy block entry and the shared parts tracker, plus the pending view of a row while they load. It runs after the first browser render only. React Chat loads the tracker through createMessageContent."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#ChatIntelligentUiInputs", "taskIds": ["T22", "T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "React takes the same registration as the generativeUi.intelligentUi prop: accepts, render, optional parts and labels."},
+    {"id": "export:libs/angular/chat/src/public-api.ts#ChatIntelligentUiRenderer", "taskIds": ["T22", "T23"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "React takes the same registration as the generativeUi.intelligentUi prop: accepts, render, optional parts and labels."},
+    {"id": "export:libs/content/src/messages/index.ts#ContentClassification", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Result of the one classifier both chats use: pending, markdown, json-render or a2ui."},
+    {"id": "export:libs/content/src/messages/index.ts#InteractiveAnswerPart", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Type of one located block before the tracker gives it a key and an epoch. Type only; the locator is a value of @threadplane/content/message-parts."},
+    {"id": "export:libs/content/src/messages/index.ts#InteractivePart", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Type of one interactive block of a message with its key, epoch, phase and reason. Type only."},
+    {"id": "export:libs/content/src/messages/index.ts#MessagePart", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Type of one ordered part of a message: a Markdown slice, a json-render or a2ui surface, or an interactive block. Type only."},
+    {"id": "export:libs/content/src/messages/index.ts#MessageParts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Type of the per-message tracker. Type only; createMessageParts is a value of @threadplane/content/message-parts."},
+    {"id": "export:libs/content/src/messages/index.ts#MessagePresentation", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "How one message is shown: its format, its ordered parts and what Copy copies."},
+    {"id": "export:libs/content/src/messages/index.ts#a2uiMarker", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "The A2UI message marker the shared classifier reads."},
+    {"id": "export:libs/content/src/messages/index.ts#classifyMessageContent", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "The one classifier of message text by its first characters and delivery phase, used by Angular and React chat."},
+    {"id": "export:libs/content/src/messages/index.ts#interactiveEligible", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Role rule for interactive blocks: assistant messages only. Authorization stays with the application."},
+    {"id": "export:libs/content/src/messages/index.ts#interactiveLimits", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "The fence language, block limit and message size limit read by the compiler, the CLI and both chats."},
+    {"id": "export:libs/content/src/messages/index.ts#loadMessageParts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Loads the parts tracker on first use so a Markdown-only application never downloads it."},
+    {"id": "export:libs/content/src/messages/index.ts#presentMessage", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Builds the presentation of one message from its Markdown snapshot and an optional tracker."},
+    {"id": "export:libs/content/src/messages/index.ts#renderableSpec", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Whether parsed JSON is a spec the json-render path may show; shared by both chats."},
+    {"id": "source:libs/content/src/messages/classify-message-content.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "The one classifier of message text used by Angular and React chat."},
+    {"id": "source:libs/content/src/messages/create-message-parts.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Per-message tracker that splits an authorized Markdown answer into ordered slices and interactive blocks and keeps block identity. Its parser is handed in so it can load on first use."},
+    {"id": "source:libs/content/src/messages/interactive-policy.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Limits, role rule and the cheap fence checks a transcript needs before the first authorized block."},
+    {"id": "source:libs/content/src/messages/interactive.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Block locator and fence scanner for interactive blocks; loaded on first use."},
+    {"id": "source:libs/content/src/messages/load-message-parts.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Dynamic import of the parts tracker, shared by createMessageContent and Angular chat."},
+    {"id": "source:libs/content/src/messages/message-prose.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Copy text of a mixed answer: the content with every interactive block removed."},
+    {"id": "source:libs/content/src/messages/present-message.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Builds the framework-neutral presentation of one message."},
+    {"id": "source:libs/content/src/message-parts/index.ts", "taskIds": ["T19", "T23", "T26"], "treatment": "shared", "status": "in-progress", "reason": "Entry @threadplane/content/message-parts: createMessageParts and interactiveAnswerBlocks with the Markdown parser bound. Separate from the messages entry so that entry never imports the tracker statically. Hosts that need blocks in a first or server render import it."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#GenerativeUiFormat", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "The formats an assistant answer can take: a2ui, json-render, intelligent-ui, markdown. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#SelectGenerativeUiFormatInput", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Input of selectGenerativeUiFormat: preference, supported, allowed and fallback. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#selectGenerativeUiFormat", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Chooses the format of the next answer from an untrusted preference, the client's advertised support and the server's allow list. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#intelligentUIAnswer", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Experimental final graph node for an interactive answer route that keeps the streamed message ID and rejects tool-bearing, empty or truncated answers. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "source:libs/middleware/src/langgraph/generative-ui.ts", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Source of selectGenerativeUiFormat. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "source:libs/middleware/src/langgraph/intelligent-ui.ts", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Source of intelligentUIAnswer. Server helper for LangGraph JS with a Python counterpart in threadplane-middleware; no client view."},
+    {"id": "export:libs/react/src/chat/index.ts#InteractivePartLabels", "taskIds": ["T19", "T25"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "The three strings React chat hands a block renderer: incomplete, unavailable and retry."},
+    {"id": "export:libs/react/src/chat/index.ts#InteractivePartProps", "taskIds": ["T19", "T25"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "What generativeUi.intelligentUi.render receives for one block: the part, its message and the labels."},
+    {"id": "export:libs/react/src/chat/index.ts#MessageIntelligentUi", "taskIds": ["T19", "T25"], "treatment": "react", "status": "in-progress", "target": "libs/react/src/chat/generative-ui.tsx", "reason": "The generativeUi.intelligentUi slot: accepts, render, optional parts for a first or server render, and labels. Off unless set."},
+    {"id": "doc:apps/website/content/docs/angular/render/guides/intelligent-ui.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "in-progress"},
+    {"id": "doc:apps/website/content/docs/react/render/guides/intelligent-ui.mdx", "taskIds": ["T34", "T35"], "treatment": "infrastructure", "status": "in-progress"},
+    {"id": "topic:render-intelligent-ui-angular", "taskIds": ["T32", "T33"], "treatment": "infrastructure", "status": "in-progress"}
   ]
 }

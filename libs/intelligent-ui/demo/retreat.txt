@@ -1,0 +1,21 @@
+:::logic
+const [people, setPeople] = useState(8)
+const [travel, setTravel] = useState(0)
+const [meals, setMeals] = useState(1)
+:::
+<stack>
+<slider label="People" min={4} max={24} value={people} onChange={setPeople} />
+<select label="Transport" options={["Rail","Coach","Carpool"]} value={travel} onChange={setTravel} />
+<toggle label="Include lunch" value={meals} onChange={setMeals} />
+:::logic
+const fare = people * (travel === 0 ? 40 : travel === 1 ? 24 : 12)
+const rooms = people * 90
+const lunch = people * meals * 16
+const daily = rooms + lunch
+const total = fare + daily * 3
+:::
+<metric label="Three-day total" value={"$" + total} />
+<chart kind="bar" title="Three-day costs" unit="USD" points={[["Rooms",rooms * 3],["Transport",fare],["Lunch",lunch * 3]]} />
+<chart kind="line" title="Total by trip length" unit="USD" points={[["1 day",fare + daily],["2 days",fare + 2 * daily],["3 days",total],["4 days",fare + 4 * daily],["5 days",fare + 5 * daily]]} />
+<text value={"Per person · $" + total / people + " for three days"} />
+</stack>

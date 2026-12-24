@@ -21,13 +21,16 @@ vi.mock('@threadplane/cockpit-registry', () => ({
     { frontend: 'react', product: 'langgraph', topic: 'streaming', project: 'cockpit-langgraph-streaming-react', runtimePath: 'langgraph/streaming/react', buildOutput: 'dist/cockpit/langgraph/streaming/react' },
   ],
 }));
-vi.mock('./generate-runtime-parent-origins', () => ({
+vi.mock('./generate-runtime-parent-origins', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./generate-runtime-parent-origins')>()),
   GENERATED_RUNTIME_PARENT_ORIGINS_MODULE: 'generated-origins.ts',
   parseRuntimeParentPreviewOrigins: () => [],
   generateRuntimeParentOriginPolicy: () => ({
     compiledChildModule: '',
     childAllowedParentOrigins: [],
     cspFrameAncestors: [],
+    deploymentHeaders: { 'X-Policy': 'page' },
+    recordingWorkerHeaders: { 'X-Policy': 'worker' },
   }),
 }));
 
@@ -42,8 +45,15 @@ describe('assembled Vercel function runtimes', () => {
     const angular = config.routes.findIndex((route: {dest?: string}) => route.dest === '/$1/$2/index.html');
     expect(react).toBeGreaterThan(-1);
     expect(react).toBeLessThan(angular);
+    const headers = config.routes.flatMap((route: {headers?: Record<string, string>}) => route.headers?.['X-Policy'] ?? []);
+    expect(headers).toEqual(['worker', 'page']);
     expect(config.routes.some((route: {src?: string; status?: number}) => route.src?.includes('/react') && route.status === 404)).toBe(true);
     expect([...writes.keys()].some(path => path.endsWith('/deploy/examples/langgraph/streaming/react/index.html'))).toBe(false);
+  });
+  it('refuses to stage a page that loads another example', async () => {
+    const fs = await import('fs');
+    vi.mocked(fs.readFileSync).mockImplementation(path => String(path).endsWith('runtime-parent-origins.json') ? '{}' : '<html><head><base href="/"></head><body><script src="./main.js"></script></body></html>');
+    await expect(import('./assemble-examples.ts')).rejects.toThrow('langgraph/streaming/react would load /main.js');
   });
   beforeEach(async () => {
     vi.resetModules();

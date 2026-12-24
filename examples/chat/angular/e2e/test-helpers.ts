@@ -226,3 +226,61 @@ export async function sendPromptAndWait(
 
   return waitForFinalAssistant(page);
 }
+
+/**
+ * The fixture server's journal keeps its newest 1000 requests and drops the
+ * oldest beyond that (aimock's default `journalMaxEntries`; the harness sets
+ * none). At that size its length has stopped growing, so it no longer counts
+ * anything.
+ */
+export const MODEL_JOURNAL_CAPACITY = 1000;
+
+/**
+ * The number of requests a journal listing stands for. Throws for a full
+ * journal: "the count did not change" would then hold whatever happened.
+ */
+export function journalRequestCount(entries: unknown): number {
+  if (!Array.isArray(entries)) throw new Error('The fixture server journal is not a list.');
+  if (entries.length >= MODEL_JOURNAL_CAPACITY) {
+    throw new Error(
+      `The fixture server journal is full (${entries.length} entries), so it can no longer prove that a step `
+      + 'asked no model anything. Start the fixture server with a larger journalMaxEntries.',
+    );
+  }
+  return entries.length;
+}
+
+/**
+ * How many requests the fixture server has answered since it started: every
+ * call any graph node made to a model, title generation included. A spec
+ * reads it before and after a step to prove the step asked no model anything.
+ */
+export async function modelRequestCount(): Promise<number> {
+  const url = process.env['EXAMPLES_CHAT_AIMOCK_URL'];
+  if (!url) {
+    throw new Error(
+      'EXAMPLES_CHAT_AIMOCK_URL is not set: the model request count needs the fixture server global-setup starts.',
+    );
+  }
+  const response = await fetch(`${url}/__aimock/journal`, { signal: AbortSignal.timeout(5_000) });
+  expect(response.ok).toBe(true);
+  return journalRequestCount(await response.json());
+}
+
+/**
+ * Send one more turn in the open conversation and wait for its answer to
+ * finalize. `turn` is the 1-based position of that answer among the
+ * assistant messages that carry something to show, so the wait cannot be
+ * satisfied by an earlier turn's bubble.
+ */
+export async function sendTurnAndWait(page: Page, prompt: string, turn: number): Promise<void> {
+  const users = page.locator('chat-message[data-role="user"]');
+  await messageInput(page).fill(prompt);
+  await sendButton(page).click();
+  await expect(users).toHaveCount(turn, { timeout: 15_000 });
+  await expect(users.nth(turn - 1)).toContainText(prompt);
+  // The run is over when the composer offers Send again and no bubble streams.
+  await expect(page.locator('chat-message[data-streaming="true"]')).toHaveCount(0, { timeout: 45_000 });
+  await expect(page.getByRole('button', { name: 'Stop generating' })).toHaveCount(0, { timeout: 45_000 });
+  await expect(sendButton(page)).toBeVisible({ timeout: 45_000 });
+}

@@ -1,0 +1,21 @@
+:::hooks
+function useSavingsTracker() {
+  const [deposit, setDeposit] = useState(10)
+  const [saved, setSaved] = useState(0)
+  function add() { setSaved(t => t + deposit) }
+  function reset() {
+    setDeposit(10)
+    setSaved(0)
+  }
+  return {deposit, saved, setDeposit, add, reset}
+}
+const {deposit, saved, setDeposit, add, reset} = useSavingsTracker()
+:::
+<stack>
+<button label="Add" onPress={add} />
+<slider label="Deposit" min={1} max={100} value={deposit} onChange={setDeposit} />
+<metric label="Saved" value={String(saved)} />
+<chart title="Goal" kind="bar" unit="USD" points={[["Saved",saved],["Goal",500]]} />
+<button label="Reset" onPress={reset} />
+<text value="Track your savings toward a fixed goal." />
+</stack>

@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Moon, Sun } from 'lucide-react';
+import { DemoThemeSelector } from './DemoThemeSelector';
 import { BrowserFrame } from '../ui/BrowserFrame';
 import { trackCtaClick } from '../../lib/analytics/client';
 
@@ -156,22 +156,11 @@ export function HeroDemo() {
         elevation="lg"
         className="hero-demo-frame"
         actions={
-          <div className="hero-demo-theme" role="group" aria-label="Demo theme">
-            {(['light', 'dark'] as const).map((value) => {
-              const Icon = value === 'light' ? Sun : Moon;
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={theme === value}
-                  onClick={() => setTheme(value)}
-                >
-                  <Icon size={15} aria-hidden="true" />
-                  {value === 'light' ? 'Light' : 'Dark'}
-                </button>
-              );
-            })}
-          </div>
+          <DemoThemeSelector
+            label="Demo theme"
+            theme={theme}
+            onChange={setTheme}
+          />
         }
       >
         <div className="hero-demo-stage">

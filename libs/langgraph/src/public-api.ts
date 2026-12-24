@@ -8,6 +8,8 @@ export type {
   LangGraphDevelopmentInstall,
   LangGraphDevelopmentRuntime,
   LangGraphDevelopmentRuntimeFactory,
+  LangGraphDevelopmentTools,
+  LangGraphDevelopmentToolsFactory,
   LangGraphDevtoolsSignal,
   LangGraphDevtoolsSink,
   LangGraphResumeOptions,

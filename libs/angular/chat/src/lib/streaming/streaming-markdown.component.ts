@@ -20,6 +20,7 @@ import type { ViewRegistry } from '@threadplane/angular/render';
 import type { MessageDelivery } from '../agent';
 import { CitationsResolverService } from '@threadplane/angular/chat/shared';
 import { MarkdownChildrenComponent } from '../markdown/markdown-children.component';
+import type { ɵOwnedIntelligentUi } from '@threadplane/angular/chat/intelligent-ui';
 import { MARKDOWN_VIEW_REGISTRY } from '../markdown/markdown-view-registry';
 import { cacheplaneMarkdownViews } from '../markdown/cacheplane-markdown-views';
 import { CHAT_MARKDOWN_STYLES } from '../styles/chat-markdown.styles';
@@ -102,6 +103,18 @@ function contractViolationReason(
 }
 
 /**
+ * Line endings as LF; the parser throws on a CR in a fence's opening line.
+ * `prior` is the source already pushed, so an LF completing its CR is dropped.
+ * Mirrors the private helper in `libs/content/src/markdown/create-markdown.ts`.
+ */
+function parserText(source: string, prior = ''): string {
+  return (prior.endsWith('\r') ? source.replace(/^\n/, '') : source).replace(
+    /\r\n?/g,
+    '\n'
+  );
+}
+
+/**
  * Renders one explicitly-versioned markdown document through the shared view
  * registry. A generation owns one parser session; append-only updates preserve
  * parser and subtree identity, while generation changes replace the session.
@@ -115,7 +128,7 @@ function contractViolationReason(
   styles: CHAT_MARKDOWN_STYLES,
   template: `
     @if (root(); as r) {
-      <chat-md-children [parent]="r" />
+      <chat-md-children [parent]="r" [interactive]="interactive()" />
     }
   `,
   providers: [
@@ -128,6 +141,8 @@ function contractViolationReason(
 })
 export class ChatStreamingMdComponent {
   readonly document = input.required<StreamingMarkdownDocument>();
+  /** @internal The interactive blocks `<chat>` found in an authorized message. */
+  readonly interactive = input<ɵOwnedIntelligentUi>();
   readonly viewRegistry = input<ViewRegistry | undefined>(undefined);
 
   /**
@@ -199,7 +214,7 @@ export class ChatStreamingMdComponent {
 
     const parser = this.parser as PartialMarkdownParser;
     const delta = supplied.content.slice(prior.content.length);
-    if (delta.length > 0) parser.push(delta);
+    if (delta.length > 0) parser.push(parserText(delta, prior.content));
     if (supplied.phase === 'complete') parser.finish();
     this.materializedRoot = materialize(
       parser.root
@@ -209,7 +224,7 @@ export class ChatStreamingMdComponent {
 
   private replaceFrom(supplied: StreamingMarkdownDocument): void {
     const parser = this.createParser();
-    parser.push(supplied.content);
+    parser.push(parserText(supplied.content));
     if (supplied.phase === 'complete') parser.finish();
     const root = materialize(parser.root) as MarkdownDocumentNode | null;
 

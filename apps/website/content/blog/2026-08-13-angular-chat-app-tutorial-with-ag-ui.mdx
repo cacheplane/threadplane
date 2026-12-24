@@ -130,7 +130,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-add_langgraph_fastapi_endpoint(app, LangGraphAgent(name="chat", graph=graph), path="/agent")
+# Raw events would send your system prompt to the browser.
+agent = LangGraphAgent(name="chat", graph=graph, emit_raw_events=False)
+add_langgraph_fastapi_endpoint(app, agent, path="/agent")
 ```
 
 The line doing the real work is `bind_client_tools(llm, [], state)`.

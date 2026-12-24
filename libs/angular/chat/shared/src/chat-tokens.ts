@@ -1,45 +1,52 @@
 // libs/angular/chat/shared/src/chat-tokens.ts
 
+// Every chat app loads this stylesheet up front, so a block writes its tokens
+// without the prefix they share: `bg:` declares `--tplane-chat-bg:`. A name
+// written with its dashes stays as it is.
+function declare(tokens: string, prefix = 'tplane-chat'): string {
+  return tokens.replace(/^ +(?=[a-z])/gm, `$&--${prefix}-`);
+}
+
 // Both schemes inherit their own accent colors.
-const WEB_CITATION_COLORS = `--tplane-chat-citation-type-web-fg: var(--tplane-chat-citation-accent);
-  --tplane-chat-citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
-  --tplane-chat-citation-type-web-border: var(--tplane-chat-citation-accent-border);`;
+const WEB_CITATION_COLORS = `citation-type-web-fg: var(--tplane-chat-citation-accent);
+  citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
+  citation-type-web-border: var(--tplane-chat-citation-accent-border);`;
 
 // Keep design notes outside the stylesheet shipped to every chat.
 // On the light error background #dc2626 measured 4.41:1 for 14px alert text.
 // #b91c1c reaches 5.9:1 there and 6.4:1 on white. White text on a destructive
 // fill has 4.8:1 contrast. Success text uses #15803d for at least 4.5:1 on
 // light surfaces. The base green (3.3:1 on white) is for icons.
-const LIGHT_TOKENS = `
-  --tplane-chat-bg: rgb(255, 255, 255);
-  --tplane-chat-surface: rgb(255, 255, 255);
-  --tplane-chat-surface-alt: rgb(251, 251, 251);
-  --tplane-chat-primary: rgb(28, 28, 28);
-  --tplane-chat-on-primary: rgb(255, 255, 255);
-  --tplane-chat-text: rgb(28, 28, 28);
-  --tplane-chat-text-muted: rgb(115, 115, 115);
-  --tplane-chat-separator: rgb(229, 229, 229);
-  --tplane-chat-muted: rgb(200, 200, 200);
-  --tplane-chat-error-bg: #fef2f2;
-  --tplane-chat-error-border: #fecaca;
-  --tplane-chat-error-text: #b91c1c;
-  --tplane-chat-destructive: #dc2626;
-  --tplane-chat-on-destructive: #ffffff;
-  --tplane-chat-warning-bg: #fffbeb;
-  --tplane-chat-warning-text: #b45309;
-  --tplane-chat-warning-border: #fde68a;
-  --tplane-chat-success: #16a34a;
-  --tplane-chat-success-bg: #f0fdf4;
-  --tplane-chat-success-border: #bbf7d0;
-  --tplane-chat-success-text: #15803d;
-  --tplane-chat-shadow-sm: var(--tplane-chat-elevation-float);
-  --tplane-chat-shadow-md: var(--tplane-chat-elevation-float);
-  --tplane-chat-shadow-lg: var(--tplane-chat-elevation-float);
-  --tplane-chat-elevation-float: 0 1px 2px rgb(0 0 0 / .04), 0 6px 16px rgb(0 0 0 / .08);
-  --tplane-chat-focus-ring: var(--tplane-chat-primary);
-  --tplane-chat-search-accent: #ffaf00;
+const LIGHT_TOKENS = /* @__PURE__ */ declare(`
+  bg: rgb(255, 255, 255);
+  surface: rgb(255, 255, 255);
+  surface-alt: rgb(251, 251, 251);
+  primary: rgb(28, 28, 28);
+  on-primary: rgb(255, 255, 255);
+  text: rgb(28, 28, 28);
+  text-muted: rgb(115, 115, 115);
+  separator: rgb(229, 229, 229);
+  muted: rgb(200, 200, 200);
+  error-bg: #fef2f2;
+  error-border: #fecaca;
+  error-text: #b91c1c;
+  destructive: #dc2626;
+  on-destructive: #ffffff;
+  warning-bg: #fffbeb;
+  warning-text: #b45309;
+  warning-border: #fde68a;
+  success: #16a34a;
+  success-bg: #f0fdf4;
+  success-border: #bbf7d0;
+  success-text: #15803d;
+  shadow-sm: var(--tplane-chat-elevation-float);
+  shadow-md: var(--tplane-chat-elevation-float);
+  shadow-lg: var(--tplane-chat-elevation-float);
+  elevation-float: 0 1px 2px rgb(0 0 0 / .04), 0 6px 16px rgb(0 0 0 / .08);
+  focus-ring: var(--tplane-chat-primary);
+  search-accent: #ffaf00;
   --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
-  --tplane-chat-scrim: rgb(0 0 0 / .32);
+  scrim: rgb(0 0 0 / .32);
   --a2ui-primary: #15253e;
   --a2ui-on-primary: #ffffff;
   --a2ui-primary-hover: #0e1b2e;
@@ -60,57 +67,57 @@ const LIGHT_TOKENS = `
   --a2ui-elevation-3: 0 4px 8px rgba(0, 0, 0, 0.10);
   --a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.14);
   --a2ui-elevation-5: 0 16px 32px rgba(0, 0, 0, 0.18);
-  --tplane-chat-citation-accent: #1d4ed8;
-  --tplane-chat-citation-accent-soft: #eaf1fd;
-  --tplane-chat-citation-accent-border: #c9def8;
+  citation-accent: #1d4ed8;
+  citation-accent-soft: #eaf1fd;
+  citation-accent-border: #c9def8;
   ${WEB_CITATION_COLORS}
-  --tplane-chat-citation-type-file-fg: #2f684c;
-  --tplane-chat-citation-type-file-bg: #edf7f1;
-  --tplane-chat-citation-type-file-border: #c8e4d2;
-  --tplane-chat-citation-type-app-fg: #7a4d12;
-  --tplane-chat-citation-type-app-bg: #fff5e3;
-  --tplane-chat-citation-type-app-border: #f0d69f;
-  --tplane-chat-citation-type-memory-fg: #67508f;
-  --tplane-chat-citation-type-memory-bg: #f3effb;
-  --tplane-chat-citation-type-memory-border: #ddd2f1;
-  --tplane-chat-citation-type-generic-fg: #526071;
-  --tplane-chat-citation-type-generic-bg: #f4f6f8;
-  --tplane-chat-citation-type-generic-border: #dfe5ec;
-  --tplane-chat-citation-marker-bg: #f1f2f4;
-  --tplane-chat-citation-marker-border: var(--tplane-chat-separator);
-  --tplane-chat-citation-marker-fg: #4b5563;
-`;
+  citation-type-file-fg: #2f684c;
+  citation-type-file-bg: #edf7f1;
+  citation-type-file-border: #c8e4d2;
+  citation-type-app-fg: #7a4d12;
+  citation-type-app-bg: #fff5e3;
+  citation-type-app-border: #f0d69f;
+  citation-type-memory-fg: #67508f;
+  citation-type-memory-bg: #f3effb;
+  citation-type-memory-border: #ddd2f1;
+  citation-type-generic-fg: #526071;
+  citation-type-generic-bg: #f4f6f8;
+  citation-type-generic-border: #dfe5ec;
+  citation-marker-bg: #f1f2f4;
+  citation-marker-border: var(--tplane-chat-separator);
+  citation-marker-fg: #4b5563;
+`);
 
-const DARK_TOKENS = `
-  --tplane-chat-bg: rgb(17, 17, 17);
-  --tplane-chat-surface: rgb(28, 28, 28);
-  --tplane-chat-surface-alt: rgb(44, 44, 44);
-  --tplane-chat-primary: rgb(255, 255, 255);
-  --tplane-chat-on-primary: rgb(28, 28, 28);
-  --tplane-chat-text: rgb(245, 245, 245);
-  --tplane-chat-text-muted: rgb(160, 160, 160);
-  --tplane-chat-separator: rgb(45, 45, 45);
-  --tplane-chat-muted: rgb(60, 60, 60);
-  --tplane-chat-error-bg: rgb(45, 21, 21);
-  --tplane-chat-error-border: #dc2626;
-  --tplane-chat-error-text: #fca5a5;
-  --tplane-chat-destructive: #ef4444;
-  --tplane-chat-on-destructive: rgb(28, 28, 28);
-  --tplane-chat-warning-bg: rgb(45, 35, 21);
-  --tplane-chat-warning-text: #fbbf24;
-  --tplane-chat-warning-border: #92400e;
-  --tplane-chat-success: #4ade80;
-  --tplane-chat-success-text: #4ade80;
-  --tplane-chat-success-bg: rgb(20, 45, 28);
-  --tplane-chat-success-border: #166534;
-  --tplane-chat-shadow-sm: var(--tplane-chat-elevation-float);
-  --tplane-chat-shadow-md: var(--tplane-chat-elevation-float);
-  --tplane-chat-shadow-lg: var(--tplane-chat-elevation-float);
-  --tplane-chat-elevation-float: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .5);
-  --tplane-chat-focus-ring: var(--tplane-chat-primary);
-  --tplane-chat-search-accent: #ffaf00;
+const DARK_TOKENS = /* @__PURE__ */ declare(`
+  bg: rgb(17, 17, 17);
+  surface: rgb(28, 28, 28);
+  surface-alt: rgb(44, 44, 44);
+  primary: rgb(255, 255, 255);
+  on-primary: rgb(28, 28, 28);
+  text: rgb(245, 245, 245);
+  text-muted: rgb(160, 160, 160);
+  separator: rgb(45, 45, 45);
+  muted: rgb(60, 60, 60);
+  error-bg: rgb(45, 21, 21);
+  error-border: #dc2626;
+  error-text: #fca5a5;
+  destructive: #ef4444;
+  on-destructive: rgb(28, 28, 28);
+  warning-bg: rgb(45, 35, 21);
+  warning-text: #fbbf24;
+  warning-border: #92400e;
+  success: #4ade80;
+  success-text: #4ade80;
+  success-bg: rgb(20, 45, 28);
+  success-border: #166534;
+  shadow-sm: var(--tplane-chat-elevation-float);
+  shadow-md: var(--tplane-chat-elevation-float);
+  shadow-lg: var(--tplane-chat-elevation-float);
+  elevation-float: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .5);
+  focus-ring: var(--tplane-chat-primary);
+  search-accent: #ffaf00;
   --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
-  --tplane-chat-scrim: rgb(0 0 0 / .6);
+  scrim: rgb(0 0 0 / .6);
   --a2ui-primary: #ffaf00;
   --a2ui-on-primary: #0a0a0a;
   --a2ui-primary-hover: #ffc233;
@@ -131,112 +138,112 @@ const DARK_TOKENS = `
   --a2ui-elevation-3: 0 4px 8px rgba(0, 0, 0, 0.4);
   --a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.45);
   --a2ui-elevation-5: 0 16px 32px rgba(0, 0, 0, 0.5);
-  --tplane-chat-citation-accent: #6ea8ff;
-  --tplane-chat-citation-accent-soft: rgba(79, 141, 245, 0.16);
-  --tplane-chat-citation-accent-border: rgba(79, 141, 245, 0.38);
+  citation-accent: #6ea8ff;
+  citation-accent-soft: rgba(79, 141, 245, 0.16);
+  citation-accent-border: rgba(79, 141, 245, 0.38);
   ${WEB_CITATION_COLORS}
-  --tplane-chat-citation-type-file-fg: #8bd3a9;
-  --tplane-chat-citation-type-file-bg: rgba(47, 104, 76, 0.20);
-  --tplane-chat-citation-type-file-border: rgba(139, 211, 169, 0.32);
-  --tplane-chat-citation-type-app-fg: #f2c36f;
-  --tplane-chat-citation-type-app-bg: rgba(122, 77, 18, 0.22);
-  --tplane-chat-citation-type-app-border: rgba(242, 195, 111, 0.34);
-  --tplane-chat-citation-type-memory-fg: #c4b5fd;
-  --tplane-chat-citation-type-memory-bg: rgba(103, 80, 143, 0.26);
-  --tplane-chat-citation-type-memory-border: rgba(196, 181, 253, 0.32);
-  --tplane-chat-citation-type-generic-fg: #c9ccd1;
-  --tplane-chat-citation-type-generic-bg: rgba(255,255,255,0.08);
-  --tplane-chat-citation-type-generic-border: rgba(255,255,255,0.14);
-  --tplane-chat-citation-marker-bg: rgba(255, 255, 255, 0.08);
-  --tplane-chat-citation-marker-border: var(--tplane-chat-separator);
-  --tplane-chat-citation-marker-fg: #c9ccd1;
-`;
+  citation-type-file-fg: #8bd3a9;
+  citation-type-file-bg: rgba(47, 104, 76, 0.20);
+  citation-type-file-border: rgba(139, 211, 169, 0.32);
+  citation-type-app-fg: #f2c36f;
+  citation-type-app-bg: rgba(122, 77, 18, 0.22);
+  citation-type-app-border: rgba(242, 195, 111, 0.34);
+  citation-type-memory-fg: #c4b5fd;
+  citation-type-memory-bg: rgba(103, 80, 143, 0.26);
+  citation-type-memory-border: rgba(196, 181, 253, 0.32);
+  citation-type-generic-fg: #c9ccd1;
+  citation-type-generic-bg: rgba(255,255,255,0.08);
+  citation-type-generic-border: rgba(255,255,255,0.14);
+  citation-marker-bg: rgba(255, 255, 255, 0.08);
+  citation-marker-border: var(--tplane-chat-separator);
+  citation-marker-fg: #c9ccd1;
+`);
 
 // The small radius serves inline code, source icons and task boxes. The
 // popup and its launcher share the horizontal offset from the viewport.
-const GEOMETRY_TOKENS = `
-  --tplane-chat-radius-bubble: 15px;
-  --tplane-chat-radius-input: 20px;
-  --tplane-chat-radius-card: 8px;
-  --tplane-chat-radius-menu: 12px;
-  --tplane-chat-radius-sheet: 16px;
-  --tplane-chat-radius-sm: 4px;
-  --tplane-chat-radius-button: 8px;
-  --tplane-chat-radius-launcher: 9999px;
-  --tplane-chat-launcher-offset-x: 1rem;
-  --tplane-chat-launcher-offset-y: 1rem;
-  --tplane-chat-max-width: 48rem;
-  --tplane-chat-citation-radius: 6px;
-`;
+const GEOMETRY_TOKENS = /* @__PURE__ */ declare(`
+  radius-bubble: 15px;
+  radius-input: 20px;
+  radius-card: 8px;
+  radius-menu: 12px;
+  radius-sheet: 16px;
+  radius-sm: 4px;
+  radius-button: 8px;
+  radius-launcher: 9999px;
+  launcher-offset-x: 1rem;
+  launcher-offset-y: 1rem;
+  max-width: 48rem;
+  citation-radius: 6px;
+`);
 
-const MOTION_TOKENS = `
-  --tplane-chat-motion-duration: 150ms;
-  --tplane-chat-motion-duration-slow: 250ms;
-  --tplane-chat-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
-`;
+const MOTION_TOKENS = /* @__PURE__ */ declare(`
+  motion-duration: 150ms;
+  motion-duration-slow: 250ms;
+  motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+`);
 
-const TYPOGRAPHY_TOKENS = `
-  --tplane-chat-font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  --tplane-chat-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  --tplane-chat-font-size: 1rem;
-  --tplane-chat-font-size-sm: 0.875rem;
-  --tplane-chat-font-size-xs: 0.75rem;
-  --tplane-chat-line-height: 1.6;
-  --tplane-chat-line-height-tight: 1.5;
-`;
+const TYPOGRAPHY_TOKENS = /* @__PURE__ */ declare(`
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 1rem;
+  font-size-sm: 0.875rem;
+  font-size-xs: 0.75rem;
+  line-height: 1.6;
+  line-height-tight: 1.5;
+`);
 
-const SPACING_TOKENS = `
-  --tplane-chat-space-1: 4px;
-  --tplane-chat-space-2: 8px;
-  --tplane-chat-space-3: 12px;
-  --tplane-chat-space-4: 16px;
-  --tplane-chat-space-5: 20px;
-  --tplane-chat-space-6: 24px;
-  --tplane-chat-space-8: 32px;
-  --tplane-chat-edge-pad: 16px;
-  --tplane-chat-input-gap: 0.75rem;
-  --tplane-chat-sidenav-width-expanded: 280px;
-  --tplane-chat-sidenav-width-collapsed: 56px;
-  --tplane-chat-sidenav-width-drawer: 280px;
-`;
+const SPACING_TOKENS = /* @__PURE__ */ declare(`
+  space-1: 4px;
+  space-2: 8px;
+  space-3: 12px;
+  space-4: 16px;
+  space-5: 20px;
+  space-6: 24px;
+  space-8: 32px;
+  edge-pad: 16px;
+  input-gap: 0.75rem;
+  sidenav-width-expanded: 280px;
+  sidenav-width-collapsed: 56px;
+  sidenav-width-drawer: 280px;
+`);
 
 // Overridable defaults, from the sidebar and popup scrims through menus,
 // confirmation dialogs, the debug dock and drawer. Select and menu portals
 // use the overlay container. Keep the drawer panel above its own backdrop.
-const LAYER_TOKENS = `
-  --tplane-chat-z-overlay-content: 30;
-  --tplane-chat-z-drawer-scrim: 1000;
-  --tplane-chat-z-drawer: 1001;
-  --tplane-chat-z-modal-scrim: 1100;
-  --tplane-chat-z-modal: 1101;
-  --tplane-chat-z-overlay-container: 1000;
-  --tplane-chat-z-sidenav: 100;
-  --tplane-chat-z-menu-scrim: 59;
-  --tplane-chat-z-menu: 60;
-  --tplane-chat-z-confirm-scrim: 70;
-  --tplane-chat-z-confirm: 71;
-  --tplane-chat-z-a2ui-modal: 50;
-  --tplane-chat-z-debug-pill: 990;
-  --tplane-chat-z-debug-panel: 991;
-`;
+const LAYER_TOKENS = /* @__PURE__ */ declare(`
+  z-overlay-content: 30;
+  z-drawer-scrim: 1000;
+  z-drawer: 1001;
+  z-modal-scrim: 1100;
+  z-modal: 1101;
+  z-overlay-container: 1000;
+  z-sidenav: 100;
+  z-menu-scrim: 59;
+  z-menu: 60;
+  z-confirm-scrim: 70;
+  z-confirm: 71;
+  z-a2ui-modal: 50;
+  z-debug-pill: 990;
+  z-debug-panel: 991;
+`);
 
 // Panels publish their edge via data attributes on <html>. Each panel
 // reads only its peers' claims to avoid offsetting itself. Consumers that
 // need the total occupied space read occupy-*. The dock sizes can be
 // overridden independently for horizontal and vertical edges.
-const EDGE_CLAIM_TOKENS = `
-  --tplane-chat-occupy-top:    0px;
-  --tplane-chat-occupy-right:  0px;
-  --tplane-chat-occupy-bottom: 0px;
-  --tplane-chat-occupy-left:   0px;
-  --tplane-chat-sidebar-claim-right:  0px;
-  --tplane-chat-debug-claim-top:      0px;
-  --tplane-chat-debug-claim-right:    0px;
-  --tplane-chat-debug-claim-bottom:   0px;
-  --tplane-chat-debug-claim-left:     0px;
-  --tplane-chat-debug-panel-size-h: 40vh;
-  --tplane-chat-debug-panel-size-w: 420px;
-`;
+const EDGE_CLAIM_TOKENS = /* @__PURE__ */ declare(`
+  occupy-top:    0px;
+  occupy-right:  0px;
+  occupy-bottom: 0px;
+  occupy-left:   0px;
+  sidebar-claim-right:  0px;
+  debug-claim-top:      0px;
+  debug-claim-right:    0px;
+  debug-claim-bottom:   0px;
+  debug-claim-left:     0px;
+  debug-panel-size-h: 40vh;
+  debug-panel-size-w: 420px;
+`);
 
 const KEYFRAMES = `
   @keyframes tplane-chat-spin {
@@ -349,21 +356,21 @@ const REDUCED_MOTION_STYLES = /* @__PURE__ */ (() =>
 `)();
 
 function typography(name: string, size: number, weight: number, lineHeight: number): string {
-  const prefix = `--a2ui-typography-${name}`;
+  const prefix = `typography-${name}`;
   return `${prefix}-size: ${size}px;
   ${prefix}-weight: ${weight};
   ${prefix}-line-height: ${lineHeight};`;
 }
 
 // Theme-independent spacing, type, shape, motion, focus and aliases.
-const A2UI_INVARIANT_TOKENS = `
-  --a2ui-spacing-1: 4px;
-  --a2ui-spacing-2: 8px;
-  --a2ui-spacing-3: 12px;
-  --a2ui-spacing-4: 16px;
-  --a2ui-spacing-5: 24px;
-  --a2ui-spacing-6: 32px;
-  --a2ui-spacing-7: 40px;
+const A2UI_INVARIANT_TOKENS = /* @__PURE__ */ declare(`
+  spacing-1: 4px;
+  spacing-2: 8px;
+  spacing-3: 12px;
+  spacing-4: 16px;
+  spacing-5: 24px;
+  spacing-6: 32px;
+  spacing-7: 40px;
   ${typography('h1', 32, 700, 1.2)}
   ${typography('h2', 24, 600, 1.3)}
   ${typography('h3', 20, 600, 1.3)}
@@ -371,26 +378,26 @@ const A2UI_INVARIANT_TOKENS = `
   ${typography('h5', 16, 500, 1.4)}
   ${typography('body', 14, 400, 1.5)}
   ${typography('caption', 12, 400, 1.4)}
-  --a2ui-typography-label-size: 14px;
-  --a2ui-typography-label-weight: 600;
-  --a2ui-shape-extra-small: 4px;
-  --a2ui-shape-small: 6px;
-  --a2ui-shape-medium: 8px;
-  --a2ui-shape-large: 16px;
-  --a2ui-shape-extra-large: 28px;
-  --a2ui-focus-ring-width: 2px;
-  --a2ui-motion-duration-short: 100ms;
-  --a2ui-motion-duration-medium: 200ms;
-  --a2ui-motion-duration-long: 300ms;
-  --a2ui-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
-  --a2ui-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1.4);
-  --a2ui-card-bg: var(--a2ui-surface);
-  --a2ui-input-bg: var(--a2ui-surface);
-  --a2ui-input-text: var(--a2ui-on-surface);
-  --a2ui-label: var(--a2ui-on-surface-variant);
-  --a2ui-caption: var(--a2ui-on-surface-variant);
-  --a2ui-border: var(--a2ui-outline);
-`;
+  typography-label-size: 14px;
+  typography-label-weight: 600;
+  shape-extra-small: 4px;
+  shape-small: 6px;
+  shape-medium: 8px;
+  shape-large: 16px;
+  shape-extra-large: 28px;
+  focus-ring-width: 2px;
+  motion-duration-short: 100ms;
+  motion-duration-medium: 200ms;
+  motion-duration-long: 300ms;
+  motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1.4);
+  card-bg: var(--a2ui-surface);
+  input-bg: var(--a2ui-surface);
+  input-text: var(--a2ui-on-surface);
+  label: var(--a2ui-on-surface-variant);
+  caption: var(--a2ui-on-surface-variant);
+  border: var(--a2ui-outline);
+`, 'a2ui');
 
 // Pure, so a bundler drops it when unused: an interpolated template literal
 // alone counts as a side effect (it converts its parts to strings).

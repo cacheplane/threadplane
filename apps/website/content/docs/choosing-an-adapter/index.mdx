@@ -101,10 +101,9 @@ export const appConfig: ApplicationConfig = {
     provideAgent({
       createSession: async (context) =>
         createSession({
+          ...context,
           apiUrl: 'https://your-langgraph-deployment',
           assistantId: 'your-graph-name',
-          threadId: context.threadId,
-          onThreadId: context.onThreadId,
         }),
     }),
   ],
@@ -131,8 +130,8 @@ export const appConfig: ApplicationConfig = {
     provideAgent({
       createSession: async (context) =>
         createSession({
+          ...context,
           url: 'https://your.agent.endpoint',
-          threadId: context.threadId ?? undefined,
         }),
     }),
   ],
