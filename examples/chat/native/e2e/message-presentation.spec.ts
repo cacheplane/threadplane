@@ -1,4 +1,5 @@
 import { test } from './fixtures';
+import { historyFor, upwardScrollFor } from './transcript';
 import { expect, type Locator } from '@playwright/test';
 import { applicationTools } from '../shared/trip-summary';
 
@@ -58,26 +59,7 @@ test('installed React ChatMessage preserves roles, direction, controls and readi
     type,
     content: 'Continue',
   }));
-  const history = (id: string) => ({
-    method: 'POST',
-    path: `/api/threads/${id}/history`,
-    payload: { limit: 10 },
-    body: [
-      {
-        values: { messages: saved },
-        next: [],
-        tasks: [],
-        checkpoint: {
-          thread_id: id,
-          checkpoint_ns: '',
-          checkpoint_id: 'saved',
-        },
-        parent_checkpoint: null,
-        metadata: { source: 'input', step: 0, parents: {} },
-        created_at: '2026-09-30T00:00:00.000Z',
-      },
-    ],
-  });
+  const history = historyFor(saved);
   const backend = await startProofServer([
     {
       method: 'POST',
@@ -203,43 +185,7 @@ test('installed React ChatMessage preserves roles, direction, controls and readi
       exact: true,
     });
     const input = page.getByLabel('Message', { exact: true });
-    const completeUpwardScroll = async (
-      action: () => Promise<void>,
-      target?: number
-    ) => {
-      const start = (await geometry(list)).top;
-      // Every call starts with real scrollable distance, so Home/wheel cannot
-      // be a no-op. Ignore unrelated scrollend events until this gesture moved.
-      expect(start).toBeGreaterThan(0);
-      const completion = await list.evaluateHandle(
-        (el, { start, target }) => {
-          let release = () => {};
-          const done = new Promise<void>((resolve) => {
-            const end = () => {
-              if (
-                el.scrollTop < start &&
-                (target === undefined || el.scrollTop === target)
-              )
-                resolve();
-            };
-            el.addEventListener('scrollend', end);
-            release = () => el.removeEventListener('scrollend', end);
-          });
-          return { done, release };
-        },
-        { start, target }
-      );
-      try {
-        await action();
-        await completion.evaluate(({ done }) => done);
-      } finally {
-        try {
-          await completion.evaluate(({ release }) => release());
-        } finally {
-          await completion.dispose();
-        }
-      }
-    };
+    const completeUpwardScroll = upwardScrollFor(list, geometry);
     await expect
       .poll(async () => (await geometry(list)).overflow)
       .toBeGreaterThan(1000);
