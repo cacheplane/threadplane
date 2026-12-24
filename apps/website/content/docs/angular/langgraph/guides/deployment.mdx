@@ -510,6 +510,9 @@ Set `LANGCHAIN_TRACING_V2=true` in your agent environment for production observa
 <Step title="Secure environment files">
 Add `environment.prod.ts` to `.gitignore`. Generate it from CI secrets at build time.
 </Step>
+<Step title="Evaluate a live run">
+Before you ship a change to the model or its prompt, run a few real prompts and check what the agent builds. See [Live Evaluation](/docs/angular/langgraph/guides/live-evaluation).
+</Step>
 <Step title="Set up CI/CD">
 Automate agent and Angular deployments on push to your main branch.
 </Step>

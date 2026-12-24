@@ -3956,6 +3956,15 @@
       "status": "planned"
     },
     {
+      "id": "doc:apps/website/content/docs/angular/langgraph/guides/live-evaluation.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
+    },
+    {
       "id": "doc:apps/website/content/docs/angular/langgraph/guides/memory.mdx",
       "taskIds": [
         "T34",
@@ -18207,6 +18216,25 @@
       "treatment": "infrastructure",
       "status": "complete",
       "reason": "Compare the core fake, FakeStreamTransport and MockAgentTransport with Vitest tests for two turns and a broken stream."
+    },
+    {
+      "id": "doc:apps/website/content/docs/react/langgraph/guides/live-evaluation.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Run a real LangGraph turn from a Vitest test, count the fields of a generated form and ask a trajectory judge what a count can't tell you."
+    },
+    {
+      "id": "doc:apps/website/content/docs/shared/langgraph/guides/trajectory-judge.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "planned"
     },
     {
       "id": "doc:apps/website/content/docs/react/render/concepts/json-render-vs-a2ui.mdx",

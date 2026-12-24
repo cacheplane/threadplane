@@ -1,0 +1,18 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../..",
+    "noEmit": true,
+    "emitDeclarationOnly": false,
+    "declarationMap": false,
+    "composite": false,
+    "incremental": false,
+    "strict": true,
+    "skipLibCheck": true,
+    "lib": ["es2022", "dom"],
+    "types": ["node"]
+  },
+  "include": ["*.ts"],
+  "exclude": [],
+  "references": []
+}

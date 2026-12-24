@@ -238,3 +238,132 @@ export const checkpointHistory: NetworkDefinition = {
     },
   ],
 };
+
+// Live Evaluation guides (Angular and React) and the check() policy in examples/chat/evals/genui.eval.spec.ts.
+export const liveEvaluationFlow: NetworkDefinition = {
+  kind: 'flow',
+  title: 'A real run, checked two ways',
+  caption:
+    'The exact checks run on your machine and always assert. The judge is a hosted model, so the test asserts on its answer only when the judge is sure.',
+  description:
+    'A test creates a headless session and submits a prompt to the real agent, which runs the model and prompt you ship. The streamed run comes back as the session snapshot: its messages and tool calls. The snapshot is then checked two ways. Exact checks run offline: they parse the surface, check every component against the catalog and count fields, and they always assert. The trajectory judge is a hosted model that receives the last turn with typed questions and answers each one with a probability. The test asserts on an answer only when the judge is sure, and reports the rest. An exact check or a sure answer fails the test. Neither path renders the surface, so neither one sees pixels.',
+  width: 580,
+  height: 740,
+  nodes: [
+    {
+      id: 'test',
+      x: 150,
+      y: 24,
+      width: 280,
+      title: 'Your test',
+      detail: 'A headless session in Vitest',
+    },
+    {
+      id: 'agent',
+      x: 150,
+      y: 172,
+      width: 280,
+      title: 'Real agent',
+      detail: 'The model and prompt you ship',
+      accent: true,
+    },
+    {
+      id: 'snapshot',
+      x: 150,
+      y: 320,
+      width: 280,
+      title: 'Session snapshot',
+      detail: 'Messages and tool calls',
+    },
+    {
+      id: 'exact',
+      x: 20,
+      y: 468,
+      width: 250,
+      title: 'Exact checks',
+      detail: 'Parses the surface, checks the catalog, counts fields',
+    },
+    {
+      id: 'judge',
+      x: 310,
+      y: 468,
+      width: 250,
+      title: 'Trajectory judge',
+      detail: 'Answers typed questions with a probability',
+    },
+    {
+      id: 'result',
+      x: 150,
+      y: 628,
+      width: 280,
+      title: 'Test result',
+      detail: 'An exact check or a sure answer fails the test',
+    },
+  ],
+  edges: [
+    {
+      from: 'test',
+      to: 'agent',
+      points: [
+        [290, 100],
+        [290, 172],
+      ],
+      label: { text: 'submit a prompt', x: 400, y: 140 },
+    },
+    {
+      from: 'agent',
+      to: 'snapshot',
+      points: [
+        [290, 248],
+        [290, 320],
+      ],
+      dashed: true,
+      label: { text: 'streamed run', x: 400, y: 288 },
+    },
+    {
+      from: 'snapshot',
+      to: 'exact',
+      points: [
+        [220, 396],
+        [220, 432],
+        [145, 432],
+        [145, 468],
+      ],
+      label: { text: 'offline', x: 80, y: 424 },
+    },
+    {
+      from: 'snapshot',
+      to: 'judge',
+      points: [
+        [360, 396],
+        [360, 432],
+        [435, 432],
+        [435, 468],
+      ],
+      label: { text: 'last turn, hosted', x: 505, y: 424 },
+    },
+    {
+      from: 'exact',
+      to: 'result',
+      points: [
+        [145, 556],
+        [145, 592],
+        [220, 592],
+        [220, 628],
+      ],
+      label: { text: 'always asserts', x: 78, y: 584 },
+    },
+    {
+      from: 'judge',
+      to: 'result',
+      points: [
+        [435, 556],
+        [435, 592],
+        [360, 592],
+        [360, 628],
+      ],
+      dashed: true,
+      label: { text: 'only when sure', x: 505, y: 584 },
+    },
+  ],
+};
