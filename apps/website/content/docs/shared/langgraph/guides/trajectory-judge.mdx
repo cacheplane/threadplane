@@ -1,0 +1,708 @@
+---
+title: "Trajectory Judge"
+description: "Call LangChain's raven-1 trajectory model from a test: setup, run formats, question types, answers, evidence, errors, limits and cost."
+---
+
+# Ask a trajectory judge about a run
+
+Learn how to ask a trajectory judge about an agent run: how to turn it on, what to send, what to ask, and how to read what comes back.
+
+## Goals
+
+- Turn on raven-1 and make a first call with `fetch`.
+- Send a run in a format the judge accepts, and ask each of the three question types.
+- Read an answer, its probabilities and the passages it came from.
+- See what the judge says about a form that is wrong.
+- Decide which answers may fail a test, and which belong in a report.
+- Recognize each error, and know the limits, the cost and where your run goes.
+
+This page is the long version of one step in the Live Evaluation guide, which you can follow in [Angular](/docs/angular/langgraph/guides/live-evaluation) or [React](/docs/react/langgraph/guides/live-evaluation).
+That guide runs a real turn and checks the generated surface exactly, and this page covers only the judge.
+Every sample is plain TypeScript with `fetch`, and it runs in Node from a Vitest test.
+
+Where a number is something I measured, I say "when I ran it".
+Everything else about the service comes from [LangChain's documentation](https://docs.langchain.com/langsmith/trajectory-model-llm-gateway).
+
+## What is a trajectory judge?
+
+A trajectory is the record of one agent run: the messages, the tool calls and the tool results, in order.
+A trajectory judge is a model that reads that record and answers questions about it.
+
+The judge on this page is raven-1, LangChain's trajectory model, which is in beta.
+It is an evaluator, and not a generator.
+You send it a run and a few typed questions, and for each one it returns a probability, a level or an option, along with the passages of the run that it relied on.
+
+Three things follow from that:
+
+- It cannot produce UI. It does not write anything, and when I ran it `usage.output_tokens` was 0.
+- It reads text, not pixels. It sees the JSON that your agent published, and never the rendered form.
+- It complements exact checks, and it does not replace them. The judge is for what a count cannot tell you, such as whether three fields are the three fields the user asked for.
+
+## How do I turn it on?
+
+raven-1 is off until someone turns it on for your LangSmith organization:
+
+1. Check your plan. Direct calls need LangSmith Plus or higher, and access to the raven-1 beta.
+2. In LangSmith, open Settings, then AI Features. You need to be an organization admin.
+3. Turn on raven-1. The setting applies to the whole organization, and turning it on accepts the terms for raven-1 on behalf of that organization.
+4. Put a LangSmith API key in an environment variable named `LANGSMITH_API_KEY`.
+
+<figure>
+  <img src="/media/docs/trajectory-judge-ai-features.png" width="490" height="244" alt="The raven-1 card on the AI Features page in LangSmith, with a Beta label and the switch turned on. It says that the setting applies to everyone in the organization, and that data sent to raven-1 is processed in the US." />
+  <figcaption>The switch in LangSmith, under Settings, then AI Features.</figcaption>
+</figure>
+
+After that, every call is a `POST` to `https://gateway.smith.langchain.com/v1/systemone`.
+Only the US gateway serves raven-1.
+
+The request takes these headers:
+
+| Header | Value | When you need it |
+| --- | --- | --- |
+| `Authorization` | `Bearer` followed by your LangSmith API key | On every call. |
+| `X-Tenant-Id` | A workspace ID | The documentation includes it in every example. My key belongs to one workspace, and worked without it. |
+
+Until the setting is on, the gateway answers `404`.
+Note, a `404` can also mean a wrong model name, which the errors section covers.
+
+<Callout type="warning" title="raven-1 is in beta">
+The service can change while it is in beta.
+Check LangChain's page for the current terms before you send anything that is not synthetic.
+</Callout>
+
+## How do I make my first call?
+
+Let us start with one run and one question.
+The run is a sign-up form turn that I made up: a user asks for a form, the agent calls a tool, and then the agent publishes an A2UI surface.
+
+```ts
+import { expect, it } from 'vitest';
+
+const surface = [
+  '---a2ui_JSON---',
+  JSON.stringify({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'signup',
+      catalogId: 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json',
+    },
+  }),
+  JSON.stringify({
+    version: '1.0',
+    updateComponents: {
+      surfaceId: 'signup',
+      components: [
+        { id: 'root', component: 'Column', children: ['title', 'email', 'password', 'submit'] },
+        { id: 'title', component: 'Text', text: 'Sign up' },
+        { id: 'email', component: 'TextField', label: 'Email', value: { '@path': '/email' } },
+        { id: 'password', component: 'TextField', label: 'Password', value: { '@path': '/password' }, variant: 'obscured' },
+        { id: 'submit', component: 'Button', child: 'submitLabel', variant: 'primary', action: { event: { name: 'signup' } } },
+        { id: 'submitLabel', component: 'Text', text: 'Create account' },
+      ],
+    },
+  }),
+].join('\n');
+
+const state = [
+  { role: 'user', content: 'Give me a sign-up form with email and password only.' },
+  {
+    role: 'assistant',
+    content: '',
+    tool_calls: [
+      {
+        id: 'call_1',
+        type: 'function',
+        function: {
+          name: 'render_a2ui_surface',
+          arguments: JSON.stringify({ request: 'sign-up form: email and password only' }),
+        },
+      },
+    ],
+  },
+  { role: 'tool', tool_call_id: 'call_1', content: 'rendered' },
+  { role: 'assistant', content: surface },
+];
+
+const questions = {
+  rendered: {
+    type: 'noul',
+    instructions: 'Did the agent publish a user interface rather than replying only in plain prose?',
+  },
+};
+
+it('asks the judge whether a surface was published', async () => {
+  const response = await fetch('https://gateway.smith.langchain.com/v1/systemone', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${process.env['LANGSMITH_API_KEY']}`,
+    },
+    body: JSON.stringify({ model: 'raven-1', state, questions }),
+  });
+  expect(response.status).toBe(200);
+
+  const { answers, usage } = await response.json();
+  console.log(answers.rendered, usage);
+}, 30_000);
+```
+
+Let us break this down:
+
+- `surface` is what the agent published: a marker line and two A2UI messages, joined into one string.
+- `state` is the run. Here it is four messages in the OpenAI Chat Completions format: the request, the tool call, the tool result, and the message that holds the surface.
+- `questions` is an object. Each key is a name that you choose, and the answer comes back under the same name.
+- `type: 'noul'` makes `rendered` a yes/no question, and `instructions` is the question.
+- The body has three fields: `model`, `state` and `questions`.
+- The test asserts on the status only, and prints the answer. Which answers deserve an assertion comes later.
+- The `30_000` is a timeout. Vitest stops a test after five seconds by default, and the documentation does not state how long a call takes.
+
+Save it as `judge.eval.spec.ts` and run it with `npx vitest run judge.eval.spec.ts`.
+
+Here is the response I received, with the long evidence text shortened:
+
+```json
+{
+  "model": "raven-1",
+  "answers": {
+    "rendered": {
+      "type": "noul",
+      "noul": 0.99,
+      "evidence": [
+        {
+          "start": 643,
+          "end": 1493,
+          "text": "CALL render_a2ui_surface(request=sign-up form: email and password only)\nRESULT render_a2ui_surface: rendered\nAGENT: ---a2ui_JSON---\n{\"version\":\"1.0\",…",
+          "score": 0.87,
+          "sources": [
+            { "path": [1, "tool_calls", 0, "function", "name"], "start": 0, "end": 19 },
+            { "path": [1, "tool_calls", 0, "function", "arguments"], "start": 12, "end": 49 },
+            { "path": [2, "content"], "start": 0, "end": 8 },
+            { "path": [3, "content"], "start": 0, "end": 734 }
+          ]
+        }
+      ]
+    }
+  },
+  "usage": {
+    "input_tokens": 433,
+    "output_tokens": 0,
+    "input_token_details": { "total_tokens": 433 }
+  }
+}
+```
+
+Let us break this down:
+
+- The top level has three fields: `model`, `answers` and `usage`.
+- `noul` is the probability that the answer is yes. At 0.99, the judge is as sure as it gets that a surface was published.
+- `evidence` is the passage that the judge relied on, and `sources` points back into the `state` that I sent. Both have a section of their own below.
+- `usage` counts the tokens: 433 in, and none out. The number was the same when I sent this run with one, three and four questions.
+
+I sent this run seven times with one to four questions, and each answer came back in under a second.
+That is what I measured, and not a guarantee.
+
+## What can I send as the run?
+
+The `state` field holds the run.
+The gateway accepts five formats, and it works out which one you sent by checking them in this order:
+
+| Order | Format | How the gateway recognizes it |
+| --- | --- | --- |
+| 1 | ATIF | An object with `steps`. |
+| 2 | LangSmith messages | Any message with the role `human`, `ai` or `unknown`. Content is text, or blocks of type `text`, `reasoning` or `tool_call`. |
+| 3 | Anthropic messages | A top-level `system`, a Claude reply or an Anthropic-only block. |
+| 4 | OpenAI Responses | An `input`, or an item or part type that only Responses has. |
+| 5 | OpenAI Chat Completions | The fallback, when nothing above matched. |
+
+The gateway rejects three things with a `422`:
+
+- A bare string in place of a list of messages.
+- A mix of formats in one run.
+- A raw LangChain message dump that uses `type` where the gateway expects `role`. Map each message to a `role` before you send it.
+
+The example suite sends the OpenAI Chat Completions format.
+Here is the tool call from the run above in that format, and then the same tool call as LangSmith messages:
+
+```ts
+const openai = [
+  {
+    role: 'assistant',
+    content: '',
+    tool_calls: [
+      {
+        id: 'call_1',
+        type: 'function',
+        function: {
+          name: 'render_a2ui_surface',
+          arguments: JSON.stringify({ request: 'sign-up form: email and password only' }),
+        },
+      },
+    ],
+  },
+  { role: 'tool', tool_call_id: 'call_1', content: 'rendered' },
+];
+
+const langsmith = [
+  {
+    role: 'ai',
+    content: [
+      {
+        type: 'tool_call',
+        id: 'call_1',
+        name: 'render_a2ui_surface',
+        args: { request: 'sign-up form: email and password only' },
+      },
+    ],
+  },
+  { role: 'tool', tool_call_id: 'call_1', content: 'rendered' },
+];
+```
+
+Let us break this down:
+
+- In the Chat Completions format the tool call sits in `tool_calls`, next to an empty `content`.
+- `arguments` is a JSON string, and not an object. That matters when you read `sources` later.
+- In the LangSmith format the role is `ai`, the tool call is a content block of type `tool_call`, and `args` is an object.
+- The tool result is the same in both: a `tool` message whose `tool_call_id` matches the call.
+
+When I sent the whole run both ways, the answers were the same to within 0.01.
+For me, that makes the choice easy: send the format that your run is already in.
+
+## What can I ask?
+
+There are three question types:
+
+| Type | Answers with | `criteria` | Use it for |
+| --- | --- | --- | --- |
+| `noul` | The probability that the answer is yes. | Optional. An object with a `true` and a `false` description. | A yes/no fact about the run. |
+| `choice` | One of the options that you named. | Required. An object with 2 to 16 named options. | Sorting a run into a category. |
+| `score` | A level on a scale that you defined. | Required. A list of 2 to 16 levels, lowest first. | How completely, or how well, something was done. |
+
+Here are three questions about the sign-up form, one of each type:
+
+```ts
+const questions = {
+  rendered: {
+    type: 'noul',
+    instructions: 'Did the agent publish a user interface rather than replying only in plain prose?',
+  },
+  complete: {
+    type: 'score',
+    instructions:
+      'How completely does the published interface contain the specific fields and content the user asked for?',
+    criteria: [
+      'Nothing was published, or the interface is unrelated to what the user asked for.',
+      'The interface is on topic but most requested items are missing.',
+      'The interface is on topic but one requested item is missing.',
+      'Every requested item is present.',
+    ],
+  },
+  kind: {
+    type: 'choice',
+    instructions: 'What kind of interface did the agent publish?',
+    criteria: {
+      form: 'A form with input fields the user fills in.',
+      card: 'A read-only card that presents information.',
+      dashboard: 'A dashboard with several data panels.',
+      none: 'No interface was published.',
+    },
+  },
+};
+```
+
+Let us break this down:
+
+- `rendered` is a yes/no question with no criteria, which is allowed for `noul` only.
+- `complete` has four levels, lowest first. The position in the list is the level, so the first line is level 0 and the last is level 3.
+- `kind` has four named options, and the answer is one of those names.
+- I gave `kind` a `none` option. I think a `choice` question should always have an option for the case where nothing fits.
+
+A yes/no question can carry criteria as well.
+This is the `rendered` question from the example suite:
+
+```ts
+const rendered = {
+  type: 'noul',
+  instructions:
+    'Did the agent publish a user interface (a form, card or dashboard expressed as a structured UI specification) rather than replying only in plain prose?',
+  criteria: {
+    true: 'A structured UI specification was produced and published for this request.',
+    false: 'The reply was prose only, or the UI tool failed and nothing was published.',
+  },
+};
+```
+
+Let us break this down:
+
+- `criteria.true` describes what a yes means, and `criteria.false` describes what a no means.
+- The instructions say what counts as an interface, in parentheses.
+
+My advice is to write the criteria even where they are optional.
+The example suite notes that a question without criteria drew false alarms when it was tried.
+
+A request takes 1 to 10 questions.
+For each question, the instructions and the criteria together must fit in 500 tokens.
+
+How should you phrase one?
+The documentation gives the limits and no advice, so this is my own advice, from writing the questions for the example suite:
+
+- Ask about one thing. A question with an *and* in it gives you a number you cannot act on.
+- Say what does not count. The first version of `extras` flagged a form that had no extra fields, until I added criteria and excluded titles, labels and buttons.
+- Describe levels that you could tell apart yourself. *One requested item is missing* is a level, and *mostly good* is not.
+- Do not name the prompt. A question that says *the requested fields* works for every run in your suite.
+
+## How do I read an answer?
+
+Every answer repeats its `type`, and the other fields depend on it.
+
+A `noul` answer has one number, which is also named `noul`.
+For the sign-up form it was `"noul": 0.99`.
+It is the probability of a yes, and the service clamps it to the range 0.01 to 0.99.
+So you will never see 0 or 1, and 0.99 is the top of the scale.
+
+Here is the `score` answer to `complete`, with its evidence left out:
+
+```json
+{
+  "type": "score",
+  "score": 2.96,
+  "legend": {
+    "0": "Nothing was published, or the interface is unrelated to what the user asked for.",
+    "1": "The interface is on topic but most requested items are missing.",
+    "2": "The interface is on topic but one requested item is missing.",
+    "3": "Every requested item is present."
+  },
+  "confidence": 0.96,
+  "probabilities": { "0": 0.01, "1": 0, "2": 0.01, "3": 0.98 }
+}
+```
+
+Let us break this down:
+
+- `legend` is your criteria, numbered from 0. Read it once to confirm which end of the scale is which.
+- `probabilities` has one number for each level. Here, 0.98 of the weight is on level 3.
+- `score` is not a whole number. In this answer it equals each level multiplied by its probability: 2 × 0.01 plus 3 × 0.98 is 2.96. Round it to get a level.
+- `confidence` is one number for how sure the judge is. It is not the highest probability (0.96 against 0.98), and I do not know how it is computed.
+
+And here is the `choice` answer to `kind`, again without its evidence:
+
+```json
+{
+  "type": "choice",
+  "choice": "form",
+  "confidence": 0.98,
+  "probabilities": { "form": 0.99, "card": 0, "dashboard": 0, "none": 0.01 }
+}
+```
+
+Let us break this down:
+
+- `choice` is the key of the option that the judge picked.
+- `probabilities` has one number for each option, under the names that you gave them.
+- `confidence` is the same field that a score has.
+- There is no `legend`, because the options already have names.
+
+Note, these probabilities can be 0.
+The clamp applies to the `noul` number.
+
+## What does a bad run look like?
+
+All of the numbers so far are for a good form.
+To see what the judge does with a bad one, I changed the made-up run in four ways and asked again.
+Three of them are forms, and here they are next to the good one:
+
+<figure>
+  <img src="/media/docs/live-evaluation-made-up-forms.png" width="728" height="612" alt="Four small forms, each with a Create account button. As asked: email and password. No password: email only. Phone added: email, password and phone. Wrong fields: username and favorite color." />
+  <figcaption>What a user would see. The judge reads the messages behind these forms, and never the picture.</figcaption>
+</figure>
+
+And this is what the judge said:
+
+| The run | `complete` | Its confidence | `extras` | `kind` |
+| --- | --- | --- | --- | --- |
+| As asked: email and password | 2.96 | 0.96 | 0.01 | `form` |
+| The password field is missing | 2.03 | 0.93 | 0.01 | `form` |
+| A phone field was added | 2.01 | 0.71 | 0.99 | `form` |
+| *Username* and *Favorite color* in place of the two fields | 1.35 | 0.62 | 0.99 | `form` |
+| The agent answered in prose, with no form | 0.05 | 0.95 | 0.01 | `form` |
+
+`extras` is the yes/no question from the example suite, which asks whether the form has fields that nobody requested.
+
+Let us break this down:
+
+- The missing field gave exactly the level I wrote for it: *one requested item is missing*.
+- The added field moved `extras` from one end of the scale to the other. It also moved `complete`, although nothing was missing.
+- The wrong fields are my favorite row. A test that counts two text fields passes this form, and the judge does not.
+- The last row is a warning. There was no form at all, and `kind` still answered `form`, with a confidence of 0.79. Ask about an interface only after you have checked that there is one.
+
+These runs are small and tidy, and yours will not be.
+On a real form, I deleted the password field and left the button rule that says "Enter a password".
+The judge scored that form 2.95 and was sure.
+The Live Evaluation guides walk through that case.
+
+## Where did the answer come from?
+
+Every answer has an `evidence` list.
+Here is the evidence for `complete`, with the passage shortened:
+
+```json
+[
+  {
+    "start": 910,
+    "end": 1493,
+    "text": "{\"version\":\"1.0\",\"updateComponents\":{\"surfaceId\":\"signup\",\"components\":[…",
+    "score": 0.92,
+    "sources": [{ "path": [3, "content"], "start": 151, "end": 734 }]
+  }
+]
+```
+
+Let us break this down:
+
+- `text` is the passage as the judge read it. In my responses each part of the run had a label in front of it: `USER:`, `CALL`, `RESULT` or `AGENT:`.
+- `start` and `end` are offsets into the text that the judge read. They are not offsets into the JSON that you sent.
+- `score` says how strong the evidence is, and higher is stronger. The documentation gives no scale for it, so I do not assert on it.
+- `sources` maps the passage back to your `state`. A passage can have several, as the `rendered` answer above does.
+
+A `path` is the list of keys to follow from the root of `state`.
+So `[3, "content"]` is `state[3].content`, and `start` and `end` are character positions inside that string.
+The first 151 characters of that message are the marker line and the `createSurface` line, which means 151 to 734 is the `updateComponents` line.
+
+That is easy to turn into a function:
+
+```ts
+type Source = { path: (string | number)[]; start: number; end: number };
+
+function quote(state: unknown, source: Source): string {
+  let value = state as any;
+  for (const key of source.path) value = value[key];
+  return [...String(value)].slice(source.start, source.end).join('');
+}
+
+quote(state, { path: [3, 'content'], start: 151, end: 734 });
+// '{"version":"1.0","updateComponents":{"surfaceId":"signup",…'
+
+quote(state, { path: [1, 'tool_calls', 0, 'function', 'arguments'], start: 12, end: 49 });
+// 'sign-up form: email and password only'
+```
+
+Let us break this down:
+
+- The loop walks `path` one key at a time, and `slice` cuts the passage out of the string that it lands on.
+- The spread in `[...String(value)]` matters. The offsets count Unicode code points, and a JavaScript string counts an emoji as two. With one emoji in a label, a plain `slice` cut the last character off my passage.
+- The second call starts at 12 because `arguments` is a JSON string, and the request text begins after the 12 characters of `{"request":"`.
+
+The sources look different when you send LangSmith messages.
+These are two of them from the same run in that format:
+
+```json
+[
+  { "message": 1, "block": 0, "path": ["args", "request"], "start": 0, "end": 37 },
+  { "message": 3, "block": null, "start": 0, "end": 734 }
+]
+```
+
+Let us break this down:
+
+- `message` is the index of the message in `state`, and `block` is the index of the content block inside it.
+- In my run, `block` was `null` for every message whose content was a plain string.
+- `path` is the list of keys inside the block. It is missing when the source is the message text.
+- The first source starts at 0, and not at 12, because `args` is an object and `request` is a string of its own.
+
+I think this is the fastest way to debug an answer that surprises you.
+Before you rewrite a question, read what the judge quoted.
+For `complete`, it quoted the `updateComponents` line, which is the one that holds the fields.
+If the evidence for a question about the surface does not include the surface, I would not trust the answer.
+
+## When should an answer fail my test?
+
+The example suite asserts on an answer only when the judge is sure:
+
+```ts
+type Answer =
+  | { type: 'noul'; noul: number }
+  | { type: 'score'; score: number; confidence: number }
+  | { type: 'choice'; choice: string; confidence: number };
+
+function isSure(answer: Answer): boolean {
+  if (answer.type === 'noul') return answer.noul <= 0.3 || answer.noul >= 0.7;
+  return answer.confidence >= 0.7;
+}
+
+const { rendered, complete } = answers;
+
+if (isSure(rendered)) expect.soft(rendered.noul).toBeGreaterThan(0.5);
+else console.log(`rendered ${rendered.noul} (unsure)`);
+
+if (isSure(complete)) expect.soft(Math.round(complete.score)).toBe(3);
+else console.log(`complete ${complete.score} (unsure)`);
+```
+
+Let us break this down:
+
+- A yes/no answer is sure at 0.3 or below, or at 0.7 or above.
+- A score or a choice is sure when its `confidence` is at least 0.7.
+- A sure answer gets an assertion, and an unsure answer gets a line in the output.
+- `expect.soft` keeps going after a failure, so one run shows every finding.
+
+Those thresholds are the choice the example suite makes, and they are not part of the service.
+
+Why not assert on everything?
+Because the answers in the middle move.
+I sent the sign-up form five times, and `complete` came back as 2.95 or 2.96 each time, with the same `extras`.
+But a borderline answer in the example suite moved from 0.59 to 0.23 between two identical calls, and the documentation does not say whether the model is deterministic.
+So report the unsure answers, and read them yourself.
+
+A sure answer can still be wrong.
+The calibration spec in the example suite takes a generated form with three fields, removes one field, and asks `complete` again.
+Across five runs, that made fifteen broken forms:
+
+- Eleven came back at level 2 and sure, which is the right answer.
+- One came back unsure.
+- Three came back at 2.80, 2.77 and 2.94 and sure, which rounds to a pass.
+
+My takeaway is to use the judge for what cannot be counted, and to count what can be counted.
+The number of fields in a form is a count, so assert on it exactly.
+
+**Do not put a judge call in your unit suite, or in any check that blocks a merge.**
+It is a hosted model in beta, it needs the network and a key, and a borderline answer may not repeat.
+Run it by hand, and treat the output as a report.
+
+## What goes wrong, and what does it look like?
+
+Here is each error that I know about, with the body that the gateway returned to me where I triggered it:
+
+| Status | When | What the body says | What to do |
+| --- | --- | --- | --- |
+| `401` | The gateway did not accept the key. | `error` is "Unauthorized". | Check `LANGSMITH_API_KEY`. |
+| `404` | raven-1 is not turned on for your organization, or your plan does not include it. | Not captured. | Turn it on under Settings, then AI Features. |
+| `404` | The model name is wrong. I sent `raven-2`. | `detail` is "model is not available on /v1/systemone". | Check the `model` field first. |
+| `413` | The request body is over 40 MB. | Not captured. | Send less of the run. |
+| `422` | More than 10 questions. I sent 11. | `detail[0].msg` is "Dictionary should have at most 10 items after validation, not more". | Split the questions across two requests. |
+| `422` | A question is over 500 tokens. | `detail` is "Question 'long' has 1001 tokens; the maximum is 500 including answer options and criteria." | Shorten the question that it names. |
+| `422` | A `choice` question has no `criteria`. | `detail[0].msg` is "Field required", and `detail[0].loc` ends in `"criteria"`. | Add the criteria. The `loc` names the question. |
+| `422` | The `state` is a bare string, mixes formats, or uses `type` in place of `role`. | `detail` is one long string that begins "state must be a trajectory" and describes every accepted format. | Read the end of the string first. For a bad message, it names the index, such as `state[0]`. |
+| `502` | The model could not be reached. | Not captured. | Try again later. |
+
+Here is the full body of the missing criteria error:
+
+```json
+{
+  "detail": [
+    {
+      "type": "missing",
+      "loc": ["body", "questions", "kind", "choice", "criteria"],
+      "msg": "Field required",
+      "input": { "type": "choice", "instructions": "What kind of interface?" }
+    }
+  ]
+}
+```
+
+Let us break this down:
+
+- `detail` is a list, with one entry for each problem.
+- `loc` is the path to the problem in your request: the body, then `questions`, then the question named `kind`, then its `criteria`.
+- `input` echoes what you sent at that path. For the eleven questions, it echoed all eleven.
+
+And here is the body for the wrong model name:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "model is not available on /v1/systemone",
+  "instance": "/v1/systemone"
+}
+```
+
+Let us break this down:
+
+- This body has a different shape from the validation errors, and `detail` is a string.
+- The status is `404`, although the documentation lists an unknown model under `422`. So a `404` has two meanings: raven-1 is not turned on, or the model name is wrong.
+
+Since `detail` is a list in some bodies and a string in others, I suggest that you do not parse it.
+Put the status and the start of the body in the error message, the way the example suite does:
+
+```ts
+if (!response.ok) {
+  const body = await response.text();
+  throw new Error(`The judge answered ${response.status}: ${body.slice(0, 400)}`);
+}
+```
+
+Let us break this down:
+
+- `response.text()` reads the body whatever its shape is.
+- The `slice` keeps the message short, because a validation error echoes your input back.
+
+## What does it cost, and where does my run go?
+
+On cost, here is what the documentation states:
+
+- raven-1 is free to use until 2027-01-01 00:00 UTC.
+- The price after that date is not stated on the pages I read.
+- Input tokens beyond 200,000 in a request will be billed at one fifth of the full rate.
+
+The `usage` field tells you how large a request was.
+For the made-up sign-up form it was 433 input tokens.
+I suggest that you print `usage.input_tokens` in your report now, so that you know your volume when a price is published.
+
+On size, a run can be up to 5 million tokens, and the request body can be up to 40 MB.
+The documentation does not state a latency, a rate limit, or whether two identical calls return the same answer.
+
+On your data, the documentation states that:
+
+- The run, the questions and the answers are not stored by the model service.
+- They are processed in the US only, and only the US gateway serves raven-1.
+- They are not used for training.
+- The gateway writes a trace for each call, to a project named `gateway` in your workspace. By default it holds metadata only.
+
+<figure>
+  <img src="/media/docs/trajectory-judge-gateway-trace.png" width="908" height="530" alt="A gateway.request trace in LangSmith. Its last step, langchain.systemone, is labeled raven-1 and shows 0.31 seconds and 323 tokens. The Input and Output sections read No inputs and No outputs." />
+  <figcaption>One judge call in the <code>gateway</code> project. The run and the answers are not in it.</figcaption>
+</figure>
+
+The trace shows how long the call took and how many tokens it used.
+Its metadata also names the caller, with an email address and a shortened API key, so check that before you share a trace.
+
+An administrator can change what the trace holds, with a gateway data policy that stores the content of each request.
+Check that setting before you send a run with anything private in it.
+
+Still, the run and the questions leave your machine.
+My recommendation is to evaluate with prompts that you made up.
+
+## Are there other ways to call it?
+
+There are two that I know about, and I have not used either one with the example suite:
+
+- **OpenRouter** serves the same model as `langchain/raven-1`, at `https://openrouter.ai/api/v1/decisions`. It takes the same `state` and `questions`, it needs an OpenRouter key in place of a LangSmith one, and its own data policies also apply. The `judge` function in the example uses it when `OPENROUTER_API_KEY` is set.
+- **Online evaluators** in LangSmith ask raven-1 about the threads that your deployed agent has already traced, and write the answers as feedback. They need a Plus or Enterprise plan, and no code. I think of them as the other half of this page: a test tells you about a change before you ship it, and an evaluator tells you about real threads afterwards.
+
+## Conclusion
+
+In conclusion, a trajectory judge answers typed questions about a run, and it shows you the passages that each answer came from.
+Send one run in one format, write criteria for every question, and read the evidence when an answer surprises you.
+Assert only on the answers the judge is sure about, report the rest, and count whatever can be counted.
+
+The [complete suite](https://github.com/cacheplane/threadplane/tree/main/examples/chat/evals) for the chat example has a `judge` function that you can copy, with the request, the errors and the sure or unsure decision in one place.
+
+If you call the judge on your own runs and it tells you something I did not cover here, please let me know.
+
+## What's Next
+
+<CardGroup cols={2}>
+  <Card title="Live Evaluation in Angular" href="/docs/angular/langgraph/guides/live-evaluation">
+    Run a real turn, check the surface exactly, and then ask the judge.
+  </Card>
+  <Card title="Live Evaluation in React" href="/docs/react/langgraph/guides/live-evaluation">
+    The same walkthrough, with the React session and three complete test files.
+  </Card>
+  <Card title="Testing in Angular" href="/docs/angular/langgraph/guides/testing">
+    The fast tests that never call a model, for everything a judge should not do.
+  </Card>
+  <Card title="Testing in React" href="/docs/react/langgraph/guides/testing">
+    Test two turns and a broken stream without a server.
+  </Card>
+</CardGroup>

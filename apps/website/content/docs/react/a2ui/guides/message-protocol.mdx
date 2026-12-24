@@ -81,3 +81,4 @@ A detached snapshot is read-only. For edits, create one [runtime](/docs/react/a2
 1. Run `inspectA2ui(frame)` from `@threadplane/a2ui` on saved examples. It reports issues without modifying the input. Regenerate interactive messages from the original data or keep a text summary.
 2. Replay the trip example in a fresh runtime. Confirm the city changes to Paris and the button sends `action.context.city` equal to `Paris`.
 3. Open an old chat message in the built-in renderer. Expect an unavailable notice and no action. Confirm a new Basic form still works with Foundation disabled.
+4. Run a few real prompts against the upgraded agent and count the fields it publishes. The [live evaluation guide](/docs/react/langgraph/guides/live-evaluation) has a test you can copy.

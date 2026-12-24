@@ -48,7 +48,7 @@ describe('explicit narrative document catalog', () => {
     }
     expect(new Set(documentCatalog.map(doc => doc.id)).size).toBe(documentCatalog.length);
     const variants = getNarrativeDocuments();
-    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(121);
+    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(122);
     expect(getDocumentVariant('runtimes/aws-strands/agentcore', 'react')?.href)
       .toBe('/docs/react/runtimes/aws-strands/agentcore');
     expect(getDocumentVariant('chat/components/chat', 'react')?.title).toBe('Chat');
@@ -91,11 +91,11 @@ describe('explicit narrative document catalog', () => {
     expect(resolveNarrativeDocument('/docs/angular/langgraph/guides/streaming?frontend=react')?.scope).toBe('angular');
   });
 
-  it('includes shared middleware and the A2UI archive once in both inventories', () => {
+  it('includes shared middleware, the trajectory judge and the A2UI archive once in both inventories', () => {
     const shared = getNarrativeDocuments('shared');
     expect(shared.filter(doc => doc.library === 'middleware')).toHaveLength(4);
-    expect(shared.filter(doc => doc.library !== 'middleware').map(doc => doc.id))
-      .toEqual(['a2ui/reference/sdk-0-4-0']);
+    expect(shared.filter(doc => doc.library !== 'middleware').map(doc => doc.id).sort())
+      .toEqual(['a2ui/reference/sdk-0-4-0', 'langgraph/guides/trajectory-judge']);
     for (const doc of shared) {
       expect(doc.href).toBe(`/docs/shared/${doc.id}`);
       expect(getDocumentVariant(doc.id, 'angular')).toBeUndefined();

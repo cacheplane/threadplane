@@ -12,6 +12,8 @@ Three test doubles cover an AG-UI application, smallest scope first:
 
 See [Choosing an adapter → Testing](/docs/choosing-an-adapter#testing) for when to use each test double.
 
+None of them calls a model. To check what the real agent builds, follow [Live Evaluation](/docs/angular/langgraph/guides/live-evaluation). Its checks read the same snapshot, so only the `createSession()` call changes for AG-UI.
+
 ## Fake backend: `provideFakeAgent()`
 
 `provideFakeAgent({ tokens, reasoningTokens, delayMs })` wires a fake backend into Angular DI in one call. It exercises the **real injected agent** — `injectAgent()`, status transitions, message accumulation, thread switching — over an in-memory session, so there is no server and no LLM. Use it for component-integration tests, in-browser demos, and offline development.
