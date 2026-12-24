@@ -70,7 +70,9 @@ const finalizedRows: FinalizedRow[] = [
   {
     name: 'CRLF line endings',
     input: 'Line one\r\nLine two\r\n',
-    expectedText: 'Line one Line two',
+    // Same as LF: the soft break is a <br>, which textContent leaves out.
+    expectedText: 'Line oneLine two',
+    selectorPresent: 'br',
   },
   { name: 'whitespace only', input: '   ', expectedText: '' },
   { name: 'empty string', input: '', expectedText: '', selectorAbsent: 'p' },
@@ -160,5 +162,27 @@ describe('ChatStreamingMdComponent — mid-stream input variance', () => {
     expect(normalize(fixture.nativeElement.textContent ?? '')).toBe(
       row.expectedText
     );
+  });
+});
+
+describe('ChatStreamingMdComponent — CRLF fences', () => {
+  const source = '```js\r\nfirst();\r\nsecond();\r\n```\r\nafter';
+  it.each([
+    ['character by character', [...source]],
+    ['split between CR and LF', ['```js\r', '\nfirst();\r', '\nsecond();\r\n```\r\nafter']],
+  ])('%s', (_name, chunks) => {
+    const fixture = TestBed.createComponent(HostComponent);
+    let content = '';
+    for (const chunk of chunks) {
+      content += chunk;
+      fixture.componentInstance.document.set({ generation: 'test', phase: 'streaming', content });
+      fixture.detectChanges();
+    }
+    fixture.componentInstance.document.set({ generation: 'test', phase: 'complete', content });
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelectorAll('pre').length).toBe(1);
+    expect(element.querySelector('pre code')?.textContent).toBe('first();\nsecond();');
+    expect(element.querySelector('p')?.textContent).toBe('after');
   });
 });

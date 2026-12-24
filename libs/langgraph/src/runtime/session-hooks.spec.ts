@@ -567,6 +567,30 @@ describe('devtools', () => {
     expect(log.some((entry) => entry.startsWith('undefined:'))).toBe(false);
   });
 
+  it('closes the bracket of a run end before a run its sink submits', async () => {
+    const { log, devtools } = sink();
+    let next: Promise<unknown> | undefined;
+    const { session } = fixture({
+      devtools: {
+        ...devtools,
+        wrote(name) {
+          devtools.wrote(name);
+          if (log.at(-1) === 'run:end:status') next ??= session.submit('Again');
+        },
+      },
+    });
+    await session.submit('Go');
+    expect(await next).toBe('success');
+    const end = log.indexOf('run:end:status');
+    expect(log.slice(end, end + 4)).toEqual([
+      'run:end:status',
+      'run:end:messages',
+      'run:start:status',
+      'run:start:messages',
+    ]);
+    expect(log.some((entry) => entry.startsWith('undefined:'))).toBe(false);
+  });
+
   it('reports the names of differing fields only', () => {
     const { session } = fixture();
     const before = session.getSnapshot();
@@ -690,6 +714,76 @@ describe('developmentTools', () => {
     const { session } = fixture({ developmentTools: () => ({ report }) });
     await session.setBranch('b');
     expect(report.mock.calls).toEqual([['branch', ['branch']]]);
+  });
+
+  /** A transport whose every run answers with a message and state of its own. */
+  const distinctRuns = (): Partial<AgentTransport> => {
+    let run = 0;
+    return {
+      stream: async function* () {
+        run += 1;
+        yield {
+          type: 'values',
+          data: {
+            topic: `topic ${run}`,
+            messages: [{ type: 'ai', id: `a${run}`, content: `Done ${run}` }],
+          },
+        };
+      },
+    };
+  };
+  const twoRuns = [
+    ['run:start', ['status', 'messages']],
+    ['values', ['values', 'messages']],
+    ['run:end', ['status', 'messages']],
+    ['run:start', ['status', 'messages']],
+    ['values', ['values', 'messages']],
+    ['run:end', ['status', 'messages']],
+  ];
+
+  it('keeps each report its own when a subscriber submits as a run ends', async () => {
+    const report = vi.fn();
+    const { session } = fixture(
+      { developmentTools: () => ({ report }) },
+      distinctRuns()
+    );
+    let next: Promise<unknown> | undefined;
+    session.subscribe(() => {
+      if (session.getSnapshot().status === 'idle')
+        next ??= session.submit('Again');
+    });
+    await session.submit('Go');
+    expect(await next).toBe('success');
+    expect(report.mock.calls).toEqual(twoRuns);
+  });
+
+  it('keeps each report its own when the report of a run end submits', async () => {
+    let next: Promise<unknown> | undefined;
+    const report = vi.fn((cause: string, _changed: readonly string[]) => {
+      if (cause === 'run:end') next ??= session.submit('Again');
+    });
+    const { session } = fixture(
+      { developmentTools: () => ({ report }) },
+      distinctRuns()
+    );
+    await session.submit('Go');
+    expect(await next).toBe('success');
+    expect(report.mock.calls).toEqual(twoRuns);
+  });
+
+  it('keeps the event a subscriber acted on as the cause of its own changes', async () => {
+    const report = vi.fn();
+    const { session } = fixture({ developmentTools: () => ({ report }) });
+    session.subscribe(() => {
+      if (session.getSnapshot().state) void session.setBranch('b');
+    });
+    await session.submit('Go');
+    expect(report.mock.calls).toEqual([
+      ['run:start', ['status', 'messages']],
+      ['values', ['values', 'messages']],
+      ['branch', ['branch']],
+      ['run:end', ['status', 'messages']],
+    ]);
   });
 
   it('takes scripted runs from developmentTools', async () => {

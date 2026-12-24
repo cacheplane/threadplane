@@ -19,6 +19,18 @@ function capture(input: MarkdownDocument): MarkdownDocument {
   });
 }
 
+/**
+ * Line endings as LF, the only one the parser understands: a CR on a line that
+ * opens a fence makes it throw. `prior` is the source already pushed, so an LF
+ * that completes its trailing CR is not counted as a second line.
+ */
+function parserText(source: string, prior = ''): string {
+  return (prior.endsWith('\r') ? source.replace(/^\n/, '') : source).replace(
+    /\r\n?/g,
+    '\n'
+  );
+}
+
 /** Create an owned incremental Markdown document. */
 export function createMarkdown(
   initial: MarkdownDocument,
@@ -43,7 +55,7 @@ export function createMarkdownOwner(
   function prepare(document: MarkdownDocument) {
     const parser = work.createParser(),
       project = work.createProjection();
-    parser.push(document.content);
+    parser.push(parserText(document.content));
     if (document.phase === 'complete') parser.finish();
     return { parser, project };
   }
@@ -107,7 +119,10 @@ export function createMarkdownOwner(
           derived = prepare(document);
         else {
           derived ??= prepare(snapshot.document);
-          if (action.suffix.length) derived.parser.push(action.suffix);
+          if (action.suffix.length)
+            derived.parser.push(
+              parserText(action.suffix, snapshot.document.content)
+            );
           if (action.finish) derived.parser.finish();
         }
         const root = derived.project(derived.parser.root);

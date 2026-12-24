@@ -311,3 +311,75 @@ describe('Markdown owner', () => {
     expect(other.getSnapshot().document.content).toBe('other!');
   });
 });
+
+describe('Markdown line endings', () => {
+  // Every line-ending shape, checked against the tree the same source gives with LF.
+  const sources = {
+    'CRLF fence': '```js\r\ncode\r\n```',
+    'CRLF fence with no info string': '```\r\ncode\r\n```\r\n',
+    'CRLF fence with metadata': '```js title="a.js"\r\ncode\r\n```\r\nafter',
+    'CRLF tilde fence': '~~~js\r\ncode\r\n~~~\r\n',
+    'CR on the opening line only': '```js\r\ncode\n```\n',
+    'lone CR': '```js\rcode\r\rmore\r```\rafter',
+    'blank lines': 'one\r\n\r\ntwo\r\n\r\n\r\n- a\r\n- b\r\n',
+    'fence still open': '```js\r\ncode\r\n',
+    'ends in CR': '```js\r',
+  };
+  const lf = (content: string) => content.replace(/\r\n?/g, '\n');
+  // Definition maps hold per-owner closures, so compare the data in the tree.
+  const tree = (owner: ReturnType<typeof createMarkdown>) =>
+    JSON.parse(JSON.stringify(owner.getSnapshot().root));
+  const parse = (chunks: readonly string[]) => {
+    const owner = createMarkdown(doc(''));
+    let content = '';
+    for (const chunk of chunks) owner.update(doc((content += chunk)));
+    owner.update(doc(content, 'complete'));
+    return owner;
+  };
+
+  describe.each(Object.entries(sources))('%s', (_name, source) => {
+    it('parses the whole text at once', () => {
+      expect(tree(createMarkdown(doc(source, 'complete')))).toEqual(
+        tree(createMarkdown(doc(lf(source), 'complete')))
+      );
+    });
+    it('parses character by character', () => {
+      expect(tree(parse([...source]))).toEqual(tree(parse([...lf(source)])));
+    });
+    it('parses every two-chunk split, including between CR and LF', () => {
+      for (let at = 0; at <= source.length; at++) {
+        const head = lf(source.slice(0, at));
+        expect(tree(parse([source.slice(0, at), source.slice(at)]))).toEqual(
+          tree(parse([head, lf(source).slice(head.length)]))
+        );
+      }
+    });
+  });
+
+  it('gives code text with LF and keeps the original source in the document', () => {
+    const source = '```js\r\na\r\nb\r\n```';
+    const { root, document } = parse([source]).getSnapshot();
+    expect(root?.children[0]).toMatchObject({
+      type: 'code-block',
+      language: 'js',
+      text: 'a\nb',
+    });
+    expect(document.content).toBe(source);
+  });
+  it('continues from the accepted CR when the parser is rebuilt after a failure', () => {
+    const probe = instrument();
+    const owner = createMarkdownOwner(doc('```js\r'), {}, probe.work);
+    probe.fail.push = true;
+    expect(() => owner.update(doc('```js\r\nco'))).toThrow('push failure');
+    probe.fail.push = false;
+    owner.update(doc('```js\r\ncode'));
+    expect(probe.pushes.slice(-2)).toEqual(['```js\n', 'code']);
+  });
+  it('compares transitions on the original source', () => {
+    const owner = createMarkdown(doc('a\r\n'));
+    expect(() => owner.update(doc('a\n'))).toThrow(/content-shrink/);
+    expect(() => owner.update(doc('a\nbc'))).toThrow(/content-divergence/);
+    owner.update(doc('a\r\nb'));
+    expect(owner.getSnapshot().document.content).toBe('a\r\nb');
+  });
+});

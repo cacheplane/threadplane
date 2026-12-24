@@ -136,9 +136,27 @@ function copy(
   throw Error('Expected A2UI JSON');
 }
 
-class FrameError extends Error {
+export class FrameError extends Error {
   constructor(readonly finding: Finding) {
     super(finding.fix + ' at ' + finding.path);
+  }
+}
+
+/** A frame the runtime refused. The message stays `code: message`. */
+export class A2uiRejection extends Error {
+  readonly code: string;
+  readonly path?: string;
+  readonly surfaceId?: string;
+  constructor(error: {
+    code: string;
+    message: string;
+    path?: string;
+    surfaceId?: string;
+  }) {
+    super(error.code + ': ' + error.message);
+    this.code = error.code;
+    this.path = error.path;
+    this.surfaceId = error.surfaceId;
   }
 }
 
