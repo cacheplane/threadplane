@@ -26,6 +26,7 @@ import { renderStateManagementPythonModule } from '../../../../cockpit/render/st
 import { renderRegistryPythonModule } from '../../../../cockpit/render/registry/python/src/index';
 import { renderRepeatLoopsPythonModule } from '../../../../cockpit/render/repeat-loops/python/src/index';
 import { renderComputedFunctionsPythonModule } from '../../../../cockpit/render/computed-functions/python/src/index';
+import { renderIntelligentUiAngularModule } from '../../../../cockpit/render/intelligent-ui/angular/src/index';
 import { chatMessagesPythonModule } from '../../../../cockpit/chat/messages/python/src/index';
 import { chatInputPythonModule } from '../../../../cockpit/chat/input/python/src/index';
 import { chatInterruptsPythonModule } from '../../../../cockpit/chat/interrupts/python/src/index';
@@ -224,6 +225,7 @@ const EXPECTED_DESCRIPTOR_IDS = [
   'render-registry-python',
   'render-repeat-loops-python',
   'render-computed-functions-python',
+  'render-intelligent-ui-angular',
   'chat-messages-python',
   'chat-input-python',
   'chat-interrupts-python',
@@ -268,6 +270,7 @@ const legacyCapabilityModules = [
   renderRegistryPythonModule,
   renderRepeatLoopsPythonModule,
   renderComputedFunctionsPythonModule,
+  renderIntelligentUiAngularModule,
   chatMessagesPythonModule,
   chatInputPythonModule,
   chatInterruptsPythonModule,
@@ -380,7 +383,7 @@ describe('registry content descriptors', () => {
     );
   });
 
-  it('classifies all 41 application descriptors explicitly without product heuristics', () => {
+  it('classifies all 42 application descriptors explicitly without product heuristics', () => {
     const adapters = capabilityModules.map(
       (descriptor) => descriptor.runtimeAdapter
     );
@@ -389,12 +392,12 @@ describe('registry content descriptors', () => {
       'utf8'
     );
 
-    expect(adapters).toHaveLength(41);
+    expect(adapters).toHaveLength(42);
     expect(adapters.filter((adapter) => adapter === 'langgraph')).toHaveLength(
       25
     );
     expect(adapters.filter((adapter) => adapter === 'ag-ui')).toHaveLength(10);
-    expect(adapters.filter((adapter) => adapter === 'none')).toHaveLength(6);
+    expect(adapters.filter((adapter) => adapter === 'none')).toHaveLength(7);
     expect(adapters).not.toContain(undefined);
     expect(manifestSource).not.toContain('getRuntimeAdapter');
   });
@@ -407,13 +410,13 @@ describe('registry content descriptors', () => {
       (entry) => entry.product === 'render' && entry.entryKind === 'capability'
     );
 
-    expect(renderDescriptors).toHaveLength(6);
+    expect(renderDescriptors).toHaveLength(7);
     expect(
       renderDescriptors.every(
         (descriptor) => descriptor.runtimeAdapter === 'none'
       )
     ).toBe(true);
-    expect(renderEntries).toHaveLength(6);
+    expect(renderEntries).toHaveLength(7);
     expect(
       renderEntries.every(
         (entry) =>

@@ -15,6 +15,12 @@ export {
   type BindableModel,
 } from './middleware.js';
 export { clientToolsChannel } from './channel.js';
+export { intelligentUIAnswer } from './intelligent-ui.js';
+export {
+  selectGenerativeUiFormat,
+  type GenerativeUiFormat,
+  type SelectGenerativeUiFormatInput,
+} from './generative-ui.js';
 export { clientToolsRouter } from './router.js';
 export { createInMemoryClientToolExecutionStore } from './client-tool-execution-store.js';
 export type {

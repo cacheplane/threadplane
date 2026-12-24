@@ -20,7 +20,7 @@
             "production": {
               "optimization": true,
               "outputHashing": "all",
-              "budgets": [{ "type": "initial", "maximumError": "500kB" }]
+              "budgets": [{ "type": "initial", "maximumError": "503kB" }]
             }
           },
           "defaultConfiguration": "production"

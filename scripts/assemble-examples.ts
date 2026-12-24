@@ -20,10 +20,11 @@ import {
 } from 'fs';
 import { resolve } from 'path';
 import { getCockpitFrontends } from '@threadplane/cockpit-registry';
-import { prepareExampleHtml } from './prepare-example-html';
+import { assertOwnScripts, prepareExampleHtml } from './prepare-example-html';
 import { restoreExampleBuildArtifacts } from './example-build-artifacts';
 import {
   GENERATED_RUNTIME_PARENT_ORIGINS_MODULE,
+  exampleHeaderRoutes,
   generateRuntimeParentOriginPolicy,
   parseRuntimeParentPreviewOrigins,
 } from './generate-runtime-parent-origins';
@@ -110,6 +111,9 @@ for (const cap of capabilities) {
     const html = readFileSync(indexPath, 'utf-8');
     const fixed = prepareExampleHtml(html, cap.product, cap.topic);
     writeFileSync(indexPath, fixed);
+    assertOwnScripts(fixed, cap.runtimePath);
+  } else if (existsSync(indexPath)) {
+    assertOwnScripts(readFileSync(indexPath, 'utf-8'), cap.runtimePath);
   }
 
   console.log(`✅ ${cap.runtimePath}`);
@@ -191,11 +195,7 @@ writeFileSync(
     {
       version: 3,
       routes: [
-        {
-          src: '^/(langgraph|deep-agents|render|chat|ag-ui|runtimes)(/.*)?$',
-          headers: runtimeParentOriginPolicy.deploymentHeaders,
-          continue: true,
-        },
+        ...exampleHeaderRoutes(runtimeParentOriginPolicy),
         // AG-UI proxy: /ag-ui/<topic>/agent[/rest] → ag-ui-proxy function.
         // Mirrors the langgraph rule exactly: dest names the catch-all function
         // (`[[...path]]`), which invokes it while PRESERVING the original request

@@ -517,3 +517,87 @@ describe('Agent over a LangGraph session and the host failure reporter', () => {
     expect(agent.error()?.message).toBe('The LangGraph request failed.');
   });
 });
+
+describe('Agent over a LangGraph session and the AG-UI DevTools', () => {
+  it('reports each publication to the page, and runs the scripted run it armed', async () => {
+    const reports: Record<string, unknown>[] = [];
+    const acks: Record<string, unknown>[] = [];
+    const onReport = (event: Event) =>
+      reports.push((event as CustomEvent).detail);
+    const onAck = (event: Event) => acks.push((event as CustomEvent).detail);
+    window.addEventListener('threadplane:devtools', onReport);
+    window.addEventListener('threadplane:devtools:ack', onAck);
+    try {
+      const server = backend();
+      TestBed.configureTestingModule({
+        providers: [
+          provideAgent(CHAT, {
+            threadId: 'thread-a',
+            // As an app writes it: async, with the context spread.
+            createSession: async (context) =>
+              createSession({
+                ...context,
+                assistantId: 'agent',
+                transport: { stream: server.transport.stream },
+              }),
+          }),
+        ],
+      });
+      const { agent } = TestBed.createComponent(Chat).componentInstance;
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+      window.dispatchEvent(
+        new CustomEvent('threadplane:devtools:arm', {
+          detail: {
+            v: 1,
+            armId: 'arm-1',
+            adapter: 'langgraph',
+            runs: [
+              {
+                frames: [
+                  {
+                    event: 'values',
+                    data: {
+                      messages: [{ type: 'ai', id: 's', content: 'Scripted' }],
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        })
+      );
+      expect(acks).toEqual([{ v: 1, armId: 'arm-1', state: 'armed' }]);
+      expect(await agent.submit('Hello')).toBe('success');
+      expect(agent.messages().at(-1)?.content).toBe('Scripted');
+      expect(acks).toEqual([
+        { v: 1, armId: 'arm-1', state: 'armed' },
+        { v: 1, armId: 'arm-1', state: 'consumed', run: 0 },
+      ]);
+      expect(server.runs).toHaveLength(0);
+
+      // The run is taken once: the next submit is a request again.
+      const outcome = agent.submit('Again');
+      await server.run(0);
+      server.finish(0, 'Hi there');
+      expect(await outcome).toBe('success');
+
+      expect(reports.length).toBeGreaterThan(0);
+      for (const report of reports)
+        expect(report).toMatchObject({
+          v: 1,
+          adapter: 'langgraph',
+          agent: reports[0]['agent'],
+        });
+      expect(reports.map((report) => report['seq'])).toEqual(
+        reports.map((_, index) => index + 1)
+      );
+      expect(reports.flatMap((report) => report['wrote'])).toEqual(
+        expect.arrayContaining(['status', 'messages', 'values'])
+      );
+    } finally {
+      window.removeEventListener('threadplane:devtools', onReport);
+      window.removeEventListener('threadplane:devtools:ack', onAck);
+    }
+  });
+});

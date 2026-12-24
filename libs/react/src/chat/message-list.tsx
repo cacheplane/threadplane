@@ -51,8 +51,10 @@ import {
   type ApprovalRecordEntry,
 } from './approval-card.js';
 import {
-  carriesGenerativeUi,
+  carriesA2ui,
   GenerativeUiContent,
+  InteractiveBlock,
+  useRowPresentation,
   type MessageGenerativeUi,
 } from './generative-ui.js';
 
@@ -536,6 +538,12 @@ function RowView<TRow extends MessageRow>({
   /** The session is running and the built-in actions include Regenerate, which a run disables. */
   readonly busy?: boolean;
 }) {
+  // One decision for what the row shows, what a failure falls back to, which
+  // actions it has and what Copy copies. A custom renderMessage owns all of it.
+  const shown = useRowPresentation(
+    row,
+    renderMessage ? undefined : generativeUi
+  );
   if (renderMessage) {
     const contexts = current ? CURRENT_ROW_CONTEXTS : HISTORICAL_ROW_CONTEXTS;
     return <>{renderMessage(row, contexts[prevRole ?? 'first'])}</>;
@@ -658,6 +666,7 @@ function RowView<TRow extends MessageRow>({
     a2uiActionLabels !== false && row.role === 'user'
       ? a2uiActionLabel(row.message.content)
       : null;
+  const intelligentUi = generativeUi?.intelligentUi;
   const text =
     pendingText !== undefined ? (
       <div className="tp-markdown" data-pending-edit="">
@@ -667,6 +676,30 @@ function RowView<TRow extends MessageRow>({
       <div className="tp-markdown" data-a2ui-action="">
         <p>{actionLabel}</p>
       </div>
+    ) : shown.inline && generativeUi && intelligentUi ? (
+      // Ordered Markdown slices and blocks, also before the first block
+      // arrives: a slice keeps its key, so the prose is not remounted when a
+      // block appears after it, and the fence of an arriving block is never
+      // shown as code. A block keeps its key, and so its mounted renderer,
+      // for as long as its content is only extended.
+      shown.presentation.parts.map((part) =>
+        part.type === 'markdown' ? (
+          <Markdown
+            key={part.key}
+            snapshot={part.markdown}
+            citations={row.message.citations}
+            math={math}
+            components={markdownComponents}
+          />
+        ) : part.type === 'interactive' ? (
+          <InteractiveBlock
+            key={part.key}
+            part={part}
+            message={row.message}
+            options={{ ...generativeUi, intelligentUi }}
+          />
+        ) : null
+      )
     ) : (
       <Markdown
         snapshot={row.markdown}
@@ -777,10 +810,10 @@ function RowView<TRow extends MessageRow>({
             messageActions !== false &&
             row.message.delivery.phase === 'complete' &&
             row.message.content.trim().length > 0 &&
-            !carriesGenerativeUi(row, generativeUi) && (
+            !shown.surface && (
               <BuiltInActions
                 messageId={row.message.id}
-                content={row.message.content}
+                content={shown.copyText}
                 options={messageActions}
                 running={busy}
               />
@@ -794,6 +827,8 @@ function RowView<TRow extends MessageRow>({
         <GenerativeUiContent
           row={row}
           options={generativeUi}
+          view={shown.view}
+          onSurfaceError={shown.onSurfaceError}
           text={text}
           locked={locked}
         />
@@ -1295,11 +1330,7 @@ export function MessageList<TRow extends MessageRow = MessageRow>({
                   messageActions={messageActions}
                   math={math}
                   generativeUi={generativeUi}
-                  locked={
-                    !!generativeUi?.renderA2ui &&
-                    locked &&
-                    carriesGenerativeUi(row, generativeUi)
-                  }
+                  locked={locked && carriesA2ui(row, generativeUi)}
                   markdownComponents={markdownComponents}
                   mergeReasoning={mergeReasoning !== false}
                   a2uiActionLabels={a2uiActionLabels}

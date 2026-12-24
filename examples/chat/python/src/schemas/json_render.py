@@ -18,7 +18,7 @@ The Spec shape is:
 {
   "root": "<id of the root element>",
   "elements": {
-    "<id1>": { "type": "<ComponentName>", "props": { ... }, "children": ["<childId>", ...], "on": { "click": { "action": "<name>", "params": {...} } } },
+    "<id1>": { "type": "<ComponentName>", "props": { ... }, "children": ["<childId>", ...], "visible": <condition>, "on": { "click": { "action": "<name>", "params": {...} } } },
     "<id2>": { ... }
   },
   "state": {
@@ -32,7 +32,8 @@ Rules:
 - `elements` is a flat map of element id → element definition. Children are referenced by id, not nested.
 - `props` carries plain literal values (strings, numbers, booleans, arrays, objects). Components whose props bind to state use a special `statePath` field: `props: { value: { statePath: "/name" } }`.
 - `children` is an array of element ids (in render order).
-- `on` maps DOM event names to action descriptors. Most components only emit `click`. The `action` string is a free-form intent name; `params` is a flat object passed to the handler.
+- `visible` (optional, beside `type` and `props`, not inside `props`) is a condition on state. The element and its children render only while it holds, and the surface updates in place as soon as a bound control changes that state. Forms: `{ "$state": "/path" }` (truthy), `{ "$state": "/path", "not": true }` (falsy), `{ "$state": "/path", "eq": <value> }`, an array of conditions (all must hold), or `{ "$or": [ ... ] }`.
+- `on` maps DOM event names to action descriptors. Most components only emit `click`. The `action` string is a free-form intent name; `params` is a flat object passed to the handler. An action only reports an intent to the host application; it never changes the surface itself.
 - `state` is the initial state model. Keys are paths (e.g. `name`, `email`); values are initial values.
 
 ## Component Catalog (matches @threadplane/angular/chat's a2uiBasicCatalog)
@@ -80,6 +81,35 @@ A "Quick feedback" form:
   "state": { "name": "", "rating": ["5"] }
 }
 ```
+
+## Filtering, Toggles and Other Show/Hide Behavior
+
+Anything the surface must do by itself (filter a list, show details,
+switch a view) is a bound control plus `visible`, never an action: bind
+the control to a state path, list every row as its own element, and put
+`visible` on the rows that must disappear. A "delayed only" filter:
+
+```json
+{
+  "root": "card",
+  "elements": {
+    "card": { "type": "Card", "children": ["body"] },
+    "body": { "type": "Column", "props": { "gap": "medium" }, "children": ["title", "filter", "rows"] },
+    "title": { "type": "Text", "props": { "text": "Departures", "variant": "h3" } },
+    "filter": { "type": "CheckBox", "props": { "label": "Delayed only", "value": { "statePath": "/delayedOnly" } } },
+    "rows": { "type": "Column", "props": { "gap": "small" }, "children": ["row1", "row2", "row3"] },
+    "row1": { "type": "Text", "props": { "text": "UA 328 to Denver: delayed 25 min" } },
+    "row2": { "type": "Text", "props": { "text": "UA 512 to Chicago: on time" }, "visible": { "$state": "/delayedOnly", "not": true } },
+    "row3": { "type": "Text", "props": { "text": "UA 77 to Boston: delayed 10 min" } }
+  },
+  "state": { "delayedOnly": false }
+}
+```
+
+Rows that match the filter carry no `visible`; rows that do not match
+are hidden while the box is checked. A row with several parts is a `Row`
+with `visible` on the `Row`. Give every path used in `visible` an
+initial value in `state`.
 
 ## Output Requirements
 

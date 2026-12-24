@@ -7,6 +7,13 @@ State the client may send via the LangGraph ``submit``'s ``state`` field:
                            Default: unset, so the model's own default
                            effort applies. Demos surface this as a palette
                            dropdown so users can dial in visible reasoning.
+  - ``gen_ui_mode`` — 'a2ui' | 'json-render' | 'intelligent-ui'. The format
+                      the next answer uses when the user asks for UI.
+                      Default, and any unknown value: 'a2ui'. See
+                      ``src/generative_ui.py``.
+                      A regenerated or edited turn resends no input
+                      state, so the client sends the same value as run
+                      metadata (``metadata.gen_ui_mode``) with that run.
 
 Topology:
 
@@ -48,6 +55,13 @@ from langsmith import traceable
 from threadplane.middleware.langgraph import announce_subagent, bind_client_tools, client_tool_names
 
 from src.backups import Backup, delete_backups, list_backups
+from src.generative_ui import (
+    GENERATIVE_UI_FORMAT_KEY,
+    GENERATIVE_UI_FORMATS,
+    intelligent_ui_instructions,
+    select_generative_ui_format,
+    with_control_settings,
+)
 from src.streaming.a2ui_partial_handler import A2uiPartialHandler
 from src.streaming.envelope_tool import A2uiEnvelope, render_a2ui_surface
 from src.schemas.a2ui_v1 import (
@@ -200,20 +214,39 @@ SYSTEM_PROMPT = (
     "settings card', 'show me a poll', 'make a contact form'. If the "
     "user is having a casual conversation or asking factual questions, "
     "do NOT dispatch the UI tool — only dispatch when they explicitly "
-    "ask for a UI / form / card / interactive surface."
+    "ask for a UI / form / card / interactive surface, or in the next case. "
+    "When the user asks you to arrange something that needs several details "
+    "from them, such as a booking or a request to someone, dispatch the tool "
+    "with one short form instead of asking for the details in prose. Fill in "
+    "everything the conversation already says, and say plainly what you can "
+    "and cannot do with it."
 )
 
 _PLANNER_FRAMING = (
     "\n\n--- APP MODE: TRIP PLANNER ---\n"
     "You are a trip-planning assistant driving a live map cockpit. When the user "
     "asks for a plan, RECOMMEND concrete places (a short note each) grouped into "
-    "days, and POPULATE the itinerary by calling `add_stop` for each recommendation "
-    "(then `day_card` to recap a day). Revise with `move_stop`/`reorder_stop`/`clear_day`. "
+    "days, and POPULATE the itinerary by calling `add_stop` for each recommendation. "
+    "Make every `add_stop` call of the plan together in one step. In the next step call "
+    "`day_card` exactly once per day, with that day's complete list, then finish with one "
+    "short sentence. Revise with `move_stop`/`reorder_stop`/`clear_day`. "
     "Do NOT just describe the plan in prose — call the tools so the map and panel update. "
     "Only add stops that are not already present. "
     "When the user asks for a recap/summary of the whole trip, finish by calling "
     "`show_trip_summary` with every day — it is terminal, so make it the LAST tool "
     "call of the turn and add no prose after it."
+)
+
+# Intelligent UI mode binds no schema-generation tool, so the base prompt's
+# rule about dispatching one has to be withdrawn before the engine's own
+# instructions (src/generative_ui.py) are appended.
+_INTELLIGENT_UI_FRAMING = (
+    "\n\n--- INTELLIGENT UI ---\n"
+    "No schema-generation tool is bound for this request, so the rule above "
+    "about dispatching one does not apply. Answer directly in one Markdown "
+    "message that follows the instructions below, which also say when an "
+    "interactive example belongs in it. Keep using the other tools as "
+    "described above.\n\n"
 )
 
 # Reasoning-capable model prefixes. We only attach the ``reasoning``
@@ -421,9 +454,9 @@ async def research(
     return "(no research returned)"
 
 
-# Server-side tools bound on every turn. generate() appends the ONE GenUI tool
-# for the current mode; ToolNode below is bound to both GenUI tools so either
-# side of that conditional resolves at execution time.
+# Server-side tools bound on every turn. generate() appends the GenUI tool of
+# the current format, if it has one; ToolNode below is bound to both GenUI
+# tools so either resolves at execution time.
 SERVER_TOOLS = [search_documents, request_approval, research, list_backups, delete_backups]
 
 # Used by emit_generated_surface to prepend the chat composition's
@@ -478,6 +511,9 @@ class State(TypedDict):
     # The browser advertises its catalogs on each input. A new client opening
     # the same thread must not inherit the previous renderer's opt-in.
     a2ui_renderer_capabilities: Annotated[dict, UntrackedValue(dict)]
+    # Where the person left the controls of earlier interactive blocks when
+    # they sent this message. True only for this run, so it is never saved.
+    intelligent_ui_settings: Annotated[list, UntrackedValue(list)]
     # Frontend client-tool catalog. The @threadplane/langgraph SDK path
     # (mergeClientTools) sends the browser-declared tool stubs under
     # ``client_tools`` in the run payload; the threadplane-middleware
@@ -517,6 +553,9 @@ def build_system_prompt(
                 "\n\nCURRENT ITINERARY (do not re-add existing stops):\n"
                 + _json.dumps(itinerary, ensure_ascii=False)
             )
+    if gen_ui_mode == "intelligent-ui":
+        # Last, so the programming rules are the final thing the model reads.
+        system = system + _INTELLIGENT_UI_FRAMING + intelligent_ui_instructions()
     return system
 
 
@@ -560,21 +599,66 @@ def _close_unanswered_tool_calls(messages: list) -> list:
     return out
 
 
+def _gen_ui_preference(state: State, config: RunnableConfig) -> object:
+    """The format the client asked this run to use.
+
+    A submitted turn carries ``gen_ui_mode`` in its input state. A regenerated
+    or edited turn cannot: it restarts from the checkpoint saved before the
+    prompt and resends only the prompt's text, so the state it sees holds an
+    earlier turn's mode, or none. For those the client sends the preference
+    as run metadata (``metadata.gen_ui_mode``), and a run that carries one
+    uses it. Run metadata belongs to that one run. ``config.configurable``
+    would not do: the server keeps it on the thread, where a later turn that
+    sends only state would still find it.
+
+    Either value is a preference and is untrusted;
+    ``select_generative_ui_format`` decides.
+    """
+    requested = ((config or {}).get("metadata") or {}).get("gen_ui_mode")
+    if isinstance(requested, str):
+        return requested
+    return state.get("gen_ui_mode")
+
+
+def _control_settings(state: State, config: RunnableConfig) -> object:
+    """Where the person left the controls. It travels as ``gen_ui_mode`` does:
+    in the input state of a submitted turn, and in the run metadata of a
+    regenerated or edited one. Untrusted; ``with_control_settings`` decides."""
+    sent = ((config or {}).get("metadata") or {}).get("intelligent_ui_settings")
+    return sent if sent is not None else state.get("intelligent_ui_settings")
+
+
 async def generate(state: State, config: RunnableConfig) -> dict:
     model_name = state.get("model") or "gpt-6.1-terra"
     kwargs = {"model": model_name, "streaming": True}
     reasoning = _reasoning_param(model_name, state.get("reasoning_effort"))
     if reasoning is not None:
         kwargs["reasoning"] = reasoning
-    # Pick the GenUI tool matching the user's palette dropdown. Only ONE
-    # is bound per request so the parent LLM has a single, unambiguous
-    # render tool to choose. ToolNode below is bound to BOTH so either
-    # side of the conditional resolves at execution time.
-    gen_ui_mode = state.get("gen_ui_mode") or "a2ui"
-    gen_ui_tool = (
-        render_a2ui_surface if gen_ui_mode == "a2ui"
-        else generate_json_render_spec
+    # The palette's choice is a preference. It is honored when it names a
+    # format this deployment produces; a missing or unknown value is A2UI,
+    # never a silent JSON Render. At most ONE GenUI tool is bound per request
+    # so the parent LLM has a single, unambiguous render tool to choose.
+    # ToolNode below is bound to BOTH so either resolves at execution time.
+    gen_ui_format = select_generative_ui_format(
+        _gen_ui_preference(state, config), allowed=GENERATIVE_UI_FORMATS, fallback="a2ui",
     )
+    callbacks = []
+    match gen_ui_format:
+        case "a2ui":
+            gen_ui_tools = [render_a2ui_surface]
+            # The partial-envelope sideband handler dispatches the parent
+            # LLM's tool_call_chunks for render_a2ui_surface as a2ui-partial
+            # custom events (consumed by the frontend partial-args bridge).
+            callbacks.append(A2uiPartialHandler(tool_name="render_a2ui_surface"))
+        case "json-render":
+            gen_ui_tools = [generate_json_render_spec]
+        case "intelligent-ui":
+            # The answer itself carries the interactive blocks, as Markdown.
+            # The instructions join the system prompt below.
+            gen_ui_tools = []
+        case "markdown":
+            # Asked for by name: prose, and no generative UI.
+            gen_ui_tools = []
     # Note on strict mode: OpenAI strict tool binding requires every nested
     # object schema in the parameters tree to declare additionalProperties:
     # false. The envelope shape carries list[dict] for components/contents
@@ -588,30 +672,33 @@ async def generate(state: State, config: RunnableConfig) -> dict:
     # browser-declared tool by name (add_stop/move_stop/clear_day/day_card).
     llm = bind_client_tools(
         ChatOpenAI(**kwargs),
-        [*SERVER_TOOLS, gen_ui_tool],
+        [*SERVER_TOOLS, *gen_ui_tools],
         state,
     )
     # Append A2UI 1.0 schema to system prompt when in a2ui mode, so the parent
     # LLM knows how to construct the envelopes directly. When the frontend
     # client-tool catalog is present (App mode), also inject the trip-planner
     # framing + the current itinerary so the model populates state via the tools.
+    # In intelligent-ui mode the engine's message instructions come last.
     system = build_system_prompt(
-        gen_ui_mode=gen_ui_mode,
+        gen_ui_mode=gen_ui_format,
         client_tools=state.get("client_tools") or [],
         itinerary=state.get("itinerary") or [],
         a2ui_renderer_capabilities=state.get("a2ui_renderer_capabilities"),
     )
     messages = [SystemMessage(content=system)] + _close_unanswered_tool_calls(
-        state["messages"]
+        with_control_settings(state["messages"], _control_settings(state, config))
     )
-    # When in a2ui mode, attach the partial-envelope sideband handler so
-    # the parent LLM's tool_call_chunks for render_a2ui_surface are
-    # dispatched as a2ui-partial custom events (consumed by the frontend
-    # partial-args bridge).
-    callbacks = []
-    if gen_ui_mode == "a2ui":
-        callbacks.append(A2uiPartialHandler(tool_name="render_a2ui_surface"))
     response = await llm.ainvoke(messages, config={"callbacks": callbacks})
+    if gen_ui_format == "intelligent-ui":
+        # Record on the message itself that this graph asked for interactive
+        # blocks. The message object and its id are the streamed ones; only
+        # this key is added. A client restoring the thread reads it to tell
+        # these answers from any other text that happens to hold a fence.
+        response.additional_kwargs = {
+            **(response.additional_kwargs or {}),
+            GENERATIVE_UI_FORMAT_KEY: gen_ui_format,
+        }
     return {"messages": [response]}
 
 
@@ -858,9 +945,10 @@ def _compile_graph(*, checkpointer=None):
     compiled = _builder.compile(checkpointer=checkpointer)
     # UntrackedValue skips storage but still appears in checkpoint events.
     # Regeneration verifies those events against the saved branch, so keep
-    # per-request renderer capabilities out of the stream as well.
+    # per-request renderer capabilities and settings out of the stream as well.
     compiled.stream_channels = [
-        key for key in compiled.stream_channels_list if key != "a2ui_renderer_capabilities"
+        key for key in compiled.stream_channels_list
+        if key not in ("a2ui_renderer_capabilities", "intelligent_ui_settings")
     ]
     return compiled
 

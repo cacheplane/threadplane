@@ -42,7 +42,10 @@ const form = [
 ];
 const initial = { form: { name: 'Ada', agree: false }, size: 2, other: 'kept' };
 
-it('blocks an invalid amount until a visible edit corrects the model', async () => {
+it.each([
+  { label: 'Amount', variant: 'number', initial: '12.5 USD', shown: '', error: 'valid number', edit: '-12.5' },
+  { label: 'Guest', variant: 'shortText', initial: 'Ada\nLovelace', shown: 'AdaLovelace', error: 'single line', edit: 'Ada Lovelace' },
+])('blocks invalid $variant values until a visible edit corrects the model', async ({ label, variant, initial, shown, error, edit }) => {
   const send = vi.fn();
   const value = { '@path': '/answer' };
   const fields = [
@@ -50,9 +53,9 @@ it('blocks an invalid amount until a visible edit corrects the model', async () 
     {
       id: 'field',
       component: 'TextField',
-      label: 'Amount',
+      label,
       value,
-      variant: 'number',
+      variant,
     },
     {
       id: 'save',
@@ -62,19 +65,19 @@ it('blocks an invalid amount until a visible edit corrects the model', async () 
     },
     { id: 'caption', component: 'Text', text: 'Save' },
   ];
-  const surfaces = store(fields, { answer: '12.5 USD' }, { send });
+  const surfaces = store(fields, { answer: initial }, { send });
   const view = render(<Host surfaces={surfaces} />);
-  const input = view.getByLabelText('Amount') as HTMLInputElement;
+  const input = view.getByLabelText(label) as HTMLInputElement;
   const save = view.getByRole('button') as HTMLButtonElement;
   expect(save.disabled).toBe(true);
-  expect(view.getByRole('alert').textContent).toContain('valid number');
-  expect(input.value).toBe('');
-  fireEvent.change(input, { target: { value: '-12.5' } });
+  expect(view.getByRole('alert').textContent).toContain(error);
+  expect(input.value).toBe(shown);
+  fireEvent.change(input, { target: { value: edit } });
   expect(save.disabled).toBe(false);
   expect(view.queryByRole('alert')).toBeNull();
   fireEvent.click(save);
   await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-  expect(send.mock.calls[0][0].action.context).toEqual({ answer: '-12.5' });
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: edit });
   surfaces.dispose();
 });
 

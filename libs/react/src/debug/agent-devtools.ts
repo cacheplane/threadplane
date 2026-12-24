@@ -10,6 +10,7 @@ import {
   optedOut,
   type DevtoolsAdapter,
 } from '../devtools/protocol.js';
+import { ɵreportsItself } from '../devtools/self-reporting.js';
 
 declare const process: { readonly env: { readonly NODE_ENV?: string } };
 
@@ -33,7 +34,7 @@ type Snapshot = ReturnType<AgentDevtoolsSource['getSnapshot']>;
 
 /**
  * The snapshot fields that map onto a signal both the LangGraph and the AG-UI
- * vocabularies name, in report order. `plan` has no signal in either.
+ * vocabularies name in version 1, in report order.
  */
 const SIGNALS = ['status', 'messages', 'toolCalls', 'error'] as const;
 
@@ -85,6 +86,8 @@ function useDevelopmentAgentDevtools(
       previous = next;
       // A change that wrote no reported signal is not worth a report.
       if (wrote.length === 0 || optedOut()) return;
+      // Asked here, not when the effect ran: a provider's session connects later.
+      if (ɵreportsItself(session)) return;
       seq += 1;
       dispatchDevtoolsReport({
         v: 1,
@@ -114,6 +117,16 @@ function useProductionAgentDevtools(): void {
  * Production builds (`process.env.NODE_ENV === 'production'`) replace it with
  * a no-op. Setting `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` turns
  * reporting off in development.
+ *
+ * A provider session whose backend was given `developmentTools` reports for
+ * itself, and this hook then sends nothing for it. It also sends nothing for a
+ * LangGraph session that has its own `devtools` option and still receives the
+ * provider's factory, which then serves only its scripted runs.
+ *
+ * @deprecated Create the session in `AgentProvider`'s `createSession` and pass
+ * the context's `developmentTools` to the backend, as
+ * `createSession({ ...options, ...context })` does. The session then reports
+ * every field it changes and can run what DevTools scripts.
  */
 export const useAgentDevtools: (
   session: AgentDevtoolsSource | null | undefined,

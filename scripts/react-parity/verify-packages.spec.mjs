@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 // Export contract fixtures need a callable value for each supported name.
@@ -141,9 +142,16 @@ export declare function citationSourceVisual(citation: Citation): CitationSource
   }
 });
 
-test('content messages requires exactly its factory and nine pure display functions', () => {
+test('content messages requires exactly its factory, presentation functions and nine pure display functions', () => {
   const names = [
     'createMessageContent',
+    'classifyMessageContent',
+    'renderableSpec',
+    'a2uiMarker',
+    'interactiveLimits',
+    'interactiveEligible',
+    'loadMessageParts',
+    'presentMessage',
     'deriveDomain',
     'deriveSourceType',
     'deriveMonogram',
@@ -174,6 +182,62 @@ test('content messages requires exactly its factory and nine pure display functi
       }),
     /unexpected exports/
   );
+});
+
+test('content message-parts owns the tracker and the locator, and content messages exports neither', () => {
+  const entry = { createMessageParts: stubExport, interactiveAnswerBlocks: stubExport };
+  assert.doesNotThrow(() => packageVerifier.assertSupportedExports('content/message-parts', entry));
+  for (const name of Object.keys(entry)) {
+    const missing = { ...entry };
+    delete missing[name];
+    assert.throws(() => packageVerifier.assertSupportedExports('content/message-parts', missing), /missing supported contract/);
+    // A value export of content/messages would be in every chat's initial load.
+    assert.ok(!packageVerifier.supportedExportNames('content/messages').includes(name));
+  }
+  assert.throws(() => packageVerifier.assertSupportedExports('content/message-parts', { ...entry, surprise: stubExport }), /unexpected exports/);
+});
+
+test('content messages never reaches the parts tracker through a static import', () => {
+  // A bundler keeps a lazily loaded module out of the initial JavaScript only
+  // when no module loaded up front imports it statically, and an unused
+  // re-export counts. So nothing the entry reaches may import the tracker,
+  // the scanner or the Copy prose except through import() or for types.
+  const messages = fileURLToPath(new URL('../../libs/content/src/messages/', import.meta.url));
+  const reach = (entry) => {
+    const seen = new Set();
+    const visit = (file) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      // Statements that survive compilation: not `import type` or `export type`.
+      for (const [, specifier] of readFileSync(file, 'utf8').matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+'(\.[^']+)'/gm)) {
+        const next = join(dirname(file), specifier.replace(/\.js$/, '.ts'));
+        if (existsSync(next)) visit(next);
+      }
+    };
+    visit(entry);
+    return [...seen].map((file) => relative(messages, file));
+  };
+  const lazy = ['create-message-parts.ts', 'interactive.ts', 'message-prose.ts'];
+  const eager = reach(join(messages, 'index.ts'));
+  assert.ok(eager.includes('create-message-content.ts') && eager.includes('load-message-parts.ts'));
+  assert.deepEqual(eager.filter((file) => lazy.includes(file)), []);
+  assert.match(readFileSync(join(messages, 'load-message-parts.ts'), 'utf8'), /import\('\.\/create-message-parts\.js'\)/);
+  // The entry that exports them reaches all three.
+  const parts = reach(join(messages, '../message-parts/index.ts'));
+  assert.deepEqual(lazy.filter((file) => !parts.includes(file)), []);
+  // esbuild writes a chunk for a dynamic import even when it drops the code
+  // that would load it, and moves whatever that chunk shares with the
+  // application into the initial JavaScript. So the lazy modules share one
+  // tiny module and no package: the Markdown parser is handed to them.
+  for (const file of lazy) {
+    const source = readFileSync(join(messages, file), 'utf8');
+    const imported = [...source.matchAll(/^(?:import|export)\s+(?!type\b)[^;]*?from\s+'([^']+)'/gm)].map(([, specifier]) => specifier);
+    assert.deepEqual(
+      imported.filter((specifier) => !['./create-message-parts.js', './interactive.js', './message-prose.js', './interactive-policy.js'].includes(specifier)),
+      [],
+      `${file} imports a module an application may load up front`
+    );
+  }
 });
 
 test('plain declaration proof checks exact opt-in Markdown preview contract', t => {

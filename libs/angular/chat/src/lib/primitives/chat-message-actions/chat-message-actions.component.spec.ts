@@ -43,6 +43,14 @@ describe('ChatMessageActionsComponent — Regenerate', () => {
     fixture.detectChanges();
     expect(regenerate()).not.toBeNull();
   });
+
+  it('offers no Copy control when canCopy is false, and keeps the other actions', () => {
+    const { fixture, labels } = render();
+    expect(labels()).toContain('Copy to clipboard');
+    fixture.componentRef.setInput('canCopy', false);
+    fixture.detectChanges();
+    expect(labels()).toEqual(['Regenerate response', 'Thumbs up', 'Thumbs down']);
+  });
 });
 
 describe('ChatMessageActionsComponent — Edit (user-message variant)', () => {

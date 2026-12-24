@@ -282,7 +282,10 @@ it.each(['checkbox', 'chips'])(
     runtime.dispose();
   }
 );
-it('blocks an invalid amount until a visible edit corrects the model', async () => {
+it.each([
+  { label: 'Amount', variant: 'number', initial: '12.5 USD', shown: '', error: 'valid number', edit: '-12.5' },
+  { label: 'Guest', variant: 'shortText', initial: 'Ada\nLovelace', shown: 'AdaLovelace', error: 'single line', edit: 'Ada Lovelace' },
+])('blocks invalid $variant values until a visible edit corrects the model', async ({ label, variant, initial, shown, error, edit }) => {
   const send = vi.fn();
   const value = { '@path': '/answer' };
   const fields = [
@@ -290,9 +293,9 @@ it('blocks an invalid amount until a visible edit corrects the model', async () 
     {
       id: 'field',
       component: 'TextField',
-      label: 'Amount',
+      label,
       value,
-      variant: 'number',
+      variant,
     },
     {
       id: 'save',
@@ -308,7 +311,7 @@ it('blocks an invalid amount until a visible edit corrects the model', async () 
     createSurface: {
       ...createSurface,
       components: fields,
-      dataModel: { answer: '12.5 USD' },
+      dataModel: { answer: initial },
     },
   });
   const fixture = TestBed.createComponent(A2uiV1SurfaceComponent);
@@ -321,11 +324,9 @@ it('blocks an invalid amount until a visible edit corrects the model', async () 
   const save = host.querySelector('button');
   if (!input || !save) throw Error('Missing controls');
   expect(save.disabled).toBe(true);
-  expect(host.querySelector('[role=alert]')?.textContent).toContain(
-    'valid number'
-  );
-  expect(input.value).toBe('');
-  input.value = '-12.5';
+  expect(host.querySelector('[role=alert]')?.textContent).toContain(error);
+  expect(input.value).toBe(shown);
+  input.value = edit;
   input.dispatchEvent(new Event('input', { bubbles: true }));
   fixture.detectChanges();
   await fixture.whenStable();
@@ -333,7 +334,7 @@ it('blocks an invalid amount until a visible edit corrects the model', async () 
   expect(host.querySelector('[role=alert]')).toBeNull();
   save.click();
   await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
-  expect(send.mock.calls[0][0].action.context).toEqual({ answer: '-12.5' });
+  expect(send.mock.calls[0][0].action.context).toEqual({ answer: edit });
   runtime.dispose();
 });
 

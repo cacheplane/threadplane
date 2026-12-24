@@ -24,9 +24,22 @@
         "cwd": "{workspaceRoot}"
       }
     },
+    "intelligent-ui-runtime": {
+      "executor": "nx:run-commands",
+      "dependsOn": [{ "target": "package", "projects": ["intelligent-ui"] }],
+      "outputs": ["{workspaceRoot}/dist/examples/chat/intelligent-ui-runtime"],
+      "options": {
+        "command": "node dist/packages/intelligent-ui/cli.js assets dist/examples/chat/intelligent-ui-runtime",
+        "cwd": "{workspaceRoot}"
+      }
+    },
     "build": {
       "executor": "@angular/build:application",
-      "dependsOn": ["inject-env", { "target": "engine", "projects": ["a2ui"] }],
+      "dependsOn": [
+        "inject-env",
+        { "target": "engine", "projects": ["a2ui"] },
+        "intelligent-ui-runtime"
+      ],
       "outputs": ["{options.outputPath.base}"],
       "options": {
         "outputPath": {
@@ -40,6 +53,11 @@
           {
             "glob": "**/*",
             "input": "examples/chat/angular/public"
+          },
+          {
+            "glob": "**/*",
+            "input": "dist/examples/chat/intelligent-ui-runtime",
+            "output": "intelligent-ui-runtime"
           }
         ],
         "styles": [
@@ -114,7 +132,11 @@
     "serve": {
       "continuous": true,
       "executor": "@angular/build:dev-server",
-      "dependsOn": ["inject-env", { "target": "engine", "projects": ["a2ui"] }],
+      "dependsOn": [
+        "inject-env",
+        { "target": "engine", "projects": ["a2ui"] },
+        "intelligent-ui-runtime"
+      ],
       "options": {
         "port": 4200
       },

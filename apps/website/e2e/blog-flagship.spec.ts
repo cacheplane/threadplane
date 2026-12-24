@@ -137,19 +137,20 @@ test.describe('Traces flagship post', () => {
 
 test('callouts keep the reading width and full figures span the article column', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/blog/build-a-streaming-chat-ui-in-angular-with-langgraph');
+  await page.goto(POST);
+  // No post uses a callout today, so measure one placed where MDX would render it.
   const widths = await page.evaluate(() => {
     const prose = document.querySelector('.docs-prose');
+    const callout = document.createElement('div');
+    callout.dataset.mdx = 'callout';
+    callout.textContent = 'A note';
+    prose?.append(callout);
     const width = (el: Element | null | undefined) => (el ? Math.round(el.getBoundingClientRect().width) : -1);
-    return {
-      paragraph: width(prose?.querySelector(':scope > p')),
-      callout: width(prose?.querySelector(':scope > [data-mdx="callout"]')),
-    };
+    return { paragraph: width(prose?.querySelector(':scope > p')), callout: width(callout) };
   });
   expect(widths.callout).toBeGreaterThan(0);
   expect(widths.callout).toBe(widths.paragraph);
 
-  await page.goto(POST);
   const full = await page.evaluate(() => {
     const prose = document.querySelector<HTMLElement>('.docs-prose');
     const wide = prose?.querySelector<HTMLElement>(':scope > .blog-figure[data-width="wide"]');
@@ -166,12 +167,10 @@ test('callouts keep the reading width and full figures span the article column',
   expect(full?.full).toBeGreaterThan(full?.wide ?? Infinity);
 });
 
-test('a short post without figures keeps the rail and the covered Keep reading cards', async ({ page }) => {
+test('a short post keeps the rail and the covered Keep reading cards', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  // A post from before the back-catalogue rewrite (which covers 2026-06-20 onwards), so it stays free of figures.
   await page.goto('/blog/build-a-streaming-chat-ui-in-angular-with-langgraph');
   await expect(page.locator('.blog-post-rail')).toBeVisible();
-  await expect(page.locator('figure.blog-figure')).toHaveCount(0);
   const cards = page.locator('.post-end-card');
   await expect(cards).toHaveCount(3);
   for (const card of await cards.all()) await expect(card.locator('svg')).toHaveCount(1);

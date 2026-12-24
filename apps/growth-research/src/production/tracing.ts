@@ -13,6 +13,9 @@ const EventSchema = z.object({
   outputTokens: z.number().nonnegative().optional(),
 });
 const iso = (time: number) => new Date(time).toISOString();
+// LangSmith v2 defaults to 24 hours. Use its maximum single-query span
+// so retries throughout Dawn's seven-day cleanup horizon see the original trace.
+const TRACE_QUERY_WINDOW_MS = 401 * 86_400_000;
 // LangSmith requires dotted_order whenever trace_id is supplied. Preserve the
 // measured millisecond timestamp, padding the remaining microseconds with zero.
 const dottedOrder = (time: number, id: string) =>
@@ -189,21 +192,29 @@ export function createTraceTransport(options: {
       );
     },
     async isAbsent(attemptId: string): Promise<boolean> {
+      const now = Date.now();
       const value = await request(
-        '/runs/query',
+        '/api/v2/runs/query',
         {
-          trace: z.uuid().parse(attemptId),
-          session: [projectId],
-          limit: 1,
-          select: ['id'],
+          trace_id: z.uuid().parse(attemptId),
+          project_ids: [projectId],
+          min_start_time: iso(now - TRACE_QUERY_WINDOW_MS),
+          max_start_time: iso(now),
+          page_size: 1,
+          selects: ['ID'],
         },
         AbortSignal.timeout(timeout),
         true
       );
       const result = z
-        .object({ runs: z.array(z.object({ id: z.string() })) })
+        .object({
+          items: z.array(z.object({ id: z.string() })),
+          next_cursor: z.string().nullish(),
+        })
         .parse(value);
-      return result.runs.length === 0;
+      if (result.items.length > 0) return false;
+      if (result.next_cursor) throw new Error('incomplete_trace_query');
+      return true;
     },
   };
 }

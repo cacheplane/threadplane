@@ -1,0 +1,66 @@
+{
+  "name": "examples-chat-react",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "examples/chat/react/src",
+  "projectType": "application",
+  "implicitDependencies": ["examples-chat-python"],
+  "tags": ["scope:examples-chat", "type:app", "framework:react"],
+  "targets": {
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "dependsOn": [{ "target": "engine", "projects": ["a2ui"] }],
+      "options": {
+        "commands": [
+          "node node_modules/typescript/bin/tsc -p examples/chat/react/tsconfig.json",
+          "node node_modules/typescript/bin/tsc -p examples/chat/react/e2e/tsconfig.json"
+        ],
+        "parallel": false
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        "typecheck",
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build-wasm", "projects": ["intelligent-ui"] }
+      ],
+      "outputs": ["{workspaceRoot}/dist/examples/chat/react"],
+      "options": {
+        "command": "vite build --config examples/chat/react/vite.config.mts"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "dependsOn": [
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build-wasm", "projects": ["intelligent-ui"] }
+      ],
+      "options": {
+        "command": "vite --config examples/chat/react/vite.config.mts"
+      }
+    },
+    "test": {
+      "executor": "@nx/vitest:test",
+      "dependsOn": [
+        { "target": "engine", "projects": ["a2ui"] },
+        { "target": "build-wasm", "projects": ["intelligent-ui"] }
+      ],
+      "options": {
+        "configFile": "examples/chat/react/vite.config.mts"
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "e2e": {
+      "executor": "@nx/playwright:playwright",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "config": "examples/chat/react/e2e/playwright.config.ts",
+        "skipInstall": true
+      }
+    }
+  }
+}

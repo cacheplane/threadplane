@@ -198,6 +198,8 @@ export type { ParseTreeStore, ElementAccumulationState } from './lib/streaming/p
 // Build the lazy [a2ui] renderer with @threadplane/angular/chat/a2ui.
 // The Chat entry point has no dependency on the A2UI engine.
 export type { ChatA2uiRenderer, ChatA2uiInputs } from './lib/compositions/chat/chat-a2ui';
+// The [intelligentUi] slot is structural: Chat imports nothing from the engine.
+export type { ChatIntelligentUiRenderer, ChatIntelligentUiInputs } from './lib/compositions/chat/chat-intelligent-ui';
 
 // Client tools (declaration API — tools/action/view/ask + JSON-schema derivation)
 export { tools, action, view, ask } from './lib/client-tools/tools';
@@ -263,13 +265,13 @@ export { ɵCHAT_RUNTIME } from './lib/styles/chat-runtime';
 
 // Development-only devtools hook: the adapters report which signals each event
 // wrote (names and timing, never values). Private (ɵ) — an adapter seam, not API.
-export { ɵcreateDevtoolsEmitter } from './lib/devtools/devtools-emitter';
+export { ɵcreateDevtoolsEmitter } from '@threadplane/angular';
 export type {
-  DevtoolsEmitter as ɵDevtoolsEmitter,
-  DevtoolsPseudoEvent as ɵDevtoolsPseudoEvent,
-  LangGraphDevtoolsSignal as ɵLangGraphDevtoolsSignal,
-  AgUiDevtoolsSignal as ɵAgUiDevtoolsSignal,
-} from './lib/devtools/devtools-emitter';
+  ɵDevtoolsEmitter,
+  ɵDevtoolsPseudoEvent,
+  ɵLangGraphDevtoolsSignal,
+  ɵAgUiDevtoolsSignal,
+} from '@threadplane/angular';
 // Development-only render report: which spec elements mounted, fell back, did
 // not resolve, or did not render, per surface (AG-UI DevTools UI tab).
 export { ɵcreateRenderDevtoolsReporter, ɵprovideRenderDevtools } from './lib/devtools/devtools-render-report';
@@ -280,12 +282,12 @@ export type {
 // Development-only scripted runs: the AG-UI DevTools run simulator arms the
 // next run(s) of an adapter with protocol events in place of the network.
 // Private (ɵ) — an adapter seam, not API.
-export { ɵdevtoolsScriptedRuns } from './lib/devtools/devtools-scripted-runs';
+export { ɵdevtoolsScriptedRuns } from '@threadplane/angular';
 export type {
-  DevtoolsScriptedRuns as ɵDevtoolsScriptedRuns,
-  LangGraphScriptedRun as ɵLangGraphScriptedRun,
-  AgUiScriptedRun as ɵAgUiScriptedRun,
-} from './lib/devtools/devtools-scripted-runs';
+  ɵDevtoolsScriptedRuns,
+  ɵLangGraphScriptedRun,
+  ɵAgUiScriptedRun,
+} from '@threadplane/angular';
 export {
   ChatToolActivityComponent,
   ChatToolActivityGroupComponent,

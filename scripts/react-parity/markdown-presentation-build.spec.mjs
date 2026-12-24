@@ -1302,7 +1302,7 @@ for (const framework of ['react', 'angular']) {
     assert.equal(
       derived.graph.find(({ name }) => name === '@threadplane/content')
         .dependencies['@cacheplane/json-stream'],
-      '0.1.1'
+      '0.1.2'
     );
   });
 }

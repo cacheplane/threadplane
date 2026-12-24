@@ -1,0 +1,33 @@
+:::jsx
+function Bars({ values, selected, choose }) {
+  return (
+    <svg width={320} height={180} label="Daily trips bar chart">
+      {values.map((n, i) => (
+        <rect
+          x={20 + i * 56}
+          y={150 - n}
+          width={28}
+          height={n}
+          rx={4}
+          fill={selected === i ? "signal" : "ink"}
+          label={String(n)}
+          onPress={() => choose(i)}
+        />
+      ))}
+      <line x1={10} y1={160} x2={300} y2={160} stroke="muted" />
+    </svg>
+  )
+}
+function Answer() {
+  const values = [72, 116, 94, 132, 82]
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri"]
+  const [selected, setSelected] = useState(2)
+  const label = days[selected] + " " + String(values[selected])
+  return (
+    <stack>
+      <Bars values={values} selected={selected} choose={i => setSelected(i)} />
+      <text>{label}</text>
+    </stack>
+  )
+}
+:::

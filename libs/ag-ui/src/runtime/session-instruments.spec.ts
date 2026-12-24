@@ -588,6 +588,138 @@ describe('devtools', () => {
   });
 });
 
+describe('developmentTools', () => {
+  const scriptedEvents = [
+    { type: 'RUN_STARTED', threadId: 'x', runId: 'x' },
+    { type: 'TEXT_MESSAGE_START', messageId: 's1', role: 'assistant' },
+    { type: 'TEXT_MESSAGE_CONTENT', messageId: 's1', delta: 'Scripted' },
+    { type: 'TEXT_MESSAGE_END', messageId: 's1' },
+    { type: 'RUN_FINISHED', threadId: 'x', runId: 'x' },
+  ];
+
+  it('developmentTools receives adapter ag-ui and gets reports', async () => {
+    const report = vi.fn();
+    const developmentTools = vi.fn(() => ({ report }));
+    const fixture = bindingFixture({ developmentTools });
+    try {
+      for (const [index, text] of ['Go', 'Again'].entries()) {
+        const run = fixture.session.submit(text);
+        finish(await fixture.started(index));
+        await run;
+      }
+      expect(developmentTools.mock.calls).toEqual([[{ adapter: 'ag-ui' }]]);
+      expect(report.mock.calls[0]?.[0]).toBe('run:start');
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it('developmentTools supplies scripted runs', async () => {
+    const scripts = [{ events: scriptedEvents }];
+    const fixture = bindingFixture({
+      developmentTools: () => ({
+        takeScriptedRun: (): unknown => scripts.shift() ?? null,
+      }),
+    });
+    try {
+      expect(await fixture.session.submit('Go')).toBe('success');
+      expect(fixture.exchanges).toHaveLength(0);
+      expect(fixture.session.getSnapshot().messages.at(-1)?.content).toBe(
+        'Scripted'
+      );
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it.each([42, 'run', {}, { events: 'none' }])(
+    'sends the request when developmentTools supplies %j',
+    async (script) => {
+      const fixture = bindingFixture({
+        developmentTools: () => ({ takeScriptedRun: () => script }),
+      });
+      try {
+        const run = fixture.session.submit('Go');
+        finish(await fixture.started());
+        expect(await run).toBe('success');
+      } finally {
+        await fixture.cleanup();
+      }
+    }
+  );
+
+  // A session with client tools is handed its instrument options one by one.
+  it('serves a session with client tools too', async () => {
+    const report = vi.fn();
+    const developmentTools = vi.fn(() => ({
+      report,
+      takeScriptedRun: () => ({ events: scriptedEvents }),
+    }));
+    const session = createSession(
+      {
+        url,
+        threadId: 't',
+        developmentTools,
+        fetch: async () => {
+          throw new Error('a scripted run uses no network');
+        },
+      },
+      { f: { description: 'f', handler: () => 1 } }
+    );
+    expect(await session.submit('Go')).toBe('success');
+    expect(developmentTools.mock.calls).toEqual([[{ adapter: 'ag-ui' }]]);
+    expect(report).toHaveBeenCalled();
+    await session.dispose();
+  });
+
+  it('an explicit devtools wins over developmentTools', async () => {
+    const report = vi.fn();
+    const developmentTools = vi.fn(() => ({
+      report: vi.fn(),
+      takeScriptedRun: () => ({ events: scriptedEvents }),
+    }));
+    const fixture = bindingFixture({ devtools: { report }, developmentTools });
+    try {
+      const run = fixture.session.submit('Go');
+      // The factory's scripted run is not used: the request is sent.
+      finish(await fixture.started());
+      expect(await run).toBe('success');
+      expect(report).toHaveBeenCalled();
+      expect(developmentTools).not.toHaveBeenCalled();
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it('a throwing developmentTools leaves the session working', async () => {
+    const developmentTools = vi.fn(() => {
+      throw new Error('panel closed');
+    });
+    const fixture = bindingFixture({ developmentTools });
+    try {
+      const run = fixture.session.submit('Go');
+      finish(await fixture.started());
+      expect(await run).toBe('success');
+      expect(developmentTools).toHaveBeenCalledTimes(1);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+
+  it('undefined from developmentTools reports nothing', async () => {
+    const developmentTools = vi.fn(() => undefined);
+    const fixture = bindingFixture({ developmentTools });
+    try {
+      const run = fixture.session.submit('Go');
+      finish(await fixture.started());
+      expect(await run).toBe('success');
+      expect(developmentTools).toHaveBeenCalledTimes(1);
+    } finally {
+      await fixture.cleanup();
+    }
+  });
+});
+
 describe('development collector', () => {
   const collector = () => ({
     touch: vi.fn(),
@@ -642,6 +774,61 @@ describe('development collector', () => {
     ]);
     await fixture.cleanup();
     expect(developmentRuntime.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  // A session with client tools is handed its instrument options one by one.
+  it('is told of each request once by a session with client tools too', async () => {
+    const built = collector();
+    const factory = vi.fn((_install: SessionDevelopmentInstall) => built);
+    let call = 0;
+    const session = createSession(
+      {
+        url,
+        threadId: 't',
+        developmentRuntime: factory,
+        fetch: async (_url, init) => {
+          const body = JSON.parse(String(init?.body));
+          const life = (type: string) => ({
+            type,
+            threadId: body.threadId,
+            runId: body.runId,
+          });
+          return sse(
+            call++ === 0
+              ? [
+                  life('RUN_STARTED'),
+                  {
+                    type: 'TOOL_CALL_START',
+                    toolCallId: 'c1',
+                    toolCallName: 'f',
+                    parentMessageId: 'a1',
+                  },
+                  { type: 'TOOL_CALL_ARGS', toolCallId: 'c1', delta: '{}' },
+                  { type: 'TOOL_CALL_END', toolCallId: 'c1' },
+                  life('RUN_FINISHED'),
+                ]
+              : [life('RUN_STARTED'), life('RUN_FINISHED')]
+          );
+        },
+      },
+      { f: { description: 'f', parameters: {}, handler: () => 1 } }
+    );
+    expect(factory).toHaveBeenCalledTimes(1);
+    expect(factory.mock.calls[0][0].enabled()).toBe(true);
+    expect(built.touch).toHaveBeenCalledTimes(1);
+    expect(await session.submit('Go')).toBe('success');
+    // The submit made two requests: its own and the one with the tool result.
+    expect(call).toBe(2);
+    expect(factory).toHaveBeenCalledTimes(1);
+    expect(built.touch).toHaveBeenCalledTimes(3);
+    expect(kinds(built)).toEqual([
+      'transport.connected',
+      'runtime.first_stream_completed',
+      'transport.connected',
+      'runtime.first_stream_completed',
+    ]);
+    await session.dispose();
+    expect(built.dispose).toHaveBeenCalledTimes(1);
   });
 
   it('reports no completion for a failed run, and survives a collector that throws', async () => {

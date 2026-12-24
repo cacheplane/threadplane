@@ -1,4 +1,7 @@
-import { createSession } from './create-session';
+import {
+  createSession,
+  type LangGraphDevelopmentToolsFactory,
+} from './create-session';
 
 export function assertSessionOptions() {
   createSession({
@@ -163,6 +166,30 @@ export function assertHostOptions() {
     telemetry: true,
   });
   return session;
+}
+
+// The shape a framework binding's factory has, which this package never imports.
+declare const bindingTools: (about: { readonly adapter: string }) =>
+  | {
+      report(cause: string, changed: readonly string[]): void;
+      takeScriptedRun(): unknown | null;
+    }
+  | undefined;
+
+export function assertDevelopmentTools() {
+  const developmentTools: LangGraphDevelopmentToolsFactory = bindingTools;
+  createSession({ assistantId: 'agent', threadId: 'thread', developmentTools });
+  createSession({
+    assistantId: 'agent',
+    threadId: 'thread',
+    developmentTools: bindingTools,
+  });
+  createSession({
+    assistantId: 'agent',
+    threadId: 'thread',
+    // @ts-expect-error The factory returns the hooks, not a sink's report.
+    developmentTools: () => ({ report: (names: number) => names }),
+  });
 }
 
 export function assertAutoLoad() {

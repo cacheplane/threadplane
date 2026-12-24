@@ -246,6 +246,7 @@ export const providerContextKeys = new Set([
   'clientOptions',
   'reportOperationFailure',
   'developmentRuntime',
+  'developmentTools',
 ]);
 const contextReporterKey = 'reportOperationFailure';
 /**
@@ -1090,6 +1091,7 @@ const memoryFactoryGrammar = `const factory = () => {
         threadId: context.threadId,
         onThreadId: context.onThreadId,
         developmentRuntime: context.developmentRuntime,
+        developmentTools: context.developmentTools,
         transport: new MemoryTransport(connection.apiUrl, scope, undefined,
           clientOptions, context.reportOperationFailure),
       }),

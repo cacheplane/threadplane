@@ -22,6 +22,7 @@ export const appConfig: ApplicationConfig = {
             onThreadId: context.onThreadId,
             reportOperationFailure: context.reportOperationFailure,
             developmentRuntime: context.developmentRuntime,
+            developmentTools: context.developmentTools,
             throttle: 16,
             // The timeline slider lists agent.checkpoints(), which the session
             // publishes only when it keeps each checkpoint's saved state.

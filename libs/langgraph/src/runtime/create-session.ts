@@ -41,11 +41,14 @@ import {
   convertEventMessages,
   convertSavedMessages,
   errorClass,
+  readScriptedRun,
+  resolveDevelopmentTools,
   safely,
   throttleListener,
   type A2uiRendererCapabilities,
   type LangGraphDevelopmentRuntime,
   type LangGraphDevelopmentRuntimeFactory,
+  type LangGraphDevelopmentToolsFactory,
   type LangGraphDevtoolsSink,
   type LangGraphScriptedRuns,
   type LangGraphTelemetryEvent,
@@ -56,6 +59,8 @@ export type {
   LangGraphDevelopmentInstall,
   LangGraphDevelopmentRuntime,
   LangGraphDevelopmentRuntimeFactory,
+  LangGraphDevelopmentTools,
+  LangGraphDevelopmentToolsFactory,
   LangGraphDevtoolsSignal,
   LangGraphDevtoolsSink,
   LangGraphScriptedRun,
@@ -122,6 +127,7 @@ import type {
   LangGraphMessageMetadata,
   LangGraphToolProgress,
   LangGraphWireInterrupt,
+  LangGraphPublication,
   LangGraphSnapshot,
   LangGraphState,
   LangGraphSubgraph,
@@ -271,7 +277,7 @@ export interface SessionOptions {
    * run-creation POST must not silently create another run. A supplied numeric
    * maxRetries explicitly opts into SDK request retries. Custom transports own
    * their retry policy; joining a known run is separate from replaying submit. */
-  readonly clientOptions?: LangGraphClientOptions;
+  readonly clientOptions?: LangGraphClientOptions | undefined;
   /** Where client-tool executions are recorded, for a session created with tools. */
   readonly executionStore?: ToolExecutionStore;
   /**
@@ -405,6 +411,12 @@ export interface SessionOptions {
   readonly devtools?: LangGraphDevtoolsSink;
   /** Development only: a source of scripted runs that stand in for the network. */
   readonly scriptedRuns?: LangGraphScriptedRuns;
+  /**
+   * A factory a framework binding passes through its session context. It is
+   * called once, with `{ adapter: 'langgraph' }`, and serves whichever of
+   * `devtools` and `scriptedRuns` is not given.
+   */
+  readonly developmentTools?: LangGraphDevelopmentToolsFactory | undefined;
 }
 
 /**
@@ -963,8 +975,7 @@ export function createSession(
     typeof options.developmentRuntime === 'function'
       ? buildDevelopmentRuntime(options.developmentRuntime, developmentEnabled)
       : options.developmentRuntime;
-  const devtools = options.devtools;
-  const scriptedRuns = options.scriptedRuns;
+  const { devtools, scriptedRuns } = resolveDevelopmentTools(options);
   const a2uiRendererCapabilities = options.a2uiRendererCapabilities
     ? ownValue({
         '1.0': {supportedCatalogIds: options.a2uiRendererCapabilities['1.0'].supportedCatalogIds},
@@ -1030,8 +1041,7 @@ export function createSession(
   function takeScript() {
     if (!scriptedRuns) return null;
     try {
-      const script = scriptedRuns.take();
-      return script && Array.isArray(script.frames) ? script : null;
+      return readScriptedRun(scriptedRuns.take());
     } catch {
       return null;
     }
@@ -1612,13 +1622,13 @@ export function createSession(
       toolCalls: state.toolCalls,
     });
     const reading = readPublishedState();
-    const before = devtools && publication.getSnapshot();
+    const reportWrites = takeWriteReport();
     const streamingToolCalls = projectStreamingToolCalls(
       streamingCalls,
       [],
       streamingCalls.size ? state.toolCalls.map((call) => call.id) : []
     );
-    publication.publish({
+    const next: LangGraphPublication = {
       status,
       history: historyPage,
       ...(checkpointPage
@@ -1687,36 +1697,40 @@ export function createSession(
           )
         : state.toolCalls,
       ...(error ? { error } : {}),
-    });
-    if (devtools && before) reportWrites(before);
+    };
+    publication.publish(next, reportWrites);
     // Last, so a lifecycle listener runs where a snapshot listener would.
     lifecycle.flush();
   }
-  /** What the next publication is attributed to in a development tool. */
+  /** What the next publication is attributed to in a development tool. That
+   * publication takes it, so one a listener causes never reads or clears it. */
   let writeLabel: { readonly event?: string; readonly label?: string } = {};
   let customWrite = false;
-  function reportWrites(before: LangGraphSnapshot) {
+  function takeWriteReport() {
     const sink = devtools;
-    if (!sink) return;
+    if (!sink) return undefined;
     const { event, label = 'run:end' } = writeLabel;
+    const custom = customWrite;
     writeLabel = {};
-    const names = [
-      ...changedSignals(before, publication.getSnapshot()),
-      ...(customWrite ? (['custom'] as const) : []),
-    ];
     customWrite = false;
-    const write = () => {
-      for (const name of names) sink.wrote(name);
+    return (before: LangGraphSnapshot, after: LangGraphSnapshot) => {
+      const names = [
+        ...changedSignals(before, after),
+        ...(custom ? (['custom'] as const) : []),
+      ];
+      const write = () => {
+        for (const name of names) sink.wrote(name);
+      };
+      safely(() => {
+        if (event === undefined) return sink.outside(label, write);
+        sink.begin(event);
+        try {
+          write();
+        } finally {
+          sink.end();
+        }
+      });
     };
-    safely(() => {
-      if (event === undefined) return sink.outside(label, write);
-      sink.begin(event);
-      try {
-        write();
-      } finally {
-        sink.end();
-      }
-    });
   }
   function invalidateCheck() {
     revision += 1;

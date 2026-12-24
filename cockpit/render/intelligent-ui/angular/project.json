@@ -1,0 +1,83 @@
+{
+  "name": "cockpit-render-intelligent-ui-angular",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "cockpit/render/intelligent-ui/angular/src",
+  "projectType": "application",
+  "tags": ["scope:cockpit-examples", "scope:cockpit-e2e", "framework:angular"],
+  "targets": {
+    "build": {
+      "executor": "@angular/build:application",
+      "options": {
+        "outputPath": {
+          "base": "dist/cockpit/render/intelligent-ui/angular",
+          "browser": ""
+        },
+        "browser": "cockpit/render/intelligent-ui/angular/src/main.ts",
+        "index": "cockpit/render/intelligent-ui/index.html",
+        "tsConfig": "cockpit/render/intelligent-ui/angular/tsconfig.json",
+        "styles": ["cockpit/render/intelligent-ui/styles.css"],
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "dist/cockpit-assets/intelligent-ui",
+            "output": "runtime"
+          }
+        ],
+        "baseHref": "/",
+        "outputHashing": "none"
+      },
+      "configurations": {
+        "production": {},
+        "cockpit": {
+          "browser": "cockpit/render/intelligent-ui/angular/src/main.cockpit.ts"
+        },
+        "development": {
+          "optimization": false
+        }
+      },
+      "cache": false,
+      "dependsOn": [
+        {
+          "target": "prepare-runtime",
+          "projects": ["cockpit-intelligent-ui-playback"]
+        }
+      ],
+      "outputs": ["{workspaceRoot}/dist/cockpit/render/intelligent-ui/angular"]
+    },
+    "serve": {
+      "executor": "@angular/build:dev-server",
+      "continuous": true,
+      "dependsOn": [
+        {
+          "target": "prepare-runtime",
+          "projects": ["cockpit-intelligent-ui-playback"]
+        }
+      ],
+      "options": {
+        "port": 4407,
+        "buildTarget": "cockpit-render-intelligent-ui-angular:build:development"
+      },
+      "configurations": {
+        "cockpit": {
+          "buildTarget": "cockpit-render-intelligent-ui-angular:build:cockpit"
+        }
+      }
+    },
+    "lint": {
+      "executor": "@nx/eslint:lint"
+    },
+    "e2e": {
+      "executor": "@nx/playwright:playwright",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "config": "cockpit/render/intelligent-ui/angular/e2e/playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "smoke": {
+      "executor": "nx:noop",
+      "dependsOn": ["e2e"]
+    }
+  }
+}

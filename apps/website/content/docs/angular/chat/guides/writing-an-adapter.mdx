@@ -215,7 +215,7 @@ export class App {
 }
 ```
 
-`createSession` receives a context: `threadId` (the thread to open, or `null` for a new conversation), `onThreadId` (call it with the id of a thread your session created), `clientOptions` and `reportOperationFailure`. The echo session ignores it because it has no threads. The agent owns every session the factory returns and disposes it.
+`createSession` receives a context: `threadId` (the thread to open, or `null` for a new conversation), `onThreadId` (call it with the id of a thread your session created), `clientOptions`, `reportOperationFailure`, `developmentRuntime` and `developmentTools`. The last two connect a session to development tooling, and a custom backend can ignore them. The echo session ignores the whole context because it has no threads. The agent owns every session the factory returns and disposes it.
 
 <Callout type="tip" title="Typed access to your own members">
 `injectAgent()` is typed by the core contract. To reach fields and commands your session adds, create a ref with `createAgentRef<MySession>('my-agent')`, pass it to `provideAgent(ref, config)` and inject with `injectAgent(ref)`. If your session adds an optional command of its own, list its name in the config's `optionalCommands` so the agent reads it as `undefined` while the session lacks it.

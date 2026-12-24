@@ -1,0 +1,40 @@
+function Answer() {
+  const [people, setPeople] = useState(4)
+  const flourPerPerson = 240 / 4
+  const eggsPerPerson = 2 / 4
+  const flour = flourPerPerson * people
+  const eggs = eggsPerPerson * people
+  const flourText = String(flour.toFixed(0))
+  const eggsText = eggs.toFixed(1)
+  const eggWord = eggs === 1 ? "egg" : "eggs"
+  const baseFlourText = "240 g flour"
+  const baseEggsText = "2 eggs"
+  const basePeopleText = "4 people"
+
+  function handlePeople(n) {
+    setPeople(n)
+  }
+
+  return (
+    <stack>
+      <input
+        label="People"
+        type="range"
+        min={4}
+        max={40}
+        step={1}
+        value={people}
+        onChange={handlePeople}
+      />
+      <text size="large">{people + " people"}</text>
+      <text size="large">{flourText + " g flour"}</text>
+      <text size="large">{eggsText + " " + eggWord}</text>
+      <text tone="muted">
+        {"Because " + baseFlourText + " and " + baseEggsText + " serve " + basePeopleText + ", everything scales by " + String((people / 4).toFixed(2)) + "×."}
+      </text>
+      <text tone="muted">
+        {"So a crowd of " + people + " needs " + flourText + " g flour and " + eggsText + " eggs."}
+      </text>
+    </stack>
+  )
+}

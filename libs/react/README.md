@@ -9,7 +9,7 @@ Use React and React DOM `^19.2.4`.
 Let's [install the three packages](https://threadplane.ai/docs/react/chat/getting-started/installation) together so they use the same version.
 
 ```sh
-npm install --save-exact @threadplane/react@0.5.0-rc.2 @threadplane/core@0.5.0-rc.2 @threadplane/content@0.5.0-rc.2
+npm install --save-exact @threadplane/react@0.5.0-rc.3 @threadplane/core@0.5.0-rc.3 @threadplane/content@0.5.0-rc.3
 ```
 
 ## Send your first message
@@ -53,16 +53,16 @@ Run the command for your server.
 
 ```sh
 # LangGraph
-npm install --save-exact @threadplane/langgraph@0.5.0-rc.2
+npm install --save-exact @threadplane/langgraph@0.5.0-rc.3
 
 # AG-UI
-npm install --save-exact @threadplane/ag-ui@0.5.0-rc.2
+npm install --save-exact @threadplane/ag-ui@0.5.0-rc.3
 ```
 
 If your agent returns A2UI surfaces, install the protocol package as well.
 
 ```sh
-npm install --save-exact @threadplane/a2ui@0.5.0-rc.2
+npm install --save-exact @threadplane/a2ui@0.5.0-rc.3
 ```
 
 Copy the matching factory and pass it to `AgentProvider` as `createSession`.
@@ -94,6 +94,11 @@ Keep model credentials on the server.
 - Read the snapshot with `useAgent()` and invoke commands with `useAgentSession()`. If you supply a session directly, the caller owns cleanup. See [React hooks](https://threadplane.ai/docs/react/langgraph/concepts/react-hooks).
 - Use [render props](https://threadplane.ai/docs/react/chat/guides/render-props) for custom rows and pending approvals. Check that the server supports a command before exposing it.
 - Use `@threadplane/react/markdown` for [Markdown](https://threadplane.ai/docs/react/chat/guides/markdown), `@threadplane/react/render` for [registered views](https://threadplane.ai/docs/react/render/getting-started/quickstart) and `@threadplane/react/a2ui` for [A2UI surfaces](https://threadplane.ai/docs/react/a2ui/getting-started/quickstart).
+- Pass `generativeUi` to `Chat` to render generated UI in the transcript. Use `registry` for JSON specs and `renderA2ui` for A2UI. The experimental `intelligentUi` renders `threadplane-ui-v1` blocks inside Markdown answers: `accepts` authorizes a message by where it came from, never by its text, and `render` renders one block. A message with no matching renderer stays Markdown. Copy on an answer with rendered blocks copies the prose without the blocks' source, and `messageActions.onCopy` receives that text; without `intelligentUi` the blocks show as code and Copy copies the content as it is. The code that finds and tracks blocks loads the first time an authorized message names the language, so a Markdown-only transcript never downloads it. Until it arrives the answer shows its prose with the designated fences withheld, then the blocks appear in place. That first render is the same on a server and in a browser, so a server-rendered transcript hydrates cleanly and gains its blocks afterwards. To have the blocks in the first render, server render included, pass `intelligentUi.parts` as `createMessageParts` from `@threadplane/content/message-parts`; that puts the tracker in the first download. `MessageList` on its own renders the rows it is given and never projects again: build those rows with `createMessageContent({ interactive, parts: createMessageParts })`, or project again when `content.subscribe` calls back, otherwise the blocks of rows projected once never appear.
+- `a2uiBasicCatalog()` from `@threadplane/react/a2ui` also works as a `registry`. Its inputs are read-only until the spec trees are interactive: set `handlers` (an empty object is enough), `store` or `onRenderEvent`. A bound input then writes to the spec's state and the same tree updates, with no request to the agent.
+- The three formats can share one conversation. A spec or an A2UI stream is the whole message and is placed as one surface. Intelligent UI blocks are placed inline in a Markdown answer, which keeps its actions. Chat classifies each assistant message from its own content with `classifyMessageContent` from `@threadplane/content/messages`; user and tool messages are always plain Markdown.
+- The ready-made Intelligent UI renderer is `intelligentUi({ accepts, components?, labels?, options? })` from `@threadplane/intelligent-ui/react/chat`: pass its result as `generativeUi.intelligentUi`. That package is a private preview and is not on npm. `@threadplane/react` does not depend on it, and you can supply your own `{ accepts, render }` instead. A message holds at most 4 blocks and 65,536 UTF-16 code units (`interactiveLimits()`). A block over a limit, an unclosed block and every block of a failed run show the `incomplete` label, a renderer that throws shows `unavailable`, and in each case the prose and the other blocks stay usable.
+- Two behaviors changed with the shared classifier. A completed JSON message that is not a renderable spec, such as `{"answer":42}`, renders as Markdown and keeps its message actions; it used to lose them. Copy on an answer with rendered blocks copies the prose, not the blocks' source.
 - Keep [debug views](https://threadplane.ai/docs/react/chat/components/chat-debug) from `@threadplane/react/debug` behind appropriate access controls. State and tool results can include sensitive data.
 
 ## Entry points

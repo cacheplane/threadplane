@@ -39,6 +39,7 @@ const examples = {
   'langgraph/subgraphs': { panel: 'Route', hint: 'Compare the path taken by a greeting and a factual question.' },
   'langgraph/time-travel': { panel: 'Timeline', hint: 'Select a saved step and fork it with a new message.', notice: 'Send continues the conversation shown. Fork starts a new branch.' },
   'render/computed-functions': { panel: 'JSON', hint: 'Compare the input and output of a computation.' },
+  'render/intelligent-ui': { hint: 'Change Copies before the quote finishes streaming.' },
   'render/element-rendering': { panel: 'JSON', hint: 'Toggle the conditional detail in a nested view.' },
   'render/registry': { panel: 'JSON', hint: 'Compare the registered badge with its fallback.' },
   'render/repeat-loops': { panel: 'JSON', hint: 'Reorder an item and follow its identity in the output.' },

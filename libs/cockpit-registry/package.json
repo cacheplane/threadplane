@@ -12,5 +12,6 @@
     "url": "https://github.com/cacheplane/threadplane/issues"
   },
   "sideEffects": false,
+  "dependencies": { "tslib": "^2.3.0" },
   "private": true
 }

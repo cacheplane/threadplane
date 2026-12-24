@@ -2080,35 +2080,59 @@ URL and an active response. Shared catalogs and full T29 parity remain open.
 
 ## DevTools reporting (development only)
 
-In development, React apps can feed the Threadplane DevTools browser extension
-the same `threadplane:devtools` reports the Angular adapters send. Both are
-opt-in, and production builds (`process.env.NODE_ENV === 'production'`) fold
-them away entirely.
+In development, React apps feed the AG-UI DevTools browser extension the same
+`threadplane:devtools` reports Angular apps send, and accept the scripted runs
+its Simulate tab arms. Production builds (`process.env.NODE_ENV ===
+'production'`) fold all of it away.
 
 ```tsx
-import { useAgentDevtools } from '@threadplane/react/debug';
+import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
 import { RenderDevtools, RenderSpec } from '@threadplane/react/render';
 
-function AgentPanel({ session }) {
-  // Names the adapter whose signal vocabulary the reports use.
-  useAgentDevtools(session, { adapter: 'langgraph' });
+async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/langgraph');
+  // The context carries `developmentTools`, which connects the session.
+  return adapter.createSession({ ...context, apiUrl: '/api', assistantId: 'chat' });
+}
+
+function AgentPanel() {
   return (
-    <RenderDevtools surface="trip-recap">
-      <RenderSpec spec={spec} registry={registry} state={state} />
-    </RenderDevtools>
+    <AgentProvider createSession={createSession}>
+      <RenderDevtools surface="trip-recap">
+        <RenderSpec spec={spec} registry={registry} state={state} />
+      </RenderDevtools>
+    </AgentProvider>
   );
 }
 ```
 
-`useAgentDevtools` reports, per snapshot change, which of `status`, `messages`,
-`toolCalls` and `error` changed, as `{ v, agent, adapter, seq, eventType, wrote,
-tMs }`. The event type is `run:start`, `run:end` or `snapshot`, because the
-core snapshot does not expose protocol events. `RenderDevtools` reports the
-registry names and each element of the `RenderSpec` inside it as `mounted`,
-`fallback`, `unresolved` or `hidden`, coalesced over 50 ms and only when the
-resolution changes. Reports carry names, keys, states and timing, never values.
-Set `window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` to turn both off. The
-extension's scripted runs are not available in React.
+`AgentProvider` puts a `developmentTools` factory on the session context, and
+the LangGraph and AG-UI sessions take it as their `developmentTools` option. A
+factory that picks fields from the context must pass
+`developmentTools: context.developmentTools`, or the session reports nothing.
+After each event the session then reports which parts of its state changed, as
+`{ v, agent, adapter, seq, eventType, wrote, tMs }`, and an armed scripted run
+replaces its next request. An explicit `devtools` option on the session wins; on
+a LangGraph session it replaces the reports only, and `scriptedRuns` replaces the
+scripted runs.
+
+LangGraph sessions connected this way send version 1 reports and AG-UI sessions
+send version 2. AG-UI DevTools 0.2.0 accepts only version 1, so it shows no
+signal reports for those AG-UI sessions; they need a newer version of it.
+Scripted runs work with 0.2.0 on both adapters.
+
+`useAgentDevtools(session, { adapter })` from `@threadplane/react/debug` is
+deprecated. Use it only for a session created without a provider. It reports,
+per snapshot change, which of `status`, `messages`, `toolCalls` and `error`
+changed. Its event type is `run:start`, `run:end` or `snapshot`, because the
+core snapshot does not expose protocol events. It takes no scripted runs, and it
+sends nothing for a provider session that reports for itself.
+
+`RenderDevtools` is opt-in. It reports the registry names and each element of
+the `RenderSpec` inside it as `mounted`, `fallback`, `unresolved` or `hidden`,
+coalesced over 50 ms and only when the resolution changes. Reports carry names,
+keys, states and timing, never values. Set
+`window.__THREADPLANE_DEVTOOLS_DISABLED__ = true` to turn everything here off.
 
 ## A2UI surfaces
 
@@ -2129,5 +2153,7 @@ export function renderMessage(content: MessageA2uiContent, send: (frame: Outboun
 ```
 
 Mount the standalone component on a stable session runtime. Use the message component for isolated JSONL sources in chat. It owns a reader per message, preserves local edits as lines arrive, and discards the session on replacement. Pass `runtime={{ readOnly: true }}` for history and keep the configuration stable across renders. Server rendering starts with a read-only snapshot. The client activates the live session after mounting.
+
+The basic catalog is also a registry for a JSON Render spec. Outside a surface, a catalog input writes through the view's `set`, which `RenderSpec` provides when it has a `store`; in a transcript, set `generativeUi.handlers`, `store` or `onRenderEvent`. Without a store the inputs are read-only. `useA2uiSurfaceWriter` stays the channel for a custom component inside a surface and is read-only outside one. A catalog `Button` sends only a surface's action; it does not fire a spec's `on` bindings.
 
 Run `npx nx test react --testFile=a2ui`. The [installed consumer guide](../a2ui/schemas/v1/README.md) covers browser, transport and bundle checks.
