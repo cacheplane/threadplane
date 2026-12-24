@@ -7,6 +7,7 @@ export default async function setup(config: FullConfig) {
   const server = await preview({
     configFile: false,
     root: resolve(config.rootDir, '../../../../..'),
+    base: framework === 'react' ? '/render/intelligent-ui/react/' : '/',
     build: { outDir: 'dist/cockpit/render/intelligent-ui/' + framework },
     preview: { host: '127.0.0.1', port, strictPort: true },
   });

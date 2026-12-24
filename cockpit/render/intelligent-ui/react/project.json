@@ -24,7 +24,7 @@
       "continuous": true,
       "dependsOn": ["build"],
       "options": {
-        "command": "vite preview --outDir dist/cockpit/render/intelligent-ui/react --port 4650 --strictPort --host 127.0.0.1"
+        "command": "vite preview --outDir dist/cockpit/render/intelligent-ui/react --base /render/intelligent-ui/react/ --port 4650 --strictPort --host 127.0.0.1"
       }
     },
     "test": {

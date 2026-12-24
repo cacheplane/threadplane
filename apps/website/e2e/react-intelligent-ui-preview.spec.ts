@@ -23,11 +23,14 @@ test('Intelligent UI connects the source, code and interactive recordings in bot
   await nav.getByRole('button', { name: /^Run(?:,|$)/ }).click();
   const frame = page.locator('iframe').contentFrame();
   await expect(frame.getByRole('slider', { name: 'Copies' })).toBeVisible();
+  // Both builds draw the same answer, so check which framework is running.
+  await expect(frame.locator('[ng-version]')).toHaveCount(0);
   await frame.getByRole('checkbox').check();
   await expect(frame.locator('.metric b')).toHaveText('$115');
   await selectFramework(page, 'angular');
   await expect(page).toHaveURL(/docs\/angular\/render\/guides\/intelligent-ui/);
   await expect(frame.locator('.metric b')).toHaveText('$90');
+  await expect(frame.locator('[ng-version]')).not.toHaveCount(0);
   await expect(frame.locator('figure')).toHaveCount(2);
   expect(errors).toEqual([]);
 });
