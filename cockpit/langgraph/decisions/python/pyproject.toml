@@ -6,7 +6,7 @@ dependencies = [
     "langgraph>=0.3",
     "langchain-openai>=0.3",
     "langsmith>=0.2",
-    "threadplane-middleware>=0.2.0",
+    "threadplane-middleware>=0.3.0",
     "langchain-typesafe>=0.1.0",
 ]
 
@@ -14,10 +14,6 @@ dependencies = [
 dev-dependencies = [
     "langgraph-cli[inmem]>=0.1",
 ]
-
-# TEMPORARY until the release that contains decide is published; the controller removes this.
-[tool.uv.sources]
-threadplane-middleware = { path = "../../../../packages/threadplane-middleware", editable = true }
 
 [build-system]
 requires = ["hatchling"]
