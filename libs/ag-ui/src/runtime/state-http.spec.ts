@@ -1,6 +1,3 @@
-import { once } from 'node:events';
-import { createServer, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
 import {
   EventType,
@@ -12,80 +9,10 @@ import {
 import type { PlainValue } from '@threadplane/core';
 import { createRun } from './create-run';
 import { applyState, ownState, requestState } from './state';
+import { deadline, deferred, serveRun } from './testing/http-fixture';
 
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((yes) => {
-    resolve = yes;
-  });
-  return { promise, resolve };
-}
-
-async function bounded<T>(promise: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    return await Promise.race([
-      promise,
-      new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('State HTTP milestone timed out')),
-          1500
-        );
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-interface Exchange {
-  body: unknown;
-  response: ServerResponse;
-  closed: Promise<void>;
-  send: (...events: unknown[]) => void;
-}
-
-async function serve() {
-  const exchanges: Exchange[] = [];
-  const arrivals = new Map<number, ReturnType<typeof deferred<Exchange>>>();
-  const server = createServer(async (request, response) => {
-    const closed = deferred<void>();
-    response.on('close', () => closed.resolve());
-    const chunks: Buffer[] = [];
-    for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    const exchange: Exchange = {
-      body: JSON.parse(Buffer.concat(chunks).toString()),
-      response,
-      closed: closed.promise,
-      send: (...events) => {
-        for (const event of events)
-          response.write(`data: ${JSON.stringify(event)}\n\n`);
-      },
-    };
-    response.writeHead(200, { 'content-type': 'text/event-stream' });
-    response.flushHeaders();
-    exchanges.push(exchange);
-    arrivals.get(exchanges.length - 1)?.resolve(exchange);
-  });
-  server.listen(0, '127.0.0.1');
-  await bounded(once(server, 'listening'));
-  return {
-    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/state`,
-    exchanges,
-    next: (index = 0) => {
-      if (exchanges[index]) return Promise.resolve(exchanges[index]);
-      const arrival = arrivals.get(index) ?? deferred<Exchange>();
-      arrivals.set(index, arrival);
-      return bounded(arrival.promise);
-    },
-    close: async () => {
-      const closed = once(server, 'close');
-      server.close();
-      server.closeAllConnections();
-      await bounded(closed);
-    },
-  };
-}
+const bounded = deadline(1500, 'State HTTP milestone timed out');
+const serve = () => serveRun<unknown>('/state', bounded);
 
 function input(state: unknown, runId = 'run'): RunAgentInput {
   return {

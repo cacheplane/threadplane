@@ -9642,6 +9642,13 @@
       "note": "Controlled Fetch API bytes prove native snapshot observation, complete request envelopes, isolated owners and local cancellation across both frameworks. Actual HTTP closure and shared display/tool policy are separate proof boundaries."
     },
     {
+      "id": "source:libs/ag-ui/src/runtime/testing/http-fixture.ts",
+      "taskIds": ["T05", "T06"],
+      "treatment": "internal",
+      "status": "complete",
+      "reason": "Private loopback HTTP servers for AG-UI runtime specs. Each test controls its own event stream and observes reader cancellation."
+    },
+    {
       "id": "source:libs/ag-ui/src/runtime/text-messages.ts",
       "taskIds": [
         "T12",
