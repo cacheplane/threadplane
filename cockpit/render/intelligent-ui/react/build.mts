@@ -40,10 +40,13 @@ assert.ok(
 const html = await readFile(dir + '/index.html', 'utf8');
 await writeFile(
   resolve(out, 'index.html'),
-  html.replace(
-    '</head>',
-    '<link rel="stylesheet" href="./styles.css"><script type="module" src="./main.js"></script></head>'
-  )
+  // The deployed page opens without a trailing slash, so name its folder.
+  html
+    .replace('<head>', '<head><base href="/render/intelligent-ui/react/">')
+    .replace(
+      '</head>',
+      '<link rel="stylesheet" href="./styles.css"><script type="module" src="./main.js"></script></head>'
+    )
 );
 await cp('dist/cockpit-assets/intelligent-ui', resolve(out, 'runtime'), {
   recursive: true,

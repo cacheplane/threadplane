@@ -20,7 +20,7 @@ import {
 } from 'fs';
 import { resolve } from 'path';
 import { getCockpitFrontends } from '@threadplane/cockpit-registry';
-import { prepareExampleHtml } from './prepare-example-html';
+import { assertOwnScripts, prepareExampleHtml } from './prepare-example-html';
 import { restoreExampleBuildArtifacts } from './example-build-artifacts';
 import {
   GENERATED_RUNTIME_PARENT_ORIGINS_MODULE,
@@ -105,13 +105,15 @@ for (const cap of capabilities) {
 
   // Fix <base href="/"> to point to the correct subpath so assets resolve correctly.
   // Without this, main.js/styles.css/chunks load from the root (/) instead of
-  // /{product}/{topic}/ and return 404 in production. Most React builds carry
-  // absolute asset paths and no base, so their page is left as built.
+  // /{product}/{topic}/ and return 404 in production.
   const indexPath = resolve(dest, 'index.html');
-  if (existsSync(indexPath)) {
+  if (cap.frontend === 'angular' && existsSync(indexPath)) {
     const html = readFileSync(indexPath, 'utf-8');
-    const fixed = prepareExampleHtml(html, cap.runtimePath);
-    if (fixed !== html) writeFileSync(indexPath, fixed);
+    const fixed = prepareExampleHtml(html, cap.product, cap.topic);
+    writeFileSync(indexPath, fixed);
+    assertOwnScripts(fixed, cap.runtimePath);
+  } else if (existsSync(indexPath)) {
+    assertOwnScripts(readFileSync(indexPath, 'utf-8'), cap.runtimePath);
   }
 
   console.log(`✅ ${cap.runtimePath}`);
