@@ -7,7 +7,7 @@ import test from 'node:test';
 test('the local rendering server has no runtime or fixture execution endpoints', async (t) => {
   const child = spawn(
     process.execPath,
-    ['scripts/react-cockpit/serve.mjs', 'render-spec-rendering', '--no-parent'],
+    ['scripts/react-cockpit/serve.mjs', 'render-spec-rendering'],
     {
       stdio: ['ignore', 'ignore', 'pipe'],
     }
@@ -85,7 +85,7 @@ test('a missing build answers 503 with the build command and keeps serving', asy
   }
   const child = spawn(
     process.execPath,
-    ['scripts/react-cockpit/serve.mjs', 'chat-messages', '--no-parent'],
+    ['scripts/react-cockpit/serve.mjs', 'chat-messages'],
     { stdio: ['ignore', 'ignore', 'pipe'] }
   );
   let diagnostic = '';

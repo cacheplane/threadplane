@@ -121,8 +121,6 @@ const server = createServer(async (request, response) => {
   });
   response.end(content);
 });
-const parentServer = !process.argv.includes('--no-parent')
-  ? createServer(server.listeners('request')[0]) : null;
 
 if (aimockBackend) {
   const stop = () => { void aimockBackend.close().finally(() => process.exit(0)); };
@@ -131,4 +129,3 @@ if (aimockBackend) {
 }
 
 server.listen(configuration.port, '127.0.0.1');
-parentServer?.listen(3000, '127.0.0.1');

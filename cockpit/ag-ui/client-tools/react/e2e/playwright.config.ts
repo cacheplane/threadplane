@@ -7,7 +7,7 @@ export default defineConfig({
   globalSetup: './global-setup-impl.ts',
   globalTeardown: '../../../../../libs/e2e-harness/src/global-teardown.ts',
   webServer: {
-    command: 'node scripts/react-cockpit/serve.mjs ag-ui-client-tools --no-parent',
+    command: 'node scripts/react-cockpit/serve.mjs ag-ui-client-tools',
     cwd: '../../../../..',
     url: 'http://127.0.0.1:4640', reuseExistingServer: false, timeout: 30000,
   },

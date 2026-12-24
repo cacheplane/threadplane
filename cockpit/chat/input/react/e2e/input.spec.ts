@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Shared browser checks are never bundled.
+import { openParentPage } from '../../../../shared/react-parent-page';
 // Backend: aimock replays the Angular example's e2e fixtures (shared) into a
 // real `langgraph dev`; the React static server proxies /api to it, recording
 // requests and injecting holds and failures (scripts/react-cockpit/langgraph-proxy.mjs).
@@ -189,7 +191,7 @@ test('authored developer connection routes only to its configured target', async
   page,
   request,
 }) => {
-  await page.goto('http://127.0.0.1:3000/');
+  await openParentPage(page);
   await page.setContent(`<!doctype html><html><body><p id="state">Waiting</p><script>
     addEventListener('message', event => {
       const frame = document.getElementById('pilot');

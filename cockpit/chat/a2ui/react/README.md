@@ -17,6 +17,6 @@ npx nx e2e cockpit-chat-a2ui-react
 WEBSITE_E2E_REACT_TOPIC=chat-a2ui npx nx e2e website --grep 'native Chat A2UI' --skip-nx-cache
 ```
 
-The app e2e target builds the local packages and runs its installed terminal admission suite first. Website e2e retains its full registered React build prerequisites even when the topic selector narrows the running servers. Local serving uses `node scripts/react-cockpit/serve.mjs chat-a2ui --no-parent` on port 4646 after preparation.
+The app e2e target builds the local packages and runs its installed terminal admission suite first. Website e2e retains its full registered React build prerequisites even when the topic selector narrows the running servers. Local serving uses `node scripts/react-cockpit/serve.mjs chat-a2ui` on port 4646 after preparation.
 
 Local verification runs the canonical graph in a real `langgraph dev`, with aimock replaying the model's recorded outputs (`cockpit/chat/a2ui/angular/e2e/fixtures/c-a2ui.json`), the real SDK and saved checkpoints. These results establish local interoperability, not live-provider timing or durable deployment behavior. Production sources and public Code exclude the local proxy controls, testing helpers and the private probe. Runtime settings choose one configured shared backend; this example adds no service or public API.

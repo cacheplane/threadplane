@@ -14,7 +14,7 @@ export default defineConfig({
   globalSetup: './global-setup-impl.ts',
   globalTeardown: '../../../../../libs/e2e-harness/src/global-teardown.ts',
   webServer: {
-    command: 'node scripts/react-cockpit/serve.mjs chat-debug --no-parent',
+    command: 'node scripts/react-cockpit/serve.mjs chat-debug',
     cwd: '../../../../..',
     url: 'http://127.0.0.1:4645',
     reuseExistingServer: false,

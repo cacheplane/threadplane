@@ -5,6 +5,8 @@ import {
   type Page,
   type APIRequestContext,
 } from '@playwright/test';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- Shared browser checks are never bundled.
+import { openParentPage } from '../../../../shared/react-parent-page';
 // Backend: aimock replays cockpit/chat/threads/angular/e2e/fixtures (shared
 // with the Angular example) into a real `langgraph dev`, whose generate_title
 // node writes the real thread title. The React static server proxies /api to
@@ -451,7 +453,7 @@ test('developer endpoint credentials stay in headers for creation, stream, histo
   page,
   request,
 }) => {
-  await page.goto('http://127.0.0.1:3000/');
+  await openParentPage(page);
   await page.setContent(`<!doctype html><html><body><p id="state">Waiting</p><script>
     addEventListener('message', event => {
       const frame = document.getElementById('pilot');

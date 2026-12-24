@@ -7,7 +7,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command:
-      'node scripts/react-cockpit/serve.mjs render-spec-rendering --no-parent',
+      'node scripts/react-cockpit/serve.mjs render-spec-rendering',
     cwd: '../../../../..',
     url: 'http://127.0.0.1:4614',
     reuseExistingServer: false,

@@ -296,7 +296,7 @@ describe('Debug actual CI owners', () => {
     assert.ok(prerequisites.some(item => item.target === 'test' && item.projects.includes('cockpit-chat-debug-python')));
     const config = await readFile('apps/website/playwright.config.ts', 'utf8');
     assert.match(config, /testDir: '\.\/e2e'/);
-    assert.match(config, /node scripts\/react-cockpit\/serve.mjs chat-debug --no-parent/);
+    assert.match(config, /node scripts\/react-cockpit\/serve.mjs chat-debug/);
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const quality = selectedLibraryLane(workflow, 'quality');
     for (const command of [

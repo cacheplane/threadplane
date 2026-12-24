@@ -111,7 +111,7 @@ it('deploys the Website independently while verification waits for both same-run
   const builds = readJobBlock(workflow, 'website-preview-build');
   const verify = readJobBlock(workflow, 'website-preview-e2e');
   assert.deepEqual(readJobNeeds(producer), ['ci-scope']);
-  assert.deepEqual(readJobNeeds(verify), ['ci-scope', 'website-preview-build', 'website-preview-deploy']);
+  assert.deepEqual(readJobNeeds(verify), ['ci-scope', 'website-preview-examples', 'website-preview-deploy']);
   for (const job of [builds, verify]) assert.equal(readJobFieldBlock(producer, 'if'), readJobFieldBlock(job, 'if'));
   for (const name of ['Derive deterministic preview aliases', 'Require preview bypass secrets']) {
     assert.equal(readNamedStep(producer, name).trimEnd(), readNamedStep(verify, name).trimEnd());
@@ -131,7 +131,7 @@ it('requires early Website deployment before preview success and preserves fork 
   const script = readStepRunBlock(step);
   const environment = { ...process.env };
   for (const [, key] of step.matchAll(/^ {10}((?:RESULT|SCOPE)_[A-Z0-9_]+):/gm)) environment[key] = key.startsWith('RESULT_') ? 'skipped' : 'false';
-  Object.assign(environment, { RESULT_CI_SCOPE: 'success', RESULT_CI_GUARDS: 'success', SCOPE_WEBSITE_E2E: 'true', RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_PRODUCTION: 'success', RESULT_WEBSITE_PREVIEW_BUILD: 'success', RESULT_WEBSITE_PREVIEW_E2E: 'success' });
+  Object.assign(environment, { RESULT_CI_SCOPE: 'success', RESULT_CI_GUARDS: 'success', SCOPE_WEBSITE_E2E: 'true', RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_PRODUCTION: 'success', RESULT_WEBSITE_PREVIEW_BUILD: 'success', RESULT_WEBSITE_PREVIEW_EXAMPLES: 'success', RESULT_WEBSITE_PREVIEW_E2E: 'success' });
   for (const result of ['success', 'failure', 'cancelled', 'skipped']) {
     const run = spawnSync('bash', ['-c', script], { encoding: 'utf8', env: { ...environment, PREVIEW_LANES_ELIGIBLE: 'true', RESULT_WEBSITE_PREVIEW_DEPLOY: result } });
     assert.equal(run.status, result === 'success' ? 0 : 1, `${result}: ${run.stdout}\n${run.stderr}`);
@@ -408,7 +408,7 @@ it('runs every Vercel invocation from the audited tool lock', async () => {
   assert.equal(manifest.dependencies['@types/estree'], '1.0.8');
   assert.doesNotMatch(workflow, /(?:npx|npm exec).*\bvercel\b/);
   let count = 0;
-  for (const name of ['website-preview-deploy', 'website-preview-e2e', 'deploy', 'demo-deploy', 'ag-ui-demo-deploy']) {
+  for (const name of ['website-preview-deploy', 'website-preview-examples', 'deploy', 'demo-deploy', 'ag-ui-demo-deploy']) {
     const job = readJobBlock(workflow, name);
     const commands = [...job.matchAll(/(?:^\s+|run: |\$\(|8m )vercel (?:pull|build|deploy|inspect|alias|promote)\b/gm)];
     const setup = job.indexOf('bash tools/cli/setup.sh vercel >> "$GITHUB_PATH"');
@@ -421,9 +421,9 @@ it('runs every Vercel invocation from the audited tool lock', async () => {
 it('partitions preview builds without weakening provenance or production assembly', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const build = readJobBlock(workflow, 'website-preview-build');
-  const preview = readJobBlock(workflow, 'website-preview-e2e');
+  const preview = readJobBlock(workflow, 'website-preview-examples');
   assert.deepEqual(readJobNeeds(build), ['ci-scope']);
-  assert.deepEqual(readJobNeeds(preview), ['ci-scope', 'website-preview-build', 'website-preview-deploy']);
+  assert.deepEqual(readJobNeeds(preview), ['ci-scope', 'website-preview-build']);
   assert.equal(readJobFieldBlock(build, 'if'), readJobFieldBlock(preview, 'if'));
   assert.match(build, /shard: \[1, 2, 3, 4\]/);
   assert.match(build, /fail-fast: false/);
@@ -451,7 +451,7 @@ it('partitions preview builds without weakening provenance or production assembl
   assert.doesNotMatch(readNamedStep(readJobBlock(workflow, 'deploy'), 'Build and assemble Angular examples'), /--skip-build|--build-artifacts/);
 });
 
-for (const jobName of ['deploy', 'ag-ui-demo-deploy', 'website-preview-e2e']) {
+for (const jobName of ['deploy', 'ag-ui-demo-deploy', 'website-preview-examples', 'website-preview-e2e']) {
   it(`keeps Python setup without saving an empty uv cache in ${jobName}`, async () => {
     const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
     const setup = jobs[jobName].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
@@ -480,8 +480,8 @@ it('requires every preview build shard before scoped PR success and preserves fo
   const script = readStepRunBlock(step);
   const environment = { ...process.env };
   for (const [, key] of step.matchAll(/^ {10}((?:RESULT|SCOPE)_[A-Z0-9_]+):/gm)) environment[key] = key.startsWith('RESULT_') ? 'skipped' : 'false';
-  Object.assign(environment, { RESULT_CI_SCOPE: 'success', RESULT_CI_GUARDS: 'success', SCOPE_WEBSITE_E2E: 'true', RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_PRODUCTION: 'success', RESULT_WEBSITE_PREVIEW_DEPLOY: 'success', RESULT_WEBSITE_PREVIEW_E2E: 'success' });
-  for (const key of ['RESULT_WEBSITE_PREVIEW_BUILD', 'RESULT_WEBSITE_PREVIEW_DEPLOY', 'RESULT_WEBSITE_PREVIEW_E2E']) {
+  Object.assign(environment, { RESULT_CI_SCOPE: 'success', RESULT_CI_GUARDS: 'success', SCOPE_WEBSITE_E2E: 'true', RESULT_WEBSITE_E2E: 'success', RESULT_WEBSITE_PRODUCTION: 'success', RESULT_WEBSITE_PREVIEW_EXAMPLES: 'success', RESULT_WEBSITE_PREVIEW_DEPLOY: 'success', RESULT_WEBSITE_PREVIEW_E2E: 'success' });
+  for (const key of ['RESULT_WEBSITE_PREVIEW_BUILD', 'RESULT_WEBSITE_PREVIEW_EXAMPLES', 'RESULT_WEBSITE_PREVIEW_DEPLOY', 'RESULT_WEBSITE_PREVIEW_E2E']) {
     for (const result of ['success', 'failure', 'cancelled', 'skipped']) {
       const run = spawnSync('bash', ['-c', script], { encoding: 'utf8', env: { ...environment, RESULT_WEBSITE_PREVIEW_BUILD: 'success', PREVIEW_LANES_ELIGIBLE: 'true', [key]: result } });
       assert.equal(run.status, result === 'success' ? 0 : 1, `${key}/${result}: ${run.stdout}\n${run.stderr}`);
@@ -1343,7 +1343,11 @@ describe('CI workflow', () => {
     const job = readJobBlock(workflow, 'website-preview-e2e');
     const ifBlock = readJobFieldBlock(job, 'if');
 
-    assert.deepEqual(readJobNeeds(job), ['ci-scope', 'website-preview-build', 'website-preview-deploy']);
+    assert.deepEqual(readJobNeeds(job), ['ci-scope', 'website-preview-examples', 'website-preview-deploy']);
+    // Playwright runs only its shard of the suite, so the shards must cover all of it.
+    const { matrix } = parseYaml(workflow).jobs['website-preview-e2e'].strategy;
+    assert.deepEqual(matrix.shard, Array.from({ length: matrix.shard.length }, (_, index) => index + 1));
+    assert.ok(job.includes(`--shard=\${{ matrix.shard }}/${matrix.shard.length}\n`));
     assert.match(ifBlock, /github\.event_name == 'pull_request' &&/);
     assert.doesNotMatch(job, /merge_group/, 'a queued candidate must not wait on a preview deployment');
     assert.match(ifBlock, /needs\.ci-scope\.outputs\.website_e2e == 'true'/);
@@ -1354,8 +1358,9 @@ describe('CI workflow', () => {
 
     const aliases = readNamedStep(job, 'Derive deterministic preview aliases');
     const guard = readNamedStep(job, 'Require preview bypass secrets');
-    const assemble = readNamedStep(job, 'Build and assemble Angular examples for the preview');
-    const examples = readNamedStep(job, 'Deploy examples preview and alias it');
+    const producer = readJobBlock(workflow, 'website-preview-examples');
+    const assemble = readNamedStep(producer, 'Build and assemble Angular examples for the preview');
+    const examples = readNamedStep(producer, 'Deploy examples preview and alias it');
     const website = readNamedStep(readJobBlock(workflow, 'website-preview-deploy'), 'Build, deploy, and alias the Website preview');
     const suite = readNamedStep(job, 'Run the Website suite against the aliased preview');
 
@@ -1877,6 +1882,7 @@ describe('CI workflow', () => {
       'website-e2e',
       'website-production-checks',
       'website-preview-build',
+      'website-preview-examples',
       'website-preview-deploy',
       'website-preview-e2e',
       'posthog-sync-plan',
@@ -2163,7 +2169,7 @@ describe('guarded current-main manual recovery', () => {
     assert.deepEqual(
       names.filter(name => !verificationJobs.includes(name)).sort(),
       ['ag-ui-demo-deploy', 'ci-guards', 'ci-scope', 'demo-deploy', 'deploy', 'production-smoke', 'required-pr-checks',
-        'website-preview-build', 'website-preview-deploy', 'website-preview-e2e'].sort()
+        'website-preview-build', 'website-preview-examples', 'website-preview-deploy', 'website-preview-e2e'].sort()
     );
     for (const name of verificationJobs) {
       const job = readJobBlock(workflow, name);

@@ -22,7 +22,7 @@ const options = {
 const topics = ['planning', 'filesystem', 'subagents', 'skills', 'memory'];
 const manifest = () =>
   topics.map((topic, index) => ({
-    command: `node scripts/react-cockpit/serve.mjs deep-agents-${topic} --no-parent --backend`,
+    command: `node scripts/react-cockpit/serve.mjs deep-agents-${topic} --backend`,
     cwd: '../..',
     url: `http://127.0.0.1:${4628 + index}${['planning', 'subagents'].includes(topic) ? '/__ready' : ''}`,
     reuseExistingServer: false,

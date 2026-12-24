@@ -6,7 +6,7 @@ export default defineConfig({
   use: { baseURL: 'http://127.0.0.1:4617', trace: 'retain-on-failure' },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'node scripts/react-cockpit/serve.mjs render-registry --no-parent',
+    command: 'node scripts/react-cockpit/serve.mjs render-registry',
     cwd: '../../../../..',
     url: 'http://127.0.0.1:4617',
     reuseExistingServer: false,
