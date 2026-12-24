@@ -2,6 +2,8 @@
 
 **Private preview.** `@threadplane/intelligent-ui` is not published to npm. It is built and tested from this workspace.
 
+The [roadmap](ROADMAP.md) explains what still blocks an experimental release. The [research summary](experiments.md#what-the-evidence-supports) connects the design decisions to earlier measurements and their limits.
+
 See the [public API guide](design/README.md) for the React and Angular walkthrough at three levels: ready-made, composable and headless. For an existing agent, start with [LangGraph, AG-UI and B4.run](design/agents.md). An authorized assistant message can interleave Markdown with up to four `threadplane-ui-v1` blocks. Stock chat renders them through one registration: `intelligentUi({ accepts })` from `/react` in `generativeUi.intelligentUi`, or `intelligentUiRenderer({ accepts })` from `/angular` in `[intelligentUi]`. Both guides list the [prototype names this replaced](design/agents.md#migrating-from-the-prototype).
 
 Run `npx nx serve intelligent-ui` from the workspace root and open [the playground](http://127.0.0.1:4328/). The default view runs saved OpenAI responses locally. The question, editable JSX and running answer are the same for Angular and React. Both draw with the package's default renderer (`src/view`), the one `<AnswerView>` and `<tp-answer-view>` use; the playground keeps its own style sheet.
