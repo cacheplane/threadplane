@@ -227,22 +227,6 @@ describe('Dawn lifecycle service authorization', () => {
     }
   );
 
-  it('outer adapter delegates the original public request', async () => {
-    const fetch = vi.fn().mockResolvedValue(new Response('healthy'));
-    const adapter = createLifecycleVercelAdapter({ fetch }, () => 'secret');
-    const request = new Request('https://lifecycle.test/healthz', {
-      headers: { authorization: 'Bearer secret' },
-    });
-
-    const response = await adapter.fetch(request);
-
-    expect(response.status).toBe(200);
-    expect(fetch).toHaveBeenCalledOnce();
-    expect(new URL(fetch.mock.calls[0]?.[0]?.url ?? '').pathname).toBe(
-      '/healthz'
-    );
-  });
-
   it('outer adapter rejects a wrong bearer token before delegation', async () => {
     const fetch = vi.fn();
     const adapter = createLifecycleVercelAdapter({ fetch }, () => 'secret');

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { Component, signal, computed } from '@angular/core';
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ChatTypingIndicatorComponent, isTyping } from './chat-typing-indicator.component';
 import { mockAgent } from '../../testing/mock-agent';
@@ -135,37 +135,3 @@ describe('isTyping()', () => {
   });
 });
 
-describe('ChatTypingIndicatorComponent — visible computed', () => {
-  it('visible is false when the agent is not running', () => {
-    const agent = mockAgent({ status: 'idle' });
-    const agent$ = signal(agent);
-
-    const visible = computed(() => isTyping(agent$()));
-
-    expect(visible()).toBe(false);
-  });
-
-  it('visible is true when the agent is running and no messages', () => {
-    const agent = mockAgent({ status: 'running', messages: [] });
-    const agent$ = signal(agent);
-
-    const visible = computed(() => isTyping(agent$()));
-
-    expect(visible()).toBe(true);
-  });
-
-  it('visible updates reactively when agent changes', () => {
-    const idleAgent = mockAgent({ status: 'idle' });
-    const loadingAgent = mockAgent({
-      status: 'running',
-      messages: [{ id: '1', role: 'user', content: 'hi' }],
-    });
-    const agent$ = signal(idleAgent);
-
-    const visible = computed(() => isTyping(agent$()));
-
-    expect(visible()).toBe(false);
-    agent$.set(loadingAgent);
-    expect(visible()).toBe(true);
-  });
-});

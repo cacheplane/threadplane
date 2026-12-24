@@ -42,11 +42,6 @@ describe('ChatCitationsCardComponent', () => {
     expect(el.querySelector('.chat-citations-card__title')?.textContent).toContain('Local note');
   });
 
-  it('renders a monogram when no iconUrl is supplied', () => {
-    const el = render({ id: 'a', index: 1, url: 'https://angular.dev' });
-    expect(el.querySelector('.chat-citations-card__fav--mono')?.textContent?.trim()).toBe('A');
-  });
-
   it('renders a known non-web source type icon and badge', () => {
     const el = render({ id: 'a', index: 1, title: 'Local file', sourceType: 'file' });
     const sourceIcon = el.querySelector('.chat-citation-source-icon--file');

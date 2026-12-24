@@ -1,5 +1,4 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { signal, computed } from '@angular/core';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
 import { ChatInputComponent, submitMessage } from './chat-input.component';
 import { mockAgent } from '../../testing/mock-agent';
@@ -82,18 +81,6 @@ describe('ChatInputComponent — isLoading computed', () => {
     expect(inputFor(mockAgent({ status: 'running' })).isLoading()).toBe(true);
   });
 
-  it('isLoading updates reactively when agent changes', () => {
-    const idleAgent = mockAgent({ status: 'idle' });
-    const loadingAgent = mockAgent({ status: 'running' });
-    const agent$ = signal(idleAgent);
-    const isLoading = computed(() => agent$().status() === 'running');
-
-    expect(isLoading()).toBe(false);
-    agent$.set(loadingAgent);
-    expect(isLoading()).toBe(true);
-    loadingAgent.status.set('idle');
-    expect(isLoading()).toBe(false);
-  });
 });
 
 describe('ChatInputComponent', () => {

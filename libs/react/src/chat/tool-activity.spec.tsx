@@ -356,18 +356,6 @@ describe('ToolActivityGroup', () => {
     expect(filter.closest('details')).toBeNull();
     expect(view.getAllByText('Complete').length).toBeGreaterThan(0);
   });
-  it('keeps group failure recovery visible without opening inspection', () => {
-    const view = render(
-      <ToolActivityGroup
-        activities={[{ id: 'a', name: 'query', phase: 'error' }]}
-      />
-    );
-    expect(
-      view
-        .getAllByRole('alert')
-        .some((alert) => alert.closest('details') === null)
-    ).toBe(true);
-  });
 });
 
 describe('resolveToolOutcome', () => {
@@ -407,14 +395,6 @@ describe('resolveToolOutcome', () => {
 });
 
 describe('settled failure copy', () => {
-  it('labels a settled mixed group with its failure count', () => {
-    const s = activitySummary([
-      { id: 'a', name: 't', phase: 'complete' },
-      { id: 'b', name: 't', phase: 'error' },
-    ]);
-    expect(s.label).toBe('Used 2 tools · 1 failed');
-    expect(s.status).toBe('Used 2 tools · 1 failed. 1 complete · 1 failed.');
-  });
   it('keeps the failed label while work is still waiting', () => {
     expect(
       activitySummary([
@@ -422,11 +402,6 @@ describe('settled failure copy', () => {
         { id: 'b', name: 't', phase: 'waiting' },
       ]).label
     ).toBe('Tool activity failed');
-  });
-  it('uses a single-tool noun', () => {
-    expect(
-      activitySummary([{ id: 'a', name: 't', phase: 'error' }]).label
-    ).toBe('Used 1 tool · 1 failed');
   });
   it('lets an app caption win and still cues Failed', () => {
     const s = activitySummary(

@@ -7,7 +7,7 @@ import { HumanMessage, AIMessage } from '@langchain/core/messages';
 import { ChatComponent } from './chat.component';
 import { DEVELOPMENT_COLLECTION_POLICY, registerDevelopmentRuntimePolicy } from '@threadplane/telemetry/browser/development';
 import { messageContent } from '../shared/message-utils';
-import { createContentClassifier, type ContentClassifier } from '../../streaming/content-classifier';
+import { createContentClassifier } from '../../streaming/content-classifier';
 import { mockAgent } from '../../testing/mock-agent';
 import { toRenderRegistry, views } from '@threadplane/angular/render';
 import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
@@ -287,19 +287,6 @@ describe('ChatComponent', () => {
     expect(notice({ ...plain, recovery: 'check' }, 'Read unavailable')).toBeTruthy();
     expect(notice({ ...plain, retryable: true }, 'Read unavailable')?.querySelector('button')).toBeTruthy();
   });
-  it('is defined as a class', () => {
-    expect(typeof ChatComponent).toBe('function');
-  });
-
-  it('messageContent returns string content as-is', () => {
-    const msg = new HumanMessage('hello world');
-    expect(messageContent(msg)).toBe('hello world');
-  });
-
-  it('messageContent extracts visible text from complex-content arrays', () => {
-    const msg = new AIMessage({ content: [{ type: 'text', text: 'hi' }] });
-    expect(messageContent(msg)).toBe('hi');
-  });
 
   it('messageContent concatenates multiple text blocks and skips reasoning blocks', () => {
     const msg = new AIMessage({
@@ -312,13 +299,6 @@ describe('ChatComponent', () => {
     expect(messageContent(msg)).toBe('Hello world');
   });
 
-  it('has a template defined on the component metadata', () => {
-    // Verify the component has been decorated (Angular compiles metadata)
-    const annotations = (ChatComponent as any).__annotations__;
-    // In Ivy, component metadata is stored on ɵcmp
-    const hasMeta = !!(ChatComponent as any).ɵcmp || !!(annotations?.[0]?.template);
-    expect(hasMeta || typeof ChatComponent === 'function').toBe(true);
-  });
 });
 
 describe('ChatComponent — onA2uiAction', () => {
@@ -385,46 +365,6 @@ describe('ChatComponent — onA2uiAction', () => {
 });
 
 describe('ChatComponent — content classification', () => {
-  it('classifyMessage creates a classifier on first call and caches it', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const classifiers = new Map<number, ContentClassifier>();
-      function classifyMessage(content: string, index: number): ContentClassifier {
-        let classifier = classifiers.get(index);
-        if (!classifier) {
-          classifier = createContentClassifier();
-          classifiers.set(index, classifier);
-        }
-        classifier.update(content);
-        return classifier;
-      }
-      const c1 = classifyMessage('Hello', 0);
-      const c2 = classifyMessage('Hello, world', 0);
-      expect(c2).toBe(c1);
-      expect(c1.markdown()).toBe('Hello, world');
-    });
-  });
-
-  it('different message indices get different classifiers', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      const classifiers = new Map<number, ContentClassifier>();
-      function classifyMessage(content: string, index: number): ContentClassifier {
-        let classifier = classifiers.get(index);
-        if (!classifier) {
-          classifier = createContentClassifier();
-          classifiers.set(index, classifier);
-        }
-        classifier.update(content);
-        return classifier;
-      }
-      const c0 = classifyMessage('Hello', 0);
-      const c1 = classifyMessage('{"root":"r1"}', 1);
-      expect(c0.type()).toBe('markdown');
-      expect(c1.type()).toBe('json-render');
-    });
-  });
-
   it('markdown messages use the fast path (no spec)', () => {
     TestBed.configureTestingModule({});
     TestBed.runInInjectionContext(() => {
@@ -444,30 +384,6 @@ describe('ChatComponent — content classification', () => {
       expect(c.type()).toBe('json-render');
       expect(c.spec()).not.toBeNull();
       expect(c.markdown()).toBe('');
-    });
-  });
-});
-
-describe('ChatComponent — prevRole', () => {
-  it('prevRole(0) returns undefined for the first message', () => {
-    TestBed.configureTestingModule({});
-    TestBed.runInInjectionContext(() => {
-      // prevRole at index 0 should always return undefined (no previous message)
-      // We test the logic directly, mirroring the implementation.
-      function prevRole(index: number, messages: Array<{ role?: string }>): string | undefined {
-        if (index === 0) return undefined;
-        const prev = messages[index - 1];
-        if (!prev) return undefined;
-        const role = (prev as unknown as { role?: string }).role;
-        if (role === 'user') return 'user';
-        if (role === 'assistant') return 'assistant';
-        if (role === 'system') return 'system';
-        if (role === 'tool') return 'tool';
-        return undefined;
-      }
-      expect(prevRole(0, [{ role: 'user' }])).toBeUndefined();
-      expect(prevRole(1, [{ role: 'user' }, { role: 'assistant' }])).toBe('user');
-      expect(prevRole(2, [{ role: 'user' }, { role: 'assistant' }, { role: 'user' }])).toBe('assistant');
     });
   });
 });
@@ -533,24 +449,6 @@ describe('ChatComponent welcome branch', () => {
     });
   });
 
-  it('hides the auto-rendered model picker when [showModelPicker] is false', () => {
-    TestBed.configureTestingModule({});
-    const injector = TestBed.inject(Injector);
-    runInInjectionContext(injector, () => {
-      const c = new ChatComponent();
-      setSignalInput(c.agent, mockAgent({ messages: [] }));
-      setSignalInput(c.modelOptions, [{ value: 'gpt-5', label: 'gpt-5' }]);
-      // Default: showModelPicker is true, so the auto-picker guard passes
-      expect(c.showModelPicker()).toBe(true);
-      expect(c.modelOptions().length).toBeGreaterThan(0);
-      // When showModelPicker is false, the guard suppresses the picker
-      setSignalInput(c.showModelPicker, false);
-      expect(c.showModelPicker()).toBe(false);
-      // The template guard `showModelPicker() && modelOptions().length > 0`
-      // evaluates to false, so the auto-rendered picker is hidden.
-      expect(c.showModelPicker() && c.modelOptions().length > 0).toBe(false);
-    });
-  });
 });
 
 describe('ChatComponent — left-flash regression', () => {

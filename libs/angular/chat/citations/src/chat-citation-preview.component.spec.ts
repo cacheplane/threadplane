@@ -39,12 +39,6 @@ describe('ChatCitationPreviewComponent', () => {
     expect(el.querySelector('.chat-citation-preview__open')).toBeNull();
   });
 
-  it('renders a monogram when no iconUrl is supplied', () => {
-    const el = render({ id: 'a', index: 1, url: 'https://angular.dev' });
-    const mono = el.querySelector('.chat-citation-preview__fav--mono');
-    expect(mono?.textContent?.trim()).toBe('A');
-  });
-
   it('renders a known non-web source type icon and badge', () => {
     const el = render({ id: 'a', index: 1, title: 'Local file', sourceType: 'file' });
     const sourceIcon = el.querySelector('.chat-citation-source-icon--file');

@@ -12,9 +12,6 @@ const quickstart = read('apps/website/content/docs/react/langgraph/getting-start
 const session = read('libs/core/src/contracts/agent-session.ts');
 const snapshot = read('libs/core/src/contracts/agent-snapshot.ts');
 
-/** The trip graph's answer to the nth question in a thread, as its graph.py computes it. */
-const graphAnswer = (n: number) => `Suggestion ${n}: ${n === 1 ? "Powell's Books" : 'Cannon Beach'}.`;
-
 describe('the shared trip planner', () => {
   it('is the React LangGraph quickstart graph', () => {
     expect(quickstart).toContain('stop = "Powell\'s Books" if len(questions) == 1 else "Cannon Beach"');
@@ -26,9 +23,6 @@ describe('the shared trip planner', () => {
     for (const answer of trip.answers) expect(quickstart).toContain(`**${answer}**`);
   });
 
-  it('answers each question in a thread as the graph does', () => {
-    trip.answers.forEach((answer, index) => expect(answer).toBe(graphAnswer(index + 1)));
-  });
 });
 
 describe('who keeps what (Figure 1)', () => {

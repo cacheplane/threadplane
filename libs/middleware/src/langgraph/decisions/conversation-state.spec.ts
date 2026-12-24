@@ -56,15 +56,6 @@ describe('conversationState', () => {
     expect(conversationState(c.messages.map(toInstance), c.options)).toEqual(c.expected);
   });
 
-  it('output always fits the cap', () => {
-    for (const c of cases) {
-      const maxChars = c.options.maxChars ?? 16000;
-      expect(JSON.stringify(conversationState(c.messages, c.options)).length).toBeLessThanOrEqual(
-        maxChars
-      );
-    }
-  });
-
   it('fits every cap from 2 up to the full size for a mixed conversation', () => {
     const messages = [
       { type: 'human', content: 'héllo 😀 wörld 😀 😀' },

@@ -57,13 +57,6 @@ describe('ROOT_TOKEN_STYLES — prefers-reduced-motion', () => {
     expect(missing).toEqual([]);
   });
 
-  it.each([
-    '.tplane-chat-typing-dot',
-    '.tplane-chat-caret',
-    '.tplane-chat-welcome__pulse',
-  ])('does not target the nonexistent class %s', (selector) => {
-    expect(ROOT_TOKEN_STYLES).not.toContain(selector);
-  });
 });
 
 /**

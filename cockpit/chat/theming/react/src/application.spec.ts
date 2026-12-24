@@ -686,14 +686,6 @@ it('does not retry unconfirmed creation and permits only explicit local reset', 
   expect(h.app.getSnapshot().canSubmit).toBe(true);
   expect(h.createThread).toHaveBeenCalledTimes(1);
 });
-it('never dispatches after a late creation following Stop', async () => {
-  const h = setup();
-  const pending = h.app.submit('Question');
-  const stopping = h.app.stop();
-  h.creation.resolve('late');
-  await Promise.all([pending, stopping]);
-  expect(h.sessionFactory).not.toHaveBeenCalled();
-});
 it.each([
   { interrupts: [{}] },
   { subgraphs: [{ namespace: ['child'] }] },

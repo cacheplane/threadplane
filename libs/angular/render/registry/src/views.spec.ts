@@ -1,8 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { Component } from '@angular/core';
 import { views, withViews, withoutViews, toRenderRegistry, overrideViews } from './views';
-import type { RenderViewEntry } from './render.types';
-import type { StandardSchemaV1 } from './standard-schema';
 
 @Component({ selector: 'render-test-a', standalone: true, template: 'A' })
 class CompA {}
@@ -27,11 +25,6 @@ describe('views()', () => {
     expect(Object.isFrozen(reg)).toBe(true);
   });
 
-  it('composes via spread (last key wins)', () => {
-    const base = views({ 'a': CompA });
-    const override = views({ ...base, 'a': CompB });
-    expect(override['a']).toBe(CompB);
-  });
 });
 
 describe('withViews()', () => {
@@ -119,15 +112,4 @@ describe('RenderViewEntry schema + description', () => {
     expect(entry.description).toBe('Show a weather card');
   });
 
-  it('accepts schema + description without a cast (compile-time type gate)', () => {
-    const schema: StandardSchemaV1 = {
-      '~standard': { version: 1, vendor: 'test', validate: (v) => ({ value: v }) },
-    };
-    // This assignment is uncast — if `schema`/`description` were removed from
-    // RenderViewEntry, tsc would fail here, so the test gates on the interface
-    // change itself rather than on the runtime spread preserving extra keys.
-    const entry: RenderViewEntry = { component: CompA, schema, description: 'Test' };
-    expect(entry.schema).toBe(schema);
-    expect(entry.description).toBe('Test');
-  });
 });

@@ -79,10 +79,6 @@ it('keeps the focused list in its dialog and consumes only the first Escape', ()
   expect(escape).toHaveBeenCalledOnce();
 });
 
-it('exports the controlled select as a runtime component', () => {
-  expect('Select' in chat && typeof chat.Select).toBe('function');
-});
-
 it('shows the selected label, or the placeholder for an absent value, without mounting a list', () => {
   const view = render(<Controlled initial="b" />);
   expect(trigger(view).textContent).toBe('Bravo');

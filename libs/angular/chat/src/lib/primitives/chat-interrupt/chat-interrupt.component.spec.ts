@@ -32,13 +32,6 @@ describe('getInterrupt()', () => {
 });
 
 describe('AgentInterruptComponent — interrupt computed', () => {
-  it('interrupt is undefined when agent lists no interrupt', () => {
-    const agent = mockAgent();
-    const agent$ = signal(agent);
-    const interrupt = computed(() => getInterrupt(agent$()));
-    expect(interrupt()).toBeUndefined();
-  });
-
   it('interrupt reflects the pending interrupt when present', () => {
     const ix: AgentInterrupt = { id: 'ix-1', value: { step: 'confirm' }, resumable: true };
     const agent = mockAgent();

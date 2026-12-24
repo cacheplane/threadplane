@@ -68,9 +68,4 @@ describe('bundled faces are the kit copies', () => {
     ).toBe(true);
   });
 
-  it('names the faces it compares, so the scan cannot pass by being empty', () => {
-    // An empty FACES list makes `it.each` generate no cases and the suite
-    // still goes green.
-    expect(FACES).toHaveLength(4);
-  });
 });

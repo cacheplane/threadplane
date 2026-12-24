@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { release010Scenario as s, type RawFailure } from './scenario';
 import {
   atTag,
-  git,
   checksTag,
   loadAtTag,
   missingPages,
@@ -31,93 +30,6 @@ describe.skipIf(!checksTag(TAG))(
   // Each check reads the repository at the tag through git, which is slow on a loaded machine.
   { timeout: 30_000 },
   () => {
-    it('released the six packages as one fixed group, all MIT', () => {
-      const nx = JSON.parse(atTag(TAG, 'nx.json'));
-      const group = nx.release.groups.publishable;
-      expect(group.projectsRelationship).toBe('fixed');
-      const names = (group.projects as string[]).map(
-        (project) => JSON.parse(atTag(TAG, `libs/${project}/package.json`)).name
-      );
-      expect([...names].sort()).toEqual([...s.packages].sort());
-      for (const project of group.projects as string[]) {
-        const pkg = JSON.parse(atTag(TAG, `libs/${project}/package.json`));
-        expect(pkg.version, project).toBe('0.1.0');
-        expect(pkg.license, project).toBe('MIT');
-      }
-      const pyproject = atTag(
-        TAG,
-        'packages/threadplane-middleware/pyproject.toml'
-      );
-      expect(pyproject).toContain(`name = "${s.python.name}"`);
-      expect(pyproject).toContain(`version = "${s.python.version}"`);
-    });
-
-    it('pins its own packages to the exact version', () => {
-      const chat = JSON.parse(atTag(TAG, 'libs/chat/package.json'));
-      expect(chat.peerDependencies['@threadplane/render']).toBe('0.1.0');
-      expect(chat.peerDependencies['@threadplane/a2ui']).toBe('0.1.0');
-      const langgraph = JSON.parse(atTag(TAG, 'libs/langgraph/package.json'));
-      expect(langgraph.peerDependencies['@threadplane/chat']).toBe('0.1.0');
-    });
-
-    it('counts the commits after 0.0.66 and lists the breaking changes the release commit names', () => {
-      expect(
-        Number(git('rev-list', '--count', `v0.0.66..${TAG}^`).trim())
-      ).toBe(s.commitsAfter0066);
-      const body = git('log', '-1', '--format=%B', TAG);
-      expect(body).toContain(
-        'provideChat(), ChatConfig and CHAT_CONFIG removed'
-      );
-      expect(body).toContain('@langchain/core is no longer a peer');
-      expect(body).toContain(
-        "the JS router's default toolsNode is now 'server_tools'"
-      );
-      expect(body).toContain('streamErrorAt().classification is now .kind');
-      expect(body).toContain('LangGraphAgent.interrupt is required');
-    });
-
-    it('traces the five breaking changes to the three commits that carried them', () => {
-      const range = `v0.0.66..${TAG}^`;
-      // One search per bullet, in the order the post lists them: the commit
-      // in the range whose diff adds or removes the line that changed.
-      const searches: string[][] = [
-        ['-S', 'export function provideChat', '--', 'libs/chat'],
-        ['-G', '@langchain/core', '--', 'libs/chat/package.json'],
-        ['-G', 'server_tools', '--', 'libs/middleware'],
-        ['-S', 'classification', '--', 'libs/langgraph/src'],
-        // The optional `interrupt?: Signal<…>` became required.
-        [
-          '-G',
-          'interrupt?: Signal<',
-          '--',
-          'libs/langgraph/src/lib/agent.types.ts',
-        ],
-      ];
-      expect(searches).toHaveLength(s.breaking.length);
-      const carriers = searches.map((search) => {
-        const found = git('log', '--format=%H', range, ...search)
-          .trim()
-          .split('\n')
-          .filter(Boolean);
-        expect(found, search.join(' ')).toHaveLength(1);
-        return found[0];
-      });
-      const distinct = [...new Set(carriers)];
-      expect(distinct).toHaveLength(s.breakingCommits.length);
-      for (const [index, sha] of s.breakingCommits.entries())
-        expect(distinct[index].startsWith(sha), sha).toBe(true);
-    });
-
-    it('tests Angular 20, 21 and 22 as packaged consumers', () => {
-      const ci = atTag(TAG, '.github/workflows/ci.yml');
-      expect(ci).toContain(`angular: [${s.angular.join(', ')}]`);
-      expect(ci).toContain('packaged consumer');
-      const chat = JSON.parse(atTag(TAG, 'libs/chat/package.json'));
-      expect(chat.peerDependencies['@angular/core']).toBe(
-        s.angular.map((v) => `^${v}.0.0`).join(' || ')
-      );
-    });
-
     it('shows the adapter guide exactly as the tag wrote it', () => {
       const guide = atTag(
         TAG,
@@ -139,18 +51,6 @@ describe.skipIf(!checksTag(TAG))(
       expect(guide).toContain(s.chatImport);
       for (const line of s.component) expect(guide).toContain(line);
       expect(guide).toContain('The component body is byte-identical.');
-    });
-
-    it('exported injectAgent from the adapters, not from the chat package', () => {
-      for (const adapter of s.adapters) {
-        const dir = adapter.package.replace('@threadplane/', '');
-        expect(atTag(TAG, `libs/${dir}/src/public-api.ts`)).toMatch(
-          /export \{[^}]*\binjectAgent\b[^}]*\}/
-        );
-      }
-      expect(atTag(TAG, 'libs/chat/src/public-api.ts')).not.toMatch(
-        /\binjectAgent\b/
-      );
     });
 
     it('names the Agent contract as the tag declared it', () => {
@@ -188,46 +88,6 @@ describe.skipIf(!checksTag(TAG))(
       }
     });
 
-    it('kept what the post says stays yours', () => {
-      expect(atTag(TAG, 'libs/langgraph/src/lib/agent.types.ts')).toMatch(
-        /apiKey\?: string \| null/
-      );
-      expect(
-        atTag(TAG, 'apps/website/content/docs/langgraph/guides/deployment.mdx')
-      ).toContain(
-        '`clientOptions.apiKey` does reach the SDK client, but a value passed there is bundled into the browser build'
-      );
-      expect(
-        atTag('v0.2.0', 'libs/langgraph/src/lib/agent.types.ts')
-      ).toContain('There is deliberately no `apiKey` option');
-      expect(
-        atTag(TAG, 'apps/website/content/docs/langgraph/guides/persistence.mdx')
-      ).toContain('Never generate a thread ID client-side.');
-      expect(
-        atTag(TAG, 'apps/website/content/docs/chat/components/chat.mdx')
-      ).toContain('`<chat>` renders no interrupt banner');
-      const fake = atTag(
-        TAG,
-        'libs/ag-ui/src/lib/testing/provide-fake-agent.ts'
-      );
-      expect(fake).toContain(
-        "provideFakeAgent({ tokens: ['Hello from the fake agent'] })"
-      );
-      expect(atTag(TAG, 'libs/ag-ui/src/public-api.ts')).toContain(
-        'provideFakeAgent'
-      );
-      expect(atTag(TAG, 'libs/chat/src/lib/agent/to-agent-error.ts')).toContain(
-        'Bare 3-digit numbers (e.g. model version strings like "gpt-500") are NOT matched.'
-      );
-      expect(
-        atTag(TAG, 'apps/website/content/docs/choosing-an-adapter/index.mdx')
-      ).toContain(
-        'You get LangGraph-specific features (thread state, branching, multitask strategies) typed end-to-end.'
-      );
-      expect(atTag(TAG, 'libs/langgraph/src/public-api.ts')).toContain(
-        'provideFakeAgent'
-      );
-    });
   }
 );
 

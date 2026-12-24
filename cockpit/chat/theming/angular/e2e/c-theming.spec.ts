@@ -8,15 +8,6 @@ test('c-theming: AI response renders in composed chat surface', async ({ page })
   await expect(bubble).toContainText('chat-theming demo');
 });
 
-test('c-theming: theme picker buttons are present in sidebar', async ({ page }) => {
-  await page.goto('/');
-  // Distinctive surface — four theme-picker buttons that set CSS custom
-  // properties on document.documentElement.
-  for (const label of ['Dark', 'Light', 'Ocean', 'Forest']) {
-    await expect(page.getByRole('button', { name: label })).toBeVisible();
-  }
-});
-
 test('narrow theme changes keep the draft and selection across resizes', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');

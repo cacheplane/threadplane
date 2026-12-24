@@ -32,9 +32,6 @@ afterEach(() => {
 });
 
 describe('ConfirmDialog', () => {
-  it('exports a public primitive', () => {
-    expect(typeof ConfirmDialog).toBe('function');
-  });
   it('server rendering is a hidden marker without an open modal', () => {
     const html = renderToString(<ConfirmDialog {...props()} />);
     expect(html).toContain('hidden');

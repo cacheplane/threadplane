@@ -13,10 +13,6 @@ afterEach(() => {
 });
 
 describe('Timeline', () => {
-  it('exports the controlled timeline from the chat entry', () => {
-    expect(Timeline).toBeTypeOf('function');
-  });
-
   it('retains frozen order, literal text and exact raw selection IDs', () => {
     const items = Object.freeze([
       Object.freeze({

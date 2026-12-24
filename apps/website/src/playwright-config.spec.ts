@@ -160,13 +160,6 @@ describe('Website Playwright configuration', () => {
     expect(project.targets.e2e.dependsOn.find((dependency: { target?: string }) => dependency.target === 'build').projects).toContain('cockpit-render-element-rendering-react');
     expect(servers.find(server => server.url === 'http://127.0.0.1:4618')?.command).toBe('node scripts/react-cockpit/serve.mjs render-element-rendering --no-parent');
   });
-  it('builds Computed Functions in fresh Nx prerequisites and uses its own static server', () => {
-    const config = createWebsitePlaywrightConfig({ CI: 'true' });
-    const servers = Array.isArray(config.webServer) ? config.webServer : [];
-    const project = JSON.parse(readFileSync(resolve(import.meta.dirname, '../project.json'), 'utf8'));
-    expect(project.targets.e2e.dependsOn.find((dependency: { target?: string }) => dependency.target === 'build').projects).toContain('cockpit-render-computed-functions-react');
-    expect(servers.find(server => server.url === 'http://127.0.0.1:4619')?.command).toBe('node scripts/react-cockpit/serve.mjs render-computed-functions --no-parent');
-  });
   it('owns the static Computed Functions Angular counterpart', () => {
     const config = createWebsitePlaywrightConfig({CI:'true'});
     const servers = Array.isArray(config.webServer) ? config.webServer : [];

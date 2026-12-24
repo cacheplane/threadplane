@@ -8,37 +8,6 @@ import {
 } from './capability-contract';
 
 describe('cockpit shell capability contract', () => {
-  it('keeps docs-only entries on the shared identity and metadata contract without runtime hooks', () => {
-    const entry: CockpitShellDocsOnlyEntry = {
-      capabilityId: 'overview',
-      product: 'deep-agents',
-      section: 'getting-started',
-      topic: 'overview',
-      page: 'overview',
-      language: 'python',
-      title: 'Deep Agents Overview',
-      summary: 'Entry point for the Deep Agents docs-only surface.',
-      officialDocsId: 'deep-agents/getting-started/overview',
-      docsPath: '/docs/angular/deep-agents/overview',
-      entryKind: COCKPIT_SHELL_ENTRY_KINDS.docsOnly,
-    };
-
-    expect(entry).toMatchObject({
-      capabilityId: 'overview',
-      product: 'deep-agents',
-      section: 'getting-started',
-      topic: 'overview',
-      page: 'overview',
-      language: 'python',
-      title: 'Deep Agents Overview',
-      summary: 'Entry point for the Deep Agents docs-only surface.',
-      officialDocsId: 'deep-agents/getting-started/overview',
-      docsPath: '/docs/angular/deep-agents/overview',
-    });
-    expect('runtimeMetadata' in entry).toBe(false);
-    expect('mount' in entry).toBe(false);
-  });
-
   it('requires runtime metadata and hooks for capability entries', () => {
     const entry: CockpitShellCapabilityEntry = {
       capabilityId: 'planning',

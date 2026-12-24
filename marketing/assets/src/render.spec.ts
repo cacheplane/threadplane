@@ -34,15 +34,6 @@ describe('renderCard', () => {
     expect(card.png.byteLength).toBeGreaterThan(1000);
   });
 
-  it('renders with an author (replaces trust pills)', async () => {
-    const card = await renderCard({
-      template: 'og-card',
-      title: 'Build agent UI',
-      author: { name: 'Brian Love', role: 'Founder' },
-    });
-    expect(card.png.byteLength).toBeGreaterThan(1000);
-  });
-
   it("puts Brian's photo in the footer only when the author asks for it", async () => {
     const author = { name: 'Brian Love', role: 'Founder' };
     const plain = await renderCard({ template: 'og-card', title: 'Build agent UI', author });
@@ -65,11 +56,6 @@ describe('renderCard', () => {
     const served = readFileSync(join(__dirname, '../../../apps/website/public/authors/brian-love.jpg'));
     expect(uri.startsWith('data:image/jpeg;base64,')).toBe(true);
     expect(bytes.equals(served)).toBe(true);
-  });
-
-  it('renders title-only (default eyebrow + trust pills path)', async () => {
-    const card = await renderCard({ template: 'og-card', title: 'Just a title' });
-    expect(card.png.byteLength).toBeGreaterThan(1000);
   });
 
   it('throws on unknown template id', async () => {

@@ -39,11 +39,6 @@ describe('ChatSubagentCardComponent', () => {
     }
   });
 
-  it('is defined', () => {
-    expect(ChatSubagentCardComponent).toBeDefined();
-    expect(typeof ChatSubagentCardComponent).toBe('function');
-  });
-
   it('renders full transcript with reasoning, text, and tool-call cards', async () => {
     const fakeSubagent: AgentSubagent = {
       id: 'child-1',

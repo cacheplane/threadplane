@@ -242,11 +242,6 @@ describe('ApiPageActions', () => {
     expect(closeMock).not.toHaveBeenCalled();
   });
 
-  it('words the Markdown link as the guides do', async () => {
-    await openApi();
-    expect(screen.getByRole('menuitem', { name: 'View as Markdown' })).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: 'View Markdown' })).toBeNull();
-  });
 });
 
 describe('PageActions in a bottom sheet', () => {

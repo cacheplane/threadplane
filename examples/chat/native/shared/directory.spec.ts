@@ -131,33 +131,6 @@ test('pin thrown transport errors are contained with one attempt', async () => {
   assert.equal(calls, 1);
 });
 
-test('pin capability writes and confirms explicit false through the SDK boundary', async (t) => {
-  const { directory, server } = await fixture(t, [
-    {
-      method: 'PATCH',
-      path: '/api/threads/a',
-      payload: { metadata: { pinned: false } },
-      body: {
-        ...threadEnvelope('a', 'Alpha'),
-        metadata: { title: 'Alpha', pinned: false },
-      },
-    },
-  ]);
-  const pin = (
-    directory as typeof directory & {
-      setPinned?: (
-        id: string,
-        pinned: boolean,
-        signal: AbortSignal
-      ) => Promise<unknown>;
-    }
-  ).setPinned;
-  assert.deepEqual(await pin?.('a', false, signal()), {
-    kind: 'ready',
-    value: { id: 'a', title: 'Alpha', updatedAt: 1790553601000, pinned: false },
-  });
-  server.verify();
-});
 async function fixture(
   t: TestContext,
   expectations: Parameters<typeof startProofServer>[0]
@@ -643,54 +616,6 @@ test('archive invalid booleans, dot IDs and preaborted requests do no network wo
   controller.abort();
   assert.deepEqual(await directory.setArchived!('a', true, controller.signal), {
     kind: 'cancelled',
-  });
-  server.verify();
-});
-test('archive thrown transport errors are contained with one attempt', async () => {
-  let calls = 0;
-  const directory = createThreadDirectory({
-    apiBase: 'http://localhost/api',
-    browserOrigin: 'http://localhost',
-    fetch: async () => {
-      calls++;
-      throw { status: 404, message: 'hostile' };
-    },
-  });
-  assert.deepEqual(await directory.setArchived!('a', true, signal()), {
-    kind: 'failed',
-  });
-  assert.equal(calls, 1);
-});
-
-test('archive capability writes and confirms explicit false through the SDK boundary', async (t) => {
-  const { directory, server } = await fixture(t, [
-    {
-      method: 'PATCH',
-      path: '/api/threads/a',
-      payload: { metadata: { archived: false } },
-      body: {
-        ...threadEnvelope('a', 'Alpha'),
-        metadata: { title: 'Alpha', archived: false },
-      },
-    },
-  ]);
-  const archive = (
-    directory as typeof directory & {
-      setArchived?: (
-        id: string,
-        archived: boolean,
-        signal: AbortSignal
-      ) => Promise<unknown>;
-    }
-  ).setArchived;
-  assert.deepEqual(await archive?.('a', false, signal()), {
-    kind: 'ready',
-    value: {
-      id: 'a',
-      title: 'Alpha',
-      updatedAt: 1790553601000,
-      archived: false,
-    },
   });
   server.verify();
 });

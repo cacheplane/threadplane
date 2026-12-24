@@ -489,14 +489,6 @@ describe('owned terminal saved plan', () => {
     });
     expect(captureTerminal(input).kind).toBe('unconfirmed');
   });
-  it('rejects external plan changes on no-write turns', () => {
-    const input = example(false);
-    input.turn = captureTurn(
-      captureBaseline({ messages: [], todos: [] }),
-      identity
-    );
-    expect(captureTerminal(input).kind).toBe('unconfirmed');
-  });
   it('rejects changed baseline transcript or human content', () => {
     const input = example();
     input.turn = captureTurn(

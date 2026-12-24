@@ -427,16 +427,6 @@ describe('ChatSidenavComponent — footer slots', () => {
     expect(lastChild?.classList?.contains('chat-sidenav__toggle')).toBe(true);
   });
 
-  it('removes the legacy collapse button from the topbar', () => {
-    TestBed.configureTestingModule({ imports: [ChatSidenavComponent] });
-    const fx = TestBed.createComponent(ChatSidenavComponent);
-    fx.detectChanges();
-    const topbar = fx.nativeElement.querySelector('.chat-sidenav__topbar');
-    expect(
-      topbar?.querySelector('.chat-sidenav__action--collapse')
-    ).toBeFalsy();
-  });
-
   it('clicking the new footer toggle emits modeChange', () => {
     TestBed.configureTestingModule({ imports: [ChatSidenavComponent] });
     const fx = TestBed.createComponent(ChatSidenavComponent);

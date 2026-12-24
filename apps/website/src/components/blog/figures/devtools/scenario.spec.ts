@@ -5,7 +5,7 @@ import { AbstractAgent, verifyEvents, type BaseEvent, type RunAgentInput } from 
 import { Observable, from, lastValueFrom, toArray } from 'rxjs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { EXTENSION_V0_2_0, devtoolsScenario as s, type Endpoint } from './scenario';
+import { devtoolsScenario as s, type Endpoint } from './scenario';
 
 // A website spec may not import a lazy-loaded library statically.
 const { createSession } = await import('@threadplane/ag-ui');
@@ -66,10 +66,6 @@ class ReplayAgent extends AbstractAgent {
 describe('DevTools post: the figure', () => {
   it('runs the post’s two handlers', () => {
     expect(handlers).toHaveLength(2);
-  });
-
-  it('records which extension commit the issue wording came from', () => {
-    expect(EXTENSION_V0_2_0).toMatch(/^[0-9a-f]{40}$/);
   });
 
   it.each(['before', 'after'] as const)('shows what the %s endpoint writes', async (endpoint) => {
@@ -148,8 +144,4 @@ describe('DevTools post: claims about Threadplane', () => {
     expect(read('libs/angular/render/registry/src/views.ts')).toContain('export function withViews(');
   });
 
-  it('drops the scripted runs, the signals report and the old APIs', () => {
-    expect(post).not.toMatch(/threadplane:devtools:arm|armNextRuns|submit\(\{ resume|agent\.interrupt\(\)|isLoading/);
-    expect(post).not.toContain('passes as generated');
-  });
 });

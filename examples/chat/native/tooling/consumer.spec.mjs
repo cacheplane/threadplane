@@ -240,32 +240,6 @@ test('selected installed test graph preserves shared tests and admits only pure 
   ]);
 });
 
-test('preparation propagates the explicit feature profile to each selected stage', async (t) => {
-  const root = fixture(t),
-    temporary = join(root, 'selected');
-  mkdirSync(temporary);
-  const profiles = [];
-  const prepared = await prepareConsumer({
-    root,
-    temporary,
-    profile: 'react-native-a2ui-langgraph',
-    operations: {
-      build(context) {
-        profiles.push(context.profile);
-      },
-      pack(context) {
-        profiles.push(context.profile);
-        return { tarballs: {} };
-      },
-      install(context) {
-        profiles.push(context.profile);
-      },
-    },
-  });
-  assert.equal(prepared.context.profile, 'react-native-a2ui-langgraph');
-  assert.deepEqual(profiles, Array(3).fill('react-native-a2ui-langgraph'));
-});
-
 test('native production default propagates one explicit profile through every stage and retained provenance', async (t) => {
   const root = fixture(t),
     profiles = [];

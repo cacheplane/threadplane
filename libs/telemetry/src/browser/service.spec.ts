@@ -172,18 +172,4 @@ describe('ThreadplaneTelemetryService', () => {
     expect(sink).not.toHaveBeenCalled();
   });
 
-  test('capture() with enabled:true and posthogKey invokes posthog-js (lazy)', async () => {
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: THREADPLANE_TELEMETRY_CONFIG, useValue: { enabled: true, posthogKey: 'phc_test' } },
-        ThreadplaneTelemetryService,
-      ],
-    });
-    const svc = TestBed.inject(ThreadplaneTelemetryService);
-    expect(typeof svc.capture).toBe('function');
-  });
-
-  test('service is provided as root-scoped', () => {
-    expect(ThreadplaneTelemetryService).toBeDefined();
-  });
 });

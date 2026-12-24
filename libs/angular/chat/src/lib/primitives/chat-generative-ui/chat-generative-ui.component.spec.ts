@@ -1,54 +1,10 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { signal, computed } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { Spec, StateStore } from '@json-render/core';
 import { signalStateStore, toRenderRegistry } from '@threadplane/angular/render';
 import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
 import { ChatGenerativeUiComponent } from './chat-generative-ui.component';
 import { ɵNormalizeJsonRenderSpecPipe } from '@threadplane/angular/render/deferred';
-
-const makeSpec = (root = 'root'): Spec =>
-  ({ root, elements: { root: { type: 'div', props: {} } } } as any);
-
-describe('ChatGenerativeUiComponent — spec input', () => {
-  it('spec input defaults to null', () => {
-    const spec$ = signal<Spec | null>(null);
-    expect(spec$()).toBeNull();
-  });
-
-  it('renders when spec is present', () => {
-    const spec$ = signal<Spec | null>(makeSpec());
-    const shouldRender = computed(() => spec$() !== null);
-
-    expect(shouldRender()).toBe(true);
-  });
-
-  it('does not render when spec is null', () => {
-    const spec$ = signal<Spec | null>(null);
-    const shouldRender = computed(() => spec$() !== null);
-
-    expect(shouldRender()).toBe(false);
-  });
-
-  it('spec updates reactively', () => {
-    const spec$ = signal<Spec | null>(null);
-    const shouldRender = computed(() => spec$() !== null);
-
-    expect(shouldRender()).toBe(false);
-    spec$.set(makeSpec());
-    expect(shouldRender()).toBe(true);
-  });
-
-  it('loading input defaults to false', () => {
-    const loading$ = signal<boolean>(false);
-    expect(loading$()).toBe(false);
-  });
-
-  it('loading can be set to true', () => {
-    const loading$ = signal<boolean>(true);
-    expect(loading$()).toBe(true);
-  });
-});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // F4: json-render specs use the schema-documented `{ statePath: "/x" }` shape

@@ -39,10 +39,6 @@ describe('isTyping', () => {
 });
 
 describe('TypingIndicator', () => {
-  it('exports a controlled component and selector', () => {
-    expect(chat.TypingIndicator).toBeTypeOf('function');
-    expect(chat.isTyping).toBeTypeOf('function');
-  });
   it('has no layout when inactive', () => {
     const view = render(<chat.TypingIndicator active={false} />);
     expect(view.container.childNodes).toHaveLength(0);

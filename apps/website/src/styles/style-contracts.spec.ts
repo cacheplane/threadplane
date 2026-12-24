@@ -360,12 +360,6 @@ function mediaBlock(css: string, query: string): string {
 }
 
 describe('style contracts', () => {
-  it('does not restore the retired docs rail beside the workspace navigation', () => {
-    for (const file of ['docs.css', 'docs-reading.css', 'pages.css']) {
-      expect(loadStylesheet(file), file).not.toMatch(/\.docs-control-plane(?![\w-])/);
-    }
-  });
-
   for (const contract of CONTRACTS) {
     describe(`${contract.file} ${contract.selector}`, () => {
       const declarations = declarationsFor(loadStylesheet(contract.file), contract.selector);

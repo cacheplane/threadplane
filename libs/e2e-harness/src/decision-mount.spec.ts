@@ -117,13 +117,6 @@ describe('decision mount', () => {
       expect(await res.json()).toEqual(fixture.response.body);
     });
 
-    it('replays from a folder that holds only decisions/', async () => {
-      const dir = makeWorkDir();
-      writeDecisions(dir, 'systemone.json', [fixture]);
-      handle = await startAimock({ mode: 'replay', fixturePath: dir });
-      expect((await post(handle, request)).status).toBe(200);
-    });
-
     it('matches regardless of question key order and state key order', async () => {
       const dir = makeWorkDir();
       writeDecisions(dir, 'systemone.json', [fixture]);

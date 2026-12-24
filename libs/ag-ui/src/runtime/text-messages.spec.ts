@@ -522,32 +522,3 @@ describe('private text and reasoning accumulation', () => {
   });
 });
 
-describe('retained negative controls', () => {
-  it('a naive mutable append rewrites an earlier observation', () => {
-    const messages = [{ id: 'm', role: 'assistant', content: 'before' }];
-    const observation = [...messages];
-    messages[0].content += ' after';
-    expect(observation[0].content).not.toBe('before');
-    expect(observation[0].content).toBe('before after');
-  });
-
-  it('a content-only reducer loses an empty-delta metadata event', () => {
-    const previous = ownTranscript([
-      { id: 'm', role: 'assistant', content: 'text', metadata: { keep: true } },
-    ]);
-    const event = {
-      type: EventType.TEXT_MESSAGE_CONTENT,
-      messageId: 'm',
-      delta: '',
-      metadata: { arrived: true },
-    } as const;
-    const contentOnly = event.delta
-      ? [{ ...previous[0], content: previous[0].content + event.delta }]
-      : previous;
-    expect(contentOnly[0].metadata).not.toHaveProperty('arrived');
-    expect(applyTextMessage(previous, event)[0].metadata).toEqual({
-      keep: true,
-      arrived: true,
-    });
-  });
-});

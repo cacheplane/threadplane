@@ -54,38 +54,3 @@ describe('Message', () => {
   });
 });
 
-describe('Message — reasoning fields', () => {
-  it('accepts an optional reasoning string', () => {
-    const m: Message = {
-      id: 'a',
-      delivery: staticDelivery('a'),
-      role: 'assistant',
-      content: 'hello',
-      reasoning: 'first I thought about it',
-    };
-    expect(m.reasoning).toBe('first I thought about it');
-  });
-
-  it('accepts an optional reasoningDurationMs number', () => {
-    const m: Message = {
-      id: 'a',
-      delivery: staticDelivery('a'),
-      role: 'assistant',
-      content: 'hello',
-      reasoning: 'first I thought about it',
-      reasoningDurationMs: 1234,
-    };
-    expect(m.reasoningDurationMs).toBe(1234);
-  });
-
-  it('treats both reasoning fields as optional', () => {
-    const m: Message = {
-      id: 'a',
-      delivery: staticDelivery('a'),
-      role: 'assistant',
-      content: 'hello',
-    };
-    expect(m.reasoning).toBeUndefined();
-    expect(m.reasoningDurationMs).toBeUndefined();
-  });
-});

@@ -14,14 +14,6 @@ describe('provideThreadplaneTelemetry', () => {
     expect(TestBed.inject(ThreadplaneTelemetryService)).toBeInstanceOf(ThreadplaneTelemetryService);
   });
 
-  test('config defaults: sampleRate defaults to 1.0 when omitted', () => {
-    TestBed.configureTestingModule({
-      providers: [provideThreadplaneTelemetry({ enabled: true, posthogKey: 'phc_x' })],
-    });
-    const cfg = TestBed.inject(THREADPLANE_TELEMETRY_CONFIG);
-    expect(cfg?.sampleRate ?? 1.0).toBe(1.0);
-  });
-
   test('posthogHost passes through', () => {
     TestBed.configureTestingModule({
       providers: [provideThreadplaneTelemetry({ enabled: true, posthogKey: 'x', posthogHost: 'https://eu.i.posthog.com' })],

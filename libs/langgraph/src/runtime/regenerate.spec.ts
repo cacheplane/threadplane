@@ -366,8 +366,4 @@ describe('regenerate', () => {
     await Promise.all(sessions.map((session) => session.dispose()));
   });
 
-  it('is offered by a transport that can fork', () => {
-    expect(typeof thread().session.regenerate).toBe('function');
-    expect(position('start').checkpoint_id).toBe('start');
-  });
 });

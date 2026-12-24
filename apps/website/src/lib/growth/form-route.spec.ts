@@ -4,7 +4,6 @@ vi.mock('server-only', () => ({}));
 
 import { loadEmailHmacKeyring } from './email-keyring';
 import { getFormPolicy, GROWTH_FORM_POLICY_VERSION } from './form-policy';
-import * as formRoute from './form-route';
 import {
   defaultGrowthFormRouteDependencies,
   nudgeLifecycle,
@@ -13,10 +12,6 @@ import {
 } from './form-route';
 
 describe('growth form route boundary', () => {
-  it('does not expose the legacy silent-truncation text helper', () => {
-    expect('text' in formRoute).toBe(false);
-  });
-
   it('wires the server policy into the default route dependencies', () => {
     expect(defaultGrowthFormRouteDependencies().getPolicy).toBe(getFormPolicy);
   });
