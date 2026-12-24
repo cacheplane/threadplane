@@ -60,6 +60,7 @@ Each idea has one home. Link to it instead of explaining it again, and don't reb
 | `debugging-angular-agent-ui-ag-ui-devtools` | Find the event that never arrived. |
 | `what-fixture-replay-cant-catch` | Replay removes time, and the bugs that need it. |
 | `langgraph-subgraphs-when-to-split` | A subgraph is an observable boundary, not a state boundary. |
+| `what-is-a-trajectory-model` | A reply can look right when a step was wrong. Ask a trajectory model one small fact at a time, and let code combine the answers. |
 | `traces-vs-raw-message-history` | Records tell you what happened; the app decides what a guess may do. |
 | `storage-for-reinforcement-learning` | Late outcomes need two timestamps. |
 | `agent-ui-beyond-chat` | One task, three surfaces. |
