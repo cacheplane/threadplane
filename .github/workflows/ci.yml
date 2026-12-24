@@ -847,20 +847,6 @@ jobs:
             examples/chat/react/e2e/test-results/
           retention-days: 7
 
-  examples-chat-e2e-summary:
-    name: 'examples/chat — e2e'
-    needs: [ci-scope, examples-chat-e2e]
-    if: always() && needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.examples_chat == 'true')
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Aggregate matrix outcome
-        run: |
-          if [[ "${{ needs.examples-chat-e2e.result }}" != "success" ]]; then
-            echo "Matrix outcome: ${{ needs.examples-chat-e2e.result }}"
-            exit 1
-          fi
-          echo "All examples-chat-e2e matrix expansions passed."
-
   examples-ag-ui-e2e:
     name: 'examples/ag-ui — e2e'
     needs: ci-scope
@@ -1013,20 +999,6 @@ jobs:
             output/playwright/ag-ui-a2ui-react/
             test-results/
           retention-days: 7
-
-  cockpit-e2e-summary:
-    name: 'Cockpit — e2e'
-    needs: [ci-scope, cockpit-e2e]
-    if: always() && needs.ci-scope.outputs.queue_verified != 'true' && (github.event_name == 'push' || needs.ci-scope.outputs.cockpit_e2e == 'true')
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Aggregate matrix outcome
-        run: |
-          if [[ "${{ needs.cockpit-e2e.result }}" != "success" ]]; then
-            echo "Matrix outcome: ${{ needs.cockpit-e2e.result }}"
-            exit 1
-          fi
-          echo "All cockpit-e2e matrix expansions passed."
 
   website-e2e:
     name: "Website — e2e (${{ matrix.suite }}${{ matrix.shard && format(' {0}/4', matrix.shard) || '' }})"
@@ -1409,7 +1381,7 @@ jobs:
       - examples-chat-smoke
       - examples-chat-e2e
       - examples-ag-ui-e2e
-      - cockpit-e2e-summary
+      - cockpit-e2e
       - website-e2e
       - website-production-checks
       - website-preview-build
@@ -1423,7 +1395,9 @@ jobs:
     # `CI — required` is the only required status context. A merge queue
     # waits on it for each candidate, so it must report on merge_group too —
     # otherwise every queued merge blocks forever on a check that never runs.
-    if: ${{ always() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
+    # A replaced pull request run skips it: the job would otherwise wait for a
+    # runner and hold the new run back.
+    if: ${{ (github.event_name == 'merge_group' && always()) || (github.event_name == 'pull_request' && !cancelled()) }}
     runs-on: ubuntu-24.04
     steps:
       - name: Verify scoped CI jobs
@@ -1441,7 +1415,7 @@ jobs:
           RESULT_EXAMPLES_CHAT_SMOKE: ${{ needs.examples-chat-smoke.result }}
           RESULT_EXAMPLES_CHAT_E2E: ${{ needs.examples-chat-e2e.result }}
           RESULT_EXAMPLES_AG_UI_E2E: ${{ needs.examples-ag-ui-e2e.result }}
-          RESULT_COCKPIT_E2E: ${{ needs.cockpit-e2e-summary.result }}
+          RESULT_COCKPIT_E2E: ${{ needs.cockpit-e2e.result }}
           RESULT_WEBSITE_E2E: ${{ needs.website-e2e.result }}
           RESULT_WEBSITE_PRODUCTION: ${{ needs.website-production-checks.result }}
           RESULT_WEBSITE_PREVIEW_BUILD: ${{ needs.website-preview-build.result }}
@@ -1587,7 +1561,7 @@ jobs:
       - cockpit-smoke
       - examples-chat-smoke
       - examples-chat-e2e
-      - cockpit-e2e-summary
+      - cockpit-e2e
       - website-e2e
       - website-production-checks
       - growth-lifecycle

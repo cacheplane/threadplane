@@ -1073,10 +1073,6 @@ describe('CI workflow', () => {
     return readJobBlock(await readWorkflow(), 'posthog-sync-plan');
   }
 
-  async function readCockpitE2eSummaryJob() {
-    return readJobBlock(await readWorkflow(), 'cockpit-e2e-summary');
-  }
-
   async function readRequiredPrChecksJob() {
     return readJobBlock(await readWorkflow(), 'required-pr-checks');
   }
@@ -1651,13 +1647,6 @@ describe('CI workflow', () => {
     );
   });
 
-  it('lets the cockpit e2e summary inspect CI scope outputs', async () => {
-    const cockpitE2eSummaryJob = await readCockpitE2eSummaryJob();
-
-    assert.match(cockpitE2eSummaryJob, /needs:\s*\[ci-scope,\s*cockpit-e2e\]/);
-    assert.match(cockpitE2eSummaryJob, /needs\.ci-scope\.outputs\.cockpit_e2e/);
-  });
-
   it('uploads one production library artifact for compatibility consumers', async () => {
     const workflow = await readWorkflow();
     const producer = readJobBlock(workflow, 'library-package');
@@ -1884,7 +1873,7 @@ describe('CI workflow', () => {
       'examples-chat-smoke',
       'examples-chat-e2e',
       'examples-ag-ui-e2e',
-      'cockpit-e2e-summary',
+      'cockpit-e2e',
       'website-e2e',
       'website-production-checks',
       'website-preview-build',
@@ -1900,7 +1889,7 @@ describe('CI workflow', () => {
     assert.match(requiredPrChecksJob, /name:\s*CI — required/);
     assert.match(
       requiredPrChecksJob,
-      /if:\s*\$\{\{\s*always\(\)\s*&&\s*\(github\.event_name == 'pull_request'\s*\|\|\s*github\.event_name == 'merge_group'\)\s*\}\}/
+      /if: \$\{\{ \(github\.event_name == 'merge_group' && always\(\)\) \|\| \(github\.event_name == 'pull_request' && !cancelled\(\)\) \}\}/
     );
 
     assert.deepEqual(readJobNeeds(requiredPrChecksJob), expectedNeeds);
@@ -2128,7 +2117,7 @@ describe('guarded current-main manual recovery', () => {
   it('preserves direct production needs, success eligibility, preview allowlist, and main concurrency', async () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const expected = {
-      deploy: ['ci-scope', 'ci-guards', 'library', 'library-package', 'native-conversation', 'website', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'cockpit-e2e-summary', 'website-e2e', 'website-production-checks', 'growth-lifecycle', 'lifecycle'],
+      deploy: ['ci-scope', 'ci-guards', 'library', 'library-package', 'native-conversation', 'website', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'cockpit-e2e', 'website-e2e', 'website-production-checks', 'growth-lifecycle', 'lifecycle'],
       'demo-deploy': ['ci-scope', 'ci-guards', 'examples-chat-smoke', 'examples-chat-e2e'],
       'ag-ui-demo-deploy': ['ci-scope', 'ci-guards', 'examples-ag-ui-e2e'],
       'production-smoke': ['ci-scope', 'deploy', 'demo-deploy', 'ag-ui-demo-deploy'],
@@ -2145,15 +2134,15 @@ describe('guarded current-main manual recovery', () => {
       }
     }
     assert.match(readJobFieldBlock(readJobBlock(workflow, 'website-preview-e2e'), 'if'), /github.event_name == 'pull_request' &&/);
-    assert.match(readJobFieldBlock(readJobBlock(workflow, 'required-pr-checks'), 'if'), /github.event_name == 'pull_request'.*github.event_name == 'merge_group'/);
+    assert.match(readJobFieldBlock(readJobBlock(workflow, 'required-pr-checks'), 'if'), /github\.event_name == 'merge_group' && always\(\).*github\.event_name == 'pull_request' && !cancelled\(\)/);
     assert.match(workflow, /group: \$\{\{ github.workflow \}\}-\$\{\{ github.event_name == 'pull_request' && github.event.pull_request.number \|\| github.ref \}\}/);
     assert.match(workflow, /cancel-in-progress: \$\{\{ github.event_name == 'pull_request' \}\}/);
   });
   const verificationJobs = [
     'scripts-tests', 'library-package', 'library', 'native-conversation', 'angular-compatibility', 'website',
     'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke',
-    'examples-chat-smoke', 'examples-chat-e2e', 'examples-chat-e2e-summary', 'examples-ag-ui-e2e',
-    'cockpit-e2e', 'cockpit-e2e-summary', 'website-e2e', 'website-production-checks',
+    'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e',
+    'cockpit-e2e', 'website-e2e', 'website-production-checks',
     'posthog-sync-plan',
   ];
   function evaluateJobIf(workflow, name, { github, needs, cancelled = false }) {
@@ -2326,7 +2315,7 @@ it('manual scope uses all fourteen real push outputs and preserves every ordinar
     assert.equal(Object.keys(flags).length, 14);
     assert.ok(Object.values(flags).every(value => value === 'true'));
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-chat-e2e-summary', 'examples-ag-ui-e2e', 'cockpit-e2e', 'cockpit-e2e-summary', 'website-e2e', 'posthog-sync-plan'];
+    const ordinary = ['scripts-tests', 'library', 'library-package', 'angular-compatibility', 'website', 'growth-lifecycle', 'lifecycle', 'growth-research', 'cockpit', 'cockpit-examples-build', 'cockpit-smoke', 'examples-chat-smoke', 'examples-chat-e2e', 'examples-ag-ui-e2e', 'cockpit-e2e', 'website-e2e', 'posthog-sync-plan'];
     for (const name of ordinary) {
       const job = readJobBlock(workflow, name);
       assert.ok(readJobNeeds(job).includes('ci-scope'), name);

@@ -268,7 +268,7 @@ describe('Debug actual CI owners', () => {
     const debugPreflight = scope.split('\n').filter(line => line.includes('chat-debug-configuration.spec.mjs'));
     assert.equal(debugPreflight.length, 1, 'Exactly one filtered Debug static preflight');
     assert.doesNotMatch(scope, /setup-uv|chat-debug-fixture.spec.mjs/);
-    const cockpit = workflow.split('  cockpit-e2e:')[1].split('\n  cockpit-e2e-summary:')[0];
+    const cockpit = workflow.split('  cockpit-e2e:')[1].split('\n  website-e2e:')[0];
     const debug = cockpit.split("if: contains(matrix.shard.caps, 'cockpit-chat-debug-react')")[1]?.split('      - name:')[0];
     assert.ok(debug, 'conditional Debug proof');
     const commands = [
