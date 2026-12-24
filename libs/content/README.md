@@ -14,7 +14,7 @@ npm install --save-exact @threadplane/content@0.5.0-rc.2 @threadplane/core@0.5.0
 ```
 
 `/json` exports `createJson`, an application-owned incremental JSON document using
-the exact `@cacheplane/json-stream` 0.1.1 kernel. It follows the Markdown document
+the exact `@cacheplane/json-stream` 0.1.2 kernel. It follows the Markdown document
 contract: explicit generation, source phase and content; suffix-only updates;
 cached immutable snapshots; subscriptions; terminal disposal outside views.
 
