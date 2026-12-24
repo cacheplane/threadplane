@@ -21,7 +21,7 @@ That guide runs a real turn and checks the generated surface exactly, and this p
 Every sample is plain TypeScript with `fetch`, and it runs in Node from a Vitest test.
 
 Where a number is something I measured, I say "when I ran it".
-Everything else about the service comes from [LangChain's documentation](https://docs.langchain.com/langsmith/trajectory-model-llm-gateway).
+Everything else about the service comes from [LangChain's documentation](https://docs.langchain.com/langsmith/trajectory-model-llm-gateway), and the price comes from its [launch post](https://www.langchain.com/blog/raven-1-evaluating-agent-trajectories).
 
 ## What is a trajectory judge?
 
@@ -438,6 +438,9 @@ Let us break this down:
 These runs are small and tidy, and yours will not be.
 On a real form, I deleted the password field and left the button rule that says "Enter a password".
 The judge scored that form 2.95 and was sure.
+The rule is not the only reason: the password is also the last field that the prompt names.
+When I deleted the email field instead, the judge was sure and wrong once in five calls, and five times in five once the prompt named the email last.
+That is one form and a few calls, and not a rule about the model.
 The Live Evaluation guides walk through that case.
 
 ## Where did the answer come from?
@@ -559,7 +562,7 @@ Across five runs, that made fifteen broken forms:
 
 - Eleven came back at level 2 and sure, which is the right answer.
 - One came back unsure.
-- Three came back at 2.80, 2.77 and 2.94 and sure, which rounds to a pass.
+- Three came back at 2.80, 2.77 and 2.94 and sure, which rounds to a pass. In all three, the missing field was the last one that the prompt names.
 
 My takeaway is to use the judge for what cannot be counted, and to count what can be counted.
 The number of fields in a form is a count, so assert on it exactly.
@@ -582,6 +585,7 @@ Here is each error that I know about, with the body that the gateway returned to
 | `422` | A question is over 500 tokens. | `detail` is "Question 'long' has 1001 tokens; the maximum is 500 including answer options and criteria." | Shorten the question that it names. |
 | `422` | A `choice` question has no `criteria`. | `detail[0].msg` is "Field required", and `detail[0].loc` ends in `"criteria"`. | Add the criteria. The `loc` names the question. |
 | `422` | The `state` is a bare string, mixes formats, or uses `type` in place of `role`. | `detail` is one long string that begins "state must be a trajectory" and describes every accepted format. | Read the end of the string first. For a bad message, it names the index, such as `state[0]`. |
+| `429` | Too many requests in a minute. I reached it at 60 a minute for my organization. | Not captured. The response has a `retry-after` header. | Wait for the number of seconds in `retry-after`, and then send it again. |
 | `502` | The model could not be reached. | Not captured. | Try again later. |
 
 Here is the full body of the missing criteria error:
@@ -639,18 +643,21 @@ Let us break this down:
 
 ## What does it cost, and where does my run go?
 
-On cost, here is what the documentation states:
+On cost, here is what the documentation and the [launch post](https://www.langchain.com/blog/raven-1-evaluating-agent-trajectories) state:
 
 - raven-1 is free to use until 2027-01-01 00:00 UTC.
-- The price after that date is not stated on the pages I read.
-- Input tokens beyond 200,000 in a request will be billed at one fifth of the full rate.
+- After that, the price is $0.00075 per request, plus $0.0025 per million input tokens.
+- Input tokens beyond 200,000 in a request are billed at one fifth of the full token rate.
 
 The `usage` field tells you how large a request was.
 For the made-up sign-up form it was 433 input tokens.
-I suggest that you print `usage.input_tokens` in your report now, so that you know your volume when a price is published.
+At that size the price per request is nearly all of the cost, because 433 tokens come to about a millionth of a dollar.
+I suggest that you count your requests and print `usage.input_tokens` in your report now, so that you know what your suite will cost when the free period ends.
 
 On size, a run can be up to 5 million tokens, and the request body can be up to 40 MB.
-The documentation does not state a latency, a rate limit, or whether two identical calls return the same answer.
+The raven-1 documentation does not state a latency, a rate limit, or whether two identical calls return the same answer.
+There is a rate limit, though: at 60 requests a minute for my organization, the gateway answered `429` with a `retry-after` header.
+An administrator can also set [rate limits of their own](https://docs.langchain.com/langsmith/llm-gateway-rate-limit-policies) on the gateway, so yours may be different.
 
 On your data, the documentation states that:
 

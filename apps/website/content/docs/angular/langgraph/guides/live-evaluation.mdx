@@ -593,7 +593,11 @@ function withoutComponent(trajectory: TrajectoryMessage[], id: string): Trajecto
 }
 
 it('notices a missing field', async () => {
-  const { run } = await runTurn('Give me a sign-up form with email and password only.');
+  const { outcome, run } = await runTurn(
+    'Give me a sign-up form with email and password only.'
+  );
+  expect(outcome).toBe('success');
+
   const whole = toTrajectory(lastTurn(run));
   const { complete } = GENUI_QUESTIONS;
   const runs = {
@@ -614,7 +618,8 @@ Let us break this down:
 
 - `strip` parses a line and filters every list in it. That removes the component itself, and its `id` from the list of its parent's children.
 - The surface is in the run twice, in the message and in the arguments of the tool call, so we break both copies.
-- The `expect` guards the test itself. If the model names its field something other than `email`, nothing is removed, and the test says so.
+- The first `expect` checks the outcome, because `submit` does not throw when a run fails. Without it, an agent that is not running would look like a field with the wrong name.
+- The second `expect` guards the test itself. If the model names its field something other than `email`, nothing is removed, and the test says so.
 - There is no assertion on the judge. This test is for you to read.
 
 Here is what it printed for me:
@@ -638,7 +643,21 @@ Our form still *talks* about a password.
 The Sign up button has a rule that says "Enter a password", its action sends one, and the data model has a value for it.
 When I removed those as well, the same form came back at 2.03, 2.02 and 2.28 in three tries, with the last one unsure.
 
-I think that is the most useful thing on this page.
+The leftovers are not the only reason.
+Where the prompt names the field seems to matter as well, and our prompt names the password last.
+I deleted one field at a time from the same form, and asked the judge five times for each:
+
+| Field I deleted | Its place in the prompt | Sure and wrong | Unsure |
+| --- | --- | --- | --- |
+| Password | Last | 4 | 1 |
+| Email | First | 1 | 4 |
+| Email, with the prompt swapped | Last | 5 | 0 |
+
+Naming the email last was enough for the judge to miss it every time.
+The leftovers still count, because with the action and the starting value of the field removed as well, the judge usually caught it.
+This is what I saw in a few runs of one form, and not a rule about the model.
+
+I think this is the most useful thing on this page.
 The judge reads what the run says, and a form can mention a field that it does not have.
 The count is what catches it: there is one input, and the test expects two.
 
@@ -647,7 +666,7 @@ Across five runs, that made fifteen broken forms:
 
 - Eleven came back at level 2 and sure, which is the right answer.
 - One came back unsure.
-- Three came back at 2.80, 2.77 and 2.94 and sure, which rounds to a pass.
+- Three came back at 2.80, 2.77 and 2.94 and sure, which rounds to a pass. In all three, the missing field was the last one that the prompt names.
 
 On a dashboard with seven panels, the judge did not notice at all.
 With a requested chart removed from the spec, the tool calls, and the reply, `complete` stayed at 2.94 and the judge was sure.
